@@ -138,7 +138,7 @@ Accept wildcard characters: True
 ```
 
 ### -Schema
-Schema for scalar types: Core (the default), Json, Yaml11, or Failsafe to keep every scalar a string.
+YAML schema that decides how plain scalars are typed.
 
 ```yaml
 Type: YamlSchema

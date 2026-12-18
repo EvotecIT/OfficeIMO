@@ -25,32 +25,23 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// </example>
 [Cmdlet(VerbsCommon.New, "OfficeEmailMailbox", DefaultParameterSetName = "Live", SupportsShouldProcess = true)]
 [OutputType(typeof(EmailMailbox), typeof(FileInfo))]
-public sealed class NewOfficeEmailMailboxCommand : OfficeLifecycleCmdlet<EmailMailbox> {
-    /// <summary>Destination file; required with a content block.</summary>
-    [Parameter(Position = 0, ParameterSetName = "Live")]
-    [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Content")]
-    public string? Path { get; set; }
-
-    /// <summary>Block that fills in the mailbox, available as $_. The mailbox is saved when the block completes.</summary>
-    [Parameter(Mandatory = true, Position = 1, ParameterSetName = "Content"), ValidateNotNull]
-    public override ScriptBlock? Content { get => base.Content; set => base.Content = value; }
-
-    /// <summary>Accept reductions reported when the mailbox is saved.</summary>
-    [Parameter(ParameterSetName = "Content")]
-    public override SwitchParameter AllowLoss { get => base.AllowLoss; set => base.AllowLoss = value; }
-
-    /// <summary>Return the saved FileInfo after the block completes.</summary>
-    [Parameter(ParameterSetName = "Content")]
-    public override SwitchParameter PassThru { get => base.PassThru; set => base.PassThru = value; }
-
+public sealed class NewOfficeEmailMailboxCommand : OfficeNewLifecycleCmdlet<EmailMailbox> {
     /// <summary>Replace an existing file at Path.</summary>
     [Parameter]
     public SwitchParameter Force { get; set; }
 
+    /// <summary>Save options for the content block, or a hashtable of their properties. -AllowLoss overrides their loss policy.</summary>
+    [Parameter(ParameterSetName = "Content"), OfficeOptionsTransformation(typeof(EmailMailboxSaveOptions)), ValidateNotNull]
+    public EmailMailboxSaveOptions? SaveOptions { get; set; }
+
     /// <inheritdoc />
     protected override void ProcessRecord() {
         RunDocument(Path, true, Force, path => path == null ? EmailMailbox.Create() : EmailMailbox.Create(path),
-            (document, path, allowLoss) => document.Save(path, new EmailMailboxSaveOptions { LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail }));
+            (document, path, allowLoss) => {
+                var options = SaveOptions?.Clone() ?? new EmailMailboxSaveOptions();
+                options.LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
+                return document.Save(path, options);
+            }, saveOptions: SaveOptions);
     }
 
     /// <inheritdoc />

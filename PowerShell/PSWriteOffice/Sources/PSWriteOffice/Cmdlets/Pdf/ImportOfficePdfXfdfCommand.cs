@@ -72,13 +72,13 @@ public sealed partial class ImportOfficePdfXfdfCommand : OfficeCmdlet, IDisposab
         if (OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(IgnorePermissionRestrictions)) is bool ignore)
             read = PdfCommandUtilities.WithPermissionPolicy(read, ignore ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce);
         if (_inputs.Count == 0) return;
-        foreach (var item in PdfFileCommandInputs.Resolve(this, null, _inputs.ToArray(), OutputPath, OutputDirectory, false)) {
+        foreach (var item in PdfFileCommandInputs.Resolve(this, null, _inputs.ToArray(), OutputPath, OutputDirectory, NoClobber.IsPresent)) {
             if (!ShouldProcess(item.Output, "Import XFDF form data")) continue;
             var document = PdfDocument.Load(item.Input, read, _stop.Token);
             bool transferred = false;
             try {
                 document.Forms.ImportXfdf(ReadXml(), options, _stop.Token);
-                document.Save(item.Output, new PdfSaveOptions { FileConflict = OfficeFileConflictPolicy.Replace }, _stop.Token);
+                document.Save(item.Output, new PdfSaveOptions { FileConflict = NoClobber.IsPresent ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace }, _stop.Token);
                 if (PassThru) {
                     WriteObject(document);
                     transferred = true;

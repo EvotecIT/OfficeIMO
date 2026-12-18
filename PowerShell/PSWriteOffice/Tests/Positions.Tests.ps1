@@ -11,8 +11,8 @@ Describe 'Positions count from 1' {
         @{ Command = 'Set-OfficePowerPointLayoutPlaceholder'; Parameter = 'Level'; Others = @{ Type = 'Body' } }
         @{ Command = 'Get-OfficeJupyterCell'; Parameter = 'Index'; Others = @{} }
         @{ Command = 'Remove-OfficeJupyterCell'; Parameter = 'Index'; Others = @{} }
-        @{ Command = 'Move-OfficeJupyterCell'; Parameter = 'Index'; Others = @{ DestinationIndex = 1 } }
-        @{ Command = 'Move-OfficeJupyterCell'; Parameter = 'DestinationIndex'; Others = @{ Index = 1 } }
+        @{ Command = 'Move-OfficeJupyterCell'; Parameter = 'Index'; Others = @{ Position = 1 } }
+        @{ Command = 'Move-OfficeJupyterCell'; Parameter = 'Position'; Others = @{ Index = 1 } }
         @{ Command = 'Get-OfficeJupyterOutput'; Parameter = 'Index'; Others = @{} }
         @{ Command = 'Invoke-OfficeJupyter'; Parameter = 'CellIndex'; Others = @{} }
     ) {
@@ -44,7 +44,7 @@ Describe 'Positions count from 1' {
         try {
             ($notebook | Get-OfficeJupyterCell -Index 1).Id | Should -Be 'one'
             { $notebook | Get-OfficeJupyterCell -Index 4 -ErrorAction Stop } | Should -Throw '*from 1 to 3*'
-            $notebook | Move-OfficeJupyterCell -Index 3 -DestinationIndex 1
+            $notebook | Move-OfficeJupyterCell -Index 3 -Position 1
             $notebook | Remove-OfficeJupyterCell -Index 2 -Confirm:$false
             @($notebook | Get-OfficeJupyterCell).Id -join ',' | Should -Be 'three,two'
         } finally { $notebook | Close-OfficeJupyter }

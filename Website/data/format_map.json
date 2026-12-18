@@ -1170,8 +1170,8 @@
         "dotnet",
         "powershell"
       ],
-      "cmdlet": "Export-OfficeWordGoogleDocument",
-      "example": "Export-OfficeWordGoogleDocument -Path ./in.docx -Session $session"
+      "cmdlet": "Export-OfficeWordGoogleDocs",
+      "example": "Export-OfficeWordGoogleDocs -Path ./in.docx -Session $session"
     },
     {
       "id": "docx-html",
@@ -5074,8 +5074,8 @@
         "dotnet",
         "powershell"
       ],
-      "cmdlet": "Export-OfficeExcelGoogleSpreadsheet",
-      "example": "Export-OfficeExcelGoogleSpreadsheet -Path ./in.xlsx -Session $session"
+      "cmdlet": "Export-OfficeExcelGoogleSheets",
+      "example": "Export-OfficeExcelGoogleSheets -Path ./in.xlsx -Session $session"
     },
     {
       "id": "xlsx-html",

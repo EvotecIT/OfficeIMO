@@ -11,7 +11,7 @@ Saves a live Excel workbook without closing it.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Save-OfficeExcel [-Document] <ExcelDocument> [-Path <string>] [-Password <securestring>] [-SaveOptions <ExcelSaveOptions>] [-AllowLoss] [-Show] [-ReportVariable <string>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeExcel [[-Path] <string>] -Document <ExcelDocument> [-Password <securestring>] [-SaveOptions <ExcelSaveOptions>] [-AllowLoss] [-Show] [-ReportVariable <string>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -86,7 +86,7 @@ Aliases: None
 Possible values:
 
 Required: True
-Position: 0
+Position: named
 Default value: None
 Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
@@ -150,7 +150,7 @@ Aliases: None
 Possible values:
 
 Required: False
-Position: named
+Position: 0
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

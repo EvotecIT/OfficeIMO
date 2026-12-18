@@ -78,7 +78,7 @@ public sealed class TestOfficeDocumentCommand : PSCmdlet {
     /// <summary>Native check-specific options or flat hashtables, routed to the selected format through the shared binder. For PDF compliance checks, a flat Profile means the compliance profile; use typed PdfLoadOptions for a separate read profile.</summary>
     [Parameter]
     public object[]? Options { get; set; }
-    /// <summary>Password for a path input. Accepts SecureString or PSCredential; plain strings are transformed with a warning.</summary>
+    /// <summary>Password of an encrypted document, as a SecureString, credential, or warned plaintext value.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "PathQuiet")]
     [Parameter(ParameterSetName = "PathSarif")]

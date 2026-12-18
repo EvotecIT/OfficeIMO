@@ -14,7 +14,7 @@ namespace PSWriteOffice.Cmdlets.IWork;
 ///   <code>Close-OfficeIWork -Document $source</code>
 ///   <para>Closes the object returned by Open-OfficeIWork.</para>
 /// </example>
-[Cmdlet(VerbsCommon.Close, "OfficeIWork", DefaultParameterSetName = "Document", SupportsShouldProcess = true)]
+[Cmdlet(VerbsCommon.Close, "OfficeIWork", DefaultParameterSetName = "Document")]
 [OutputType(typeof(void))]
 public sealed class CloseOfficeIWorkCommand : OfficeCmdlet {
     /// <summary>Document to close.</summary>
@@ -23,7 +23,6 @@ public sealed class CloseOfficeIWorkCommand : OfficeCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        if (!ShouldProcess(Document.FilePath ?? "iWork document", "Close iWork document")) return;
         Document.Dispose();
     }
 }

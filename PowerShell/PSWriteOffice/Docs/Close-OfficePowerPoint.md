@@ -11,7 +11,7 @@ Closes a live presentation without saving it.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Close-OfficePowerPoint [-Document] <PowerPointDocument> [<CommonParameters>]
+Close-OfficePowerPoint -Document <PowerPointDocument> [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -51,7 +51,7 @@ Aliases: None
 Possible values:
 
 Required: True
-Position: 0
+Position: named
 Default value: None
 Accept pipeline input: True (ByValue)
 Accept wildcard characters: False

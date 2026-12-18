@@ -4,24 +4,24 @@ Module Name: PSWriteOffice
 online version: https://github.com/EvotecIT/OfficeIMO
 schema: 2.0.0
 ---
-# Export-OfficeWordGoogleDocument
+# Export-OfficeWordGoogleDocs
 ## SYNOPSIS
 Plans, compiles or exports Word documents to Google Docs.
 
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Export-OfficeWordGoogleDocument [-Options <Object[]>] [-Session <GoogleWorkspaceSession>] [-Mode <GoogleDocsExportMode>] [-FailOnLoss] [-Document <WordDocument>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficeWordGoogleDocs [-Options <Object[]>] [-Session <GoogleWorkspaceSession>] [-Mode <GoogleDocsExportMode>] [-FailOnLoss] [-Document <WordDocument>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Path
 ```powershell
-Export-OfficeWordGoogleDocument [-Path] <string[]> [-Options <Object[]>] [-Session <GoogleWorkspaceSession>] [-Mode <GoogleDocsExportMode>] [-FailOnLoss] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficeWordGoogleDocs [-Path] <string[]> [-Options <Object[]>] [-Session <GoogleWorkspaceSession>] [-Mode <GoogleDocsExportMode>] [-FailOnLoss] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Export-OfficeWordGoogleDocument -LiteralPath <string[]> [-Options <Object[]>] [-Session <GoogleWorkspaceSession>] [-Mode <GoogleDocsExportMode>] [-FailOnLoss] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficeWordGoogleDocs -LiteralPath <string[]> [-Options <Object[]>] [-Session <GoogleWorkspaceSession>] [-Mode <GoogleDocsExportMode>] [-FailOnLoss] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -31,17 +31,17 @@ Plans, compiles or exports Word documents to Google Docs.
 
 ### EXAMPLE 1
 ```powershell
-Export-OfficeWordGoogleDocument -Path .\Report.docx -Mode Plan
+Export-OfficeWordGoogleDocs -Path .\Report.docx -Mode Plan
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-$plan = Export-OfficeWordGoogleDocument -Path .\Reports\Q3-Status.docx -Mode Plan
+$plan = Export-OfficeWordGoogleDocs -Path .\Reports\Q3-Status.docx -Mode Plan
 $plan.Report
 $session = New-OfficeGoogleWorkspaceSession -KeyPath .\Secrets\reports-service.json
 $options = New-OfficeWordGoogleDocsOptions -Title 'Q3 2026 status report' -FolderId $env:REPORTS_FOLDER_ID
-Export-OfficeWordGoogleDocument -Path .\Reports\Q3-Status.docx -Session $session -Options $options -FailOnLoss
+Export-OfficeWordGoogleDocs -Path .\Reports\Q3-Status.docx -Session $session -Options $options -FailOnLoss
 ```
 
 Review the plan, then upload with a session and a title, failing if content would be lost.

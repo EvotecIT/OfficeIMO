@@ -49,7 +49,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 [OutputType(typeof(ExcelPowerShellRowEdit))]
 public sealed class EditOfficeExcelRowCommand : PSCmdlet {
     /// <summary>Workbook paths resolved with filesystem wildcard support.</summary>
-    [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0, ValueFromPipeline = true)]
+    [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 1, ValueFromPipeline = true)]
     public string[] Path { get; set; } = Array.Empty<string>();
 
     /// <summary>Worksheet name, one-based position or native worksheet object. Multi-sheet commands also accept wildcard names.</summary>
@@ -62,7 +62,7 @@ public sealed class EditOfficeExcelRowCommand : PSCmdlet {
     public string? Range { get; set; }
 
     /// <summary>Script block to run once per editable row. The row is passed as the first argument.</summary>
-    [Parameter(Mandatory = true, Position = 1)]
+    [Parameter(Mandatory = true, Position = 0)]
     public ScriptBlock ScriptBlock { get; set; } = null!;
 
     /// <summary>Prefer decimals instead of doubles for numeric values.</summary>

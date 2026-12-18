@@ -11,7 +11,7 @@ Removes the table of contents from a Word document.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Remove-OfficeWordTableOfContents [-Document <WordDocument>] [-PassThru] [<CommonParameters>]
+Remove-OfficeWordTableOfContents [-Document <WordDocument>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION

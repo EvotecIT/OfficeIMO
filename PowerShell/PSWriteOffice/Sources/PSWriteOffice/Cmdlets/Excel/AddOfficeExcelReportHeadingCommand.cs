@@ -37,7 +37,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 [Alias("ExcelReportHeading")]
 [OutputType(typeof(ExcelSheet))]
 public sealed class AddOfficeExcelReportHeadingCommand : PSCmdlet {
-    /// <summary>Comment text.</summary>
+    /// <summary>Heading text.</summary>
     [Parameter(ParameterSetName = "Default", Mandatory = true, Position = 0)]
     public string Text { get; set; } = null!;
 

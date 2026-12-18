@@ -58,7 +58,7 @@ Places check boxes and a reviewer choice field inside table cells so approvers c
 ## PARAMETERS
 
 ### -Alignment
-Alignment for this content.
+Horizontal alignment.
 
 ```yaml
 Type: OfficeAlignment
@@ -74,7 +74,7 @@ Accept wildcard characters: False
 ```
 
 ### -BackgroundColor
-BackgroundColor for this content.
+Cell background color as a color name, hex value or theme role.
 
 ```yaml
 Type: OfficeColor
@@ -90,7 +90,7 @@ Accept wildcard characters: False
 ```
 
 ### -Bold
-Bold for this content.
+Make the text bold.
 
 ```yaml
 Type: SwitchParameter
@@ -106,7 +106,7 @@ Accept wildcard characters: False
 ```
 
 ### -Bookmark
-Bookmark for this content.
+Named destination created at the cell, for links elsewhere in the document.
 
 ```yaml
 Type: String
@@ -122,7 +122,7 @@ Accept wildcard characters: False
 ```
 
 ### -Color
-Color for this content.
+Text color as a color name, hex value or theme role.
 
 ```yaml
 Type: OfficeColor
@@ -138,7 +138,7 @@ Accept wildcard characters: False
 ```
 
 ### -ColumnSpan
-ColumnSpan for this content.
+Number of columns the cell spans; 1 by default.
 
 ```yaml
 Type: Int32
@@ -154,7 +154,7 @@ Accept wildcard characters: False
 ```
 
 ### -Content
-Content for this content.
+Block of text-run and form commands that make up the cell.
 
 ```yaml
 Type: ScriptBlock
@@ -170,7 +170,7 @@ Accept wildcard characters: False
 ```
 
 ### -Italic
-Italic for this content.
+Make the text italic.
 
 ```yaml
 Type: SwitchParameter
@@ -186,7 +186,7 @@ Accept wildcard characters: False
 ```
 
 ### -Link
-Link for this content.
+URL the cell links to.
 
 ```yaml
 Type: String
@@ -202,7 +202,7 @@ Accept wildcard characters: False
 ```
 
 ### -LinkBookmark
-LinkBookmark for this content.
+Named destination in the document the cell links to.
 
 ```yaml
 Type: String
@@ -218,7 +218,7 @@ Accept wildcard characters: False
 ```
 
 ### -LinkContents
-LinkContents for this content.
+Description of the link for assistive technology.
 
 ```yaml
 Type: String
@@ -234,7 +234,7 @@ Accept wildcard characters: False
 ```
 
 ### -NoWrap
-NoWrap for this content.
+Keep the cell text on one line.
 
 ```yaml
 Type: SwitchParameter
@@ -250,7 +250,7 @@ Accept wildcard characters: False
 ```
 
 ### -RowSpan
-RowSpan for this content.
+Number of rows the cell spans; 1 by default.
 
 ```yaml
 Type: Int32
@@ -266,7 +266,7 @@ Accept wildcard characters: False
 ```
 
 ### -Size
-Size for this content.
+Font size; numbers are points and explicit units such as 12pt are accepted.
 
 ```yaml
 Type: OfficeLength
@@ -282,7 +282,7 @@ Accept wildcard characters: False
 ```
 
 ### -Strikethrough
-Strikethrough for this content.
+Strike through the text.
 
 ```yaml
 Type: SwitchParameter
@@ -298,7 +298,7 @@ Accept wildcard characters: False
 ```
 
 ### -Text
-Text for this content.
+Cell text.
 
 ```yaml
 Type: String
@@ -314,7 +314,7 @@ Accept wildcard characters: False
 ```
 
 ### -Underline
-Underline for this content.
+Underline style for the text.
 
 ```yaml
 Type: OfficeTextDecorationStyle
@@ -330,7 +330,7 @@ Accept wildcard characters: False
 ```
 
 ### -VerticalAlignment
-VerticalAlignment for this content.
+Vertical alignment of the content in the cell.
 
 ```yaml
 Type: OfficeTextVerticalAlignment

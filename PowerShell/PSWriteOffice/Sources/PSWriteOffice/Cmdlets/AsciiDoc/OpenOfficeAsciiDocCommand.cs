@@ -15,12 +15,12 @@ namespace PSWriteOffice.Cmdlets.AsciiDoc;
 [OutputType(typeof(AsciiDocDocument), typeof(FileInfo))]
 public sealed class OpenOfficeAsciiDocCommand : OfficeLifecycleCmdlet<AsciiDocDocument> {
     /// <summary>AsciiDoc files, with FileSystem wildcard expansion.</summary>
-    [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = "Path")]
+    [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Path")]
     [SupportsWildcards, ValidateNotNullOrEmpty]
     public string[] Path { get; set; } = Array.Empty<string>();
 
     /// <summary>Literal AsciiDoc files; accepts FileInfo.FullName and provider PSPath from the pipeline.</summary>
-    [Parameter(Mandatory = true, ValueFromPipelineByPropertyName = true, ParameterSetName = "LiteralPath")]
+    [Parameter(Mandatory = true, ValueFromPipeline = true, ValueFromPipelineByPropertyName = true, ParameterSetName = "LiteralPath")]
     [Alias("PSPath", "FullName"), ValidateNotNullOrEmpty]
     public string[] LiteralPath { get; set; } = Array.Empty<string>();
 
@@ -30,7 +30,7 @@ public sealed class OpenOfficeAsciiDocCommand : OfficeLifecycleCmdlet<AsciiDocDo
 
     /// <summary>An optional editing block for a file; the file is saved when it ends. Omission returns the live document.</summary>
     [Parameter(ParameterSetName = "Path", Position = 1)]
-    [Parameter(ParameterSetName = "LiteralPath", Position = 1)]
+    [Parameter(ParameterSetName = "LiteralPath", Position = 0)]
     [ValidateNotNull]
     public override ScriptBlock? Content { get => base.Content; set => base.Content = value; }
 

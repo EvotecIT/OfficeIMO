@@ -26,7 +26,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// }</code>
 /// <para>Removes every note left by the review bot across all sheets and reports how many were removed.</para>
 /// </example>
-[Cmdlet(VerbsCommon.Remove, "OfficeExcelComment", DefaultParameterSetName = "Default")]
+[Cmdlet(VerbsCommon.Remove, "OfficeExcelComment", DefaultParameterSetName = "Default", SupportsShouldProcess = true)]
 [OutputType(typeof(int))]
 public sealed class RemoveOfficeExcelCommentCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
@@ -66,6 +66,7 @@ public sealed class RemoveOfficeExcelCommentCommand : PSCmdlet {
         int count = 0;
 
         foreach (var sheet in ExcelSheetResolver.ResolveMany(document, Sheet, Document == null ? ExcelDslContext.Current?.CurrentSheet : null)) {
+            if (!ShouldProcess(Range == null ? sheet.Name : sheet.Name + "!" + Range, "Remove comments")) continue;
             count += sheet.ClearComments(filter);
         }
         if (PassThru) WriteObject(count);

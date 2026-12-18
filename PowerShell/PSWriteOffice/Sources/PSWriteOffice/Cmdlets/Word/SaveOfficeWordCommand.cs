@@ -19,12 +19,12 @@ namespace PSWriteOffice.Cmdlets.Word;
 [OutputType(typeof(FileInfo))]
 public sealed class SaveOfficeWordCommand : OfficeSaveCmdlet {
     /// <summary>Live Word document to save.</summary>
-    [Parameter(Mandatory = true, ValueFromPipeline = true, Position = 0, ParameterSetName = "Document")]
+    [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Document")]
     [ValidateNotNull]
     public WordDocument Document { get; set; } = null!;
 
     /// <summary>Optional new destination; omission uses the associated path.</summary>
-    [Parameter(Position = 1)]
+    [Parameter(Position = 0)]
     [ValidateNotNullOrEmpty]
     public string? Path { get; set; }
 

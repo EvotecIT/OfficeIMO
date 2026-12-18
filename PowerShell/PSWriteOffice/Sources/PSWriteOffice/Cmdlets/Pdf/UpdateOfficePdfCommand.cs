@@ -9,7 +9,7 @@ using PSWriteOffice.Services.Pdf;
 namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Flattens forms or annotations, or adds a searchable OCR text layer, writing a new PDF.</summary>
-/// <example><summary>Use the native OfficePdf command.</summary><code>Update-OfficePdf -Path .\Forms\Access-Request-Ada.pdf -OutputPath .\Forms\Access-Request-Ada-Final.pdf -FlattenForm</code></example>
+/// <example><summary>Flatten a filled form into a final copy.</summary><code>Update-OfficePdf -Path .\Forms\Access-Request-Ada.pdf -OutputPath .\Forms\Access-Request-Ada-Final.pdf -FlattenForm</code></example>
 /// <example>
 ///   <summary>Make scans searchable.</summary>
 ///   <code>$ocr = New-OfficeOcrOptions -Language English, Polish
@@ -24,37 +24,37 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 [OutputType(typeof(object))]
 public sealed class UpdateOfficePdfCommand : AsyncPSCmdlet {
     private readonly List<string> _inputs = new();
-    /// <summary>Path for this operation.</summary>
+    /// <summary>PDF paths with FileSystem wildcard expansion.</summary>
     [Parameter(ParameterSetName = "Flatten", Mandatory = true, Position = 0)]
     [Parameter(ParameterSetName = "FlattenDirectory", Mandatory = true, Position = 0)]
     [Parameter(ParameterSetName = "Searchable", Mandatory = true, Position = 0)]
     [Parameter(ParameterSetName = "SearchableDirectory", Mandatory = true, Position = 0)]
     public string[]? Path { get; set; }
-    /// <summary>OutputPath for this operation.</summary>
+    /// <summary>Destination file for a single input.</summary>
     [Parameter(ParameterSetName = "Flatten", Mandatory = true)]
     [Parameter(ParameterSetName = "FlattenLiteralPath", Mandatory = true)]
     [Parameter(ParameterSetName = "Searchable", Mandatory = true)]
     [Parameter(ParameterSetName = "SearchableLiteralPath", Mandatory = true)]
     public string? OutputPath { get; set; }
-    /// <summary>FlattenForm for this operation.</summary>
+    /// <summary>Turn form fields into static page content.</summary>
     [Parameter(ParameterSetName = "Flatten")]
     [Parameter(ParameterSetName = "FlattenDirectory")]
     [Parameter(ParameterSetName = "FlattenLiteralPath")]
     [Parameter(ParameterSetName = "FlattenLiteralPathDirectory")]
     public SwitchParameter FlattenForm { get; set; }
-    /// <summary>FlattenAnnotation for this operation.</summary>
+    /// <summary>Turn annotations into static page content.</summary>
     [Parameter(ParameterSetName = "Flatten")]
     [Parameter(ParameterSetName = "FlattenDirectory")]
     [Parameter(ParameterSetName = "FlattenLiteralPath")]
     [Parameter(ParameterSetName = "FlattenLiteralPathDirectory")]
     public SwitchParameter FlattenAnnotation { get; set; }
-    /// <summary>AppearanceFontPath for this operation.</summary>
+    /// <summary>Font file used to draw form values while flattening.</summary>
     [Parameter(ParameterSetName = "Flatten")]
     [Parameter(ParameterSetName = "FlattenDirectory")]
     [Parameter(ParameterSetName = "FlattenLiteralPath")]
     [Parameter(ParameterSetName = "FlattenLiteralPathDirectory")]
     public string? AppearanceFontPath { get; set; }
-    /// <summary>AppearanceFont for this operation.</summary>
+    /// <summary>Font family used to draw form values while flattening.</summary>
     [Parameter(ParameterSetName = "Flatten")]
     [Parameter(ParameterSetName = "FlattenDirectory")]
     [Parameter(ParameterSetName = "FlattenLiteralPath")]
@@ -81,7 +81,7 @@ public sealed class UpdateOfficePdfCommand : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "SearchableLiteralPath")]
     [Parameter(ParameterSetName = "SearchableLiteralPathDirectory")]
     public SwitchParameter IgnorePermissionRestrictions { get; set; }
-    /// <summary>LoadOptions for this operation.</summary>
+    /// <summary>Native source parsing, authentication and resource settings.</summary>
     [Parameter(ParameterSetName = "Flatten")]
     [Parameter(ParameterSetName = "FlattenDirectory")]
     [Parameter(ParameterSetName = "FlattenLiteralPath")]
@@ -92,7 +92,7 @@ public sealed class UpdateOfficePdfCommand : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "SearchableLiteralPathDirectory")]
     [OfficeOptionsTransformation(typeof(PdfLoadOptions))]
     public PdfLoadOptions? LoadOptions { get; set; }
-    /// <summary>NoClobber for this operation.</summary>
+    /// <summary>Refuse to replace an existing output file.</summary>
     [Parameter(ParameterSetName = "Flatten")]
     [Parameter(ParameterSetName = "FlattenDirectory")]
     [Parameter(ParameterSetName = "FlattenLiteralPath")]
@@ -102,7 +102,7 @@ public sealed class UpdateOfficePdfCommand : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "SearchableLiteralPath")]
     [Parameter(ParameterSetName = "SearchableLiteralPathDirectory")]
     public SwitchParameter NoClobber { get; set; }
-    /// <summary>PassThru for this operation.</summary>
+    /// <summary>Return the flattened PdfDocument, or the recognition result with -Searchable, instead of the written FileInfo.</summary>
     [Parameter(ParameterSetName = "Flatten")]
     [Parameter(ParameterSetName = "FlattenDirectory")]
     [Parameter(ParameterSetName = "FlattenLiteralPath")]
@@ -112,20 +112,20 @@ public sealed class UpdateOfficePdfCommand : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "SearchableLiteralPath")]
     [Parameter(ParameterSetName = "SearchableLiteralPathDirectory")]
     public SwitchParameter PassThru { get; set; }
-    /// <summary>OutputDirectory for this operation.</summary>
+    /// <summary>Destination folder; each output keeps its input file name.</summary>
     [Parameter(ParameterSetName = "FlattenDirectory", Mandatory = true)]
     [Parameter(ParameterSetName = "FlattenLiteralPathDirectory", Mandatory = true)]
     [Parameter(ParameterSetName = "SearchableDirectory", Mandatory = true)]
     [Parameter(ParameterSetName = "SearchableLiteralPathDirectory", Mandatory = true)]
     public string? OutputDirectory { get; set; }
-    /// <summary>LiteralPath for this operation.</summary>
+    /// <summary>Literal PDF paths, including FileInfo.FullName and provider PSPath.</summary>
     [Parameter(ParameterSetName = "FlattenLiteralPath", Mandatory = true, ValueFromPipelineByPropertyName = true)]
     [Parameter(ParameterSetName = "FlattenLiteralPathDirectory", Mandatory = true, ValueFromPipelineByPropertyName = true)]
     [Parameter(ParameterSetName = "SearchableLiteralPath", Mandatory = true, ValueFromPipelineByPropertyName = true)]
     [Parameter(ParameterSetName = "SearchableLiteralPathDirectory", Mandatory = true, ValueFromPipelineByPropertyName = true)]
     [Alias("PSPath", "FullName")]
     public string[]? LiteralPath { get; set; }
-    /// <summary>Searchable for this operation.</summary>
+    /// <summary>Add an OCR text layer so scanned pages can be searched.</summary>
     [Parameter(ParameterSetName = "Searchable", Mandatory = true)]
     [Parameter(ParameterSetName = "SearchableDirectory", Mandatory = true)]
     [Parameter(ParameterSetName = "SearchableLiteralPath", Mandatory = true)]

@@ -72,7 +72,7 @@ Accept wildcard characters: False
 ```
 
 ### -Catalog
-Catalog for this operation.
+Existing catalog to register in the enclosing diagram block.
 
 ```yaml
 Type: VisioStencilCatalog
@@ -104,7 +104,7 @@ Accept wildcard characters: False
 ```
 
 ### -Category
-Category for this operation.
+Category assigned to the loaded masters.
 
 ```yaml
 Type: String
@@ -168,7 +168,7 @@ Accept wildcard characters: False
 ```
 
 ### -IdPrefix
-IdPrefix for this operation.
+Prefix added to the identifiers of the loaded masters.
 
 ```yaml
 Type: String
@@ -184,7 +184,7 @@ Accept wildcard characters: False
 ```
 
 ### -IncludeUnsupportedMasters
-IncludeUnsupportedMasters for this operation.
+Load masters whose shapes can not be fully reproduced.
 
 ```yaml
 Type: SwitchParameter
@@ -200,7 +200,7 @@ Accept wildcard characters: False
 ```
 
 ### -Installed
-Installed for this operation.
+Load the stencil packages of the installed Visio.
 
 ```yaml
 Type: SwitchParameter
@@ -216,7 +216,7 @@ Accept wildcard characters: False
 ```
 
 ### -LiteralPath
-LiteralPath for this operation.
+Literal .vssx or .vsdx paths or folders, including FileInfo.FullName.
 
 ```yaml
 Type: String[]
@@ -232,7 +232,7 @@ Accept wildcard characters: False
 ```
 
 ### -MasterName
-MasterName for this operation.
+Load only the masters with these names.
 
 ```yaml
 Type: String[]
@@ -264,7 +264,7 @@ Accept wildcard characters: False
 ```
 
 ### -NoConnectionPointMetadata
-NoConnectionPointMetadata for this operation.
+Skip reading connection points from the masters.
 
 ```yaml
 Type: SwitchParameter
@@ -280,7 +280,7 @@ Accept wildcard characters: False
 ```
 
 ### -NoLearnMasterDimensions
-NoLearnMasterDimensions for this operation.
+Use default sizes instead of reading each master's dimensions.
 
 ```yaml
 Type: SwitchParameter
@@ -296,7 +296,7 @@ Accept wildcard characters: False
 ```
 
 ### -NoPreviewImageMetadata
-NoPreviewImageMetadata for this operation.
+Skip reading preview images from the masters.
 
 ```yaml
 Type: SwitchParameter
@@ -312,7 +312,7 @@ Accept wildcard characters: False
 ```
 
 ### -Path
-Path for this operation.
+.vssx or .vsdx paths or folders, with FileSystem wildcard expansion.
 
 ```yaml
 Type: String[]
@@ -328,7 +328,7 @@ Accept wildcard characters: False
 ```
 
 ### -Recurse
-Recurse for this operation.
+Search folders recursively for stencil packages.
 
 ```yaml
 Type: SwitchParameter

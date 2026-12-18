@@ -59,7 +59,7 @@ New-OfficePdf -Path .\Reports\Patch-Window.pdf {
 ## PARAMETERS
 
 ### -Alignment
-Alignment for this operation.
+Horizontal alignment.
 
 ```yaml
 Type: OfficeAlignment
@@ -75,7 +75,7 @@ Accept wildcard characters: False
 ```
 
 ### -Content
-Content for this operation.
+Block of list-item commands.
 
 ```yaml
 Type: ScriptBlock
@@ -91,7 +91,7 @@ Accept wildcard characters: False
 ```
 
 ### -Document
-Document for this operation.
+Live PDF document; omission uses the enclosing PDF content block.
 
 ```yaml
 Type: PdfDocument
@@ -107,7 +107,7 @@ Accept wildcard characters: False
 ```
 
 ### -Items
-Items for this operation.
+List items as plain text.
 
 ```yaml
 Type: String[]
@@ -123,7 +123,7 @@ Accept wildcard characters: False
 ```
 
 ### -Numbered
-Numbered for this operation.
+Number the items instead of using bullets.
 
 ```yaml
 Type: SwitchParameter
@@ -155,7 +155,7 @@ Accept wildcard characters: False
 ```
 
 ### -StartNumber
-StartNumber for this operation.
+First number of a numbered list; 1 by default.
 
 ```yaml
 Type: Int32

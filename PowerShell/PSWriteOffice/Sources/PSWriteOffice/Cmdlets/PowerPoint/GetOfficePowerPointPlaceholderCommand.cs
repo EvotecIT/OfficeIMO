@@ -7,7 +7,7 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 
 /// <summary>Gets native slide placeholders or metadata from the selected slide's template layout.</summary>
 /// <example><summary>Read the first slide's title placeholder.</summary>
-/// <code>Get-OfficePowerPointPlaceholder -Document $deck -Slide 1 -Type Title</code></example>
+/// <code>$deck | Get-OfficePowerPointPlaceholder -Slide 1 -Type Title</code></example>
 /// <example><summary>Inspect template positions before filling a slide.</summary>
 /// <code>$slide | Get-OfficePowerPointPlaceholder -FromLayout</code></example>
 [Cmdlet(VerbsCommon.Get, "OfficePowerPointPlaceholder", DefaultParameterSetName = "Slide")]
@@ -17,8 +17,8 @@ public sealed class GetOfficePowerPointPlaceholderCommand : OfficeCmdlet {
     [Parameter(ValueFromPipeline = true, ParameterSetName = "Slide"),
         Parameter(ValueFromPipeline = true, ParameterSetName = "Layout"), PowerPointSlideTransformation]
     public PowerPointSlideSelector? Slide { get; set; }
-    /// <summary>Gets or sets the document for numeric selection or explicit membership checks.</summary>
-    [Parameter, ValidateNotNull]
+    /// <summary>Gets or sets the document for numeric selection or explicit membership checks, also from the pipeline.</summary>
+    [Parameter(ValueFromPipeline = true), ValidateNotNull]
     public PowerPointDocument? Document { get; set; }
     /// <summary>Gets or sets whether to return layout metadata instead of live text boxes.</summary>
     [Parameter(Mandatory = true, ParameterSetName = "Layout")]

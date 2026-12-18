@@ -21,7 +21,7 @@ Describe 'Document asset export' {
         $path = Join-Path $TestDrive 'unparseable.docx'
         Set-Content -LiteralPath $path -Value 'This is not a document package.'
         $directory = Join-Path $TestDrive 'what-if'
-        @(Export-OfficeDocumentAsset $path $directory -WhatIf -ErrorAction Stop) | Should -HaveCount 0
+        @(Export-OfficeDocumentAsset $path -OutputDirectory $directory -WhatIf -ErrorAction Stop) | Should -HaveCount 0
         Test-Path -LiteralPath $directory | Should -BeFalse
     }
 
@@ -32,32 +32,32 @@ Describe 'Document asset export' {
             WordSection { WordParagraph { WordImage -Path $image -Width 24 -Height 24 } }
         } | Out-Null
         $directory = Join-Path $TestDrive 'media'
-        $first = @(Export-OfficeDocumentAsset $path $directory -Kind image -Extension png -MediaType image/png -ValidatePayloadHash)
+        $first = @(Export-OfficeDocumentAsset $path -OutputDirectory $directory -Kind image -Extension png -MediaType image/png -ValidatePayloadHash)
         $first | Should -HaveCount 1
         $first[0].Written | Should -BeTrue
         $first[0].GetType().Name | Should -Be 'OfficeDocumentMaterializedAsset'
         [IO.File]::WriteAllText($first[0].Path, 'Existing payload')
-        $again = @(Export-OfficeDocumentAsset $path $directory -NoClobber)
+        $again = @(Export-OfficeDocumentAsset $path -OutputDirectory $directory -NoClobber)
         $again | Should -HaveCount 1
         $again[0].Written | Should -BeFalse
         $again[0].SkippedReason | Should -Not -BeNullOrEmpty
         Get-Content -LiteralPath $first[0].Path -Raw | Should -BeExactly 'Existing payload'
-        @(Export-OfficeDocumentAsset $path $directory -ValidatePayloadHash)[0].Written | Should -BeTrue
+        @(Export-OfficeDocumentAsset $path -OutputDirectory $directory -ValidatePayloadHash)[0].Written | Should -BeTrue
         (Get-FileHash -LiteralPath $first[0].Path).Hash | Should -Be (Get-FileHash -LiteralPath $image).Hash
     }
 
     It 'writes visual payloads and JSON independently without rendering or executing the visual' {
         $path = Join-Path $TestDrive 'diagram.md'
         Set-Content -LiteralPath $path -Value '# Diagram', '', '```mermaid', 'graph TD', 'A --> B', '```' -Encoding UTF8
-        $all = @(Export-OfficeDocumentAsset $path (Join-Path $TestDrive 'visual-all') -Type Visual -Indented)
+        $all = @(Export-OfficeDocumentAsset $path -OutputDirectory (Join-Path $TestDrive 'visual-all') -Type Visual -Indented)
         $all | Should -HaveCount 2
         @($all | Where-Object Written) | Should -HaveCount 2
         $all[0].GetType().Name | Should -Be 'ReaderVisualMaterializedExport'
-        $metadata = @(Export-OfficeDocumentAsset $path (Join-Path $TestDrive 'visual-metadata') -Type Visual -NoPayload)
+        $metadata = @(Export-OfficeDocumentAsset $path -OutputDirectory (Join-Path $TestDrive 'visual-metadata') -Type Visual -NoPayload)
         $metadata | Should -HaveCount 1
         $metadata[0].Format.ToString() | Should -Be 'Json'
         (Get-Content -LiteralPath $metadata[0].Path -Raw | ConvertFrom-Json).kind | Should -Be 'mermaid'
-        $payload = @(Export-OfficeDocumentAsset $path (Join-Path $TestDrive 'visual-payload') -Type Visual -NoMetadata)
+        $payload = @(Export-OfficeDocumentAsset $path -OutputDirectory (Join-Path $TestDrive 'visual-payload') -Type Visual -NoMetadata)
         $payload | Should -HaveCount 1
         $payload[0].Format.ToString() | Should -Be 'Payload'
         Get-Content -LiteralPath $payload[0].Path -Raw | Should -Match 'A --> B'
@@ -86,7 +86,7 @@ Describe 'Document asset export' {
             $null = [OfficeIMO.Excel.ExcelCellFluent]::Value($second.Cell(3, 1), 'Outside range')
             $workbook.Save($path)
         } finally { $workbook.Dispose() }
-        $results = @(Export-OfficeDocumentAsset $path (Join-Path $TestDrive 'selected-sheet') -Type Table -TableFormat Csv -Sheet 2 -Range A1:A2)
+        $results = @(Export-OfficeDocumentAsset $path -OutputDirectory (Join-Path $TestDrive 'selected-sheet') -Type Table -TableFormat Csv -Sheet 2 -Range A1:A2)
         $results | Should -HaveCount 1
         $text = Get-Content -LiteralPath $results[0].Path -Raw
         $text | Should -Match 'Selected'
@@ -99,7 +99,7 @@ Describe 'Document asset export' {
         $directory = Join-Path $TestDrive 'bounded'
         $options = New-OfficeDocumentReaderOptions
         $options.MaxInputBytes = 1000
-        { Export-OfficeDocumentAsset $path $directory -Type Table -Options $options -MaxInputBytes 1 -ErrorAction Stop } | Should -Throw
+        { Export-OfficeDocumentAsset $path -OutputDirectory $directory -Type Table -Options $options -MaxInputBytes 1 -ErrorAction Stop } | Should -Throw
         $options.MaxInputBytes | Should -Be 1000
         Test-Path -LiteralPath $directory | Should -BeFalse
     }
@@ -112,7 +112,7 @@ Describe 'Document asset export' {
             Set-Content -LiteralPath $path -Value "| Item |`n| --- |`n| $name |" -Encoding UTF8
             $path
         }
-        $results = @(Export-OfficeDocumentAsset $paths (Join-Path $TestDrive 'colliding') -Type Table -TableFormat Csv -NoClobber -ThrottleLimit 2)
+        $results = @(Export-OfficeDocumentAsset $paths -OutputDirectory (Join-Path $TestDrive 'colliding') -Type Table -TableFormat Csv -NoClobber -ThrottleLimit 2)
         $results | Should -HaveCount 2
         @($results | Where-Object Written) | Should -HaveCount 1
         @($results | Where-Object { -not $_.Written }) | Should -HaveCount 1
@@ -124,9 +124,9 @@ Describe 'Document asset export' {
         $path = Join-Path $TestDrive 'invalid.md'
         Set-Content -LiteralPath $path -Value '# Evidence'
         $directory = Join-Path $TestDrive 'invalid'
-        { Export-OfficeDocumentAsset $path $directory -Type Table -NoPayload -ErrorAction Stop } | Should -Throw '*Visual*'
-        { Export-OfficeDocumentAsset $path $directory -Type Visual -TableFormat Csv -ErrorAction Stop } | Should -Throw '*Table*'
-        { Export-OfficeDocumentAsset $path $directory -Type Visual -NoPayload -NoMetadata -ErrorAction Stop } | Should -Throw '*both*'
+        { Export-OfficeDocumentAsset $path -OutputDirectory $directory -Type Table -NoPayload -ErrorAction Stop } | Should -Throw '*Visual*'
+        { Export-OfficeDocumentAsset $path -OutputDirectory $directory -Type Visual -TableFormat Csv -ErrorAction Stop } | Should -Throw '*Table*'
+        { Export-OfficeDocumentAsset $path -OutputDirectory $directory -Type Visual -NoPayload -NoMetadata -ErrorAction Stop } | Should -Throw '*both*'
         Test-Path -LiteralPath $directory | Should -BeFalse
     }
 }

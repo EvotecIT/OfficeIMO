@@ -20,6 +20,8 @@ public enum ExcelValidationType {
     TextLength,
     /// <summary>Validate entries with a custom formula.</summary>
     Formula,
+    /// <summary>Allow any value, keeping only the input and error messages. Set-OfficeExcelValidation uses it to lift a rule's restriction.</summary>
+    AnyValue,
 }
 /// <summary>Display policy for a single external hyperlink.</summary>
 public enum ExcelHyperlinkDisplay {
@@ -74,13 +76,4 @@ public enum ExcelCommentKind {
     Note,
     /// <summary>Include threaded comments.</summary>
     Threaded,
-}
-/// <summary>Native workbook property families.</summary>
-public enum ExcelDocumentPropertyKind {
-    /// <summary>Select core document properties.</summary>
-    BuiltIn,
-    /// <summary>Select extended application properties.</summary>
-    Application,
-    /// <summary>Select named custom properties.</summary>
-    Custom,
 }

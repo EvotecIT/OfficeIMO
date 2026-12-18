@@ -30,7 +30,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 [OutputType(typeof(void))]
 public sealed class CloseOfficeExcelCommand : PSCmdlet {
     /// <summary>Explicit-persistence workbook to close.</summary>
-    [Parameter(ParameterSetName = "Default", Mandatory = true, Position = 0, ValueFromPipeline = true)]
+    [Parameter(ParameterSetName = "Default", Mandatory = true, ValueFromPipeline = true)]
     [ValidateNotNull]
     public ExcelDocument Document { get; set; } = null!;
 

@@ -9,7 +9,7 @@ using PSWriteOffice.Services.Pdf;
 namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Inserts a live page number (optionally 'of total') inside Set-OfficePdfHeader or PdfFooter.</summary>
-/// <example><summary>Use the native OfficePdfPageNumber command.</summary><code>New-OfficePdf -Path .\Numbered.pdf {
+/// <example><summary>Number the pages.</summary><code>New-OfficePdf -Path .\Numbered.pdf {
 ///     Set-OfficePdfFooter {
 ///         PdfText 'Page '
 ///         PdfPageNumber -IncludeTotal
@@ -31,30 +31,30 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 [OutputType(typeof(void))]
 [Alias("PdfPageNumber") ]
 public sealed class AddOfficePdfPageNumberCommand : OfficeCmdlet {
-    /// <summary>IncludeTotal for this operation.</summary>
+    /// <summary>Add the total page count after the page number, as in 3 / 10.</summary>
     [Parameter(ParameterSetName = "Context")]
     public SwitchParameter IncludeTotal { get; set; }
-    /// <summary>Separator for this operation.</summary>
+    /// <summary>Text between the page number and the total; / by default.</summary>
     [Parameter(ParameterSetName = "Context")]
     public string? Separator { get; set; }
-    /// <summary>Bold for this operation.</summary>
+    /// <summary>Make the text bold.</summary>
     [Parameter(ParameterSetName = "Context")]
     public SwitchParameter Bold { get; set; }
-    /// <summary>Italic for this operation.</summary>
+    /// <summary>Make the text italic.</summary>
     [Parameter(ParameterSetName = "Context")]
     public SwitchParameter Italic { get; set; }
-    /// <summary>Strikethrough for this operation.</summary>
+    /// <summary>Strike through the text.</summary>
     [Parameter(ParameterSetName = "Context")]
     public SwitchParameter Strikethrough { get; set; }
     /// <summary>Shared underline style; bare -Underline means Single.</summary>
     [Parameter(ParameterSetName = "Context")]
     public OfficeTextDecorationStyle? Underline { get; set; }
-    /// <summary>Color for this operation.</summary>
+    /// <summary>Text color as a color name, hex value or theme role.</summary>
     [Parameter(ParameterSetName = "Context")]
     [OfficeColorTransformation]
     [ArgumentCompleter(typeof(OfficeColorCompleter))]
     public OfficeColor? Color { get; set; }
-    /// <summary>BackgroundColor for this operation.</summary>
+    /// <summary>Background color as a color name, hex value or theme role.</summary>
     [Parameter(ParameterSetName = "Context")]
     [OfficeColorTransformation]
     [ArgumentCompleter(typeof(OfficeColorCompleter))]
@@ -62,11 +62,11 @@ public sealed class AddOfficePdfPageNumberCommand : OfficeCmdlet {
     /// <summary>Font family name or standard PDF font; completes from the theme and registered fonts.</summary>
     [Parameter(ParameterSetName = "Context")]
     public string? Font { get; set; }
-    /// <summary>Size for this operation.</summary>
+    /// <summary>Font size; numbers are points and explicit units such as 12pt are accepted.</summary>
     [Parameter(ParameterSetName = "Context")]
     [OfficeLengthTransformation]
     public OfficeLength? Size { get; set; }
-    /// <summary>Baseline for this operation.</summary>
+    /// <summary>Superscript or subscript positioning.</summary>
     [Parameter(ParameterSetName = "Context")]
     public OfficeTextBaseline? Baseline { get; set; }
 

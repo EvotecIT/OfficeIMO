@@ -36,15 +36,14 @@ New-Item -ItemType Directory -Path $outgoing -Force | Out-Null
 
 $word = New-OfficeWord -Path (Join-Path $outgoing 'Proposal.docx')
 $word.AddParagraph('Proposal for the client.').AddComment('Check the price before sending.', 'Jane Reviewer', 'JR') | Out-Null
-Set-OfficeWordDocumentProperty -Document $word -Name Creator -Value 'Jane Reviewer'
-Set-OfficeWordDocumentProperty -Document $word -Name ClientCode -Value 'CONTOSO-7731' -Custom
+Set-OfficeWordDocumentProperty -Document $word -Author 'Jane Reviewer' -CustomProperty @{ ClientCode = 'CONTOSO-7731' }
 Save-OfficeWord -Document $word
 
 $excel = New-OfficeExcel -Path (Join-Path $outgoing 'Budget.xlsx')
 Add-OfficeExcelSheet -Document $excel -Name Budget | Out-Null
 Set-OfficeExcelCell -Document $excel -Sheet Budget -Address A1 -Value 'Budget'
 Add-OfficeExcelComment -Document $excel -Sheet Budget -Address A1 -Text 'Confirm with finance.' -Author 'Jane Reviewer'
-Set-OfficeExcelDocumentProperty -Document $excel -Name Creator -Value 'Jane Reviewer'
+Set-OfficeExcelDocumentProperty -Document $excel -Author 'Jane Reviewer'
 Save-OfficeExcel -Document $excel
 
 $deck = New-OfficePowerPoint -Path (Join-Path $outgoing 'Briefing.pptx') -Author 'Jane Reviewer'

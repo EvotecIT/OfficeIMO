@@ -60,7 +60,7 @@ Builds one item per open ticket from PdfText runs, with the ticket number in bol
 ## PARAMETERS
 
 ### -Content
-Content for this operation.
+Block of text-run commands that make up the item.
 
 ```yaml
 Type: ScriptBlock
@@ -76,7 +76,7 @@ Accept wildcard characters: False
 ```
 
 ### -Text
-Text for this operation.
+Item text.
 
 ```yaml
 Type: String

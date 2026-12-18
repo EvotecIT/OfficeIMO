@@ -17,7 +17,7 @@ New-OfficePdf -Path .\dispatch-note.pdf -Theme Modern {
 
     PdfHeading 'Deliver to' -Level 2
     PdfParagraph "Northwind Delivery Centre`nReceiving desk, Building B`nScheduled delivery: 18 September 2026"
-    PdfTable $items -TableStyle Report -ColumnWeight 3, 2, 1.2, 1.8
+    PdfTable $items -Style Report -ColumnWeight 3, 2, 1.2, 1.8
     PdfPanel {
         PdfText "Receiving instructions`n" -Bold
         PdfText 'Check all 13 cartons against this note. Record visible damage before accepting the shipment.'

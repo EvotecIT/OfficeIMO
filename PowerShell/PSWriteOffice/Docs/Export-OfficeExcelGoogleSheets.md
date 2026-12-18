@@ -4,24 +4,24 @@ Module Name: PSWriteOffice
 online version: https://github.com/EvotecIT/OfficeIMO
 schema: 2.0.0
 ---
-# Export-OfficeExcelGoogleSpreadsheet
+# Export-OfficeExcelGoogleSheets
 ## SYNOPSIS
 Plans, compiles or exports Excel workbooks to Google Sheets.
 
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Export-OfficeExcelGoogleSpreadsheet [-Options <Object[]>] [-Session <GoogleWorkspaceSession>] [-Mode <GoogleSheetsExportMode>] [-FailOnLoss] [-Document <ExcelDocument>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficeExcelGoogleSheets [-Options <Object[]>] [-Session <GoogleWorkspaceSession>] [-Mode <GoogleSheetsExportMode>] [-FailOnLoss] [-Document <ExcelDocument>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Path
 ```powershell
-Export-OfficeExcelGoogleSpreadsheet [-Path] <string[]> [-Options <Object[]>] [-Session <GoogleWorkspaceSession>] [-Mode <GoogleSheetsExportMode>] [-FailOnLoss] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficeExcelGoogleSheets [-Path] <string[]> [-Options <Object[]>] [-Session <GoogleWorkspaceSession>] [-Mode <GoogleSheetsExportMode>] [-FailOnLoss] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Export-OfficeExcelGoogleSpreadsheet -LiteralPath <string[]> [-Options <Object[]>] [-Session <GoogleWorkspaceSession>] [-Mode <GoogleSheetsExportMode>] [-FailOnLoss] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficeExcelGoogleSheets -LiteralPath <string[]> [-Options <Object[]>] [-Session <GoogleWorkspaceSession>] [-Mode <GoogleSheetsExportMode>] [-FailOnLoss] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -31,13 +31,13 @@ Plans, compiles or exports Excel workbooks to Google Sheets.
 
 ### EXAMPLE 1
 ```powershell
-Export-OfficeExcelGoogleSpreadsheet -Path .\Report.xlsx -Mode Plan
+Export-OfficeExcelGoogleSheets -Path .\Report.xlsx -Mode Plan
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-Export-OfficeExcelGoogleSpreadsheet -Path .\Reports\Q3-Sales.xlsx -Mode Plan
+Export-OfficeExcelGoogleSheets -Path .\Reports\Q3-Sales.xlsx -Mode Plan
 ```
 
 Returns the translation plan, including anything Google Sheets cannot represent, without contacting Google.
@@ -45,7 +45,7 @@ Returns the translation plan, including anything Google Sheets cannot represent,
 ### EXAMPLE 3
 ```powershell
 $googleSession = New-OfficeGoogleWorkspaceSession -KeyPath .\Secrets\reporting-sa.json -Scope Spreadsheets, DriveFile
-Export-OfficeExcelGoogleSpreadsheet -Path .\Reports\Q3-Sales.xlsx -Session $googleSession -FailOnLoss
+Export-OfficeExcelGoogleSheets -Path .\Reports\Q3-Sales.xlsx -Session $googleSession -FailOnLoss
 ```
 
 Uploads the sales workbook through an authenticated Google Workspace session and stops if any content would be lost.
@@ -53,7 +53,7 @@ Uploads the sales workbook through an authenticated Google Workspace session and
 ### EXAMPLE 4
 ```powershell
 $book = Open-OfficeExcel -Path .\Reports\Q3-Sales.xlsx -ReadOnly
-$batch = Export-OfficeExcelGoogleSpreadsheet -Document $book -Mode Batch
+$batch = Export-OfficeExcelGoogleSheets -Document $book -Mode Batch
 Close-OfficeExcel -Document $book
 ```
 
@@ -63,7 +63,7 @@ Returns the provider-neutral request batch for an open workbook, for an integrat
 ```powershell
 $googleSession = New-OfficeGoogleWorkspaceSession -KeyPath .\Secrets\reporting-sa.json -Scope Spreadsheets, DriveFile
 $google = New-OfficeExcelGoogleSheetsOptions -Title 'Q3 sales' -FolderId $folderId -SpreadsheetId $spreadsheetId -UnsupportedFormula UseCachedValue
-Export-OfficeExcelGoogleSpreadsheet -Path .\Reports\Q3-Sales.xlsx -Session $googleSession -Options $google
+Export-OfficeExcelGoogleSheets -Path .\Reports\Q3-Sales.xlsx -Session $googleSession -Options $google
 ```
 
 Exports the workbook over an existing Google spreadsheet with a fixed title and preserved unsupported formulas.

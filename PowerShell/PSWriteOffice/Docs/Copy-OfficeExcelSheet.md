@@ -16,7 +16,7 @@ Copy-OfficeExcelSheet [[-Sheet] <OfficeSheetSelector[]>] [[-Name] <string>] [-Do
 
 ### Path
 ```powershell
-Copy-OfficeExcelSheet [-Path] <string[]> [[-Sheet] <OfficeSheetSelector[]>] [[-Name] <string>] [-NamePrefix <string>] [-Source <Object>] [-ValidationMode <ExcelSheetNameValidationMode>] [-CopyMode <ExcelWorksheetCopyMode>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Copy-OfficeExcelSheet [[-Sheet] <OfficeSheetSelector[]>] [[-Name] <string>] [-Path] <string[]> [-NamePrefix <string>] [-Source <Object>] [-ValidationMode <ExcelSheetNameValidationMode>] [-CopyMode <ExcelWorksheetCopyMode>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
@@ -125,7 +125,7 @@ Aliases: None
 Possible values:
 
 Required: False
-Position: 2
+Position: 1
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -173,7 +173,7 @@ Aliases: None
 Possible values:
 
 Required: True
-Position: 0
+Position: 2
 Default value: None
 Accept pipeline input: True (ByValue)
 Accept wildcard characters: True
@@ -189,7 +189,7 @@ Aliases: None
 Possible values:
 
 Required: False
-Position: 1
+Position: 0
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: True

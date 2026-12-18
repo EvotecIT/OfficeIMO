@@ -1,0 +1,24 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "PSWriteOffice"
+  ],
+  "description": "PSWriteOffice commands follow one set of rules before 4.0: piped input never takes the first position from another argument, so `$doc | Update-OfficeWordText 'FY24' 'FY25'` and `Get-Item ./report.docx | Open-OfficeWord { … }` work; every command that writes a file takes `-NoClobber`; Remove and Clear commands support `-WhatIf` and `-Confirm`; archive commands take `-Path` or `-LiteralPath` with members in `-Entry`; document properties are typed parameters, with new `Get-OfficePdfDocumentProperty` and `Get-OfficeEpubDocumentProperty`; and `New-OfficeRtf`, `New-OfficeAccess`, `New-OfficeEmail`, `New-OfficeEmailMailbox` and `New-OfficeProject` share the other New commands' parameters.",
+  "breaking": [
+    "pswriteoffice/piped-input-positions",
+    "pswriteoffice/named-output-paths",
+    "pswriteoffice/open-commands-piped-files",
+    "pswriteoffice/save-close-document-position",
+    "pswriteoffice/close-commands-no-whatif",
+    "pswriteoffice/confluence-page-remove-confirm",
+    "pswriteoffice/archive-path-parameters",
+    "pswriteoffice/archive-entry-names",
+    "pswriteoffice/same-parameter-types",
+    "pswriteoffice/output-shape-switches",
+    "pswriteoffice/document-property-parameters",
+    "pswriteoffice/new-officertf-text",
+    "pswriteoffice/command-renames-4-0",
+    "pswriteoffice/new-officevisiogallery"
+  ]
+}

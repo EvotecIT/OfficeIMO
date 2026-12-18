@@ -113,7 +113,7 @@ public sealed class AddOfficePdfTableCommand : PSCmdlet
     /// <summary>OfficeIMO table style preset or supported Word table style name.</summary>
     [Parameter]
     [ArgumentCompleter(typeof(OfficePdfTableStyleArgumentCompleter))]
-    public string? TableStyle { get; set; }
+    public string? Style { get; set; }
 
     /// <summary>Header fill color. Named colors and hexadecimal values are accepted.</summary>
     [Parameter]
@@ -428,7 +428,7 @@ public sealed class AddOfficePdfTableCommand : PSCmdlet
     {
         return PdfTableStyleBuilder.Create(new PdfTableStyleOptions
         {
-            TableStyle = TableStyle,
+            TableStyle = Style,
             HeaderFill = HeaderBackgroundColor?.ToString(),
             HeaderTextColor = HeaderColor?.ToString(),
             TextColor = Color?.ToString(),

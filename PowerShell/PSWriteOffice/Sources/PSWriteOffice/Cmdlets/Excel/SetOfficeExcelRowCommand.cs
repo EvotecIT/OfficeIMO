@@ -85,9 +85,10 @@ public sealed class SetOfficeExcelRowCommand : PSWriteOffice.Cmdlets.OfficeMutat
     [Parameter(ParameterSetName = "Default")]
     public SwitchParameter Italic { get; set; }
 
-    /// <summary>Apply or clear underline styling across the target row span.</summary>
+    /// <summary>Underline across the target row span: Single applies it and None clears it.</summary>
     [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter Underline { get; set; }
+    [ValidateSet(nameof(OfficeTextDecorationStyle.Single), nameof(OfficeTextDecorationStyle.None))]
+    public OfficeTextDecorationStyle? Underline { get; set; }
 
     /// <summary>Apply or clear wrap text across the target row span.</summary>
     [Parameter(ParameterSetName = "Default")]
@@ -117,6 +118,8 @@ public sealed class SetOfficeExcelRowCommand : PSWriteOffice.Cmdlets.OfficeMutat
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
+        if (Underline is not (null or OfficeTextDecorationStyle.None or OfficeTextDecorationStyle.Single))
+            throw new PSArgumentException("Row formatting supports -Underline Single or None.", nameof(Underline));
         var sheet = ExcelSheetResolver.ResolveTarget(this, Document, Sheet);
 
         int startColumn = ExcelCommandTargets.Column(StartColumn);
@@ -158,7 +161,7 @@ public sealed class SetOfficeExcelRowCommand : PSWriteOffice.Cmdlets.OfficeMutat
                 Hidden = OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(Hidden)),
                 Bold = OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(Bold)),
                 Italic = OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(Italic)),
-                Underline = OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(Underline)),
+                Underline = Underline == null ? null : Underline == OfficeTextDecorationStyle.Single,
                 WrapText = OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(WrapText)),
                 FontFamily = Font,
                 BackgroundColor = BackgroundColor,

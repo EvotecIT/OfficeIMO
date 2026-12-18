@@ -95,7 +95,7 @@ public sealed class NewOfficePowerPointCommand : OfficeNewLifecycleCmdlet<PowerP
     [OfficeOptionsTransformation(typeof(PowerPointSaveOptions)), ValidateNotNull]
     public PowerPointSaveOptions? SaveOptions { get; set; }
 
-    /// <summary>Password for the saved file; plaintext input warns, and credentials contribute their password.</summary>
+    /// <summary>Password that encrypts the saved presentation, as a SecureString, credential, or warned plaintext value.</summary>
     [Parameter(ParameterSetName = "Content")]
     [OfficePasswordTransformation]
     public SecureString? Password { get; set; }

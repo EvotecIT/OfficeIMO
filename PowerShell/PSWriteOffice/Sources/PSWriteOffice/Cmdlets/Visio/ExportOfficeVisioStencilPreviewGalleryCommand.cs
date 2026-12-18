@@ -96,6 +96,10 @@ public sealed class ExportOfficeVisioStencilPreviewGalleryCommand : PSCmdlet
     [Parameter, OfficeLengthTransformation]
     public OfficeLength DefaultHeight { get; set; } = OfficeLength.Inches(0.9);
 
+    /// <summary>Refuse to write into a folder that already holds a gallery index or preview folder. Without it the gallery files are replaced.</summary>
+    [Parameter]
+    public SwitchParameter NoClobber { get; set; }
+
     /// <summary>Emit the structured gallery result after the files are written.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
@@ -107,6 +111,10 @@ public sealed class ExportOfficeVisioStencilPreviewGalleryCommand : PSCmdlet
         if (sources.Count != 1) throw new PSArgumentException("A stencil gallery requires one package.");
         var path = sources[0];
         var outputDirectory = VisioCommandUtilities.ResolvePath(this, OutputDirectory);
+        if (NoClobber.IsPresent && (File.Exists(System.IO.Path.Combine(outputDirectory, IndexFileName))
+            || Directory.Exists(System.IO.Path.Combine(outputDirectory, PreviewDirectoryName))
+            || Directory.Exists(System.IO.Path.Combine(outputDirectory, ThumbnailDirectoryName))))
+            throw new IOException("'" + outputDirectory + "' already holds a gallery. Leave out -NoClobber to replace it.");
         if (!ShouldProcess(outputDirectory, "Export Visio stencil preview gallery"))
         {
             return;

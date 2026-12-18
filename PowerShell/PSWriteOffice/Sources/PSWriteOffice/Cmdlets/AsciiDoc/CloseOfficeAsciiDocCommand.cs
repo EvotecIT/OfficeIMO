@@ -14,7 +14,7 @@ namespace PSWriteOffice.Cmdlets.AsciiDoc;
 ///   <code>Close-OfficeAsciiDoc -Document $document</code>
 ///   <para>Closes the object returned by Open-OfficeAsciiDoc.</para>
 /// </example>
-[Cmdlet(VerbsCommon.Close, "OfficeAsciiDoc", DefaultParameterSetName = "Document", SupportsShouldProcess = true)]
+[Cmdlet(VerbsCommon.Close, "OfficeAsciiDoc", DefaultParameterSetName = "Document")]
 [OutputType(typeof(void))]
 public sealed class CloseOfficeAsciiDocCommand : OfficeCmdlet {
     /// <summary>Document to close.</summary>
@@ -23,7 +23,6 @@ public sealed class CloseOfficeAsciiDocCommand : OfficeCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        if (!ShouldProcess(Document.FilePath ?? "Unsaved AsciiDoc document", "Close AsciiDoc document without saving")) return;
         Document.Dispose();
     }
 }

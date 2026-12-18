@@ -11,22 +11,22 @@ Gets Markdown tables from a Markdown document.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Get-OfficeMarkdownTable [-Document <MarkdownDocument>] [-AsObject] [<CommonParameters>]
+Get-OfficeMarkdownTable [-Document <MarkdownDocument>] [-As <OfficeMarkdownTableOutput>] [<CommonParameters>]
 ```
 
 ### Path
 ```powershell
-Get-OfficeMarkdownTable [-Path] <string> [-LoadOptions <MarkdownLoadOptions>] [-AsObject] [<CommonParameters>]
+Get-OfficeMarkdownTable [-Path] <string> [-LoadOptions <MarkdownLoadOptions>] [-As <OfficeMarkdownTableOutput>] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Get-OfficeMarkdownTable -LiteralPath <string> [-LoadOptions <MarkdownLoadOptions>] [-AsObject] [<CommonParameters>]
+Get-OfficeMarkdownTable -LiteralPath <string> [-LoadOptions <MarkdownLoadOptions>] [-As <OfficeMarkdownTableOutput>] [<CommonParameters>]
 ```
 
 ### Text
 ```powershell
-Get-OfficeMarkdownTable -Text <string> [-LoadOptions <MarkdownLoadOptions>] [-AsObject] [<CommonParameters>]
+Get-OfficeMarkdownTable -Text <string> [-LoadOptions <MarkdownLoadOptions>] [-As <OfficeMarkdownTableOutput>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -36,14 +36,14 @@ Gets Markdown tables from a Markdown document.
 
 ### EXAMPLE 1
 ```powershell
-Open-OfficeMarkdown -Path .\Report.md | Get-OfficeMarkdownTable -AsObject
+Open-OfficeMarkdown -Path .\Report.md | Get-OfficeMarkdownTable -As Object
 ```
 
 Returns table rows as PowerShell objects using the Markdown header row as property names.
 
 ### EXAMPLE 2
 ```powershell
-Get-OfficeMarkdownTable -Path .\Docs\Inventory.md -AsObject |
+Get-OfficeMarkdownTable -Path .\Docs\Inventory.md -As Object |
                 Where-Object Environment -eq 'Production' |
                 Export-OfficeExcel -Path .\Reports\Production-Servers.xlsx -Sheet Servers
 ```
@@ -52,14 +52,14 @@ Reads the server table maintained in Markdown and exports the production rows to
 
 ## PARAMETERS
 
-### -AsObject
-Emit table rows as PowerShell objects instead of raw table blocks.
+### -As
+Table returns each table block; Object returns each row as a PowerShell object named by the header row.
 
 ```yaml
-Type: SwitchParameter
+Type: OfficeMarkdownTableOutput
 Parameter Sets: Document, Path, LiteralPath, Text
 Aliases: None
-Possible values:
+Possible values: Table, Object
 
 Required: False
 Position: named

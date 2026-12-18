@@ -94,9 +94,7 @@ Describe 'Word reader helpers' {
         $path = Join-Path $TestDrive 'WordReaderLinksAndProperties.docx'
 
         New-OfficeWord -Path $path {
-            Set-OfficeWordDocumentProperty -Name Title -Value 'Reader document'
-            Set-OfficeWordDocumentProperty -Name Subject -Value 'Reader smoke test'
-            Set-OfficeWordDocumentProperty -Name Ticket -Value 42 -Custom
+            Set-OfficeWordDocumentProperty -Title 'Reader document' -Subject 'Reader smoke test' -CustomProperty @{ Ticket = 42 }
 
             Add-OfficeWordParagraph {
                 Add-OfficeWordText -Text 'See '
@@ -123,11 +121,11 @@ Describe 'Word reader helpers' {
         $anchor[0].Anchor | Should -Be 'Summary'
 
         $properties = Get-OfficeWordDocumentProperty -Path $path
-        ($properties | Where-Object { $_.Scope -eq 'BuiltIn' -and $_.Name -eq 'Title' } | Select-Object -First 1).Value | Should -Be 'Reader document'
-        ($properties | Where-Object { $_.Scope -eq 'BuiltIn' -and $_.Name -eq 'Subject' } | Select-Object -First 1).Value | Should -Be 'Reader smoke test'
-        ($properties | Where-Object { $_.Scope -eq 'Custom' -and $_.Name -eq 'Ticket' } | Select-Object -First 1).Value | Should -Be 42
+        ($properties | Where-Object { $_.Kind -eq 'BuiltIn' -and $_.Name -eq 'Title' } | Select-Object -First 1).Value | Should -Be 'Reader document'
+        ($properties | Where-Object { $_.Kind -eq 'BuiltIn' -and $_.Name -eq 'Subject' } | Select-Object -First 1).Value | Should -Be 'Reader smoke test'
+        ($properties | Where-Object { $_.Kind -eq 'Custom' -and $_.Name -eq 'Ticket' } | Select-Object -First 1).Value | Should -Be 42
 
-        $customOnly = Get-OfficeWordDocumentProperty -Path $path -Custom
+        $customOnly = Get-OfficeWordDocumentProperty -Path $path -Kind Custom
         $customOnly.Count | Should -Be 1
         $customOnly[0].CustomPropertyType | Should -Be 'NumberInteger'
     }

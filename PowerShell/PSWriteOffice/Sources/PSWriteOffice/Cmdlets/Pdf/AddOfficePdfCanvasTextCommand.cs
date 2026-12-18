@@ -32,7 +32,7 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 [OutputType(typeof(void))]
 [Alias("PdfCanvasText")]
 public sealed class AddOfficePdfCanvasTextCommand : OfficeCmdlet {
-    /// <summary>Text for this content.</summary>
+    /// <summary>Text to place on the canvas.</summary>
     [Parameter(ParameterSetName = "Text", Mandatory = true, Position = 0)]
     public string? Text { get; set; }
     /// <summary>Distance from the left edge of the page to the text box.</summary>
@@ -45,60 +45,60 @@ public sealed class AddOfficePdfCanvasTextCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "Content", Mandatory = true)]
     [OfficeLengthTransformation]
     public OfficeLength Top { get; set; } = OfficeLength.Zero;
-    /// <summary>Width for this content.</summary>
+    /// <summary>Width of the text box; omission extends it to the right edge of the canvas.</summary>
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "Content")]
     [OfficeLengthTransformation]
     public OfficeLength? Width { get; set; }
-    /// <summary>Height for this content.</summary>
+    /// <summary>Height of the text box; omission extends it to the bottom of the canvas.</summary>
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "Content")]
     [OfficeLengthTransformation]
     public OfficeLength? Height { get; set; }
-    /// <summary>Alignment for this content.</summary>
+    /// <summary>Horizontal alignment.</summary>
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "Content")]
     public OfficeAlignment? Alignment { get; set; }
-    /// <summary>LineHeight for this content.</summary>
+    /// <summary>Distance between baselines of consecutive lines.</summary>
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "Content")]
     [OfficeLengthTransformation]
     public OfficeLength? LineHeight { get; set; }
-    /// <summary>Bold for this content.</summary>
+    /// <summary>Make the text bold.</summary>
     [Parameter(ParameterSetName = "Text")]
     public SwitchParameter Bold { get; set; }
-    /// <summary>Italic for this content.</summary>
+    /// <summary>Make the text italic.</summary>
     [Parameter(ParameterSetName = "Text")]
     public SwitchParameter Italic { get; set; }
-    /// <summary>Strikethrough for this content.</summary>
+    /// <summary>Strike through the text.</summary>
     [Parameter(ParameterSetName = "Text")]
     public SwitchParameter Strikethrough { get; set; }
-    /// <summary>Underline for this content.</summary>
+    /// <summary>Underline style for the text.</summary>
     [Parameter(ParameterSetName = "Text")]
     public OfficeTextDecorationStyle? Underline { get; set; }
-    /// <summary>Color for this content.</summary>
+    /// <summary>Text color as a color name, hex value or theme role.</summary>
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "Content")]
     [OfficeColorTransformation]
     [ArgumentCompleter(typeof(OfficeColorCompleter))]
     public OfficeColor? Color { get; set; }
-    /// <summary>BackgroundColor for this content.</summary>
+    /// <summary>Background color as a color name, hex value or theme role.</summary>
     [Parameter(ParameterSetName = "Text")]
     [OfficeColorTransformation]
     [ArgumentCompleter(typeof(OfficeColorCompleter))]
     public OfficeColor? BackgroundColor { get; set; }
-    /// <summary>Font for this content.</summary>
+    /// <summary>Font family name.</summary>
     [Parameter(ParameterSetName = "Text")]
     public string? Font { get; set; }
-    /// <summary>Size for this content.</summary>
+    /// <summary>Font size; numbers are points and explicit units such as 12pt are accepted.</summary>
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "Content")]
     [OfficeLengthTransformation]
     public OfficeLength? Size { get; set; }
-    /// <summary>Baseline for this content.</summary>
+    /// <summary>Superscript or subscript positioning.</summary>
     [Parameter(ParameterSetName = "Text")]
     public OfficeTextBaseline? Baseline { get; set; }
-    /// <summary>Content for this content.</summary>
+    /// <summary>Block of text-run commands that make up the text.</summary>
     [Parameter(ParameterSetName = "Content", Mandatory = true, Position = 0)]
     public ScriptBlock? Content { get; set; }
 

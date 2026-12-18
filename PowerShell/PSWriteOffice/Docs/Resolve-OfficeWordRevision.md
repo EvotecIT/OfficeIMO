@@ -16,12 +16,12 @@ Resolve-OfficeWordRevision -Action <WordRevisionOperationKind> [-Document <WordD
 
 ### Path
 ```powershell
-Resolve-OfficeWordRevision [-Path] <string> -Action <WordRevisionOperationKind> -OutputPath <string> [-Filter <WordRevisionFilter>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Resolve-OfficeWordRevision [-Path] <string> -Action <WordRevisionOperationKind> -OutputPath <string> [-Filter <WordRevisionFilter>] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Resolve-OfficeWordRevision -LiteralPath <string> -Action <WordRevisionOperationKind> -OutputPath <string> [-Filter <WordRevisionFilter>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Resolve-OfficeWordRevision -LiteralPath <string> -Action <WordRevisionOperationKind> -OutputPath <string> [-Filter <WordRevisionFilter>] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -109,6 +109,22 @@ Required: True
 Position: named
 Default value: None
 Accept pipeline input: True (ByPropertyName)
+Accept wildcard characters: False
+```
+
+### -NoClobber
+Refuse to replace an existing file at OutputPath. Without it the command replaces the file.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
 Accept wildcard characters: False
 ```
 

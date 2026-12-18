@@ -2431,22 +2431,20 @@ Describe 'Excel DSL surface' {
         $path = Join-Path $TestDrive 'DslExcelMetadata.xlsx'
 
         New-OfficeExcel -Path $path -DocumentProperty @{ Title = 'Operations Report'; Author = 'PSWriteOffice'; Company = 'Evotec' } {
-            Set-OfficeExcelDocumentProperty -Name Subject -Value 'Spreadsheet metadata'
-            Set-OfficeExcelDocumentProperty -Name ReleaseStatus -Value Approved -Custom
-            Set-OfficeExcelDocumentProperty -Name Ticket -Value 42 -Custom
+            Set-OfficeExcelDocumentProperty -Subject 'Spreadsheet metadata' -CustomProperty @{ ReleaseStatus = 'Approved'; Ticket = 42 }
             Add-OfficeExcelSheet -Name 'Data' -Content {
                 Set-OfficeExcelRow -Row 1 -Values 'Name', 'Value'
             }
         }
 
-        $properties = @(Get-OfficeExcelDocumentProperty -Path $path -Name Title, Creator, Subject, Company, ReleaseStatus, Ticket)
+        $properties = @(Get-OfficeExcelDocumentProperty -Path $path -Name Title, Author, Subject, Company, ReleaseStatus, Ticket)
         ($properties | Where-Object Name -eq Title).Value | Should -Be 'Operations Report'
-        ($properties | Where-Object Name -eq Creator).Value | Should -Be 'PSWriteOffice'
+        ($properties | Where-Object Name -eq Author).Value | Should -Be 'PSWriteOffice'
         ($properties | Where-Object Name -eq Subject).Value | Should -Be 'Spreadsheet metadata'
         ($properties | Where-Object Name -eq Company).Value | Should -Be 'Evotec'
         ($properties | Where-Object Name -eq ReleaseStatus).Value | Should -Be 'Approved'
         ($properties | Where-Object Name -eq Ticket).Value | Should -Be 42
-        ($properties | Where-Object Name -eq Ticket).Scope | Should -Be 'Custom'
+        ($properties | Where-Object Name -eq Ticket).Kind | Should -Be 'Custom'
     }
 
     It 'applies Excel template markers through a thin template command' {
@@ -3897,8 +3895,8 @@ Describe 'Excel DSL surface' {
             }
         }
 
-        @(Find-OfficeExcel -Path $path -Sheet 'Data' -Pattern 'Draft').Count | Should -Be 2
-        $numericMatch = @(Find-OfficeExcel -Path $path -Sheet 'Data' -Pattern '12' -Exact)
+        @(Find-OfficeExcelCell -Path $path -Sheet 'Data' -Pattern 'Draft').Count | Should -Be 2
+        $numericMatch = @(Find-OfficeExcelCell -Path $path -Sheet 'Data' -Pattern '12' -Exact)
         $numericMatch.Count | Should -Be 1
         $numericMatch[0].Value | Should -BeOfType ([double])
         $numericMatch[0].Value | Should -Be 12
@@ -3915,7 +3913,7 @@ Describe 'Excel DSL surface' {
         $updated[0].Status | Should -Be 'Done'
         $updated[1].Status | Should -Be 'Ready'
         $updated[0].Score | Should -Be 12
-        @(Find-OfficeExcel -Path $path -Sheet 'Data' -Pattern '^Done$').Count | Should -Be 1
+        @(Find-OfficeExcelCell -Path $path -Sheet 'Data' -Pattern '^Done$').Count | Should -Be 1
     }
 
     It 'updates text in sparse worksheets without scanning the rectangular used range' {
@@ -3928,7 +3926,7 @@ Describe 'Excel DSL surface' {
             }
         }
 
-        $matches = @(Find-OfficeExcel -Path $path -Sheet 'Data' -Pattern 'Draft' -Exact)
+        $matches = @(Find-OfficeExcelCell -Path $path -Sheet 'Data' -Pattern 'Draft' -Exact)
         $matches.Count | Should -Be 2
         @($matches | ForEach-Object { $_.Address }) | Should -Contain 'A1'
         @($matches | ForEach-Object { $_.Address }) | Should -Contain 'XFD1048576'
@@ -3944,7 +3942,7 @@ Describe 'Excel DSL surface' {
         }
 
         Update-OfficeExcelText -Path $path -Sheet 'Data' -Pattern 'Ticket (\d+)' -Replacement 'Case #$1' | Should -Be 1
-        (Find-OfficeExcel -Path $path -Sheet 'Data' -Pattern 'Case' | Select-Object -First 1).Value | Should -Be 'Case #42 open'
+        (Find-OfficeExcelCell -Path $path -Sheet 'Data' -Pattern 'Case' | Select-Object -First 1).Value | Should -Be 'Case #42 open'
     }
 
     It 'counts threaded comments in workbook summaries' {

@@ -109,7 +109,7 @@ Accept wildcard characters: False
 ```
 
 ### -Password
-Password for a completed content block's saved file; use Save-OfficeWord for a live document.
+Password that encrypts the saved document, as a SecureString, credential, or warned plaintext value.
 
 ```yaml
 Type: SecureString

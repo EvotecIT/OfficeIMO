@@ -16,7 +16,7 @@ Edit-OfficeExcelRow [-ScriptBlock] <scriptblock> [-Sheet <OfficeSheetSelector>] 
 
 ### Path
 ```powershell
-Edit-OfficeExcelRow [-Path] <string[]> [-ScriptBlock] <scriptblock> [-Sheet <OfficeSheetSelector>] [-Range <string>] [-NumericAsDecimal] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Edit-OfficeExcelRow [-ScriptBlock] <scriptblock> [-Path] <string[]> [-Sheet <OfficeSheetSelector>] [-Range <string>] [-NumericAsDecimal] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
@@ -145,7 +145,7 @@ Aliases: None
 Possible values:
 
 Required: True
-Position: 0
+Position: 1
 Default value: None
 Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
@@ -177,7 +177,7 @@ Aliases: None
 Possible values:
 
 Required: True
-Position: 1
+Position: 0
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

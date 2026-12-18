@@ -49,7 +49,7 @@ File.WriteAllText("report.rtf", document.ToRtf());
 ### PowerShell
 
 ```powershell
-New-OfficeRtf -Path .\Note.rtf -Text 'Server maintenance starts at 22:00.'
+New-OfficeRtf -Path .\Note.rtf { RtfParagraph 'Server maintenance starts at 22:00.' }
 
 $rtf = New-OfficeRtf
 Add-OfficeRtfParagraph -Document $rtf -Text 'Maintenance completed.' -Bold

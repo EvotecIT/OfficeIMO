@@ -27,7 +27,7 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 [OutputType(typeof(void))]
 public sealed class CloseOfficePowerPointCommand : OfficeCmdlet {
     /// <summary>Live presentation to close.</summary>
-    [Parameter(Mandatory = true, ValueFromPipeline = true, Position = 0, ParameterSetName = "Document"), ValidateNotNull]
+    [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Document"), ValidateNotNull]
     public PowerPointDocument Document { get; set; } = null!;
 
     /// <inheritdoc />

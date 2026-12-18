@@ -44,9 +44,10 @@ public sealed class GetOfficePdfAnnotationCommand : PSCmdlet
     [Parameter]
     public string? Subtype { get; set; }
 
-    /// <summary>Optional one-based page number filter.</summary>
+    /// <summary>Pages to inspect, such as 1, 2-4 or 1,3. All pages by default.</summary>
     [Parameter]
-    public int? Page { get; set; }
+    [OfficePageRangeTransformation]
+    public OfficePageRange? Page { get; set; }
 
     /// <summary>Return only annotations with actions, additional actions, or chained actions.</summary>
     [Parameter]
@@ -76,6 +77,7 @@ public sealed class GetOfficePdfAnnotationCommand : PSCmdlet
 
     private void WriteInspection(PdfDocument document)
     {
+        HashSet<int>? pages = Page == null ? null : new HashSet<int>(Page.Selection.Resolve(document.Pages.Count));
         foreach (var annotation in document.Inspect().Annotations)
         {
             if (!string.IsNullOrWhiteSpace(Subtype) && !string.Equals(annotation.Subtype, Subtype, System.StringComparison.Ordinal))
@@ -83,7 +85,7 @@ public sealed class GetOfficePdfAnnotationCommand : PSCmdlet
                 continue;
             }
 
-            if (Page.HasValue && annotation.PageNumber != Page.Value)
+            if (pages != null && (annotation.PageNumber is not { } page || !pages.Contains(page)))
             {
                 continue;
             }

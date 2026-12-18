@@ -44,7 +44,7 @@ New-OfficeExcel -Path .\Reports\Service-Review-October.xlsx -Theme Boardroom {
         ExcelReportKpi ([ordered]@{ Availability = '99.94%'; 'P1 incidents' = 1; 'Mean time to restore' = '42 min'; 'Changes' = 128 })
         ExcelReportCallout Warning 'Two sites missed target' 'Gdansk and Porto were below 99.9% after the network maintenance on 14 October.'
         ExcelReportHeading 'Availability by site'
-        ExcelReportTable $sites 'Sites'
+        ExcelReportTable $sites -Title 'Sites'
         ExcelReportChart -Type Column -Category Site -Value Availability -Title 'Availability by site'
         ExcelReportSpacer
         ExcelReportLegend 'Status' -Header Status, Meaning -InputObject $legend

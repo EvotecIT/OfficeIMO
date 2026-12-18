@@ -9,7 +9,7 @@ packages:
   - OfficeIMO.PowerPoint.GoogleSlides
 cmdlets:
   - New-OfficeGoogleWorkspaceSession
-  - Export-OfficeWordGoogleDocument
+  - Export-OfficeWordGoogleDocs
 search_terms:
   - google docs
   - google sheets
@@ -63,7 +63,7 @@ Console.WriteLine(created.FileId);
 ```powershell
 $session = New-OfficeGoogleWorkspaceSession -KeyPath .\Secrets\reporting.json -Scope Documents, DriveFile
 try {
-    Export-OfficeWordGoogleDocument -Path .\report.docx -Session $session
+    Export-OfficeWordGoogleDocs -Path .\report.docx -Session $session
 } finally {
     $session.CredentialSource.Dispose()
 }

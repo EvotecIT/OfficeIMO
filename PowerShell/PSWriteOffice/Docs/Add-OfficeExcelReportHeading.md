@@ -64,7 +64,7 @@ Accept wildcard characters: False
 ```
 
 ### -Text
-Comment text.
+Heading text.
 
 ```yaml
 Type: String

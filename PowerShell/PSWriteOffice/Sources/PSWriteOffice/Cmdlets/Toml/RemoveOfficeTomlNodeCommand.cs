@@ -15,7 +15,7 @@ namespace PSWriteOffice.Cmdlets.Toml;
 /// }</code></example>
 /// <example><summary>Remove a table of an array of tables if it is there.</summary>
 /// <code>Remove-OfficeTomlNode -Document $document -Select 'bin[1]' -ErrorAction SilentlyContinue</code></example>
-[Cmdlet(VerbsCommon.Remove, "OfficeTomlNode", DefaultParameterSetName = "Document")]
+[Cmdlet(VerbsCommon.Remove, "OfficeTomlNode", DefaultParameterSetName = "Document", SupportsShouldProcess = true)]
 [OutputType(typeof(void))]
 public sealed class RemoveOfficeTomlNodeCommand : OfficeDocumentCmdlet<TomlDocument> {
     /// <summary>Paths of the keys, tables or items to remove.</summary>
@@ -26,6 +26,7 @@ public sealed class RemoveOfficeTomlNodeCommand : OfficeDocumentCmdlet<TomlDocum
     protected override void ProcessRecord() {
         TomlDocument document = GetDocument();
         foreach (string path in Select) {
+            if (!ShouldProcess(path, "Remove TOML node")) continue;
             try {
                 if (!document.Remove(path)) throw new ItemNotFoundException("No TOML node is at '" + path + "'.");
             } catch (PipelineStoppedException) { throw; }

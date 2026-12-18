@@ -84,8 +84,8 @@ Describe 'Authenticated PDF automation' {
         { Merge-OfficeDocument -Path $first, $second -Password 'open-one', 'open-two' -OutputPath $output } |
             Should -Throw
 
-        $report = Merge-OfficeDocument -Path $first, $second -Password 'open-one', 'open-two' `
-            -Options (New-OfficePdfLoadOptions -IgnorePermissionRestrictions) -OutputPath $output -PassThruReport
+        Merge-OfficeDocument -Path $first, $second -Password 'open-one', 'open-two' `
+            -Options (New-OfficePdfLoadOptions -IgnorePermissionRestrictions) -OutputPath $output -ReportVariable report
 
         $report.GetType().FullName | Should -Be 'OfficeIMO.Pdf.PdfMergeReport'
         $report.Sources.Count | Should -Be 2

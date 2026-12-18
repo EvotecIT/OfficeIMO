@@ -205,7 +205,7 @@ Accept wildcard characters: False
 ```
 
 ### -Password
-Password for a path input. Accepts SecureString or PSCredential; plain strings are transformed with a warning.
+Password of an encrypted document, as a SecureString, credential, or warned plaintext value.
 
 ```yaml
 Type: SecureString

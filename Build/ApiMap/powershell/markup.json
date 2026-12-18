@@ -141,7 +141,7 @@
               "type": "string",
               "mandatory": true,
               "position": 0,
-              "pipeline": "byValue",
+              "pipeline": "none",
               "wildcards": true
             },
             {
@@ -197,7 +197,7 @@
               "name": "LiteralPath",
               "type": "string",
               "mandatory": true,
-              "pipeline": "byPropertyName",
+              "pipeline": "byValueAndPropertyName",
               "wildcards": false,
               "aliases": [
                 "PSPath",
@@ -208,7 +208,7 @@
               "name": "Content",
               "type": "scriptblock",
               "mandatory": false,
-              "position": 1,
+              "position": 0,
               "pipeline": "none"
             },
             {
@@ -3116,8 +3116,8 @@
               "pipeline": "byValue"
             },
             {
-              "name": "AsObject",
-              "type": "switch",
+              "name": "As",
+              "type": "PSWriteOffice.Cmdlets.Markdown.OfficeMarkdownTableOutput",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -3142,8 +3142,8 @@
               "pipeline": "none"
             },
             {
-              "name": "AsObject",
-              "type": "switch",
+              "name": "As",
+              "type": "PSWriteOffice.Cmdlets.Markdown.OfficeMarkdownTableOutput",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -3171,8 +3171,8 @@
               "pipeline": "none"
             },
             {
-              "name": "AsObject",
-              "type": "switch",
+              "name": "As",
+              "type": "PSWriteOffice.Cmdlets.Markdown.OfficeMarkdownTableOutput",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -3195,8 +3195,8 @@
               "pipeline": "none"
             },
             {
-              "name": "AsObject",
-              "type": "switch",
+              "name": "As",
+              "type": "PSWriteOffice.Cmdlets.Markdown.OfficeMarkdownTableOutput",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -3207,12 +3207,12 @@
         {
           "title": "Read table rows as objects",
           "description": "Returns each row of each table as an object with the header names as properties.",
-          "code": "Get-OfficeMarkdownTable -Path .\\Docs\\Servers.md -AsObject"
+          "code": "Get-OfficeMarkdownTable -Path .\\Docs\\Servers.md -As Object"
         },
         {
           "title": "Turn a wiki inventory into a workbook",
           "description": "Reads the server table maintained in Markdown and exports the production rows to Excel.",
-          "code": "Get-OfficeMarkdownTable -Path .\\Docs\\Inventory.md -AsObject |\n    Where-Object Environment -eq 'Production' |\n    Export-OfficeExcel -Path .\\Reports\\Production-Servers.xlsx -Sheet Servers"
+          "code": "Get-OfficeMarkdownTable -Path .\\Docs\\Inventory.md -As Object |\n    Where-Object Environment -eq 'Production' |\n    Export-OfficeExcel -Path .\\Reports\\Production-Servers.xlsx -Sheet Servers"
         }
       ],
       "notes": "-Options takes New-OfficeMarkdownLoadOptions. Without -Document (or -Path/-Text) it uses the document of the enclosing New-/Open- block."
@@ -3403,8 +3403,8 @@
               "pipeline": "none"
             },
             {
-              "name": "Raw",
-              "type": "switch",
+              "name": "As",
+              "type": "PSWriteOffice.Cmdlets.Markdown.OfficeMarkdownNodeOutput",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -3448,8 +3448,8 @@
               "pipeline": "none"
             },
             {
-              "name": "Raw",
-              "type": "switch",
+              "name": "As",
+              "type": "PSWriteOffice.Cmdlets.Markdown.OfficeMarkdownNodeOutput",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -3496,8 +3496,8 @@
               "pipeline": "none"
             },
             {
-              "name": "Raw",
-              "type": "switch",
+              "name": "As",
+              "type": "PSWriteOffice.Cmdlets.Markdown.OfficeMarkdownNodeOutput",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -3539,8 +3539,8 @@
               "pipeline": "none"
             },
             {
-              "name": "Raw",
-              "type": "switch",
+              "name": "As",
+              "type": "PSWriteOffice.Cmdlets.Markdown.OfficeMarkdownNodeOutput",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -3654,48 +3654,9 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Creates an RTF document, optionally with paragraphs from -Text or the pipeline.",
-      "outputType": "OfficeIMO.Rtf.RtfDocument",
+      "outputType": "OfficeIMO.Rtf.RtfDocument, System.IO.FileInfo",
       "shouldProcess": true,
       "parameterSets": [
-        {
-          "name": "Text",
-          "default": false,
-          "parameters": [
-            {
-              "name": "Path",
-              "type": "string",
-              "mandatory": true,
-              "position": 0,
-              "pipeline": "none",
-              "wildcards": false
-            },
-            {
-              "name": "Text",
-              "type": "string[]",
-              "mandatory": true,
-              "position": 1,
-              "pipeline": "byValue"
-            },
-            {
-              "name": "Force",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "PassThru",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Show",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            }
-          ]
-        },
         {
           "name": "Content",
           "default": false,
@@ -3731,6 +3692,18 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "SaveOptions",
+              "type": "OfficeIMO.Rtf.RtfSaveOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "AllowLoss",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -3760,12 +3733,12 @@
         {
           "title": "Create an RTF note",
           "description": "Writes one paragraph to a new RTF file.",
-          "code": "New-OfficeRtf -Path .\\Note.rtf -Text 'Server maintenance starts at 22:00.'"
+          "code": "New-OfficeRtf -Path .\\Note.rtf {\n    RtfParagraph 'Server maintenance starts at 22:00.'\n}"
         },
         {
           "title": "Turn a handover text file into RTF",
           "description": "Each line becomes a paragraph; the file is replaced and opened in the default editor.",
-          "code": "Get-Content -Path .\\Notes\\handover.txt | New-OfficeRtf -Path .\\Notes\\Handover.rtf -Force -Show"
+          "code": "New-OfficeRtf -Path .\\Notes\\Handover.rtf -Force -Show {\n    Get-Content -Path .\\Notes\\handover.txt | ForEach-Object { RtfParagraph $_ }\n}"
         },
         {
           "title": "Write styled paragraphs",
@@ -3791,7 +3764,7 @@
               "type": "string[]",
               "mandatory": true,
               "position": 0,
-              "pipeline": "byValue",
+              "pipeline": "none",
               "wildcards": true
             },
             {
@@ -3841,7 +3814,7 @@
               "name": "LiteralPath",
               "type": "string[]",
               "mandatory": true,
-              "pipeline": "byPropertyName",
+              "pipeline": "byValueAndPropertyName",
               "wildcards": false,
               "aliases": [
                 "PSPath",
@@ -3852,7 +3825,7 @@
               "name": "Content",
               "type": "ScriptBlock",
               "mandatory": false,
-              "position": 1,
+              "position": 0,
               "pipeline": "none"
             },
             {
@@ -4002,7 +3975,7 @@
       "status": "new",
       "synopsis": "Releases an RtfDocument without saving.",
       "outputType": "System.Void",
-      "shouldProcess": true,
+      "shouldProcess": false,
       "parameterSets": [
         {
           "name": "Document",
@@ -4017,7 +3990,7 @@
           ]
         }
       ],
-      "notes": "Uses the native RtfDocument lifetime. ShouldProcess protects disposal; WhatIf leaves the live document usable, and disposal never saves.",
+      "notes": "Uses the native RtfDocument lifetime. Closing never saves and writes nothing, so there is no -WhatIf.",
       "examples": [
         {
           "title": "Release an RTF document",
@@ -4716,7 +4689,7 @@
               "type": "string",
               "mandatory": true,
               "position": 0,
-              "pipeline": "byValue",
+              "pipeline": "none",
               "wildcards": true
             },
             {
@@ -4766,7 +4739,7 @@
               "name": "LiteralPath",
               "type": "string",
               "mandatory": true,
-              "pipeline": "byPropertyName",
+              "pipeline": "byValueAndPropertyName",
               "wildcards": false,
               "aliases": [
                 "PSPath",
@@ -4777,7 +4750,7 @@
               "name": "Content",
               "type": "scriptblock",
               "mandatory": false,
-              "position": 1,
+              "position": 0,
               "pipeline": "none"
             },
             {
@@ -5655,7 +5628,7 @@
               "type": "string",
               "mandatory": true,
               "position": 0,
-              "pipeline": "byValue",
+              "pipeline": "none",
               "wildcards": true
             },
             {
@@ -5705,7 +5678,7 @@
               "name": "LiteralPath",
               "type": "string",
               "mandatory": true,
-              "pipeline": "byPropertyName",
+              "pipeline": "byValueAndPropertyName",
               "wildcards": false,
               "aliases": [
                 "PSPath",
@@ -5716,7 +5689,7 @@
               "name": "Content",
               "type": "scriptblock",
               "mandatory": false,
-              "position": 1,
+              "position": 0,
               "pipeline": "none"
             },
             {
@@ -6225,6 +6198,39 @@
       "notes": "Without -Document (or -Path/-Text) it uses the document of the enclosing New-/Open- block."
     },
     {
+      "name": "Get-OfficeEpubDocumentProperty",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Gets the primary title, author and language of an EPUB publication.",
+      "outputType": "PSCustomObject",
+      "parameterSets": [
+        {
+          "name": "__AllParameterSets",
+          "parameters": [
+            {
+              "name": "Document",
+              "type": "OfficeIMO.Epub.EpubPublication",
+              "mandatory": false,
+              "pipeline": "byValue"
+            }
+          ]
+        }
+      ],
+      "notes": "The properties match the parameters of Set-OfficeEpubDocumentProperty. Without -Document it reads the publication of the enclosing New-/Open-OfficeEpub block.",
+      "examples": [
+        {
+          "title": "Read a book's metadata",
+          "description": "Returns the title, author and language.",
+          "code": "$book | Get-OfficeEpubDocumentProperty"
+        },
+        {
+          "title": "Find books without a language",
+          "description": "Lists the EPUB files that don't declare a language.",
+          "code": "Get-ChildItem -Path .\\Library -Filter *.epub | ForEach-Object {\n    $book = Open-OfficeEpub -LiteralPath $_.FullName\n    if (-not ($book | Get-OfficeEpubDocumentProperty).Language) { $_.Name }\n    Close-OfficeEpub -Document $book\n}"
+        }
+      ]
+    },
+    {
       "name": "Open-OfficeAsciiDoc",
       "alias": null,
       "status": "renamed",
@@ -6241,7 +6247,7 @@
               "type": "string[]",
               "mandatory": true,
               "position": 0,
-              "pipeline": "byValue",
+              "pipeline": "none",
               "wildcards": true
             },
             {
@@ -6291,7 +6297,7 @@
               "name": "LiteralPath",
               "type": "string[]",
               "mandatory": true,
-              "pipeline": "byPropertyName",
+              "pipeline": "byValueAndPropertyName",
               "wildcards": false,
               "aliases": [
                 "PSPath",
@@ -6308,7 +6314,7 @@
               "name": "Content",
               "type": "ScriptBlock",
               "mandatory": false,
-              "position": 1,
+              "position": 0,
               "pipeline": "none"
             },
             {
@@ -6681,7 +6687,7 @@
           ]
         }
       ],
-      "shouldProcess": true,
+      "shouldProcess": false,
       "examples": [
         {
           "title": "Close a document after reading it.",
@@ -7058,7 +7064,7 @@
           ]
         }
       ],
-      "shouldProcess": true,
+      "shouldProcess": false,
       "examples": [
         {
           "title": "Close a document after reading it.",
@@ -7251,7 +7257,7 @@
           ]
         }
       ],
-      "shouldProcess": true,
+      "shouldProcess": false,
       "examples": [
         {
           "title": "Close a Numbers file after reading its sheets.",
@@ -7497,7 +7503,7 @@
           ]
         }
       ],
-      "shouldProcess": true,
+      "shouldProcess": false,
       "examples": [
         {
           "title": "Close a section after reading its pages.",
@@ -10512,7 +10518,7 @@
               "type": "string",
               "mandatory": true,
               "position": 0,
-              "pipeline": "byValue"
+              "pipeline": "none"
             },
             {
               "name": "LoadOptions",
@@ -10554,7 +10560,7 @@
               "name": "Content",
               "type": "scriptblock",
               "mandatory": false,
-              "position": 1,
+              "position": 0,
               "pipeline": "none"
             },
             {
@@ -10573,7 +10579,7 @@
               "name": "LiteralPath",
               "type": "string",
               "mandatory": true,
-              "pipeline": "byPropertyName",
+              "pipeline": "byValueAndPropertyName",
               "aliases": [
                 "FullName",
                 "PSPath"
@@ -10918,7 +10924,7 @@
       "status": "new",
       "synopsis": "Removes mapping entries or sequence items from a YamlDocument by path.",
       "outputType": "System.Void",
-      "shouldProcess": false,
+      "shouldProcess": true,
       "parameterSets": [
         {
           "name": "Document",
@@ -11660,7 +11666,7 @@
               "type": "string",
               "mandatory": true,
               "position": 0,
-              "pipeline": "byValue"
+              "pipeline": "none"
             },
             {
               "name": "LoadOptions",
@@ -11684,7 +11690,7 @@
               "name": "Content",
               "type": "scriptblock",
               "mandatory": false,
-              "position": 1,
+              "position": 0,
               "pipeline": "none"
             },
             {
@@ -11703,7 +11709,7 @@
               "name": "LiteralPath",
               "type": "string",
               "mandatory": true,
-              "pipeline": "byPropertyName",
+              "pipeline": "byValueAndPropertyName",
               "aliases": [
                 "FullName",
                 "PSPath"
@@ -11995,7 +12001,7 @@
       "status": "new",
       "synopsis": "Removes keys, tables or array items from a TomlDocument by path.",
       "outputType": "System.Void",
-      "shouldProcess": false,
+      "shouldProcess": true,
       "parameterSets": [
         {
           "name": "Document",

@@ -22,14 +22,14 @@ Creates native Excel-to-Google-Sheets planning and export settings without conta
 ### EXAMPLE 1
 ```powershell
 $options = New-OfficeExcelGoogleSheetsOptions -Title 'Quarterly forecast' -UnsupportedFormula PreserveWithWarning
-Export-OfficeExcelGoogleSpreadsheet -Document $workbook -Options $options -Mode Plan
+Export-OfficeExcelGoogleSheets -Document $workbook -Options $options -Mode Plan
 ```
 
 
 ### EXAMPLE 2
 ```powershell
 $googleSession = New-OfficeGoogleWorkspaceSession -KeyPath .\Secrets\reporting-sa.json -Scope Spreadsheets, DriveFile
-Export-OfficeExcelGoogleSpreadsheet -Path .\Reports\Q3-Sales.xlsx -Session $googleSession -Options (New-OfficeExcelGoogleSheetsOptions -Title 'Q3 sales' -FolderId $folderId)
+Export-OfficeExcelGoogleSheets -Path .\Reports\Q3-Sales.xlsx -Session $googleSession -Options (New-OfficeExcelGoogleSheetsOptions -Title 'Q3 sales' -FolderId $folderId)
 ```
 
 Exports a workbook to a Drive folder under a fixed title.
@@ -37,7 +37,7 @@ Exports a workbook to a Drive folder under a fixed title.
 ### EXAMPLE 3
 ```powershell
 $google = New-OfficeExcelGoogleSheetsOptions -Charts Skip -PivotTables Skip -FunctionMapping @{ 'XLOOKUP' = 'XLOOKUP'; 'CONCAT' = 'CONCATENATE' } -Locale 'en_GB' -TimeZone 'Europe/London'
-$plan = Export-OfficeExcelGoogleSpreadsheet -Path .\Finance\Budget-2027.xlsx -Options @($google, @{ LossPolicy = 'Report' }) -Mode Plan
+$plan = Export-OfficeExcelGoogleSheets -Path .\Finance\Budget-2027.xlsx -Options @($google, @{ LossPolicy = 'Report' }) -Mode Plan
 $plan | Format-List
 ```
 

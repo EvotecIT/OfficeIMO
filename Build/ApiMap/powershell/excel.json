@@ -193,7 +193,7 @@
               "type": "string",
               "mandatory": true,
               "position": 0,
-              "pipeline": "value",
+              "pipeline": "none",
               "wildcards": true
             },
             {
@@ -267,7 +267,7 @@
               "name": "LiteralPath",
               "type": "string",
               "mandatory": true,
-              "pipeline": "propertyName",
+              "pipeline": "byValueAndPropertyName",
               "wildcards": false,
               "aliases": [
                 "PSPath",
@@ -278,7 +278,7 @@
               "name": "Content",
               "type": "scriptblock",
               "mandatory": false,
-              "position": 1,
+              "position": 0,
               "pipeline": "none"
             },
             {
@@ -416,14 +416,14 @@
               "name": "Document",
               "type": "ExcelDocument",
               "mandatory": true,
-              "position": 0,
               "pipeline": "value"
             },
             {
               "name": "Path",
               "type": "string",
               "mandatory": false,
-              "pipeline": "none"
+              "pipeline": "none",
+              "position": 0
             },
             {
               "name": "Password",
@@ -504,7 +504,6 @@
               "name": "Document",
               "type": "ExcelDocument",
               "mandatory": true,
-              "position": 0,
               "pipeline": "value"
             }
           ]
@@ -1921,7 +1920,7 @@
               "name": "Path",
               "type": "string[]",
               "mandatory": true,
-              "position": 0,
+              "position": 1,
               "pipeline": "value",
               "wildcards": true
             },
@@ -1941,7 +1940,7 @@
               "name": "ScriptBlock",
               "type": "scriptblock",
               "mandatory": true,
-              "position": 1,
+              "position": 0,
               "pipeline": "none"
             },
             {
@@ -1989,7 +1988,7 @@
               "name": "ScriptBlock",
               "type": "scriptblock",
               "mandatory": true,
-              "position": 1,
+              "position": 0,
               "pipeline": "none"
             },
             {
@@ -2032,7 +2031,7 @@
               "name": "ScriptBlock",
               "type": "scriptblock",
               "mandatory": true,
-              "position": 1,
+              "position": 0,
               "pipeline": "none"
             },
             {
@@ -2306,7 +2305,7 @@
               "name": "Path",
               "type": "string[]",
               "mandatory": true,
-              "position": 0,
+              "position": 2,
               "pipeline": "value",
               "wildcards": true
             },
@@ -2314,7 +2313,7 @@
               "name": "Sheet",
               "type": "OfficeSheetSelector[]",
               "mandatory": false,
-              "position": 1,
+              "position": 0,
               "pipeline": "none",
               "wildcards": true
             },
@@ -2322,7 +2321,7 @@
               "name": "Name",
               "type": "string",
               "mandatory": false,
-              "position": 2,
+              "position": 1,
               "pipeline": "none"
             },
             {
@@ -2376,7 +2375,7 @@
               "name": "Sheet",
               "type": "OfficeSheetSelector[]",
               "mandatory": false,
-              "position": 1,
+              "position": 0,
               "pipeline": "none",
               "wildcards": true
             },
@@ -2384,7 +2383,7 @@
               "name": "Name",
               "type": "string",
               "mandatory": false,
-              "position": 2,
+              "position": 1,
               "pipeline": "none"
             },
             {
@@ -2433,7 +2432,7 @@
               "name": "Sheet",
               "type": "OfficeSheetSelector[]",
               "mandatory": false,
-              "position": 1,
+              "position": 0,
               "pipeline": "none",
               "wildcards": true
             },
@@ -2441,7 +2440,7 @@
               "name": "Name",
               "type": "string",
               "mandatory": false,
-              "position": 2,
+              "position": 1,
               "pipeline": "none"
             },
             {
@@ -3517,7 +3516,7 @@
             },
             {
               "name": "Underline",
-              "type": "switch",
+              "type": "OfficeTextDecorationStyle",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -4263,7 +4262,7 @@
               "name": "Path",
               "type": "string[]",
               "mandatory": true,
-              "position": 0,
+              "position": 2,
               "pipeline": "value",
               "wildcards": true
             },
@@ -4271,14 +4270,14 @@
               "name": "Pattern",
               "type": "string",
               "mandatory": true,
-              "position": 1,
+              "position": 0,
               "pipeline": "none"
             },
             {
               "name": "Replacement",
               "type": "string",
               "mandatory": true,
-              "position": 2,
+              "position": 1,
               "pipeline": "none"
             },
             {
@@ -4333,14 +4332,14 @@
               "name": "Pattern",
               "type": "string",
               "mandatory": true,
-              "position": 1,
+              "position": 0,
               "pipeline": "none"
             },
             {
               "name": "Replacement",
               "type": "string",
               "mandatory": true,
-              "position": 2,
+              "position": 1,
               "pipeline": "none"
             },
             {
@@ -4390,14 +4389,14 @@
               "name": "Pattern",
               "type": "string",
               "mandatory": true,
-              "position": 1,
+              "position": 0,
               "pipeline": "none"
             },
             {
               "name": "Replacement",
               "type": "string",
               "mandatory": true,
-              "position": 2,
+              "position": 1,
               "pipeline": "none"
             },
             {
@@ -4454,7 +4453,7 @@
       ]
     },
     {
-      "name": "Find-OfficeExcel",
+      "name": "Find-OfficeExcelCell",
       "alias": null,
       "status": "existing",
       "synopsis": "Finds cells whose values match a pattern in a workbook, sheet or range.",
@@ -4469,7 +4468,7 @@
               "name": "Path",
               "type": "string[]",
               "mandatory": true,
-              "position": 0,
+              "position": 1,
               "pipeline": "value",
               "wildcards": true
             },
@@ -4477,7 +4476,7 @@
               "name": "Pattern",
               "type": "string",
               "mandatory": true,
-              "position": 1,
+              "position": 0,
               "pipeline": "none"
             },
             {
@@ -4532,7 +4531,7 @@
               "name": "Pattern",
               "type": "string",
               "mandatory": true,
-              "position": 1,
+              "position": 0,
               "pipeline": "none"
             },
             {
@@ -4582,7 +4581,7 @@
               "name": "Pattern",
               "type": "string",
               "mandatory": true,
-              "position": 1,
+              "position": 0,
               "pipeline": "none"
             },
             {
@@ -4624,12 +4623,12 @@
         {
           "title": "Find cells containing a value",
           "description": "Lists every cell in the workbook that mentions the server WEB01.",
-          "code": "Find-OfficeExcel -Path .\\Reports\\Inventory.xlsx -Pattern 'WEB01' -SimpleMatch"
+          "code": "Find-OfficeExcelCell -Path .\\Reports\\Inventory.xlsx -Pattern 'WEB01' -SimpleMatch"
         },
         {
           "title": "Find retired certificates that are still listed",
           "description": "Looks up each retired certificate thumbprint on the inventory sheet and shows where it still appears.",
-          "code": "$old = Import-OfficeCsv -Path .\\Security\\Retired-Certificates.csv\nforeach ($certificate in $old) {\n    Find-OfficeExcel -Path .\\Security\\Certificates.xlsx -Sheet Inventory -Pattern $certificate.Thumbprint -SimpleMatch -Exact\n}"
+          "code": "$old = Import-OfficeCsv -Path .\\Security\\Retired-Certificates.csv\nforeach ($certificate in $old) {\n    Find-OfficeExcelCell -Path .\\Security\\Certificates.xlsx -Sheet Inventory -Pattern $certificate.Thumbprint -SimpleMatch -Exact\n}"
         }
       ]
     },
@@ -4639,7 +4638,7 @@
       "status": "existing",
       "synopsis": "Clears values, formulas, styles and range metadata from a range, a header column or whole sheets.",
       "outputType": "System.Int32",
-      "shouldProcess": false,
+      "shouldProcess": true,
       "parameterSets": [
         {
           "name": "Range",
@@ -5349,7 +5348,7 @@
       "status": "existing",
       "synopsis": "Removes the AutoFilter from a worksheet.",
       "outputType": "OfficeIMO.Excel.ExcelSheet",
-      "shouldProcess": false,
+      "shouldProcess": true,
       "parameterSets": [
         {
           "name": "Default",
@@ -9624,13 +9623,13 @@
             },
             {
               "name": "Type",
-              "type": "string",
+              "type": "ExcelValidationType",
               "mandatory": false,
               "pipeline": "none"
             },
             {
               "name": "Operator",
-              "type": "string",
+              "type": "ExcelDataValidationOperator",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -9744,13 +9743,13 @@
             },
             {
               "name": "Type",
-              "type": "string",
+              "type": "ExcelValidationType",
               "mandatory": false,
               "pipeline": "none"
             },
             {
               "name": "Operator",
-              "type": "string",
+              "type": "ExcelDataValidationOperator",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -11921,7 +11920,7 @@
       "status": "existing",
       "synopsis": "Removes notes from a cell or all notes that match a filter.",
       "outputType": "System.Int32",
-      "shouldProcess": false,
+      "shouldProcess": true,
       "parameterSets": [
         {
           "name": "Default",
@@ -12212,7 +12211,7 @@
       "status": "existing",
       "synopsis": "Removes a defined name.",
       "outputType": "System.Boolean",
-      "shouldProcess": false,
+      "shouldProcess": true,
       "parameterSets": [
         {
           "name": "Default",
@@ -13339,7 +13338,7 @@
       "status": "renamed",
       "synopsis": "Removes manual page breaks.",
       "outputType": "PSWriteOffice.Models.Excel.ExcelPageBreakInfo",
-      "shouldProcess": false,
+      "shouldProcess": true,
       "parameterSets": [
         {
           "name": "Default",
@@ -13777,7 +13776,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Gets built-in, application and custom document properties.",
-      "outputType": "PSWriteOffice.Models.Excel.ExcelDocumentPropertyInfo",
+      "outputType": "PSWriteOffice.Models.OfficeDocumentPropertyInfo",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -13801,7 +13800,7 @@
             },
             {
               "name": "Kind",
-              "type": "ExcelDocumentPropertyKind[]",
+              "type": "OfficeDocumentPropertyKind[]",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -13831,7 +13830,7 @@
             },
             {
               "name": "Kind",
-              "type": "ExcelDocumentPropertyKind[]",
+              "type": "OfficeDocumentPropertyKind[]",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -13856,7 +13855,7 @@
             },
             {
               "name": "Kind",
-              "type": "ExcelDocumentPropertyKind[]",
+              "type": "OfficeDocumentPropertyKind[]",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -13886,32 +13885,101 @@
       "shouldProcess": false,
       "parameterSets": [
         {
-          "name": "Default",
-          "default": true,
+          "name": "__AllParameterSets",
           "parameters": [
             {
               "name": "Document",
-              "type": "ExcelDocument",
+              "type": "OfficeIMO.Excel.ExcelDocument",
               "mandatory": false,
-              "pipeline": "value"
+              "pipeline": "byValue"
             },
             {
-              "name": "Name",
-              "type": "string",
-              "mandatory": true,
-              "position": 0,
+              "name": "Title",
+              "type": "System.String",
+              "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "Value",
-              "type": "object",
+              "name": "Subject",
+              "type": "System.String",
               "mandatory": false,
-              "position": 1,
               "pipeline": "none"
             },
             {
-              "name": "Custom",
-              "type": "switch",
+              "name": "Author",
+              "type": "System.String",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Keywords",
+              "type": "System.String",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Description",
+              "type": "System.String",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Category",
+              "type": "System.String",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Revision",
+              "type": "System.String",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "LastModifiedBy",
+              "type": "System.String",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Version",
+              "type": "System.String",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Created",
+              "type": "System.DateTimeOffset",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Modified",
+              "type": "System.DateTimeOffset",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "LastPrinted",
+              "type": "System.DateTimeOffset",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Company",
+              "type": "System.String",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Manager",
+              "type": "System.String",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "CustomProperty",
+              "type": "System.Collections.IDictionary",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -13928,12 +13996,12 @@
         {
           "title": "Set the document title",
           "description": "Sets the built-in Title property.",
-          "code": "Open-OfficeExcel -Path .\\Reports\\Q3-Sales.xlsx {\n    Set-OfficeExcelDocumentProperty Title 'Q3 sales'\n}"
+          "code": "Open-OfficeExcel -Path .\\Reports\\Q3-Sales.xlsx {\n    Set-OfficeExcelDocumentProperty -Title 'Q3 sales'\n}"
         },
         {
           "title": "Tag a workbook with custom metadata",
           "description": "Adds owner, classification and review-date custom properties that document management can search.",
-          "code": "Open-OfficeExcel -Path .\\Reports\\Q3-Sales.xlsx {\n    Set-OfficeExcelDocumentProperty -Name Owner -Value 'Sales Operations' -Custom\n    Set-OfficeExcelDocumentProperty -Name Classification -Value 'Internal' -Custom\n    Set-OfficeExcelDocumentProperty -Name ReviewDate -Value (Get-Date).AddMonths(6) -Custom\n}"
+          "code": "Open-OfficeExcel -Path .\\Reports\\Q3-Sales.xlsx {\n    Set-OfficeExcelDocumentProperty -CustomProperty @{\n        Owner          = 'Sales Operations'\n        Classification = 'Internal'\n        ReviewDate     = (Get-Date).AddMonths(6)\n    }\n}"
         }
       ]
     },
@@ -14585,7 +14653,7 @@
         {
           "title": "Build a monthly service review",
           "description": "Lays out a complete service review: title, KPIs, a callout, a site table with its chart and a legend, all styled by the theme.",
-          "code": "$sites = Import-OfficeCsv -Path .\\Data\\Site-Availability.csv\n$legend = @(\n    [pscustomobject]@{ Status = 'Met'; Meaning = 'Availability at or above the 99.9% target' }\n    [pscustomobject]@{ Status = 'Missed'; Meaning = 'Below target; a service credit may apply' }\n)\nNew-OfficeExcel -Path .\\Reports\\Service-Review-October.xlsx -Theme Boardroom {\n    ExcelReportSheet 'Review' {\n        ExcelReportTitle 'Service review' 'October 2026'\n        ExcelReportKpi ([ordered]@{ Availability = '99.94%'; 'P1 incidents' = 1; 'Mean time to restore' = '42 min'; 'Changes' = 128 })\n        ExcelReportCallout Warning 'Two sites missed target' 'Gdansk and Porto were below 99.9% after the network maintenance on 14 October.'\n        ExcelReportHeading 'Availability by site'\n        ExcelReportTable $sites 'Sites'\n        ExcelReportChart -Type Column -Category Site -Value Availability -Title 'Availability by site'\n        ExcelReportSpacer\n        ExcelReportLegend 'Status' -Header Status, Meaning -InputObject $legend\n    }\n}"
+          "code": "$sites = Import-OfficeCsv -Path .\\Data\\Site-Availability.csv\n$legend = @(\n    [pscustomobject]@{ Status = 'Met'; Meaning = 'Availability at or above the 99.9% target' }\n    [pscustomobject]@{ Status = 'Missed'; Meaning = 'Below target; a service credit may apply' }\n)\nNew-OfficeExcel -Path .\\Reports\\Service-Review-October.xlsx -Theme Boardroom {\n    ExcelReportSheet 'Review' {\n        ExcelReportTitle 'Service review' 'October 2026'\n        ExcelReportKpi ([ordered]@{ Availability = '99.94%'; 'P1 incidents' = 1; 'Mean time to restore' = '42 min'; 'Changes' = 128 })\n        ExcelReportCallout Warning 'Two sites missed target' 'Gdansk and Porto were below 99.9% after the network maintenance on 14 October.'\n        ExcelReportHeading 'Availability by site'\n        ExcelReportTable $sites -Title 'Sites'\n        ExcelReportChart -Type Column -Category Site -Value Availability -Title 'Availability by site'\n        ExcelReportSpacer\n        ExcelReportLegend 'Status' -Header Status, Meaning -InputObject $legend\n    }\n}"
         }
       ]
     },
@@ -14633,7 +14701,7 @@
         {
           "title": "Add a title with the reporting period",
           "description": "Adds a title and a subtitle built from the current month, so a scheduled run labels itself.",
-          "code": "$period = (Get-Date).ToString('MMMM yyyy')\nNew-OfficeExcel -Path .\\Reports\\Capacity-Review.xlsx {\n    ExcelReportSheet 'Capacity' {\n        ExcelReportTitle 'Capacity review' \"Storage and compute, $period\"\n        ExcelReportTable (Import-OfficeCsv -Path .\\Data\\Capacity.csv) 'Clusters'\n    }\n}"
+          "code": "$period = (Get-Date).ToString('MMMM yyyy')\nNew-OfficeExcel -Path .\\Reports\\Capacity-Review.xlsx {\n    ExcelReportSheet 'Capacity' {\n        ExcelReportTitle 'Capacity review' \"Storage and compute, $period\"\n        ExcelReportTable (Import-OfficeCsv -Path .\\Data\\Capacity.csv) -Title 'Clusters'\n    }\n}"
         }
       ]
     },
@@ -14757,7 +14825,7 @@
         {
           "title": "Separate KPIs from the detail",
           "description": "Leaves two rows between the KPI cards and the detail table to give the summary room.",
-          "code": "New-OfficeExcel -Path .\\Reports\\Helpdesk-Review.xlsx {\n    ExcelReportSheet 'Review' {\n        ExcelReportKpi ([ordered]@{ Opened = 412; Closed = 398; 'Median age' = '1.6 days' })\n        ExcelReportSpacer 2\n        ExcelReportTable (Import-OfficeCsv -Path .\\Data\\Tickets-By-Team.csv) 'Tickets by team'\n    }\n}"
+          "code": "New-OfficeExcel -Path .\\Reports\\Helpdesk-Review.xlsx {\n    ExcelReportSheet 'Review' {\n        ExcelReportKpi ([ordered]@{ Opened = 412; Closed = 398; 'Median age' = '1.6 days' })\n        ExcelReportSpacer 2\n        ExcelReportTable (Import-OfficeCsv -Path .\\Data\\Tickets-By-Team.csv) -Title 'Tickets by team'\n    }\n}"
         }
       ]
     },
@@ -14818,7 +14886,7 @@
         {
           "title": "Report results with matching callouts",
           "description": "Adds a success or error callout depending on whether the backup checks passed, so the outcome is the first thing a reader sees.",
-          "code": "$failed = Import-OfficeCsv -Path .\\Data\\Backup-Results.csv | Where-Object Result -ne 'Success'\nNew-OfficeExcel -Path .\\Reports\\Backup-Check.xlsx {\n    ExcelReportSheet 'Backups' {\n        ExcelReportTitle 'Nightly backup check' (Get-Date).ToString('d MMMM yyyy')\n        if ($failed) {\n            ExcelReportCallout Error 'Backups failed' \"$(@($failed).Count) jobs did not complete. Details are below.\"\n            ExcelReportTable $failed 'Failed jobs'\n        } else {\n            ExcelReportCallout Success 'All backups completed' 'Every scheduled job finished successfully.'\n        }\n    }\n}"
+          "code": "$failed = Import-OfficeCsv -Path .\\Data\\Backup-Results.csv | Where-Object Result -ne 'Success'\nNew-OfficeExcel -Path .\\Reports\\Backup-Check.xlsx {\n    ExcelReportSheet 'Backups' {\n        ExcelReportTitle 'Nightly backup check' (Get-Date).ToString('d MMMM yyyy')\n        if ($failed) {\n            ExcelReportCallout Error 'Backups failed' \"$(@($failed).Count) jobs did not complete. Details are below.\"\n            ExcelReportTable $failed -Title 'Failed jobs'\n        } else {\n            ExcelReportCallout Success 'All backups completed' 'Every scheduled job finished successfully.'\n        }\n    }\n}"
         }
       ]
     },
@@ -14943,7 +15011,7 @@
         {
           "title": "Match legend colours to the table",
           "description": "Colours each status in the legend the same way as the rows of the readiness table.",
-          "code": "$legend = @(\n    [pscustomobject]@{ Status = 'Ready'; Meaning = 'Validated and ready to ship' }\n    [pscustomobject]@{ Status = 'Review'; Meaning = 'Waiting for the owner' }\n    [pscustomobject]@{ Status = 'Blocked'; Meaning = 'Cannot ship until a dependency is fixed' }\n)\nNew-OfficeExcel -Path .\\Reports\\Release-Readiness.xlsx {\n    ExcelReportSheet 'Readiness' {\n        ExcelReportTable (Import-OfficeCsv -Path .\\Data\\Release-Items.csv) 'Release 2026.11'\n        ExcelReportLegend 'Status' -Header Status, Meaning -InputObject $legend -FirstColumnFillByValue @{ Ready = '#DCFCE7'; Review = '#FEF3C7'; Blocked = '#FEE2E2' }\n    }\n}"
+          "code": "$legend = @(\n    [pscustomobject]@{ Status = 'Ready'; Meaning = 'Validated and ready to ship' }\n    [pscustomobject]@{ Status = 'Review'; Meaning = 'Waiting for the owner' }\n    [pscustomobject]@{ Status = 'Blocked'; Meaning = 'Cannot ship until a dependency is fixed' }\n)\nNew-OfficeExcel -Path .\\Reports\\Release-Readiness.xlsx {\n    ExcelReportSheet 'Readiness' {\n        ExcelReportTable (Import-OfficeCsv -Path .\\Data\\Release-Items.csv) -Title 'Release 2026.11'\n        ExcelReportLegend 'Status' -Header Status, Meaning -InputObject $legend -FirstColumnFillByValue @{ Ready = '#DCFCE7'; Review = '#FEF3C7'; Blocked = '#FEE2E2' }\n    }\n}"
         }
       ]
     },
@@ -14970,7 +15038,6 @@
               "name": "Title",
               "type": "string",
               "mandatory": false,
-              "position": 1,
               "pipeline": "none"
             },
             {
@@ -15101,12 +15168,12 @@
         {
           "title": "Add a titled table",
           "description": "Adds a styled table with a title to the report.",
-          "code": "New-OfficeExcel -Path .\\Reports\\Operations.xlsx {\n    ExcelReportSheet 'Summary' {\n        ExcelReportTable (Get-Service | Where-Object Status -eq 'Stopped') 'Stopped services'\n    }\n}"
+          "code": "New-OfficeExcel -Path .\\Reports\\Operations.xlsx {\n    ExcelReportSheet 'Summary' {\n        ExcelReportTable (Get-Service | Where-Object Status -eq 'Stopped') -Title 'Stopped services'\n    }\n}"
         },
         {
           "title": "Choose the columns to show",
           "description": "Shows only the columns readers need from a wide asset export and leaves the internal identifiers out.",
-          "code": "$assets = Import-OfficeCsv -Path .\\Data\\Assets.csv\nNew-OfficeExcel -Path .\\Reports\\Asset-Review.xlsx {\n    ExcelReportSheet 'Assets' {\n        ExcelReportTitle 'Laptops due for replacement'\n        ExcelReportTable ($assets | Where-Object AgeYears -ge 4) 'Due this year' -Property AssetTag, User, Model, Purchased, AgeYears -Name DueLaptops -ColumnFormat @{ Purchased = 'Date'; AgeYears = '0.0' }\n    }\n}"
+          "code": "$assets = Import-OfficeCsv -Path .\\Data\\Assets.csv\nNew-OfficeExcel -Path .\\Reports\\Asset-Review.xlsx {\n    ExcelReportSheet 'Assets' {\n        ExcelReportTitle 'Laptops due for replacement'\n        ExcelReportTable ($assets | Where-Object AgeYears -ge 4) -Title 'Due this year' -Property AssetTag, User, Model, Purchased, AgeYears -Name DueLaptops -ColumnFormat @{ Purchased = 'Date'; AgeYears = '0.0' }\n    }\n}"
         }
       ],
       "notes": "-Name names the Excel table (default generated from -Title). -ColumnFormat has the shape of Export-OfficeExcel -ColumnFormat: headers mapped to presets (Text, Number, Integer, Percent, Currency, Date, DateTime) or format codes, with optional per-entry Decimals and IncludeHeader keys."
@@ -15185,12 +15252,12 @@
         {
           "title": "Chart the table above",
           "description": "Charts the previous report table and places the chart beside it.",
-          "code": "New-OfficeExcel -Path .\\Reports\\Regions.xlsx {\n    ExcelReportSheet 'Summary' {\n        ExcelReportTable (Import-OfficeCsv -Path .\\Data\\Region-Revenue.csv) 'Revenue by region'\n        ExcelReportChart -Category Region -Value Revenue\n    }\n}"
+          "code": "New-OfficeExcel -Path .\\Reports\\Regions.xlsx {\n    ExcelReportSheet 'Summary' {\n        ExcelReportTable (Import-OfficeCsv -Path .\\Data\\Region-Revenue.csv) -Title 'Revenue by region'\n        ExcelReportChart -Category Region -Value Revenue\n    }\n}"
         },
         {
           "title": "Show a trend with a dashboard preset",
           "description": "Adds a weekly ticket table and charts opened against closed tickets with the trend preset.",
-          "code": "New-OfficeExcel -Path .\\Reports\\Helpdesk-Review.xlsx {\n    ExcelReportSheet 'Trend' {\n        ExcelReportTitle 'Helpdesk trend' 'Last 12 weeks'\n        ExcelReportTable (Import-OfficeCsv -Path .\\Data\\Ticket-Trend.csv) 'Tickets per week'\n        ExcelReportChart -Preset Trend -Category Week -Value Opened, Closed -Title 'Opened and closed tickets'\n    }\n}"
+          "code": "New-OfficeExcel -Path .\\Reports\\Helpdesk-Review.xlsx {\n    ExcelReportSheet 'Trend' {\n        ExcelReportTitle 'Helpdesk trend' 'Last 12 weeks'\n        ExcelReportTable (Import-OfficeCsv -Path .\\Data\\Ticket-Trend.csv) -Title 'Tickets per week'\n        ExcelReportChart -Preset Trend -Category Week -Value Opened, Closed -Title 'Opened and closed tickets'\n    }\n}"
         }
       ]
     },
@@ -15340,7 +15407,7 @@
       ]
     },
     {
-      "name": "Export-OfficeExcelGoogleSpreadsheet",
+      "name": "Export-OfficeExcelGoogleSheets",
       "alias": null,
       "status": "existing",
       "synopsis": "Exports a workbook to Google Sheets, or returns the translation plan or request batch.",
@@ -15466,27 +15533,27 @@
           ]
         }
       ],
-      "notes": "-Mode Export (default) | Plan | Batch replaces -PlanOnly and -AsBatch. Stays an Excel command: the target is an online service with a session, not a file conversion. Inside a New-/Open-OfficeExcel block the Document set takes the block's workbook, so -Document can be left out. -Session comes from New-OfficeGoogleWorkspaceSession and is required for -Mode Export; Plan and Batch work offline. -Options takes New-OfficeExcelGoogleSheetsOptions. Export-OfficeWordGoogleDocument uses the same -Session and -Mode.",
+      "notes": "-Mode Export (default) | Plan | Batch replaces -PlanOnly and -AsBatch. Stays an Excel command: the target is an online service with a session, not a file conversion. Inside a New-/Open-OfficeExcel block the Document set takes the block's workbook, so -Document can be left out. -Session comes from New-OfficeGoogleWorkspaceSession and is required for -Mode Export; Plan and Batch work offline. -Options takes New-OfficeExcelGoogleSheetsOptions. Export-OfficeWordGoogleDocs uses the same -Session and -Mode.",
       "examples": [
         {
           "title": "Preview a Google Sheets export",
           "description": "Returns the translation plan, including anything Google Sheets cannot represent, without contacting Google.",
-          "code": "Export-OfficeExcelGoogleSpreadsheet -Path .\\Reports\\Q3-Sales.xlsx -Mode Plan"
+          "code": "Export-OfficeExcelGoogleSheets -Path .\\Reports\\Q3-Sales.xlsx -Mode Plan"
         },
         {
           "title": "Publish a workbook to Google Sheets",
           "description": "Uploads the sales workbook through an authenticated Google Workspace session and stops if any content would be lost.",
-          "code": "$googleSession = New-OfficeGoogleWorkspaceSession -KeyPath .\\Secrets\\reporting-sa.json -Scope Spreadsheets, DriveFile\nExport-OfficeExcelGoogleSpreadsheet -Path .\\Reports\\Q3-Sales.xlsx -Session $googleSession -FailOnLoss"
+          "code": "$googleSession = New-OfficeGoogleWorkspaceSession -KeyPath .\\Secrets\\reporting-sa.json -Scope Spreadsheets, DriveFile\nExport-OfficeExcelGoogleSheets -Path .\\Reports\\Q3-Sales.xlsx -Session $googleSession -FailOnLoss"
         },
         {
           "title": "Build the request batch for your own client",
           "description": "Returns the provider-neutral request batch for an open workbook, for an integration that sends the requests itself.",
-          "code": "$book = Open-OfficeExcel -Path .\\Reports\\Q3-Sales.xlsx -ReadOnly\n$batch = Export-OfficeExcelGoogleSpreadsheet -Document $book -Mode Batch\nClose-OfficeExcel -Document $book"
+          "code": "$book = Open-OfficeExcel -Path .\\Reports\\Q3-Sales.xlsx -ReadOnly\n$batch = Export-OfficeExcelGoogleSheets -Document $book -Mode Batch\nClose-OfficeExcel -Document $book"
         },
         {
           "title": "Replace an existing spreadsheet in a shared folder",
           "description": "Exports the workbook over an existing Google spreadsheet with a fixed title and preserved unsupported formulas.",
-          "code": "$googleSession = New-OfficeGoogleWorkspaceSession -KeyPath .\\Secrets\\reporting-sa.json -Scope Spreadsheets, DriveFile\n$google = New-OfficeExcelGoogleSheetsOptions -Title 'Q3 sales' -FolderId $folderId -SpreadsheetId $spreadsheetId -UnsupportedFormula UseCachedValue\nExport-OfficeExcelGoogleSpreadsheet -Path .\\Reports\\Q3-Sales.xlsx -Session $googleSession -Options $google"
+          "code": "$googleSession = New-OfficeGoogleWorkspaceSession -KeyPath .\\Secrets\\reporting-sa.json -Scope Spreadsheets, DriveFile\n$google = New-OfficeExcelGoogleSheetsOptions -Title 'Q3 sales' -FolderId $folderId -SpreadsheetId $spreadsheetId -UnsupportedFormula UseCachedValue\nExport-OfficeExcelGoogleSheets -Path .\\Reports\\Q3-Sales.xlsx -Session $googleSession -Options $google"
         }
       ]
     },
@@ -16257,7 +16324,7 @@
       "name": "New-OfficeExcelGoogleSheetsOptions",
       "alias": null,
       "status": "new",
-      "synopsis": "Creates destination, formula and spreadsheet settings for Export-OfficeExcelGoogleSpreadsheet.",
+      "synopsis": "Creates destination, formula and spreadsheet settings for Export-OfficeExcelGoogleSheets.",
       "outputType": "OfficeIMO.Excel.GoogleSheets.GoogleSheetsSaveOptions",
       "shouldProcess": false,
       "parameterSets": [
@@ -16366,17 +16433,17 @@
           ]
         }
       ],
-      "notes": "Carries the GoogleSheetsSaveOptions settings that are not parameters of Export-OfficeExcelGoogleSpreadsheet: -Mode, -Session and -FailOnLoss stay on the command. Fidelity, request batching and developer metadata keep their defaults.",
+      "notes": "Carries the GoogleSheetsSaveOptions settings that are not parameters of Export-OfficeExcelGoogleSheets: -Mode, -Session and -FailOnLoss stay on the command. Fidelity, request batching and developer metadata keep their defaults.",
       "examples": [
         {
           "title": "Name the exported spreadsheet",
           "description": "Exports a workbook to a Drive folder under a fixed title.",
-          "code": "$googleSession = New-OfficeGoogleWorkspaceSession -KeyPath .\\Secrets\\reporting-sa.json -Scope Spreadsheets, DriveFile\nExport-OfficeExcelGoogleSpreadsheet -Path .\\Reports\\Q3-Sales.xlsx -Session $googleSession -Options (New-OfficeExcelGoogleSheetsOptions -Title 'Q3 sales' -FolderId $folderId)"
+          "code": "$googleSession = New-OfficeGoogleWorkspaceSession -KeyPath .\\Secrets\\reporting-sa.json -Scope Spreadsheets, DriveFile\nExport-OfficeExcelGoogleSheets -Path .\\Reports\\Q3-Sales.xlsx -Session $googleSession -Options (New-OfficeExcelGoogleSheetsOptions -Title 'Q3 sales' -FolderId $folderId)"
         },
         {
           "title": "Keep charts out of a strict export",
           "description": "Plans an export that skips charts and pivot tables with a warning and maps a custom function name.",
-          "code": "$google = New-OfficeExcelGoogleSheetsOptions -Charts WarnAndSkip -PivotTables WarnAndSkip -FunctionMapping @{ 'XLOOKUP' = 'XLOOKUP'; 'CONCAT' = 'CONCATENATE' } -Locale 'en_GB' -TimeZone 'Europe/London'\n$plan = Export-OfficeExcelGoogleSpreadsheet -Path .\\Finance\\Budget-2027.xlsx -Options $google -Mode Plan\n$plan | Format-List"
+          "code": "$google = New-OfficeExcelGoogleSheetsOptions -Charts WarnAndSkip -PivotTables WarnAndSkip -FunctionMapping @{ 'XLOOKUP' = 'XLOOKUP'; 'CONCAT' = 'CONCATENATE' } -Locale 'en_GB' -TimeZone 'Europe/London'\n$plan = Export-OfficeExcelGoogleSheets -Path .\\Finance\\Budget-2027.xlsx -Options $google -Mode Plan\n$plan | Format-List"
         }
       ]
     },
@@ -16538,7 +16605,8 @@
           "description": "Removes every sheet whose name starts with 2025- from a workbook kept open.",
           "code": "$book = Open-OfficeExcel -Path .\\Reports\\Tickets.xlsx\n            $book.Sheets | Where-Object Name -like '2025-*' | ForEach-Object { Remove-OfficeExcelSheet -Document $book -Sheet $_ }\n            Save-OfficeExcel -Document $book -PassThru | Close-OfficeExcel"
         }
-      ]
+      ],
+      "shouldProcess": true
     }
   ],
   "map": [
@@ -17077,15 +17145,15 @@
     {
       "old": "Find-OfficeExcel",
       "kind": "cmdlet",
-      "action": "keep",
-      "new": "Find-OfficeExcel",
+      "action": "rename",
+      "new": "Find-OfficeExcelCell",
       "parameters": {
         "Text": "Pattern",
         "Regex": "SimpleMatch",
         "SheetIndex": "Sheet"
       },
-      "hint": "Find-OfficeExcel -Path .\\Book.xlsx -Pattern 'overdue' -SimpleMatch",
-      "reason": "Matching follows Select-String: -Pattern is a regular expression and -SimpleMatch matches literally (the old default without -Regex). It stays with Excel because it returns cell matches inside one workbook; Search-OfficeDocument covers many files."
+      "hint": "Find-OfficeExcelCell -Path .\\Book.xlsx -Pattern 'overdue' -SimpleMatch",
+      "reason": "The noun names what it returns: matching cells of one workbook. Search-OfficeDocument covers text across many files. Matching follows Select-String: -Pattern is a regular expression and -SimpleMatch matches literally."
     },
     {
       "old": "Clear-OfficeExcelRange",
@@ -18751,14 +18819,14 @@
     {
       "old": "Export-OfficeExcelGoogleSpreadsheet",
       "kind": "cmdlet",
-      "action": "keep",
-      "new": "Export-OfficeExcelGoogleSpreadsheet",
+      "action": "rename",
+      "new": "Export-OfficeExcelGoogleSheets",
       "parameters": {
         "PlanOnly": "Mode",
         "AsBatch": "Mode"
       },
-      "hint": "Export-OfficeExcelGoogleSpreadsheet -Path .\\Book.xlsx -Session $google",
-      "reason": "-Mode Plan | Batch replaces two mutually exclusive switches."
+      "hint": "Export-OfficeExcelGoogleSheets -Path .\\Book.xlsx -Session $google",
+      "reason": "-Mode Plan | Batch replaces two mutually exclusive switches. Named after the product, like New-OfficeExcelGoogleSheetsOptions and the OfficeIMO.Excel.GoogleSheets package."
     },
     {
       "old": "Get-OfficeExcelNumberFormatPreset",

@@ -23,16 +23,17 @@ public sealed class OpenOfficeEmailCommand : OfficeLifecycleCmdlet<EmailDocument
     private readonly List<OfficeConversionReport?> _reports = new();
 
     /// <summary>Path to an EML, EMLX, MSG, OFT, TNEF, or winmail.dat file.</summary>
-    [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = "Path")]
+    [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Path")]
     public string Path { get; set; } = string.Empty;
 
     /// <summary>Exact input path without wildcard expansion.</summary>
-    [Parameter(Mandatory = true, ValueFromPipelineByPropertyName = true, ParameterSetName = "LiteralPath")]
+    [Parameter(Mandatory = true, ValueFromPipeline = true, ValueFromPipelineByPropertyName = true, ParameterSetName = "LiteralPath")]
     [Alias("PSPath", "FullName")]
     public string LiteralPath { get; set; } = string.Empty;
 
     /// <summary>Block that edits the message, available as $_. The file is saved when the block completes; without a block the message is returned.</summary>
-    [Parameter(Position = 1)]
+    [Parameter(ParameterSetName = "Path", Position = 1)]
+    [Parameter(ParameterSetName = "LiteralPath", Position = 0)]
     [ValidateNotNull]
     public override ScriptBlock? Content { get => base.Content; set => base.Content = value; }
 

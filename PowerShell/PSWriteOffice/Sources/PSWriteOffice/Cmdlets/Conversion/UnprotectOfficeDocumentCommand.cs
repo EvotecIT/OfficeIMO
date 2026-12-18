@@ -46,6 +46,9 @@ public sealed class UnprotectOfficeDocumentCommand : OfficeCmdlet {
     /// <summary>Write one copy; omission saves to the associated path when available.</summary>
     [Parameter]
     public string? OutputPath { get; set; }
+    /// <summary>Refuse to replace an existing file at OutputPath. Without it the command replaces the file.</summary>
+    [Parameter]
+    public SwitchParameter NoClobber { get; set; }
     /// <summary>Native source policy options; PDF accepts its bounded load settings.</summary>
     [Parameter]
     public object[]? Options { get; set; }
@@ -83,6 +86,7 @@ public sealed class UnprotectOfficeDocumentCommand : OfficeCmdlet {
             string? output = OutputPath != null ? ResolveOutputPath(OutputPath) : model == null ? inputPath : OfficeProtectionDispatch.AssociatedPath(model);
             if (output != null && !System.IO.Path.GetExtension(output).Equals(extension, StringComparison.OrdinalIgnoreCase))
                 throw new PSArgumentException("OutputPath must preserve the source format.");
+            if (OutputPath != null) OfficePath.ValidateDestination(output!, refuseExisting: NoClobber.IsPresent);
             if (live && model is PdfDocument && output == null && !PassThru)
                 throw new PSArgumentException("A live PDF security rewrite returns a replacement; use PassThru or OutputPath.");
             if (!ShouldProcess(output ?? "Live document", "Remove document protection")) continue;
@@ -95,6 +99,9 @@ public sealed class UnprotectOfficeDocumentCommand : OfficeCmdlet {
             } finally { owned?.Dispose(); }
         }
     }
+
+    /// <summary>Fail rather than replace when -NoClobber names an explicit output; an in-place save always replaces.</summary>
+    private OfficeFileConflictPolicy Conflict => NoClobber.IsPresent && OutputPath != null ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace;
 
     private void ValidateRestrictions(OfficeProtectionFamily family) {
         foreach (var restriction in Restriction) if (!OfficeProtectionDispatch.Supports(family, restriction))
@@ -117,7 +124,7 @@ public sealed class UnprotectOfficeDocumentCommand : OfficeCmdlet {
                 CheckEditable(word.AccessMode, word.PersistenceMode, word.InspectSignatures().HasSignatures);
                 if (all || word.Settings.ProtectionType is WordDocumentProtectionType type && Restriction.Any(item => item.ToString() == type.ToString())) word.Settings.Unprotect();
                 if (output != null) {
-                    var save = new WordSaveOptions(); if (all) save.Password = null;
+                    var save = new WordSaveOptions { FileConflict = Conflict }; if (all) save.Password = null;
                     PdfCommandUtilities.EnsureDirectory(output);
                     if (SamePath(word.FilePath, output)) word.Save(output, save); else word.SaveCopy(output, save);
                 }
@@ -131,7 +138,7 @@ public sealed class UnprotectOfficeDocumentCommand : OfficeCmdlet {
                     });
                 if (all || Restriction.Contains(OfficeProtectionRestriction.ReadOnlyRecommended)) excel.ClearWriteReservation();
                 if (output != null) {
-                    var save = new ExcelSaveOptions(); if (all) save.Password = null;
+                    var save = new ExcelSaveOptions { FileConflict = Conflict }; if (all) save.Password = null;
                     PdfCommandUtilities.EnsureDirectory(output);
                     if (SamePath(excel.FilePath, output)) excel.Save(output, save); else excel.SaveCopy(output, save);
                 }
@@ -140,14 +147,14 @@ public sealed class UnprotectOfficeDocumentCommand : OfficeCmdlet {
                 CheckEditable(presentation.AccessMode, presentation.PersistenceMode, presentation.InspectSignatures().HasSignatureMetadata);
                 if (output == null) throw new PSArgumentException("PowerPoint decryption requires an associated path or OutputPath.");
                 PdfCommandUtilities.EnsureDirectory(output);
-                if (SamePath(presentation.FilePath, output)) presentation.Save(output, new PowerPointSaveOptions { Password = null });
-                else presentation.SaveCopy(output, new PowerPointSaveOptions { Password = null });
+                if (SamePath(presentation.FilePath, output)) presentation.Save(output, new PowerPointSaveOptions { Password = null, FileConflict = Conflict });
+                else presentation.SaveCopy(output, new PowerPointSaveOptions { Password = null, FileConflict = Conflict });
                 return presentation;
             case PdfDocument pdf:
                 var security = pdf.InspectForViewing().Security;
                 if (security.HasSignatures) throw new PSInvalidOperationException("Native safe-save policy blocks rewriting a signed PDF.");
                 if (!security.HasEncryption) {
-                    if (output != null) OfficeOutput.Write(output, stream => { var bytes = pdf.ToBytes(); stream.Write(bytes, 0, bytes.Length); }, noClobber: false);
+                    if (output != null) OfficeOutput.Write(output, stream => { var bytes = pdf.ToBytes(); stream.Write(bytes, 0, bytes.Length); }, noClobber: NoClobber.IsPresent && OutputPath != null);
                     return pdf;
                 }
                 string password = Password.ToPlainText() ?? throw new PSArgumentException("Removing PDF Standard security requires the current owner Password.");
@@ -158,7 +165,7 @@ public sealed class UnprotectOfficeDocumentCommand : OfficeCmdlet {
                     result.PreservationReport.ThrowIfFailed();
                     if (output != null) {
                         byte[] bytes = result.Pdf;
-                        OfficeOutput.Write(output, stream => stream.Write(bytes, 0, bytes.Length), noClobber: false);
+                        OfficeOutput.Write(output, stream => stream.Write(bytes, 0, bytes.Length), noClobber: NoClobber.IsPresent && OutputPath != null);
                     }
                 } catch {
                     decrypted.Dispose();

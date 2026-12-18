@@ -11,7 +11,7 @@ Closes a live LaTeX document without saving it.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Close-OfficeLatex -Document <LatexDocument> [-WhatIf] [-Confirm] [<CommonParameters>]
+Close-OfficeLatex -Document <LatexDocument> [<CommonParameters>]
 ```
 
 ## DESCRIPTION

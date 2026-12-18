@@ -16,7 +16,7 @@ New-OfficeAccess [[-Path] <string>] [-Force] [-Title <string>] [-WhatIf] [-Confi
 
 ### Content
 ```powershell
-New-OfficeAccess [-Path] <string> [-Content] <scriptblock> [-AllowLoss] [-PassThru] [-Force] [-Title <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
+New-OfficeAccess [-Path] <string> [-Content] <scriptblock> [-Force] [-SaveOptions <AccessSaveOptions>] [-Title <string>] [-PassThru] [-AllowLoss] [-Show] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -52,7 +52,7 @@ Defines a typed table, loads the CSV rows and saves the database when the block 
 ## PARAMETERS
 
 ### -AllowLoss
-Accept reductions reported by native save.
+Explicitly accept reductions reported by the content block's native save.
 
 ```yaml
 Type: SwitchParameter
@@ -68,7 +68,7 @@ Accept wildcard characters: False
 ```
 
 ### -Content
-Authoring block completed before atomic publication.
+Authoring block to complete before the document is atomically saved and closed.
 
 ```yaml
 Type: ScriptBlock
@@ -100,7 +100,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Return the saved FileInfo after the block completes.
+Return the saved FileInfo after a completed content block.
 
 ```yaml
 Type: SwitchParameter
@@ -116,16 +116,48 @@ Accept wildcard characters: False
 ```
 
 ### -Path
-Optional live association; required for a completed content block.
+Optional associated destination for a live document; required when a content block saves a file.
 
 ```yaml
 Type: String
 Parameter Sets: Live, Content
-Aliases: None
+Aliases: FilePath
 Possible values:
 
 Required: False
 Position: 0
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SaveOptions
+Save options for the content block, or a hashtable of their properties. -AllowLoss overrides their loss policy.
+
+```yaml
+Type: AccessSaveOptions
+Parameter Sets: Content
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Show
+Open the saved result in its registered application after the content block succeeds.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Content
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

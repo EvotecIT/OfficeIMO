@@ -9,7 +9,7 @@ using PSWriteOffice.Services.Pdf;
 namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Adds a row of side-by-side PdfColumn blocks.</summary>
-/// <example><summary>Use the native OfficePdfRow command.</summary><code>New-OfficePdf -Path .\TwoColumns.pdf {
+/// <example><summary>Lay out content in two columns.</summary><code>New-OfficePdf -Path .\TwoColumns.pdf {
 ///     PdfRow {
 ///         PdfColumn { PdfParagraph 'Left column' }
 ///         PdfColumn { PdfParagraph 'Right column' }
@@ -47,45 +47,45 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 [OutputType(typeof(PdfDocument))]
 [Alias("PdfRow") ]
 public sealed class AddOfficePdfRowCommand : OfficeCmdlet {
-    /// <summary>Content for this operation.</summary>
+    /// <summary>Block of Add-OfficePdfColumn commands.</summary>
     [Parameter(ParameterSetName = "Context", Mandatory = true, Position = 0)]
     [Parameter(ParameterSetName = "Document", Mandatory = true, Position = 0)]
     public ScriptBlock? Content { get; set; }
-    /// <summary>Gap for this operation.</summary>
+    /// <summary>Space between columns.</summary>
     [Parameter(ParameterSetName = "Context")]
     [Parameter(ParameterSetName = "Document")]
     [OfficeLengthTransformation]
     public OfficeLength? Gap { get; set; }
-    /// <summary>SpacingBefore for this operation.</summary>
+    /// <summary>Space before the row.</summary>
     [Parameter(ParameterSetName = "Context")]
     [Parameter(ParameterSetName = "Document")]
     [OfficeLengthTransformation]
     public OfficeLength? SpacingBefore { get; set; }
-    /// <summary>SpacingAfter for this operation.</summary>
+    /// <summary>Space after the row.</summary>
     [Parameter(ParameterSetName = "Context")]
     [Parameter(ParameterSetName = "Document")]
     [OfficeLengthTransformation]
     public OfficeLength? SpacingAfter { get; set; }
-    /// <summary>KeepTogether for this operation.</summary>
+    /// <summary>Keep the row on one page.</summary>
     [Parameter(ParameterSetName = "Context")]
     [Parameter(ParameterSetName = "Document")]
     public SwitchParameter KeepTogether { get; set; }
-    /// <summary>KeepWithNext for this operation.</summary>
+    /// <summary>Keep the row on the same page as the content after it.</summary>
     [Parameter(ParameterSetName = "Context")]
     [Parameter(ParameterSetName = "Document")]
     public SwitchParameter KeepWithNext { get; set; }
-    /// <summary>ColumnSeparatorColor for this operation.</summary>
+    /// <summary>Color of the rule drawn between columns.</summary>
     [Parameter(ParameterSetName = "Context")]
     [Parameter(ParameterSetName = "Document")]
     [OfficeColorTransformation]
     [ArgumentCompleter(typeof(OfficeColorCompleter))]
     public OfficeColor? ColumnSeparatorColor { get; set; }
-    /// <summary>ColumnSeparatorWidth for this operation.</summary>
+    /// <summary>Width of the rule drawn between columns; 0.5pt by default.</summary>
     [Parameter(ParameterSetName = "Context")]
     [Parameter(ParameterSetName = "Document")]
     [OfficeLengthTransformation]
     public OfficeLength? ColumnSeparatorWidth { get; set; }
-    /// <summary>Document for this operation.</summary>
+    /// <summary>Live PDF document; omission uses the enclosing PDF content block.</summary>
     [Parameter(ParameterSetName = "Document", Mandatory = true, ValueFromPipeline = true)]
     public PdfDocument? Document { get; set; }
     /// <summary>Document set only; inside a block the document is returned by New-OfficePdf.</summary>

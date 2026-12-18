@@ -20,13 +20,18 @@ public sealed class SearchOfficeDocumentCommand : OfficeInputCmdlet {
     private bool _documentLimitReached;
 
     /// <summary>Normalized document to search without rereading a file.</summary>
-    [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = "InputObject")]
+    [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "InputObject")]
     public OfficeDocumentReadResult InputObject { get; set; } = null!;
 
     /// <summary>One or more regular expressions, or literal strings with SimpleMatch.</summary>
-    [Parameter(Mandatory = true, Position = 1)]
+    [Parameter(Mandatory = true, Position = 0)]
     [ValidateNotNullOrEmpty]
     public string[] Pattern { get; set; } = Array.Empty<string>();
+    /// <summary>Files or folders to search, with provider wildcard expansion. Follows the pattern, as in Select-String.</summary>
+    [Parameter(Mandatory = true, Position = 1, ValueFromPipeline = true, ParameterSetName = "Path")]
+    [SupportsWildcards]
+    [ValidateNotNullOrEmpty]
+    public override string[] Path { get => base.Path; set => base.Path = value; }
     /// <summary>Treat patterns as literal text.</summary>
     [Parameter] public SwitchParameter SimpleMatch { get; set; }
     /// <summary>Use case-sensitive matching.</summary>

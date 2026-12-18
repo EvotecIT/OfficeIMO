@@ -38,56 +38,56 @@ namespace PSWriteOffice.Cmdlets.Word;
 [Cmdlet(VerbsCommon.New, "OfficeWordTableCell", DefaultParameterSetName = "Text")]
 [OutputType(typeof(OfficeTableCellSpec))]
 public sealed class NewOfficeWordTableCellCommand : PSCmdlet {
-    /// <summary>Text for the cell.</summary>
+    /// <summary>Cell text.</summary>
     [Parameter(ParameterSetName = "Text", Position = 0)]
     public string? Text { get; set; }
-    /// <summary>ColumnSpan for the cell.</summary>
+    /// <summary>Number of columns the cell spans; 1 by default.</summary>
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "Content")]
     public int ColumnSpan { get; set; } = 1;
-    /// <summary>RowSpan for the cell.</summary>
+    /// <summary>Number of rows the cell spans; 1 by default.</summary>
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "Content")]
     public int RowSpan { get; set; } = 1;
-    /// <summary>BackgroundColor for the cell.</summary>
+    /// <summary>Cell background color as a color name, hex value or theme role.</summary>
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "Content")]
     [OfficeColorTransformation]
     [ArgumentCompleter(typeof(OfficeColorCompleter))]
     public OfficeColor? BackgroundColor { get; set; }
-    /// <summary>Alignment for the cell.</summary>
+    /// <summary>Horizontal alignment.</summary>
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "Content")]
     public OfficeAlignment? Alignment { get; set; }
-    /// <summary>VerticalAlignment for the cell.</summary>
+    /// <summary>Vertical alignment of the content in the cell.</summary>
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "Content")]
     public OfficeTextVerticalAlignment? VerticalAlignment { get; set; }
-    /// <summary>Bold for the cell.</summary>
+    /// <summary>Make the text bold.</summary>
     [Parameter(ParameterSetName = "Text")]
     public SwitchParameter Bold { get; set; }
-    /// <summary>Italic for the cell.</summary>
+    /// <summary>Make the text italic.</summary>
     [Parameter(ParameterSetName = "Text")]
     public SwitchParameter Italic { get; set; }
-    /// <summary>Strikethrough for the cell.</summary>
+    /// <summary>Strike through the text.</summary>
     [Parameter(ParameterSetName = "Text")]
     public SwitchParameter Strikethrough { get; set; }
-    /// <summary>Underline for the cell.</summary>
+    /// <summary>Underline style for the text.</summary>
     [Parameter(ParameterSetName = "Text")]
     public OfficeTextDecorationStyle? Underline { get; set; }
-    /// <summary>Color for the cell.</summary>
+    /// <summary>Text color as a color name, hex value or theme role.</summary>
     [Parameter(ParameterSetName = "Text")]
     [OfficeColorTransformation]
     [ArgumentCompleter(typeof(OfficeColorCompleter))]
     public OfficeColor? Color { get; set; }
-    /// <summary>Font for the cell.</summary>
+    /// <summary>Font family name.</summary>
     [Parameter(ParameterSetName = "Text")]
     public string? Font { get; set; }
-    /// <summary>Size for the cell.</summary>
+    /// <summary>Font size; numbers are points and explicit units such as 12pt are accepted.</summary>
     [Parameter(ParameterSetName = "Text")]
     [OfficeLengthTransformation]
     public OfficeLength? Size { get; set; }
-    /// <summary>Content for the cell.</summary>
+    /// <summary>Block of WordText commands whose runs make up the cell text.</summary>
     [Parameter(ParameterSetName = "Content", Mandatory = true, Position = 0)]
     public ScriptBlock? Content { get; set; }
     /// <inheritdoc />

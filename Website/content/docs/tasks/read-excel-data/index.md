@@ -6,7 +6,7 @@ packages:
   - "OfficeIMO.Excel"
 cmdlets:
   - "Import-OfficeExcel"
-  - "Find-OfficeExcel"
+  - "Find-OfficeExcelCell"
 search_terms:
   - "import Excel"
   - "xlsx"
@@ -15,7 +15,7 @@ search_terms:
   - "worksheet data"
   - "spreadsheet to objects"
   - "Import-OfficeExcel"
-  - "Find-OfficeExcel"
+  - "Find-OfficeExcelCell"
   - "ExcelDocument.Load"
   - "ExcelSheet.RowsAs"
 ---
@@ -28,7 +28,7 @@ search_terms:
 | --- | --- | --- |
 | Open the workbook | [`Import-OfficeExcel`](/api/powershell/import-officeexcel/) | [`ExcelDocument.Load`](/api/excel/officeimo-excel-exceldocument/#method-load-io-stream-officeimo-excel-excelloadoptions-threading-cancellationtoken) |
 | Read rows as objects | [`Import-OfficeExcel`](/api/powershell/import-officeexcel/) | [`ExcelSheet.RowsAs`](/api/excel/officeimo-excel-excelsheet/#method-rowsas-officeimo-excel-excelreaderoptions-threading-cancellationtoken) |
-| Find values | [`Find-OfficeExcel`](/api/powershell/find-officeexcel/) | — |
+| Find values | [`Find-OfficeExcelCell`](/api/powershell/find-officeexcelcell/) | — |
 
 ## Example
 

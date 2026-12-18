@@ -24,39 +24,39 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 [Cmdlet(VerbsCommon.Get, "OfficePdfFont", DefaultParameterSetName = "Path")]
 [OutputType(typeof(PdfFontDiagnostic))]
 public sealed class GetOfficePdfFontCommand : PSCmdlet {
-    /// <summary>Path for PDF inspection or extraction.</summary>
+    /// <summary>PDF paths with FileSystem wildcard expansion.</summary>
     [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0)]
     [SupportsWildcards]
     public string[] Path { get; set; } = Array.Empty<string>();
-    /// <summary>Subtype for PDF inspection or extraction.</summary>
+    /// <summary>Return only fonts of this subtype, such as Type0 or TrueType.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "Document")]
     public string? Subtype { get; set; }
-    /// <summary>NeedsReview for PDF inspection or extraction.</summary>
+    /// <summary>Return only fonts that need review: fonts without an embedded font file, except the standard 14 Type1 fonts, and Type0 or Identity-encoded fonts without a ToUnicode map.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "Document")]
     public SwitchParameter NeedsReview { get; set; }
-    /// <summary>Password for PDF inspection or extraction.</summary>
+    /// <summary>Source password as a SecureString, credential, or warned plaintext value.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [OfficePasswordTransformation]
     public SecureString? Password { get; set; }
-    /// <summary>IgnorePermissionRestrictions for PDF inspection or extraction.</summary>
+    /// <summary>After authentication, explicitly ignore owner-imposed usage restrictions.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
     public SwitchParameter IgnorePermissionRestrictions { get; set; }
-    /// <summary>LoadOptions for PDF inspection or extraction.</summary>
+    /// <summary>Native source parsing, authentication and resource settings.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [OfficeOptionsTransformation(typeof(PdfLoadOptions))]
     public PdfLoadOptions? LoadOptions { get; set; }
-    /// <summary>LiteralPath for PDF inspection or extraction.</summary>
+    /// <summary>Literal PDF paths, including FileInfo.FullName and provider PSPath.</summary>
     [Parameter(ParameterSetName = "LiteralPath", Mandatory = true, ValueFromPipelineByPropertyName = true)]
     [Alias("PSPath", "FullName")]
     public string[] LiteralPath { get; set; } = Array.Empty<string>();
-    /// <summary>Document for PDF inspection or extraction.</summary>
+    /// <summary>Live PDF document.</summary>
     [Parameter(ParameterSetName = "Document", Mandatory = true, ValueFromPipeline = true)]
     public PdfDocument? Document { get; set; }
 

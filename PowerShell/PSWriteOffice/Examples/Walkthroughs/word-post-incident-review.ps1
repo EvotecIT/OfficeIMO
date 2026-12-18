@@ -7,7 +7,7 @@ $timeline = @(
 
 New-OfficeWord -Path .\post-incident-review.docx -Theme Modern {
     Set-OfficeWordPageSetup -PageSize A4
-    Set-OfficeWordDocumentProperty -Name Title -Value 'Post-incident review'
+    Set-OfficeWordDocumentProperty -Title 'Post-incident review'
     WordFooter {
         WordParagraph {
             WordTabStop 16cm -Alignment Right

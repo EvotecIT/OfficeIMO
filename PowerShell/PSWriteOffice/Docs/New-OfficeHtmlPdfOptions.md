@@ -36,7 +36,7 @@ Includes local images and stylesheets, uses the house font and leaves form field
 ## PARAMETERS
 
 ### -BaseOptions
-BaseOptions for this operation.
+Existing options to start from; they are copied, not changed.
 
 ```yaml
 Type: HtmlPdfExportOptions
@@ -52,7 +52,7 @@ Accept wildcard characters: False
 ```
 
 ### -Font
-Font for this operation.
+Default font family for text without a font.
 
 ```yaml
 Type: String
@@ -68,7 +68,7 @@ Accept wildcard characters: False
 ```
 
 ### -IncludeLocalResources
-IncludeLocalResources for this operation.
+Allow the HTML to load images and stylesheets from local files.
 
 ```yaml
 Type: SwitchParameter
@@ -84,7 +84,7 @@ Accept wildcard characters: False
 ```
 
 ### -Margin
-Margin for this operation.
+Page margin on all sides.
 
 ```yaml
 Type: OfficeLength
@@ -100,7 +100,7 @@ Accept wildcard characters: False
 ```
 
 ### -NoInteractiveFormControls
-NoInteractiveFormControls for this operation.
+Render form controls as static content instead of PDF form fields.
 
 ```yaml
 Type: SwitchParameter
@@ -116,7 +116,7 @@ Accept wildcard characters: False
 ```
 
 ### -PdfOptions
-PdfOptions for this operation.
+PDF creation settings for the output document.
 
 ```yaml
 Type: PdfCreateOptions

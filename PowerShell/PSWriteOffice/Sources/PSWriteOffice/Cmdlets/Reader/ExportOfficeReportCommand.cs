@@ -18,7 +18,7 @@ namespace PSWriteOffice.Cmdlets.Reader;
 /// Export-OfficeReport -Path ./RegionalSales.rdlc -OutputPath ./Sales.pdf -Data $sales</code>
 /// <para>A report with several datasets takes a hashtable with one entry per dataset name.</para></example>
 /// <example><summary>Use rows from a JSON file and open the workbook.</summary>
-/// <code>Export-OfficeReport ./RegionalSales.rdlc ./Sales.xlsx -DataPath ./sales.json -Show</code></example>
+/// <code>Export-OfficeReport ./RegionalSales.rdlc -OutputPath ./Sales.xlsx -DataPath ./sales.json -Show</code></example>
 /// <example><summary>Export a folder of Crystal reports from their saved data.</summary>
 /// <code>$key = [IO.File]::ReadAllBytes('./crystal-format.key')
 /// Get-ChildItem ./Reports -Filter *.rpt | Export-OfficeReport -OutputDirectory ./Pdf -UseSavedData -FormatKey $key</code>
@@ -29,7 +29,7 @@ public sealed class ExportOfficeReportCommand : OfficeInputCmdlet {
     private readonly List<string> _inputs = new();
 
     /// <summary>Destination file for one report. The extension selects the format.</summary>
-    [Parameter(Position = 1)]
+    [Parameter]
     [ValidateNotNullOrEmpty]
     public string? OutputPath { get; set; }
 

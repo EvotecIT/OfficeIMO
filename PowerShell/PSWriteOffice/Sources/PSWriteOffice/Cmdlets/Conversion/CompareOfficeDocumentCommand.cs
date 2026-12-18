@@ -59,6 +59,9 @@ public sealed class CompareOfficeDocumentCommand : OfficeCmdlet, IDisposable {
     /// <summary>Optional output: for Word, the difference document with tracked changes (or a report, through the options); for Excel, a findings workbook; with -Visual, an HTML gallery.</summary>
     [Parameter]
     public string? OutputPath { get; set; }
+    /// <summary>Refuse to replace an existing file at OutputPath. Without it the command replaces the file.</summary>
+    [Parameter]
+    public SwitchParameter NoClobber { get; set; }
     /// <summary>Typed native comparison settings or native property overrides.</summary>
     [Parameter]
     public object[]? Options { get; set; }
@@ -100,6 +103,7 @@ public sealed class CompareOfficeDocumentCommand : OfficeCmdlet, IDisposable {
             }
             _cancel.Token.ThrowIfCancellationRequested();
             string? output = OutputPath == null ? null : ResolveOutputPath(OutputPath);
+            if (output != null) OfficePath.ValidateDestination(output, refuseExisting: NoClobber.IsPresent);
             OfficeComparisonReport report;
             if (Visual) {
                 var conversions = new List<OfficeConversionReport>();
@@ -184,7 +188,7 @@ public sealed class CompareOfficeDocumentCommand : OfficeCmdlet, IDisposable {
         _cancel.Token.ThrowIfCancellationRequested();
         write(temporary);
         _cancel.Token.ThrowIfCancellationRequested();
-    });
+    }, NoClobber.IsPresent ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace);
     /// <inheritdoc />
     protected override void StopProcessing() => _cancel.Cancel();
     /// <inheritdoc />

@@ -45,7 +45,7 @@ Open the letter, add closing lines and save it back.
 ## PARAMETERS
 
 ### -Alignment
-Alignment for this operation.
+Paragraph alignment.
 
 ```yaml
 Type: OfficeAlignment
@@ -61,7 +61,7 @@ Accept wildcard characters: False
 ```
 
 ### -Bold
-Bold for this operation.
+Make the text bold.
 
 ```yaml
 Type: SwitchParameter
@@ -93,7 +93,7 @@ Accept wildcard characters: False
 ```
 
 ### -Document
-Document for this operation.
+Live RTF document; omission uses the enclosing RTF content block.
 
 ```yaml
 Type: RtfDocument
@@ -125,7 +125,7 @@ Accept wildcard characters: False
 ```
 
 ### -Italic
-Italic for this operation.
+Make the text italic.
 
 ```yaml
 Type: SwitchParameter
@@ -221,7 +221,7 @@ Accept wildcard characters: False
 ```
 
 ### -Text
-Text for this operation.
+Paragraph text.
 
 ```yaml
 Type: String

@@ -29,7 +29,7 @@ public sealed class OpenOfficeWordCommand : OfficeLifecycleCmdlet<WordDocument> 
 
     /// <summary>An authoring block; the document is saved only after the block completes.</summary>
     [Parameter(Mandatory = true, ParameterSetName = PathContentSet, Position = 1)]
-    [Parameter(Mandatory = true, ParameterSetName = LiteralPathContentSet, Position = 1)]
+    [Parameter(Mandatory = true, ParameterSetName = LiteralPathContentSet, Position = 0)]
     [ValidateNotNull]
     public override ScriptBlock? Content { get => base.Content; set => base.Content = value; }
 
@@ -55,15 +55,15 @@ public sealed class OpenOfficeWordCommand : OfficeLifecycleCmdlet<WordDocument> 
     public WordSaveOptions? SaveOptions { get; set; }
 
     /// <summary>Word document path with FileSystem wildcard expansion.</summary>
-    [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = PathSet)]
-    [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = PathContentSet)]
+    [Parameter(Mandatory = true, Position = 0, ParameterSetName = PathSet)]
+    [Parameter(Mandatory = true, Position = 0, ParameterSetName = PathContentSet)]
     [SupportsWildcards]
     [ValidateNotNullOrEmpty]
     public string Path { get; set; } = string.Empty;
 
     /// <summary>Word document path without wildcard expansion; accepts FileInfo.FullName and provider PSPath.</summary>
-    [Parameter(Mandatory = true, ValueFromPipelineByPropertyName = true, ParameterSetName = LiteralPathSet)]
-    [Parameter(Mandatory = true, ValueFromPipelineByPropertyName = true, ParameterSetName = LiteralPathContentSet)]
+    [Parameter(Mandatory = true, ValueFromPipeline = true, ValueFromPipelineByPropertyName = true, ParameterSetName = LiteralPathSet)]
+    [Parameter(Mandatory = true, ValueFromPipeline = true, ValueFromPipelineByPropertyName = true, ParameterSetName = LiteralPathContentSet)]
     [Alias("FullName", "PSPath")]
     [ValidateNotNullOrEmpty]
     public string LiteralPath { get; set; } = string.Empty;

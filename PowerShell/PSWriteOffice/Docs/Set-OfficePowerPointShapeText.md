@@ -11,12 +11,12 @@ Sets text on an existing PowerPoint text box or slide placeholder.
 ## SYNTAX
 ### Text (Default)
 ```powershell
-Set-OfficePowerPointShapeText [-InputObject] <Object> [-Text] <string> [-PassThru] [<CommonParameters>]
+Set-OfficePowerPointShapeText [-Text] <string> -InputObject <Object> [-PassThru] [<CommonParameters>]
 ```
 
 ### Content
 ```powershell
-Set-OfficePowerPointShapeText [-InputObject] <Object> [-Content] <scriptblock> [-PassThru] [<CommonParameters>]
+Set-OfficePowerPointShapeText [-Content] <scriptblock> -InputObject <Object> [-PassThru] [<CommonParameters>]
 ```
 
 ### PlaceholderText
@@ -135,7 +135,7 @@ Aliases: None
 Possible values:
 
 Required: True
-Position: 0
+Position: named
 Default value: None
 Accept pipeline input: True (ByValue)
 Accept wildcard characters: False

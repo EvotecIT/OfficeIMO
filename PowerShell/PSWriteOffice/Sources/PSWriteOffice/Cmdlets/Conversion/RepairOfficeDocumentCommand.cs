@@ -35,6 +35,9 @@ public sealed class RepairOfficeDocumentCommand : OfficeCmdlet {
     /// <summary>Write one repaired copy; file inputs otherwise save in place.</summary>
     [Parameter]
     public string? OutputPath { get; set; }
+    /// <summary>Refuse to replace an existing file at OutputPath. Without it the command replaces the file.</summary>
+    [Parameter]
+    public SwitchParameter NoClobber { get; set; }
     /// <summary>Native format repair settings and property overrides.</summary>
     [Parameter]
     public object[]? Options { get; set; }
@@ -61,6 +64,7 @@ public sealed class RepairOfficeDocumentCommand : OfficeCmdlet {
     protected override void EndProcessing() {
         var options = CaptureOptions();
         if (OutputPath != null && _inputs.Count != 1) throw new PSArgumentException("OutputPath requires one input file or model.");
+        if (OutputPath != null) OfficePath.ValidateDestination(ResolveOutputPath(OutputPath), refuseExisting: NoClobber.IsPresent);
         foreach (var input in _inputs) {
             if (input.Document != null) {
                 if (input.Document is not ExcelDocument live) throw new PSNotSupportedException("Native automatic repair currently supports Excel workbooks.");
@@ -88,7 +92,7 @@ public sealed class RepairOfficeDocumentCommand : OfficeCmdlet {
             using var bytes = new MemoryStream();
             workbook.Save(bytes, new ExcelSaveOptions());
             bytes.Position = 0;
-            OfficeOutput.Write(output, target => bytes.CopyTo(target), noClobber: false);
+            OfficeOutput.Write(output, target => bytes.CopyTo(target), noClobber: NoClobber.IsPresent && OutputPath != null);
         }
         if (PassThru) WriteObject(report);
     }

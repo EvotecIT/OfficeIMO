@@ -11,12 +11,12 @@ Compares native document content or rendered pages and optionally publishes a re
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Compare-OfficeDocument [-ReferencePath] <string> [-DifferencePath] <string> [-Visual] [-Page <OfficePageRange>] [-OutputPath <string>] [-Options <Object[]>] [-MaxDifferences <Int32>] [-Password <securestring>] [-DifferencePassword <securestring>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Compare-OfficeDocument [-ReferencePath] <string> [-DifferencePath] <string> [-Visual] [-Page <OfficePageRange>] [-OutputPath <string>] [-NoClobber] [-Options <Object[]>] [-MaxDifferences <Int32>] [-Password <securestring>] [-DifferencePassword <securestring>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Document
 ```powershell
-Compare-OfficeDocument [-ReferenceDocument] <Object> [-DifferenceDocument] <Object> [-Visual] [-Page <OfficePageRange>] [-OutputPath <string>] [-Options <Object[]>] [-MaxDifferences <Int32>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Compare-OfficeDocument [-ReferenceDocument] <Object> [-DifferenceDocument] <Object> [-Visual] [-Page <OfficePageRange>] [-OutputPath <string>] [-NoClobber] [-Options <Object[]>] [-MaxDifferences <Int32>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -101,6 +101,22 @@ Maximum native findings returned; Excel also enforces this during its comparison
 
 ```yaml
 Type: Int32
+Parameter Sets: Path, Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -NoClobber
+Refuse to replace an existing file at OutputPath. Without it the command replaces the file.
+
+```yaml
+Type: SwitchParameter
 Parameter Sets: Path, Document
 Aliases: None
 Possible values:

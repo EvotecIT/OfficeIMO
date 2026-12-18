@@ -4165,8 +4165,8 @@
     {
       "id": "word-business-case-powershell.docx",
       "path": "/downloads/showcase/workflows/word-business-case/powershell.docx",
-      "bytes": 23617,
-      "sha256": "397c11c1ae74721f02b4201e39f2a6322ac827c7c69e38bea8b04649d75b7367",
+      "bytes": 23626,
+      "sha256": "e2a86ef75fc0a2e3a39738e933496f293cc44e393d92100a6b6430cff7419fe8",
       "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId word-business-case",
       "evidence": "The PowerShell code on the walkthrough writes this file."
     },
@@ -4181,8 +4181,8 @@
     {
       "id": "word-decision-record-powershell.docx",
       "path": "/downloads/showcase/workflows/word-decision-record/powershell.docx",
-      "bytes": 19526,
-      "sha256": "dad08f094758bb8d826c71d0322eebc6297040b474f0cb4c99e01103effc7fe6",
+      "bytes": 19524,
+      "sha256": "dbad810229366245f3feacba595ada0ba4dabaa4e987442b78502e5ee501924a",
       "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId word-decision-record",
       "evidence": "The PowerShell code on the walkthrough writes this file."
     },
@@ -4197,8 +4197,8 @@
     {
       "id": "word-meeting-minutes-powershell.docx",
       "path": "/downloads/showcase/workflows/word-meeting-minutes/powershell.docx",
-      "bytes": 19277,
-      "sha256": "52397c9e938611c8edc18f3e85f49f5b73ac17c8699a3379e93b2a582b5d0056",
+      "bytes": 19275,
+      "sha256": "a7b77b093874173591622b03cce2a162c623c30535e93bf5d34f03905fd6917f",
       "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId word-meeting-minutes",
       "evidence": "The PowerShell code on the walkthrough writes this file."
     },
@@ -4213,8 +4213,8 @@
     {
       "id": "word-mixed-orientation-report-powershell.docx",
       "path": "/downloads/showcase/workflows/word-mixed-orientation-report/powershell.docx",
-      "bytes": 19667,
-      "sha256": "7c75f43f63b6c21cfaaba8fbb703bf85724601e471f3b8462db921de01c513ee",
+      "bytes": 19663,
+      "sha256": "d4e93c51fab28854f9399e18a90501c59b687f00fb351b6f99a6963cd4f34bc1",
       "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId word-mixed-orientation-report",
       "evidence": "The PowerShell code on the walkthrough writes this file."
     },
@@ -4229,8 +4229,8 @@
     {
       "id": "word-onboarding-checklist-powershell.docx",
       "path": "/downloads/showcase/workflows/word-onboarding-checklist/powershell.docx",
-      "bytes": 17850,
-      "sha256": "88f9c66d0e7e1fe08ac6e1db5b71be73a4127582cfcda2fe8237a06c37a1dc3c",
+      "bytes": 17851,
+      "sha256": "04d972720915387d51a1abbe1f8b74cec45fc12cf44dda5e7efa676a0a56bc5d",
       "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId word-onboarding-checklist",
       "evidence": "The PowerShell code on the walkthrough writes this file."
     },
@@ -4246,7 +4246,7 @@
       "id": "word-policy-brief-powershell.docx",
       "path": "/downloads/showcase/workflows/word-policy-brief/powershell.docx",
       "bytes": 19426,
-      "sha256": "69c63b5fe0c01358e09efe78171d48de3ef62ede351b9d65b8db8bbde9ca8b31",
+      "sha256": "c59749a4b57aa175c2db5fab27d82d71ea9837d712103d9bdbfba207eb26fe80",
       "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId word-policy-brief",
       "evidence": "The PowerShell code on the walkthrough writes this file."
     },
@@ -4261,8 +4261,8 @@
     {
       "id": "word-post-incident-review-powershell.docx",
       "path": "/downloads/showcase/workflows/word-post-incident-review/powershell.docx",
-      "bytes": 19478,
-      "sha256": "cc4ca53be0387bb2d646ea2b752a493fa78ae1604da1408a0657bc223b25d15f",
+      "bytes": 19475,
+      "sha256": "f0bab12eb0e9b83d307773c7ff6148bd0cf2c70e65806c82ce87b7f52ef39356",
       "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId word-post-incident-review",
       "evidence": "The PowerShell code on the walkthrough writes this file."
     },
@@ -4277,8 +4277,8 @@
     {
       "id": "word-project-charter-powershell.docx",
       "path": "/downloads/showcase/workflows/word-project-charter/powershell.docx",
-      "bytes": 19499,
-      "sha256": "12bf74a04355fe2611dd311cf26b8f4b3125724de1ed0c95bd32d2762c97d2cb",
+      "bytes": 19498,
+      "sha256": "f67fb0dfdd8480034203b602afe5d8b82638ab11d00bd51f0567ea82a676fd3a",
       "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId word-project-charter",
       "evidence": "The PowerShell code on the walkthrough writes this file."
     },
@@ -4293,8 +4293,8 @@
     {
       "id": "word-renewal-proposal-powershell.docx",
       "path": "/downloads/showcase/workflows/word-renewal-proposal/powershell.docx",
-      "bytes": 19485,
-      "sha256": "fc5014b12d440732448d9b4e2d04d65d02460660a3a412452e5223fb0b8dd504",
+      "bytes": 19482,
+      "sha256": "4c7b4d21f097e9c5f249e545fc8b22f9e2744823e132877d569fea647d72a56e",
       "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId word-renewal-proposal",
       "evidence": "The PowerShell code on the walkthrough writes this file."
     },
@@ -4309,8 +4309,8 @@
     {
       "id": "word-research-brief-powershell.docx",
       "path": "/downloads/showcase/workflows/word-research-brief/powershell.docx",
-      "bytes": 19002,
-      "sha256": "d5a1437574e8106af3f68ded3f089b250e18586340db4761e84762925b7b7807",
+      "bytes": 19000,
+      "sha256": "b2bd50fb261941cea2afe01c5293dfa4ad0d9a0a5fb16cba77b80d8486595d5a",
       "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId word-research-brief",
       "evidence": "The PowerShell code on the walkthrough writes this file."
     },
@@ -4326,7 +4326,7 @@
       "id": "word-statement-of-work-powershell.docx",
       "path": "/downloads/showcase/workflows/word-statement-of-work/powershell.docx",
       "bytes": 19444,
-      "sha256": "3fb4333502e041da1bc2a983b1ab74c4d0c92a144aed858d1944d645cdf1d557",
+      "sha256": "8630e1559be83426d215cab47a9e750e1b4617698f5672f5987d92afc0f924c0",
       "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId word-statement-of-work",
       "evidence": "The PowerShell code on the walkthrough writes this file."
     },

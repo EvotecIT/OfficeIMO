@@ -11,7 +11,7 @@ Appends a row to an existing Word table.
 ## SYNTAX
 ### Table (Default)
 ```powershell
-Add-OfficeWordTableRow [-Table] <WordTable> [[-InputObject] <Object>] [-PassThru] [<CommonParameters>]
+Add-OfficeWordTableRow [[-InputObject] <Object>] -Table <WordTable> [-PassThru] [<CommonParameters>]
 ```
 
 ### Context
@@ -95,7 +95,7 @@ Aliases: None
 Possible values:
 
 Required: True
-Position: 0
+Position: named
 Default value: None
 Accept pipeline input: True (ByValue)
 Accept wildcard characters: False

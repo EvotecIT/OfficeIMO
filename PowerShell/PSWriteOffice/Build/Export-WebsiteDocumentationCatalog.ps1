@@ -193,10 +193,10 @@ $familyDefinitions = @(
     [ordered]@{
         id = 'google-workspace'; title = 'Google Docs and Sheets'; description = 'Sign in with a service account, then plan or export Word documents to Google Docs and Excel workbooks to Google Sheets.'
         docs = '/docs/google-workspace/'; examples = $examplesRoot
-        samples = @('New-OfficeGoogleWorkspaceSession', 'Export-OfficeWordGoogleDocument', 'Export-OfficeExcelGoogleSpreadsheet')
+        samples = @('New-OfficeGoogleWorkspaceSession', 'Export-OfficeWordGoogleDocs', 'Export-OfficeExcelGoogleSheets')
         nouns = @('OfficeGoogleWorkspace')
-        commands = @('Export-OfficeWordGoogleDocument', 'New-OfficeWordGoogleDocsOptions',
-            'Export-OfficeExcelGoogleSpreadsheet', 'New-OfficeExcelGoogleSheetsOptions')
+        commands = @('Export-OfficeWordGoogleDocs', 'New-OfficeWordGoogleDocsOptions',
+            'Export-OfficeExcelGoogleSheets', 'New-OfficeExcelGoogleSheetsOptions')
     }
 )
 

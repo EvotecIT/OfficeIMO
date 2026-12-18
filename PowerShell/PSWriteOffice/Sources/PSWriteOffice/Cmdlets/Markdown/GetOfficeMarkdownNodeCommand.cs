@@ -8,7 +8,7 @@ using PSWriteOffice.Services.Markdown;
 namespace PSWriteOffice.Cmdlets.Markdown;
 
 /// <summary>Gets the OfficeIMO.Markdown object tree from Markdown content.</summary>
-/// <para>Returns PowerShell-friendly node records by default. Use <c>-Raw</c> to emit the underlying OfficeIMO nodes.</para>
+/// <para>Returns PowerShell-friendly node records by default. Use <c>-As Node</c> to emit the underlying OfficeIMO nodes.</para>
 /// <example>
 ///   <summary>Inspect the Markdown object tree.</summary>
 ///   <code>Get-OfficeMarkdownNode -Text "# Report`n`n## Summary"</code>
@@ -57,9 +57,9 @@ public sealed class GetOfficeMarkdownNodeCommand : PSCmdlet {
     [Parameter]
     public SwitchParameter CaseSensitive { get; set; }
 
-    /// <summary>Emit raw OfficeIMO.Markdown node objects instead of PowerShell-friendly records.</summary>
+    /// <summary>Record returns PowerShell-friendly node records; Node returns the OfficeIMO.Markdown nodes.</summary>
     [Parameter]
-    public SwitchParameter Raw { get; set; }
+    public OfficeMarkdownNodeOutput As { get; set; } = OfficeMarkdownNodeOutput.Record;
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
@@ -84,7 +84,7 @@ public sealed class GetOfficeMarkdownNodeCommand : PSCmdlet {
 
         var typeName = node.GetType().Name;
         if (nodeTypePattern == null || nodeTypePattern.IsMatch(typeName)) {
-            WriteObject(Raw ? node : CreateNodeRecord(node, depth, path, typeName));
+            WriteObject(As == OfficeMarkdownNodeOutput.Node ? node : CreateNodeRecord(node, depth, path, typeName));
         }
 
         if (depth == MaxDepth) {

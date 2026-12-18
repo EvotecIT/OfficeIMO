@@ -34,11 +34,11 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 public sealed class AddOfficePowerPointTableRowCommand : PSCmdlet
 {
     /// <summary>PowerPoint table or table shape info returned by <c>Get-OfficePowerPointShape</c>.</summary>
-    [Parameter(Mandatory = true, ValueFromPipeline = true, Position = 0, ParameterSetName = "Table")]
+    [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Table")]
     public object Table { get; set; } = null!;
 
     /// <summary>Values to write into the new row. Arrays, dictionaries, and objects are expanded across cells.</summary>
-    [Parameter(Position = 1)]
+    [Parameter(Position = 0)]
     [AllowNull]
     public object? InputObject { get; set; }
 

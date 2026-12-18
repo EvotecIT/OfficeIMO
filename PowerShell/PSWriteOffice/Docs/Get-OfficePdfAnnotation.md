@@ -11,17 +11,17 @@ Gets page annotations and action evidence from a PDF.
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Get-OfficePdfAnnotation [-Path] <string[]> [-LoadOptions <PdfLoadOptions>] [-Subtype <string>] [-Page <Int32>] [-WithAction] [-Password <securestring>] [-IgnorePermissionRestrictions] [<CommonParameters>]
+Get-OfficePdfAnnotation [-Path] <string[]> [-LoadOptions <PdfLoadOptions>] [-Subtype <string>] [-Page <OfficePageRange>] [-WithAction] [-Password <securestring>] [-IgnorePermissionRestrictions] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Get-OfficePdfAnnotation -LiteralPath <string[]> [-LoadOptions <PdfLoadOptions>] [-Subtype <string>] [-Page <Int32>] [-WithAction] [-Password <securestring>] [-IgnorePermissionRestrictions] [<CommonParameters>]
+Get-OfficePdfAnnotation -LiteralPath <string[]> [-LoadOptions <PdfLoadOptions>] [-Subtype <string>] [-Page <OfficePageRange>] [-WithAction] [-Password <securestring>] [-IgnorePermissionRestrictions] [<CommonParameters>]
 ```
 
 ### Document
 ```powershell
-Get-OfficePdfAnnotation -Document <PdfDocument> [-Subtype <string>] [-Page <Int32>] [-WithAction] [<CommonParameters>]
+Get-OfficePdfAnnotation -Document <PdfDocument> [-Subtype <string>] [-Page <OfficePageRange>] [-WithAction] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -112,10 +112,10 @@ Accept wildcard characters: False
 ```
 
 ### -Page
-Optional one-based page number filter.
+Pages to inspect, such as 1, 2-4 or 1,3. All pages by default.
 
 ```yaml
-Type: Int32
+Type: OfficePageRange
 Parameter Sets: Path, LiteralPath, Document
 Aliases: None
 Possible values:

@@ -230,8 +230,7 @@ document.Save();
 
 ```powershell
 New-OfficeWord -Path .\properties.docx {
-    Set-OfficeWordDocumentProperty -Name Title -Value 'Quarterly report'
-    Set-OfficeWordDocumentProperty -Name ReleaseStatus -Value 'Approved' -Custom
+    Set-OfficeWordDocumentProperty -Title 'Quarterly report' -CustomProperty @{ ReleaseStatus = 'Approved' }
     Add-OfficeWordParagraph -Text 'Quarterly report'
 }
 ```

@@ -116,10 +116,12 @@ Describe 'Archive authoring and editing' {
 
         $files = Get-OfficeArchiveEntry -LiteralPath $archive -Kind File -ErrorAction Stop
         ($files.Path | Sort-Object) -join ',' | Should -Be 'extra.txt,source/docs/readme.md,source/notes.txt'
-        (Get-OfficeArchiveEntry -LiteralPath $archive -Path 'source/*.txt').Path | Should -Be 'source/notes.txt'
+        (Get-OfficeArchiveEntry -Path $archive -Entry 'source/*.txt').Path | Should -Be 'source/notes.txt'
         Get-OfficeArchiveEntryContent -LiteralPath $archive -Entry 'source/docs/readme.md' | Should -Be '# Readme'
 
-        { Compress-OfficeArchive -Path $extra -OutputPath $archive -ErrorAction Stop } | Should -Throw
+        { Compress-OfficeArchive -Path $extra -OutputPath $archive -NoClobber -ErrorAction Stop } | Should -Throw
+        Get-Item -LiteralPath $extra | Compress-OfficeArchive -OutputPath $archive -ErrorAction Stop | Out-Null
+        (Get-OfficeArchiveEntry -Path $archive).Path | Should -Be 'extra.txt'
     }
 
     It 'creates an LZX cabinet and expands its nested files' {
@@ -141,13 +143,15 @@ Describe 'Archive authoring and editing' {
 
         Set-OfficeArchiveEntry -LiteralPath $archive -Entry 'source/notes.txt' -Value 'changed' -ErrorAction Stop
         Set-OfficeArchiveEntry -LiteralPath $archive -Entry 'added.bin' -Value ([byte[]](1, 2, 3)) -ErrorAction Stop
+        Set-OfficeArchiveEntry -Path $archive -Entry 'copied.txt' -ContentPath $extra -ErrorAction Stop
         Rename-OfficeArchiveEntry -LiteralPath $archive -Entry 'source/docs/readme.md' -NewName 'README.md' -ErrorAction Stop
         Remove-OfficeArchiveEntry -LiteralPath $archive -Entry 'source/docs' -ErrorAction Stop
         Remove-OfficeArchiveEntry -LiteralPath $archive -Entry 'missing.txt' -WhatIf
 
         ((Get-OfficeArchiveEntry -LiteralPath $archive).Path | Sort-Object) -join ',' |
-            Should -Be 'added.bin,README.md,source,source/notes.txt'
+            Should -Be 'added.bin,copied.txt,README.md,source,source/notes.txt'
         Get-OfficeArchiveEntryContent -LiteralPath $archive -Entry 'source/notes.txt' | Should -Be 'changed'
+        Get-OfficeArchiveEntry -Path $archive -Entry 'copied.txt' | Get-OfficeArchiveEntryContent -Path $archive | Should -Be 'extra'
         $bytes = Get-OfficeArchiveEntryContent -LiteralPath $archive -Entry 'added.bin' -AsByteStream
         $bytes | Should -Be ([byte[]](1, 2, 3))
         { Remove-OfficeArchiveEntry -LiteralPath $archive -Entry 'missing.txt' -ErrorAction Stop } | Should -Throw

@@ -10,7 +10,7 @@ using PSWriteOffice.Services.Visio;
 namespace PSWriteOffice.Cmdlets.Visio;
 
 /// <summary>Loads a stencil catalog (built-in, from .vssx/.vsdx packages or installed Visio); inside a diagram block it also registers it.</summary>
-/// <example><summary>Use the native OfficeVisioStencilCatalog command.</summary><code>$network = Import-OfficeVisioStencilCatalog -BuiltIn Network</code></example>
+/// <example><summary>Load the built-in network stencils.</summary><code>$network = Import-OfficeVisioStencilCatalog -BuiltIn Network</code></example>
 /// <example>
 ///   <summary>Load company stencils from files.</summary>
 ///   <code>$brand = Import-OfficeVisioStencilCatalog -Path .\Stencils\*.vssx -CatalogName 'Company shapes' -Category Company
@@ -37,10 +37,10 @@ public sealed class ImportOfficeVisioStencilCatalogCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "Installed")]
     [Parameter(ParameterSetName = "Catalog")]
     public SwitchParameter Default { get; set; }
-    /// <summary>Path for this operation.</summary>
+    /// <summary>.vssx or .vsdx paths or folders, with FileSystem wildcard expansion.</summary>
     [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0)]
     public string[]? Path { get; set; }
-    /// <summary>Recurse for this operation.</summary>
+    /// <summary>Search folders recursively for stencil packages.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
     public SwitchParameter Recurse { get; set; }
@@ -49,37 +49,37 @@ public sealed class ImportOfficeVisioStencilCatalogCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "Installed")]
     public string? CatalogName { get; set; }
-    /// <summary>Category for this operation.</summary>
+    /// <summary>Category assigned to the loaded masters.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "Installed")]
     public string? Category { get; set; }
-    /// <summary>IdPrefix for this operation.</summary>
+    /// <summary>Prefix added to the identifiers of the loaded masters.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "Installed")]
     public string? IdPrefix { get; set; }
-    /// <summary>MasterName for this operation.</summary>
+    /// <summary>Load only the masters with these names.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "Installed")]
     public string[]? MasterName { get; set; }
-    /// <summary>IncludeUnsupportedMasters for this operation.</summary>
+    /// <summary>Load masters whose shapes can not be fully reproduced.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "Installed")]
     public SwitchParameter IncludeUnsupportedMasters { get; set; }
-    /// <summary>NoLearnMasterDimensions for this operation.</summary>
+    /// <summary>Use default sizes instead of reading each master's dimensions.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "Installed")]
     public SwitchParameter NoLearnMasterDimensions { get; set; }
-    /// <summary>NoPreviewImageMetadata for this operation.</summary>
+    /// <summary>Skip reading preview images from the masters.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "Installed")]
     public SwitchParameter NoPreviewImageMetadata { get; set; }
-    /// <summary>NoConnectionPointMetadata for this operation.</summary>
+    /// <summary>Skip reading connection points from the masters.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "Installed")]
@@ -96,14 +96,14 @@ public sealed class ImportOfficeVisioStencilCatalogCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "Installed")]
     [OfficeLengthTransformation]
     public OfficeLength? DefaultHeight { get; set; }
-    /// <summary>LiteralPath for this operation.</summary>
+    /// <summary>Literal .vssx or .vsdx paths or folders, including FileInfo.FullName.</summary>
     [Parameter(ParameterSetName = "LiteralPath", Mandatory = true, ValueFromPipelineByPropertyName = true)]
     [Alias("PSPath", "FullName")]
     public string[]? LiteralPath { get; set; }
-    /// <summary>Installed for this operation.</summary>
+    /// <summary>Load the stencil packages of the installed Visio.</summary>
     [Parameter(ParameterSetName = "Installed", Mandatory = true)]
     public SwitchParameter Installed { get; set; }
-    /// <summary>Catalog for this operation.</summary>
+    /// <summary>Existing catalog to register in the enclosing diagram block.</summary>
     [Parameter(ParameterSetName = "Catalog", Mandatory = true, ValueFromPipeline = true)]
     public VisioStencilCatalog? Catalog { get; set; }
 

@@ -58,7 +58,7 @@ Follows the table with a multi-series line chart of the same data, sized and des
 ## PARAMETERS
 
 ### -Alignment
-Alignment for this operation.
+Horizontal alignment of the chart on the page.
 
 ```yaml
 Type: OfficeAlignment
@@ -90,7 +90,7 @@ Accept wildcard characters: False
 ```
 
 ### -Category
-Category for this operation.
+Property of the input objects that holds the category labels.
 
 ```yaml
 Type: String
@@ -106,7 +106,7 @@ Accept wildcard characters: False
 ```
 
 ### -Document
-Document for this operation.
+Live PDF document; omission uses the enclosing PDF content block.
 
 ```yaml
 Type: PdfDocument
@@ -122,7 +122,7 @@ Accept wildcard characters: False
 ```
 
 ### -Height
-Height for this operation.
+Chart height.
 
 ```yaml
 Type: OfficeLength
@@ -138,7 +138,7 @@ Accept wildcard characters: False
 ```
 
 ### -InputObject
-InputObject for this operation.
+Rows to chart, from the pipeline or as an array.
 
 ```yaml
 Type: Object[]
@@ -170,7 +170,7 @@ Accept wildcard characters: False
 ```
 
 ### -Title
-Title for this operation.
+Chart title. No title is drawn when it is omitted.
 
 ```yaml
 Type: String
@@ -186,7 +186,7 @@ Accept wildcard characters: False
 ```
 
 ### -Type
-Type for this operation.
+Chart type.
 
 ```yaml
 Type: OfficeChartType
@@ -202,7 +202,7 @@ Accept wildcard characters: False
 ```
 
 ### -Value
-Value for this operation.
+Properties of the input objects that hold the series values, one series each.
 
 ```yaml
 Type: String[]
@@ -218,7 +218,7 @@ Accept wildcard characters: False
 ```
 
 ### -Width
-Width for this operation.
+Chart width.
 
 ```yaml
 Type: OfficeLength

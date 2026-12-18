@@ -16,72 +16,72 @@ Add-OfficePdfStamp -Text <string> [-Size <OfficeLength>] [-Color <OfficeColor>] 
 
 ### Text
 ```powershell
-Add-OfficePdfStamp [-Path] <string[]> -OutputPath <string> -Text <string> [-Size <OfficeLength>] [-Color <OfficeColor>] [-Page <OfficePageSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Rotation <double>] [-Opacity <double>] [-Behind] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Add-OfficePdfStamp [-Path] <string[]> -OutputPath <string> -Text <string> [-Size <OfficeLength>] [-Color <OfficeColor>] [-Page <OfficePageSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Rotation <double>] [-Opacity <double>] [-Behind] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### TextDirectory
 ```powershell
-Add-OfficePdfStamp [-Path] <string[]> -Text <string> -OutputDirectory <string> [-Size <OfficeLength>] [-Color <OfficeColor>] [-Page <OfficePageSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Rotation <double>] [-Opacity <double>] [-Behind] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Add-OfficePdfStamp [-Path] <string[]> -Text <string> -OutputDirectory <string> [-Size <OfficeLength>] [-Color <OfficeColor>] [-Page <OfficePageSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Rotation <double>] [-Opacity <double>] [-Behind] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Image
 ```powershell
-Add-OfficePdfStamp [-Path] <string[]> -OutputPath <string> -ImagePath <string> [-Page <OfficePageSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Rotation <double>] [-Opacity <double>] [-Behind] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-Width <OfficeLength>] [-Height <OfficeLength>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Add-OfficePdfStamp [-Path] <string[]> -OutputPath <string> -ImagePath <string> [-Page <OfficePageSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Rotation <double>] [-Opacity <double>] [-Behind] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-Width <OfficeLength>] [-Height <OfficeLength>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### ImageDirectory
 ```powershell
-Add-OfficePdfStamp [-Path] <string[]> -OutputDirectory <string> -ImagePath <string> [-Page <OfficePageSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Rotation <double>] [-Opacity <double>] [-Behind] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-Width <OfficeLength>] [-Height <OfficeLength>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Add-OfficePdfStamp [-Path] <string[]> -OutputDirectory <string> -ImagePath <string> [-Page <OfficePageSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Rotation <double>] [-Opacity <double>] [-Behind] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-Width <OfficeLength>] [-Height <OfficeLength>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Content
 ```powershell
-Add-OfficePdfStamp [-Path] <string[]> -OutputPath <string> -Content <scriptblock> [-Page <OfficePageSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Rotation <double>] [-Opacity <double>] [-Behind] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-ConfigureRendering <scriptblock>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Add-OfficePdfStamp [-Path] <string[]> -OutputPath <string> -Content <scriptblock> [-Page <OfficePageSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Rotation <double>] [-Opacity <double>] [-Behind] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-ConfigureRendering <scriptblock>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### ContentDirectory
 ```powershell
-Add-OfficePdfStamp [-Path] <string[]> -OutputDirectory <string> -Content <scriptblock> [-Page <OfficePageSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Rotation <double>] [-Opacity <double>] [-Behind] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-ConfigureRendering <scriptblock>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Add-OfficePdfStamp [-Path] <string[]> -OutputDirectory <string> -Content <scriptblock> [-Page <OfficePageSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Rotation <double>] [-Opacity <double>] [-Behind] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-ConfigureRendering <scriptblock>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Page
 ```powershell
-Add-OfficePdfStamp [-Path] <string[]> -OutputPath <string> -OverlayPath <string> [-Page <OfficePageSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Rotation <double>] [-Opacity <double>] [-Behind] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-Width <OfficeLength>] [-Height <OfficeLength>] [-OverlayPage <int>] [-Fit <PdfPageOverlayFit>] [-HorizontalAlignment <OfficeAlignment>] [-VerticalAlignment <OfficeTextVerticalAlignment>] [-OverlayPassword <securestring>] [-IgnoreOverlayPermissionRestrictions] [-OverlayLoadOptions <PdfLoadOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Add-OfficePdfStamp [-Path] <string[]> -OutputPath <string> -OverlayPath <string> [-Page <OfficePageSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Rotation <double>] [-Opacity <double>] [-Behind] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-Width <OfficeLength>] [-Height <OfficeLength>] [-OverlayPage <int>] [-Fit <PdfPageOverlayFit>] [-HorizontalAlignment <OfficeAlignment>] [-VerticalAlignment <OfficeTextVerticalAlignment>] [-OverlayPassword <securestring>] [-IgnoreOverlayPermissionRestrictions] [-OverlayLoadOptions <PdfLoadOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### PageDirectory
 ```powershell
-Add-OfficePdfStamp [-Path] <string[]> -OutputDirectory <string> -OverlayPath <string> [-Page <OfficePageSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Rotation <double>] [-Opacity <double>] [-Behind] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-Width <OfficeLength>] [-Height <OfficeLength>] [-OverlayPage <int>] [-Fit <PdfPageOverlayFit>] [-HorizontalAlignment <OfficeAlignment>] [-VerticalAlignment <OfficeTextVerticalAlignment>] [-OverlayPassword <securestring>] [-IgnoreOverlayPermissionRestrictions] [-OverlayLoadOptions <PdfLoadOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Add-OfficePdfStamp [-Path] <string[]> -OutputDirectory <string> -OverlayPath <string> [-Page <OfficePageSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Rotation <double>] [-Opacity <double>] [-Behind] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-Width <OfficeLength>] [-Height <OfficeLength>] [-OverlayPage <int>] [-Fit <PdfPageOverlayFit>] [-HorizontalAlignment <OfficeAlignment>] [-VerticalAlignment <OfficeTextVerticalAlignment>] [-OverlayPassword <securestring>] [-IgnoreOverlayPermissionRestrictions] [-OverlayLoadOptions <PdfLoadOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### TextLiteralPath
 ```powershell
-Add-OfficePdfStamp -OutputPath <string> -Text <string> -LiteralPath <string[]> [-Size <OfficeLength>] [-Color <OfficeColor>] [-Page <OfficePageSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Rotation <double>] [-Opacity <double>] [-Behind] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Add-OfficePdfStamp -OutputPath <string> -Text <string> -LiteralPath <string[]> [-Size <OfficeLength>] [-Color <OfficeColor>] [-Page <OfficePageSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Rotation <double>] [-Opacity <double>] [-Behind] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### ImageLiteralPath
 ```powershell
-Add-OfficePdfStamp -OutputPath <string> -LiteralPath <string[]> -ImagePath <string> [-Page <OfficePageSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Rotation <double>] [-Opacity <double>] [-Behind] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-Width <OfficeLength>] [-Height <OfficeLength>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Add-OfficePdfStamp -OutputPath <string> -LiteralPath <string[]> -ImagePath <string> [-Page <OfficePageSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Rotation <double>] [-Opacity <double>] [-Behind] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-Width <OfficeLength>] [-Height <OfficeLength>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### ContentLiteralPath
 ```powershell
-Add-OfficePdfStamp -OutputPath <string> -LiteralPath <string[]> -Content <scriptblock> [-Page <OfficePageSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Rotation <double>] [-Opacity <double>] [-Behind] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-ConfigureRendering <scriptblock>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Add-OfficePdfStamp -OutputPath <string> -LiteralPath <string[]> -Content <scriptblock> [-Page <OfficePageSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Rotation <double>] [-Opacity <double>] [-Behind] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-ConfigureRendering <scriptblock>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### PageLiteralPath
 ```powershell
-Add-OfficePdfStamp -OutputPath <string> -LiteralPath <string[]> -OverlayPath <string> [-Page <OfficePageSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Rotation <double>] [-Opacity <double>] [-Behind] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-Width <OfficeLength>] [-Height <OfficeLength>] [-OverlayPage <int>] [-Fit <PdfPageOverlayFit>] [-HorizontalAlignment <OfficeAlignment>] [-VerticalAlignment <OfficeTextVerticalAlignment>] [-OverlayPassword <securestring>] [-IgnoreOverlayPermissionRestrictions] [-OverlayLoadOptions <PdfLoadOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Add-OfficePdfStamp -OutputPath <string> -LiteralPath <string[]> -OverlayPath <string> [-Page <OfficePageSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Rotation <double>] [-Opacity <double>] [-Behind] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-Width <OfficeLength>] [-Height <OfficeLength>] [-OverlayPage <int>] [-Fit <PdfPageOverlayFit>] [-HorizontalAlignment <OfficeAlignment>] [-VerticalAlignment <OfficeTextVerticalAlignment>] [-OverlayPassword <securestring>] [-IgnoreOverlayPermissionRestrictions] [-OverlayLoadOptions <PdfLoadOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### TextLiteralPathDirectory
 ```powershell
-Add-OfficePdfStamp -Text <string> -OutputDirectory <string> -LiteralPath <string[]> [-Size <OfficeLength>] [-Color <OfficeColor>] [-Page <OfficePageSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Rotation <double>] [-Opacity <double>] [-Behind] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Add-OfficePdfStamp -Text <string> -OutputDirectory <string> -LiteralPath <string[]> [-Size <OfficeLength>] [-Color <OfficeColor>] [-Page <OfficePageSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Rotation <double>] [-Opacity <double>] [-Behind] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### ImageLiteralPathDirectory
 ```powershell
-Add-OfficePdfStamp -OutputDirectory <string> -LiteralPath <string[]> -ImagePath <string> [-Page <OfficePageSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Rotation <double>] [-Opacity <double>] [-Behind] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-Width <OfficeLength>] [-Height <OfficeLength>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Add-OfficePdfStamp -OutputDirectory <string> -LiteralPath <string[]> -ImagePath <string> [-Page <OfficePageSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Rotation <double>] [-Opacity <double>] [-Behind] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-Width <OfficeLength>] [-Height <OfficeLength>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### ImageDocument
@@ -91,7 +91,7 @@ Add-OfficePdfStamp -ImagePath <string> [-Page <OfficePageSelector>] [-X <OfficeL
 
 ### ContentLiteralPathDirectory
 ```powershell
-Add-OfficePdfStamp -OutputDirectory <string> -LiteralPath <string[]> -Content <scriptblock> [-Page <OfficePageSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Rotation <double>] [-Opacity <double>] [-Behind] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-ConfigureRendering <scriptblock>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Add-OfficePdfStamp -OutputDirectory <string> -LiteralPath <string[]> -Content <scriptblock> [-Page <OfficePageSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Rotation <double>] [-Opacity <double>] [-Behind] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-ConfigureRendering <scriptblock>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### ContentDocument
@@ -101,7 +101,7 @@ Add-OfficePdfStamp [-Content] <scriptblock> [-Page <OfficePageSelector>] [-X <Of
 
 ### PageLiteralPathDirectory
 ```powershell
-Add-OfficePdfStamp -OutputDirectory <string> -LiteralPath <string[]> -OverlayPath <string> [-Page <OfficePageSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Rotation <double>] [-Opacity <double>] [-Behind] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-Width <OfficeLength>] [-Height <OfficeLength>] [-OverlayPage <int>] [-Fit <PdfPageOverlayFit>] [-HorizontalAlignment <OfficeAlignment>] [-VerticalAlignment <OfficeTextVerticalAlignment>] [-OverlayPassword <securestring>] [-IgnoreOverlayPermissionRestrictions] [-OverlayLoadOptions <PdfLoadOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Add-OfficePdfStamp -OutputDirectory <string> -LiteralPath <string[]> -OverlayPath <string> [-Page <OfficePageSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Rotation <double>] [-Opacity <double>] [-Behind] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-Width <OfficeLength>] [-Height <OfficeLength>] [-OverlayPage <int>] [-Fit <PdfPageOverlayFit>] [-HorizontalAlignment <OfficeAlignment>] [-VerticalAlignment <OfficeTextVerticalAlignment>] [-OverlayPassword <securestring>] [-IgnoreOverlayPermissionRestrictions] [-OverlayLoadOptions <PdfLoadOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### PageDocument
@@ -344,6 +344,22 @@ Native input parsing, authentication and resource policy.
 
 ```yaml
 Type: PdfLoadOptions
+Parameter Sets: Text, TextDirectory, Image, ImageDirectory, Content, ContentDirectory, Page, PageDirectory, TextLiteralPath, ImageLiteralPath, ContentLiteralPath, PageLiteralPath, TextLiteralPathDirectory, ImageLiteralPathDirectory, ContentLiteralPathDirectory, PageLiteralPathDirectory
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -NoClobber
+Refuse to replace an existing output file. Without it the command replaces the file.
+
+```yaml
+Type: SwitchParameter
 Parameter Sets: Text, TextDirectory, Image, ImageDirectory, Content, ContentDirectory, Page, PageDirectory, TextLiteralPath, ImageLiteralPath, ContentLiteralPath, PageLiteralPath, TextLiteralPathDirectory, ImageLiteralPathDirectory, ContentLiteralPathDirectory, PageLiteralPathDirectory
 Aliases: None
 Possible values:

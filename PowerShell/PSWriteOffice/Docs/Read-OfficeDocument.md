@@ -11,17 +11,17 @@ Reads supported documents once and projects text, structure or ingestion views.
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Read-OfficeDocument [-Path] <string[]> [[-As] <OfficeReadView>] [-ByPage] [-NoPageMarkers] [-Bundle] [-Indented] [-NoChunks] [-HierarchyOptions <ReaderHierarchicalChunkingOptions>] [-StructureOptions <OfficeDocumentStructuredExtractionOptions>] [-Sheet <OfficeSheetSelector>] [-Range <string>] [-ChunkRows <Int32>] [-NoHeaderRow] [-NoFootnotes] [-NoNotes] [-NoHeadingChunks] [-NoHashes] [-IncludePageLocations] [-MaxChunkCharacters <Int32>] [-MaxTableRows <Int32>] [-MaxInputBytes <Int64>] [-MaxXmlCharactersInPart <Int64>] [-MaxStoreItems <int>] [-Ocr] [-OcrOptions <OfficeOcrOptions>] [-Reader <OfficeDocumentReader>] [-Password <securestring>] [-Options <Object[]>] [-Recurse] [-Extension <string[]>] [-MaxFiles <int>] [-MaxTotalBytes <Int64>] [-ThrottleLimit <int>] [<CommonParameters>]
+Read-OfficeDocument [-Path] <string[]> [-As <OfficeReadView>] [-ByPage] [-NoPageMarkers] [-Bundle] [-Indented] [-NoChunks] [-HierarchyOptions <ReaderHierarchicalChunkingOptions>] [-StructureOptions <OfficeDocumentStructuredExtractionOptions>] [-Sheet <OfficeSheetSelector>] [-Range <string>] [-ChunkRows <Int32>] [-NoHeaderRow] [-NoFootnotes] [-NoNotes] [-NoHeadingChunks] [-NoHashes] [-IncludePageLocations] [-MaxChunkCharacters <Int32>] [-MaxTableRows <Int32>] [-MaxInputBytes <Int64>] [-MaxXmlCharactersInPart <Int64>] [-MaxStoreItems <int>] [-Ocr] [-OcrOptions <OfficeOcrOptions>] [-Reader <OfficeDocumentReader>] [-Password <securestring>] [-Options <Object[]>] [-Recurse] [-Extension <string[]>] [-MaxFiles <int>] [-MaxTotalBytes <Int64>] [-ThrottleLimit <int>] [<CommonParameters>]
 ```
 
 ### InputObject
 ```powershell
-Read-OfficeDocument [-InputObject] <OfficeDocumentReadResult> [[-As] <OfficeReadView>] [-ByPage] [-NoPageMarkers] [-Bundle] [-Indented] [-NoChunks] [-HierarchyOptions <ReaderHierarchicalChunkingOptions>] [-StructureOptions <OfficeDocumentStructuredExtractionOptions>] [<CommonParameters>]
+Read-OfficeDocument [-InputObject] <OfficeDocumentReadResult> [-As <OfficeReadView>] [-ByPage] [-NoPageMarkers] [-Bundle] [-Indented] [-NoChunks] [-HierarchyOptions <ReaderHierarchicalChunkingOptions>] [-StructureOptions <OfficeDocumentStructuredExtractionOptions>] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Read-OfficeDocument [[-As] <OfficeReadView>] -LiteralPath <string[]> [-ByPage] [-NoPageMarkers] [-Bundle] [-Indented] [-NoChunks] [-HierarchyOptions <ReaderHierarchicalChunkingOptions>] [-StructureOptions <OfficeDocumentStructuredExtractionOptions>] [-Sheet <OfficeSheetSelector>] [-Range <string>] [-ChunkRows <Int32>] [-NoHeaderRow] [-NoFootnotes] [-NoNotes] [-NoHeadingChunks] [-NoHashes] [-IncludePageLocations] [-MaxChunkCharacters <Int32>] [-MaxTableRows <Int32>] [-MaxInputBytes <Int64>] [-MaxXmlCharactersInPart <Int64>] [-MaxStoreItems <int>] [-Ocr] [-OcrOptions <OfficeOcrOptions>] [-Reader <OfficeDocumentReader>] [-Password <securestring>] [-Options <Object[]>] [-Recurse] [-Extension <string[]>] [-MaxFiles <int>] [-MaxTotalBytes <Int64>] [-ThrottleLimit <int>] [<CommonParameters>]
+Read-OfficeDocument -LiteralPath <string[]> [-As <OfficeReadView>] [-ByPage] [-NoPageMarkers] [-Bundle] [-Indented] [-NoChunks] [-HierarchyOptions <ReaderHierarchicalChunkingOptions>] [-StructureOptions <OfficeDocumentStructuredExtractionOptions>] [-Sheet <OfficeSheetSelector>] [-Range <string>] [-ChunkRows <Int32>] [-NoHeaderRow] [-NoFootnotes] [-NoNotes] [-NoHeadingChunks] [-NoHashes] [-IncludePageLocations] [-MaxChunkCharacters <Int32>] [-MaxTableRows <Int32>] [-MaxInputBytes <Int64>] [-MaxXmlCharactersInPart <Int64>] [-MaxStoreItems <int>] [-Ocr] [-OcrOptions <OfficeOcrOptions>] [-Reader <OfficeDocumentReader>] [-Password <securestring>] [-Options <Object[]>] [-Recurse] [-Extension <string[]>] [-MaxFiles <int>] [-MaxTotalBytes <Int64>] [-ThrottleLimit <int>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -69,7 +69,7 @@ Aliases: None
 Possible values: Document, Text, Markdown, Json, Chunks, Hierarchy, Structure, Tables, Visuals, Assets, Ingest, Ocr
 
 Required: False
-Position: 1
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

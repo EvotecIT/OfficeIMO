@@ -31,7 +31,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// }</code>
 /// <para>Clears the supported data and rule categories on Data, retains table headers and reports the selected cell count.</para>
 /// </example>
-[Cmdlet(VerbsCommon.Clear, "OfficeExcelRange", DefaultParameterSetName = "Range")]
+[Cmdlet(VerbsCommon.Clear, "OfficeExcelRange", DefaultParameterSetName = "Range", SupportsShouldProcess = true)]
 [OutputType(typeof(int))]
 public sealed class ClearOfficeExcelRangeCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
@@ -78,6 +78,7 @@ public sealed class ClearOfficeExcelRangeCommand : PSCmdlet {
         int count = 0;
         foreach (var sheet in ExcelSheetResolver.ResolveMany(document, Sheet, Document == null ? ExcelDslContext.Current?.CurrentSheet : null)) {
             string target = ExcelTargetRangeResolver.ResolveOptional(sheet, Range, Header, Table, HeaderRow ?? 0, IncludeHeader) ?? sheet.UsedRange.Address;
+            if (!ShouldProcess(sheet.Name + "!" + target, "Clear " + options)) continue;
             var (first, left, last, right) = ExcelA1.ParseRange(target.Contains(":") ? target : target + ":" + target);
             count += checked((last - first + 1) * (right - left + 1));
             sheet.Range(target).Clear(options);

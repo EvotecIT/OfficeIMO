@@ -62,7 +62,7 @@ Accept wildcard characters: False
 ```
 
 ### -Text
-Comment text.
+Paragraph text.
 
 ```yaml
 Type: String

@@ -16,7 +16,7 @@ New-OfficeProject [[-Path] <string>] [-Force] [-Name <string>] [-StartDate <Date
 
 ### Content
 ```powershell
-New-OfficeProject [-Path] <string> [-Content] <scriptblock> [-AllowLoss] [-PassThru] [-Force] [-Name <string>] [-StartDate <DateTime>] [-NoStandardCalendar] [-WhatIf] [-Confirm] [<CommonParameters>]
+New-OfficeProject [-Path] <string> [-Content] <scriptblock> [-Force] [-SaveOptions <ProjectSaveOptions>] [-Name <string>] [-StartDate <DateTime>] [-NoStandardCalendar] [-PassThru] [-AllowLoss] [-Show] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -48,7 +48,7 @@ Adds tasks and finish-to-start links and saves the plan when the block ends.
 ## PARAMETERS
 
 ### -AllowLoss
-Accept reductions reported by native save.
+Explicitly accept reductions reported by the content block's native save.
 
 ```yaml
 Type: SwitchParameter
@@ -64,7 +64,7 @@ Accept wildcard characters: False
 ```
 
 ### -Content
-Authoring block completed before atomic publication.
+Authoring block to complete before the document is atomically saved and closed.
 
 ```yaml
 Type: ScriptBlock
@@ -128,7 +128,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Return the saved FileInfo after the block completes.
+Return the saved FileInfo after a completed content block.
 
 ```yaml
 Type: SwitchParameter
@@ -144,16 +144,48 @@ Accept wildcard characters: False
 ```
 
 ### -Path
-Optional live association; required for a completed content block.
+Optional associated destination for a live document; required when a content block saves a file.
 
 ```yaml
 Type: String
 Parameter Sets: Live, Content
-Aliases: None
+Aliases: FilePath
 Possible values:
 
 Required: False
 Position: 0
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SaveOptions
+Save options for the content block, or a hashtable of their properties. -AllowLoss overrides their loss policy.
+
+```yaml
+Type: ProjectSaveOptions
+Parameter Sets: Content
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Show
+Open the saved result in its registered application after the content block succeeds.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Content
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -185,6 +217,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ## OUTPUTS
 
 - `OfficeIMO.Project.ProjectDocument`
+- `System.IO.FileInfo`
 
 ## RELATED LINKS
 

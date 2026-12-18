@@ -1,15 +1,16 @@
 using System.Management.Automation;
 using OfficeIMO.Word;
+using PSWriteOffice.Foundation;
 using PSWriteOffice.Services.Word;
 
 namespace PSWriteOffice.Cmdlets.Word;
 
-/// <summary>Sets a built-in or custom document property on a Word document.</summary>
+/// <summary>Sets built-in, application and custom document properties on a Word document.</summary>
+/// <para>Only the parameters you supply change the document. Custom properties come from a hashtable; a $null value removes one.</para>
 /// <example>
 ///   <summary>Set built-in and custom release metadata.</summary>
 ///   <code>New-OfficeWord -Path .\QuarterlyReport.docx {
-///     Set-OfficeWordDocumentProperty -Name Title -Value 'Quarterly Report'
-///     Set-OfficeWordDocumentProperty -Name ReleaseStatus -Value 'Approved' -Custom
+///     Set-OfficeWordDocumentProperty -Title 'Quarterly Report' -Author 'Finance' -CustomProperty @{ ReleaseStatus = 'Approved' }
 ///     Add-OfficeWordParagraph -Text 'Approved quarterly report'
 /// }
 /// Get-OfficeWordDocumentProperty -Path .\QuarterlyReport.docx -Name Title, ReleaseStatus</code>
@@ -18,62 +19,26 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <example>
 ///   <summary>Stamp release metadata on a set of reports.</summary>
 ///   <code>Get-ChildItem -Path .\Reports\Q3 -Filter *.docx | Open-OfficeWord {
-///     Set-OfficeWordDocumentProperty -Name Subject -Value 'Q3 2026 reporting'
-///     Set-OfficeWordDocumentProperty -Name ReleaseStatus -Value 'Approved' -Custom
-///     Set-OfficeWordDocumentProperty -Name ReviewedOn -Value (Get-Date) -Custom
+///     Set-OfficeWordDocumentProperty -Subject 'Q3 2026 reporting' -CustomProperty @{
+///         ReleaseStatus = 'Approved'
+///         ReviewedOn    = Get-Date
+///     }
 /// }</code>
 ///   <para>Sets built-in and custom properties on each report so a document library can filter them.</para>
 /// </example>
-[Cmdlet(VerbsCommon.Set, "OfficeWordDocumentProperty", DefaultParameterSetName = "Default")]
+[Cmdlet(VerbsCommon.Set, "OfficeWordDocumentProperty")]
 [OutputType(typeof(WordDocument))]
-public sealed class SetOfficeWordDocumentPropertyCommand : PSCmdlet
-{
-    /// <summary>Document to update when provided explicitly.</summary>
-    [Parameter(ValueFromPipeline = true, ParameterSetName = "Default")]
+public sealed class SetOfficeWordDocumentPropertyCommand : OfficeDocumentPropertyCmdlet {
+    /// <summary>Live document; omission uses the enclosing Word content block.</summary>
+    [Parameter(ValueFromPipeline = true)]
+    [ValidateNotNull]
     public WordDocument? Document { get; set; }
 
-    /// <summary>Property name to update.</summary>
-    [Parameter(Mandatory = true, Position = 0)]
-    public string Name { get; set; } = string.Empty;
-
-    /// <summary>Property value.</summary>
-    [Parameter(Position = 1)]
-    public object? Value { get; set; }
-
-    /// <summary>Treat the property as a custom document property.</summary>
-    [Parameter]
-    public SwitchParameter Custom { get; set; }
-
-    /// <summary>Emit the updated document.</summary>
-    [Parameter]
-    public SwitchParameter PassThru { get; set; }
-
     /// <inheritdoc />
-    protected override void ProcessRecord()
-    {
-        if (string.IsNullOrWhiteSpace(Name))
-        {
-            throw new PSArgumentException("Provide a document property name.", nameof(Name));
-        }
-
+    protected override void ProcessRecord() {
         var document = Document ?? WordDslContext.Require(this).Document;
-        if (document == null)
-        {
-            throw new InvalidOperationException("Word document was not provided.");
-        }
-
-        if (Custom.IsPresent)
-        {
-            WordDocumentPropertyService.SetCustomProperty(document, Name, Value);
-        }
-        else
-        {
-            WordDocumentPropertyService.SetBuiltInProperty(document, Name, Value);
-        }
-
-        if (PassThru.IsPresent)
-        {
-            WriteObject(document);
-        }
+        Apply(document.Properties, value => document.ApplicationProperties.Company = value,
+            value => document.ApplicationProperties.Manager = value, document.CustomProperties);
+        if (PassThru.IsPresent) WriteObject(document);
     }
 }

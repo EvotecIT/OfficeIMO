@@ -11,12 +11,12 @@ Finds regular-expression or literal matches across supported files and folders.
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Search-OfficeDocument [-Path] <string[]> [-Pattern] <string[]> [-SimpleMatch] [-CaseSensitive] [-WholeWord] [-MaxResults <int>] [-Recurse] [-Extension <string[]>] [-MaxFiles <int>] [-MaxStoreItems <int>] [-IncludePageLocations] [-Reader <OfficeDocumentReader>] [-Password <securestring>] [-ThrottleLimit <int>] [<CommonParameters>]
+Search-OfficeDocument [-Pattern] <string[]> [-Path] <string[]> [-SimpleMatch] [-CaseSensitive] [-WholeWord] [-MaxResults <int>] [-Recurse] [-Extension <string[]>] [-MaxFiles <int>] [-MaxStoreItems <int>] [-IncludePageLocations] [-Reader <OfficeDocumentReader>] [-Password <securestring>] [-ThrottleLimit <int>] [<CommonParameters>]
 ```
 
 ### InputObject
 ```powershell
-Search-OfficeDocument [-InputObject] <OfficeDocumentReadResult> [-Pattern] <string[]> [-SimpleMatch] [-CaseSensitive] [-WholeWord] [-MaxResults <int>] [<CommonParameters>]
+Search-OfficeDocument [-Pattern] <string[]> -InputObject <OfficeDocumentReadResult> [-SimpleMatch] [-CaseSensitive] [-WholeWord] [-MaxResults <int>] [<CommonParameters>]
 ```
 
 ### LiteralPath
@@ -101,7 +101,7 @@ Aliases: None
 Possible values:
 
 Required: True
-Position: 0
+Position: named
 Default value: None
 Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
@@ -188,7 +188,7 @@ Accept wildcard characters: False
 ```
 
 ### -Path
-Gets or sets input paths with provider wildcard expansion.
+Files or folders to search, with provider wildcard expansion. Follows the pattern, as in Select-String.
 
 ```yaml
 Type: String[]
@@ -197,7 +197,7 @@ Aliases: None
 Possible values:
 
 Required: True
-Position: 0
+Position: 1
 Default value: None
 Accept pipeline input: True (ByValue)
 Accept wildcard characters: True
@@ -213,7 +213,7 @@ Aliases: None
 Possible values:
 
 Required: True
-Position: 1
+Position: 0
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

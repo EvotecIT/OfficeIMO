@@ -68,7 +68,7 @@ Builds three KPI columns separated by thin lines and keeps the row with the tabl
 ## PARAMETERS
 
 ### -ColumnSeparatorColor
-ColumnSeparatorColor for this operation.
+Color of the rule drawn between columns.
 
 ```yaml
 Type: OfficeColor
@@ -84,7 +84,7 @@ Accept wildcard characters: False
 ```
 
 ### -ColumnSeparatorWidth
-ColumnSeparatorWidth for this operation.
+Width of the rule drawn between columns; 0.5pt by default.
 
 ```yaml
 Type: OfficeLength
@@ -100,7 +100,7 @@ Accept wildcard characters: False
 ```
 
 ### -Content
-Content for this operation.
+Block of Add-OfficePdfColumn commands.
 
 ```yaml
 Type: ScriptBlock
@@ -116,7 +116,7 @@ Accept wildcard characters: False
 ```
 
 ### -Document
-Document for this operation.
+Live PDF document; omission uses the enclosing PDF content block.
 
 ```yaml
 Type: PdfDocument
@@ -132,7 +132,7 @@ Accept wildcard characters: False
 ```
 
 ### -Gap
-Gap for this operation.
+Space between columns.
 
 ```yaml
 Type: OfficeLength
@@ -148,7 +148,7 @@ Accept wildcard characters: False
 ```
 
 ### -KeepTogether
-KeepTogether for this operation.
+Keep the row on one page.
 
 ```yaml
 Type: SwitchParameter
@@ -164,7 +164,7 @@ Accept wildcard characters: False
 ```
 
 ### -KeepWithNext
-KeepWithNext for this operation.
+Keep the row on the same page as the content after it.
 
 ```yaml
 Type: SwitchParameter
@@ -196,7 +196,7 @@ Accept wildcard characters: False
 ```
 
 ### -SpacingAfter
-SpacingAfter for this operation.
+Space after the row.
 
 ```yaml
 Type: OfficeLength
@@ -212,7 +212,7 @@ Accept wildcard characters: False
 ```
 
 ### -SpacingBefore
-SpacingBefore for this operation.
+Space before the row.
 
 ```yaml
 Type: OfficeLength

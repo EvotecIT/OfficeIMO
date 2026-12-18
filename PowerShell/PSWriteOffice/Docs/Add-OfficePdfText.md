@@ -306,7 +306,7 @@ Accept wildcard characters: False
 ```
 
 ### -Text
-Text for this run.
+Text of the run.
 
 ```yaml
 Type: String

@@ -22,7 +22,7 @@ Authenticates the requested scopes through the native JWT credential source. The
 ### EXAMPLE 1
 ```powershell
 $session = New-OfficeGoogleWorkspaceSession -KeyPath ./Secrets/reporting.json -Subject reports@example.com -Scope Documents,DriveFile
-try { Export-OfficeWordGoogleDocument -Path ./Report.docx -Session $session } finally { $session.CredentialSource.Dispose() }
+try { Export-OfficeWordGoogleDocs -Path ./Report.docx -Session $session } finally { $session.CredentialSource.Dispose() }
 ```
 
 

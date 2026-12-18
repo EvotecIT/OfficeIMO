@@ -46,7 +46,7 @@ Lists the MERGEFIELD fields of a template before running a mail merge.
 ## PARAMETERS
 
 ### -CaseSensitive
-CaseSensitive for this inspection.
+Match -Contains case-sensitively.
 
 ```yaml
 Type: SwitchParameter
@@ -62,7 +62,7 @@ Accept wildcard characters: False
 ```
 
 ### -Contains
-Contains for this inspection.
+Return only fields whose field code contains this text.
 
 ```yaml
 Type: String
@@ -78,7 +78,7 @@ Accept wildcard characters: False
 ```
 
 ### -Document
-Document for this inspection.
+Live Word document; omission uses the enclosing Word content block.
 
 ```yaml
 Type: WordDocument
@@ -94,7 +94,7 @@ Accept wildcard characters: False
 ```
 
 ### -FieldType
-FieldType for this inspection.
+Return only fields of these types.
 
 ```yaml
 Type: WordFieldType[]
@@ -110,7 +110,7 @@ Accept wildcard characters: False
 ```
 
 ### -LiteralPath
-LiteralPath for this inspection.
+Literal Word document paths, including FileInfo.FullName and provider PSPath.
 
 ```yaml
 Type: String[]
@@ -126,7 +126,7 @@ Accept wildcard characters: False
 ```
 
 ### -Path
-Path for this inspection.
+Word document paths with FileSystem wildcard expansion.
 
 ```yaml
 Type: String[]

@@ -21,7 +21,7 @@ Copies a native slide within its document, preserving its content and relationsh
 
 ### EXAMPLE 1
 ```powershell
-Copy-OfficePowerPointSlide -Document $deck -Slide 1 -Position 3 -PassThru
+$deck | Copy-OfficePowerPointSlide 1 -Position 3 -PassThru
 ```
 
 
@@ -34,7 +34,7 @@ $slide | Copy-OfficePowerPointSlide -PassThru
 ## PARAMETERS
 
 ### -Document
-Gets or sets the document for numeric selection; omission uses the enclosing scope or native slide owner.
+Gets or sets the document for numeric selection, also from the pipeline; omission uses the enclosing scope or native slide owner.
 
 ```yaml
 Type: PowerPointDocument
@@ -45,7 +45,7 @@ Possible values:
 Required: False
 Position: named
 Default value: None
-Accept pipeline input: False
+Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
 ```
 

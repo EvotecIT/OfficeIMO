@@ -4,24 +4,24 @@ Module Name: PSWriteOffice
 online version: https://github.com/EvotecIT/OfficeIMO
 schema: 2.0.0
 ---
-# Find-OfficeExcel
+# Find-OfficeExcelCell
 ## SYNOPSIS
 Finds cells whose values match a pattern in a workbook, sheet or range.
 
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Find-OfficeExcel [-Pattern] <string> [-Sheet <OfficeSheetSelector[]>] [-Range <string>] [-SimpleMatch] [-CaseSensitive] [-Exact] [-Document <ExcelDocument>] [<CommonParameters>]
+Find-OfficeExcelCell [-Pattern] <string> [-Sheet <OfficeSheetSelector[]>] [-Range <string>] [-SimpleMatch] [-CaseSensitive] [-Exact] [-Document <ExcelDocument>] [<CommonParameters>]
 ```
 
 ### Path
 ```powershell
-Find-OfficeExcel [-Path] <string[]> [-Pattern] <string> [-Sheet <OfficeSheetSelector[]>] [-Range <string>] [-SimpleMatch] [-CaseSensitive] [-Exact] [<CommonParameters>]
+Find-OfficeExcelCell [-Pattern] <string> [-Path] <string[]> [-Sheet <OfficeSheetSelector[]>] [-Range <string>] [-SimpleMatch] [-CaseSensitive] [-Exact] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Find-OfficeExcel [-Pattern] <string> -LiteralPath <string[]> [-Sheet <OfficeSheetSelector[]>] [-Range <string>] [-SimpleMatch] [-CaseSensitive] [-Exact] [<CommonParameters>]
+Find-OfficeExcelCell [-Pattern] <string> -LiteralPath <string[]> [-Sheet <OfficeSheetSelector[]>] [-Range <string>] [-SimpleMatch] [-CaseSensitive] [-Exact] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -31,7 +31,7 @@ Finds cells whose values match a pattern in a workbook, sheet or range.
 
 ### EXAMPLE 1
 ```powershell
-Find-OfficeExcel -Path .\Reports\Inventory.xlsx -Pattern 'WEB01' -SimpleMatch
+Find-OfficeExcelCell -Path .\Reports\Inventory.xlsx -Pattern 'WEB01' -SimpleMatch
 ```
 
 Lists every cell in the workbook that mentions the server WEB01.
@@ -40,7 +40,7 @@ Lists every cell in the workbook that mentions the server WEB01.
 ```powershell
 $old = Import-OfficeCsv -Path .\Security\Retired-Certificates.csv
 foreach ($certificate in $old) {
-    Find-OfficeExcel -Path .\Security\Certificates.xlsx -Sheet Inventory -Pattern $certificate.Thumbprint -SimpleMatch -Exact
+    Find-OfficeExcelCell -Path .\Security\Certificates.xlsx -Sheet Inventory -Pattern $certificate.Thumbprint -SimpleMatch -Exact
 }
 ```
 
@@ -122,14 +122,14 @@ Aliases: None
 Possible values:
 
 Required: True
-Position: 0
+Position: 1
 Default value: None
 Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
 ```
 
 ### -Pattern
-Date or DateTime number format pattern.
+Regular expression matched against cell text, or literal text with SimpleMatch.
 
 ```yaml
 Type: String
@@ -138,7 +138,7 @@ Aliases: None
 Possible values:
 
 Required: True
-Position: 1
+Position: 0
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

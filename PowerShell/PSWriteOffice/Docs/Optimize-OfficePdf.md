@@ -79,7 +79,7 @@ Optimizes every PDF in a folder into a separate output folder and lists the savi
 ## PARAMETERS
 
 ### -AllowLarger
-AllowLarger for this operation.
+Write the optimized file even when it is not smaller than the input.
 
 ```yaml
 Type: SwitchParameter
@@ -127,7 +127,7 @@ Accept wildcard characters: False
 ```
 
 ### -KeepDuplicateStream
-KeepDuplicateStream for this operation.
+Keep identical streams instead of storing them once.
 
 ```yaml
 Type: SwitchParameter
@@ -143,7 +143,7 @@ Accept wildcard characters: False
 ```
 
 ### -KeepUnreferencedObject
-KeepUnreferencedObject for this operation.
+Keep objects nothing in the document refers to.
 
 ```yaml
 Type: SwitchParameter
@@ -159,7 +159,7 @@ Accept wildcard characters: False
 ```
 
 ### -LiteralPath
-LiteralPath for this operation.
+Literal PDF paths, including FileInfo.FullName and provider PSPath.
 
 ```yaml
 Type: String[]
@@ -175,7 +175,7 @@ Accept wildcard characters: False
 ```
 
 ### -LoadOptions
-LoadOptions for this operation.
+Native source parsing, authentication and resource settings.
 
 ```yaml
 Type: PdfLoadOptions
@@ -191,7 +191,7 @@ Accept wildcard characters: False
 ```
 
 ### -MinimumStreamCompressionSize
-MinimumStreamCompressionSize for this operation.
+Smallest stream, in bytes, worth compressing; 128 by default.
 
 ```yaml
 Type: Int32
@@ -207,7 +207,7 @@ Accept wildcard characters: False
 ```
 
 ### -NoClobber
-NoClobber for this operation.
+Refuse to replace an existing output file.
 
 ```yaml
 Type: SwitchParameter
@@ -223,7 +223,7 @@ Accept wildcard characters: False
 ```
 
 ### -NoCompressStream
-NoCompressStream for this operation.
+Leave uncompressed streams uncompressed.
 
 ```yaml
 Type: SwitchParameter
@@ -239,7 +239,7 @@ Accept wildcard characters: False
 ```
 
 ### -OutputDirectory
-OutputDirectory for this operation.
+Destination folder; each output keeps its input file name.
 
 ```yaml
 Type: String
@@ -255,7 +255,7 @@ Accept wildcard characters: False
 ```
 
 ### -OutputPath
-OutputPath for this operation.
+Destination file for a single input.
 
 ```yaml
 Type: String
@@ -271,7 +271,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-PassThru for this operation.
+Return the optimization report, or the hidden-data result with -Sanitize, instead of the written FileInfo.
 
 ```yaml
 Type: SwitchParameter
@@ -303,7 +303,7 @@ Accept wildcard characters: False
 ```
 
 ### -Path
-Path for this operation.
+PDF paths with FileSystem wildcard expansion.
 
 ```yaml
 Type: String[]
@@ -319,7 +319,7 @@ Accept wildcard characters: False
 ```
 
 ### -Sanitize
-Sanitize for this operation.
+Also remove hidden data. By default this removes attachments and active content; add DocumentProperties through -HiddenDataOptions to remove metadata too.
 
 ```yaml
 Type: SwitchParameter

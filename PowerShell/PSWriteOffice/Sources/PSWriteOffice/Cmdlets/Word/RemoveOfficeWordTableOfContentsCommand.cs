@@ -22,7 +22,7 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// Convert-OfficeDocument -Path .\Wiki\IT-Handbook.docx -To Markdown -OutputPath .\Wiki\it-handbook.md</code>
 ///   <para>Removes the table of contents from a copy of the handbook and converts it to Markdown, where the wiki builds its own navigation.</para>
 /// </example>
-[Cmdlet(VerbsCommon.Remove, "OfficeWordTableOfContents", DefaultParameterSetName = "Default")]
+[Cmdlet(VerbsCommon.Remove, "OfficeWordTableOfContents", DefaultParameterSetName = "Default", SupportsShouldProcess = true)]
 [OutputType(typeof(WordDocument))]
 public sealed class RemoveOfficeWordTableOfContentsCommand : PSCmdlet
 {
@@ -43,7 +43,11 @@ public sealed class RemoveOfficeWordTableOfContentsCommand : PSCmdlet
             throw new InvalidOperationException("Word document was not provided.");
         }
 
-        document.TableOfContents?.Remove();
+        if (document.TableOfContents != null)
+        {
+            if (!ShouldProcess("Word table of contents", "Remove")) return;
+            document.TableOfContents.Remove();
+        }
 
         if (PassThru.IsPresent)
         {

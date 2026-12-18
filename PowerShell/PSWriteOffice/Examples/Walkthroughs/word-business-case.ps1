@@ -13,7 +13,7 @@ $savings = @(
 
 New-OfficeWord -Path .\business-case.docx -Theme Modern {
     Set-OfficeWordPageSetup -PageSize A4
-    Set-OfficeWordDocumentProperty -Name Title -Value 'Business case: service intake'
+    Set-OfficeWordDocumentProperty -Title 'Business case: service intake'
     WordFooter {
         WordParagraph {
             WordTabStop 16cm -Alignment Right

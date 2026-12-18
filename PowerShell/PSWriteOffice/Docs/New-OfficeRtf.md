@@ -6,7 +6,7 @@ schema: 2.0.0
 ---
 # New-OfficeRtf
 ## SYNOPSIS
-Creates an RTF document, optionally with paragraphs from -Text or the pipeline.
+Creates an RTF document, live or from a content block that is saved when the block completes.
 
 ## SYNTAX
 ### Live (Default)
@@ -14,14 +14,9 @@ Creates an RTF document, optionally with paragraphs from -Text or the pipeline.
 New-OfficeRtf [[-Path] <string>] [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
-### Text
-```powershell
-New-OfficeRtf [-Path] <string> [-Text] <string[]> [-Force] [-PassThru] [-Show] [-WhatIf] [-Confirm] [<CommonParameters>]
-```
-
 ### Content
 ```powershell
-New-OfficeRtf [-Path] <string> [-Content] <scriptblock> [-Force] [-PassThru] [-Show] [-WhatIf] [-Confirm] [<CommonParameters>]
+New-OfficeRtf [-Path] <string> [-Content] <scriptblock> [-Force] [-SaveOptions <RtfSaveOptions>] [-PassThru] [-AllowLoss] [-Show] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -31,7 +26,10 @@ Creates an RTF document, optionally with paragraphs from -Text or the pipeline.
 
 ### EXAMPLE 1
 ```powershell
-New-OfficeRtf -Path .\Note.rtf -Text 'Server maintenance starts at 22:00.'
+New-OfficeRtf -Path .\Note.rtf {
+    RtfParagraph 'Server maintenance starts at 22:00.'
+    RtfParagraph 'Expect a short outage.'
+}
 ```
 
 
@@ -46,10 +44,34 @@ New-OfficeRtf -Path .\Notes\Change-Notice.rtf -Content {
 
 A content block of RtfParagraph commands, saved when the block ends.
 
+### EXAMPLE 3
+```powershell
+$document = New-OfficeRtf -Path .\Draft.rtf
+Add-OfficeRtfParagraph -Document $document -Text 'Draft'
+Save-OfficeRtf -Document $document
+```
+
+
 ## PARAMETERS
 
+### -AllowLoss
+Explicitly accept reductions reported by the content block's native save.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Content
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -Content
-Content for this operation.
+Authoring block to complete before the document is atomically saved and closed.
 
 ```yaml
 Type: ScriptBlock
@@ -65,11 +87,11 @@ Accept wildcard characters: False
 ```
 
 ### -Force
-Force for this operation.
+Replace an existing file. A failed block leaves it unchanged.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Live, Text, Content
+Parameter Sets: Live, Content
 Aliases: None
 Possible values:
 
@@ -81,11 +103,11 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-PassThru for this operation.
+Return the saved FileInfo after a completed content block.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Text, Content
+Parameter Sets: Content
 Aliases: None
 Possible values:
 
@@ -97,12 +119,12 @@ Accept wildcard characters: False
 ```
 
 ### -Path
-Path for this operation.
+Optional associated destination for a live document; required when a content block saves a file.
 
 ```yaml
 Type: String
-Parameter Sets: Live, Text, Content
-Aliases: None
+Parameter Sets: Live, Content
+Aliases: FilePath
 Possible values:
 
 Required: False
@@ -112,12 +134,12 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -Show
-Show for this operation.
+### -SaveOptions
+Save options for the content block, or a hashtable of their properties. -AllowLoss overrides their loss policy.
 
 ```yaml
-Type: SwitchParameter
-Parameter Sets: Text, Content
+Type: RtfSaveOptions
+Parameter Sets: Content
 Aliases: None
 Possible values:
 
@@ -128,19 +150,19 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -Text
-Text for this operation.
+### -Show
+Open the saved result in its registered application after the content block succeeds.
 
 ```yaml
-Type: String[]
-Parameter Sets: Text
+Type: SwitchParameter
+Parameter Sets: Content
 Aliases: None
 Possible values:
 
-Required: True
-Position: 1
+Required: False
+Position: named
 Default value: None
-Accept pipeline input: True (ByValue)
+Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
@@ -154,6 +176,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ## OUTPUTS
 
 - `OfficeIMO.Rtf.RtfDocument`
+- `System.IO.FileInfo`
 
 ## RELATED LINKS
 

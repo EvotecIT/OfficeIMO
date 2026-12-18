@@ -11,17 +11,17 @@ Runs native workbook repairs in place, into a copy, or on a caller-owned model.
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Repair-OfficeDocument [-Path] <string[]> [-OutputPath <string>] [-Options <Object[]>] [-Password <securestring>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Repair-OfficeDocument [-Path] <string[]> [-OutputPath <string>] [-NoClobber] [-Options <Object[]>] [-Password <securestring>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Repair-OfficeDocument -LiteralPath <string[]> [-OutputPath <string>] [-Options <Object[]>] [-Password <securestring>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Repair-OfficeDocument -LiteralPath <string[]> [-OutputPath <string>] [-NoClobber] [-Options <Object[]>] [-Password <securestring>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Document
 ```powershell
-Repair-OfficeDocument [-Document] <Object> [-OutputPath <string>] [-Options <Object[]>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Repair-OfficeDocument [-Document] <Object> [-OutputPath <string>] [-NoClobber] [-Options <Object[]>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -77,6 +77,22 @@ Required: True
 Position: named
 Default value: None
 Accept pipeline input: True (ByPropertyName)
+Accept wildcard characters: False
+```
+
+### -NoClobber
+Refuse to replace an existing file at OutputPath. Without it the command replaces the file.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath, Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
 Accept wildcard characters: False
 ```
 

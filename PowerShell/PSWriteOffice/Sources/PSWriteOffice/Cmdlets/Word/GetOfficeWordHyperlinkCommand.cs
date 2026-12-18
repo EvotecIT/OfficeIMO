@@ -21,11 +21,11 @@ namespace PSWriteOffice.Cmdlets.Word;
 [Cmdlet(VerbsCommon.Get, "OfficeWordHyperlink", DefaultParameterSetName = "Document")]
 [OutputType(typeof(WordHyperlink))]
 public sealed class GetOfficeWordHyperlinkCommand : PSCmdlet {
-    /// <summary>Path for this inspection.</summary>
+    /// <summary>Word document paths with FileSystem wildcard expansion.</summary>
     [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0, ValueFromPipeline = true)]
     [SupportsWildcards]
     public string[] Path { get; set; } = Array.Empty<string>();
-    /// <summary>Text for this inspection.</summary>
+    /// <summary>Display text filter; wildcards are supported.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "Document")]
@@ -39,24 +39,24 @@ public sealed class GetOfficeWordHyperlinkCommand : PSCmdlet {
     [Parameter(ParameterSetName = "Section")]
     [Parameter(ParameterSetName = "Paragraph")]
     public string[]? Uri { get; set; }
-    /// <summary>Anchor for this inspection.</summary>
+    /// <summary>Bookmark anchor filter for internal links; wildcards are supported.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "Document")]
     [Parameter(ParameterSetName = "Section")]
     [Parameter(ParameterSetName = "Paragraph")]
     public string[]? Anchor { get; set; }
-    /// <summary>LiteralPath for this inspection.</summary>
+    /// <summary>Literal Word document paths, including FileInfo.FullName and provider PSPath.</summary>
     [Parameter(ParameterSetName = "LiteralPath", Mandatory = true, ValueFromPipelineByPropertyName = true)]
     [Alias("PSPath", "FullName")]
     public string[] LiteralPath { get; set; } = Array.Empty<string>();
-    /// <summary>Document for this inspection.</summary>
+    /// <summary>Live Word document; omission uses the enclosing Word content block.</summary>
     [Parameter(ParameterSetName = "Document", ValueFromPipeline = true)]
     public WordDocument? Document { get; set; }
-    /// <summary>Section for this inspection.</summary>
+    /// <summary>Limits the results to this section.</summary>
     [Parameter(ParameterSetName = "Section", Mandatory = true, ValueFromPipeline = true)]
     public WordSection? Section { get; set; }
-    /// <summary>Paragraph for this inspection.</summary>
+    /// <summary>Limits the results to this paragraph.</summary>
     [Parameter(ParameterSetName = "Paragraph", Mandatory = true, ValueFromPipeline = true)]
     public WordParagraph? Paragraph { get; set; }
 

@@ -593,7 +593,7 @@ Describe 'PDF cmdlets' {
         )
 
         New-OfficePdf -Path $path {
-            PdfTable -InputObject $rows -Property Service, Status, Incidents -TableStyle Report -Caption 'Service status' -CaptionAlignment Center -AutoFit -ColumnWeight 2, 1, 1
+            PdfTable -InputObject $rows -Property Service, Status, Incidents -Style Report -Caption 'Service status' -CaptionAlignment Center -AutoFit -ColumnWeight 2, 1, 1
         } | Out-Null
 
         (Get-OfficePdfDiagnostic -Type Preflight -Path $path).CanRead | Should -BeTrue
@@ -1387,7 +1387,7 @@ startxref
                 PdfColumn -Weight 62 {
                     PdfBookmark 'layout-row'
                     PdfPanel 'Right column panel.'
-                    PdfTable -InputObject $rows -TableStyle Compact -Caption 'Layout row table' -NoBorder
+                    PdfTable -InputObject $rows -Style Compact -Caption 'Layout row table' -NoBorder
                     PdfHorizontalRule -StrokeColor '#0F766E' -StrokeWidth 1.2
                 }
             }

@@ -6,7 +6,7 @@ $services = @(
 
 New-OfficeWord -Path .\renewal-proposal.docx -Theme Modern {
     Set-OfficeWordPageSetup -PageSize A4
-    Set-OfficeWordDocumentProperty -Name Title -Value 'Managed service renewal'
+    Set-OfficeWordDocumentProperty -Title 'Managed service renewal'
     WordFooter {
         WordParagraph {
             WordTabStop 16cm -Alignment Right

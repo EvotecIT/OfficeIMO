@@ -51,7 +51,7 @@ Checks every signed contract in a folder and lists the files that have findings 
 ## PARAMETERS
 
 ### -Document
-Document for PDF inspection or extraction.
+Live PDF document.
 
 ```yaml
 Type: PdfDocument
@@ -67,7 +67,7 @@ Accept wildcard characters: False
 ```
 
 ### -IgnorePermissionRestrictions
-IgnorePermissionRestrictions for PDF inspection or extraction.
+After authentication, explicitly ignore owner-imposed usage restrictions.
 
 ```yaml
 Type: SwitchParameter
@@ -83,7 +83,7 @@ Accept wildcard characters: False
 ```
 
 ### -LiteralPath
-LiteralPath for PDF inspection or extraction.
+Literal PDF paths, including FileInfo.FullName and provider PSPath.
 
 ```yaml
 Type: String[]
@@ -99,7 +99,7 @@ Accept wildcard characters: False
 ```
 
 ### -LoadOptions
-LoadOptions for PDF inspection or extraction.
+Native source parsing, authentication and resource settings.
 
 ```yaml
 Type: PdfLoadOptions
@@ -115,7 +115,7 @@ Accept wildcard characters: False
 ```
 
 ### -Password
-Password for PDF inspection or extraction.
+Source password as a SecureString, credential, or warned plaintext value.
 
 ```yaml
 Type: SecureString
@@ -131,7 +131,7 @@ Accept wildcard characters: False
 ```
 
 ### -Path
-Path for PDF inspection or extraction.
+PDF paths with FileSystem wildcard expansion.
 
 ```yaml
 Type: String[]

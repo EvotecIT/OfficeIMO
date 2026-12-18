@@ -34,7 +34,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 [OutputType(typeof(ExcelSheet))]
 public sealed class CopyOfficeExcelSheetCommand : OfficeCmdlet {
     /// <summary>Gets or sets target workbook paths with filesystem wildcard expansion.</summary>
-    [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0, ValueFromPipeline = true)]
+    [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 2, ValueFromPipeline = true)]
     [SupportsWildcards, ValidateNotNullOrEmpty]
     public string[] Path { get; set; } = Array.Empty<string>();
     /// <summary>Gets or sets literal target paths, including FileInfo.FullName and provider PSPath.</summary>
@@ -47,11 +47,11 @@ public sealed class CopyOfficeExcelSheetCommand : OfficeCmdlet {
     [ValidateNotNull]
     public ExcelDocument? Document { get; set; }
     /// <summary>Gets or sets source worksheet names or patterns, one-based positions or native worksheets.</summary>
-    [Parameter(Position = 1)]
+    [Parameter(Position = 0)]
     [OfficeSheetTransformation, SupportsWildcards, ValidateNotNullOrEmpty]
     public OfficeSheetSelector[]? Sheet { get; set; }
     /// <summary>Gets or sets a new name when copying exactly one worksheet.</summary>
-    [Parameter(Position = 2)]
+    [Parameter(Position = 1)]
     [ValidateNotNullOrEmpty]
     public string? Name { get; set; }
     /// <summary>Gets or sets a prefix for each copied worksheet name.</summary>

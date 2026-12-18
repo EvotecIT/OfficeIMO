@@ -9,17 +9,17 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Creates native Excel-to-Google-Sheets planning and export settings without contacting Google.</summary>
 /// <example><summary>Review a workbook with explicit formula and chart policies before uploading it.</summary>
 /// <code>$options = New-OfficeExcelGoogleSheetsOptions -Title 'Quarterly forecast' -UnsupportedFormula PreserveWithWarning
-/// Export-OfficeExcelGoogleSpreadsheet -Document $workbook -Options $options -Mode Plan</code></example>
+/// Export-OfficeExcelGoogleSheets -Document $workbook -Options $options -Mode Plan</code></example>
 /// <example>
 /// <summary>Name the exported spreadsheet</summary>
 /// <code>$googleSession = New-OfficeGoogleWorkspaceSession -KeyPath .\Secrets\reporting-sa.json -Scope Spreadsheets, DriveFile
-/// Export-OfficeExcelGoogleSpreadsheet -Path .\Reports\Q3-Sales.xlsx -Session $googleSession -Options (New-OfficeExcelGoogleSheetsOptions -Title 'Q3 sales' -FolderId $folderId)</code>
+/// Export-OfficeExcelGoogleSheets -Path .\Reports\Q3-Sales.xlsx -Session $googleSession -Options (New-OfficeExcelGoogleSheetsOptions -Title 'Q3 sales' -FolderId $folderId)</code>
 /// <para>Exports a workbook to a Drive folder under a fixed title.</para>
 /// </example>
 /// <example>
 /// <summary>Skip charts instead of refusing the export</summary>
 /// <code>$google = New-OfficeExcelGoogleSheetsOptions -Charts Skip -PivotTables Skip -FunctionMapping @{ 'XLOOKUP' = 'XLOOKUP'; 'CONCAT' = 'CONCATENATE' } -Locale 'en_GB' -TimeZone 'Europe/London'
-/// $plan = Export-OfficeExcelGoogleSpreadsheet -Path .\Finance\Budget-2027.xlsx -Options @($google, @{ LossPolicy = 'Report' }) -Mode Plan
+/// $plan = Export-OfficeExcelGoogleSheets -Path .\Finance\Budget-2027.xlsx -Options @($google, @{ LossPolicy = 'Report' }) -Mode Plan
 /// $plan | Format-List</code>
 /// <para>Plans an export that skips content Google Sheets cannot hold, such as unsupported charts and pivot tables, with a warning instead of refusing it, and maps a custom function name.</para>
 /// </example>

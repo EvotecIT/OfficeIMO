@@ -11,7 +11,7 @@ Moves a cell within a live notebook while keeping its identity and saved content
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Move-OfficeJupyterCell [-Index] <int> [-DestinationIndex] <int> [-Document <JupyterDocument>] [-PassThru] [<CommonParameters>]
+Move-OfficeJupyterCell [-Index] <int> [-Position] <int> [-Document <JupyterDocument>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,7 +21,7 @@ Moves a cell within a live notebook while keeping its identity and saved content
 
 ### EXAMPLE 1
 ```powershell
-$notebook | Move-OfficeJupyterCell -Index 3 -DestinationIndex 1
+$notebook | Move-OfficeJupyterCell -Index 3 -Position 1
 ```
 
 
@@ -29,7 +29,7 @@ $notebook | Move-OfficeJupyterCell -Index 3 -DestinationIndex 1
 ```powershell
 $notebook = Open-OfficeJupyter ./analysis.ipynb
 try {
-    $notebook | Move-OfficeJupyterCell -Index 2 -DestinationIndex 1
+    $notebook | Move-OfficeJupyterCell -Index 2 -Position 1
     $notebook | Save-OfficeJupyter ./reordered.ipynb
 } finally {
     $notebook | Close-OfficeJupyter
@@ -39,22 +39,6 @@ try {
 Save the new order to a separate file.
 
 ## PARAMETERS
-
-### -DestinationIndex
-Final cell position, starting at 1.
-
-```yaml
-Type: Int32
-Parameter Sets: __AllParameterSets
-Aliases: None
-Possible values:
-
-Required: True
-Position: 1
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
 
 ### -Document
 Live notebook containing the cell; omission uses the notebook of the enclosing New-OfficeJupyter or Open-OfficeJupyter block.
@@ -99,6 +83,22 @@ Possible values:
 
 Required: False
 Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Position
+Final cell position, starting at 1.
+
+```yaml
+Type: Int32
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: True
+Position: 1
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

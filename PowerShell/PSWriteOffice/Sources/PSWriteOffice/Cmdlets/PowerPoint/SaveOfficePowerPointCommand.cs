@@ -26,7 +26,7 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 [OutputType(typeof(FileInfo))]
 public sealed class SaveOfficePowerPointCommand : OfficeSaveCmdlet {
     /// <summary>Optional new destination; omission uses the associated path.</summary>
-    [Parameter(ParameterSetName = "Document")]
+    [Parameter(ParameterSetName = "Document", Position = 0)]
     [ValidateNotNullOrEmpty]
     public string? Path { get; set; }
 
@@ -49,7 +49,7 @@ public sealed class SaveOfficePowerPointCommand : OfficeSaveCmdlet {
     public SwitchParameter Show { get; set; }
 
     /// <summary>Live presentation to save.</summary>
-    [Parameter(Mandatory = true, ValueFromPipeline = true, Position = 0, ParameterSetName = "Document"), ValidateNotNull]
+    [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Document"), ValidateNotNull]
     public PowerPointDocument Document { get; set; } = null!;
 
     /// <inheritdoc />

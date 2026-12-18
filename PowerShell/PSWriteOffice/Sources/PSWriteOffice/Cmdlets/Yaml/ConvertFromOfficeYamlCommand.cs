@@ -39,7 +39,7 @@ public sealed class ConvertFromOfficeYamlCommand : OfficeCmdlet {
     /// <summary>Read every document of a multi-document stream; without it, more than one document is an error.</summary>
     [Parameter]
     public SwitchParameter AllDocuments { get; set; }
-    /// <summary>Schema for scalar types: Core (the default), Json, Yaml11, or Failsafe to keep every scalar a string.</summary>
+    /// <summary>YAML schema that decides how plain scalars are typed.</summary>
     [Parameter]
     public YamlSchema? Schema { get; set; }
     /// <summary>Applies the YAML specification's exact rules instead of accepting common real-world leniencies.</summary>

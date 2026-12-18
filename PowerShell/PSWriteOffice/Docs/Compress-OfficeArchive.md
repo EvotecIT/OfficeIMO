@@ -9,16 +9,21 @@ schema: 2.0.0
 Creates an archive from files and folders.
 
 ## SYNTAX
-### __AllParameterSets
+### Path (Default)
 ```powershell
-Compress-OfficeArchive [-Path] <string[]> [-OutputPath] <string> [-Format <ArchiveFormat>] [-CabCompression <ArchiveCompression>] [-CompressionLevel <ArchiveCompressionLevel>] [-PartSize <int>] [-ThrottleLimit <int>] [-PreserveFileTimes] [-PreserveUnixPermissions] [-StoreSymbolicLinks] [-VolumeSize <long>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Compress-OfficeArchive [-Path] <string[]> -OutputPath <string> [-NoClobber] [-Format <ArchiveFormat>] [-CabCompression <ArchiveCompression>] [-CompressionLevel <ArchiveCompressionLevel>] [-PartSize <int>] [-ThrottleLimit <int>] [-PreserveFileTimes] [-PreserveUnixPermissions] [-StoreSymbolicLinks] [-VolumeSize <long>] [-WhatIf] [-Confirm] [<CommonParameters>]
+```
+
+### LiteralPath
+```powershell
+Compress-OfficeArchive -LiteralPath <string[]> -OutputPath <string> [-NoClobber] [-Format <ArchiveFormat>] [-CabCompression <ArchiveCompression>] [-CompressionLevel <ArchiveCompressionLevel>] [-PartSize <int>] [-ThrottleLimit <int>] [-PreserveFileTimes] [-PreserveUnixPermissions] [-StoreSymbolicLinks] [-VolumeSize <long>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 A file is stored under its name and a folder under its own name, with everything beneath it. The format follows the
 destination's extension (.zip, .7z, .tar, .tar.gz, .tgz, .tar.zst, .tar.xz, .tar.bz2, .tar.lz4, .tar.lz, .cpio, .a,
-.iso or .cab) unless -Format names one. The archive is written beside the destination and published only when complete,
-and an existing destination is never replaced.
+.iso or .cab) unless -Format names one. The archive is written beside the destination and published only when complete.
+An existing destination is replaced unless -NoClobber is given. Split output (-VolumeSize) needs unused destination paths.
 
 ## EXAMPLES
 
@@ -31,7 +36,7 @@ Compress-OfficeArchive -Path ./reports, ./summary.xlsx -OutputPath ./reports.tar
 ### EXAMPLE 2
 ```powershell
 Compress-OfficeArchive -Path ./reports -OutputPath ./reports.cab -CabCompression Lzx
-            Expand-OfficeArchive -LiteralPath ./reports.cab -OutputDirectory ./restored
+            Expand-OfficeArchive -Path ./reports.cab -OutputDirectory ./restored
 ```
 
 
@@ -66,7 +71,7 @@ Compression for CAB files only. MsZip is the default. Lzx uses a 32 KiB window.
 
 ```yaml
 Type: ArchiveCompression
-Parameter Sets: __AllParameterSets
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values: MsZip, Lzx
 
@@ -82,7 +87,7 @@ Encoder effort. For CAB this applies only to MsZip.
 
 ```yaml
 Type: ArchiveCompressionLevel
-Parameter Sets: __AllParameterSets
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values: Default, Fastest, Fast, Best, Smallest
 
@@ -98,7 +103,39 @@ The archive format, such as Zip, TarGZip or SevenZip. Defaults to the one the de
 
 ```yaml
 Type: ArchiveFormat
-Parameter Sets: __AllParameterSets
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -LiteralPath
+Literal paths of files and folders to archive. Binds from FullName and PSPath on pipeline input.
+
+```yaml
+Type: String[]
+Parameter Sets: LiteralPath
+Aliases: FullName, PSPath
+Possible values:
+
+Required: True
+Position: named
+Default value: None
+Accept pipeline input: True (ByPropertyName)
+Accept wildcard characters: False
+```
+
+### -NoClobber
+Refuse to replace an existing archive. Without it a single-file archive replaces the file; split volumes always need unused paths.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -110,16 +147,16 @@ Accept wildcard characters: False
 ```
 
 ### -OutputPath
-The archive to create. It must not exist.
+The archive to create.
 
 ```yaml
 Type: String
-Parameter Sets: __AllParameterSets
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
 Required: True
-Position: 1
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -132,7 +169,7 @@ threads can encode them at once. The output depends only on the input, the level
 
 ```yaml
 Type: Int32
-Parameter Sets: __AllParameterSets
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -144,19 +181,19 @@ Accept wildcard characters: False
 ```
 
 ### -Path
-Literal paths of files and folders to archive. Binds from FullName and PSPath on pipeline input.
+Files and folders to archive, with FileSystem wildcard expansion.
 
 ```yaml
 Type: String[]
-Parameter Sets: __AllParameterSets
-Aliases: FullName, PSPath, LiteralPath
+Parameter Sets: Path
+Aliases: None
 Possible values:
 
 Required: True
 Position: 0
 Default value: None
-Accept pipeline input: True (ByValue, ByPropertyName)
-Accept wildcard characters: False
+Accept pipeline input: True (ByValue)
+Accept wildcard characters: True
 ```
 
 ### -PreserveFileTimes
@@ -164,7 +201,7 @@ Records each file's last write time. Off by default so the same files always giv
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: __AllParameterSets
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -181,7 +218,7 @@ files and rwxr-xr-x folders.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: __AllParameterSets
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -198,7 +235,7 @@ folders that contain symbolic links. Needs PowerShell 7; Windows PowerShell 5.1 
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: __AllParameterSets
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -214,7 +251,7 @@ How many parts -PartSize gives are encoded at once. Defaults to 1. It never chan
 
 ```yaml
 Type: Int32
-Parameter Sets: __AllParameterSets
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -232,7 +269,7 @@ name.002, ...). Every volume is returned.
 
 ```yaml
 Type: Int64
-Parameter Sets: __AllParameterSets
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 

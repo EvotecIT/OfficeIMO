@@ -11,7 +11,7 @@ Clears any AutoFilter on the current worksheet.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Clear-OfficeExcelAutoFilter [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-PassThru] [<CommonParameters>]
+Clear-OfficeExcelAutoFilter [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION

@@ -9,7 +9,7 @@ using OfficeIMO.Rtf;
 namespace PSWriteOffice.Cmdlets.Rtf;
 
 /// <summary>Adds a paragraph to an RTF document.</summary>
-/// <example><summary>Use the native OfficeRtfParagraph command.</summary><code>$rtf = New-OfficeRtf
+/// <example><summary>Add a paragraph to a live document.</summary><code>$rtf = New-OfficeRtf
 /// Add-OfficeRtfParagraph -Document $rtf -Text 'Maintenance completed.'
 /// Save-OfficeRtf -Document $rtf -Path .\Notes\Maintenance.rtf</code></example>
 /// <example>
@@ -24,15 +24,15 @@ namespace PSWriteOffice.Cmdlets.Rtf;
 [OutputType(typeof(RtfParagraph))]
 [Alias("RtfParagraph") ]
 public sealed class AddOfficeRtfParagraphCommand : OfficeCmdlet {
-    /// <summary>Text for this operation.</summary>
+    /// <summary>Paragraph text.</summary>
     [Parameter(ParameterSetName = "Context", Mandatory = true, Position = 0)]
     [Parameter(ParameterSetName = "Document", Mandatory = true, Position = 0)]
     public string? Text { get; set; }
-    /// <summary>Bold for this operation.</summary>
+    /// <summary>Make the text bold.</summary>
     [Parameter(ParameterSetName = "Context")]
     [Parameter(ParameterSetName = "Document")]
     public SwitchParameter Bold { get; set; }
-    /// <summary>Italic for this operation.</summary>
+    /// <summary>Make the text italic.</summary>
     [Parameter(ParameterSetName = "Context")]
     [Parameter(ParameterSetName = "Document")]
     public SwitchParameter Italic { get; set; }
@@ -51,7 +51,7 @@ public sealed class AddOfficeRtfParagraphCommand : OfficeCmdlet {
     [Parameter, ValidateNotNullOrEmpty] public string? Link { get; set; }
     /// <summary>Bookmark in this document the paragraph text links to, written as a HYPERLINK \l field.</summary>
     [Parameter, ValidateNotNullOrEmpty] public string? LinkBookmark { get; set; }
-    /// <summary>Alignment for this operation.</summary>
+    /// <summary>Paragraph alignment.</summary>
     [Parameter(ParameterSetName = "Context")]
     [Parameter(ParameterSetName = "Document")]
     public OfficeAlignment? Alignment { get; set; }
@@ -59,7 +59,7 @@ public sealed class AddOfficeRtfParagraphCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "Context")]
     [Parameter(ParameterSetName = "Document")]
     public SwitchParameter PassThru { get; set; }
-    /// <summary>Document for this operation.</summary>
+    /// <summary>Live RTF document; omission uses the enclosing RTF content block.</summary>
     [Parameter(ParameterSetName = "Document", ValueFromPipeline = true)]
     public RtfDocument? Document { get; set; }
 

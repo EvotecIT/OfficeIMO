@@ -607,7 +607,7 @@ Renders native pages, slides, sheets, ranges or charts and saves each image atom
 ### [Export-OfficeExcel](Export-OfficeExcel.md)
 Exports PowerShell objects to an Excel workbook using an operator-friendly surface.
 
-### [Export-OfficeExcelGoogleSpreadsheet](Export-OfficeExcelGoogleSpreadsheet.md)
+### [Export-OfficeExcelGoogleSheets](Export-OfficeExcelGoogleSheets.md)
 Plans, compiles or exports Excel workbooks to Google Sheets.
 
 ### [Export-OfficeJupyter](Export-OfficeJupyter.md)
@@ -646,7 +646,7 @@ Exports CFX semantic visual-artifact input as a native editable VSDX diagram.
 ### [Export-OfficeWord](Export-OfficeWord.md)
 Exports PowerShell objects to a Word document containing an editable table.
 
-### [Export-OfficeWordGoogleDocument](Export-OfficeWordGoogleDocument.md)
+### [Export-OfficeWordGoogleDocs](Export-OfficeWordGoogleDocs.md)
 Plans, compiles or exports Word documents to Google Docs.
 
 ### [Export-OfficeYaml](Export-OfficeYaml.md)
@@ -655,7 +655,7 @@ Writes PowerShell objects to a YAML file; the file form of ConvertTo-OfficeYaml.
 ### [Find-OfficeEntity](Find-OfficeEntity.md)
 Finds identifiers in text or the extracted text of a supported document.
 
-### [Find-OfficeExcel](Find-OfficeExcel.md)
+### [Find-OfficeExcelCell](Find-OfficeExcelCell.md)
 Finds cells whose values match a pattern in a workbook, sheet or range.
 
 ### [Find-OfficeVisioStencil](Find-OfficeVisioStencil.md)
@@ -699,6 +699,9 @@ Lists registered identifier schemes and their validation rules.
 
 ### [Get-OfficeEpubChapter](Get-OfficeEpubChapter.md)
 Projects chapters to searchable PowerShell objects.
+
+### [Get-OfficeEpubDocumentProperty](Get-OfficeEpubDocumentProperty.md)
+Gets the primary title, author and language of an EPUB publication.
 
 ### [Get-OfficeExcelComment](Get-OfficeExcelComment.md)
 Gets notes and threaded comments that match a filter.
@@ -771,6 +774,9 @@ Lists the files embedded in a PDF. Use Export-OfficePdfAttachment to write them 
 
 ### [Get-OfficePdfDiagnostic](Get-OfficePdfDiagnostic.md)
 Returns native PDF structure, preflight, incremental, optimization or generated-text diagnostics.
+
+### [Get-OfficePdfDocumentProperty](Get-OfficePdfDocumentProperty.md)
+Gets the document information of a PDF: title, author, subject, keywords and dates.
 
 ### [Get-OfficePdfFont](Get-OfficePdfFont.md)
 Lists fonts with embedding and ToUnicode diagnostics.
@@ -854,7 +860,7 @@ Gets bookmarks, optionally by name (wildcards).
 Gets typed native content controls filtered by family, alias, tag, rendered text or checkbox state.
 
 ### [Get-OfficeWordDocumentProperty](Get-OfficeWordDocumentProperty.md)
-Gets built-in and custom document properties.
+Gets built-in, application and custom document properties.
 
 ### [Get-OfficeWordEndnote](Get-OfficeWordEndnote.md)
 Gets endnotes of a document or section.
@@ -1196,7 +1202,7 @@ Creates a live project with an optional standard working calendar.
 Creates selection, timescale and page settings for Get-OfficeProjectView -Options.
 
 ### [New-OfficeRtf](New-OfficeRtf.md)
-Creates an RTF document, optionally with paragraphs from -Text or the pipeline.
+Creates an RTF document, live or from a content block that is saved when the block completes.
 
 ### [New-OfficeRtfHtmlOptions](New-OfficeRtfHtmlOptions.md)
 Creates RTF-to-HTML options for Convert-OfficeDocument.
@@ -1215,9 +1221,6 @@ Creates a live TOML document, or atomically publishes a completed content block.
 
 ### [New-OfficeVisio](New-OfficeVisio.md)
 Creates a Visio document with an initial page, returning it live or saving a completed content block.
-
-### [New-OfficeVisioGallery](New-OfficeVisioGallery.md)
-Generates the OfficeIMO Visio reference gallery as editable .vsdx diagrams.
 
 ### [New-OfficeVisioImageExportOptions](New-OfficeVisioImageExportOptions.md)
 Creates discoverable page and rendering settings for Export-OfficeDocumentImage when it renders Visio diagrams.
@@ -1517,7 +1520,7 @@ Groups columns into a collapsible outline, or clears grouping.
 Sets the workbook date system (1900 or 1904).
 
 ### [Set-OfficeExcelDocumentProperty](Set-OfficeExcelDocumentProperty.md)
-Sets a built-in or application document property on an Excel workbook.
+Sets built-in, application and custom document properties on an Excel workbook.
 
 ### [Set-OfficeExcelFooter](Set-OfficeExcelFooter.md)
 Updates worksheet footer text, print flags or an image while retaining the header.
@@ -1634,7 +1637,7 @@ Applies OfficeIMO Visio selection layout and layer operations to shapes.
 Sets the background for a Word document.
 
 ### [Set-OfficeWordDocumentProperty](Set-OfficeWordDocumentProperty.md)
-Sets a built-in or custom document property on a Word document.
+Sets built-in, application and custom document properties on a Word document.
 
 ### [Set-OfficeWordImage](Set-OfficeWordImage.md)
 Updates OfficeIMO Word image sizing, wrapping, crop, and metadata.

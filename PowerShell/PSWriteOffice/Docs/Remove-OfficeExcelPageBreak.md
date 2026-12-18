@@ -11,7 +11,7 @@ Removes manual print page breaks from selected open worksheets.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Remove-OfficeExcelPageBreak [-Sheet <OfficeSheetSelector[]>] [-Row <int[]>] [-Column <int[]>] [-All] [-PassThru] [-Document <ExcelDocument>] [<CommonParameters>]
+Remove-OfficeExcelPageBreak [-Sheet <OfficeSheetSelector[]>] [-Row <int[]>] [-Column <int[]>] [-All] [-PassThru] [-Document <ExcelDocument>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION

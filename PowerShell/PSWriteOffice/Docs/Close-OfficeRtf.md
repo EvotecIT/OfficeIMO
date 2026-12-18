@@ -11,7 +11,7 @@ Releases an RtfDocument without saving.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Close-OfficeRtf -Document <RtfDocument> [-WhatIf] [-Confirm] [<CommonParameters>]
+Close-OfficeRtf -Document <RtfDocument> [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -37,7 +37,7 @@ Counts the paragraphs of a contract and releases the document.
 ## PARAMETERS
 
 ### -Document
-Document for this operation.
+Live RTF document to close.
 
 ```yaml
 Type: RtfDocument

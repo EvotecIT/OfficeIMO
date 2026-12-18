@@ -8,12 +8,12 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <summary>Gets Markdown tables from a Markdown document.</summary>
 /// <example>
 ///   <summary>Read tables as PowerShell objects.</summary>
-///   <code>Open-OfficeMarkdown -Path .\Report.md | Get-OfficeMarkdownTable -AsObject</code>
+///   <code>Open-OfficeMarkdown -Path .\Report.md | Get-OfficeMarkdownTable -As Object</code>
 ///   <para>Returns table rows as PowerShell objects using the Markdown header row as property names.</para>
 /// </example>
 /// <example>
 ///   <summary>Turn a wiki inventory into a workbook.</summary>
-///   <code>Get-OfficeMarkdownTable -Path .\Docs\Inventory.md -AsObject |
+///   <code>Get-OfficeMarkdownTable -Path .\Docs\Inventory.md -As Object |
 ///     Where-Object Environment -eq 'Production' |
 ///     Export-OfficeExcel -Path .\Reports\Production-Servers.xlsx -Sheet Servers</code>
 ///   <para>Reads the server table maintained in Markdown and exports the production rows to Excel.</para>
@@ -43,16 +43,16 @@ public sealed class GetOfficeMarkdownTableCommand : PSCmdlet {
     [Parameter(ParameterSetName = ParameterSetPath), Parameter(ParameterSetName = "LiteralPath"), Parameter(ParameterSetName = ParameterSetText), OfficeOptionsTransformation(typeof(MarkdownLoadOptions)), ValidateNotNull]
     public MarkdownLoadOptions? LoadOptions { get; set; }
 
-    /// <summary>Emit table rows as PowerShell objects instead of raw table blocks.</summary>
+    /// <summary>Table returns each table block; Object returns each row as a PowerShell object named by the header row.</summary>
     [Parameter]
-    public SwitchParameter AsObject { get; set; }
+    public OfficeMarkdownTableOutput As { get; set; } = OfficeMarkdownTableOutput.Table;
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
         var document = MarkdownDocumentResolver.Resolve(this, ParameterSetName, Document, Path, LiteralPath, Text, LoadOptions);
 
         foreach (var table in document.DescendantTables()) {
-            if (!AsObject) {
+            if (As == OfficeMarkdownTableOutput.Table) {
                 WriteObject(table);
                 continue;
             }

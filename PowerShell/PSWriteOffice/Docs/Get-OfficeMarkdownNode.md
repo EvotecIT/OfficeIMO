@@ -11,26 +11,26 @@ Gets the OfficeIMO.Markdown object tree from Markdown content.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Get-OfficeMarkdownNode [-Document <MarkdownDocument>] [-NodeType <string>] [-MaxDepth <int>] [-CaseSensitive] [-Raw] [<CommonParameters>]
+Get-OfficeMarkdownNode [-Document <MarkdownDocument>] [-NodeType <string>] [-MaxDepth <int>] [-CaseSensitive] [-As <OfficeMarkdownNodeOutput>] [<CommonParameters>]
 ```
 
 ### Path
 ```powershell
-Get-OfficeMarkdownNode [-Path] <string> [-LoadOptions <MarkdownLoadOptions>] [-NodeType <string>] [-MaxDepth <int>] [-CaseSensitive] [-Raw] [<CommonParameters>]
+Get-OfficeMarkdownNode [-Path] <string> [-LoadOptions <MarkdownLoadOptions>] [-NodeType <string>] [-MaxDepth <int>] [-CaseSensitive] [-As <OfficeMarkdownNodeOutput>] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Get-OfficeMarkdownNode -LiteralPath <string> [-LoadOptions <MarkdownLoadOptions>] [-NodeType <string>] [-MaxDepth <int>] [-CaseSensitive] [-Raw] [<CommonParameters>]
+Get-OfficeMarkdownNode -LiteralPath <string> [-LoadOptions <MarkdownLoadOptions>] [-NodeType <string>] [-MaxDepth <int>] [-CaseSensitive] [-As <OfficeMarkdownNodeOutput>] [<CommonParameters>]
 ```
 
 ### Text
 ```powershell
-Get-OfficeMarkdownNode -Text <string> [-LoadOptions <MarkdownLoadOptions>] [-NodeType <string>] [-MaxDepth <int>] [-CaseSensitive] [-Raw] [<CommonParameters>]
+Get-OfficeMarkdownNode -Text <string> [-LoadOptions <MarkdownLoadOptions>] [-NodeType <string>] [-MaxDepth <int>] [-CaseSensitive] [-As <OfficeMarkdownNodeOutput>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Returns PowerShell-friendly node records by default. Use -Raw to emit the underlying OfficeIMO nodes.
+Returns PowerShell-friendly node records by default. Use -As Node to emit the underlying OfficeIMO nodes.
 
 ## EXAMPLES
 
@@ -49,6 +49,22 @@ Open-OfficeMarkdown -Path .\README.md | Get-OfficeMarkdownNode -NodeType '*Table
 Returns matching nodes from an existing Markdown document.
 
 ## PARAMETERS
+
+### -As
+Record returns PowerShell-friendly node records; Node returns the OfficeIMO.Markdown nodes.
+
+```yaml
+Type: OfficeMarkdownNodeOutput
+Parameter Sets: Document, Path, LiteralPath, Text
+Aliases: None
+Possible values: Record, Node
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
 
 ### -CaseSensitive
 Use case-sensitive matching for node type filters.
@@ -160,22 +176,6 @@ Position: 0
 Default value: None
 Accept pipeline input: True (ByValue)
 Accept wildcard characters: True
-```
-
-### -Raw
-Emit raw OfficeIMO.Markdown node objects instead of PowerShell-friendly records.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Document, Path, LiteralPath, Text
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
 ```
 
 ### -Text

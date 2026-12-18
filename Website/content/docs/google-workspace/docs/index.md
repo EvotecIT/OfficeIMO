@@ -6,7 +6,7 @@ packages:
   - OfficeIMO.Word.GoogleDocs
   - OfficeIMO.GoogleWorkspace
 cmdlets:
-  - Export-OfficeWordGoogleDocument
+  - Export-OfficeWordGoogleDocs
   - New-OfficeWordGoogleDocsOptions
   - New-OfficeGoogleWorkspaceSession
 limits: "Word comments become unanchored Drive comments, because Google Docs has no equivalent custom anchor."
@@ -42,7 +42,7 @@ foreach (TranslationNotice notice in plan.Report.Notices) {
 ### PowerShell
 
 ```powershell
-Export-OfficeWordGoogleDocument -Path .\report.docx -Mode Plan
+Export-OfficeWordGoogleDocs -Path .\report.docx -Mode Plan
 ```
 
 ## Create a Google Doc from Word
@@ -77,7 +77,7 @@ Console.WriteLine(created.WebViewLink);
 $session = New-OfficeGoogleWorkspaceSession -KeyPath .\Secrets\reporting.json -Scope Documents, DriveFile
 try {
     $options = New-OfficeWordGoogleDocsOptions -Title 'Quarterly review' -FolderId 'folder-id'
-    Export-OfficeWordGoogleDocument -Path .\report.docx -Session $session -Options $options
+    Export-OfficeWordGoogleDocs -Path .\report.docx -Session $session -Options $options
 } finally {
     $session.CredentialSource.Dispose()
 }
@@ -119,5 +119,5 @@ using (current.Document) {
 
 ```powershell
 $options = New-OfficeWordGoogleDocsOptions -ExistingFileId $fileId -ExpectedRevisionId $revisionId -TabStrategy ReplaceEveryTab
-Export-OfficeWordGoogleDocument -Path .\report.docx -Session $session -Options $options
+Export-OfficeWordGoogleDocs -Path .\report.docx -Session $session -Options $options
 ```

@@ -1,69 +1,43 @@
 using System.Management.Automation;
 using OfficeIMO.Excel;
+using PSWriteOffice.Foundation;
 using PSWriteOffice.Services.Excel;
 
 namespace PSWriteOffice.Cmdlets.Excel;
 
-/// <summary>Sets a built-in or application document property on an Excel workbook.</summary>
+/// <summary>Sets built-in, application and custom document properties on an Excel workbook.</summary>
+/// <para>Only the parameters you supply change the workbook. Custom properties come from a hashtable; a $null value removes one.</para>
 /// <example>
 /// <summary>Set the document title</summary>
 /// <code>Open-OfficeExcel -Path .\Reports\Q3-Sales.xlsx {
-///     Set-OfficeExcelDocumentProperty Title 'Q3 sales'
+///     Set-OfficeExcelDocumentProperty -Title 'Q3 sales' -Company 'Contoso'
 /// }</code>
-/// <para>Sets the built-in Title property.</para>
+/// <para>Sets the built-in Title and the Company application property.</para>
 /// </example>
 /// <example>
 /// <summary>Tag a workbook with custom metadata</summary>
 /// <code>Open-OfficeExcel -Path .\Reports\Q3-Sales.xlsx {
-///     Set-OfficeExcelDocumentProperty -Name Owner -Value 'Sales Operations' -Custom
-///     Set-OfficeExcelDocumentProperty -Name Classification -Value 'Internal' -Custom
-///     Set-OfficeExcelDocumentProperty -Name ReviewDate -Value (Get-Date).AddMonths(6) -Custom
+///     Set-OfficeExcelDocumentProperty -CustomProperty @{
+///         Owner          = 'Sales Operations'
+///         Classification = 'Internal'
+///         ReviewDate     = (Get-Date).AddMonths(6)
+///     }
 /// }</code>
 /// <para>Adds owner, classification and review-date custom properties that document management can search.</para>
 /// </example>
-[Cmdlet(VerbsCommon.Set, "OfficeExcelDocumentProperty", DefaultParameterSetName = "Default")]
+[Cmdlet(VerbsCommon.Set, "OfficeExcelDocumentProperty")]
 [OutputType(typeof(ExcelDocument))]
-public sealed class SetOfficeExcelDocumentPropertyCommand : PSCmdlet
-{
-    /// <summary>Workbook to update when provided explicitly.</summary>
-    [Parameter(ParameterSetName = "Default", ValueFromPipeline = true)]
+public sealed class SetOfficeExcelDocumentPropertyCommand : OfficeDocumentPropertyCmdlet {
+    /// <summary>Live workbook; omission uses the enclosing Excel content block.</summary>
+    [Parameter(ValueFromPipeline = true)]
+    [ValidateNotNull]
     public ExcelDocument? Document { get; set; }
 
-    /// <summary>Property name to update.</summary>
-    [Parameter(ParameterSetName = "Default", Mandatory = true, Position = 0)]
-    public string Name { get; set; } = string.Empty;
-
-    /// <summary>Property value.</summary>
-    [Parameter(ParameterSetName = "Default", Position = 1)]
-    public object? Value { get; set; }
-
-    /// <summary>Emit the updated workbook.</summary>
-    [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter PassThru { get; set; }
-
-    /// <summary>Treat the property as a custom workbook property.</summary>
-    [Parameter(ParameterSetName = "Default")]
-    public SwitchParameter Custom { get; set; }
-
     /// <inheritdoc />
-    protected override void ProcessRecord()
-    {
-        if (string.IsNullOrWhiteSpace(Name))
-        {
-            throw new PSArgumentException("Provide a document property name.", nameof(Name));
-        }
-
+    protected override void ProcessRecord() {
         var document = Document ?? ExcelDslContext.Require(this).Document;
-        if (document == null)
-        {
-            throw new InvalidOperationException("Excel workbook was not provided.");
-        }
-
-        ExcelDocumentPropertyService.SetProperty(document, Name, Value, Custom.IsPresent);
-
-        if (PassThru.IsPresent)
-        {
-            WriteObject(document);
-        }
+        Apply(document.Properties, value => document.ApplicationProperties.Company = value,
+            value => document.ApplicationProperties.Manager = value, document.CustomProperties);
+        if (PassThru.IsPresent) WriteObject(document);
     }
 }

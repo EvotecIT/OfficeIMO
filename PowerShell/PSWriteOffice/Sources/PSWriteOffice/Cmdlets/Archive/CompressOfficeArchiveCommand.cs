@@ -8,13 +8,13 @@ namespace PSWriteOffice.Cmdlets.Archive;
 /// <summary>Creates an archive from files and folders.</summary>
 /// <para>A file is stored under its name and a folder under its own name, with everything beneath it. The format follows the
 /// destination's extension (.zip, .7z, .tar, .tar.gz, .tgz, .tar.zst, .tar.xz, .tar.bz2, .tar.lz4, .tar.lz, .cpio, .a,
-/// .iso or .cab) unless -Format names one. The archive is written beside the destination and published only when complete,
-/// and an existing destination is never replaced.</para>
+/// .iso or .cab) unless -Format names one. The archive is written beside the destination and published only when complete.
+/// An existing destination is replaced unless -NoClobber is given. Split output (-VolumeSize) needs unused destination paths.</para>
 /// <example><summary>Archive a folder and a file as .tar.gz.</summary>
 /// <code>Compress-OfficeArchive -Path ./reports, ./summary.xlsx -OutputPath ./reports.tar.gz</code></example>
 /// <example><summary>Create an LZX cabinet and extract its files.</summary>
 /// <code>Compress-OfficeArchive -Path ./reports -OutputPath ./reports.cab -CabCompression Lzx
-/// Expand-OfficeArchive -LiteralPath ./reports.cab -OutputDirectory ./restored</code></example>
+/// Expand-OfficeArchive -Path ./reports.cab -OutputDirectory ./restored</code></example>
 /// <example><summary>Archive a build folder as a split ZIP of 100 MB volumes.</summary>
 /// <code>Compress-OfficeArchive -Path ./publish -OutputPath ./publish.zip -VolumeSize 100MB</code></example>
 /// <example><summary>On Linux or macOS with PowerShell 7, archive a folder keeping Unix permissions and symbolic links.</summary>
@@ -23,20 +23,30 @@ namespace PSWriteOffice.Cmdlets.Archive;
 /// <code>Get-ChildItem ./logs -Filter *.log | Compress-OfficeArchive -OutputPath ./logs.7z -CompressionLevel Smallest</code></example>
 /// <example><summary>Archive a folder as .tar.zst on eight threads, in 16 MB parts.</summary>
 /// <code>Compress-OfficeArchive -Path ./data -OutputPath ./data.tar.zst -PartSize 16MB -ThrottleLimit 8</code></example>
-[Cmdlet(VerbsData.Compress, "OfficeArchive", SupportsShouldProcess = true)]
+[Cmdlet(VerbsData.Compress, "OfficeArchive", SupportsShouldProcess = true, DefaultParameterSetName = OfficeArchiveCmdletSupport.PathSet)]
 [OutputType(typeof(FileInfo))]
 public sealed class CompressOfficeArchiveCommand : OfficeCmdlet {
     private readonly CancellationTokenSource _stop = new();
     private readonly List<string> _sources = new();
+    private bool _failed;
 
-    /// <summary>Literal paths of files and folders to archive. Binds from FullName and PSPath on pipeline input.</summary>
-    [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ValueFromPipelineByPropertyName = true)]
-    [Alias("FullName", "PSPath", "LiteralPath"), ValidateNotNullOrEmpty]
+    /// <summary>Files and folders to archive, with FileSystem wildcard expansion.</summary>
+    [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = OfficeArchiveCmdletSupport.PathSet)]
+    [SupportsWildcards, ValidateNotNullOrEmpty]
     public string[] Path { get; set; } = Array.Empty<string>();
 
-    /// <summary>The archive to create. It must not exist.</summary>
-    [Parameter(Mandatory = true, Position = 1), ValidateNotNullOrEmpty]
+    /// <summary>Literal paths of files and folders to archive. Binds from FullName and PSPath on pipeline input.</summary>
+    [Parameter(Mandatory = true, ValueFromPipelineByPropertyName = true, ParameterSetName = OfficeArchiveCmdletSupport.LiteralPathSet)]
+    [Alias("FullName", "PSPath"), ValidateNotNullOrEmpty]
+    public string[] LiteralPath { get; set; } = Array.Empty<string>();
+
+    /// <summary>The archive to create.</summary>
+    [Parameter(Mandatory = true), ValidateNotNullOrEmpty]
     public string OutputPath { get; set; } = string.Empty;
+
+    /// <summary>Refuse to replace an existing archive. Without it a single-file archive replaces the file; split volumes always need unused paths.</summary>
+    [Parameter]
+    public SwitchParameter NoClobber { get; set; }
 
     /// <summary>The archive format, such as Zip, TarGZip or SevenZip. Defaults to the one the destination's extension names.</summary>
     [Parameter]
@@ -83,12 +93,20 @@ public sealed class CompressOfficeArchiveCommand : OfficeCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        foreach (string path in Path)
-            _sources.Add(OfficePath.ResolveInput(SessionState, path, literal: true, allowDirectory: true).Single());
+        bool literal = ParameterSetName == OfficeArchiveCmdletSupport.LiteralPathSet;
+        foreach (string path in literal ? LiteralPath : Path) {
+            try { _sources.AddRange(OfficePath.ResolveInput(SessionState, path, literal, allowDirectory: true)); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException) {
+                // A missing source would leave the archive incomplete, so no archive is written.
+                _failed = true;
+                ItemError(error, "archive-source-unreadable", path);
+            }
+        }
     }
 
     /// <inheritdoc />
     protected override void EndProcessing() {
+        if (_failed || _sources.Count == 0) return;
         string destination = ResolveOutputPath(OutputPath);
         ArchiveFormat? format = Format ?? ArchiveFormat.FromFileName(destination);
         if (format == null) {
@@ -110,7 +128,7 @@ public sealed class CompressOfficeArchiveCommand : OfficeCmdlet {
             }
             // CAB and ar hold files only; their folders come from the file paths.
             if (format.Value.Container is ArchiveContainer.Cab or ArchiveContainer.Ar) entries.RemoveAll(entry => entry.IsDirectory);
-            var options = new ArchiveWriterOptions { FileConflict = OfficeFileConflictPolicy.Fail };
+            var options = new ArchiveWriterOptions { FileConflict = NoClobber ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace };
             if (MyInvocation.BoundParameters.ContainsKey(nameof(CabCompression))) options.CabCompression = CabCompression;
             options.CompressionLevel = CompressionLevel;
             options.Progress = progress;

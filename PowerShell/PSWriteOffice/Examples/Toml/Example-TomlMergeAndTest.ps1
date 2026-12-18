@@ -42,6 +42,6 @@ Test-OfficeToml -Path $shared, $local | ForEach-Object Diagnostics |
     Select-Object -Property @{ n = 'Path'; e = { $_.Details.Path } }, Location, Code, Message
 
 # Merge: tables merge key by key, [[plugin]] tables match by name, and the shared file keeps its comments.
-$report = Merge-OfficeDocument -Path $shared, $local -OutputPath $merged -Options @{ Lists = @{ MergeByKey = 'name' } } -PassThruReport
+Merge-OfficeDocument -Path $shared, $local -OutputPath $merged -Options @{ Lists = @{ MergeByKey = 'name' } } -ReportVariable report
 $report | Select-Object -Property Added, Replaced
 Get-Content -LiteralPath $merged -Raw

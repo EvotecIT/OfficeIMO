@@ -25,12 +25,6 @@ Describe 'Native nonExcel mutation decisions' {
         }
     }
 
-    It 'does not create the Visio gallery output directory under native WhatIf' {
-        $directory = Join-Path $TestDrive 'gallery-declined'
-        @(New-OfficeVisioGallery -OutputDirectory $directory -WhatIf).Count | Should -Be 0
-        Test-Path -LiteralPath $directory | Should -BeFalse
-    }
-
     It 'closes the current tracked Word document when no document is passed' {
         $document = New-OfficeWord
         try {

@@ -9,7 +9,7 @@ using PSWriteOffice.Services.Pdf;
 namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Creates a redaction area for Remove-OfficePdfContent and Get-OfficePdfRedactionPlan -Area.</summary>
-/// <example><summary>Use the native OfficePdfRedactionArea command.</summary><code>$area = New-OfficePdfRedactionArea -Page 1 -X 2cm -Y 3cm -Width 8cm -Height 2cm -Label 'Signature'
+/// <example><summary>Describe an area to redact.</summary><code>$area = New-OfficePdfRedactionArea -Page 1 -X 2cm -Y 3cm -Width 8cm -Height 2cm -Label 'Signature'
 /// Remove-OfficePdfContent -Path .\Contracts\Signed.pdf -OutputPath .\Contracts\Signed-Redacted.pdf -Area $area</code></example>
 /// <example>
 ///   <summary>Review areas from a layout file.</summary>
@@ -23,26 +23,26 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 [Cmdlet("New", "OfficePdfRedactionArea", DefaultParameterSetName = "Default")]
 [OutputType(typeof(PdfRedactionArea))]
 public sealed class NewOfficePdfRedactionAreaCommand : OfficeCmdlet {
-    /// <summary>Page for this operation.</summary>
+    /// <summary>One-based page of the area.</summary>
     [Parameter(ParameterSetName = "Default", Mandatory = true, Position = 0)]
     public int Page { get; set; }
-    /// <summary>X for this operation.</summary>
+    /// <summary>X coordinate of the area's left edge in native PDF page space. When the page box does not start at 0, add its left offset.</summary>
     [Parameter(ParameterSetName = "Default", Mandatory = true)]
     [OfficeLengthTransformation]
     public OfficeLength X { get; set; }
-    /// <summary>Y for this operation.</summary>
+    /// <summary>Y coordinate of the area's bottom edge in native PDF page space. When the page box does not start at 0, add its bottom offset.</summary>
     [Parameter(ParameterSetName = "Default", Mandatory = true)]
     [OfficeLengthTransformation]
     public OfficeLength Y { get; set; }
-    /// <summary>Width for this operation.</summary>
+    /// <summary>Area width.</summary>
     [Parameter(ParameterSetName = "Default", Mandatory = true)]
     [OfficeLengthTransformation]
     public OfficeLength Width { get; set; }
-    /// <summary>Height for this operation.</summary>
+    /// <summary>Area height.</summary>
     [Parameter(ParameterSetName = "Default", Mandatory = true)]
     [OfficeLengthTransformation]
     public OfficeLength Height { get; set; }
-    /// <summary>Label for this operation.</summary>
+    /// <summary>Label that identifies the area in redaction plans and results. It is not drawn on the page.</summary>
     [Parameter(ParameterSetName = "Default")]
     public string? Label { get; set; }
 

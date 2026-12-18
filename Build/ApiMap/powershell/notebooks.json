@@ -603,15 +603,16 @@
               "position": 0
             },
             {
-              "name": "DestinationIndex",
-              "type": "int",
-              "mandatory": true,
-              "position": 1
-            },
-            {
               "name": "PassThru",
               "type": "switch",
               "mandatory": false
+            },
+            {
+              "name": "Position",
+              "type": "System.Int32",
+              "mandatory": true,
+              "position": 1,
+              "pipeline": "none"
             }
           ]
         }
@@ -620,12 +621,12 @@
         {
           "title": "Reorder two cells",
           "description": "Move the second cell to the first position in an open notebook.",
-          "code": "$notebook | Move-OfficeJupyterCell -Index 2 -DestinationIndex 1"
+          "code": "$notebook | Move-OfficeJupyterCell -Index 2 -Position 1"
         },
         {
           "title": "Save a reordered notebook",
           "description": "Save the new order to a separate file.",
-          "code": "$notebook = Open-OfficeJupyter ./analysis.ipynb\ntry {\n    $notebook | Move-OfficeJupyterCell -Index 2 -DestinationIndex 1\n    $notebook | Save-OfficeJupyter ./reordered.ipynb\n} finally {\n    $notebook | Close-OfficeJupyter\n}"
+          "code": "$notebook = Open-OfficeJupyter ./analysis.ipynb\ntry {\n    $notebook | Move-OfficeJupyterCell -Index 2 -Position 1\n    $notebook | Save-OfficeJupyter ./reordered.ipynb\n} finally {\n    $notebook | Close-OfficeJupyter\n}"
         }
       ]
     },
@@ -722,7 +723,7 @@
               "type": "string",
               "mandatory": true,
               "position": 0,
-              "pipeline": "byValue"
+              "pipeline": "none"
             },
             {
               "name": "Format",
@@ -784,7 +785,7 @@
               "name": "LiteralPath",
               "type": "string",
               "mandatory": true,
-              "pipeline": "byPropertyName",
+              "pipeline": "byValueAndPropertyName",
               "aliases": [
                 "FullName",
                 "PSPath"
@@ -824,7 +825,7 @@
               "name": "Content",
               "type": "ScriptBlock",
               "mandatory": false,
-              "position": 1
+              "position": 0
             },
             {
               "name": "PassThru",

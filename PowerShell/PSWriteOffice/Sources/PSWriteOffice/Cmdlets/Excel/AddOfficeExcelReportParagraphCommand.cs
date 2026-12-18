@@ -35,7 +35,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 [Alias("ExcelReportParagraph")]
 [OutputType(typeof(ExcelSheet))]
 public sealed class AddOfficeExcelReportParagraphCommand : PSCmdlet {
-    /// <summary>Comment text.</summary>
+    /// <summary>Paragraph text.</summary>
     [Parameter(ParameterSetName = "Default", Mandatory = true, Position = 0)]
     public string Text { get; set; } = null!;
 

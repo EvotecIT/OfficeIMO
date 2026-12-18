@@ -51,12 +51,12 @@ Remove-OfficePdfContent [-Path] <string[]> -OutputDirectory <string> -Area <PdfR
 
 ### Rectangle
 ```powershell
-Remove-OfficePdfContent [-Path] <string[]> -OutputPath <string> -Page <Int32> -X <OfficeLength> -Y <OfficeLength> -Width <OfficeLength> -Height <OfficeLength> [-FillColor <OfficeColor>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-NoClobber] [-PassThru] [-Label <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Remove-OfficePdfContent [-Path] <string[]> -OutputPath <string> -Page <OfficePageRange> -X <OfficeLength> -Y <OfficeLength> -Width <OfficeLength> -Height <OfficeLength> [-FillColor <OfficeColor>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-NoClobber] [-PassThru] [-Label <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### RectangleDirectory
 ```powershell
-Remove-OfficePdfContent [-Path] <string[]> -OutputDirectory <string> -Page <Int32> -X <OfficeLength> -Y <OfficeLength> -Width <OfficeLength> -Height <OfficeLength> [-FillColor <OfficeColor>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-NoClobber] [-PassThru] [-Label <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Remove-OfficePdfContent [-Path] <string[]> -OutputDirectory <string> -Page <OfficePageRange> -X <OfficeLength> -Y <OfficeLength> -Width <OfficeLength> -Height <OfficeLength> [-FillColor <OfficeColor>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-NoClobber] [-PassThru] [-Label <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### TextLiteralPath
@@ -81,7 +81,7 @@ Remove-OfficePdfContent -OutputPath <string> -LiteralPath <string[]> -Area <PdfR
 
 ### RectangleLiteralPath
 ```powershell
-Remove-OfficePdfContent -OutputPath <string> -LiteralPath <string[]> -Page <Int32> -X <OfficeLength> -Y <OfficeLength> -Width <OfficeLength> -Height <OfficeLength> [-FillColor <OfficeColor>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-NoClobber] [-PassThru] [-Label <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Remove-OfficePdfContent -OutputPath <string> -LiteralPath <string[]> -Page <OfficePageRange> -X <OfficeLength> -Y <OfficeLength> -Width <OfficeLength> -Height <OfficeLength> [-FillColor <OfficeColor>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-NoClobber] [-PassThru] [-Label <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### TextLiteralPathDirectory
@@ -106,7 +106,7 @@ Remove-OfficePdfContent -OutputDirectory <string> -LiteralPath <string[]> -Area 
 
 ### RectangleLiteralPathDirectory
 ```powershell
-Remove-OfficePdfContent -OutputDirectory <string> -LiteralPath <string[]> -Page <Int32> -X <OfficeLength> -Y <OfficeLength> -Width <OfficeLength> -Height <OfficeLength> [-FillColor <OfficeColor>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-NoClobber] [-PassThru] [-Label <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Remove-OfficePdfContent -OutputDirectory <string> -LiteralPath <string[]> -Page <OfficePageRange> -X <OfficeLength> -Y <OfficeLength> -Width <OfficeLength> -Height <OfficeLength> [-FillColor <OfficeColor>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-NoClobber] [-PassThru] [-Label <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -130,7 +130,7 @@ Removes everything inside a rectangle on page 3, measured in points from the bot
 ## PARAMETERS
 
 ### -Area
-Area for this operation.
+Areas to redact, from New-OfficePdfRedactionArea.
 
 ```yaml
 Type: PdfRedactionArea[]
@@ -178,7 +178,7 @@ Accept wildcard characters: False
 ```
 
 ### -FillColor
-FillColor for this operation.
+Color of the redaction marks; black by default.
 
 ```yaml
 Type: OfficeColor
@@ -194,7 +194,7 @@ Accept wildcard characters: False
 ```
 
 ### -Height
-Height for this operation.
+Height of a single area to redact.
 
 ```yaml
 Type: OfficeLength
@@ -226,7 +226,7 @@ Accept wildcard characters: False
 ```
 
 ### -Label
-Label for this operation.
+Text shown on the redaction mark.
 
 ```yaml
 Type: String
@@ -242,7 +242,7 @@ Accept wildcard characters: False
 ```
 
 ### -LiteralPath
-LiteralPath for this operation.
+Literal PDF paths, including FileInfo.FullName and provider PSPath.
 
 ```yaml
 Type: String[]
@@ -258,7 +258,7 @@ Accept wildcard characters: False
 ```
 
 ### -LoadOptions
-LoadOptions for this operation.
+Native source parsing, authentication and resource settings.
 
 ```yaml
 Type: PdfLoadOptions
@@ -290,7 +290,7 @@ Accept wildcard characters: False
 ```
 
 ### -NoClobber
-NoClobber for this operation.
+Refuse to replace an existing output file.
 
 ```yaml
 Type: SwitchParameter
@@ -306,7 +306,7 @@ Accept wildcard characters: False
 ```
 
 ### -OnlyPaintMatches
-OnlyPaintMatches for this operation.
+Draw marks only where content was removed, leaving areas without a match unpainted.
 
 ```yaml
 Type: SwitchParameter
@@ -322,7 +322,7 @@ Accept wildcard characters: False
 ```
 
 ### -OutputDirectory
-OutputDirectory for this operation.
+Destination folder; each output keeps its input file name.
 
 ```yaml
 Type: String
@@ -338,7 +338,7 @@ Accept wildcard characters: False
 ```
 
 ### -OutputPath
-OutputPath for this operation.
+Destination file for a single input.
 
 ```yaml
 Type: String
@@ -354,10 +354,10 @@ Accept wildcard characters: False
 ```
 
 ### -Page
-1-based.
+Pages that get the area, such as 3, 2-4 or 1,3.
 
 ```yaml
-Type: Int32
+Type: OfficePageRange
 Parameter Sets: Rectangle, RectangleDirectory, RectangleLiteralPath, RectangleLiteralPathDirectory
 Aliases: None
 Possible values:
@@ -370,7 +370,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-PassThru for this operation.
+Return the edited PdfDocument instead of the FileInfo of each written file. A live document is always returned.
 
 ```yaml
 Type: SwitchParameter
@@ -402,7 +402,7 @@ Accept wildcard characters: False
 ```
 
 ### -Path
-Path for this operation.
+PDF paths with FileSystem wildcard expansion.
 
 ```yaml
 Type: String[]
@@ -434,7 +434,7 @@ Accept wildcard characters: False
 ```
 
 ### -Text
-Text for this operation.
+Literal text to find and redact.
 
 ```yaml
 Type: String[]
@@ -450,7 +450,7 @@ Accept wildcard characters: False
 ```
 
 ### -Width
-Width for this operation.
+Width of a single area to redact.
 
 ```yaml
 Type: OfficeLength
@@ -466,7 +466,7 @@ Accept wildcard characters: False
 ```
 
 ### -X
-X for this operation.
+X coordinate of the left edge of a single area to redact, in native PDF page space.
 
 ```yaml
 Type: OfficeLength
@@ -482,7 +482,7 @@ Accept wildcard characters: False
 ```
 
 ### -Y
-Y for this operation.
+Y coordinate of the bottom edge of a single area to redact, in native PDF page space.
 
 ```yaml
 Type: OfficeLength

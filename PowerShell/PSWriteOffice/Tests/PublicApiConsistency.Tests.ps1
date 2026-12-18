@@ -125,9 +125,10 @@ Describe 'PSWriteOffice public API consistency' {
     It 'guides open string domains with completion instead of false enums' {
         $cases = @(
             @{ Input = 'Set-OfficePdfPageSetup -PageSize A'; Expected = 'A4' }
-            @{ Input = 'Add-OfficePdfTable -TableStyle Tech'; Expected = 'TechnicalDocument' }
+            @{ Input = 'Add-OfficePdfTable -Style Tech'; Expected = 'TechnicalDocument' }
             @{ Input = 'Add-OfficeMarkdownCallout -Kind W'; Expected = 'Warning' }
             @{ Input = 'Add-OfficeExcelPivotTable -Style PivotStyleMedium9'; Expected = 'PivotStyleMedium9' }
+            @{ Input = 'Add-OfficePowerPointTable -Style Medium'; Expected = "'Medium Style 2 - Accent 1'" }
             @{ Input = 'Export-OfficeDocumentAsset -Kind Im'; Expected = 'Image' }
         )
 

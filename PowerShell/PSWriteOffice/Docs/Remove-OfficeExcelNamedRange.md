@@ -11,7 +11,7 @@ Removes a defined name.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Remove-OfficeExcelNamedRange [-Name] <string> [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-Global] [-PassThru] [<CommonParameters>]
+Remove-OfficeExcelNamedRange [-Name] <string> [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-Global] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION

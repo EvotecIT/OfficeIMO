@@ -23,7 +23,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// }</code>
 /// <para>Removes every manual page break from the report sheets so the print layout can be set up again.</para>
 /// </example>
-[Cmdlet(VerbsCommon.Remove, "OfficeExcelPageBreak", DefaultParameterSetName = "Default")]
+[Cmdlet(VerbsCommon.Remove, "OfficeExcelPageBreak", DefaultParameterSetName = "Default", SupportsShouldProcess = true)]
 [OutputType(typeof(ExcelPageBreakInfo))]
 public sealed class RemoveOfficeExcelPageBreakCommand : OfficeDocumentCmdlet<ExcelDocument> {
     /// <summary>Worksheet names, wildcard patterns, one-based positions or native worksheets.</summary>
@@ -54,6 +54,7 @@ public sealed class RemoveOfficeExcelPageBreakCommand : OfficeDocumentCmdlet<Exc
         ExcelDocument document = GetDocument();
         var sheets = ExcelSheetResolver.ResolveMany(document, Sheet, Document == null ? ExcelDslContext.Current?.CurrentSheet : null);
         foreach (ExcelSheet sheet in sheets) {
+            if (!ShouldProcess(sheet.Name, "Remove manual page breaks")) continue;
             var rows = All ? sheet.GetManualRowPageBreaks() : Row;
             var columns = All ? sheet.GetManualColumnPageBreaks() : Column;
             foreach (int row in rows)

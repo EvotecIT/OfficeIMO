@@ -9,9 +9,14 @@ schema: 2.0.0
 Summarizes an archive or runs the available integrity checks on its members.
 
 ## SYNTAX
-### __AllParameterSets
+### Path (Default)
 ```powershell
-Get-OfficeArchive [-LiteralPath] <string> [-AdditionalVolume <string[]>] [-Verify] [-Ordinal <int[]>] [-Options <ArchiveReaderOptions>] [<CommonParameters>]
+Get-OfficeArchive [-Path] <string> [-AdditionalVolume <string[]>] [-Verify] [-Ordinal <int[]>] [-Options <ArchiveReaderOptions>] [<CommonParameters>]
+```
+
+### LiteralPath
+```powershell
+Get-OfficeArchive -LiteralPath <string> [-AdditionalVolume <string[]>] [-Verify] [-Ordinal <int[]>] [-Options <ArchiveReaderOptions>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -19,20 +24,20 @@ The summary reports the detected format, volume count, input size and the number
 without extracting anything. Use Get-OfficeArchiveEntry to list the members. With -Verify, the result reports the checks
 that passed and any unsupported or unreadable members. Supply additional volumes in their original order.
 
-Pipe FileInfo objects from Get-Item or objects with a LiteralPath, FullName, or PSPath property to inspect their archives.
+Pipe paths, FileInfo objects from Get-Item, or objects with a LiteralPath, FullName, or PSPath property to inspect their archives.
 
 ## EXAMPLES
 
 ### EXAMPLE 1
 ```powershell
-Get-OfficeArchive -LiteralPath ./documents.zip
-            Get-OfficeArchive -LiteralPath ./documents.zip -Verify -Ordinal 0
+Get-OfficeArchive -Path ./documents.zip
+            Get-OfficeArchive -Path ./documents.zip -Verify -Ordinal 0
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-Get-OfficeArchive -LiteralPath ./documents.z01 -AdditionalVolume ./documents.z02,./documents.zip -Verify
+Get-OfficeArchive -Path ./documents.z01 -AdditionalVolume ./documents.z02,./documents.zip -Verify
 ```
 
 
@@ -43,7 +48,7 @@ Additional volume paths in archive order. The format is detected from the first 
 
 ```yaml
 Type: String[]
-Parameter Sets: __AllParameterSets
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -59,12 +64,12 @@ Literal path to the archive or its first volume. Binds from the pipeline by prop
 
 ```yaml
 Type: String
-Parameter Sets: __AllParameterSets
+Parameter Sets: LiteralPath
 Aliases: FullName, PSPath
 Possible values:
 
 Required: True
-Position: 0
+Position: named
 Default value: None
 Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
@@ -75,7 +80,7 @@ Finite inspection limits, an optional password, and opt-in passive prefix limits
 
 ```yaml
 Type: ArchiveReaderOptions
-Parameter Sets: __AllParameterSets
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -91,7 +96,7 @@ Distinct source ordinals from zero through the inventory count minus one, in req
 
 ```yaml
 Type: Int32[]
-Parameter Sets: __AllParameterSets
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -102,6 +107,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Path
+Path to the archive or its first volume, with FileSystem wildcard expansion. Each matching archive is summarized.
+
+```yaml
+Type: String
+Parameter Sets: Path
+Aliases: None
+Possible values:
+
+Required: True
+Position: 0
+Default value: None
+Accept pipeline input: True (ByValue)
+Accept wildcard characters: True
+```
+
 ### -Verify
 Read each selected readable payload in full and run the available integrity checks. Use -Ordinal to limit
 the selection. Inspect IntegrityChecks on each result for the checks that passed. For a plain TAR, Status can be
@@ -109,7 +130,7 @@ Verified with only Structure checks.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: __AllParameterSets
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -125,6 +146,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## INPUTS
 
+- `System.String`: A path, with wildcards, binds to Path.
 - `System.IO.FileInfo`: A file from Get-Item supplies FullName to LiteralPath.
 - `System.Management.Automation.PSObject`: Supply a LiteralPath, FullName, or PSPath property.
 

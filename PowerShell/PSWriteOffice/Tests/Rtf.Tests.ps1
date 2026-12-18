@@ -69,7 +69,7 @@ Describe 'RTF cmdlets' {
         $pdfPath = Join-Path $TestDrive 'PdfSource.pdf'
         $roundtripRtf = Join-Path $TestDrive 'PdfRoundtrip.rtf'
 
-        New-OfficeRtf -Path $rtfPath -Text 'RTF PDF bridge' | Out-Null
+        New-OfficeRtf -Path $rtfPath { RtfParagraph 'RTF PDF bridge' }
 
         Convert-OfficeDocument -To Pdf -Path $rtfPath -OutputPath $pdfPath |
             Should -BeOfType OfficeIMO.OfficeConversionReport
@@ -84,7 +84,7 @@ Describe 'RTF cmdlets' {
     It 'creates and reads RTF files through OfficeIMO.Rtf' {
         $path = Join-Path $TestDrive 'Report.rtf'
 
-        $file = New-OfficeRtf -Path $path -Text 'Summary', 'Ready for review' -PassThru
+        $file = New-OfficeRtf -Path $path -PassThru { RtfParagraph 'Summary'; RtfParagraph 'Ready for review' }
 
         $file | Should -BeOfType System.IO.FileInfo
         Test-Path -LiteralPath $path | Should -BeTrue
@@ -98,7 +98,7 @@ Describe 'RTF cmdlets' {
 
     It 'replaces text in place and returns the number of replacements' {
         $path = Join-Path $TestDrive 'Tickets.rtf'
-        New-OfficeRtf -Path $path -Text 'Draft: TICKET-12 and ticket-7' | Out-Null
+        New-OfficeRtf -Path $path { RtfParagraph 'Draft: TICKET-12 and ticket-7' }
 
         Update-OfficeRtfText -Path $path -Pattern 'TICKET-(\d+)' -Replacement '#$1' -CaseSensitive | Should -Be 1
         Update-OfficeRtfText -LiteralPath $path -Pattern 'draft' -Replacement 'Final' -SimpleMatch | Should -Be 1
@@ -110,7 +110,7 @@ Describe 'RTF cmdlets' {
 
     It 'replaces text in the document of an editing block' {
         $path = Join-Path $TestDrive 'Block.rtf'
-        New-OfficeRtf -Path $path -Text 'Status: Draft' | Out-Null
+        New-OfficeRtf -Path $path { RtfParagraph 'Status: Draft' }
 
         Open-OfficeRtf -Path $path {
             $script:counts = @(Update-OfficeRtfText -Pattern 'Draft' -Replacement 'Approved')

@@ -43,9 +43,18 @@ public sealed class OfficePageRange {
     public override string ToString() => Selection.ToString();
 }
 
-/// <summary>Binds the shared page selection on document image commands.</summary>
+/// <summary>Binds the shared page selection on page-selecting commands.</summary>
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field)]
 public sealed class OfficePageRangeTransformationAttribute : ArgumentTransformationAttribute {
+    /// <summary>Binds each array item as its own selection, for parameters typed as OfficePageRange[].</summary>
+    public bool Each { get; set; }
+
     /// <inheritdoc />
-    public override object Transform(EngineIntrinsics engineIntrinsics, object inputData) => OfficePageRange.From(inputData);
+    public override object Transform(EngineIntrinsics engineIntrinsics, object inputData) {
+        if (!Each) return OfficePageRange.From(inputData);
+        object? value = OfficeArgumentValue.Unwrap(inputData);
+        return value is Array items
+            ? items.Cast<object>().Select(OfficePageRange.From).ToArray()
+            : new[] { OfficePageRange.From(inputData) };
+    }
 }

@@ -9,7 +9,7 @@ using PSWriteOffice.Services.Pdf;
 namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Defines one column of a PdfRow and its content.</summary>
-/// <example><summary>Use the native OfficePdfColumn command.</summary><code>New-OfficePdf -Path .\Columns.pdf {
+/// <example><summary>Put a heading and a panel side by side.</summary><code>New-OfficePdf -Path .\Columns.pdf {
 ///     PdfRow {
 ///         PdfColumn { PdfHeading 'Signals' -Level 2 }
 ///         PdfColumn { PdfPanel 'All checks passed.' }
@@ -34,14 +34,14 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 [OutputType(typeof(void))]
 [Alias("PdfColumn") ]
 public sealed class AddOfficePdfColumnCommand : OfficeCmdlet {
-    /// <summary>Content for this operation.</summary>
+    /// <summary>Block of content commands for the column.</summary>
     [Parameter(ParameterSetName = "Weight", Mandatory = true, Position = 0)]
     [Parameter(ParameterSetName = "Width", Mandatory = true, Position = 0)]
     public ScriptBlock? Content { get; set; }
-    /// <summary>Weight for this operation.</summary>
+    /// <summary>Relative width compared with the other relative columns in the row; 1 by default.</summary>
     [Parameter(ParameterSetName = "Weight")]
     public double? Weight { get; set; }
-    /// <summary>Width for this operation.</summary>
+    /// <summary>Fixed column width.</summary>
     [Parameter(ParameterSetName = "Width", Mandatory = true)]
     [OfficeLengthTransformation]
     public OfficeLength Width { get; set; }

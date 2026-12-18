@@ -32,7 +32,7 @@ public sealed class UpdateOfficeWordTextCommand : PSCmdlet {
     public WordDocument? Document { get; set; }
 
     /// <summary>Path to the .docx file to update in place.</summary>
-    [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = ParameterSetPath)]
+    [Parameter(Mandatory = true, Position = 2, ValueFromPipeline = true, ParameterSetName = ParameterSetPath)]
     [Alias("InputPath", "FilePath")]
     public string[] Path { get; set; } = Array.Empty<string>();
     /// <summary>Literal input files, including FileInfo.FullName.</summary>
@@ -41,11 +41,11 @@ public sealed class UpdateOfficeWordTextCommand : PSCmdlet {
     public string[] LiteralPath { get; set; } = Array.Empty<string>();
 
     /// <summary>Regular expression to find, or literal text with <c>-SimpleMatch</c>.</summary>
-    [Parameter(Mandatory = true, Position = 1)]
+    [Parameter(Mandatory = true, Position = 0)]
     public string Pattern { get; set; } = string.Empty;
 
     /// <summary>Replacement text; a regular-expression replacement may refer to captured groups such as <c>$1</c>.</summary>
-    [Parameter(Mandatory = true, Position = 2)]
+    [Parameter(Mandatory = true, Position = 1)]
     [AllowNull, AllowEmptyString]
     public string? Replacement { get; set; }
 

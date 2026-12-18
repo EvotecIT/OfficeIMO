@@ -32,7 +32,7 @@ public sealed class AddOfficePdfTextCommand : OfficeCmdlet {
     /// <summary>Live PDF outside a composition block.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Document")]
     public PdfDocument? Document { get; set; }
-    /// <summary>Text for this run.</summary>
+    /// <summary>Text of the run.</summary>
     [Parameter(Mandatory = true, Position = 0), AllowEmptyString] public string Text { get; set; } = string.Empty;
     /// <summary>Set bold on or off.</summary>
     [Parameter] public SwitchParameter Bold { get; set; }

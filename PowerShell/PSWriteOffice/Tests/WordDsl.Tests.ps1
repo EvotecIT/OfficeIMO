@@ -1452,9 +1452,7 @@ Describe 'Word DSL surface' {
         $path = Join-Path $TestDrive 'DslLinksAndProperties.docx'
 
         New-OfficeWord -Path $path {
-            Set-OfficeWordDocumentProperty -Name Title -Value 'DSL document'
-            Set-OfficeWordDocumentProperty -Name Creator -Value 'PSWriteOffice'
-            Set-OfficeWordDocumentProperty -Name BuildNumber -Value 21 -Custom
+            Set-OfficeWordDocumentProperty -Title 'DSL document' -Author 'PSWriteOffice' -CustomProperty @{ BuildNumber = 21 }
 
             WordParagraph {
                 WordText 'Open '

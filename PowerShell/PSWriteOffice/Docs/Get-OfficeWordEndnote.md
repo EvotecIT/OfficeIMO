@@ -53,7 +53,7 @@ Lists the endnote text of every policy in a folder to check the cited standards.
 ## PARAMETERS
 
 ### -Document
-Document for this inspection.
+Live Word document; omission uses the enclosing Word content block.
 
 ```yaml
 Type: WordDocument
@@ -69,7 +69,7 @@ Accept wildcard characters: False
 ```
 
 ### -LiteralPath
-LiteralPath for this inspection.
+Literal Word document paths, including FileInfo.FullName and provider PSPath.
 
 ```yaml
 Type: String[]
@@ -85,7 +85,7 @@ Accept wildcard characters: False
 ```
 
 ### -Path
-Path for this inspection.
+Word document paths with FileSystem wildcard expansion.
 
 ```yaml
 Type: String[]
@@ -101,7 +101,7 @@ Accept wildcard characters: True
 ```
 
 ### -Section
-Section for this inspection.
+Limits the results to this section.
 
 ```yaml
 Type: WordSection

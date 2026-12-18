@@ -511,3 +511,133 @@ Convert-OfficeDocument -Path ./page.html -OutputPath ./page.rtf -Options $option
 ## Excel text baseline
 
 Replace `-VerticalAlignment Superscript` on `Add-OfficeExcelText` with `-Baseline Superscript`. Use `Subscript` for lowered text.
+
+## Piped input follows the positional arguments
+
+A parameter that takes pipeline input no longer holds the first position when the command has other positional arguments, so `$doc | Update-OfficeWordText 'FY24' 'FY25'` and `Get-Item ./report.docx | Search-OfficeDocument 'invoice'` now bind as written. The required argument comes first and the file or document comes after it or by name, as in `Select-String`. Scripts that name every parameter are unaffected; positional calls fail with a binding error until reordered.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `Update-OfficeWordText <Path> <Pattern> <Replacement>` | `Update-OfficeWordText <Pattern> <Replacement> <Path>` | Also Update-OfficeExcelText. -Document has no position. |
+| `Search-OfficeDocument <Path> <Pattern>` | `Search-OfficeDocument <Pattern> <Path>` | -InputObject has no position. |
+| `Find-OfficeExcel <Path> <Pattern>` | `Find-OfficeExcelCell <Pattern> <Path>` |  |
+| `Copy-OfficeExcelSheet <Path> <Sheet> <Name>` | `Copy-OfficeExcelSheet <Sheet> <Name> <Path>` |  |
+| `Edit-OfficeExcelRow <Path> <ScriptBlock>` | `Edit-OfficeExcelRow <ScriptBlock> <Path>` |  |
+| `Set-OfficePowerPointShapeText <InputObject> <Text>` | `Set-OfficePowerPointShapeText <Text>` | Pipe the shape, or pass -InputObject. The same applies to a content block. |
+| `Add-OfficePowerPointTableRow <Table> <InputObject>` | `Add-OfficePowerPointTableRow <InputObject>` | Pipe the table, or pass -Table. Also Add-OfficeWordTableRow. |
+| `Export-OfficeVisioVisual <InputObject> <Path>` | `Export-OfficeVisioVisual <Path>` | Pipe the artifact, or pass -InputObject, as with Export-OfficeExcel. |
+| `Add-OfficeExcelReportTable <InputObject> <Title>` | `Add-OfficeExcelReportTable <InputObject> -Title <Title>` |  |
+| `Read-OfficeDocument <Path> <As>` | `Read-OfficeDocument <Path> -As <As>` |  |
+
+```powershell
+# Before
+Update-OfficeWordText ./report.docx 'FY24' 'FY25'
+
+# After
+Update-OfficeWordText 'FY24' 'FY25' ./report.docx
+$document | Update-OfficeWordText 'FY24' 'FY25'
+```
+
+## Commands that copy a source to a destination take the destination by name
+
+The source keeps the first position and takes pipeline input; `-OutputPath` or `-OutputDirectory` is passed by name, so `Get-ChildItem *.pdf | Split-OfficeDocument -OutputDirectory ./parts` works and a positional call can't swap source and destination. Add the parameter name to calls that passed the destination by position. `Merge-OfficeDocument -Document` takes the appended files as its first positional argument.
+
+```powershell
+# Before
+Export-OfficeDocumentAsset ./Review.pptx ./Assets
+
+# After
+Export-OfficeDocumentAsset ./Review.pptx -OutputDirectory ./Assets
+```
+
+## `Open-Office…` commands bind piped paths as literal paths
+
+A file or a path string piped to an `Open-Office…` command binds to `-LiteralPath`, so `Get-Item ./report.docx | Open-OfficeWord { … }` runs the block instead of reading it as a path. `-Path` keeps the first position and still expands wildcards when passed as an argument; a piped string is no longer expanded, so pass a wildcard with `-Path`. This applies to the Access, AsciiDoc, Email, Email mailbox, EPUB, Excel, Jupyter, Markdown, OpenDocument, PDF, PowerPoint, Project, RTF, TOML, Visio, Word and YAML commands.
+
+## Save and Close commands take the document from the pipeline
+
+Every `Save-Office…` command takes the destination as its only positional argument and the document from the pipeline or `-Document`, and no `Close-Office…` command takes the document by position. Pipe the document or name `-Document`.
+
+```powershell
+# Before
+Save-OfficeWord $document ./report.docx
+Close-OfficeWord $document
+
+# After
+$document | Save-OfficeWord ./report.docx
+$document | Close-OfficeWord
+```
+
+## Close commands no longer take `-WhatIf` or `-Confirm`
+
+Closing releases the document and writes nothing, so these commands no longer take `-WhatIf` or `-Confirm`, like the other Close commands. Remove those parameters from calls.
+
+## `Remove-OfficeConfluencePage` asks for confirmation
+
+Deleting a page now asks for confirmation by default, because `-Purge` can't be undone. Add `-Confirm:$false` to unattended scripts.
+
+## Archive commands take `-Path` or `-LiteralPath`
+
+Every archive command takes the archive as `-Path`, with wildcards and the first position, or as `-LiteralPath`, which binds `FullName` from the pipeline. Positional calls and `-LiteralPath` keep working. `Compress-OfficeArchive` now replaces an existing archive like the other commands that write a file; add `-NoClobber` to keep it.
+
+## Archive members are named with `-Entry`
+
+Members are selected with `-Entry` on every archive command, and the local file whose content `Set-OfficeArchiveEntry` stores is `-ContentPath`. Entries piped from `Get-OfficeArchiveEntry` to `Get-OfficeArchiveEntryContent` bind by `-Ordinal`.
+
+| Before | After |
+| --- | --- |
+| `Get-OfficeArchiveEntry -LiteralPath a.zip -Path '*.pdf'` | `Get-OfficeArchiveEntry -Path a.zip -Entry '*.pdf'` |
+| `Set-OfficeArchiveEntry -LiteralPath a.zip -Entry logo.png -Path ./logo.png` | `Set-OfficeArchiveEntry -Path a.zip -Entry logo.png -ContentPath ./logo.png` |
+
+## Same concept, same parameter name and type
+
+Parameters that mean the same thing use the same name and type as the rest of the module. Page selections on `Get-OfficePdfAnnotation`, `Remove-OfficePdfContent` and `Split-OfficeDocument -Page` also accept ranges such as `2-4`; single pages work as before.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `Add-OfficePdfTable -TableStyle` | `Add-OfficePdfTable -Style` |  |
+| `Set-OfficeExcelValidation -Type None` | `Set-OfficeExcelValidation -Type AnyValue` | -Type and -Operator take the enums Add-OfficeExcelValidation uses. |
+| `Set-OfficeExcelRow -Underline` | `Set-OfficeExcelRow -Underline Single` | -Underline:$false becomes -Underline None. |
+| `Move-OfficeJupyterCell -DestinationIndex` | `Move-OfficeJupyterCell -Position` |  |
+
+## Output switches become `-As` and `-ReportVariable`
+
+Commands with more than one output shape choose it with `-As`, and merge reports go to the variable named by `-ReportVariable`, as with the Save and Convert commands.
+
+| Before | After |
+| --- | --- |
+| `Set-OfficeConfluenceManagedSection -PassThruBody` | `Set-OfficeConfluenceManagedSection -As Body` |
+| `Get-OfficeMarkdownTable -AsObject` | `Get-OfficeMarkdownTable -As Object` |
+| `Get-OfficeMarkdownNode -Raw` | `Get-OfficeMarkdownNode -As Node` |
+| `$report = Merge-OfficeDocument … -PassThruReport` | `Merge-OfficeDocument … -ReportVariable report` |
+
+## Document properties are typed parameters
+
+Pass each property as its own parameter, for example `-Title 'Report' -Author 'Finance'`, and custom properties as `-CustomProperty @{ Ticket = 42 }`; a `$null` value removes one. `Creator` is `-Author`. Results name the property family in `Kind` instead of `Scope`; filter with `-Kind Custom`. PDF and EPUB documents gain the matching `Get-` commands.
+
+```powershell
+# Before
+Set-OfficeWordDocumentProperty -Name Title -Value 'Report'
+Set-OfficeWordDocumentProperty -Name Ticket -Value 42 -Custom
+
+# After
+Set-OfficeWordDocumentProperty -Title 'Report' -CustomProperty @{ Ticket = 42 }
+```
+
+## `New-OfficeRtf -Text`
+
+Write paragraphs in a content block: `New-OfficeRtf -Path ./Note.rtf { RtfParagraph 'First'; RtfParagraph 'Second' }`. `New-OfficeRtf`, `New-OfficeAccess`, `New-OfficeEmail`, `New-OfficeEmailMailbox` and `New-OfficeProject` now share the other New commands' parameters, including `-Show` and `-SaveOptions`, and their saves refuse to lose content unless you add `-AllowLoss`. Like the other New commands, they no longer create a missing parent folder; create it first.
+
+## Renamed commands
+
+Use the new names. `Find-OfficeExcelCell` takes the pattern first; the Google commands keep their parameters and now match `New-OfficeExcelGoogleSheetsOptions` and `New-OfficeWordGoogleDocsOptions`.
+
+| Before | After |
+| --- | --- |
+| `Find-OfficeExcel` | `Find-OfficeExcelCell` |
+| `Export-OfficeExcelGoogleSpreadsheet` | `Export-OfficeExcelGoogleSheets` |
+| `Export-OfficeWordGoogleDocument` | `Export-OfficeWordGoogleDocs` |
+
+## `New-OfficeVisioGallery`
+
+The command generated the sample Visio gallery rather than documents of your own. Build diagrams with `New-OfficeVisio`, or call `[OfficeIMO.Visio.VisioGallery]::Create($directory, $options)` from a script.

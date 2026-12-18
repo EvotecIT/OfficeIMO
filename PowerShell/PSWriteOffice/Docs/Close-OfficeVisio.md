@@ -11,7 +11,7 @@ Releases a live Visio document without saving.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Close-OfficeVisio [-Document] <VisioDocument> [<CommonParameters>]
+Close-OfficeVisio -Document <VisioDocument> [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -46,7 +46,7 @@ Aliases: None
 Possible values:
 
 Required: True
-Position: 0
+Position: named
 Default value: None
 Accept pipeline input: True (ByValue)
 Accept wildcard characters: False

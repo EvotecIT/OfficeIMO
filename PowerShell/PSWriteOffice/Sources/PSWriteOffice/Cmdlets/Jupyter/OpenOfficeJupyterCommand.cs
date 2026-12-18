@@ -28,7 +28,7 @@ namespace PSWriteOffice.Cmdlets.Jupyter;
 public sealed class OpenOfficeJupyterCommand : OfficeLifecycleCmdlet<JupyterDocument> {
     /// <summary>An optional editing block for a .ipynb file; the notebook is saved when it ends. Omission returns the live notebook.</summary>
     [Parameter(ParameterSetName = "Path", Position = 1)]
-    [Parameter(ParameterSetName = "LiteralPath", Position = 1)]
+    [Parameter(ParameterSetName = "LiteralPath", Position = 0)]
     [ValidateNotNull]
     public override ScriptBlock? Content { get => base.Content; set => base.Content = value; }
 
@@ -45,12 +45,12 @@ public sealed class OpenOfficeJupyterCommand : OfficeLifecycleCmdlet<JupyterDocu
     public override SwitchParameter Show { get => base.Show; set => base.Show = value; }
 
     /// <summary>Notebook path with FileSystem wildcard expansion.</summary>
-    [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = "Path")]
+    [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Path")]
     [SupportsWildcards, ValidateNotNullOrEmpty]
     public string Path { get; set; } = string.Empty;
 
     /// <summary>Literal notebook path, including FileInfo.FullName or provider PSPath from a pipeline.</summary>
-    [Parameter(Mandatory = true, ValueFromPipelineByPropertyName = true, ParameterSetName = "LiteralPath")]
+    [Parameter(Mandatory = true, ValueFromPipeline = true, ValueFromPipelineByPropertyName = true, ParameterSetName = "LiteralPath")]
     [Alias("FullName", "PSPath"), ValidateNotNullOrEmpty]
     public string LiteralPath { get; set; } = string.Empty;
 

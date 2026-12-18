@@ -46,7 +46,7 @@ Set-OfficeWordTableCell -Table $table -Row 1 -Column 1 -ColumnSpan 3 -Text 'Quar
 ## PARAMETERS
 
 ### -BackgroundColor
-BackgroundColor for the native cell.
+Cell background color as a color name, hex value or theme role.
 
 ```yaml
 Type: OfficeColor
@@ -126,7 +126,7 @@ Accept wildcard characters: False
 ```
 
 ### -CopyParagraphs
-CopyParagraphs for the native cell.
+Keep the paragraphs of the merged cells in the remaining cell.
 
 ```yaml
 Type: SwitchParameter
@@ -142,7 +142,7 @@ Accept wildcard characters: False
 ```
 
 ### -FitText
-FitText for the native cell.
+Shrink the text to fit the cell width.
 
 ```yaml
 Type: SwitchParameter
@@ -158,7 +158,7 @@ Accept wildcard characters: False
 ```
 
 ### -MarginBottom
-MarginBottom for the native cell.
+Bottom cell margin.
 
 ```yaml
 Type: OfficeLength
@@ -174,7 +174,7 @@ Accept wildcard characters: False
 ```
 
 ### -MarginLeft
-MarginLeft for the native cell.
+Left cell margin.
 
 ```yaml
 Type: OfficeLength
@@ -190,7 +190,7 @@ Accept wildcard characters: False
 ```
 
 ### -MarginRight
-MarginRight for the native cell.
+Right cell margin.
 
 ```yaml
 Type: OfficeLength
@@ -206,7 +206,7 @@ Accept wildcard characters: False
 ```
 
 ### -MarginTop
-MarginTop for the native cell.
+Top cell margin.
 
 ```yaml
 Type: OfficeLength
@@ -222,7 +222,7 @@ Accept wildcard characters: False
 ```
 
 ### -NoWrap
-NoWrap for the native cell.
+Keep the cell text on one line; -NoWrap:$false turns wrapping back on.
 
 ```yaml
 Type: SwitchParameter
@@ -238,7 +238,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-PassThru for the native cell.
+Return the edited cell.
 
 ```yaml
 Type: SwitchParameter
@@ -286,7 +286,7 @@ Accept wildcard characters: False
 ```
 
 ### -ShadingPattern
-ShadingPattern for the native cell.
+Shading pattern of the cell background.
 
 ```yaml
 Type: WordShadingPattern
@@ -302,7 +302,7 @@ Accept wildcard characters: False
 ```
 
 ### -SplitHorizontal
-SplitHorizontal for the native cell.
+Undo a horizontal merge: restore the columns of this cell and this many following cells. No new cells are created.
 
 ```yaml
 Type: Int32
@@ -318,7 +318,7 @@ Accept wildcard characters: False
 ```
 
 ### -SplitVertical
-SplitVertical for the native cell.
+Undo a vertical merge: restore the rows of this cell and the cells at the same position in this many following rows. No new cells are created.
 
 ```yaml
 Type: Int32
@@ -366,7 +366,7 @@ Accept wildcard characters: False
 ```
 
 ### -TextDirection
-TextDirection for the native cell.
+Direction of the text in the cell.
 
 ```yaml
 Type: WordTextDirection
@@ -382,7 +382,7 @@ Accept wildcard characters: False
 ```
 
 ### -Width
-Width for the native cell.
+Cell width.
 
 ```yaml
 Type: OfficeLength
@@ -398,7 +398,7 @@ Accept wildcard characters: False
 ```
 
 ### -WidthPercent
-WidthPercent for the native cell.
+Cell width as a percentage of the table width; can't be combined with -Width.
 
 ```yaml
 Type: Double

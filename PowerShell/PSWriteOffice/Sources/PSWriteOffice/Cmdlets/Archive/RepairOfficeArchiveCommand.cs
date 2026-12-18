@@ -16,21 +16,27 @@ namespace PSWriteOffice.Cmdlets.Archive;
 /// whose stream is truncated or fails its own checksum still yields members, with the failure in DecodingError and only
 /// Structure in their IntegrityChecks. Check DecodingError as well as each member's IntegrityChecks.</para>
 /// <example><summary>Recover a ZIP whose central directory is missing.</summary>
-/// <code>Repair-OfficeArchive -LiteralPath ./download.zip -OutputPath ./recovered.zip</code></example>
+/// <code>Repair-OfficeArchive -Path ./download.zip -OutputPath ./recovered.zip</code></example>
 /// <example><summary>Recover a truncated .tar.gz and list what was skipped.</summary>
-/// <code>$report = Repair-OfficeArchive -LiteralPath ./backup.tar.gz -OutputPath ./backup-recovered.tar.gz
+/// <code>$report = Repair-OfficeArchive -Path ./backup.tar.gz -OutputPath ./backup-recovered.tar.gz
 /// $report.SkippedRanges | Format-Table Offset, Length, Reason</code></example>
-[Cmdlet(VerbsDiagnostic.Repair, "OfficeArchive", SupportsShouldProcess = true)]
+[Cmdlet(VerbsDiagnostic.Repair, "OfficeArchive", SupportsShouldProcess = true, DefaultParameterSetName = OfficeArchiveCmdletSupport.PathSet)]
 [OutputType(typeof(ArchiveRecoveryResult))]
 public sealed class RepairOfficeArchiveCommand : OfficeCmdlet {
     private readonly CancellationTokenSource _stop = new();
 
-    /// <summary>Literal path to the damaged archive.</summary>
-    [Parameter(Mandatory = true, Position = 0), ValidateNotNullOrEmpty]
+    /// <summary>Path to the damaged archive, with FileSystem wildcard expansion. It must match one file.</summary>
+    [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = OfficeArchiveCmdletSupport.PathSet)]
+    [SupportsWildcards, ValidateNotNullOrEmpty]
+    public string Path { get; set; } = string.Empty;
+
+    /// <summary>Literal path to the damaged archive. Binds from the pipeline by property name, including FullName and PSPath.</summary>
+    [Parameter(Mandatory = true, ValueFromPipelineByPropertyName = true, ParameterSetName = OfficeArchiveCmdletSupport.LiteralPathSet)]
+    [Alias("FullName", "PSPath"), ValidateNotNullOrEmpty]
     public string LiteralPath { get; set; } = string.Empty;
 
     /// <summary>The recovered archive to create, in the format the report's OutputFormat names. An existing file is replaced unless -NoClobber is given.</summary>
-    [Parameter(Mandatory = true, Position = 1), ValidateNotNullOrEmpty]
+    [Parameter(Mandatory = true), ValidateNotNullOrEmpty]
     public string OutputPath { get; set; } = string.Empty;
 
     /// <summary>The damaged archive's format, when its start is too damaged to detect, for example Zip or TarGZip.</summary>
@@ -51,8 +57,10 @@ public sealed class RepairOfficeArchiveCommand : OfficeCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
+        bool literal = ParameterSetName == OfficeArchiveCmdletSupport.LiteralPathSet;
+        string input = literal ? LiteralPath : Path;
         try {
-            string source = OfficePath.ResolveInput(SessionState, LiteralPath, literal: true).Single();
+            string source = OfficeArchiveCmdletSupport.ResolveArchives(this, input, literal, single: true)[0];
             string destination = ResolveOutputPath(OutputPath);
             if (OfficePath.AreEquivalent(source, destination))
                 throw new ArgumentException("Choose a separate output file so the original archive remains available for recovery.", nameof(OutputPath));
@@ -67,7 +75,7 @@ public sealed class RepairOfficeArchiveCommand : OfficeCmdlet {
         } catch (OperationCanceledException) when (_stop.IsCancellationRequested) {
         } catch (Exception error) when (error is IOException or InvalidDataException or NotSupportedException
             or UnauthorizedAccessException or ArgumentException or OfficeLimitExceededException) {
-            ItemError(error, "archive-recovery-failed", LiteralPath);
+            ItemError(error, "archive-recovery-failed", input);
         }
     }
 

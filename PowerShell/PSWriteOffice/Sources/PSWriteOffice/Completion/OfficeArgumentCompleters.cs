@@ -269,6 +269,27 @@ public sealed class OfficeExcelPivotStyleArgumentCompleter : IArgumentCompleter
         OfficeCompletionResultFactory.Complete(Names, wordToComplete, "Built-in Excel pivot table style; custom workbook style names remain accepted.");
 }
 
+/// <summary>Completes the built-in PowerPoint table style names; a presentation's own style names and style ids remain accepted.</summary>
+public sealed class OfficePowerPointTableStyleArgumentCompleter : IArgumentCompleter
+{
+    private static readonly Lazy<string[]> Names = new(() => {
+        using var presentation = OfficeIMO.PowerPoint.PowerPointDocument.Create();
+        return presentation.TableStyles.Select(style => style.Name).Where(name => name.Length > 0).ToArray();
+    });
+
+    /// <inheritdoc />
+    public IEnumerable<CompletionResult> CompleteArgument(
+        string commandName,
+        string parameterName,
+        string wordToComplete,
+        CommandAst commandAst,
+        IDictionary fakeBoundParameters) =>
+        OfficeCompletionResultFactory.Complete(Names.Value, wordToComplete, "Built-in PowerPoint table style; the presentation's own style names and style ids remain accepted.")
+            .Select(result => result.CompletionText.Contains(' ')
+                ? new CompletionResult("'" + result.CompletionText + "'", result.ListItemText, result.ResultType, result.ToolTip)
+                : result);
+}
+
 /// <summary>Completes common document asset kinds while allowing reader-specific kinds.</summary>
 public sealed class OfficeDocumentAssetKindArgumentCompleter : IArgumentCompleter
 {

@@ -44,7 +44,7 @@ public sealed partial class NewOfficePdfSignatureCommand : PSCmdlet, IDisposable
         var read = PdfCommandUtilities.CreateReadOptions(LoadOptions, Password, IgnorePermissionRestrictions.IsPresent);
         if (OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(IgnorePermissionRestrictions)) is bool ignore)
             read = PdfCommandUtilities.WithPermissionPolicy(read, ignore ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce);
-        foreach (var item in PdfFileCommandInputs.Resolve(this, null, _inputs.ToArray(), OutputPath, OutputDirectory, false)) {
+        foreach (var item in PdfFileCommandInputs.Resolve(this, null, _inputs.ToArray(), OutputPath, OutputDirectory, NoClobber.IsPresent)) {
             if (!ShouldProcess(item.Output, "Prepare external PDF signature")) continue;
             using var document = PdfDocument.Load(item.Input, read, _stop.Token);
             var options = new PdfExternalSignatureOptions { FieldName = FieldName!, Filter = Filter!, SubFilter = SubFilter,
@@ -52,7 +52,7 @@ public sealed partial class NewOfficePdfSignatureCommand : PSCmdlet, IDisposable
             var preparation = document.Security.PrepareExternalSignature(options, _stop.Token);
             _stop.Token.ThrowIfCancellationRequested();
             PdfCommandUtilities.EnsureDirectory(item.Output);
-            OfficeFile.Write(item.Output, stream => stream.Write(preparation.PreparedPdf, 0, preparation.PreparedPdf.Length));
+            OfficeFile.Write(item.Output, stream => stream.Write(preparation.PreparedPdf, 0, preparation.PreparedPdf.Length), NoClobber.IsPresent ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace);
             WriteObject(PassThru ? preparation : new FileInfo(item.Output));
         }
     }

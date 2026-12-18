@@ -36,7 +36,7 @@ $period = (Get-Date).ToString('MMMM yyyy')
 New-OfficeExcel -Path .\Reports\Capacity-Review.xlsx {
     ExcelReportSheet 'Capacity' {
         ExcelReportTitle 'Capacity review' "Storage and compute, $period"
-        ExcelReportTable (Import-OfficeCsv -Path .\Data\Capacity.csv) 'Clusters'
+        ExcelReportTable (Import-OfficeCsv -Path .\Data\Capacity.csv) -Title 'Clusters'
     }
 }
 ```

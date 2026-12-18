@@ -22,14 +22,14 @@ Creates native Word-to-Google-Docs planning and export settings without contacti
 ### EXAMPLE 1
 ```powershell
 $options = New-OfficeWordGoogleDocsOptions -ExistingFileId $fileId -TabStrategy SelectedTab -TabId $tabId -ExpectedRevisionId $revisionId
-Export-OfficeWordGoogleDocument -Document $document -Session $session -Options $options
+Export-OfficeWordGoogleDocs -Document $document -Session $session -Options $options
 ```
 
 
 ### EXAMPLE 2
 ```powershell
 $options = New-OfficeWordGoogleDocsOptions -ExistingFileId $fileId -ConflictMode RequireRevision -ExpectedRevisionId $lastRevision -Comments Skip
-Export-OfficeWordGoogleDocument -Path .\Reports\Weekly-Status.docx -Session $session -Options $options -FailOnLoss
+Export-OfficeWordGoogleDocs -Path .\Reports\Weekly-Status.docx -Session $session -Options $options -FailOnLoss
 ```
 
 Replace the content of a document that colleagues already have open, but only if nobody changed it since the last export.

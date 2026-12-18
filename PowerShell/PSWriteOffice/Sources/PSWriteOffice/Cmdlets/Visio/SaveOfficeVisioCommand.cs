@@ -26,11 +26,11 @@ namespace PSWriteOffice.Cmdlets.Visio;
 [OutputType(typeof(FileInfo))]
 public sealed class SaveOfficeVisioCommand : OfficeSaveCmdlet {
     /// <summary>Visio document to save.</summary>
-    [Parameter(Mandatory = true, ValueFromPipeline = true, Position = 0, ParameterSetName = "Document")]
+    [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Document")]
     public VisioDocument Document { get; set; } = null!;
 
     /// <summary>Optional save-as path.</summary>
-    [Parameter(Position = 1)]
+    [Parameter(Position = 0)]
     public string? Path { get; set; }
 
     /// <summary>Open the document after saving.</summary>

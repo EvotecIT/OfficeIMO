@@ -62,8 +62,10 @@ public sealed class AddOfficeExcelValidationCommand : PSCmdlet {
     [Parameter(ParameterSetName = "ListHeader", Mandatory = true, Position = 2)]
     public string[] Values { get; set; } = Array.Empty<string>();
 
-    /// <summary>Shared chart family. Bubble requires the separate native bubble-data contract.</summary>
+    /// <summary>Validation type. List and Formula use their own parameter sets; the comparison types take -Operator and -Value.</summary>
     [Parameter(Mandatory = true, Position = 1)]
+    [ValidateSet(nameof(ExcelValidationType.List), nameof(ExcelValidationType.WholeNumber), nameof(ExcelValidationType.Decimal), nameof(ExcelValidationType.Date),
+        nameof(ExcelValidationType.Time), nameof(ExcelValidationType.TextLength), nameof(ExcelValidationType.Formula))]
     public ExcelValidationType Type { get; set; }
 
     /// <summary>Rejects blank input in the validation rule.</summary>

@@ -10,18 +10,24 @@ namespace PSWriteOffice.Cmdlets.Archive;
 /// publication or -Confirm to request confirmation before extraction. Select members by their portable relative names.
 /// The result's Files collection lists the files that were published.</para>
 /// <example><summary>Extract two named ZIP members to a new folder.</summary>
-/// <code>Expand-OfficeArchive -LiteralPath ./documents.zip -OutputDirectory ./unpacked -Entry 'one.txt','notes/two.txt'</code></example>
+/// <code>Expand-OfficeArchive -Path ./documents.zip -OutputDirectory ./unpacked -Entry 'one.txt','notes/two.txt'</code></example>
 /// <example><summary>Merge an archive into an existing folder, keeping newer local files.</summary>
-/// <code>Expand-OfficeArchive -LiteralPath ./update.tar.gz -OutputDirectory ./site -Options @{ FileConflict = 'OverwriteIfNewer' }</code></example>
+/// <code>Expand-OfficeArchive -Path ./update.tar.gz -OutputDirectory ./site -Options @{ FileConflict = 'OverwriteIfNewer' }</code></example>
 /// <example><summary>Extract a member from an ordered split ZIP.</summary>
-/// <code>Expand-OfficeArchive -LiteralPath ./documents.z01 -AdditionalVolume ./documents.z02,./documents.zip -OutputDirectory ./unpacked -Entry 'report.pdf'</code></example>
-[Cmdlet(VerbsData.Expand, "OfficeArchive", SupportsShouldProcess = true)]
+/// <code>Expand-OfficeArchive -Path ./documents.z01 -AdditionalVolume ./documents.z02,./documents.zip -OutputDirectory ./unpacked -Entry 'report.pdf'</code></example>
+[Cmdlet(VerbsData.Expand, "OfficeArchive", SupportsShouldProcess = true, DefaultParameterSetName = OfficeArchiveCmdletSupport.PathSet)]
 [OutputType(typeof(ArchiveExtractionResult))]
 public sealed class ExpandOfficeArchiveCommand : OfficeCmdlet {
     private readonly CancellationTokenSource _stop = new();
 
-    /// <summary>Literal path to the archive or its first volume.</summary>
-    [Parameter(Mandatory = true, Position = 0), ValidateNotNullOrEmpty]
+    /// <summary>Path to the archive or its first volume, with FileSystem wildcard expansion. It must match one file.</summary>
+    [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = OfficeArchiveCmdletSupport.PathSet)]
+    [SupportsWildcards, ValidateNotNullOrEmpty]
+    public string Path { get; set; } = string.Empty;
+
+    /// <summary>Literal path to the archive or its first volume. Binds from the pipeline by property name, including FullName and PSPath.</summary>
+    [Parameter(Mandatory = true, ValueFromPipelineByPropertyName = true, ParameterSetName = OfficeArchiveCmdletSupport.LiteralPathSet)]
+    [Alias("FullName", "PSPath"), ValidateNotNullOrEmpty]
     public string LiteralPath { get; set; } = string.Empty;
 
     /// <summary>Additional volume paths in archive order. The format is detected from the first volume.</summary>
@@ -48,8 +54,11 @@ public sealed class ExpandOfficeArchiveCommand : OfficeCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
+        bool literal = ParameterSetName == OfficeArchiveCmdletSupport.LiteralPathSet;
+        string input = literal ? LiteralPath : Path;
         try {
-            string[] paths = GetOfficeArchiveCommand.ResolveVolumes(this, LiteralPath, AdditionalVolume);
+            string archive = OfficeArchiveCmdletSupport.ResolveArchives(this, input, literal, single: true)[0];
+            string[] paths = OfficeArchiveCmdletSupport.Volumes(this, archive, AdditionalVolume);
             string destination = ResolveOutputDirectory(OutputDirectory);
             if (!ShouldProcess(destination, "Extract verified archive members")) return;
             var options = Options ?? new ArchiveExtractionOptions();
@@ -70,8 +79,8 @@ public sealed class ExpandOfficeArchiveCommand : OfficeCmdlet {
                 progress.Complete();
             }
         } catch (OperationCanceledException) when (_stop.IsCancellationRequested) {
-        } catch (Exception error) when (error is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException) {
-            ItemError(error, "archive-extraction-failed", LiteralPath);
+        } catch (Exception error) when (error is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException or ArgumentException) {
+            ItemError(error, "archive-extraction-failed", input);
         }
     }
 

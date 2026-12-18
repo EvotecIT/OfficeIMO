@@ -9,7 +9,7 @@ using PSWriteOffice.Services.Pdf;
 namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Adds a bulleted or numbered list built from PdfListItem children.</summary>
-/// <example><summary>Use the native OfficePdfList command.</summary><code>New-OfficePdf -Path .\Actions.pdf {
+/// <example><summary>Add a list of actions.</summary><code>New-OfficePdf -Path .\Actions.pdf {
 ///     PdfList {
 ///         PdfListItem 'Confirm the service owner'
 ///         PdfListItem 'Publish the summary'
@@ -28,33 +28,33 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 [OutputType(typeof(PdfDocument))]
 [Alias("PdfList") ]
 public sealed class AddOfficePdfListCommand : OfficeCmdlet {
-    /// <summary>Content for this operation.</summary>
+    /// <summary>Block of list-item commands.</summary>
     [Parameter(ParameterSetName = "Context", Mandatory = true, Position = 0)]
     [Parameter(ParameterSetName = "Document", Mandatory = true, Position = 0)]
     public ScriptBlock? Content { get; set; }
-    /// <summary>Numbered for this operation.</summary>
+    /// <summary>Number the items instead of using bullets.</summary>
     [Parameter(ParameterSetName = "Context")]
     [Parameter(ParameterSetName = "Items")]
     [Parameter(ParameterSetName = "Document")]
     [Parameter(ParameterSetName = "DocumentItems")]
     public SwitchParameter Numbered { get; set; }
-    /// <summary>StartNumber for this operation.</summary>
+    /// <summary>First number of a numbered list; 1 by default.</summary>
     [Parameter(ParameterSetName = "Context")]
     [Parameter(ParameterSetName = "Items")]
     [Parameter(ParameterSetName = "Document")]
     [Parameter(ParameterSetName = "DocumentItems")]
     public int? StartNumber { get; set; }
-    /// <summary>Alignment for this operation.</summary>
+    /// <summary>Horizontal alignment.</summary>
     [Parameter(ParameterSetName = "Context")]
     [Parameter(ParameterSetName = "Items")]
     [Parameter(ParameterSetName = "Document")]
     [Parameter(ParameterSetName = "DocumentItems")]
     public OfficeAlignment? Alignment { get; set; }
-    /// <summary>Items for this operation.</summary>
+    /// <summary>List items as plain text.</summary>
     [Parameter(ParameterSetName = "Items", Mandatory = true, Position = 0)]
     [Parameter(ParameterSetName = "DocumentItems", Mandatory = true, Position = 0)]
     public string[]? Items { get; set; }
-    /// <summary>Document for this operation.</summary>
+    /// <summary>Live PDF document; omission uses the enclosing PDF content block.</summary>
     [Parameter(ParameterSetName = "Document", Mandatory = true, ValueFromPipeline = true)]
     [Parameter(ParameterSetName = "DocumentItems", Mandatory = true, ValueFromPipeline = true)]
     public PdfDocument? Document { get; set; }

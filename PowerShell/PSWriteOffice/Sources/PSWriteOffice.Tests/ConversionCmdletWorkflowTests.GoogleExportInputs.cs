@@ -42,7 +42,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
             runspace.SessionStateProxy.SetVariable("scopedPath", Path.Combine(root, "scoped" + extension));
             using var shell = PowerShell.Create(); shell.Runspace = runspace;
             shell.AddScript("""
-                $command = if ($excel) { 'Export-OfficeExcelGoogleSpreadsheet' } else { 'Export-OfficeWordGoogleDocument' }
+                $command = if ($excel) { 'Export-OfficeExcelGoogleSheets' } else { 'Export-OfficeWordGoogleDocs' }
                 & $command -LiteralPath $literal -Mode Batch -Options @{ Title = 'Literal report' } -ErrorAction Stop
                 @([IO.FileInfo]::new($literal) | & $command -Mode Plan -ErrorAction Stop).Count
                 @(& $command -Path @($pattern, $second) -Mode Plan -ErrorAction Stop).Count
@@ -50,12 +50,12 @@ public sealed partial class ConversionCmdletWorkflowTests {
                 if ($excel) {
                     New-OfficeExcel -Path $scopedPath {
                         ExcelSheet Data { Set-OfficeExcelCell -Address A1 -Value 'Scoped source' }
-                        $script:scopeBatch = Export-OfficeExcelGoogleSpreadsheet -Mode Batch -Options @{ Title = 'Scoped report' } -ErrorAction Stop
+                        $script:scopeBatch = Export-OfficeExcelGoogleSheets -Mode Batch -Options @{ Title = 'Scoped report' } -ErrorAction Stop
                     } | Out-Null
                 } else {
                     New-OfficeWord -Path $scopedPath {
                         WordParagraph -Text 'Scoped source'
-                        $script:scopeBatch = Export-OfficeWordGoogleDocument -Mode Batch -Options @{ Title = 'Scoped report' } -ErrorAction Stop
+                        $script:scopeBatch = Export-OfficeWordGoogleDocs -Mode Batch -Options @{ Title = 'Scoped report' } -ErrorAction Stop
                     } | Out-Null
                 }
                 $scopeBatch

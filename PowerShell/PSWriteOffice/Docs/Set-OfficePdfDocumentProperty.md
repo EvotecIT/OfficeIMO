@@ -21,22 +21,22 @@ Set-OfficePdfDocumentProperty -Document <PdfDocument> [-Title <string>] [-Author
 
 ### Path
 ```powershell
-Set-OfficePdfDocumentProperty [-Path] <string[]> -OutputPath <string> [-Title <string>] [-Author <string>] [-Subject <string>] [-Keywords <string>] [-Incremental] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Set-OfficePdfDocumentProperty [-Path] <string[]> -OutputPath <string> [-Title <string>] [-Author <string>] [-Subject <string>] [-Keywords <string>] [-Incremental] [-NoClobber] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### PathDirectory
 ```powershell
-Set-OfficePdfDocumentProperty [-Path] <string[]> -OutputDirectory <string> [-Title <string>] [-Author <string>] [-Subject <string>] [-Keywords <string>] [-Incremental] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Set-OfficePdfDocumentProperty [-Path] <string[]> -OutputDirectory <string> [-Title <string>] [-Author <string>] [-Subject <string>] [-Keywords <string>] [-Incremental] [-NoClobber] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Set-OfficePdfDocumentProperty -LiteralPath <string[]> -OutputPath <string> [-Title <string>] [-Author <string>] [-Subject <string>] [-Keywords <string>] [-Incremental] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Set-OfficePdfDocumentProperty -LiteralPath <string[]> -OutputPath <string> [-Title <string>] [-Author <string>] [-Subject <string>] [-Keywords <string>] [-Incremental] [-NoClobber] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPathDirectory
 ```powershell
-Set-OfficePdfDocumentProperty -LiteralPath <string[]> -OutputDirectory <string> [-Title <string>] [-Author <string>] [-Subject <string>] [-Keywords <string>] [-Incremental] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Set-OfficePdfDocumentProperty -LiteralPath <string[]> -OutputDirectory <string> [-Title <string>] [-Author <string>] [-Subject <string>] [-Keywords <string>] [-Incremental] [-NoClobber] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -159,6 +159,22 @@ Native source parsing, authentication and resource settings.
 
 ```yaml
 Type: PdfLoadOptions
+Parameter Sets: Path, PathDirectory, LiteralPath, LiteralPathDirectory
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -NoClobber
+Refuse to replace an existing output file. Without it the command replaces the file.
+
+```yaml
+Type: SwitchParameter
 Parameter Sets: Path, PathDirectory, LiteralPath, LiteralPathDirectory
 Aliases: None
 Possible values:

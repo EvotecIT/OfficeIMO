@@ -17,7 +17,7 @@ $stages = [ordered]@{
 
 New-OfficeWord -Path .\onboarding-checklist.docx -Theme Modern {
     Set-OfficeWordPageSetup -PageSize A4
-    Set-OfficeWordDocumentProperty -Name Title -Value 'A good first week'
+    Set-OfficeWordDocumentProperty -Title 'A good first week'
     WordFooter {
         WordParagraph {
             WordTabStop 16cm -Alignment Right

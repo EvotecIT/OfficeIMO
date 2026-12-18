@@ -97,7 +97,7 @@ Accept wildcard characters: False
 ```
 
 ### -Culture
-Culture for formatting data; lengths always parse invariantly.
+Culture used to format numbers and dates in the cells.
 
 ```yaml
 Type: CultureInfo
@@ -353,7 +353,7 @@ Accept wildcard characters: False
 ```
 
 ### -Style
-Native table style name or GUID; omission retains the native theme style.
+Table style name, such as 'Medium Style 2 - Accent 1', or style id GUID; omission retains the native theme style.
 
 ```yaml
 Type: String

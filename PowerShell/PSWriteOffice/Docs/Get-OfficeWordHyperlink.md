@@ -59,7 +59,7 @@ Lists the links that still point to the old intranet across all guides.
 ## PARAMETERS
 
 ### -Anchor
-Anchor for this inspection.
+Bookmark anchor filter for internal links; wildcards are supported.
 
 ```yaml
 Type: String[]
@@ -75,7 +75,7 @@ Accept wildcard characters: False
 ```
 
 ### -Document
-Document for this inspection.
+Live Word document; omission uses the enclosing Word content block.
 
 ```yaml
 Type: WordDocument
@@ -91,7 +91,7 @@ Accept wildcard characters: False
 ```
 
 ### -LiteralPath
-LiteralPath for this inspection.
+Literal Word document paths, including FileInfo.FullName and provider PSPath.
 
 ```yaml
 Type: String[]
@@ -107,7 +107,7 @@ Accept wildcard characters: False
 ```
 
 ### -Paragraph
-Paragraph for this inspection.
+Limits the results to this paragraph.
 
 ```yaml
 Type: WordParagraph
@@ -123,7 +123,7 @@ Accept wildcard characters: False
 ```
 
 ### -Path
-Path for this inspection.
+Word document paths with FileSystem wildcard expansion.
 
 ```yaml
 Type: String[]
@@ -139,7 +139,7 @@ Accept wildcard characters: True
 ```
 
 ### -Section
-Section for this inspection.
+Limits the results to this section.
 
 ```yaml
 Type: WordSection
@@ -155,7 +155,7 @@ Accept wildcard characters: False
 ```
 
 ### -Text
-Text for this inspection.
+Display text filter; wildcards are supported.
 
 ```yaml
 Type: String[]

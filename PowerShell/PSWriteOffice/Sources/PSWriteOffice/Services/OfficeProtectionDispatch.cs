@@ -111,7 +111,7 @@ internal static class OfficeProtectionDispatch {
 
     /// <summary>Applies already validated settings and serializes before creating any destination directory.</summary>
     internal static object Apply(object document, OfficeProtectionRestriction[] restrictions, OfficeProtectionOptionBinding options,
-        bool encrypt, string? password, string? restrictionPassword, string? output, Action<string> verbose) {
+        bool encrypt, string? password, string? restrictionPassword, string? output, bool noClobber, Action<string> verbose) {
         switch (document) {
             case WordDocument word:
                 if (restrictions.Length > 0) {
@@ -123,7 +123,7 @@ internal static class OfficeProtectionDispatch {
                 if (output != null) {
                     var save = new WordSaveOptions();
                     if (encrypt) save.Password = password; // Unset preserves encryption on an authenticated live source.
-                    Publish(output, stream => word.Save(stream, save));
+                    Publish(output, stream => word.Save(stream, save), noClobber);
                 }
                 return word;
             case ExcelDocument excel:
@@ -132,13 +132,13 @@ internal static class OfficeProtectionDispatch {
                 if (output != null) {
                     var save = new ExcelSaveOptions();
                     if (encrypt) save.Password = password;
-                    Publish(output, stream => excel.Save(stream, save));
+                    Publish(output, stream => excel.Save(stream, save), noClobber);
                 }
                 return excel;
             case PowerPointDocument presentation:
                 var presentationSave = new PowerPointSaveOptions();
                 if (encrypt) presentationSave.Password = password;
-                PublishPresentation(presentation, output!, presentationSave);
+                PublishPresentation(presentation, output!, presentationSave, noClobber);
                 return presentation;
             case PdfDocument pdf:
                 var encryption = options.Pdf!;
@@ -152,7 +152,7 @@ internal static class OfficeProtectionDispatch {
                     verbose(result.PreservationReport.Summary);
                     if (output != null) {
                         byte[] bytes = result.Pdf;
-                        OfficeOutput.Write(output, stream => stream.Write(bytes, 0, bytes.Length), noClobber: false);
+                        OfficeOutput.Write(output, stream => stream.Write(bytes, 0, bytes.Length), noClobber);
                     }
                     return protectedPdf;
                 } catch {
@@ -174,14 +174,14 @@ internal static class OfficeProtectionDispatch {
         _ => PdfStandardPermissions.None
     };
 
-    private static void Publish(string output, Action<Stream> save) {
+    private static void Publish(string output, Action<Stream> save, bool noClobber) {
         using var serialized = new MemoryStream();
         save(serialized); // Native signature, encryption and preservation policies run before publication.
         serialized.Position = 0;
-        OfficeOutput.Write(output, stream => serialized.CopyTo(stream), noClobber: false);
+        OfficeOutput.Write(output, stream => serialized.CopyTo(stream), noClobber);
     }
 
-    private static void PublishPresentation(PowerPointDocument presentation, string output, PowerPointSaveOptions options) {
+    private static void PublishPresentation(PowerPointDocument presentation, string output, PowerPointSaveOptions options, bool noClobber) {
         // PowerPoint's stream format selector cannot represent templates, slide shows or add-ins. The native
         // SaveCopy path preserves their package kind and VBA without changing the caller's associated path.
         string directory = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "officeimo-protection-" + Guid.NewGuid().ToString("N"));
@@ -190,7 +190,7 @@ internal static class OfficeProtectionDispatch {
             string staged = System.IO.Path.Combine(directory, "protected" + System.IO.Path.GetExtension(output));
             presentation.SaveCopy(staged, options);
             using var source = File.OpenRead(staged);
-            OfficeOutput.Write(output, stream => source.CopyTo(stream), noClobber: false);
+            OfficeOutput.Write(output, stream => source.CopyTo(stream), noClobber);
         } finally { Directory.Delete(directory, recursive: true); }
     }
 

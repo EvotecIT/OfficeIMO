@@ -154,6 +154,17 @@ public sealed partial class SetOfficePdfAnnotationCommand {
     [Parameter(ParameterSetName = "LiteralPathDirectory", Mandatory = true)]
     [Parameter(ParameterSetName = "LiteralPathUriDirectory", Mandatory = true)]
     public string? OutputDirectory { get; set; }
+
+    /// <summary>Refuse to replace an existing output file. Without it the command replaces the file.</summary>
+    [Parameter(ParameterSetName = "LiteralPathUri")]
+    [Parameter(ParameterSetName = "LiteralPath")]
+    [Parameter(ParameterSetName = "PathUri")]
+    [Parameter(ParameterSetName = "Path")]
+    [Parameter(ParameterSetName = "LiteralPathUriDirectory")]
+    [Parameter(ParameterSetName = "LiteralPathDirectory")]
+    [Parameter(ParameterSetName = "PathUriDirectory")]
+    [Parameter(ParameterSetName = "PathDirectory")]
+    public SwitchParameter NoClobber { get; set; }
     /// <summary>Exact or wildcard target URI used to select link annotations.</summary>
     [Parameter(ParameterSetName = "PathUri", Mandatory = true)]
     [Parameter(ParameterSetName = "PathUriDirectory", Mandatory = true)]

@@ -1,6 +1,6 @@
 New-OfficeWord -Path .\research-brief.docx -Theme Modern {
     Set-OfficeWordPageSetup -PageSize A4
-    Set-OfficeWordDocumentProperty -Name Title -Value 'Customer research brief'
+    Set-OfficeWordDocumentProperty -Title 'Customer research brief'
     WordFooter {
         WordParagraph {
             WordTabStop 16cm -Alignment Right

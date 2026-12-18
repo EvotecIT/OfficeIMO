@@ -11,7 +11,7 @@ Exports CFX semantic visual-artifact input as a native editable VSDX diagram.
 ## SYNTAX
 ### InputObject (Default)
 ```powershell
-Export-OfficeVisioVisual [-InputObject] <Object> [-Path] <string> [-Show] [-NoClobber] [-PassThru] [-PageName <string>] [-UseNaturalPageSize] [-Dpi <double>] [-NoTitle] [-NoGroups] [-NoShapeData] [-NoHyperlinks] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficeVisioVisual [-Path] <string> -InputObject <Object> [-Show] [-NoClobber] [-PassThru] [-PageName <string>] [-UseNaturalPageSize] [-Dpi <double>] [-NoTitle] [-NoGroups] [-NoShapeData] [-NoHyperlinks] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -64,7 +64,7 @@ Aliases: None
 Possible values:
 
 Required: True
-Position: 0
+Position: named
 Default value: None
 Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
@@ -192,7 +192,7 @@ Aliases: None
 Possible values:
 
 Required: True
-Position: 1
+Position: 0
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

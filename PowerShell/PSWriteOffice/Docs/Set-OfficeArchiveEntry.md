@@ -9,19 +9,29 @@ schema: 2.0.0
 Adds or replaces one member of a ZIP, TAR or 7z archive.
 
 ## SYNTAX
-### Value (Default)
+### PathValue (Default)
 ```powershell
-Set-OfficeArchiveEntry [-LiteralPath] <string> [-Entry] <string> [-Value] <Object> [-Encoding <Encoding>] [-CompressionLevel <ArchiveCompressionLevel>] [-Options <ArchiveReaderOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Set-OfficeArchiveEntry [-Path] <string> [-Entry] <string> [-Value] <Object> [-Encoding <Encoding>] [-CompressionLevel <ArchiveCompressionLevel>] [-Options <ArchiveReaderOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
-### File
+### PathFile
 ```powershell
-Set-OfficeArchiveEntry [-LiteralPath] <string> [-Entry] <string> -Path <string> [-CompressionLevel <ArchiveCompressionLevel>] [-Options <ArchiveReaderOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Set-OfficeArchiveEntry [-Path] <string> [-Entry] <string> -ContentPath <string> [-CompressionLevel <ArchiveCompressionLevel>] [-Options <ArchiveReaderOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
+```
+
+### LiteralPathValue
+```powershell
+Set-OfficeArchiveEntry [-Entry] <string> [-Value] <Object> -LiteralPath <string> [-Encoding <Encoding>] [-CompressionLevel <ArchiveCompressionLevel>] [-Options <ArchiveReaderOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
+```
+
+### LiteralPathFile
+```powershell
+Set-OfficeArchiveEntry [-Entry] <string> -LiteralPath <string> -ContentPath <string> [-CompressionLevel <ArchiveCompressionLevel>] [-Options <ArchiveReaderOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 The member takes the content of -Value (a string, written as UTF-8 unless -Encoding names another encoding, or a byte
-array) or of the file at -Path. A member with the same path is replaced in place; otherwise the member is added at
+array) or of the file at -ContentPath. A member with the same path is replaced in place; otherwise the member is added at
 the end. ZIP members that do not change keep their compressed bytes; TAR and 7z archives are rewritten. The archive is
 replaced only when the new one is complete.
 
@@ -29,14 +39,14 @@ replaced only when the new one is complete.
 
 ### EXAMPLE 1
 ```powershell
-Set-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'config/app.json' -Value '{ "debug": false }'
-            Set-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'images/logo.png' -Path ./logo.png
+Set-OfficeArchiveEntry -Path ./site.zip -Entry 'config/app.json' -Value '{ "debug": false }'
+            Set-OfficeArchiveEntry -Path ./site.zip -Entry 'images/logo.png' -ContentPath ./logo.png
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-Set-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'images/logo.png' -Path ./logo.png
+Set-OfficeArchiveEntry -Path ./site.zip -Entry 'images/logo.png' -ContentPath ./logo.png
 ```
 
 Take the member's content from a file.
@@ -48,11 +58,27 @@ Encoder effort for rewritten content.
 
 ```yaml
 Type: ArchiveCompressionLevel
-Parameter Sets: Value, File
+Parameter Sets: PathValue, PathFile, LiteralPathValue, LiteralPathFile
 Aliases: None
 Possible values: Default, Fastest, Fast, Best, Smallest
 
 Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ContentPath
+Literal path of a local file whose content becomes the member's.
+
+```yaml
+Type: String
+Parameter Sets: PathFile, LiteralPathFile
+Aliases: None
+Possible values:
+
+Required: True
 Position: named
 Default value: None
 Accept pipeline input: False
@@ -64,7 +90,7 @@ Text encoding for a string value: a name such as utf8 or unicode, a code page nu
 
 ```yaml
 Type: Encoding
-Parameter Sets: Value
+Parameter Sets: PathValue, LiteralPathValue
 Aliases: None
 Possible values:
 
@@ -80,7 +106,7 @@ The member's path with forward slashes.
 
 ```yaml
 Type: String
-Parameter Sets: Value, File
+Parameter Sets: PathValue, PathFile, LiteralPathValue, LiteralPathFile
 Aliases: None
 Possible values:
 
@@ -92,16 +118,16 @@ Accept wildcard characters: False
 ```
 
 ### -LiteralPath
-Literal path to the ZIP, TAR or 7z archive to change.
+Literal path to the ZIP, TAR or 7z archive to change. Binds from the pipeline by property name, including FullName and PSPath.
 
 ```yaml
 Type: String
-Parameter Sets: Value, File
+Parameter Sets: LiteralPathValue, LiteralPathFile
 Aliases: FullName, PSPath
 Possible values:
 
 Required: True
-Position: 0
+Position: named
 Default value: None
 Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
@@ -112,7 +138,7 @@ Finite limits and an optional password for reading the existing archive.
 
 ```yaml
 Type: ArchiveReaderOptions
-Parameter Sets: Value, File
+Parameter Sets: PathValue, PathFile, LiteralPathValue, LiteralPathFile
 Aliases: None
 Possible values:
 
@@ -124,19 +150,19 @@ Accept wildcard characters: False
 ```
 
 ### -Path
-Literal path of a file whose content becomes the member's.
+Path to the ZIP, TAR or 7z archive to change, with FileSystem wildcard expansion. Each matching archive is changed.
 
 ```yaml
 Type: String
-Parameter Sets: File
+Parameter Sets: PathValue, PathFile
 Aliases: None
 Possible values:
 
 Required: True
-Position: named
+Position: 0
 Default value: None
 Accept pipeline input: False
-Accept wildcard characters: False
+Accept wildcard characters: True
 ```
 
 ### -Value
@@ -144,7 +170,7 @@ The new content: a string or a byte array.
 
 ```yaml
 Type: Object
-Parameter Sets: Value
+Parameter Sets: PathValue, LiteralPathValue
 Aliases: None
 Possible values:
 

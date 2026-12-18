@@ -33,6 +33,9 @@ public abstract class PdfMutationCmdlet : AsyncPSCmdlet {
     [Parameter(Mandatory = true, ParameterSetName = "PathDirectory"), Parameter(Mandatory = true, ParameterSetName = "LiteralPathDirectory")]
     [ValidateNotNullOrEmpty]
     public string? OutputDirectory { get; set; }
+    /// <summary>Refuse to replace an existing output file. Without it the command replaces the file.</summary>
+    [Parameter(ParameterSetName = "Path"), Parameter(ParameterSetName = "PathDirectory"), Parameter(ParameterSetName = "LiteralPath"), Parameter(ParameterSetName = "LiteralPathDirectory")]
+    public SwitchParameter NoClobber { get; set; }
     /// <summary>Source password.</summary>
     [Parameter(ParameterSetName = "Path"), Parameter(ParameterSetName = "PathDirectory"), Parameter(ParameterSetName = "LiteralPath"), Parameter(ParameterSetName = "LiteralPathDirectory")]
     [OfficePasswordTransformation]
@@ -91,7 +94,7 @@ public abstract class PdfMutationCmdlet : AsyncPSCmdlet {
             }
             if (directory == null && !_outputs.Add(output))
                 throw new PSArgumentException("OutputPath takes only one input per invocation; use OutputDirectory for a pipeline.");
-            try { OfficePath.ValidateDestination(output, refuseExisting: false); }
+            try { OfficePath.ValidateDestination(output, refuseExisting: NoClobber.IsPresent); }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException) {
                 WriteError(OfficeError.Create(error, "output-unwritable", output));
                 continue;
@@ -105,7 +108,7 @@ public abstract class PdfMutationCmdlet : AsyncPSCmdlet {
             readOptions = PdfCommandUtilities.WithPermissionPolicy(readOptions, ignore ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce);
         bool passThru = PassThru.IsPresent;
         var saveOptions = new PdfSaveOptions {
-            FileConflict = OfficeFileConflictPolicy.Replace
+            FileConflict = NoClobber.IsPresent ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace
         };
         return OfficeBatch.RunAsync(work, (item, stop) => {
             using var source = PdfDocument.Load(item.Input, readOptions, stop);

@@ -16,22 +16,22 @@ Set-OfficePdfFormField -Value <hashtable> [-Flatten] [-KeepNeedAppearances] [-In
 
 ### Path
 ```powershell
-Set-OfficePdfFormField [-Path] <string[]> -OutputPath <string> -Value <hashtable> [-Flatten] [-KeepNeedAppearances] [-Incremental] [-AppearanceFontPath <string>] [-AppearanceFont <string>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Set-OfficePdfFormField [-Path] <string[]> -OutputPath <string> -Value <hashtable> [-Flatten] [-KeepNeedAppearances] [-Incremental] [-AppearanceFontPath <string>] [-AppearanceFont <string>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### PathDirectory
 ```powershell
-Set-OfficePdfFormField [-Path] <string[]> -Value <hashtable> -OutputDirectory <string> [-Flatten] [-KeepNeedAppearances] [-Incremental] [-AppearanceFontPath <string>] [-AppearanceFont <string>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Set-OfficePdfFormField [-Path] <string[]> -Value <hashtable> -OutputDirectory <string> [-Flatten] [-KeepNeedAppearances] [-Incremental] [-AppearanceFontPath <string>] [-AppearanceFont <string>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Set-OfficePdfFormField -OutputPath <string> -Value <hashtable> -LiteralPath <string[]> [-Flatten] [-KeepNeedAppearances] [-Incremental] [-AppearanceFontPath <string>] [-AppearanceFont <string>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Set-OfficePdfFormField -OutputPath <string> -Value <hashtable> -LiteralPath <string[]> [-Flatten] [-KeepNeedAppearances] [-Incremental] [-AppearanceFontPath <string>] [-AppearanceFont <string>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPathDirectory
 ```powershell
-Set-OfficePdfFormField -Value <hashtable> -OutputDirectory <string> -LiteralPath <string[]> [-Flatten] [-KeepNeedAppearances] [-Incremental] [-AppearanceFontPath <string>] [-AppearanceFont <string>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Set-OfficePdfFormField -Value <hashtable> -OutputDirectory <string> -LiteralPath <string[]> [-Flatten] [-KeepNeedAppearances] [-Incremental] [-AppearanceFontPath <string>] [-AppearanceFont <string>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -63,7 +63,7 @@ Fills one copy of an onboarding form for each new hire from a CSV and flattens i
 ## PARAMETERS
 
 ### -AppearanceFont
-AppearanceFont for this operation.
+Font family used to draw field values.
 
 ```yaml
 Type: String
@@ -79,7 +79,7 @@ Accept wildcard characters: False
 ```
 
 ### -AppearanceFontPath
-AppearanceFontPath for this operation.
+Font file used to draw field values.
 
 ```yaml
 Type: String
@@ -95,7 +95,7 @@ Accept wildcard characters: False
 ```
 
 ### -Document
-Document for this operation.
+Live PDF document; omission uses the enclosing PDF content block.
 
 ```yaml
 Type: PdfDocument
@@ -111,7 +111,7 @@ Accept wildcard characters: False
 ```
 
 ### -Flatten
-Flatten for this operation.
+Turn the filled fields into static page content.
 
 ```yaml
 Type: SwitchParameter
@@ -143,7 +143,7 @@ Accept wildcard characters: False
 ```
 
 ### -Incremental
-Incremental for this operation.
+Append the values as a revision instead of rewriting the file; can't be combined with -Flatten or -AppearanceFontPath.
 
 ```yaml
 Type: SwitchParameter
@@ -159,7 +159,7 @@ Accept wildcard characters: False
 ```
 
 ### -KeepNeedAppearances
-KeepNeedAppearances for this operation.
+Leave drawing field values to the reader instead of generating appearance streams.
 
 ```yaml
 Type: SwitchParameter
@@ -175,7 +175,7 @@ Accept wildcard characters: False
 ```
 
 ### -LiteralPath
-LiteralPath for this operation.
+Literal PDF paths, including FileInfo.FullName and provider PSPath.
 
 ```yaml
 Type: String[]
@@ -191,7 +191,7 @@ Accept wildcard characters: False
 ```
 
 ### -LoadOptions
-LoadOptions for this operation.
+Native source parsing, authentication and resource settings.
 
 ```yaml
 Type: PdfLoadOptions
@@ -206,8 +206,24 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -NoClobber
+Refuse to replace an existing output file. Without it the command replaces the file.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, PathDirectory, LiteralPath, LiteralPathDirectory
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -OutputDirectory
-OutputDirectory for this operation.
+Destination folder; each output keeps its input file name.
 
 ```yaml
 Type: String
@@ -223,7 +239,7 @@ Accept wildcard characters: False
 ```
 
 ### -OutputPath
-OutputPath for this operation.
+Destination file for a single input.
 
 ```yaml
 Type: String
@@ -239,7 +255,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-PassThru for this operation.
+Return each saved FileInfo, or the edited live document.
 
 ```yaml
 Type: SwitchParameter
@@ -271,7 +287,7 @@ Accept wildcard characters: False
 ```
 
 ### -Path
-Path for this operation.
+PDF paths with FileSystem wildcard expansion.
 
 ```yaml
 Type: String[]

@@ -6,7 +6,7 @@ $rules = @(
 
 New-OfficeWord -Path .\policy-brief.docx -Theme Modern {
     Set-OfficeWordPageSetup -PageSize A4
-    Set-OfficeWordDocumentProperty -Name Title -Value 'Shared workspace guide'
+    Set-OfficeWordDocumentProperty -Title 'Shared workspace guide'
     WordFooter {
         WordParagraph {
             WordTabStop 16cm -Alignment Right

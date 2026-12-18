@@ -5,6 +5,7 @@ using System.Security;
 using OfficeIMO;
 using OfficeIMO.Excel;
 using PSWriteOffice.Foundation;
+using PSWriteOffice.Models;
 using PSWriteOffice.Services;
 using PSWriteOffice.Services.Excel;
 
@@ -24,7 +25,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Reads the custom Owner and Classification properties of every workbook on the share.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeExcelDocumentProperty", DefaultParameterSetName = "Document")]
-[OutputType(typeof(PSWriteOffice.Models.Excel.ExcelDocumentPropertyInfo))]
+[OutputType(typeof(OfficeDocumentPropertyInfo))]
 public sealed class GetOfficeExcelDocumentPropertyCommand : PSCmdlet {
     /// <summary>Workbook paths resolved with filesystem wildcard support.</summary>
     [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0, ValueFromPipeline = true)]
@@ -34,9 +35,9 @@ public sealed class GetOfficeExcelDocumentPropertyCommand : PSCmdlet {
     [Parameter()]
     public string[]? Name { get; set; }
 
-    /// <summary>Metadata kind to add.</summary>
+    /// <summary>Property families to return; all of them by default.</summary>
     [Parameter()]
-    public ExcelDocumentPropertyKind[]? Kind { get; set; }
+    public OfficeDocumentPropertyKind[]? Kind { get; set; }
 
     /// <summary>Literal workbook paths, including FileInfo.FullName and provider PSPath.</summary>
     [Parameter(ParameterSetName = "LiteralPath", Mandatory = true, ValueFromPipelineByPropertyName = true)]
@@ -50,10 +51,12 @@ public sealed class GetOfficeExcelDocumentPropertyCommand : PSCmdlet {
     /// <inheritdoc />
     protected override void ProcessRecord() {
         foreach (var scope in ExcelCommandTargets.Workbooks(this, ParameterSetName, Path, LiteralPath, Document, readOnly: true)) {
-            var kinds = new HashSet<ExcelDocumentPropertyKind>(Kind ?? (ExcelDocumentPropertyKind[])Enum.GetValues(typeof(ExcelDocumentPropertyKind)));
-            foreach (var property in ExcelDocumentPropertyService.GetProperties(scope.Document, kinds.Contains(ExcelDocumentPropertyKind.BuiltIn), kinds.Contains(ExcelDocumentPropertyKind.Application), kinds.Contains(ExcelDocumentPropertyKind.Custom))) {
-                if (Name == null || Name.Any(name => new WildcardPattern(name, WildcardOptions.IgnoreCase).IsMatch(property.Name))) WriteObject(property);
-            }
+            var application = new Dictionary<string, object?> {
+                ["Company"] = scope.Document.ApplicationProperties.Company,
+                ["Manager"] = scope.Document.ApplicationProperties.Manager,
+                ["ApplicationName"] = scope.Document.ApplicationProperties.ApplicationName
+            };
+            WriteObject(OfficeDocumentPropertyCmdlet.Describe(scope.Document.Properties, application, scope.Document.CustomProperties, Kind, Name), true);
         }
     }
 

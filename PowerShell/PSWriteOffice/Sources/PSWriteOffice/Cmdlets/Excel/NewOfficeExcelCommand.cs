@@ -82,7 +82,7 @@ public sealed class NewOfficeExcelCommand : OfficeNewLifecycleCmdlet<ExcelDocume
     [Parameter()]
     public SwitchParameter Force { get; set; }
 
-    /// <summary>Password for a completed content block's saved file; use Save-OfficeExcel for a live workbook.</summary>
+    /// <summary>Password that encrypts the saved workbook, as a SecureString, credential, or warned plaintext value.</summary>
     [Parameter(ParameterSetName = "Content")]
     [OfficePasswordTransformation]
     public SecureString? Password { get; set; }

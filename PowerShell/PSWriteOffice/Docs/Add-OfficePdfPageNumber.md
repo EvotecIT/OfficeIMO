@@ -47,7 +47,7 @@ Combines a confidentiality label with a bold page number and a slash separator, 
 ## PARAMETERS
 
 ### -BackgroundColor
-BackgroundColor for this operation.
+Background color as a color name, hex value or theme role.
 
 ```yaml
 Type: OfficeColor
@@ -63,7 +63,7 @@ Accept wildcard characters: False
 ```
 
 ### -Baseline
-Baseline for this operation.
+Superscript or subscript positioning.
 
 ```yaml
 Type: OfficeTextBaseline
@@ -79,7 +79,7 @@ Accept wildcard characters: False
 ```
 
 ### -Bold
-Bold for this operation.
+Make the text bold.
 
 ```yaml
 Type: SwitchParameter
@@ -95,7 +95,7 @@ Accept wildcard characters: False
 ```
 
 ### -Color
-Color for this operation.
+Text color as a color name, hex value or theme role.
 
 ```yaml
 Type: OfficeColor
@@ -127,7 +127,7 @@ Accept wildcard characters: False
 ```
 
 ### -IncludeTotal
-IncludeTotal for this operation.
+Add the total page count after the page number, as in 3 / 10.
 
 ```yaml
 Type: SwitchParameter
@@ -143,7 +143,7 @@ Accept wildcard characters: False
 ```
 
 ### -Italic
-Italic for this operation.
+Make the text italic.
 
 ```yaml
 Type: SwitchParameter
@@ -159,7 +159,7 @@ Accept wildcard characters: False
 ```
 
 ### -Separator
-Separator for this operation.
+Text between the page number and the total; / by default.
 
 ```yaml
 Type: String
@@ -175,7 +175,7 @@ Accept wildcard characters: False
 ```
 
 ### -Size
-Size for this operation.
+Font size; numbers are points and explicit units such as 12pt are accepted.
 
 ```yaml
 Type: OfficeLength
@@ -191,7 +191,7 @@ Accept wildcard characters: False
 ```
 
 ### -Strikethrough
-Strikethrough for this operation.
+Strike through the text.
 
 ```yaml
 Type: SwitchParameter

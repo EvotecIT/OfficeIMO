@@ -14,7 +14,7 @@ namespace PSWriteOffice.Cmdlets.Yaml;
 /// }</code></example>
 /// <example><summary>Remove a sequence item if it is there.</summary>
 /// <code>Remove-OfficeYamlNode -Document $document -Select 'spec.ports[1]' -ErrorAction SilentlyContinue</code></example>
-[Cmdlet(VerbsCommon.Remove, "OfficeYamlNode", DefaultParameterSetName = "Document")]
+[Cmdlet(VerbsCommon.Remove, "OfficeYamlNode", DefaultParameterSetName = "Document", SupportsShouldProcess = true)]
 [OutputType(typeof(void))]
 public sealed class RemoveOfficeYamlNodeCommand : OfficeDocumentCmdlet<YamlDocument> {
     /// <summary>Paths of the entries or items to remove.</summary>
@@ -25,6 +25,7 @@ public sealed class RemoveOfficeYamlNodeCommand : OfficeDocumentCmdlet<YamlDocum
     protected override void ProcessRecord() {
         YamlDocument document = GetDocument();
         foreach (string path in Select) {
+            if (!ShouldProcess(path, "Remove YAML node")) continue;
             try {
                 if (!document.Remove(path)) throw new ItemNotFoundException("No YAML node is at '" + path + "'.");
             } catch (PipelineStoppedException) { throw; }

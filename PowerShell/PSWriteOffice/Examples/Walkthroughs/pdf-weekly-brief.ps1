@@ -29,6 +29,6 @@ New-OfficePdf -Path .\weekly-brief.pdf -Theme Modern {
     }
 
     PdfHeading 'Next actions' -Level 2
-    PdfTable $actions -TableStyle Report
+    PdfTable $actions -Style Report
     PdfText 'Next brief: Friday 25 September. Send updates to the delivery lead by Thursday noon.' -Size 9 -Color '#667085'
 }

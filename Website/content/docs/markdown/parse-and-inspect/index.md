@@ -132,7 +132,7 @@ foreach (CodeBlock code in document.DescendantsOfType<CodeBlock>()) {
 ### PowerShell
 
 ```powershell
-Open-OfficeMarkdown -Path .\Report.md | Get-OfficeMarkdownTable -AsObject
+Open-OfficeMarkdown -Path .\Report.md | Get-OfficeMarkdownTable -As Object
 Get-OfficeMarkdownNode -Path .\README.md -NodeType '*Code*'
 ```
 

@@ -11,12 +11,12 @@ Clears values, formulas, styles and range metadata from a range, a header column
 ## SYNTAX
 ### Range (Default)
 ```powershell
-Clear-OfficeExcelRange [[-Range] <string>] [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector[]>] [-Include <ExcelClearOptions[]>] [-PassThru] [<CommonParameters>]
+Clear-OfficeExcelRange [[-Range] <string>] [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector[]>] [-Include <ExcelClearOptions[]>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Header
 ```powershell
-Clear-OfficeExcelRange -Header <string> [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector[]>] [-Include <ExcelClearOptions[]>] [-PassThru] [-Table <string>] [-HeaderRow <Int32>] [-IncludeHeader] [<CommonParameters>]
+Clear-OfficeExcelRange -Header <string> [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector[]>] [-Include <ExcelClearOptions[]>] [-PassThru] [-Table <string>] [-HeaderRow <Int32>] [-IncludeHeader] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION

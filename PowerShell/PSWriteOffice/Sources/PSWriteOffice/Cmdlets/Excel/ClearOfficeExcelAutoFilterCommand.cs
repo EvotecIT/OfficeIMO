@@ -24,7 +24,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// Save-OfficeExcel -Document $book -Path .\Outbox\Q3-Sales.xlsx -PassThru | Close-OfficeExcel</code>
 /// <para>Removes the filters left on the working sheets so recipients see every row.</para>
 /// </example>
-[Cmdlet(VerbsCommon.Clear, "OfficeExcelAutoFilter", DefaultParameterSetName = "Default")]
+[Cmdlet(VerbsCommon.Clear, "OfficeExcelAutoFilter", DefaultParameterSetName = "Default", SupportsShouldProcess = true)]
 [OutputType(typeof(ExcelSheet))]
 public sealed class ClearOfficeExcelAutoFilterCommand : PSWriteOffice.Cmdlets.OfficeMutationCmdlet {
 
@@ -42,6 +42,7 @@ public sealed class ClearOfficeExcelAutoFilterCommand : PSWriteOffice.Cmdlets.Of
         var sheet = ResolveSheet();
         ExcelAutoFilterInfo? worksheetFilter = sheet.GetAutoFilters().FirstOrDefault(filter => !filter.IsTableFilter);
         if (worksheetFilter != null) {
+            if (!ShouldProcess(sheet.Name + "!" + worksheetFilter.Range, "Clear worksheet AutoFilter")) return;
             sheet.Range(worksheetFilter.Range).AutoFilter().Clear();
         }
         WritePassThru(sheet);

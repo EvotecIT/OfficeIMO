@@ -41,7 +41,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 [Alias("ExcelText")]
 [OutputType(typeof(ExcelRichTextRun))]
 public sealed class AddOfficeExcelTextCommand : PSCmdlet {
-    /// <summary>Comment text.</summary>
+    /// <summary>Text of the run.</summary>
     [Parameter(ParameterSetName = "Default", Mandatory = true, Position = 0)]
     public string Text { get; set; } = null!;
 
@@ -57,11 +57,11 @@ public sealed class AddOfficeExcelTextCommand : PSCmdlet {
     [Parameter(ParameterSetName = "Default")]
     public SwitchParameter Strikethrough { get; set; }
 
-    /// <summary>Apply or clear underline styling across the target row span.</summary>
+    /// <summary>Underline style for the run.</summary>
     [Parameter(ParameterSetName = "Default")]
     public OfficeTextDecorationStyle? Underline { get; set; }
 
-    /// <summary>Text or rule colour expressed as a literal OfficeColor or theme role.</summary>
+    /// <summary>Text color as a color name, hex value or theme role.</summary>
     [Parameter(ParameterSetName = "Default")]
     [OfficeColorTransformation]
     [ArgumentCompleter(typeof(OfficeColorCompleter))]

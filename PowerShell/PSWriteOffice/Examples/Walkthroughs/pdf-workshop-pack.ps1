@@ -15,7 +15,7 @@ New-OfficePdf -Path .\workshop-pack.pdf -Theme Modern {
     PdfHeading 'What we will leave with' -Level 2
     PdfList -Items 'One agreed service journey', 'Three prioritized improvements', 'An owner and next step for each improvement'
     PdfHeading 'Agenda' -Level 2
-    PdfTable $agenda -TableStyle Report
+    PdfTable $agenda -Style Report
 
     PdfPageBreak
     PdfHeading 'Exercise sheet'

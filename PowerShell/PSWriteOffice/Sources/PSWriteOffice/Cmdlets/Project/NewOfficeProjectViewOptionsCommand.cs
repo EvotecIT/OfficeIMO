@@ -9,7 +9,7 @@ using OfficeIMO.Project;
 namespace PSWriteOffice.Cmdlets.Project;
 
 /// <summary>Creates selection, timescale and page settings for Get-OfficeProjectView -Options.</summary>
-/// <example><summary>Use the native OfficeProjectViewOptions command.</summary><code>$options = New-OfficeProjectViewOptions -Kind ResourceUsage -Timescale Month
+/// <example><summary>Describe a monthly resource usage view.</summary><code>$options = New-OfficeProjectViewOptions -Kind ResourceUsage -Timescale Month
 /// Get-OfficeProjectView -Document $project -Options $options</code></example>
 /// <example>
 ///   <summary>Print one team's tasks on A3.</summary>

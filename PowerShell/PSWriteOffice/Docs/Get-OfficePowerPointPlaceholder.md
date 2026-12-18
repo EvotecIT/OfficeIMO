@@ -26,7 +26,7 @@ Gets native slide placeholders or metadata from the selected slide's template la
 
 ### EXAMPLE 1
 ```powershell
-Get-OfficePowerPointPlaceholder -Document $deck -Slide 1 -Type Title
+$deck | Get-OfficePowerPointPlaceholder -Slide 1 -Type Title
 ```
 
 
@@ -39,7 +39,7 @@ $slide | Get-OfficePowerPointPlaceholder -FromLayout
 ## PARAMETERS
 
 ### -Document
-Gets or sets the document for numeric selection or explicit membership checks.
+Gets or sets the document for numeric selection or explicit membership checks, also from the pipeline.
 
 ```yaml
 Type: PowerPointDocument
@@ -50,7 +50,7 @@ Possible values:
 Required: False
 Position: named
 Default value: None
-Accept pipeline input: False
+Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
 ```
 

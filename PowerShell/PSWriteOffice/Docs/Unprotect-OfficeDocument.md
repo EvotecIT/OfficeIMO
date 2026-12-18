@@ -11,17 +11,17 @@ Removes native package encryption or selected editing restrictions.
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Unprotect-OfficeDocument [-Path] <string[]> [-Password <securestring>] [-Restriction <OfficeProtectionRestriction[]>] [-OutputPath <string>] [-Options <Object[]>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Unprotect-OfficeDocument [-Path] <string[]> [-Password <securestring>] [-Restriction <OfficeProtectionRestriction[]>] [-OutputPath <string>] [-NoClobber] [-Options <Object[]>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Unprotect-OfficeDocument -LiteralPath <string[]> [-Password <securestring>] [-Restriction <OfficeProtectionRestriction[]>] [-OutputPath <string>] [-Options <Object[]>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Unprotect-OfficeDocument -LiteralPath <string[]> [-Password <securestring>] [-Restriction <OfficeProtectionRestriction[]>] [-OutputPath <string>] [-NoClobber] [-Options <Object[]>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Document
 ```powershell
-Unprotect-OfficeDocument [-Document] <Object> [-Password <securestring>] [-Restriction <OfficeProtectionRestriction[]>] [-OutputPath <string>] [-Options <Object[]>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Unprotect-OfficeDocument [-Document] <Object> [-Password <securestring>] [-Restriction <OfficeProtectionRestriction[]>] [-OutputPath <string>] [-NoClobber] [-Options <Object[]>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -76,6 +76,22 @@ Required: True
 Position: named
 Default value: None
 Accept pipeline input: True (ByPropertyName)
+Accept wildcard characters: False
+```
+
+### -NoClobber
+Refuse to replace an existing file at OutputPath. Without it the command replaces the file.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, LiteralPath, Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
 Accept wildcard characters: False
 ```
 

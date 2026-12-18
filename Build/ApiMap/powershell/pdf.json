@@ -451,7 +451,7 @@
               "type": "string[]",
               "mandatory": true,
               "position": 0,
-              "pipeline": "byValue",
+              "pipeline": "none",
               "wildcards": true
             },
             {
@@ -515,7 +515,7 @@
               "name": "LiteralPath",
               "type": "string[]",
               "mandatory": true,
-              "pipeline": "propertyName",
+              "pipeline": "byValueAndPropertyName",
               "wildcards": false,
               "aliases": [
                 "PSPath",
@@ -546,7 +546,7 @@
               "name": "Content",
               "type": "ScriptBlock",
               "mandatory": false,
-              "position": 1,
+              "position": 0,
               "pipeline": "none"
             },
             {
@@ -1537,13 +1537,6 @@
               "pipeline": "none"
             },
             {
-              "name": "TableStyle",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none",
-              "notes": "Theme table style by default."
-            },
-            {
               "name": "HeaderBackgroundColor",
               "type": "OfficeColor",
               "mandatory": false,
@@ -1754,6 +1747,12 @@
               "type": "PdfTablePageSummary",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "Style",
+              "type": "System.String",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -1828,13 +1827,6 @@
               "type": "OfficeAlignment",
               "mandatory": false,
               "pipeline": "none"
-            },
-            {
-              "name": "TableStyle",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none",
-              "notes": "Theme table style by default."
             },
             {
               "name": "HeaderBackgroundColor",
@@ -2051,6 +2043,12 @@
             {
               "name": "PassThru",
               "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Style",
+              "type": "System.String",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -2135,13 +2133,6 @@
               "pipeline": "none"
             },
             {
-              "name": "TableStyle",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none",
-              "notes": "Theme table style by default."
-            },
-            {
               "name": "HeaderBackgroundColor",
               "type": "OfficeColor",
               "mandatory": false,
@@ -2350,6 +2341,12 @@
             {
               "name": "PassThru",
               "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Style",
+              "type": "System.String",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -4817,6 +4814,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -4890,6 +4893,12 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -4972,6 +4981,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -5051,6 +5066,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -5072,6 +5093,101 @@
           "title": "Tag a folder of reports",
           "description": "Pipes files into the command and writes a tagged copy of each next to the original.",
           "code": "Get-ChildItem -Path .\\Reports -Filter '*.pdf' | ForEach-Object {\n    $output = Join-Path -Path $_.DirectoryName -ChildPath \"$($_.BaseName)-tagged.pdf\"\n    Set-OfficePdfDocumentProperty -LiteralPath $_.FullName -OutputPath $output -Author 'Finance' -Keywords 'FY2026'\n}"
+        }
+      ]
+    },
+    {
+      "name": "Get-OfficePdfDocumentProperty",
+      "alias": null,
+      "status": "new",
+      "synopsis": "Gets the document information of a PDF: title, author, subject, keywords and dates.",
+      "outputType": "PdfDocumentProperties",
+      "parameterSets": [
+        {
+          "name": "Path",
+          "parameters": [
+            {
+              "name": "Path",
+              "type": "System.String[]",
+              "mandatory": true,
+              "position": 0,
+              "pipeline": "none"
+            },
+            {
+              "name": "Password",
+              "type": "System.Security.SecureString",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "IgnorePermissionRestrictions",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "LoadOptions",
+              "type": "OfficeIMO.Pdf.PdfLoadOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            }
+          ],
+          "default": true
+        },
+        {
+          "name": "LiteralPath",
+          "parameters": [
+            {
+              "name": "Password",
+              "type": "System.Security.SecureString",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "IgnorePermissionRestrictions",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "LoadOptions",
+              "type": "OfficeIMO.Pdf.PdfLoadOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "LiteralPath",
+              "type": "System.String[]",
+              "mandatory": true,
+              "pipeline": "byPropertyName"
+            }
+          ],
+          "default": false
+        },
+        {
+          "name": "Document",
+          "parameters": [
+            {
+              "name": "Document",
+              "type": "OfficeIMO.Pdf.PdfDocument",
+              "mandatory": true,
+              "pipeline": "byValue"
+            }
+          ],
+          "default": false
+        }
+      ],
+      "notes": "The read counterpart of Set-OfficePdfDocumentProperty; returns the engine's PdfDocumentProperties.",
+      "examples": [
+        {
+          "title": "Read document properties",
+          "description": "Returns the title, author, subject, keywords, creation and modification dates.",
+          "code": "Get-OfficePdfDocumentProperty -Path .\\Report.pdf"
+        },
+        {
+          "title": "Find PDFs without a title",
+          "description": "Lists the files that have no title in their document information.",
+          "code": "Get-ChildItem -Path .\\Archive -Filter *.pdf | ForEach-Object {\n    $properties = Get-OfficePdfDocumentProperty -LiteralPath $_.FullName\n    if (-not $properties.Title) { $_.Name }\n}"
         }
       ]
     },
@@ -5417,6 +5533,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -5516,6 +5638,12 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -5619,6 +5747,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -5716,6 +5850,12 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -5895,6 +6035,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -5994,6 +6140,12 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -6097,6 +6249,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -6194,6 +6352,12 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -6368,6 +6532,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -6462,6 +6632,12 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -6560,6 +6736,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -6652,6 +6834,12 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -6873,6 +7061,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -7018,6 +7212,12 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -7167,6 +7367,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -7310,6 +7516,12 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -7518,6 +7730,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -7567,6 +7785,12 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -7625,6 +7849,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -7677,6 +7907,12 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -7785,6 +8021,12 @@
               "type": "int",
               "mandatory": true,
               "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -7842,6 +8084,12 @@
               "name": "Position",
               "type": "int",
               "mandatory": true,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
               "pipeline": "none"
             }
           ]
@@ -7904,6 +8152,12 @@
               "type": "int",
               "mandatory": true,
               "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -7964,6 +8218,12 @@
               "name": "Position",
               "type": "int",
               "mandatory": true,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
               "pipeline": "none"
             }
           ]
@@ -8071,6 +8331,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -8121,6 +8387,12 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -8180,6 +8452,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -8233,6 +8511,12 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -8408,6 +8692,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -8529,6 +8819,12 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -8659,6 +8955,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -8783,6 +9085,12 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -8928,7 +9236,7 @@
             },
             {
               "name": "Page",
-              "type": "int",
+              "type": "OfficePageRange",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -8983,7 +9291,7 @@
             },
             {
               "name": "Page",
-              "type": "int",
+              "type": "OfficePageRange",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -9033,7 +9341,7 @@
             },
             {
               "name": "Page",
-              "type": "int",
+              "type": "OfficePageRange",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -9159,6 +9467,12 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "Captured native edit policy and fields; explicit parameters override it. AllowResidualDataInAppendOnly remains an explicit opt-in for review edits that retain replaced values in prior revisions."
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -9254,6 +9568,12 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "Captured native edit policy and fields; explicit parameters override it. AllowResidualDataInAppendOnly remains an explicit opt-in for review edits that retain replaced values in prior revisions."
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -9349,6 +9669,12 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "Captured native edit policy and fields; explicit parameters override it. AllowResidualDataInAppendOnly remains an explicit opt-in for review edits that retain replaced values in prior revisions."
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -9444,6 +9770,12 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "Captured native edit policy and fields; explicit parameters override it. AllowResidualDataInAppendOnly remains an explicit opt-in for review edits that retain replaced values in prior revisions."
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -9542,6 +9874,12 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "Captured native edit policy and fields; explicit parameters override it. AllowResidualDataInAppendOnly remains an explicit opt-in for review edits that retain replaced values in prior revisions."
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -9640,6 +9978,12 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "Captured native edit policy and fields; explicit parameters override it. AllowResidualDataInAppendOnly remains an explicit opt-in for review edits that retain replaced values in prior revisions."
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -9738,6 +10082,12 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "Captured native edit policy and fields; explicit parameters override it. AllowResidualDataInAppendOnly remains an explicit opt-in for review edits that retain replaced values in prior revisions."
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -9836,6 +10186,12 @@
               "mandatory": false,
               "pipeline": "none",
               "note": "Captured native edit policy and fields; explicit parameters override it. AllowResidualDataInAppendOnly remains an explicit opt-in for review edits that retain replaced values in prior revisions."
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -10068,6 +10424,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -10135,6 +10497,12 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -10211,6 +10579,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -10281,6 +10655,12 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -10558,6 +10938,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -10638,6 +11024,12 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -10727,6 +11119,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -10810,6 +11208,12 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -10955,6 +11359,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -11016,6 +11426,12 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -11081,6 +11497,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -11140,6 +11562,12 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -11207,6 +11635,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -11268,6 +11702,12 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -11333,6 +11773,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -11392,6 +11838,12 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -13791,7 +14243,7 @@
             },
             {
               "name": "Page",
-              "type": "int",
+              "type": "OfficePageRange",
               "mandatory": true,
               "pipeline": "none",
               "notes": "1-based."
@@ -13886,7 +14338,7 @@
             },
             {
               "name": "Page",
-              "type": "int",
+              "type": "OfficePageRange",
               "mandatory": true,
               "pipeline": "none",
               "notes": "1-based."
@@ -13979,7 +14431,7 @@
             },
             {
               "name": "Page",
-              "type": "int",
+              "type": "OfficePageRange",
               "mandatory": true,
               "pipeline": "none",
               "notes": "1-based."
@@ -14072,7 +14524,7 @@
             },
             {
               "name": "Page",
-              "type": "int",
+              "type": "OfficePageRange",
               "mandatory": true,
               "pipeline": "none",
               "notes": "1-based."
@@ -15805,6 +16257,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -15897,6 +16355,12 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -15998,6 +16462,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -16093,6 +16563,12 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -16171,6 +16647,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -16220,6 +16702,12 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -16278,6 +16766,12 @@
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -16330,6 +16824,12 @@
             },
             {
               "name": "PassThru",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
               "type": "switch",
               "mandatory": false,
               "pipeline": "none"
@@ -19669,7 +20169,7 @@
       "parameterSet": "Path",
       "parameters": {
         "FilePath": "Path",
-        "PassThruReport": "PassThruReport",
+        "PassThruReport": "ReportVariable",
         "FlattenVisualAnnotations": "New-OfficePdfMergeOptions -FlattenVisualAnnotations",
         "PageSize": "New-OfficePdfMergeOptions -PageSize",
         "Width": "New-OfficePdfMergeOptions -Width",

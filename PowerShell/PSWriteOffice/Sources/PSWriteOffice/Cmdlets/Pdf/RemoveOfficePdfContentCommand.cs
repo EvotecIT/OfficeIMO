@@ -9,7 +9,7 @@ using PSWriteOffice.Services.Pdf;
 namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Permanently removes (redacts) text, pattern matches or areas from a PDF and writes a new PDF.</summary>
-/// <example><summary>Use the native OfficePdfContent command.</summary><code>Remove-OfficePdfContent -Path .\Contracts\MSA-Contoso.pdf -OutputPath .\Contracts\MSA-Redacted.pdf -Text 'Contoso Ltd'</code></example>
+/// <example><summary>Redact a name everywhere it appears.</summary><code>Remove-OfficePdfContent -Path .\Contracts\MSA-Contoso.pdf -OutputPath .\Contracts\MSA-Redacted.pdf -Text 'Contoso Ltd'</code></example>
 /// <example>
 ///   <summary>Redact a signature area.</summary>
 ///   <code>Remove-OfficePdfContent -Path .\Contracts\Signed-NDA.pdf -OutputPath .\Contracts\Signed-NDA-Shareable.pdf -Page 3 -X 72 -Y 90 -Width 240 -Height 60 -Label 'Signature'</code>
@@ -19,7 +19,7 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 [OutputType(typeof(object))]
 public sealed class RemoveOfficePdfContentCommand : OfficeCmdlet {
     private readonly List<string> _inputs = new();
-    /// <summary>Path for this operation.</summary>
+    /// <summary>PDF paths with FileSystem wildcard expansion.</summary>
     [Parameter(ParameterSetName = "Text", Mandatory = true, Position = 0)]
     [Parameter(ParameterSetName = "TextDirectory", Mandatory = true, Position = 0)]
     [Parameter(ParameterSetName = "Pattern", Mandatory = true, Position = 0)]
@@ -31,7 +31,7 @@ public sealed class RemoveOfficePdfContentCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "Rectangle", Mandatory = true, Position = 0)]
     [Parameter(ParameterSetName = "RectangleDirectory", Mandatory = true, Position = 0)]
     public string[]? Path { get; set; }
-    /// <summary>OutputPath for this operation.</summary>
+    /// <summary>Destination file for a single input.</summary>
     [Parameter(ParameterSetName = "Text", Mandatory = true)]
     [Parameter(ParameterSetName = "TextLiteralPath", Mandatory = true)]
     [Parameter(ParameterSetName = "Pattern", Mandatory = true)]
@@ -43,7 +43,7 @@ public sealed class RemoveOfficePdfContentCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "Rectangle", Mandatory = true)]
     [Parameter(ParameterSetName = "RectangleLiteralPath", Mandatory = true)]
     public string? OutputPath { get; set; }
-    /// <summary>Text for this operation.</summary>
+    /// <summary>Literal text to find and redact.</summary>
     [Parameter(ParameterSetName = "Text", Mandatory = true)]
     [Parameter(ParameterSetName = "TextDirectory", Mandatory = true)]
     [Parameter(ParameterSetName = "TextLiteralPath", Mandatory = true)]
@@ -63,7 +63,7 @@ public sealed class RemoveOfficePdfContentCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "PatternLiteralPathDirectory")]
     [Parameter(ParameterSetName = "EntityLiteralPathDirectory")]
     public SwitchParameter CaseSensitive { get; set; }
-    /// <summary>FillColor for this operation.</summary>
+    /// <summary>Color of the redaction marks; black by default.</summary>
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "TextDirectory")]
     [Parameter(ParameterSetName = "TextLiteralPath")]
@@ -87,7 +87,7 @@ public sealed class RemoveOfficePdfContentCommand : OfficeCmdlet {
     [OfficeColorTransformation]
     [ArgumentCompleter(typeof(OfficeColorCompleter))]
     public OfficeColor? FillColor { get; set; }
-    /// <summary>OnlyPaintMatches for this operation.</summary>
+    /// <summary>Draw marks only where content was removed, leaving areas without a match unpainted.</summary>
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "TextDirectory")]
     [Parameter(ParameterSetName = "TextLiteralPath")]
@@ -146,7 +146,7 @@ public sealed class RemoveOfficePdfContentCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "RectangleLiteralPath")]
     [Parameter(ParameterSetName = "RectangleLiteralPathDirectory")]
     public SwitchParameter IgnorePermissionRestrictions { get; set; }
-    /// <summary>LoadOptions for this operation.</summary>
+    /// <summary>Native source parsing, authentication and resource settings.</summary>
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "TextDirectory")]
     [Parameter(ParameterSetName = "TextLiteralPath")]
@@ -169,7 +169,7 @@ public sealed class RemoveOfficePdfContentCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "RectangleLiteralPathDirectory")]
     [OfficeOptionsTransformation(typeof(PdfLoadOptions))]
     public PdfLoadOptions? LoadOptions { get; set; }
-    /// <summary>NoClobber for this operation.</summary>
+    /// <summary>Refuse to replace an existing output file.</summary>
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "TextDirectory")]
     [Parameter(ParameterSetName = "TextLiteralPath")]
@@ -191,7 +191,7 @@ public sealed class RemoveOfficePdfContentCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "RectangleLiteralPath")]
     [Parameter(ParameterSetName = "RectangleLiteralPathDirectory")]
     public SwitchParameter NoClobber { get; set; }
-    /// <summary>PassThru for this operation.</summary>
+    /// <summary>Return the edited PdfDocument instead of the FileInfo of each written file. A live document is always returned.</summary>
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "TextDirectory")]
     [Parameter(ParameterSetName = "TextLiteralPath")]
@@ -213,7 +213,7 @@ public sealed class RemoveOfficePdfContentCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "RectangleLiteralPath")]
     [Parameter(ParameterSetName = "RectangleLiteralPathDirectory")]
     public SwitchParameter PassThru { get; set; }
-    /// <summary>OutputDirectory for this operation.</summary>
+    /// <summary>Destination folder; each output keeps its input file name.</summary>
     [Parameter(ParameterSetName = "TextDirectory", Mandatory = true)]
     [Parameter(ParameterSetName = "TextLiteralPathDirectory", Mandatory = true)]
     [Parameter(ParameterSetName = "PatternDirectory", Mandatory = true)]
@@ -225,7 +225,7 @@ public sealed class RemoveOfficePdfContentCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "RectangleDirectory", Mandatory = true)]
     [Parameter(ParameterSetName = "RectangleLiteralPathDirectory", Mandatory = true)]
     public string? OutputDirectory { get; set; }
-    /// <summary>LiteralPath for this operation.</summary>
+    /// <summary>Literal PDF paths, including FileInfo.FullName and provider PSPath.</summary>
     [Parameter(ParameterSetName = "TextLiteralPath", Mandatory = true, ValueFromPipelineByPropertyName = true)]
     [Parameter(ParameterSetName = "TextLiteralPathDirectory", Mandatory = true, ValueFromPipelineByPropertyName = true)]
     [Parameter(ParameterSetName = "PatternLiteralPath", Mandatory = true, ValueFromPipelineByPropertyName = true)]
@@ -258,47 +258,48 @@ public sealed class RemoveOfficePdfContentCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "EntityLiteralPathDirectory")]
     [ValidateRange(0.0, 1.0)]
     public double MinimumConfidence { get; set; } = 0.5;
-    /// <summary>Area for this operation.</summary>
+    /// <summary>Areas to redact, from New-OfficePdfRedactionArea.</summary>
     [Parameter(ParameterSetName = "Area", Mandatory = true)]
     [Parameter(ParameterSetName = "AreaDirectory", Mandatory = true)]
     [Parameter(ParameterSetName = "AreaLiteralPath", Mandatory = true)]
     [Parameter(ParameterSetName = "AreaLiteralPathDirectory", Mandatory = true)]
     public PdfRedactionArea[]? Area { get; set; }
-    /// <summary>1-based.</summary>
+    /// <summary>Pages that get the area, such as 3, 2-4 or 1,3.</summary>
     [Parameter(ParameterSetName = "Rectangle", Mandatory = true)]
     [Parameter(ParameterSetName = "RectangleDirectory", Mandatory = true)]
     [Parameter(ParameterSetName = "RectangleLiteralPath", Mandatory = true)]
     [Parameter(ParameterSetName = "RectangleLiteralPathDirectory", Mandatory = true)]
-    public int? Page { get; set; }
-    /// <summary>X for this operation.</summary>
+    [OfficePageRangeTransformation]
+    public OfficePageRange? Page { get; set; }
+    /// <summary>X coordinate of the left edge of a single area to redact, in native PDF page space.</summary>
     [Parameter(ParameterSetName = "Rectangle", Mandatory = true)]
     [Parameter(ParameterSetName = "RectangleDirectory", Mandatory = true)]
     [Parameter(ParameterSetName = "RectangleLiteralPath", Mandatory = true)]
     [Parameter(ParameterSetName = "RectangleLiteralPathDirectory", Mandatory = true)]
     [OfficeLengthTransformation]
     public OfficeLength? X { get; set; }
-    /// <summary>Y for this operation.</summary>
+    /// <summary>Y coordinate of the bottom edge of a single area to redact, in native PDF page space.</summary>
     [Parameter(ParameterSetName = "Rectangle", Mandatory = true)]
     [Parameter(ParameterSetName = "RectangleDirectory", Mandatory = true)]
     [Parameter(ParameterSetName = "RectangleLiteralPath", Mandatory = true)]
     [Parameter(ParameterSetName = "RectangleLiteralPathDirectory", Mandatory = true)]
     [OfficeLengthTransformation]
     public OfficeLength? Y { get; set; }
-    /// <summary>Width for this operation.</summary>
+    /// <summary>Width of a single area to redact.</summary>
     [Parameter(ParameterSetName = "Rectangle", Mandatory = true)]
     [Parameter(ParameterSetName = "RectangleDirectory", Mandatory = true)]
     [Parameter(ParameterSetName = "RectangleLiteralPath", Mandatory = true)]
     [Parameter(ParameterSetName = "RectangleLiteralPathDirectory", Mandatory = true)]
     [OfficeLengthTransformation]
     public OfficeLength? Width { get; set; }
-    /// <summary>Height for this operation.</summary>
+    /// <summary>Height of a single area to redact.</summary>
     [Parameter(ParameterSetName = "Rectangle", Mandatory = true)]
     [Parameter(ParameterSetName = "RectangleDirectory", Mandatory = true)]
     [Parameter(ParameterSetName = "RectangleLiteralPath", Mandatory = true)]
     [Parameter(ParameterSetName = "RectangleLiteralPathDirectory", Mandatory = true)]
     [OfficeLengthTransformation]
     public OfficeLength? Height { get; set; }
-    /// <summary>Label for this operation.</summary>
+    /// <summary>Text shown on the redaction mark.</summary>
     [Parameter(ParameterSetName = "Rectangle")]
     [Parameter(ParameterSetName = "RectangleDirectory")]
     [Parameter(ParameterSetName = "RectangleLiteralPath")]
@@ -323,7 +324,8 @@ public sealed class RemoveOfficePdfContentCommand : OfficeCmdlet {
                     var plan = document.Redactions.Search(search);
                     if (!plan.HasMatches) throw new PSInvalidOperationException("No PDF text matched. The output was not written.");
                     document.Redactions.Apply(plan, options).ThrowIfUnverified();
-                } else document.Redactions.Apply(Area ?? new[] { new PdfRedactionArea(Page!.Value, X!.Value.ToPoints(), Y!.Value.ToPoints(), Width!.Value.ToPoints(), Height!.Value.ToPoints(), Label) }, options);
+                } else document.Redactions.Apply(Area ?? Page!.Selection.Resolve(document.Pages.Count)
+                    .Select(page => new PdfRedactionArea(page, X!.Value.ToPoints(), Y!.Value.ToPoints(), Width!.Value.ToPoints(), Height!.Value.ToPoints(), Label)).ToArray(), options);
                 PdfCommandUtilities.EnsureDirectory(pair.Output);
                 document.Save(pair.Output, new PdfSaveOptions { FileConflict = NoClobber
                     ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace });

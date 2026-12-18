@@ -229,7 +229,7 @@ Accept wildcard characters: False
 ```
 
 ### -Password
-Password for the saved file; plaintext input warns, and credentials contribute their password.
+Password that encrypts the saved presentation, as a SecureString, credential, or warned plaintext value.
 
 ```yaml
 Type: SecureString

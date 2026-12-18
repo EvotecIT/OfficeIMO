@@ -3,9 +3,7 @@ Import-Module PSWriteOffice -ErrorAction Stop
 $Path = Join-Path $PSScriptRoot 'Example-WordLinksAndProperties.docx'
 
 New-OfficeWord -Path $Path {
-    Set-OfficeWordDocumentProperty -Name Title -Value 'Links and Properties Demo'
-    Set-OfficeWordDocumentProperty -Name Creator -Value 'PSWriteOffice'
-    Set-OfficeWordDocumentProperty -Name ReleaseNumber -Value 7 -Custom
+    Set-OfficeWordDocumentProperty -Title 'Links and Properties Demo' -Author 'PSWriteOffice' -CustomProperty @{ ReleaseNumber = 7 }
 
     WordParagraph {
         WordText 'Visit '
@@ -25,4 +23,4 @@ $links = Get-OfficeWordHyperlink -Path $Path
 $properties = Get-OfficeWordDocumentProperty -Path $Path
 
 $links | Format-Table Text, Uri, Anchor, Tooltip
-$properties | Sort-Object Scope, Name | Format-Table Name, Scope, Value, CustomPropertyType
+$properties | Sort-Object Kind, Name | Format-Table Name, Kind, Value, CustomPropertyType

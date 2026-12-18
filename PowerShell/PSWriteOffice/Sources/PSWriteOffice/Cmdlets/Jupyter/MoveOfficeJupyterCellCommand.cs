@@ -6,13 +6,13 @@ namespace PSWriteOffice.Cmdlets.Jupyter;
 
 /// <summary>Moves a cell within a live notebook while keeping its identity and saved content.</summary>
 /// <example><summary>Move the third cell to the beginning.</summary><code>
-/// $notebook | Move-OfficeJupyterCell -Index 3 -DestinationIndex 1
+/// $notebook | Move-OfficeJupyterCell -Index 3 -Position 1
 /// </code></example>
 /// <example>
 ///   <summary>Save a reordered notebook.</summary>
 ///   <code>$notebook = Open-OfficeJupyter ./analysis.ipynb
 /// try {
-///     $notebook | Move-OfficeJupyterCell -Index 2 -DestinationIndex 1
+///     $notebook | Move-OfficeJupyterCell -Index 2 -Position 1
 ///     $notebook | Save-OfficeJupyter ./reordered.ipynb
 /// } finally {
 ///     $notebook | Close-OfficeJupyter
@@ -32,7 +32,7 @@ public sealed class MoveOfficeJupyterCellCommand : OfficeCmdlet {
 
     /// <summary>Final cell position, starting at 1.</summary>
     [Parameter(Mandatory = true, Position = 1), ValidateRange(1, int.MaxValue)]
-    public int DestinationIndex { get; set; }
+    public int Position { get; set; }
 
     /// <summary>Return the updated document.</summary>
     [Parameter]
@@ -42,8 +42,8 @@ public sealed class MoveOfficeJupyterCellCommand : OfficeCmdlet {
     protected override void ProcessRecord() {
         JupyterDocument document = ResolveDocument(Document);
         JupyterPosition.Get(document.Cells, Index, nameof(Index), "cell");
-        JupyterPosition.Get(document.Cells, DestinationIndex, nameof(DestinationIndex), "cell");
-        document.MoveCell(Index - 1, DestinationIndex - 1);
+        JupyterPosition.Get(document.Cells, Position, nameof(Position), "cell");
+        document.MoveCell(Index - 1, Position - 1);
         if (PassThru) WriteObject(document);
     }
 }

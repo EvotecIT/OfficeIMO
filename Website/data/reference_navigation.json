@@ -299,7 +299,7 @@
         {
           "does": "Find values",
           "powershell": [
-            "Find-OfficeExcel"
+            "Find-OfficeExcelCell"
           ],
           "dotnet": []
         }
