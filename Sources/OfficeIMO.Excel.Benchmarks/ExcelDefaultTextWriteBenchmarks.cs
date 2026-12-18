@@ -36,10 +36,11 @@ public class ExcelDefaultTextWriteBenchmarks {
 
         var writeOptions1 = new ExcelWriterOptions {
             SharedStrings = false,
-            CreateTable = false
+            CreateTable = false,
+            LeaveOpen = true
         };
 
-        using (var workbookWriter1 = ExcelDocument.CreateWriter(destination1, writeOptions1, leaveOpen: true)) {
+        using (var workbookWriter1 = ExcelDocument.CreateWriter(destination1, writeOptions1)) {
             workbookWriter1.WriteTable(writeOptions1.SheetName, reader);
         }
 

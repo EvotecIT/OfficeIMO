@@ -4,10 +4,15 @@ using OfficeIMO.Email;
 namespace OfficeIMO.Email.Store;
 
 public sealed partial class EmailStoreSession {
-    /// <summary>Exports selected items to a Maildir or EMLX directory tree without modifying the source.</summary>
-    public EmailStoreExportReport ExportToNativeDirectory(string destinationDirectory,
-        EmailStoreNativeDirectoryExportOptions? options = null, CancellationToken cancellationToken = default) {
+    /// <summary>Saves selected items as a Maildir or EMLX directory tree without modifying the source.</summary>
+    /// <param name="destinationDirectory">The directory to write.</param>
+    /// <param name="options">The native layout and export settings. Use <see cref="SaveAsDirectory(string, EmailStoreExportOptions?, CancellationToken)"/>
+    /// for one EML, MSG, OFT or TNEF file per item.</param>
+    /// <param name="cancellationToken">Cancels the export.</param>
+    public EmailStoreExportReport SaveAsDirectory(string destinationDirectory,
+        EmailStoreNativeDirectoryExportOptions options, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(destinationDirectory);
+        ArgumentNullException.ThrowIfNull(options);
         ThrowIfDisposed();
         EmailStoreNativeDirectoryExportOptions effective = EmailStoreNativeDirectoryExportOptions.Snapshot(options);
         OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(effective.FileConflict));

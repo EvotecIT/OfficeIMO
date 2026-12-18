@@ -53,7 +53,7 @@ public class CsvToXlsxConversionBenchmarks {
         using var input = new MemoryStream(_csv, writable: false);
         using var output = new MemoryStream();
         using (var reader = CsvDocument.OpenReader(input))
-        using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { CreateTable = false }, leaveOpen: true)) {
+        using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { CreateTable = false, LeaveOpen = true })) {
             writer.WriteTable("Sheet1", reader);
         }
         return output.ToArray();
@@ -173,7 +173,7 @@ internal static class ExcelCsvConversionData {
         var records = new ExcelReaderGeneratedBenchmarks.GeneratedRecord[rows];
         for (int index = 0; index < rows; index++) records[index] = ExcelReaderGeneratedBenchmarks.CreateRecord(index);
         using var output = new MemoryStream();
-        using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { CreateTable = false }, leaveOpen: true)) {
+        using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { CreateTable = false, LeaveOpen = true })) {
             writer.WriteTable("Sheet1", records, Headers,
                 static (row, value) => row.Write(value.Name).Write(value.Id).Write(value.CreatedOn).Write(value.Amount));
         }

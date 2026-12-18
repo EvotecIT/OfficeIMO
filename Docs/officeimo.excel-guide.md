@@ -132,7 +132,7 @@ using OfficeIMO.Excel;
 IEnumerable<LogEvent> events = Enumerable.Range(1, 200_000)
     .Select(i => new LogEvent(DateTime.UtcNow.AddSeconds(-i), i % 7 == 0 ? "Warning" : "Info", $"Event {i}"));
 
-using (ExcelWorkbookWriter writer = ExcelDocument.CreateWriter("Events.xlsx", theme: OfficeTheme.Modern)) {
+using (ExcelWorkbookWriter writer = ExcelDocument.CreateWriter("Events.xlsx", new ExcelWriterOptions { CreateTable = true, Theme = OfficeTheme.Modern })) {
     writer.WriteTable("Events", events);
 }
 
@@ -144,7 +144,7 @@ record LogEvent(DateTime Time, string Level, string Message);
 The same writer supports binary formats with an explicit format argument. A typed callback writes scalar values directly to native records:
 
 ```csharp
-using (var writer = ExcelDocument.CreateWriter(ExcelFileFormat.Xlsb, "Events.xlsb")) {
+using (var writer = ExcelDocument.CreateWriter("Events.xlsb", new ExcelWriterOptions { Format = ExcelFileFormat.Xlsb })) {
     writer.WriteTable("Events", events, new[] { "Time", "Level", "Message" },
         static (row, item) => row.Write(item.Time).Write(item.Level).Write(item.Message));
 }
@@ -432,7 +432,7 @@ using OfficeIMO.Excel;
 using System.Linq;
 
 var events = Enumerable.Range(1, 1000).Select(id => new { Id = id, Name = $"Event {id}" });
-using var writer = ExcelDocument.CreateWriter("events.xlsx", theme: OfficeTheme.Modern);
+using var writer = ExcelDocument.CreateWriter("events.xlsx", new ExcelWriterOptions { CreateTable = true, Theme = OfficeTheme.Modern });
 ExcelDataSetImportResult written = writer.WriteTable("Events", events);
 Console.WriteLine($"{written.RowCount} rows written to {written.SheetName}!{written.Range}");
 ```
@@ -864,13 +864,6 @@ and data-reader buffering ceilings as `OfficeLimitExceededException`.
 Its `Owner` is `excel`; `LimitName` and `Maximum` identify the effective native
 ceiling. Malformed package content retains its existing error contract. The
 bounded decrypted-package check uses the canonical `encryption` owner.
-
-URI reads and loads apply native input and package-security ceilings alongside
-`ExcelLoadOptions.MaxBytes`. HTTP and read-input byte failures identify the
-binding `MaxBytes` or `MaxInputBytes` property and effective maximum under the
-`excel` owner. A binding `PackageSecurity.MaxPackageBytes` policy retains the
-Core `OfficePackageSecurityException` and `PackageSize` rule, including ties with
-the input ceiling. Transport failures retain their existing exception identity.
 
 Input and metadata admission applies while opening package input. Readers over an
 already-loaded mutable model do not reapply those checks to its earlier load.
@@ -2536,8 +2529,7 @@ For a new workbook that only contains tabular data, use the bounded writer. It
 writes each source row once and keeps workbook metadata instead of source rows:
 
 ```csharp
-using (var writer = ExcelDocument.CreateWriter("large-export.xlsx",
-    new ExcelWriterOptions { CreateTable = true, IncludeCellReferences = false })) {
+using (var writer = ExcelDocument.CreateWriter("large-export.xlsx", new ExcelWriterOptions { CreateTable = true, IncludeCellReferences = false })) {
     writer.WriteTable("Events", rows);
 }
 ```
@@ -2547,7 +2539,7 @@ using (var writer = ExcelDocument.CreateWriter("large-export.xlsx",
 explicit schema and callback to select columns or avoid property reflection:
 
 ```csharp
-using (var writer = ExcelDocument.CreateWriter(output, leaveOpen: true)) {
+using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { CreateTable = true, LeaveOpen = true })) {
     await writer.WriteTableAsync("Events", GetRowsAsync(cancellationToken),
         new[] { "Id", "Name", "Created", "Active" },
         static (row, item) => row.Write(item.Id).Write(item.Name)
@@ -2571,9 +2563,10 @@ var options = new ExcelWriterOptions {
         ["Amount"] = new() { NumberFormat = "0.00" }
     },
     DefaultRowStyle = "Emphasis",
-    ColumnStyles = new Dictionary<int, string> { [2] = "Amount" }
+    ColumnStyles = new Dictionary<int, string> { [2] = "Amount" },
+    LeaveOpen = true
 };
-using (var writer = ExcelDocument.CreateWriter(output, options, leaveOpen: true)) {
+using (var writer = ExcelDocument.CreateWriter(output, options)) {
     writer.WriteTable("Data", rows, ["Name", "Amount", "Created", "Comment"],
         static (row, item) => row.Write(item.Name).Write(item.Amount)
             .Write(item.Created).Write(item.Comment));
@@ -2603,7 +2596,7 @@ On .NET 8 and later, UTF-8 text can be written without creating a string:
 
 ```csharp
 byte[][] names = [System.Text.Encoding.UTF8.GetBytes("Zażółć 🚀")];
-using (var writer = ExcelDocument.CreateWriter(output, leaveOpen: true)) {
+using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { CreateTable = true, LeaveOpen = true })) {
     writer.WriteTable("Names", names, ["Name"],
         static (row, utf8) => row.WriteUtf8(utf8));
 }

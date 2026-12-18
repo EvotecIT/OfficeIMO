@@ -18,7 +18,7 @@ using DbDataReader reader = ExcelDocument.OpenReader(
     new ExcelReaderOptions { InferSchema = true });
 
 await foreach (RecordBatch batch in reader.ReadArrowBatchesAsync(
-    new ArrowReadOptions { BatchSize = 65_536 },
+    new ArrowReaderOptions { BatchSize = 65_536 },
     cancellationToken)) {
     using (batch) {
         // Send the batch to an analytics, IPC, or columnar processing pipeline.
@@ -27,22 +27,22 @@ await foreach (RecordBatch batch in reader.ReadArrowBatchesAsync(
 ```
 
 The adapter does not accumulate the complete input in an Arrow table. Batch size and supported
-fallback behavior are controlled through `ArrowReadOptions`; the source reader retains ownership
+fallback behavior are controlled through `ArrowReaderOptions`; the source reader retains ownership
 of its own buffering and memory policy. Native adapters cover Boolean,
 integer, floating-point, decimal, timestamp, `DateOnly`, `TimeOnly`, `Guid`, binary, and text
 columns. Unsupported CLR types are converted to invariant text by default; set
 `ConvertUnsupportedTypesToString` to `false` when the pipeline should reject them instead.
-Decimal values must be exactly representable at `ArrowReadOptions.DecimalScale`; conversion
+Decimal values must be exactly representable at `ArrowReaderOptions.DecimalScale`; conversion
 fails instead of silently rounding an inexact value. Increase the scale when the source contains
 more significant fractional digits.
 Redundant fractional zeros do not cause rejection: `1.2300m` is accepted at scale 2.
 The absolute scaled coefficient must also fit `DecimalPrecision`; precision 5 and scale 2
 accept `999.99m` and reject `1000m`. Batch size bounds rows, not bytes; variable-size values
 and the source reader's buffering still determine memory use.
-When the source schema is already known, set `ArrowReadOptions.ColumnTypes` in ordinal order and
+When the source schema is already known, set `ArrowReaderOptions.ColumnTypes` in ordinal order and
 leave reader-side inference disabled. The adapter snapshots and validates the explicit types before
 reading, so the conversion does not pay a schema-sampling pass.
-Set `ArrowReadOptions.ColumnNullability` in the same ordinal order when a consumer
+Set `ArrowReaderOptions.ColumnNullability` in the same ordinal order when a consumer
 requires non-nullable fields. A `false` entry declares a required field; conversion
 throws before returning a batch if that column contains nulls. A `true` entry permits
 nulls, and omitting the option keeps all fields nullable. These settings are copied
@@ -50,7 +50,7 @@ and their width is validated before the adapter reads any rows.
 CLR `DateTime` columns become timezone-less Arrow timestamps so spreadsheet and database
 wall-clock values retain their original meaning. `DateTimeOffset` columns become UTC-aware
 timestamps and preserve their instant. Temporal columns use nanoseconds by default so CLR
-100-nanosecond precision is retained. Set `ArrowReadOptions.TemporalUnit` to
+100-nanosecond precision is retained. Set `ArrowReaderOptions.TemporalUnit` to
 `TimeUnit.Microsecond` when the wider microsecond timestamp range is required and accepting
 sub-microsecond precision loss is appropriate.
 
@@ -69,7 +69,7 @@ caller-owned:
 using Apache.Arrow.Ipc;
 
 using IArrowArrayStream stream = reader.OpenArrowStream(
-    new ArrowReadOptions { BatchSize = 16_384 });
+    new ArrowReaderOptions { BatchSize = 16_384 });
 
 while (await stream.ReadNextRecordBatchAsync(cancellationToken) is { } batch) {
     using (batch) {
@@ -82,7 +82,7 @@ Native engines can consume the same pipeline through the Arrow C Data Interface:
 
 ```csharp
 using ArrowCArrayStreamOwner stream = reader.ExportArrowCStream(
-    new ArrowReadOptions { BatchSize = 16_384 });
+    new ArrowReaderOptions { BatchSize = 16_384 });
 
 using ArrowCArrayStreamOwner.ArrowCArrayStreamLease lease = stream.AcquireLease();
 nint address = lease.Address;

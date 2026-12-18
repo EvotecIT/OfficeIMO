@@ -17,7 +17,7 @@ public sealed class CsvDialectEncodingTests
     [InlineData('§', '"', null, "us-ascii")]
     public void Writers_RejectSeparatorsTheOutputEncodingCannotWrite(char delimiter, char quote, char? escape, string encodingName)
     {
-        var options = new CsvSaveOptions
+        var options = new CsvWriterOptions
         {
             Delimiter = delimiter,
             QuoteCharacter = quote,
@@ -33,7 +33,7 @@ public sealed class CsvDialectEncodingTests
             Assert.Equal(0, destination.Length);
             Assert.Throws<ArgumentException>(() => document.Save(path, options));
             Assert.False(File.Exists(path));
-            Assert.Throws<ArgumentException>(() => CsvRowWriter.CreateStream(new MemoryStream(), options));
+            Assert.Throws<ArgumentException>(() => CsvDocument.CreateWriter(new MemoryStream(), options));
         }
         finally
         {
@@ -44,7 +44,7 @@ public sealed class CsvDialectEncodingTests
     [Fact]
     public void NonAsciiDelimiter_RoundTripsThroughUtf8()
     {
-        var save = new CsvSaveOptions { Delimiter = '§', Encoding = new UTF8Encoding(false) };
+        var save = new CsvWriterOptions { Delimiter = '§', Encoding = new UTF8Encoding(false) };
         CsvDocument document = CsvDocument.Parse("A,B\n\"x§y\",�\n");
 
         using var output = new MemoryStream();
@@ -61,9 +61,9 @@ public sealed class CsvDialectEncodingTests
     public void CallerTextWriter_IsValidatedAgainstItsOwnEncoding()
     {
         // Encoding applies to file and stream output; a supplied writer decides what it can hold.
-        var options = new CsvSaveOptions { QuoteCharacter = '§', Encoding = Encoding.ASCII };
+        var options = new CsvWriterOptions { QuoteCharacter = '§', Encoding = Encoding.ASCII };
         using var text = new StringWriter();
-        using (var writer = new CsvRowWriter(text, options, leaveOpen: true))
+        using (var writer = CsvDocument.CreateWriter(text, CsvTestWriters.Writer(options, leaveOpen: true)))
         {
             writer.WriteTextRow(new[] { "A" }, new[] { "x,y" });
         }
@@ -74,7 +74,7 @@ public sealed class CsvDialectEncodingTests
     [Fact]
     public void UnusedQuoteCharacter_IsNotValidatedWhenQuotingIsOff()
     {
-        var options = new CsvSaveOptions { QuoteMode = CsvQuoteMode.Never, QuoteCharacter = '§', Encoding = Encoding.ASCII, NewLine = "\n" };
+        var options = new CsvWriterOptions { QuoteMode = CsvQuoteMode.Never, QuoteCharacter = '§', Encoding = Encoding.ASCII, NewLine = "\n" };
         using var output = new MemoryStream();
 
         CsvDocument.Parse("A,B\nx,y\n").Save(output, options);

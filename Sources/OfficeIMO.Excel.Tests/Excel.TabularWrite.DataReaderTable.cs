@@ -29,10 +29,11 @@ namespace OfficeIMO.Tests {
                 TableStyle = ExcelTableStyle.TableStyleMedium9,
                 IncludeAutoFilter = false,
                 IncludeCellReferences = false,
-                SharedStrings = false
+                SharedStrings = false,
+                LeaveOpen = true
             };
 
-            using (var workbookWriter1 = ExcelDocument.CreateWriter(destination1, writeOptions1, leaveOpen: true)) {
+            using (var workbookWriter1 = ExcelDocument.CreateWriter(destination1, writeOptions1)) {
                 result = workbookWriter1.WriteTable(writeOptions1.SheetName, reader);
             }
 
@@ -84,10 +85,11 @@ namespace OfficeIMO.Tests {
                 TableName = "EmptyResults",
                 IncludeAutoFilter = true,
                 IncludeCellReferences = false,
-                SharedStrings = false
+                SharedStrings = false,
+                LeaveOpen = true
             };
 
-            using (var workbookWriter2 = ExcelDocument.CreateWriter(destination2, writeOptions2, leaveOpen: true)) {
+            using (var workbookWriter2 = ExcelDocument.CreateWriter(destination2, writeOptions2)) {
                 result = workbookWriter2.WriteTable(writeOptions2.SheetName, reader);
             }
 
@@ -125,10 +127,11 @@ namespace OfficeIMO.Tests {
                 CreateTable = true,
                 TableName = "StreamedResults",
                 IncludeCellReferences = false,
-                SharedStrings = false
+                SharedStrings = false,
+                LeaveOpen = true
             };
 
-            using (var workbookWriter3 = ExcelDocument.CreateWriter(destination3, writeOptions3, leaveOpen: true)) {
+            using (var workbookWriter3 = ExcelDocument.CreateWriter(destination3, writeOptions3)) {
                 result = workbookWriter3.WriteTable(writeOptions3.SheetName, reader);
             }
 
@@ -166,10 +169,11 @@ namespace OfficeIMO.Tests {
                 CreateTable = true,
                 TableName = requestedTableName,
                 IncludeCellReferences = false,
-                SharedStrings = false
+                SharedStrings = false,
+                LeaveOpen = true
             };
 
-            using (var workbookWriter4 = ExcelDocument.CreateWriter(destination4, writeOptions4, leaveOpen: true)) {
+            using (var workbookWriter4 = ExcelDocument.CreateWriter(destination4, writeOptions4)) {
                 result = workbookWriter4.WriteTable(writeOptions4.SheetName, reader);
             }
 
@@ -202,10 +206,11 @@ namespace OfficeIMO.Tests {
             var writeOptions5 = new ExcelWriterOptions {
                 SheetName = new string('S', 40),
                 IncludeCellReferences = false,
-                SharedStrings = false
+                SharedStrings = false,
+                LeaveOpen = true
             };
 
-            using (var workbookWriter5 = ExcelDocument.CreateWriter(destination5, writeOptions5, leaveOpen: true)) {
+            using (var workbookWriter5 = ExcelDocument.CreateWriter(destination5, writeOptions5)) {
                 result = workbookWriter5.WriteTable(writeOptions5.SheetName, reader);
             }
 

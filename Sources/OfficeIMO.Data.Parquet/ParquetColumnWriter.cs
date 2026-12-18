@@ -9,7 +9,7 @@ namespace OfficeIMO.Data.Parquet;
 /// <remarks>
 /// A column's element type is the one <see cref="ParquetColumnReader.ReadColumn{T}(int, int, CancellationToken)"/>
 /// returns for it, or the stored integer count for dates, times and timestamps. Nested columns are written with
-/// <see cref="ParquetFile.Write{T}(Stream, IEnumerable{T}, IReadOnlyList{ParquetField}, Func{T, IReadOnlyList{object?}}, ParquetWriteOptions?, CancellationToken)"/>.
+/// <see cref="ParquetFile.Write{T}(Stream, IEnumerable{T}, IReadOnlyList{ParquetField}, Func{T, IReadOnlyList{object?}}, ParquetWriterOptions?, CancellationToken)"/>.
 /// </remarks>
 public sealed class ParquetColumnWriter : IDisposable {
     private readonly ParquetWriter _file;

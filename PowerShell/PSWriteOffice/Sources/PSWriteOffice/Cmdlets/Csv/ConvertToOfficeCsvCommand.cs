@@ -312,11 +312,11 @@ public sealed class ConvertToOfficeCsvCommand : PSCmdlet
         if (bufferRecords)
         {
             _recordBuffer = new StringWriter(CultureInfo.InvariantCulture);
-            _csvWriter = new CsvRowWriter(_recordBuffer, options);
+            _csvWriter = CsvDocument.CreateWriter(_recordBuffer, options);
         }
         else
         {
-            _csvWriter = new CsvRowWriter(_lineWriter, options);
+            _csvWriter = CsvDocument.CreateWriter(_lineWriter, options);
         }
 
         _recordNewLine = options.NewLine;
@@ -344,9 +344,9 @@ public sealed class ConvertToOfficeCsvCommand : PSCmdlet
         return quoting.RequoteRecord;
     }
 
-    private CsvSaveOptions CreateSaveOptions()
+    private CsvWriterOptions CreateSaveOptions()
     {
-        var options = new CsvSaveOptions
+        var options = new CsvWriterOptions
         {
             Delimiter = Delimiter.Length == 1 ? Delimiter[0] : ',',
             DelimiterText = Delimiter,

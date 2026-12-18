@@ -58,7 +58,7 @@ public class CsvWideBenchmarks
         _textRows = _rows.Select(ProjectTextRow).ToArray();
 
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
-        using var csv = new CsvRowWriter(writer, new CsvSaveOptions { NewLine = "\n" }, leaveOpen: true);
+        using var csv = CsvDocument.CreateWriter(writer, new CsvWriterOptions { NewLine = "\n", LeaveOpen = true });
         csv.WriteRows(Headers, _rows);
 
         _csvText = writer.ToString();
@@ -242,7 +242,7 @@ public class CsvWideBenchmarks
     public int OfficeIMO_WriteProjectedRows()
     {
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
-        using var csv = new CsvRowWriter(writer, new CsvSaveOptions { NewLine = "\n" }, leaveOpen: true);
+        using var csv = CsvDocument.CreateWriter(writer, new CsvWriterOptions { NewLine = "\n", LeaveOpen = true });
         csv.WriteRows(Headers, _rows);
 
         return CompleteWrite(writer);
@@ -253,7 +253,7 @@ public class CsvWideBenchmarks
     public int OfficeIMO_WriteIncrementalProjectedRows()
     {
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
-        using var csv = new CsvRowWriter(writer, new CsvSaveOptions { NewLine = "\n" }, leaveOpen: true);
+        using var csv = CsvDocument.CreateWriter(writer, new CsvWriterOptions { NewLine = "\n", LeaveOpen = true });
         if (_rows.Length == 0)
         {
             return 0;
@@ -273,7 +273,7 @@ public class CsvWideBenchmarks
     public int OfficeIMO_WriteValidatedTextRows()
     {
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
-        using var csv = new CsvRowWriter(writer, new CsvSaveOptions { NewLine = "\n" }, leaveOpen: true);
+        using var csv = CsvDocument.CreateWriter(writer, new CsvWriterOptions { NewLine = "\n", LeaveOpen = true });
         csv.WriteTextRows(Headers, _textRows);
 
         return CompleteWrite(writer);
@@ -284,7 +284,7 @@ public class CsvWideBenchmarks
     public int OfficeIMO_WriteTextRows()
     {
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
-        using var csv = new CsvRowWriter(writer, new CsvSaveOptions { NewLine = "\n" }, leaveOpen: true);
+        using var csv = CsvDocument.CreateWriter(writer, new CsvWriterOptions { NewLine = "\n", LeaveOpen = true });
         if (_textRows.Length == 0)
         {
             return 0;
@@ -433,7 +433,7 @@ public class CsvWideBenchmarks
             bufferSize: 16 * 1024,
             leaveOpen: true))
         {
-            using var csv = new CsvRowWriter(writer, new CsvSaveOptions { NewLine = "\n" }, leaveOpen: true);
+            using var csv = CsvDocument.CreateWriter(writer, new CsvWriterOptions { NewLine = "\n", LeaveOpen = true });
             csv.WriteRows(Headers, _rows);
             writer.Flush();
         }

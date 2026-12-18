@@ -231,7 +231,6 @@ OfficeIMO.Csv.CsvRow.this[string! columnName].get -> object?
 OfficeIMO.Csv.CsvRow.this[string! columnName].set -> void
 OfficeIMO.Csv.CsvRowExtensions
 OfficeIMO.Csv.CsvRowWriter
-OfficeIMO.Csv.CsvRowWriter.CsvRowWriter(System.IO.TextWriter! writer, OfficeIMO.Csv.CsvSaveOptions? options = null, bool leaveOpen = false) -> void
 OfficeIMO.Csv.CsvRowWriter.Dispose() -> void
 OfficeIMO.Csv.CsvRowWriter.HasRows.get -> bool
 OfficeIMO.Csv.CsvRowWriter.WriteDataReader(System.Data.IDataReader! reader, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
@@ -446,35 +445,7 @@ static OfficeIMO.Csv.CsvRowExtensions.AsBoolean(this OfficeIMO.Csv.CsvRow! row, 
 static OfficeIMO.Csv.CsvRowExtensions.AsDateTime(this OfficeIMO.Csv.CsvRow! row, string! columnName) -> System.DateTime
 static OfficeIMO.Csv.CsvRowExtensions.AsInt32(this OfficeIMO.Csv.CsvRow! row, string! columnName) -> int
 static OfficeIMO.Csv.CsvRowExtensions.AsString(this OfficeIMO.Csv.CsvRow! row, string! columnName) -> string?
-static OfficeIMO.Csv.CsvRowWriter.CreateFile(string! path, OfficeIMO.Csv.CsvSaveOptions? options = null, bool append = false, int bufferSize = 262144) -> OfficeIMO.Csv.CsvRowWriter!
-static OfficeIMO.Csv.CsvRowWriter.CreateStream(System.IO.Stream! destination, OfficeIMO.Csv.CsvSaveOptions? options = null, bool leaveOpen = false, int bufferSize = 262144) -> OfficeIMO.Csv.CsvRowWriter!
 static OfficeIMO.Csv.CsvRowWriter.ResolveCompression(OfficeIMO.Csv.CsvCompressionType compressionType, string! path) -> OfficeIMO.Csv.CsvCompressionType
-static OfficeIMO.Csv.CsvSaveOptionsFluent.Append(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, bool value = true) -> OfficeIMO.Csv.CsvSaveOptions!
-static OfficeIMO.Csv.CsvSaveOptionsFluent.CompressionLevel(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, System.IO.Compression.CompressionLevel value) -> OfficeIMO.Csv.CsvSaveOptions!
-static OfficeIMO.Csv.CsvSaveOptionsFluent.CompressionType(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, OfficeIMO.Csv.CsvCompressionType value) -> OfficeIMO.Csv.CsvSaveOptions!
-static OfficeIMO.Csv.CsvSaveOptionsFluent.Configure(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, System.Action<OfficeIMO.Csv.CsvSaveOptions!>! configure) -> OfficeIMO.Csv.CsvSaveOptions!
-static OfficeIMO.Csv.CsvSaveOptionsFluent.ConvertToUtc(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, bool value = true) -> OfficeIMO.Csv.CsvSaveOptions!
-static OfficeIMO.Csv.CsvSaveOptionsFluent.DateTimeFormat(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, string? value) -> OfficeIMO.Csv.CsvSaveOptions!
-static OfficeIMO.Csv.CsvSaveOptionsFluent.Delimiter(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, char? value) -> OfficeIMO.Csv.CsvSaveOptions!
-static OfficeIMO.Csv.CsvSaveOptionsFluent.DelimiterText(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, string? value) -> OfficeIMO.Csv.CsvSaveOptions!
-static OfficeIMO.Csv.CsvSaveOptionsFluent.Encoding(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, System.Text.Encoding? value) -> OfficeIMO.Csv.CsvSaveOptions!
-static OfficeIMO.Csv.CsvSaveOptionsFluent.EscapeCharacter(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, char? value) -> OfficeIMO.Csv.CsvSaveOptions!
-static OfficeIMO.Csv.CsvSaveOptionsFluent.EscapeMode(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, OfficeIMO.Csv.CsvEscapeMode value) -> OfficeIMO.Csv.CsvSaveOptions!
-static OfficeIMO.Csv.CsvSaveOptionsFluent.FileConflict(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Csv.CsvSaveOptions!
-static OfficeIMO.Csv.CsvSaveOptionsFluent.FormulaInjectionPolicy(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, OfficeIMO.Csv.CsvFormulaInjectionPolicy value) -> OfficeIMO.Csv.CsvSaveOptions!
-static OfficeIMO.Csv.CsvSaveOptionsFluent.IncludeHeaderRow(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, bool value = true) -> OfficeIMO.Csv.CsvSaveOptions!
-static OfficeIMO.Csv.CsvSaveOptionsFluent.LossPolicy(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Csv.CsvSaveOptions!
-static OfficeIMO.Csv.CsvSaveOptionsFluent.MaxOutputBytes(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, long value) -> OfficeIMO.Csv.CsvSaveOptions!
-static OfficeIMO.Csv.CsvSaveOptionsFluent.NewLine(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, string! value) -> OfficeIMO.Csv.CsvSaveOptions!
-static OfficeIMO.Csv.CsvSaveOptionsFluent.NullValue(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, string? value) -> OfficeIMO.Csv.CsvSaveOptions!
-static OfficeIMO.Csv.CsvSaveOptionsFluent.ParallelProcessing(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, OfficeIMO.Csv.CsvWriteParallelOptions? value) -> OfficeIMO.Csv.CsvSaveOptions!
-static OfficeIMO.Csv.CsvSaveOptionsFluent.ParallelProcessing(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, System.Action<OfficeIMO.Csv.CsvWriteParallelOptions!>! configure) -> OfficeIMO.Csv.CsvSaveOptions!
-static OfficeIMO.Csv.CsvSaveOptionsFluent.Progress(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Csv.CsvSaveOptions!
-static OfficeIMO.Csv.CsvSaveOptionsFluent.QuoteCharacter(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, char value) -> OfficeIMO.Csv.CsvSaveOptions!
-static OfficeIMO.Csv.CsvSaveOptionsFluent.QuoteField(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, string! item) -> OfficeIMO.Csv.CsvSaveOptions!
-static OfficeIMO.Csv.CsvSaveOptionsFluent.QuoteFields(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Csv.CsvSaveOptions!
-static OfficeIMO.Csv.CsvSaveOptionsFluent.QuoteMode(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, OfficeIMO.Csv.CsvQuoteMode value) -> OfficeIMO.Csv.CsvSaveOptions!
-static OfficeIMO.Csv.CsvSaveOptionsFluent.WriteUnquotedFieldsLiterally(this OfficeIMO.Csv.CsvSaveOptions! csvSaveOptions, bool value = true) -> OfficeIMO.Csv.CsvSaveOptions!
 static OfficeIMO.Csv.CsvValidationError.operator !=(OfficeIMO.Csv.CsvValidationError left, OfficeIMO.Csv.CsvValidationError right) -> bool
 static OfficeIMO.Csv.CsvValidationError.operator ==(OfficeIMO.Csv.CsvValidationError left, OfficeIMO.Csv.CsvValidationError right) -> bool
 static OfficeIMO.Csv.CsvWriteParallelOptionsFluent.BatchSize(this OfficeIMO.Csv.CsvWriteParallelOptions! csvWriteParallelOptions, int value) -> OfficeIMO.Csv.CsvWriteParallelOptions!
@@ -506,3 +477,45 @@ static OfficeIMO.Csv.CsvCreateOptionsFluent.Encoding(this OfficeIMO.Csv.CsvCreat
 static OfficeIMO.Csv.CsvDocument.Create(OfficeIMO.Csv.CsvCreateOptions? options = null) -> OfficeIMO.Csv.CsvDocument!
 static OfficeIMO.Csv.CsvDocument.Create(System.IO.Stream! stream, OfficeIMO.Csv.CsvCreateOptions? options = null) -> OfficeIMO.Csv.CsvDocument!
 static OfficeIMO.Csv.CsvDocument.Create(string! path, OfficeIMO.Csv.CsvCreateOptions? options = null) -> OfficeIMO.Csv.CsvDocument!
+OfficeIMO.Csv.CsvWriterOptions
+OfficeIMO.Csv.CsvWriterOptions.BufferSize.get -> int
+OfficeIMO.Csv.CsvWriterOptions.BufferSize.set -> void
+OfficeIMO.Csv.CsvWriterOptions.Clone() -> OfficeIMO.Csv.CsvWriterOptions!
+OfficeIMO.Csv.CsvWriterOptions.CsvWriterOptions() -> void
+OfficeIMO.Csv.CsvWriterOptions.LeaveOpen.get -> bool
+OfficeIMO.Csv.CsvWriterOptions.LeaveOpen.set -> void
+OfficeIMO.Csv.CsvWriterOptionsFluent
+override OfficeIMO.Csv.CsvSaveOptions.CloneCore() -> OfficeIMO.OfficeOutputOptions!
+override OfficeIMO.Csv.CsvSaveOptions.ValidateCore() -> void
+static OfficeIMO.Csv.CsvDocument.CreateWriter(System.IO.Stream! destination, OfficeIMO.Csv.CsvWriterOptions? options = null) -> OfficeIMO.Csv.CsvRowWriter!
+static OfficeIMO.Csv.CsvDocument.CreateWriter(System.IO.TextWriter! writer, OfficeIMO.Csv.CsvWriterOptions? options = null) -> OfficeIMO.Csv.CsvRowWriter!
+static OfficeIMO.Csv.CsvDocument.CreateWriter(string! path, OfficeIMO.Csv.CsvWriterOptions? options = null) -> OfficeIMO.Csv.CsvRowWriter!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.Append<TSelf>(this TSelf! csvSaveOptions, bool value = true) -> TSelf!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.CompressionLevel<TSelf>(this TSelf! csvSaveOptions, System.IO.Compression.CompressionLevel value) -> TSelf!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.CompressionType<TSelf>(this TSelf! csvSaveOptions, OfficeIMO.Csv.CsvCompressionType value) -> TSelf!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.ConvertToUtc<TSelf>(this TSelf! csvSaveOptions, bool value = true) -> TSelf!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.DateTimeFormat<TSelf>(this TSelf! csvSaveOptions, string? value) -> TSelf!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.Delimiter<TSelf>(this TSelf! csvSaveOptions, char? value) -> TSelf!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.DelimiterText<TSelf>(this TSelf! csvSaveOptions, string? value) -> TSelf!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.Encoding<TSelf>(this TSelf! csvSaveOptions, System.Text.Encoding? value) -> TSelf!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.EscapeCharacter<TSelf>(this TSelf! csvSaveOptions, char? value) -> TSelf!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.EscapeMode<TSelf>(this TSelf! csvSaveOptions, OfficeIMO.Csv.CsvEscapeMode value) -> TSelf!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.FormulaInjectionPolicy<TSelf>(this TSelf! csvSaveOptions, OfficeIMO.Csv.CsvFormulaInjectionPolicy value) -> TSelf!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.IncludeHeaderRow<TSelf>(this TSelf! csvSaveOptions, bool value = true) -> TSelf!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.NewLine<TSelf>(this TSelf! csvSaveOptions, string! value) -> TSelf!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.NullValue<TSelf>(this TSelf! csvSaveOptions, string? value) -> TSelf!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.ParallelProcessing<TSelf>(this TSelf! csvSaveOptions, OfficeIMO.Csv.CsvWriteParallelOptions? value) -> TSelf!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.ParallelProcessing<TSelf>(this TSelf! csvSaveOptions, System.Action<OfficeIMO.Csv.CsvWriteParallelOptions!>! configure) -> TSelf!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.QuoteCharacter<TSelf>(this TSelf! csvSaveOptions, char value) -> TSelf!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.QuoteField<TSelf>(this TSelf! csvSaveOptions, string! item) -> TSelf!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.QuoteFields<TSelf>(this TSelf! csvSaveOptions, System.Collections.Generic.IEnumerable<string!>! items) -> TSelf!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.QuoteMode<TSelf>(this TSelf! csvSaveOptions, OfficeIMO.Csv.CsvQuoteMode value) -> TSelf!
+static OfficeIMO.Csv.CsvSaveOptionsFluent.WriteUnquotedFieldsLiterally<TSelf>(this TSelf! csvSaveOptions, bool value = true) -> TSelf!
+static OfficeIMO.Csv.CsvWriterOptionsFluent.BufferSize(this OfficeIMO.Csv.CsvWriterOptions! csvWriterOptions, int value) -> OfficeIMO.Csv.CsvWriterOptions!
+static OfficeIMO.Csv.CsvWriterOptionsFluent.Configure(this OfficeIMO.Csv.CsvWriterOptions! csvWriterOptions, System.Action<OfficeIMO.Csv.CsvWriterOptions!>! configure) -> OfficeIMO.Csv.CsvWriterOptions!
+static OfficeIMO.Csv.CsvWriterOptionsFluent.FileConflict(this OfficeIMO.Csv.CsvWriterOptions! csvWriterOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Csv.CsvWriterOptions!
+static OfficeIMO.Csv.CsvWriterOptionsFluent.LeaveOpen(this OfficeIMO.Csv.CsvWriterOptions! csvWriterOptions, bool value = true) -> OfficeIMO.Csv.CsvWriterOptions!
+static OfficeIMO.Csv.CsvWriterOptionsFluent.LossPolicy(this OfficeIMO.Csv.CsvWriterOptions! csvWriterOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Csv.CsvWriterOptions!
+static OfficeIMO.Csv.CsvWriterOptionsFluent.MaxOutputBytes(this OfficeIMO.Csv.CsvWriterOptions! csvWriterOptions, long value) -> OfficeIMO.Csv.CsvWriterOptions!
+static OfficeIMO.Csv.CsvWriterOptionsFluent.Progress(this OfficeIMO.Csv.CsvWriterOptions! csvWriterOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Csv.CsvWriterOptions!
+OfficeIMO.Csv.CsvWriterOptions.CsvWriterOptions(OfficeIMO.Csv.CsvSaveOptions! settings) -> void

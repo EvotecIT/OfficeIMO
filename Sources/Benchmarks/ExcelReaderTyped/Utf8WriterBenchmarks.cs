@@ -54,7 +54,7 @@ namespace OfficeIMO.Excel.ReaderComparison.Benchmarks {
         [Benchmark]
         public long OfficeIMOUtf8() {
             _output.SetLength(0);
-            using (var writer = ExcelDocument.CreateWriter(_output, new ExcelWriterOptions { IncludeHeaderRow = false, IncludeCellReferences = false }, leaveOpen: true)) {
+            using (var writer = ExcelDocument.CreateWriter(_output, new ExcelWriterOptions { IncludeHeaderRow = false, IncludeCellReferences = false, LeaveOpen = true })) {
                 writer.WriteTable("Data", Enumerable.Range(0, Rows), ["c0", "c1", "c2", "c3"], WriteOfficeIMORow);
             }
             return _output.Length;

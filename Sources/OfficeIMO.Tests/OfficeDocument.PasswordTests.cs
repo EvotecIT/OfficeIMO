@@ -66,7 +66,7 @@ public sealed class OfficeDocumentPasswordTests {
                 break;
             case "7z":
                 using (ArchiveWriter archive = ArchiveWriter.Create(output, ArchiveFormat.SevenZip,
-                    new SevenZipArchiveWriterOptions { Compression = ArchiveCompression.Lzma2, Password = Password }, leaveOpen: true)) {
+                    new SevenZipArchiveWriterOptions { Compression = ArchiveCompression.Lzma2, Password = Password, LeaveOpen = true })) {
                     archive.Add(ArchiveWriteEntry.File("a.txt", [1, 2, 3]));
                     archive.Complete();
                 }

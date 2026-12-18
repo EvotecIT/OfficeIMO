@@ -71,7 +71,7 @@ internal static partial class ExcelDocumentService
         using var document = ExcelDocument.Load(Path.GetFullPath(sourcePath), new ExcelLoadOptions {
             AccessMode = OfficeDocumentAccessMode.ReadWrite, PersistenceMode = OfficeDocumentPersistenceMode.Explicit
         });
-        OfficeFile.Save(destinationPath, temporaryPath => document.SaveCopy(temporaryPath), overwrite ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail);
+        OfficeFile.WriteViaPath(destinationPath, temporaryPath => document.SaveCopy(temporaryPath), overwrite ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail);
     }
 
     public static ExcelDocument LoadDocument(string filePath, bool readOnly, bool autoSave, string? password = null, ExcelLoadOptions? loadOptions = null)
@@ -99,25 +99,6 @@ internal static partial class ExcelDocumentService
         }
 
         return ExcelDocument.Load(resolvedPath, CreateLoadOptions(readOnly, autoSave));
-    }
-
-    public static Task<ExcelDocument> LoadDocumentAsync(
-        Uri uri,
-        bool readOnly,
-        bool allowHttp,
-        bool allowPrivateNetworkAddresses,
-        string? password = null,
-        CancellationToken cancellationToken = default)
-    {
-        if (!string.IsNullOrEmpty(password))
-        {
-            throw new NotSupportedException("Encrypted remote workbook loads are not supported.");
-        }
-
-        var options = ExcelHttpLoadService.CreateOptions(allowHttp, allowPrivateNetworkAddresses);
-        options.AccessMode = readOnly ? OfficeDocumentAccessMode.ReadOnly : OfficeDocumentAccessMode.ReadWrite;
-        options.PersistenceMode = OfficeDocumentPersistenceMode.Explicit;
-        return ExcelDocument.LoadAsync(uri, options, cancellationToken);
     }
 
     /// <summary>Saves and closes the workbook and returns the report, which names the written file.</summary>

@@ -15,7 +15,7 @@ public partial class Excel {
     public async Task WorkbookWriter_StreamsMultipleTypedTablesAndPreservesTheme() {
         using var output = new MemoryStream();
         var first = new SinglePassRows<WriterEvent>(new[] { new WriterEvent { Id = 7, Name = "<first>", Amount = 12.5m } });
-        using (var writer = ExcelDocument.CreateWriter(output, theme: OfficeTheme.Dark, leaveOpen: true)) {
+        using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { CreateTable = true, Theme = OfficeTheme.Dark, LeaveOpen = true })) {
             ExcelDataSetImportResult firstResult = writer.WriteTable("Events", first);
             ExcelDataSetImportResult laterResult = await writer.WriteTableAsync("Later", LaterRows());
             Assert.Equal(("Events", "Events", "A1:C2", 1, 3),
@@ -45,7 +45,7 @@ public partial class Excel {
     public void WorkbookWriter_WritesOutputWhileTheSinglePassSourceIsStillActive() {
         using var output = new MemoryStream();
         bool observedOutput = false;
-        using (var writer = ExcelDocument.CreateWriter(output, leaveOpen: true)) writer.WriteTable("Events", Rows());
+        using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { CreateTable = true, LeaveOpen = true })) writer.WriteTable("Events", Rows());
         Assert.True(observedOutput);
         using var archive = new ZipArchive(new MemoryStream(output.ToArray()), ZipArchiveMode.Read);
         Assert.Null(archive.GetEntry("xl/sharedStrings.xml"));
@@ -66,7 +66,7 @@ public partial class Excel {
         data.Rows.Add(42, "streamed");
         using var reader = data.CreateDataReader();
         using var output = new NonSeekableReadWriteBuffer(Array.Empty<byte>());
-        using (var writer = ExcelDocument.CreateWriter(output, leaveOpen: true)) {
+        using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { CreateTable = true, LeaveOpen = true })) {
             ExcelDataSetImportResult result = writer.WriteTable("Events", reader);
             Assert.Equal(("Events", "Events", "A1:B2", 1, 2),
                 (result.SheetName, result.TableName, result.Range, result.RowCount, result.ColumnCount));
@@ -97,7 +97,7 @@ public partial class Excel {
         int rowCount = format == ExcelFileFormat.Xls ? 1 : 16_384;
         string text = new string('X', 128);
         try {
-            using (var writer = ExcelDocument.CreateWriter(format, path)) {
+            using (var writer = ExcelDocument.CreateWriter(path, new ExcelWriterOptions { Format = format })) {
                 if (cancel) await Assert.ThrowsAnyAsync<OperationCanceledException>(() => writer.WriteTableAsync("Events", Rows(), cancellation.Token));
                 else await Assert.ThrowsAsync<InvalidDataException>(() => writer.WriteTableAsync("Events", Rows(), cancellation.Token));
             }
@@ -129,8 +129,9 @@ public partial class Excel {
         using var output = new MemoryStream();
         ExcelDataSetImportResult result;
         using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions {
-            IncludeHeaderRow = headers, CreateTable = false, SharedStrings = false
-        }, leaveOpen: true)) {
+            IncludeHeaderRow = headers, CreateTable = false, SharedStrings = false,
+            LeaveOpen = true
+        })) {
             result = writer.WriteTable("Written", data);
         }
         Assert.Null(result.TableName);
@@ -152,7 +153,7 @@ public partial class Excel {
         data.Rows.Add(42, "value");
         using var reader = data.CreateDataReader();
         using var output = new MemoryStream();
-        using (var writer = ExcelDocument.CreateWriter(output, leaveOpen: true)) {
+        using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { CreateTable = true, LeaveOpen = true })) {
             ExcelDataSetImportResult result = writer.WriteTable("Headers", reader);
             Assert.Equal("A1:B2", result.Range);
         }

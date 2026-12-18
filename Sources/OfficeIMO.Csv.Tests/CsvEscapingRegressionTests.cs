@@ -16,7 +16,7 @@ public class CsvEscapingRegressionTests {
     [InlineData(";", CsvQuoteMode.AsNeeded, false)]
     public void TextAndObjectWritersPreserveEscapingAcrossLongSegments(string delimiter, CsvQuoteMode mode, bool escapeFormulas = true) {
         string[] values = Values().ToArray();
-        var options = new CsvSaveOptions {
+        var options = new CsvWriterOptions {
             DelimiterText = delimiter,
             IncludeHeaderRow = false,
             NewLine = "\n",
@@ -29,8 +29,8 @@ public class CsvEscapingRegressionTests {
         var document = CsvDocument.Create().Headers("Notes");
         using var textOutput = new StringWriter();
         using var objectOutput = new StringWriter();
-        using (var textWriter = new CsvRowWriter(textOutput, options, leaveOpen: true))
-        using (var objectWriter = new CsvRowWriter(objectOutput, options, leaveOpen: true)) {
+        using (var textWriter = CsvDocument.CreateWriter(textOutput, CsvTestWriters.Writer(options, leaveOpen: true)))
+        using (var objectWriter = CsvDocument.CreateWriter(objectOutput, CsvTestWriters.Writer(options, leaveOpen: true))) {
             foreach (string value in values) {
                 document.AddRow(value);
                 textWriter.WriteTextRow(new[] { "Notes" }, new[] { value });

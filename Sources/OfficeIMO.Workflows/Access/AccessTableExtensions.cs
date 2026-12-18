@@ -91,8 +91,9 @@ public static class AccessTableExtensions {
         var timer = Stopwatch.StartNew();
         using AccessDataReader reader = OpenScalarReader(table, settings, cancellationToken, out string[] columns);
         using (var workbook = ExcelDocument.CreateWriter(stream, new ExcelWriterOptions {
-            MaxOutputBytes = settings.MaxOutputBytes
-        }, leaveOpen: true)) workbook.WriteTable("Data", ReadRows(reader), columns, WriteExcelRow, cancellationToken);
+            MaxOutputBytes = settings.MaxOutputBytes,
+            LeaveOpen = true
+        })) workbook.WriteTable("Data", ReadRows(reader), columns, WriteExcelRow, cancellationToken);
         return Report(table, "Excel", null, timer, ExcelNote);
     }
 

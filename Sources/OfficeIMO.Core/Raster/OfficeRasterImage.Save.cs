@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Drawing;
 
 public sealed partial class OfficeRasterImage {
@@ -7,7 +9,7 @@ public sealed partial class OfficeRasterImage {
         OfficeImageExportFormat.Svg
     };
 
-    /// <summary>Encodes the image in the format named by the file extension and writes the file.</summary>
+    /// <summary>Encodes the image in the format named by the file extension, writes the file and returns the save report.</summary>
     /// <remarks>
     /// The file is staged and then replaces an existing file in one step; missing folders are created.
     /// An extension without a raster encoder (including <c>.svg</c>) throws <see cref="NotSupportedException"/>.
@@ -17,13 +19,15 @@ public sealed partial class OfficeRasterImage {
     /// <param name="options">Format settings, output limit and metadata.</param>
     /// <param name="cancellationToken">Cancels encoding and prevents the file from being replaced when observed before commit.</param>
 #pragma warning disable RS0026 // Overloads differ by the required destination type; optional parameters stay last.
-    public void Save(string path, OfficeRasterEncodingOptions? options = null, CancellationToken cancellationToken = default) {
+    public OfficeConversionReport Save(string path, OfficeRasterEncodingOptions? options = null, CancellationToken cancellationToken = default) {
 #pragma warning restore RS0026
+        var saved = new OfficeSaveReport(ReportFormat);
         OfficeImageExportFormat format = GetFormatFromPath(path);
         OfficeImageFileWriter.WriteAllBytes(path, ToBytes(format, options, cancellationToken), cancellationToken);
+        return saved.ToPath(path, 1);
     }
 
-    /// <summary>Encodes the image in the requested format and writes it to a stream, leaving the stream open.</summary>
+    /// <summary>Encodes the image in the requested format, writes it to a stream, leaving the stream open, and returns the save report.</summary>
     /// <remarks>
     /// <see cref="OfficeImageExportFormat.Svg"/> throws <see cref="NotSupportedException"/>. Cancellation or failure can leave partial output in the stream.
     /// </remarks>
@@ -32,10 +36,12 @@ public sealed partial class OfficeRasterImage {
     /// <param name="options">Format settings, output limit and metadata.</param>
     /// <param name="cancellationToken">Cancels encoding.</param>
 #pragma warning disable RS0026 // Overloads differ by the required destination type; optional parameters stay last.
-    public void Save(Stream stream, OfficeImageExportFormat format, OfficeRasterEncodingOptions? options = null, CancellationToken cancellationToken = default) {
+    public OfficeConversionReport Save(Stream stream, OfficeImageExportFormat format, OfficeRasterEncodingOptions? options = null, CancellationToken cancellationToken = default) {
 #pragma warning restore RS0026
+        var saved = new OfficeSaveReport(ReportFormat);
         EnsureEncodable(format);
         OfficeRasterImageEncoder.EncodeTo(this, format, stream, options, cancellationToken);
+        return saved.ToStream(ReportTarget(format), 1);
     }
 
     /// <summary>Encodes the image in the requested format and returns the encoded bytes.</summary>
@@ -54,10 +60,12 @@ public sealed partial class OfficeRasterImage {
     /// <param name="options">Format settings, output limit and metadata.</param>
     /// <param name="cancellationToken">Cancels encoding and writing.</param>
 #pragma warning disable RS0026 // Overloads differ by the required destination type; optional parameters stay last.
-    public Task SaveAsync(string path, OfficeRasterEncodingOptions? options = null, CancellationToken cancellationToken = default) {
+    public async Task<OfficeConversionReport> SaveAsync(string path, OfficeRasterEncodingOptions? options = null, CancellationToken cancellationToken = default) {
 #pragma warning restore RS0026
+        var saved = new OfficeSaveReport(ReportFormat);
         OfficeImageExportFormat format = GetFormatFromPath(path);
-        return OfficeImageFileWriter.WriteAllBytesAsync(path, ToBytes(format, options, cancellationToken), cancellationToken);
+        await OfficeImageFileWriter.WriteAllBytesAsync(path, ToBytes(format, options, cancellationToken), cancellationToken).ConfigureAwait(false);
+        return saved.ToPath(path, 1);
     }
 
     /// <summary>Encodes the image in the requested format and writes it to a stream asynchronously, leaving the stream open.</summary>
@@ -67,12 +75,20 @@ public sealed partial class OfficeRasterImage {
     /// <param name="options">Format settings, output limit and metadata.</param>
     /// <param name="cancellationToken">Cancels encoding and writing.</param>
 #pragma warning disable RS0026 // Overloads differ by the required destination type; optional parameters stay last.
-    public async Task SaveAsync(Stream stream, OfficeImageExportFormat format, OfficeRasterEncodingOptions? options = null, CancellationToken cancellationToken = default) {
+    public async Task<OfficeConversionReport> SaveAsync(Stream stream, OfficeImageExportFormat format, OfficeRasterEncodingOptions? options = null, CancellationToken cancellationToken = default) {
 #pragma warning restore RS0026
+        var saved = new OfficeSaveReport(ReportFormat);
         OfficeRasterOutput.EnsureWritable(stream);
         byte[] bytes = ToBytes(format, options, cancellationToken);
         await stream.WriteAsync(bytes, 0, bytes.Length, cancellationToken).ConfigureAwait(false);
+        return saved.ToStream(ReportTarget(format), 1);
     }
+
+    /// <summary>The source format a save report names.</summary>
+    internal const string ReportFormat = "Image";
+
+    /// <summary>The target a stream save report names.</summary>
+    internal static string ReportTarget(OfficeImageExportFormat format) => format.ToString().ToUpperInvariant();
 
     /// <summary>Returns the raster format whose conventional extension the path uses.</summary>
     /// <exception cref="NotSupportedException">The extension is missing, unknown, or names a format without a raster encoder.</exception>

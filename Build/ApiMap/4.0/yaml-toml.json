@@ -350,6 +350,26 @@
         "before": "var document = YamlDocument.Create();",
         "after": "var document = YamlDocument.Create(new YamlCreateOptions { ByteOrderMark = true });"
       }
+    },
+    {
+      "id": "toml-writer-leave-open",
+      "title": "`TomlWriter` takes stream ownership from the options",
+      "action": "change",
+      "old": [
+        "TomlWriter(Stream, TomlWriterOptions?, bool leaveOpen)",
+        "TomlWriter(TextWriter, TomlWriterOptions?, bool leaveOpen)"
+      ],
+      "new": [
+        "TomlWriter(Stream, TomlWriterOptions?)",
+        "TomlWriter(TextWriter, TomlWriterOptions?)",
+        "TomlWriterOptions.LeaveOpen"
+      ],
+      "replacement": "`leaveOpen` moves to `TomlWriterOptions.LeaveOpen`. The default is unchanged: disposing the writer closes the stream or text writer.",
+      "example": {
+        "language": "csharp",
+        "before": "using var writer = new TomlWriter(stream, options, leaveOpen: true);",
+        "after": "options.LeaveOpen = true;\nusing var writer = new TomlWriter(stream, options);"
+      }
     }
   ]
 }

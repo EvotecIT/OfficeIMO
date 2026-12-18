@@ -129,7 +129,7 @@ public sealed class ArchiveStreamingAdmissionTests {
 
     private static byte[] Tar(params (string Name, byte[] Content)[] files) {
         using var output = new MemoryStream();
-        using (ArchiveWriter writer = ArchiveWriter.Create(output, ArchiveFormat.Tar, leaveOpen: true)) {
+        using (ArchiveWriter writer = ArchiveWriter.Create(output, ArchiveFormat.Tar, new ArchiveWriterOptions { LeaveOpen = true })) {
             foreach (var (name, content) in files) writer.Add(ArchiveWriteEntry.File(name, content));
             writer.Complete();
         }

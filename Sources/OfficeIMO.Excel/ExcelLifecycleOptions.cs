@@ -51,7 +51,6 @@ namespace OfficeIMO.Excel {
             copy.PackageOptions = PackageOptions?.Snapshot();
             copy._xlsbImportOptions = _xlsbImportOptions?.Snapshot();
             copy._legacyImport = _legacyImport?.Clone();
-            if (_remote != null) copy._remote = CopyRemote(_remote);
             return copy;
         }
 
@@ -82,20 +81,6 @@ namespace OfficeIMO.Excel {
         /// <see cref="OfficeLossPolicy.Fail"/> refuses the load with <see cref="OfficeConversionException"/>.
         /// </summary>
         public OfficeLossPolicy LossPolicy { get; set; }
-
-        private static OfficeRemoteLoadOptions CopyRemote(OfficeRemoteLoadOptions source) {
-            var copy = new OfficeRemoteLoadOptions {
-                MaxResponseBytes = source.MaxResponseBytes,
-                Timeout = source.Timeout,
-                MaxRedirects = source.MaxRedirects,
-                AllowPrivateNetworkAddresses = source.AllowPrivateNetworkAddresses,
-                UserAgent = source.UserAgent
-            };
-            foreach (string host in source.AllowedHosts) copy.AllowedHosts.Add(host);
-            foreach (KeyValuePair<string, string> header in source.Headers) copy.Headers[header.Key] = header.Value;
-            foreach (string type in source.AllowedContentTypes) copy.AllowedContentTypes.Add(type);
-            return copy;
-        }
 
         /// <summary>Allows native XLS and XLSB projection into an XML workbook model. Default: true. False rejects those source families before secondary payload projection, including mislabeled input.</summary>
         public bool AllowBinaryProjection { get; set; } = true;

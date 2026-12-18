@@ -15,7 +15,7 @@ public class CsvRowWriterBatchTests
         ];
 
         using var writer = new StringWriter();
-        using (var csv = new CsvRowWriter(writer, new CsvSaveOptions { NewLine = "\n" }, leaveOpen: true))
+        using (var csv = CsvDocument.CreateWriter(writer, new CsvWriterOptions { NewLine = "\n", LeaveOpen = true }))
         {
             csv.WriteRows(["Name", "Value"], rows);
         }
@@ -33,7 +33,7 @@ public class CsvRowWriterBatchTests
         ];
 
         using var writer = new StringWriter();
-        using (var csv = new CsvRowWriter(writer, new CsvSaveOptions { NewLine = "\n" }, leaveOpen: true))
+        using (var csv = CsvDocument.CreateWriter(writer, new CsvWriterOptions { NewLine = "\n", LeaveOpen = true }))
         {
             csv.WriteTextRows(["Name", "Notes"], rows);
         }
@@ -51,7 +51,7 @@ public class CsvRowWriterBatchTests
         ];
 
         using var writer = new StringWriter();
-        using var csv = new CsvRowWriter(writer, new CsvSaveOptions { NewLine = "\n" }, leaveOpen: true);
+        using var csv = CsvDocument.CreateWriter(writer, new CsvWriterOptions { NewLine = "\n", LeaveOpen = true });
 
         Assert.Throws<CsvException>(() => csv.WriteRows(["Name", "Value"], rows));
         Assert.Equal("Name,Value\nA,1\n", writer.ToString());
@@ -61,7 +61,7 @@ public class CsvRowWriterBatchTests
     public void WriteRows_WritesHeaderForAnEmptyBatch()
     {
         using var writer = new StringWriter();
-        using (var csv = new CsvRowWriter(writer, new CsvSaveOptions { NewLine = "\n" }, leaveOpen: true))
+        using (var csv = CsvDocument.CreateWriter(writer, new CsvWriterOptions { NewLine = "\n", LeaveOpen = true }))
         {
             csv.WriteRows(["Name", "Value"], Array.Empty<object?[]>());
         }

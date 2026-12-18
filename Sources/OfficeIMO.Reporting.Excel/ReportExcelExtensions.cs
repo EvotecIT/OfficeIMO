@@ -64,8 +64,7 @@ public static partial class ReportExcelExtensions {
             ValidateNumericCells(table, cancellationToken);
         }
 
-        using var workbook = ExcelDocument.CreateWriter(stream,
-            new ExcelWriterOptions { CreateTable = true, SaveOptions = new ExcelSaveOptions() }, leaveOpen: true);
+        using var workbook = ExcelDocument.CreateWriter(stream, new ExcelWriterOptions { CreateTable = true, SaveOptions = new ExcelSaveOptions(), LeaveOpen = true });
         try {
             var sheetNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (DataTable table in report.Tables) {

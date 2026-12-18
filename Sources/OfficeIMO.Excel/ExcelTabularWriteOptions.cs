@@ -14,6 +14,17 @@ namespace OfficeIMO.Excel {
         /// </summary>
         public bool RequireStreaming { get; set; }
 
+        /// <summary>File format that <see cref="ExcelDocument.CreateWriter(string, ExcelWriterOptions?)"/> writes. Defaults to XLSX.</summary>
+        /// <remarks>XLSX and XLSB stream rows. XLS stages native BIFF records; text uses inline labels unless SharedStrings is set or it exceeds 255 characters.
+        /// Binary formats write plain worksheets and reject tables, automatic sizing and declared styles.</remarks>
+        public ExcelFileFormat Format { get; set; } = ExcelFileFormat.Xlsx;
+
+        /// <summary>Theme of a workbook created by <see cref="ExcelDocument.CreateWriter(string, ExcelWriterOptions?)"/>. Null uses <see cref="OfficeTheme.Modern"/>.</summary>
+        public OfficeTheme? Theme { get; set; }
+
+        /// <summary>Keeps the destination stream open after the writer is disposed. Applies to stream writers only. Defaults to false.</summary>
+        public bool LeaveOpen { get; set; }
+
         /// <summary>Worksheet name.</summary>
         public string SheetName { get; set; } = "Data";
 

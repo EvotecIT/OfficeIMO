@@ -251,7 +251,7 @@ string markup = @"@slide title=""Quarterly review""
 Open with the top-line result.
 ";
 
-OfficeMarkupParseResult parsed = OfficeMarkupParser.Parse(markup, new OfficeMarkupParserOptions {
+OfficeMarkupParseResult parsed = OfficeMarkupParser.Parse(markup, new OfficeMarkupLoadOptions {
     Profile = OfficeMarkupProfile.Presentation
 });
 foreach (OfficeMarkupDiagnostic diagnostic in parsed.Diagnostics)

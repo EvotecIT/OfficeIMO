@@ -6,7 +6,7 @@ namespace OfficeIMO.Data.Parquet;
 /// <summary>Writes the file layout: pages, column chunks, row groups and the footer.</summary>
 internal sealed class ParquetWriter {
     private readonly Stream _destination;
-    private readonly ParquetWriteOptions _options;
+    private readonly ParquetWriterOptions _options;
     private readonly CancellationToken _token;
     // The file's token, or the column writer's call token combined with it while that call writes its chunk.
     private CancellationToken _active;
@@ -27,7 +27,7 @@ internal sealed class ParquetWriter {
     private long _position;
     private long _rows;
 
-    private ParquetWriter(Stream destination, ParquetField[] fields, ParquetWriteOptions options, CancellationToken token) {
+    private ParquetWriter(Stream destination, ParquetField[] fields, ParquetWriterOptions options, CancellationToken token) {
         _destination = destination;
         _options = options;
         _token = token;
@@ -38,16 +38,16 @@ internal sealed class ParquetWriter {
 
     internal SchemaNode[] Roots { get; }
     internal SchemaNode[] Leaves { get; }
-    internal ParquetWriteOptions Options => _options;
+    internal ParquetWriterOptions Options => _options;
     internal CancellationToken Token => _token;
 
     /// <summary>Validates the destination and options and writes the leading magic bytes.</summary>
-    internal static ParquetWriter Start(Stream destination, ParquetField[] fields, ParquetWriteOptions? options, CancellationToken token) {
+    internal static ParquetWriter Start(Stream destination, ParquetField[] fields, ParquetWriterOptions? options, CancellationToken token) {
         ArgumentNullException.ThrowIfNull(destination);
         ArgumentNullException.ThrowIfNull(fields);
         if (!destination.CanWrite || (destination.CanSeek && (destination.Position != 0 || destination.Length != 0)))
             throw new ArgumentException("Parquet writing requires an empty, writable stream at its beginning.", nameof(destination));
-        ParquetWriteOptions settings = ParquetWriteOptions.Snapshot(options);
+        ParquetWriterOptions settings = ParquetWriterOptions.Snapshot(options);
         destination = new OfficeLimitedWriteStream(destination, settings.MaxOutputBytes, leaveOpen: true);
 
         var writer = new ParquetWriter(destination, fields.Select(field => field.Writable()).ToArray(), settings, token);
@@ -57,7 +57,7 @@ internal sealed class ParquetWriter {
 
     /// <summary>Writes the rows and the footer, and returns the number of rows written.</summary>
     internal static long Write(Stream destination, ParquetField[] fields, IEnumerable<IReadOnlyList<object?>> rows,
-        ParquetWriteOptions? options, CancellationToken token) {
+        ParquetWriterOptions? options, CancellationToken token) {
         ParquetWriter file = Start(destination, fields, options, token);
         var rowWriter = new RowWriter(file);
         using (var input = rows.GetEnumerator()) {
@@ -71,8 +71,8 @@ internal sealed class ParquetWriter {
         return file.Rows;
     }
 
-    /// <inheritdoc cref="Write(Stream, ParquetField[], IEnumerable{IReadOnlyList{object?}}, ParquetWriteOptions?, CancellationToken)"/>
-    internal static long Write(Stream destination, ParquetField[] fields, DbDataReader source, ParquetWriteOptions? options, CancellationToken token) {
+    /// <inheritdoc cref="Write(Stream, ParquetField[], IEnumerable{IReadOnlyList{object?}}, ParquetWriterOptions?, CancellationToken)"/>
+    internal static long Write(Stream destination, ParquetField[] fields, DbDataReader source, ParquetWriterOptions? options, CancellationToken token) {
         ParquetWriter file = Start(destination, fields, options, token);
         var rowWriter = new RowWriter(file);
         rowWriter.AppendAll(source);

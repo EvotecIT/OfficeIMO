@@ -40,7 +40,7 @@ public sealed class CsvLosslessRoundTripTests
     {
         WithCulture("pl-PL", () =>
         {
-            string csv = Write(route, CreateTable(includeNullRow: false), new CsvSaveOptions());
+            string csv = Write(route, CreateTable(includeNullRow: false), new CsvWriterOptions());
 
             foreach (List<object[]> rows in ReadBoth(csv, new CsvLoadOptions()))
             {
@@ -111,14 +111,14 @@ public sealed class CsvLosslessRoundTripTests
         }
 
         using var stream = new MemoryStream();
-        CsvDocument.WriteDataTable(stream, table, new CsvSaveOptions { Encoding = new UTF8Encoding(false) });
+        CsvDocument.WriteDataTable(stream, table, new CsvWriterOptions { Encoding = new UTF8Encoding(false) });
         return Encoding.UTF8.GetString(stream.ToArray());
     }
     [Theory]
     [MemberData(nameof(WriteRoutes))]
     public void NullValueMarker_KeepsNullDistinctFromEmptyText(string route)
     {
-        var saveOptions = new CsvSaveOptions { NullValue = @"\N" };
+        var saveOptions = new CsvWriterOptions { NullValue = @"\N" };
         var readerOptions = new CsvLoadOptions { NullValue = @"\N" };
         DataTable table = CreateTable(includeNullRow: true);
         table.Rows[0]["Text"] = string.Empty;
@@ -145,10 +145,10 @@ public sealed class CsvLosslessRoundTripTests
             document.AddRow(value);
         }
 
-        var saveOptions = new CsvSaveOptions { QuoteCharacter = quote, EscapeCharacter = escape, NewLine = "\n" };
+        var saveOptions = new CsvWriterOptions { QuoteCharacter = quote, EscapeCharacter = escape, NewLine = "\n" };
         string csv = document.ToCsv(saveOptions);
         using var rowWriter = new StringWriter();
-        using (var writer = new CsvRowWriter(rowWriter, saveOptions))
+        using (var writer = CsvDocument.CreateWriter(rowWriter, saveOptions))
         {
             foreach (string value in values)
             {
@@ -215,7 +215,7 @@ public sealed class CsvLosslessRoundTripTests
     public async Task CustomQuoting_SaveAsyncWritesALastRecordWithoutLineBreak()
     {
         var document = CsvDocument.Create().Headers("Value").AddRow("it's");
-        var options = new CsvSaveOptions { IncludeHeaderRow = false, QuoteCharacter = '\'', NewLine = string.Empty };
+        var options = new CsvWriterOptions { IncludeHeaderRow = false, QuoteCharacter = '\'', NewLine = string.Empty };
         using var synchronous = new MemoryStream();
         using var asynchronous = new MemoryStream();
 
@@ -235,8 +235,8 @@ public sealed class CsvLosslessRoundTripTests
         {
             var document = CsvDocument.Create().Headers("Value").AddRow("x");
 
-            Assert.Throws<ArgumentException>(() => document.Save(path, new CsvSaveOptions { QuoteCharacter = ',' }));
-            Assert.Throws<ArgumentException>(() => CsvRowWriter.CreateFile(path, new CsvSaveOptions { QuoteCharacter = ',' }));
+            Assert.Throws<ArgumentException>(() => document.Save(path, new CsvWriterOptions { QuoteCharacter = ',' }));
+            Assert.Throws<ArgumentException>(() => CsvDocument.CreateWriter(path, new CsvWriterOptions { QuoteCharacter = ',' }));
             Assert.Equal("keep", File.ReadAllText(path));
         }
         finally
@@ -283,7 +283,7 @@ public sealed class CsvLosslessRoundTripTests
         return table;
     }
 
-    private static string Write(string route, DataTable table, CsvSaveOptions options)
+    private static string Write(string route, DataTable table, CsvWriterOptions options)
     {
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
         string[] names = table.Columns.Cast<DataColumn>().Select(column => column.ColumnName).ToArray();
@@ -300,7 +300,7 @@ public sealed class CsvLosslessRoundTripTests
                 CsvDocument.WriteDataTable(writer, table, options);
                 break;
             case "Rows":
-                using (var rowWriter = new CsvRowWriter(writer, options, leaveOpen: true))
+                using (var rowWriter = CsvDocument.CreateWriter(writer, CsvTestWriters.Writer(options, leaveOpen: true)))
                 {
                     foreach (DataRow row in table.Rows)
                     {

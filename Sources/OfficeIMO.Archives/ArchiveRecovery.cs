@@ -169,7 +169,7 @@ public static partial class ArchiveRecovery {
         CancellationToken token) {
         (string? Error, long? Offset) decoding;
         Sink sink;
-        using (ArchiveWriter writer = ArchiveWriter.Create(destination, outputFormat, settings, leaveOpen: true)) {
+        using (ArchiveWriter writer = ArchiveWriter.Create(destination, outputFormat, ArchiveWriterOptions.LeavingOpen(settings))) {
             sink = new Sink(writer, settings.CreatePaths(), limits, work, outputFormat.Container);
             decoding = scan(sink);
             token.ThrowIfCancellationRequested();

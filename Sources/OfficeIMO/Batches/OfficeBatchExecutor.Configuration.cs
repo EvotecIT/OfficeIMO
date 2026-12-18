@@ -46,7 +46,7 @@ internal static partial class OfficeBatchExecutor {
             throw new NotSupportedException("Runtime resource callbacks and remote resources require an ordinary batch without checkpoints.");
         if (options.MarkdownPdf?.PdfOptions.ResourcePolicy.AllowLocalFileAccess == true && !options.MarkdownPdf.RestrictLocalImagesToBaseDirectory)
             throw new NotSupportedException("Checkpointed Markdown resources must remain inside BaseDirectory. Unrestricted local resources require an ordinary batch without checkpoints.");
-        if (options.HtmlLoad != null || options.ExcelLoad?.Progress != null || options.PdfLoad?.Pipeline != null || options.PdfLoad?.AesCryptographyProvider != null)
+        if (options.HtmlLoad != null || options.PdfLoad?.Pipeline != null || options.PdfLoad?.AesCryptographyProvider != null)
             throw new NotSupportedException("Custom source parsers, semantic stages and runtime providers require an ordinary batch without checkpoints.");
         string? registered = OfficeConverter.CaptureRegisteredConfiguration(routeId, options);
         if (!OfficeConverter.IsBuiltinRoute(routeId)) {

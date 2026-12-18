@@ -38,7 +38,7 @@ using OfficeIMO.Email.Store;
 
 using EmailStoreSession source = EmailStoreSession.Open("mailbox.ost");
 
-EmailStorePstConversionReport report = source.ExportToPst(
+EmailStorePstConversionReport report = source.SaveAsPst(
     "mailbox-export.pst",
     new EmailStorePstConversionOptions {
         LossPolicy = OfficeLossPolicy.Report,

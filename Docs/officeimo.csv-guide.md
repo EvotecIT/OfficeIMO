@@ -870,7 +870,7 @@ CsvDocument.FromObjects(rows)
 Use `CsvRowWriter` for larger exports when the caller does not need to materialize a `CsvDocument` first. The same save options are honored, including null tokens, date/time formatting, UTC conversion, compression, append, and no-clobber checks. A file writer writes to a temporary file beside the destination and replaces it when disposed:
 
 ```csharp
-using (var writer = CsvRowWriter.CreateFile("summary.csv.gz", new CsvSaveOptions {
+using (var writer = CsvDocument.CreateWriter("summary.csv.gz", new CsvWriterOptions {
     NullValue = "<null>",
     DateTimeFormat = "yyyy-MM-ddTHH:mm:ssZ",
     ConvertToUtc = true,
@@ -886,7 +886,7 @@ When the source is already an `IDataReader`, write it with the same writer:
 using OfficeIMO.Csv;
 
 using var reader = command.ExecuteReader();
-using var writer = CsvRowWriter.CreateFile("summary.csv.gz", new CsvSaveOptions {
+using var writer = CsvDocument.CreateWriter("summary.csv.gz", new CsvWriterOptions {
     CompressionType = CsvCompressionType.Auto
 });
 writer.WriteDataReader(reader, cancellationToken);
@@ -900,7 +900,7 @@ per-value overhead:
 ```csharp
 using OfficeIMO.Csv;
 
-using var writer = CsvRowWriter.CreateFile("orders.csv");
+using var writer = CsvDocument.CreateWriter("orders.csv");
 writer.WriteDataTable(ordersTable);
 ```
 
@@ -911,7 +911,7 @@ formatted concurrently and committed in the original order:
 
 ```csharp
 using var reader = command.ExecuteReader();
-using var writer = CsvRowWriter.CreateFile("summary.csv.gz", new CsvSaveOptions {
+using var writer = CsvDocument.CreateWriter("summary.csv.gz", new CsvWriterOptions {
     CompressionType = CsvCompressionType.Auto,
     ParallelProcessing = new CsvWriteParallelOptions {
         MaxDegreeOfParallelism = 4,
@@ -948,18 +948,18 @@ object?[][] projectedRows = {
 };
 
 using var output = File.CreateText("summary.csv");
-using var csv = new CsvRowWriter(output);
+using var csv = CsvDocument.CreateWriter(output);
 csv.WriteRows(new[] { "Name", "Count", "Active" }, projectedRows);
 ```
 
 Use `WriteTextRows` for arrays that are already culture-formatted; CSV escaping
 and row-width validation still apply.
 
-Use `CsvRowWriter.CreateStream` to write at a stream's current position. Its
-`leaveOpen` argument controls the supplied stream's lifetime; disposal completes
-any compression wrapper. `CompressionType.Auto` means no compression for a
-stream. `CreateFile` applies file encoding, compression, append, and no-clobber
-options.
+`CsvDocument.CreateWriter` takes a path, a stream or a `TextWriter`. A stream
+writer starts at the stream's current position. `CsvWriterOptions.LeaveOpen`
+controls the supplied stream's lifetime; disposal completes any compression
+wrapper. `CompressionType.Auto` means no compression for a stream. A path writer
+applies file encoding, compression, append, and no-clobber options.
 
 On .NET 8 and later, `WriteUtf8Row` accepts already-formatted UTF-8 fields:
 
@@ -968,7 +968,7 @@ using OfficeIMO.Csv;
 using System.Text;
 
 using var output = new MemoryStream();
-using (var csv = CsvRowWriter.CreateStream(output, leaveOpen: true)) {
+using (var csv = CsvDocument.CreateWriter(output, new CsvWriterOptions { LeaveOpen = true })) {
     ReadOnlyMemory<byte>?[] row = {
         Encoding.UTF8.GetBytes("Zażółć 🚀"),
         ReadOnlyMemory<byte>.Empty,

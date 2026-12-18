@@ -18,8 +18,8 @@ public partial class Excel {
     [InlineData(null, "A1", 0, "A1:C1")]
     public void StreamingWriter_DeclaresTheWrittenRangeOnRewritableOutput(string? title, string address, int rows, string expected) {
         using var output = new MemoryStream();
-        var options = new ExcelWriterOptions { Title = title, Address = address };
-        using (var writer = ExcelDocument.CreateWriter(output, options, leaveOpen: true)) {
+        var options = new ExcelWriterOptions { Title = title, Address = address, LeaveOpen = true };
+        using (var writer = ExcelDocument.CreateWriter(output, options)) {
             writer.WriteTable("Data", Enumerable.Range(1, rows).Select(row => (Id: row, Name: "Item " + row, Amount: row * 1.5)),
                 new[] { "Id", "Name", "Amount" }, static (row, item) => row.Write(item.Id).Write(item.Name).Write(item.Amount));
         }
@@ -33,7 +33,7 @@ public partial class Excel {
     [Fact]
     public void StreamingWriter_OmitsTheDimensionOnForwardOnlyOutput() {
         var output = new ForwardOnlyPackageOutput();
-        using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions(), leaveOpen: true)) {
+        using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { LeaveOpen = true })) {
             writer.WriteTable("Data", Enumerable.Range(1, 10), new[] { "Id" }, static (row, item) => row.Write(item));
         }
         byte[] package = output.ToArray();

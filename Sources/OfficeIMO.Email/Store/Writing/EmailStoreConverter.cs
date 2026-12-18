@@ -37,7 +37,7 @@ public static partial class EmailStoreConverter {
         }
         using EmailStoreSession session = EmailStoreSession.Open(source,
             readerOptions, cancellationToken);
-        return session.ExportToPst(destination, conversionOptions, cancellationToken);
+        return session.SaveAsPst(destination, conversionOptions, cancellationToken);
     }
 
     /// <summary>

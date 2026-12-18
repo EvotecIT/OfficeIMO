@@ -154,9 +154,9 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void EncryptedRowWriter_AppliesItsOwnLimitToAStream() {
             using var output = new MemoryStream();
-            var options = new ExcelWriterOptions { MaxOutputBytes = 4096, SaveOptions = new ExcelSaveOptions { Password = "secret" } };
+            var options = new ExcelWriterOptions { MaxOutputBytes = 4096, SaveOptions = new ExcelSaveOptions { Password = "secret" }, LeaveOpen = true };
             Assert.ThrowsAny<IOException>(() => {
-                using var writer = ExcelDocument.CreateWriter(output, options, leaveOpen: true);
+                using var writer = ExcelDocument.CreateWriter(output, options);
                 writer.WriteTable("Data", Enumerable.Range(0, 5000), new[] { "Name", "Id" },
                     (row, index) => row.Write("Row " + index).Write(index));
             });
@@ -172,7 +172,7 @@ namespace OfficeIMO.Tests {
             output.Write(existing, 0, existing.Length);
             var save = memoryLimit ? new ExcelSaveOptions { MaxInMemoryPackageBytes = 1024 } : new ExcelSaveOptions { MaxOutputBytes = 1024 };
             Exception error = Assert.ThrowsAny<Exception>(() => {
-                using var writer = ExcelDocument.CreateWriter(ExcelFileFormat.Xls, output, new ExcelWriterOptions { CreateTable = false, SaveOptions = save }, leaveOpen: true);
+                using var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { CreateTable = false, SaveOptions = save, Format = ExcelFileFormat.Xls, LeaveOpen = true });
                 writer.WriteTable("Data", Enumerable.Range(0, 500), new[] { "Id" }, (row, index) => row.Write(index));
             });
             Assert.Contains(memoryLimit ? nameof(ExcelSaveOptions.MaxInMemoryPackageBytes) : nameof(ExcelSaveOptions.MaxOutputBytes), error.Message);
@@ -183,7 +183,7 @@ namespace OfficeIMO.Tests {
         public void RowWriter_KeepsAnExistingFileWhenTheNestedOptionsRefuseIt() {
             string path = Path.Combine(_directoryWithFiles, "NestedConflict-" + Guid.NewGuid().ToString("N") + ".xlsx");
             File.WriteAllText(path, "Another creator's file");
-            var options = new ExcelWriterOptions { SaveOptions = new ExcelSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail } };
+            var options = new ExcelWriterOptions { SaveOptions = new ExcelSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail }, LeaveOpen = true };
             Assert.ThrowsAny<IOException>(() => ExcelDocument.CreateWriter(path, options));
             Assert.Equal("Another creator's file", File.ReadAllText(path));
         }
@@ -279,7 +279,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void RowWriter_AppliesOrRejectsEverySaveOption() {
             static void Write(ExcelFileFormat format, Stream output, ExcelSaveOptions save) {
-                using var writer = ExcelDocument.CreateWriter(format, output, new ExcelWriterOptions { CreateTable = false, SaveOptions = save }, leaveOpen: true);
+                using var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { CreateTable = false, SaveOptions = save, Format = format, LeaveOpen = true });
                 writer.WriteTable("Data", Enumerable.Range(0, 3), new[] { "Id" }, (row, index) => row.Write(index));
             }
 
@@ -303,7 +303,7 @@ namespace OfficeIMO.Tests {
                 : new ExcelWriterOptions { MaxOutputBytes = 4096 };
             using var output = new MemoryStream();
             Assert.ThrowsAny<IOException>(() => {
-                using var writer = ExcelDocument.CreateWriter(output, options, leaveOpen: true);
+                using var writer = ExcelDocument.CreateWriter(output, options);
                 writer.WriteTable("Data", Enumerable.Range(0, 5000), new[] { "Name", "Id" },
                     (row, index) => row.Write("Row " + index).Write(index));
             });

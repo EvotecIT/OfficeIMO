@@ -26,9 +26,12 @@ public sealed class ExcelMacroProject {
     });
 
     /// <summary>Saves the attached project bytes to a file.</summary>
-    public void Save(string path, long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes) {
+    /// <returns>The save report.</returns>
+    public OfficeConversionReport Save(string path, long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        var saved = new OfficeSaveReport("VBA project");
         OfficeFileCommit.WriteAllBytes(path, ToBytes(maxBytes));
+        return saved.ToPath(path, 1);
     }
 
     /// <summary>Removes this project from its workbook.</summary>

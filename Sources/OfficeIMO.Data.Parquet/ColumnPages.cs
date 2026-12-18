@@ -166,7 +166,7 @@ internal static class ColumnPages {
     private static long ValueCost(SchemaNode leaf) =>
         (leaf.Definition > 0 ? 8 : 0) + (leaf.Repetition > 0 ? 4 : 0) + 2L * (leaf.Field.Physical switch { 0 => 1, 1 or 4 => 4, 2 or 5 => 8, _ => 32 });
 
-    internal static ColumnRows Read(Stream input, ColumnChunk chunk, SchemaNode leaf, int rows, ParquetReadOptions options,
+    internal static ColumnRows Read(Stream input, ColumnChunk chunk, SchemaNode leaf, int rows, ParquetReaderOptions options,
         DecodeBudget total, DecodeBudget group, CancellationToken token) {
         group.Charge((rows + 1L) * sizeof(int));
         var result = new ColumnRows(leaf, rows, group);

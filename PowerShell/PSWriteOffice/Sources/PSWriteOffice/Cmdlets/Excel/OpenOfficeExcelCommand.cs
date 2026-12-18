@@ -7,7 +7,7 @@ using PSWriteOffice.Services.Excel;
 namespace PSWriteOffice.Cmdlets.Excel;
 
 /// <summary>Opens a workbook for explicit editing, or atomically saves a completed content block.</summary>
-/// <para>Opening preserves the workbook's theme and encryption. A failed block leaves its source unchanged. Remote workbooks remain detached; save them with Save-OfficeExcel -Path.</para>
+/// <para>Opening preserves the workbook's theme and encryption. A failed block leaves its source unchanged.</para>
 /// <example><summary>Open a literal file from the pipeline.</summary>
 /// <code>$workbook = Get-Item -LiteralPath './Review[final].xlsx' | Open-OfficeExcel
 /// $workbook | Close-OfficeExcel</code></example>
@@ -15,10 +15,6 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <code>Open-OfficeExcel -Path ./Report.xlsx {
 ///     ExcelSheet 'Data' { Set-OfficeExcelCell -Address B2 -Value 'Reviewed' }
 /// }</code></example>
-/// <example><summary>Read a detached workbook from HTTPS.</summary>
-/// <code>$workbook = Open-OfficeExcel -Uri https://intranet.example.com/Budget.xlsx -ReadOnly
-/// Import-OfficeExcel -Document $workbook -Sheet Budget
-/// Close-OfficeExcel -Document $workbook</code></example>
 /// <example>
 /// <summary>Update a cell in an existing workbook</summary>
 /// <code>Open-OfficeExcel -Path .\Reports\Q3-Sales.xlsx {
@@ -39,13 +35,6 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// }</code>
 /// <para>Appends the tickets exported overnight to the Tickets table and adds a data bar to the age column, then saves the tracker in place.</para>
 /// </example>
-/// <example>
-/// <summary>Read a workbook from a web server</summary>
-/// <code>$book = Open-OfficeExcel -Uri https://intranet.example.com/finance/Budget-2027.xlsx -ReadOnly
-/// Import-OfficeExcel -Document $book -Sheet Budget | Where-Object Department -eq 'IT'
-/// Close-OfficeExcel -Document $book</code>
-/// <para>Opens a published budget read-only from HTTPS, reads the IT rows and closes it without writing anything back.</para>
-/// </example>
 [Cmdlet(VerbsCommon.Open, "OfficeExcel", SupportsShouldProcess = true, DefaultParameterSetName = "Path")]
 [OutputType(typeof(ExcelDocument), typeof(FileInfo))]
 public sealed class OpenOfficeExcelCommand : AsyncPSCmdlet {
@@ -59,19 +48,6 @@ public sealed class OpenOfficeExcelCommand : AsyncPSCmdlet {
     [Alias("PSPath", "FullName")]
     [ValidateNotNullOrEmpty]
     public string LiteralPath { get; set; } = string.Empty;
-
-    /// <summary>HTTP or HTTPS workbook loaded without a local save destination.</summary>
-    [Parameter(ParameterSetName = "Uri", Mandatory = true, Position = 0)]
-    [ValidateNotNull]
-    public Uri Uri { get; set; } = null!;
-
-    /// <summary>Allow HTTP in addition to HTTPS for a remote workbook.</summary>
-    [Parameter(ParameterSetName = "Uri")]
-    public SwitchParameter AllowHttp { get; set; }
-
-    /// <summary>Allow a workbook on a loopback, private, link-local or other non-public network address. Use only for trusted internal sources.</summary>
-    [Parameter(ParameterSetName = "Uri")]
-    public SwitchParameter AllowPrivateNetworkAddresses { get; set; }
 
     /// <summary>Edit a local workbook and save only after the block completes successfully.</summary>
     [Parameter(ParameterSetName = "Path", Position = 1)]
@@ -126,7 +102,7 @@ public sealed class OpenOfficeExcelCommand : AsyncPSCmdlet {
     public SwitchParameter Show { get; set; }
 
     /// <inheritdoc />
-    protected override async Task ProcessRecordAsync() {
+    protected override Task ProcessRecordAsync() {
         if (ReadOnly && Content != null)
             throw new PSArgumentException("ReadOnly cannot be combined with an authoring content block.");
         if (Content == null && (SaveOptions != null || MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss)) || PassThru || Show))
@@ -136,13 +112,6 @@ public sealed class OpenOfficeExcelCommand : AsyncPSCmdlet {
             throw new PSArgumentException("Use either -Untrusted or -LoadOptions.", nameof(Untrusted));
         ExcelLoadOptions? loadOptions = Untrusted.IsPresent ? ExcelLoadOptions.UntrustedDefaults : LoadOptions;
         string? password = Password.ToPlainText();
-        if (ParameterSetName == "Uri") {
-            ExcelDocument remote = await ExcelDocumentService.LoadDocumentAsync(Uri, ReadOnly.IsPresent,
-                AllowHttp.IsPresent, AllowPrivateNetworkAddresses.IsPresent, password, CancelToken).ConfigureAwait(false);
-            ReturnLive(remote);
-            return;
-        }
-
         // The local branch does not await: authoring stays on the PowerShell pipeline thread.
         bool literal = ParameterSetName == "LiteralPath";
         foreach (string source in OfficePath.ResolveInput(SessionState, literal ? LiteralPath : Path, literal)) {
@@ -163,6 +132,7 @@ public sealed class OpenOfficeExcelCommand : AsyncPSCmdlet {
             if (Show) OfficeShow.Open(saved.File.FullName);
             if (PassThru) WriteObject(saved.File);
         }
+        return Task.CompletedTask;
     }
 
     private ExcelDocument ApplyExecution(ExcelDocument document) {

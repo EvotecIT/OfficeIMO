@@ -47,7 +47,7 @@ internal static class CsvTableOutput {
         if (count <= 0) throw new InvalidOperationException("Data reader must expose at least one field.");
         var columns = new string[count];
         for (int i = 0; i < count; i++) columns[i] = rows.GetName(i);
-        using CsvRowWriter writer = CsvRowWriter.CreateStream(output, save, leaveOpen: true);
+        using CsvRowWriter writer = CsvDocument.CreateRowWriter(output, save, leaveOpen: true);
         writer.WriteTextRows(columns, Array.Empty<string?[]>());
         if (rows.CanWriteJsonRows) {
             rows.WriteJsonRows(writer);

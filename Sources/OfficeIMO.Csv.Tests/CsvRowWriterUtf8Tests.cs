@@ -10,25 +10,25 @@ public class CsvRowWriterUtf8Tests
 {
     public static object[][] SerializationOptions => new object[][]
     {
-        new object[] { new CsvSaveOptions { NewLine = "\n" } },
-        new object[] { new CsvSaveOptions { NewLine = "\r\n", QuoteMode = CsvQuoteMode.Always } },
-        new object[] { new CsvSaveOptions { Delimiter = '\t', QuoteMode = CsvQuoteMode.Never, EscapeMode = CsvEscapeMode.Backslash, QuoteFields = new[] { "Missing", "Empty" } } },
-        new object[] { new CsvSaveOptions { QuoteFields = new[] { "Missing", "Empty", "Text" } } },
-        new object[] { new CsvSaveOptions { DelimiterText = "|λ|", NewLine = "\n", IncludeHeaderRow = false } },
-        new object[] { new CsvSaveOptions { Delimiter = ';', NullValue = "=NULL;", FormulaInjectionPolicy = CsvFormulaInjectionPolicy.Escape } },
-        new object[] { new CsvSaveOptions { Delimiter = '\'', FormulaInjectionPolicy = CsvFormulaInjectionPolicy.Escape } },
-        new object[] { new CsvSaveOptions { DelimiterText = "'=", FormulaInjectionPolicy = CsvFormulaInjectionPolicy.Escape } },
-        new object[] { new CsvSaveOptions { Encoding = Encoding.Unicode, NullValue = "NULL" } },
-        new object[] { new CsvSaveOptions { Encoding = new UTF8Encoding(true), QuoteMode = CsvQuoteMode.Always } },
-        new object[] { new CsvSaveOptions { CompressionType = CsvCompressionType.GZip } },
-        new object[] { new CsvSaveOptions { CompressionType = CsvCompressionType.Deflate } },
-        new object[] { new CsvSaveOptions { CompressionType = CsvCompressionType.Brotli } },
-        new object[] { new CsvSaveOptions { CompressionType = CsvCompressionType.ZLib } }
+        new object[] { new CsvWriterOptions { NewLine = "\n" } },
+        new object[] { new CsvWriterOptions { NewLine = "\r\n", QuoteMode = CsvQuoteMode.Always } },
+        new object[] { new CsvWriterOptions { Delimiter = '\t', QuoteMode = CsvQuoteMode.Never, EscapeMode = CsvEscapeMode.Backslash, QuoteFields = new[] { "Missing", "Empty" } } },
+        new object[] { new CsvWriterOptions { QuoteFields = new[] { "Missing", "Empty", "Text" } } },
+        new object[] { new CsvWriterOptions { DelimiterText = "|λ|", NewLine = "\n", IncludeHeaderRow = false } },
+        new object[] { new CsvWriterOptions { Delimiter = ';', NullValue = "=NULL;", FormulaInjectionPolicy = CsvFormulaInjectionPolicy.Escape } },
+        new object[] { new CsvWriterOptions { Delimiter = '\'', FormulaInjectionPolicy = CsvFormulaInjectionPolicy.Escape } },
+        new object[] { new CsvWriterOptions { DelimiterText = "'=", FormulaInjectionPolicy = CsvFormulaInjectionPolicy.Escape } },
+        new object[] { new CsvWriterOptions { Encoding = Encoding.Unicode, NullValue = "NULL" } },
+        new object[] { new CsvWriterOptions { Encoding = new UTF8Encoding(true), QuoteMode = CsvQuoteMode.Always } },
+        new object[] { new CsvWriterOptions { CompressionType = CsvCompressionType.GZip } },
+        new object[] { new CsvWriterOptions { CompressionType = CsvCompressionType.Deflate } },
+        new object[] { new CsvWriterOptions { CompressionType = CsvCompressionType.Brotli } },
+        new object[] { new CsvWriterOptions { CompressionType = CsvCompressionType.ZLib } }
     };
 
     [Theory]
     [MemberData(nameof(SerializationOptions))]
-    public void Utf8Rows_MatchTextRowsAcrossSerializationOptions(CsvSaveOptions options)
+    public void Utf8Rows_MatchTextRowsAcrossSerializationOptions(CsvWriterOptions options)
     {
         string[] columns = { "Missing", "Empty", "Text", "Formula", "Unicode", "Long" };
         string?[][] rows = {
@@ -37,7 +37,7 @@ public class CsvRowWriterUtf8Tests
         };
         byte[] expected = WriteText(columns, rows, options);
         using var output = new MemoryStream();
-        using (var writer = CsvRowWriter.CreateStream(output, options, leaveOpen: true, bufferSize: 16))
+        using (var writer = CsvDocument.CreateWriter(output, CsvTestWriters.Writer(options, leaveOpen: true, bufferSize: 16)))
         {
             writer.WriteUtf8Row(columns, Encode(rows[0]));
             var second = Encode(rows[1]);
@@ -52,7 +52,7 @@ public class CsvRowWriterUtf8Tests
         string[] columns = { "A", "B" };
         ReadOnlyMemory<byte>?[] invalid = { Encoding.UTF8.GetBytes("would be written"), new byte[] { 0xF0, 0x80, 0x80, 0x80 } };
         using var output = new MemoryStream();
-        using (var writer = CsvRowWriter.CreateStream(output, new CsvSaveOptions { NewLine = "\n" }, leaveOpen: true))
+        using (var writer = CsvDocument.CreateWriter(output, new CsvWriterOptions { NewLine = "\n", LeaveOpen = true }))
         {
             Assert.Throws<DecoderFallbackException>(() => writer.WriteUtf8Row(columns, invalid));
             Assert.Equal(0, output.Length);
@@ -71,10 +71,10 @@ public class CsvRowWriterUtf8Tests
     [InlineData(CsvEscapeMode.Backslash, "pipe|here")]
     public void Utf8Rows_UnrepresentableFieldDoesNotWritePartialRow(CsvEscapeMode escape, string field)
     {
-        var options = new CsvSaveOptions { DelimiterText = escape == CsvEscapeMode.None ? "\t" : "|", QuoteMode = CsvQuoteMode.Never, EscapeMode = escape, NewLine = "\n" };
+        var options = new CsvWriterOptions { DelimiterText = escape == CsvEscapeMode.None ? "\t" : "|", QuoteMode = CsvQuoteMode.Never, EscapeMode = escape, NewLine = "\n" };
         string[] columns = { "A", "B" };
         using var output = new MemoryStream();
-        using (var writer = CsvRowWriter.CreateStream(output, options, leaveOpen: true))
+        using (var writer = CsvDocument.CreateWriter(output, CsvTestWriters.Writer(options, leaveOpen: true)))
         {
             writer.WriteUtf8Row(columns, Encode(new[] { "first", "row" }));
             Assert.Throws<CsvException>(() => writer.WriteUtf8Row(Encode(new[] { "partial", field })));
@@ -90,7 +90,7 @@ public class CsvRowWriterUtf8Tests
         using var output = new MemoryStream();
         byte[] borrowed = Encoding.UTF8.GetBytes("original");
         int calls = 0;
-        using (var writer = CsvRowWriter.CreateStream(output, new CsvSaveOptions { NewLine = "\n" }, leaveOpen: true, bufferSize: 16))
+        using (var writer = CsvDocument.CreateWriter(output, new CsvWriterOptions { NewLine = "\n", LeaveOpen = true, BufferSize = 16 }))
         {
             Assert.Throws<DecoderFallbackException>(() => writer.WriteUtf8Row(new[] { "Bad" }, 1, 0, static (_, _) => new byte[] { 0xFF }));
             writer.WriteUtf8Row(new[] { "A", "B" }, 2, borrowed, (value, index) => { calls++; return index == 0 ? value : ReadOnlyMemory<byte>.Empty; });
@@ -105,13 +105,13 @@ public class CsvRowWriterUtf8Tests
     [Fact]
     public void Utf8Rows_TextWriterDestinationMatchesExistingTextApi()
     {
-        var options = new CsvSaveOptions { DelimiterText = "λ|", NullValue = "NULL", QuoteMode = CsvQuoteMode.Always };
+        var options = new CsvWriterOptions { DelimiterText = "λ|", NullValue = "NULL", QuoteMode = CsvQuoteMode.Always };
         string[] columns = { "A", "B" };
         string?[] values = { "🚀 \"value\"", null };
         using var text = new StringWriter();
         using var utf8 = new StringWriter();
-        using (var writer = new CsvRowWriter(text, options, leaveOpen: true)) writer.WriteTextRow(columns, values);
-        using (var writer = new CsvRowWriter(utf8, options, leaveOpen: true))
+        using (var writer = CsvDocument.CreateWriter(text, CsvTestWriters.Writer(options, leaveOpen: true))) writer.WriteTextRow(columns, values);
+        using (var writer = CsvDocument.CreateWriter(utf8, CsvTestWriters.Writer(options, leaveOpen: true)))
         {
             Assert.Throws<DecoderFallbackException>(() => writer.WriteUtf8Row(columns, new ReadOnlyMemory<byte>?[] { new byte[] { 0x80 }, null }));
             Assert.Equal(string.Empty, utf8.ToString());
@@ -128,8 +128,8 @@ public class CsvRowWriterUtf8Tests
     public void StreamFactory_CompletesCompressionAndHonorsOwnership(CsvCompressionType compression, bool leaveOpen)
     {
         using var output = new FlushTrackingStream();
-        var options = new CsvSaveOptions { CompressionType = compression, NewLine = "\n" };
-        using (var writer = CsvRowWriter.CreateStream(output, options, leaveOpen, bufferSize: 16))
+        var options = new CsvWriterOptions { CompressionType = compression, NewLine = "\n" };
+        using (var writer = CsvDocument.CreateWriter(output, CsvTestWriters.Writer(options, leaveOpen: leaveOpen, bufferSize: 16)))
             writer.WriteUtf8Row(new[] { "Name" }, Encode(new[] { "🚀" }));
         Assert.Equal(leaveOpen, output.CanWrite);
         Assert.True(output.WasFlushed);
@@ -149,7 +149,7 @@ public class CsvRowWriterUtf8Tests
     {
         using var output = new MemoryStream();
         output.Write(Encoding.UTF8.GetBytes("prefix\n"));
-        var writer = CsvRowWriter.CreateStream(output, new CsvSaveOptions { IncludeHeaderRow = false, NewLine = "\n" }, leaveOpen: true);
+        var writer = CsvDocument.CreateWriter(output, new CsvWriterOptions { IncludeHeaderRow = false, NewLine = "\n", LeaveOpen = true });
         writer.WriteUtf8Row(new[] { "A" }, Encode(new[] { "value" }));
         writer.Dispose();
         Assert.Equal("prefix\nvalue\n", Encoding.UTF8.GetString(output.ToArray()));
@@ -162,17 +162,17 @@ public class CsvRowWriterUtf8Tests
     public void Utf8Rows_FileFactoryRetainsEncodingAndAppendBoundary(bool unicode)
     {
         string path = Path.Combine(Path.GetTempPath(), "csv-utf8-" + Guid.NewGuid().ToString("N") + ".csv");
-        var options = new CsvSaveOptions { NewLine = "\n", Encoding = unicode ? Encoding.Unicode : new UTF8Encoding(false) };
+        var options = new CsvWriterOptions { NewLine = "\n", Encoding = unicode ? Encoding.Unicode : new UTF8Encoding(false) };
         try
         {
-            using (var writer = CsvRowWriter.CreateFile(path, options, bufferSize: 16))
+            using (var writer = CsvDocument.CreateWriter(path, CsvTestWriters.Writer(options, bufferSize: 16)))
                 writer.WriteUtf8Row(new[] { "Name" }, Encode(new[] { "Zażółć 🚀" }));
             byte[] expected = WriteText(new[] { "Name" }, new[] { new string?[] { "Zażółć 🚀" } }, options);
             Assert.Equal(expected, File.ReadAllBytes(path));
             // Exercise the append separator with a pre-existing file that has no newline.
             File.WriteAllText(path, "Name\nfirst", options.Encoding!);
             options.IncludeHeaderRow = false;
-            using (var writer = CsvRowWriter.CreateFile(path, options, append: true, bufferSize: 16))
+            using (var writer = CsvDocument.CreateWriter(path, CsvTestWriters.Writer(options, bufferSize: 16, append: true)))
                 writer.WriteUtf8Row(new[] { "Name" }, Encode(new[] { "second 🚀" }));
             byte[] preamble = options.Encoding!.GetPreamble();
             byte[] appended = preamble.Concat(options.Encoding.GetBytes("Name\nfirst\nsecond 🚀\n")).ToArray();
@@ -206,7 +206,7 @@ public class CsvRowWriterUtf8Tests
         return output.ToArray();
     }
 
-    private static byte[] WriteText(string[] columns, string?[][] rows, CsvSaveOptions options)
+    private static byte[] WriteText(string[] columns, string?[][] rows, CsvWriterOptions options)
     {
         using var output = new MemoryStream();
         Stream destination = options.CompressionType switch {
@@ -217,7 +217,7 @@ public class CsvRowWriterUtf8Tests
             _ => output
         };
         using (var text = new StreamWriter(destination, options.Encoding ?? new UTF8Encoding(false), 16, leaveOpen: destination == output))
-        using (var writer = new CsvRowWriter(text, options))
+        using (var writer = CsvDocument.CreateWriter(text, options))
         {
             foreach (string?[] row in rows) writer.WriteTextRow(columns, row);
         }

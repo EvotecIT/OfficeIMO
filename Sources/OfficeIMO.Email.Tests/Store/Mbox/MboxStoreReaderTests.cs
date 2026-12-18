@@ -152,7 +152,7 @@ public sealed class MboxStoreReaderTests {
             using var stream = new MemoryStream(CreateMailboxBytes());
             using EmailStoreSession session = EmailStoreSession.Open(stream, "source.mbox");
 
-            EmailStoreMboxExportReport report = session.ExportToMbox(destination);
+            EmailStoreMboxExportReport report = session.SaveAsMbox(destination);
             EmailMailbox mailbox = EmailMailbox.Load(destination);
 
             Assert.False(report.WasTruncated);
@@ -180,7 +180,7 @@ public sealed class MboxStoreReaderTests {
             using var stream = new MemoryStream(source);
             using EmailStoreSession session = EmailStoreSession.Open(stream, "source.mbox");
 
-            EmailStoreMboxExportReport report = session.ExportToMbox(destination);
+            EmailStoreMboxExportReport report = session.SaveAsMbox(destination);
             EmailMailboxEntry exported = Assert.Single(EmailMailbox.Load(destination).Messages);
 
             Assert.Equal(1, report.SucceededCount);
@@ -202,7 +202,7 @@ public sealed class MboxStoreReaderTests {
             using EmailStoreSession session = EmailStoreSession.Open(source);
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
-                session.ExportToMbox(source,
+                session.SaveAsMbox(source,
                     new EmailStoreMboxExportOptions()));
 
             Assert.Contains("source store", exception.Message, StringComparison.OrdinalIgnoreCase);
@@ -226,7 +226,7 @@ public sealed class MboxStoreReaderTests {
             using var stream = new MemoryStream(sourceMailbox.ToBytes());
             using EmailStoreSession session = EmailStoreSession.Open(stream, "source.mbox");
 
-            EmailStoreMboxExportReport report = session.ExportToMbox(destination,
+            EmailStoreMboxExportReport report = session.SaveAsMbox(destination,
                 new EmailStoreMboxExportOptions { LossPolicy = OfficeLossPolicy.Report, MessageOptions = { MaxOutputBytes = 4_096 } });
 
             Assert.Equal(2, report.Entries.Count);

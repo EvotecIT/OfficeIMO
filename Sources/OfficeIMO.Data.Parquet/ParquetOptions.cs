@@ -14,7 +14,7 @@ public enum ParquetCompression {
 
 /// <summary>Controls projection, row-group selection and read limits.</summary>
 [PowerForge.Fluent.Fluent]
-public sealed class ParquetReadOptions {
+public sealed class ParquetReaderOptions {
     /// <summary>Gets or sets the top-level column names to read, in output order. Null selects all columns.</summary>
     public IReadOnlyList<string>? Columns { get; set; }
     /// <summary>Gets or sets the zero-based row groups to read, in output order. Null selects all groups.</summary>
@@ -44,6 +44,10 @@ public sealed class ParquetReadOptions {
     public long MaxBufferedBytes { get; set; } = 1024L * 1024 * 1024;
     /// <summary>Returns dates and times as their stored integer counts, preserving values outside the .NET temporal range.</summary>
     public bool TemporalAsInteger { get; set; }
+    /// <summary>Keeps the source stream open when the reader is disposed. Applies to the stream overloads of
+    /// <see cref="ParquetFile.Open(Stream, ParquetReaderOptions?, CancellationToken)"/> and
+    /// <see cref="ParquetFile.OpenColumns(Stream, ParquetReaderOptions?, CancellationToken)"/>. Defaults to false.</summary>
+    public bool LeaveOpen { get; set; }
 }
 
 /// <summary>Controls row grouping, encoding and output limits.</summary>
@@ -56,15 +60,15 @@ public sealed class ParquetReadOptions {
 /// stay null.
 /// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed class ParquetWriteOptions : OfficeOutputOptions {
+public sealed class ParquetWriterOptions : OfficeOutputOptions {
     /// <summary>Creates write options with the defaults.</summary>
-    public ParquetWriteOptions() {
+    public ParquetWriterOptions() {
         LossPolicy = OfficeLossPolicy.Fail;
     }
 
     /// <summary>
     /// Gets or sets the maximum rows in each row group. A row group also closes when its buffered values reach
-    /// <see cref="RowGroupBytes"/>, whichever comes first. The default matches the reader's <see cref="ParquetReadOptions.MaxRowsPerGroup"/>.
+    /// <see cref="RowGroupBytes"/>, whichever comes first. The default matches the reader's <see cref="ParquetReaderOptions.MaxRowsPerGroup"/>.
     /// </summary>
     public int RowsPerGroup { get; set; } = 1_000_000;
     /// <summary>
@@ -98,11 +102,11 @@ public sealed class ParquetWriteOptions : OfficeOutputOptions {
     public int MaxRowGroups { get; set; } = 16384;
 
     /// <summary>Creates an independent copy.</summary>
-    public ParquetWriteOptions Clone() => (ParquetWriteOptions)CloneCore();
+    public ParquetWriterOptions Clone() => (ParquetWriterOptions)CloneCore();
 
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
-        var copy = new ParquetWriteOptions {
+        var copy = new ParquetWriterOptions {
             RowsPerGroup = RowsPerGroup, RowGroupBytes = RowGroupBytes, Compression = Compression,
             DictionaryEncoding = DictionaryEncoding, DeltaEncoding = DeltaEncoding,
             MaxPageBytes = MaxPageBytes, MaxBufferedBytes = MaxBufferedBytes, MaxRowGroups = MaxRowGroups,
@@ -116,14 +120,14 @@ public sealed class ParquetWriteOptions : OfficeOutputOptions {
     protected override void ValidateCore() {
         if (RowsPerGroup <= 0 || RowGroupBytes <= 0 || MaxPageBytes <= 0 || MaxBufferedBytes <= 0
             || MaxRowGroups <= 0 || MaxFooterBytes <= 0 || MaxMetadataItems <= 0 || !Enum.IsDefined(typeof(ParquetCompression), Compression))
-            throw new ArgumentOutOfRangeException(nameof(ParquetWriteOptions), "Parquet write limits must be positive and the codec defined.");
+            throw new ArgumentOutOfRangeException(nameof(ParquetWriterOptions), "Parquet write limits must be positive and the codec defined.");
         RejectCulture("Parquet");
         if (Progress != null) throw new ArgumentException("Parquet writing reports no progress, so Progress must stay null.", nameof(Progress));
     }
 
     /// <summary>The validated copy one write works on.</summary>
-    internal static ParquetWriteOptions Snapshot(ParquetWriteOptions? options) {
-        ParquetWriteOptions copy = options?.Clone() ?? new ParquetWriteOptions();
+    internal static ParquetWriterOptions Snapshot(ParquetWriterOptions? options) {
+        ParquetWriterOptions copy = options?.Clone() ?? new ParquetWriterOptions();
         copy.Validate();
         return copy;
     }

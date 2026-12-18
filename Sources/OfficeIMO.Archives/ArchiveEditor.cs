@@ -169,7 +169,7 @@ public static class ArchiveEditor {
         if (!edits.HasChanges) return false;
 
         using var destination = OfficeFileCommit.CreateTemporaryFile(target, FileOptions.SequentialScan, out temporaryPath);
-        using (ArchiveWriter writer = ArchiveWriter.Create(destination, format, options, leaveOpen: true)) {
+        using (ArchiveWriter writer = ArchiveWriter.Create(destination, format, ArchiveWriterOptions.LeavingOpen(options))) {
             try {
                 for (int ordinal = 0; ordinal < entries.Count; ordinal++) {
                     cancellationToken.ThrowIfCancellationRequested();

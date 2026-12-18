@@ -17,7 +17,7 @@ internal static unsafe class ArrowAbiPayloadConsumer {
         table.Rows.Add(0, "", 0.0000m);
         table.Rows.Add(DBNull.Value, "Last", 2.5000m);
         using var reader = table.CreateDataReader();
-        using var owner = reader.ExportArrowCStream(new ArrowReadOptions { BatchSize = 2, DecimalPrecision = 5, DecimalScale = 2 });
+        using var owner = reader.ExportArrowCStream(new ArrowReaderOptions { BatchSize = 2, DecimalPrecision = 5, DecimalScale = 2 });
         using var lease = owner.AcquireLease();
         var stream = (NativeArrowArrayStream*)lease.Address;
         var schema = new NativeArrowSchema();

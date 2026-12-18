@@ -1524,18 +1524,6 @@
       }
     },
     {
-      "id": "excel-remote-load-options",
-      "title": "Remote workbook settings",
-      "action": "change",
-      "old": [
-        "ExcelHttpLoadOptions"
-      ],
-      "new": [
-        "ExcelLoadOptions.Remote"
-      ],
-      "replacement": "The HTTP settings of `ExcelHttpLoadOptions` move into `Remote`, an `OfficeRemoteLoadOptions` shared with the other formats. Defaults: 100 MiB, 100 seconds, 10 redirects."
-    },
-    {
       "id": "excel-load-limits",
       "title": "Excel load limits",
       "action": "change",
@@ -2089,6 +2077,82 @@
         "before": "await writer.WriteTable(\"Events\", GetEventsAsync());",
         "after": "await writer.WriteTableAsync(\"Events\", GetEventsAsync());"
       }
+    },
+    {
+      "id": "excel-remote-loading-removed",
+      "title": "Excel no longer downloads workbooks",
+      "action": "remove",
+      "old": [
+        "ExcelDocument.LoadAsync(Uri, ...)",
+        "ExcelDocument.OpenReaderAsync(Uri, ...)",
+        "ExcelHttpLoadOptions",
+        "ExcelLoadOptions.Remote",
+        "ExcelLoadOptions.SchemePolicy",
+        "ExcelLoadOptions.Progress",
+        "ExcelReaderOptions.Transport",
+        "ExcelUriSchemePolicy",
+        "ExcelHttpLoadProgress"
+      ],
+      "new": [
+        "ExcelDocument.Load(Stream, ...)",
+        "ExcelDocument.OpenReader(Stream, ...)"
+      ],
+      "replacement": "Loading a workbook from a URL is removed. Download it with your own `HttpClient` (or any client that applies your network policy), then pass the file or the response stream to `ExcelDocument.Load`, `LoadAsync` or `OpenReader`.",
+      "example": {
+        "language": "csharp",
+        "before": "using var document = await ExcelDocument.LoadAsync(new Uri(url));",
+        "after": "await using Stream response = await httpClient.GetStreamAsync(url);\nusing var document = await ExcelDocument.LoadAsync(response);"
+      }
+    },
+    {
+      "id": "excel-writer-factory",
+      "title": "`ExcelDocument.CreateWriter` takes the format, theme and stream ownership from the options",
+      "action": "change",
+      "old": [
+        "ExcelDocument.CreateWriter(ExcelFileFormat, string, ExcelWriterOptions?, OfficeTheme?)",
+        "ExcelDocument.CreateWriter(ExcelFileFormat, Stream, ExcelWriterOptions?, OfficeTheme?, bool leaveOpen)",
+        "ExcelDocument.CreateWriter(string, ExcelWriterOptions?, OfficeTheme?)",
+        "ExcelDocument.CreateWriter(Stream, ExcelWriterOptions?, OfficeTheme?, bool leaveOpen)"
+      ],
+      "new": [
+        "ExcelDocument.CreateWriter(string, ExcelWriterOptions?)",
+        "ExcelDocument.CreateWriter(Stream, ExcelWriterOptions?)",
+        "ExcelWriterOptions.Format",
+        "ExcelWriterOptions.Theme",
+        "ExcelWriterOptions.LeaveOpen"
+      ],
+      "replacement": "The row writer has one path and one stream overload. The file format (`Format`, XLSX by default), the theme (`Theme`, Modern by default) and whether disposing the writer closes a caller stream (`LeaveOpen`) are set on `ExcelWriterOptions`. Without options the writer still creates an XLSX table; when you pass options, `CreateTable` comes from them.",
+      "renames": [
+        {
+          "old": "CreateWriter(ExcelFileFormat.Xlsb, path)",
+          "new": "CreateWriter(path, new ExcelWriterOptions { Format = ExcelFileFormat.Xlsb })"
+        },
+        {
+          "old": "CreateWriter(path, theme: OfficeTheme.Modern)",
+          "new": "CreateWriter(path, new ExcelWriterOptions { CreateTable = true, Theme = OfficeTheme.Modern })"
+        },
+        {
+          "old": "CreateWriter(stream, options, leaveOpen: true)",
+          "new": "options.LeaveOpen = true; CreateWriter(stream, options)"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "using var writer = ExcelDocument.CreateWriter(ExcelFileFormat.Xlsb, stream, leaveOpen: true);",
+        "after": "using var writer = ExcelDocument.CreateWriter(stream, new ExcelWriterOptions { Format = ExcelFileFormat.Xlsb, LeaveOpen = true });"
+      }
+    },
+    {
+      "id": "excel-macro-project-save-report",
+      "title": "`ExcelMacroProject.Save` returns a report",
+      "action": "change",
+      "old": [
+        "ExcelMacroProject.Save(string, long)"
+      ],
+      "new": [
+        "ExcelMacroProject.Save(string, long) -> OfficeConversionReport"
+      ],
+      "replacement": "`Save` returns an `OfficeConversionReport` with the written path instead of `void`. Calls that ignore the result compile unchanged."
     }
   ]
 }

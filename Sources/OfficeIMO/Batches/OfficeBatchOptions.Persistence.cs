@@ -14,10 +14,13 @@ public sealed partial record OfficeBatchOptions {
     /// <param name="path">The definition file to write.</param>
     /// <param name="fileConflict">What to do when the file exists: <see cref="OfficeFileConflictPolicy.Fail"/>, the default, or
     /// <see cref="OfficeFileConflictPolicy.Replace"/>, which replaces it only if it did not change while saving.</param>
-    public void Save(string path, OfficeFileConflictPolicy fileConflict = OfficeFileConflictPolicy.Fail) {
+    /// <returns>The save report.</returns>
+    public OfficeConversionReport Save(string path, OfficeFileConflictPolicy fileConflict = OfficeFileConflictPolicy.Fail) {
         if (fileConflict != OfficeFileConflictPolicy.Fail && fileConflict != OfficeFileConflictPolicy.Replace)
             throw new ArgumentOutOfRangeException(nameof(fileConflict), fileConflict, "A batch definition is saved to the path it is given, so use Fail or Replace.");
+        var saved = new OfficeIMO.Core.Internal.OfficeSaveReport("Batch definition");
         OfficeBatchOptionsSerializer.SaveFile(this, path, fileConflict == OfficeFileConflictPolicy.Replace);
+        return saved.ToPath(path, 1);
     }
     /// <summary>Serializes portable settings using paths relative to an explicit absolute job directory.</summary>
     public string ToJson(string baseDirectory) => OfficeBatchOptionsSerializer.Serialize(this, baseDirectory);

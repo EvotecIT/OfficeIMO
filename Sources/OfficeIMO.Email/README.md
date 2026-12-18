@@ -801,7 +801,7 @@ mailbox is reported separately from an empty folder.
 using OfficeIMO.Email.Store;
 
 using EmailStoreSession source = EmailStoreSession.Open("Mail backup/Folders.dbx");
-EmailStoreExportReport export = source.ExportToDirectory("Exported EML");
+EmailStoreExportReport export = source.SaveAsDirectory("Exported EML");
 foreach (EmailStoreExportEntry entry in export.Entries) {
     Console.WriteLine(entry.DestinationPath);
 }
@@ -847,12 +847,12 @@ folder. Temporary files that hold recovered content while it is written can be o
 using OfficeIMO.Email.Store;
 
 var reader = new EmailStoreReader();
-EmailStoreSalvageReport report = reader.ExportRecoverableItemsToDirectory("Inbox.dbx", "Recovered");
+EmailStoreSalvageReport report = reader.SaveRecoverableItemsAsDirectory("Inbox.dbx", "Recovered");
 foreach (EmailStoreSalvageEntry entry in report.Entries) {
     Console.WriteLine($"{entry.ItemId} {entry.Status} {entry.DamageCode}");
 }
 
-EmailStoreSalvageReport archive = reader.ExportRecoverableItemsToDirectory("Outlook.olm", "Recovered OLM");
+EmailStoreSalvageReport archive = reader.SaveRecoverableItemsAsDirectory("Outlook.olm", "Recovered OLM");
 ```
 
 DBX recovery scans for message records and fragments instead of trusting the active index, so it still finds

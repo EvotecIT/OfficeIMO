@@ -65,6 +65,10 @@ public sealed class ArchiveCompressionOptions {
     /// <summary>Receives the uncompressed byte count as input is read.</summary>
     public IProgress<ArchiveProgress>? Progress { get; set; }
 
+    /// <summary>Keeps the destination open when the stream from <see cref="ArchiveCodec.CreateCompressionStream"/> is
+    /// disposed. Defaults to false.</summary>
+    public bool LeaveOpen { get; set; }
+
     internal ArchivePartEncoding Parts => new(_partSize, _maxDegreeOfParallelism, _zstandardSeekTable);
 
     /// <summary>Rejects settings that the selected method can't honour.</summary>

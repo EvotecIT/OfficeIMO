@@ -246,7 +246,7 @@
       "example": {
         "language": "csharp",
         "before": "session.ExportToDirectory(\"mail\", new EmailStoreExportOptions(\n    format: EmailFileFormat.Eml, maxItems: 500, overwriteExisting: true));",
-        "after": "session.ExportToDirectory(\"mail\", new EmailStoreExportOptions {\n    LossPolicy = OfficeLossPolicy.Report,\n    Selection = { MaxItems = 500 }\n});"
+        "after": "session.SaveAsDirectory(\"mail\", new EmailStoreExportOptions {\n    LossPolicy = OfficeLossPolicy.Report,\n    Selection = { MaxItems = 500 }\n});"
       }
     },
     {
@@ -297,7 +297,7 @@
       "example": {
         "language": "csharp",
         "before": "source.ExportToPst(\"mail.pst\", new EmailStorePstConversionOptions(\n    overwriteExisting: true, includeSearchFolders: false));",
-        "after": "source.ExportToPst(\"mail.pst\", new EmailStorePstConversionOptions {\n    LossPolicy = OfficeLossPolicy.Report,\n    IncludeAssociatedItems = true,\n    IncludeOrphanedItems = true\n});"
+        "after": "source.SaveAsPst(\"mail.pst\", new EmailStorePstConversionOptions {\n    LossPolicy = OfficeLossPolicy.Report,\n    IncludeAssociatedItems = true,\n    IncludeOrphanedItems = true\n});"
       }
     },
     {
@@ -920,7 +920,7 @@
       ],
       "new": [
         "EmailStorePstConversionOptions.Clone()",
-        "EmailStoreSession.ExportToPst"
+        "EmailStoreSession.SaveAsPst"
       ],
       "replacement": "Each clone now owns its verification settings, including the digest key. Set changes on the instance passed to the export. Resume checks now distinguish whether embedded messages participate in verification. If you used `IncludeEmbeddedMessageContent = false`, finish existing jobs with the original version or start a fresh export with a new checkpoint. The default policy keeps its previous fingerprint."
     },

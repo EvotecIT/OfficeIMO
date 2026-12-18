@@ -23,7 +23,7 @@ public sealed class MermaidMarkupRegressionTests {
         var reader = MarkdownLoadOptions.CreateOfficeIMOProfile();
         reader.DocumentTransforms.Add(MermaidMarkdownAdapter.CreateTransform(diagnostic: errors.Add));
         OfficeMarkupParser.Parse(prefix + "```mermaid\nnot-a-diagram\n```" + suffix,
-            new OfficeMarkupParserOptions { MarkdownOptions = reader });
+            new OfficeMarkupLoadOptions { MarkdownOptions = reader });
         Assert.Equal(line, Assert.Single(errors, item => item.Severity == VisualDiagnosticSeverity.Error).Line);
     }
 
@@ -78,7 +78,7 @@ public sealed class MermaidMarkupRegressionTests {
         reader.DocumentTransforms.Add(MermaidMarkdownAdapter.CreateTransform());
         if (removeInTransform) reader.DocumentTransforms.Add(new RemoveDiagramDocument());
         var parsed = OfficeMarkupParser.Parse("@slide title=\"Report\"\n\n::columns\n\n::left\n" + Fence
-            + "\n\n::right\nSummary", new OfficeMarkupParserOptions {
+            + "\n\n::right\nSummary", new OfficeMarkupLoadOptions {
                 Profile = OfficeMarkupProfile.Presentation, MarkdownOptions = reader
             });
         var column = parsed.Document.DescendantsAndSelf().OfType<OfficeMarkupColumnBlock>().First();
@@ -108,7 +108,7 @@ public sealed class MermaidMarkupRegressionTests {
     private static OfficeMarkupParseResult Parse(string source, OfficeMarkupProfile profile) {
         var reader = MarkdownLoadOptions.CreateOfficeIMOProfile();
         reader.DocumentTransforms.Add(MermaidMarkdownAdapter.CreateTransform());
-        return OfficeMarkupParser.Parse(source, new OfficeMarkupParserOptions { Profile = profile, MarkdownOptions = reader });
+        return OfficeMarkupParser.Parse(source, new OfficeMarkupLoadOptions { Profile = profile, MarkdownOptions = reader });
     }
 
     private static string Indent(string source, int width) =>

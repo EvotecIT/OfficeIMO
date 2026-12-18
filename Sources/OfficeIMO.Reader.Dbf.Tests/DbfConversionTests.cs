@@ -16,7 +16,7 @@ namespace OfficeIMO.Reader.Dbf.Tests {
         public void CsvUsesTheStandardTypedReaderAndPreservesMemoAndBinaryValues(string profile) {
             using DbfDataReader reader = DbfDataReader.Open(DbfReaderTests.Fixture(profile + ".dbf"));
             using StringWriter output = new StringWriter(CultureInfo.InvariantCulture);
-            using (var csvWriter = new CsvRowWriter(output, new CsvSaveOptions { DateTimeFormat = "O", NullValue = "<null>" }, leaveOpen: true)) csvWriter.WriteDataReader(reader);
+            using (var csvWriter = CsvDocument.CreateWriter(output, new CsvWriterOptions { DateTimeFormat = "O", NullValue = "<null>", LeaveOpen = true })) csvWriter.WriteDataReader(reader);
             Assert.False(reader.IsClosed);
             CsvRow[] rows = CsvDocument.Parse(output.ToString()).AsEnumerable().ToArray();
             Assert.Equal(2, rows.Length);
@@ -48,7 +48,7 @@ namespace OfficeIMO.Reader.Dbf.Tests {
                     .InsertDataReader(reader, createTable: false).RowCount;
                 document.Save(output);
             } else {
-                using var writer = ExcelDocument.CreateWriter(output, leaveOpen: true);
+                using var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { CreateTable = true, LeaveOpen = true });
                 rowCount = writer.WriteTable("Data", reader).RowCount;
             }
             output.Position = 0;
@@ -83,12 +83,12 @@ namespace OfficeIMO.Reader.Dbf.Tests {
             table.Rows.Add(new object[] { new byte[] { 0, 255, 1 } });
             using DataTableReader csvReader = table.CreateDataReader();
             using StringWriter text = new StringWriter(CultureInfo.InvariantCulture);
-            using (var csvWriter = new CsvRowWriter(text, null, leaveOpen: true)) csvWriter.WriteDataReader(csvReader);
+            using (var csvWriter = CsvDocument.CreateWriter(text, new CsvWriterOptions { LeaveOpen = true })) csvWriter.WriteDataReader(csvReader);
             Assert.Equal("AP8B", CsvDocument.Parse(text.ToString()).AsEnumerable().Single()[0]);
             using MemoryStream output = new MemoryStream();
             DataSet dataSet = new DataSet();
             dataSet.Tables.Add(table);
-            using (var writer = ExcelDocument.CreateWriter(output, leaveOpen: true)) {
+            using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { CreateTable = true, LeaveOpen = true })) {
                 foreach (DataTable source in dataSet.Tables) writer.WriteTable(source.TableName, source);
             }
             output.Position = 0;

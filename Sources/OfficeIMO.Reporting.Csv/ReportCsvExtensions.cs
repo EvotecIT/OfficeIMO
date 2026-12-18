@@ -54,12 +54,13 @@ public static class ReportCsvExtensions {
         token.ThrowIfCancellationRequested();
         var dataset = report.GetDataset(datasetName);
         using var rows = dataset.CreateDataReader();
-        using var writer = CsvRowWriter.CreateStream(stream, new CsvSaveOptions {
+        using var writer = CsvDocument.CreateWriter(stream, new CsvWriterOptions {
             Encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true),
             NewLine = "\r\n",
             DateTimeFormat = "O",
-            FormulaInjectionPolicy = CsvFormulaInjectionPolicy.Escape
-        }, leaveOpen: true);
+            FormulaInjectionPolicy = CsvFormulaInjectionPolicy.Escape,
+            LeaveOpen = true
+        });
         writer.WriteDataReader(rows, token);
         return new ReportWritten(dataset.Rows.Count);
     }

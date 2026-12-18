@@ -82,3 +82,10 @@ static OfficeIMO.Toml.TomlCreateOptionsFluent.ByteOrderMark(this OfficeIMO.Toml.
 static OfficeIMO.Toml.TomlDocument.Create(OfficeIMO.Toml.TomlCreateOptions? options = null) -> OfficeIMO.Toml.TomlDocument!
 static OfficeIMO.Toml.TomlDocument.Create(System.IO.Stream! stream, OfficeIMO.Toml.TomlCreateOptions? options = null) -> OfficeIMO.Toml.TomlDocument!
 static OfficeIMO.Toml.TomlDocument.Create(string! path, OfficeIMO.Toml.TomlCreateOptions? options = null) -> OfficeIMO.Toml.TomlDocument!
+*REMOVED*OfficeIMO.Toml.TomlWriter.TomlWriter(System.IO.Stream! stream, OfficeIMO.Toml.TomlWriterOptions? options = null, bool leaveOpen = false) -> void
+*REMOVED*OfficeIMO.Toml.TomlWriter.TomlWriter(System.IO.TextWriter! writer, OfficeIMO.Toml.TomlWriterOptions? options = null, bool leaveOpen = false) -> void
+OfficeIMO.Toml.TomlWriter.TomlWriter(System.IO.Stream! stream, OfficeIMO.Toml.TomlWriterOptions? options = null) -> void
+OfficeIMO.Toml.TomlWriter.TomlWriter(System.IO.TextWriter! writer, OfficeIMO.Toml.TomlWriterOptions? options = null) -> void
+OfficeIMO.Toml.TomlWriterOptions.LeaveOpen.get -> bool
+OfficeIMO.Toml.TomlWriterOptions.LeaveOpen.set -> void
+static OfficeIMO.Toml.TomlWriterOptionsFluent.LeaveOpen(this OfficeIMO.Toml.TomlWriterOptions! tomlWriterOptions, bool value = true) -> OfficeIMO.Toml.TomlWriterOptions!

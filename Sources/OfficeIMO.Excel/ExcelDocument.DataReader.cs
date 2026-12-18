@@ -124,31 +124,5 @@ namespace OfficeIMO.Excel {
                 CreateTabularReader(selected, effectiveOptions),
                 effectiveOptions);
         }
-
-        /// <summary>
-        /// Downloads an HTTP or HTTPS workbook and opens it as a forward-only data reader.
-        /// </summary>
-        public static async Task<ExcelWorkbookDataReader> OpenReaderAsync(
-            Uri uri,
-            ExcelReaderOptions? options = null,
-            CancellationToken cancellationToken = default) {
-            ArgumentNullException.ThrowIfNull(uri);
-            ExcelReaderOptions effectiveOptions = (options ?? new ExcelReaderOptions()).Clone();
-            var linkedCancellation = CancellationTokenSource.CreateLinkedTokenSource(
-                cancellationToken,
-                effectiveOptions.CancellationToken);
-            try {
-                byte[] bytes = await ExcelHttpWorkbookLoader.DownloadAsync(
-                    uri,
-                    effectiveOptions.Transport,
-                    linkedCancellation.Token,
-                    effectiveOptions.MaxInputBytes).ConfigureAwait(false);
-                return OpenReader(bytes, effectiveOptions.WithCancellationToken(linkedCancellation.Token))
-                    .OwnLifetime(linkedCancellation);
-            } catch {
-                linkedCancellation.Dispose();
-                throw;
-            }
-        }
     }
 }

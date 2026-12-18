@@ -34,40 +34,6 @@ namespace OfficeIMO.Tests {
             }
         }
 
-        [Fact]
-        public async Task RemoteLoadEnforcesInputBudgetDuringDownload() {
-            byte[] workbook = CreateRemoteWorkbookBytes();
-            using var handler = new FakeWorkbookHttpMessageHandler((_, _) =>
-                Task.FromResult(CreateWorkbookResponse(workbook)));
-
-            OfficeLimitExceededException exception = await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
-                ExcelDocument.LoadAsync(
-                    new Uri("https://example.test/workbook.xlsx"),                    new ExcelLoadOptions {
-                        HttpMessageHandler = handler,                        Remote = { MaxResponseBytes = workbook.Length * 2L }
-,                        MaxInputBytes = workbook.Length - 1L
-                    }));
-
-            Assert.Equal("excel", exception.Owner); Assert.Equal(nameof(ExcelLoadOptions.MaxInputBytes), exception.LimitName); Assert.Equal(workbook.Length - 1, exception.Limit);
-            Assert.Contains((workbook.Length - 1).ToString(),
-                exception.InnerException!.Message, StringComparison.Ordinal);
-        }
-
-        [Fact]
-        public async Task RemoteLoadRejectsInvalidInputBudgetBeforeRequest() {
-            int requestCount = 0;
-            using var handler = new FakeWorkbookHttpMessageHandler((_, _) => {
-                requestCount++;
-                return Task.FromResult(
-                    CreateWorkbookResponse(CreateRemoteWorkbookBytes()));
-            });
-
-            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
-                ExcelDocument.LoadAsync(
-                    new Uri("https://example.test/workbook.xlsx"),                    new ExcelLoadOptions { HttpMessageHandler = handler ,MaxInputBytes = 0 }));
-
-            Assert.Equal(0, requestCount);
-        }
-
         private static byte[] CreateBatch12Workbook() {
             using ExcelDocument document = ExcelDocument.Create();
             document.AddSheet("Data").Cell(1, 1).Value("safe");

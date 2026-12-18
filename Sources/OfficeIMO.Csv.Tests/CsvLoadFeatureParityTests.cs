@@ -203,10 +203,7 @@ public class CsvLoadFeatureParityTests
     public void CsvRowWriter_TextRows_Use_Null_Token_When_Configured()
     {
         using var writer = new StringWriter();
-        using (var csv = new CsvRowWriter(
-            writer,
-            new CsvSaveOptions { NewLine = "\n", NullValue = "<null>" },
-            leaveOpen: true))
+        using (var csv = CsvDocument.CreateWriter(writer, new CsvWriterOptions { NewLine = "\n", NullValue = "<null>", LeaveOpen = true }))
         {
             csv.WriteTextRow(new[] { "Name", "Value" }, new string?[] { "Alpha", null });
         }
@@ -525,7 +522,7 @@ public class CsvLoadFeatureParityTests
     public void CsvRowWriter_Writes_MultiCharacter_Delimiter()
     {
         using var writer = new StringWriter();
-        using (var csv = new CsvRowWriter(writer, new CsvSaveOptions { DelimiterText = "||", NewLine = "\n" }, leaveOpen: true))
+        using (var csv = CsvDocument.CreateWriter(writer, new CsvWriterOptions { DelimiterText = "||", NewLine = "\n", LeaveOpen = true }))
         {
             csv.WriteObject(new { Name = "Alpha", Value = "one||two" });
         }
@@ -537,7 +534,7 @@ public class CsvLoadFeatureParityTests
     public void CsvRowWriter_Writes_SingleCharacter_DelimiterText()
     {
         using var writer = new StringWriter();
-        using (var csv = new CsvRowWriter(writer, new CsvSaveOptions { DelimiterText = ";", NewLine = "\n" }, leaveOpen: true))
+        using (var csv = CsvDocument.CreateWriter(writer, new CsvWriterOptions { DelimiterText = ";", NewLine = "\n", LeaveOpen = true }))
         {
             csv.WriteObject(new { Name = "Alpha", Value = 1 });
         }

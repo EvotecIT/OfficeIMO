@@ -42,7 +42,7 @@ public class ParquetBenchmarks {
 
     [Benchmark]
     public long Read() {
-        using var reader = ParquetFile.Open(new MemoryStream(_file, false), new ParquetReadOptions { Columns = new[] { "id" } });
+        using var reader = ParquetFile.Open(new MemoryStream(_file, false), new ParquetReaderOptions { Columns = new[] { "id" } });
         long sum = 0;
         while (reader.Read()) sum += reader.GetInt32(0);
         return sum;
@@ -50,7 +50,7 @@ public class ParquetBenchmarks {
 
     [Benchmark]
     public long ReadColumn() {
-        using var columns = ParquetFile.OpenColumns(new MemoryStream(_file, false), new ParquetReadOptions { Columns = new[] { "id" } });
+        using var columns = ParquetFile.OpenColumns(new MemoryStream(_file, false), new ParquetReaderOptions { Columns = new[] { "id" } });
         long sum = 0;
         for (int group = 0; group < columns.RowGroupCount; group++)
             foreach (int id in columns.ReadColumn<int>(group, 0).Values.ToArray()) sum += id;

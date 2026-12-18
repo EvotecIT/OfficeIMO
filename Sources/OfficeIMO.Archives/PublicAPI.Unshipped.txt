@@ -593,7 +593,6 @@ override OfficeIMO.Archives.ArchiveWriterOptions.CloneCore() -> OfficeIMO.Office
 override OfficeIMO.Archives.ArchiveWriterOptions.ValidateCore() -> void
 static OfficeIMO.Archives.ArchiveCodec.Compress(System.IO.Stream! source, System.IO.Stream! destination, OfficeIMO.Archives.ArchiveCompression method, OfficeIMO.Archives.ArchiveCompressionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
 static OfficeIMO.Archives.ArchiveCodec.CompressAsync(System.IO.Stream! source, System.IO.Stream! destination, OfficeIMO.Archives.ArchiveCompression method, OfficeIMO.Archives.ArchiveCompressionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-static OfficeIMO.Archives.ArchiveCodec.CreateCompressionStream(System.IO.Stream! destination, OfficeIMO.Archives.ArchiveCompression method, OfficeIMO.Archives.ArchiveCompressionOptions? options = null, bool leaveOpen = false) -> System.IO.Stream!
 static OfficeIMO.Archives.ArchiveCodec.Decompress(System.IO.Stream! source, System.IO.Stream! destination, OfficeIMO.Archives.ArchiveDecompressionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Archives.ArchiveDecompressionResult!
 static OfficeIMO.Archives.ArchiveCodec.DecompressAsync(System.IO.Stream! source, System.IO.Stream! destination, OfficeIMO.Archives.ArchiveDecompressionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Archives.ArchiveDecompressionResult!>!
 static OfficeIMO.Archives.ArchiveCompressionOptionsFluent.CompressionLevel(this OfficeIMO.Archives.ArchiveCompressionOptions! archiveCompressionOptions, OfficeIMO.Archives.ArchiveCompressionLevel value) -> OfficeIMO.Archives.ArchiveCompressionOptions!
@@ -715,7 +714,6 @@ static OfficeIMO.Archives.ArchiveWriteEntry.FromDirectory(string! sourceDirector
 static OfficeIMO.Archives.ArchiveWriteEntry.FromFile(string! sourceFile, bool preserveFileTimes = false, bool preserveUnixPermissions = false, string? archivePath = null) -> OfficeIMO.Archives.ArchiveWriteEntry!
 static OfficeIMO.Archives.ArchiveWriteEntry.HardLink(string! path, string! target, System.DateTimeOffset? lastWriteTime = null) -> OfficeIMO.Archives.ArchiveWriteEntry!
 static OfficeIMO.Archives.ArchiveWriteEntry.SymbolicLink(string! path, string! target, System.DateTimeOffset? lastWriteTime = null) -> OfficeIMO.Archives.ArchiveWriteEntry!
-static OfficeIMO.Archives.ArchiveWriter.Create(System.IO.Stream! stream, OfficeIMO.Archives.ArchiveFormat format, OfficeIMO.Archives.ArchiveWriterOptions? options = null, bool leaveOpen = false) -> OfficeIMO.Archives.ArchiveWriter!
 static OfficeIMO.Archives.ArchiveWriter.Create(string! path, OfficeIMO.Archives.ArchiveFormat format, OfficeIMO.Archives.ArchiveWriterOptions? options = null) -> OfficeIMO.Archives.ArchiveWriter!
 static OfficeIMO.Archives.ArchiveWriterOptionsFluent.CabCompression<TSelf>(this TSelf! archiveWriterOptions, OfficeIMO.Archives.ArchiveCompression? value) -> TSelf!
 static OfficeIMO.Archives.ArchiveWriterOptionsFluent.ClampToTimestamp<TSelf>(this TSelf! archiveWriterOptions, bool value = true) -> TSelf!
@@ -768,3 +766,11 @@ static OfficeIMO.Archives.ZipArchiveWriterOptionsFluent.Progress(this OfficeIMO.
 static OfficeIMO.Archives.ZstandardDictionary.Load(System.ReadOnlyMemory<byte> bytes, OfficeIMO.Archives.ArchiveDecompressionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Archives.ZstandardDictionary!
 static OfficeIMO.Archives.ZstandardDictionary.LoadRaw(System.ReadOnlyMemory<byte> bytes, OfficeIMO.Archives.ArchiveDecompressionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Archives.ZstandardDictionary!
 static OfficeIMO.Archives.ZstandardDictionary.Train(System.Collections.Generic.IEnumerable<byte[]!>! samples, int maxSize = 112640, uint? id = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Archives.ZstandardDictionary!
+OfficeIMO.Archives.ArchiveCompressionOptions.LeaveOpen.get -> bool
+OfficeIMO.Archives.ArchiveCompressionOptions.LeaveOpen.set -> void
+OfficeIMO.Archives.ArchiveWriterOptions.LeaveOpen.get -> bool
+OfficeIMO.Archives.ArchiveWriterOptions.LeaveOpen.set -> void
+static OfficeIMO.Archives.ArchiveCodec.CreateCompressionStream(System.IO.Stream! destination, OfficeIMO.Archives.ArchiveCompression method, OfficeIMO.Archives.ArchiveCompressionOptions? options = null) -> System.IO.Stream!
+static OfficeIMO.Archives.ArchiveCompressionOptionsFluent.LeaveOpen(this OfficeIMO.Archives.ArchiveCompressionOptions! archiveCompressionOptions, bool value = true) -> OfficeIMO.Archives.ArchiveCompressionOptions!
+static OfficeIMO.Archives.ArchiveWriter.Create(System.IO.Stream! stream, OfficeIMO.Archives.ArchiveFormat format, OfficeIMO.Archives.ArchiveWriterOptions? options = null) -> OfficeIMO.Archives.ArchiveWriter!
+static OfficeIMO.Archives.ArchiveWriterOptionsFluent.LeaveOpen<TSelf>(this TSelf! archiveWriterOptions, bool value = true) -> TSelf!

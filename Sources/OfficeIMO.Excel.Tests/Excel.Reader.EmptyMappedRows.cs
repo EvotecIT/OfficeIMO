@@ -190,7 +190,7 @@ public partial class Excel {
     [InlineData(true)]
     public void XlsbTypedObjects_SkipEmptyMappedRowsUsesStoredRecordsBeforeCellConversion(bool inferSchema) {
         using var workbook = new MemoryStream();
-        using (var writer = ExcelDocument.CreateWriter(ExcelFileFormat.Xlsb, workbook, leaveOpen: true)) {
+        using (var writer = ExcelDocument.CreateWriter(workbook, new ExcelWriterOptions { Format = ExcelFileFormat.Xlsb, LeaveOpen = true })) {
             writer.WriteTable("Data", new int?[] { 42, null, 7 }, new[] { "Id" }, (row, item) => {
                 if (item.HasValue) row.Write(item.Value);
                 else row.WriteBlank();

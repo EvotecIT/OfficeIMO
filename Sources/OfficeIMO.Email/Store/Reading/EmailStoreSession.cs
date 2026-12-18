@@ -112,6 +112,7 @@ public sealed partial class EmailStoreSession : IDisposable {
     });
 
     /// <summary>Streams lightweight item references according to the requested folder and recovery scope.</summary>
+    /// <remarks><see cref="EmailStoreEnumerationOptions.ForFolder"/> creates the options for one typed folder.</remarks>
     public IEnumerable<EmailStoreItemReference> EnumerateItems(
         EmailStoreEnumerationOptions? options = null,
         CancellationToken cancellationToken = default) {
@@ -122,13 +123,6 @@ public sealed partial class EmailStoreSession : IDisposable {
             yield return reference;
         }
     }
-
-    /// <summary>Streams lightweight references from one typed folder scope.</summary>
-    public IEnumerable<EmailStoreItemReference> EnumerateItems(EmailStoreFolderId folderId,
-        bool includeDescendants = false, bool includeAssociatedItems = false,
-        int maxItems = int.MaxValue, CancellationToken cancellationToken = default) =>
-        EnumerateItems(EmailStoreEnumerationOptions.ForFolder(folderId, includeDescendants,
-            includeAssociatedItems, maxItems), cancellationToken);
 
     internal void SetPstMailboxMigrationFolders(IEnumerable<EmailStoreFolderId> folders, CancellationToken cancellationToken) {
         ThrowIfDisposed();

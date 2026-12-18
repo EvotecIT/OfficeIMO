@@ -76,9 +76,7 @@ public sealed class ExcelNativeAuthoringIntegrationTests {
     [Fact]
     public void StreamingPropertiesWriteTheWorksheetBeforeCompletingThePackage() {
         using var output = new MemoryStream();
-        using (var workbook = ExcelDocument.CreateWriter(output,
-            new ExcelWriterOptions { DocumentProperties = new Dictionary<string, object?> { ["Title"] = "Streaming" } },
-            leaveOpen: true)) {
+        using (var workbook = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { DocumentProperties = new Dictionary<string, object?> { ["Title"] = "Streaming" }, LeaveOpen = true })) {
             workbook.WriteTable("Data", new[] { 42 }, new[] { "Value" }, static (row, value) => row.Write(value));
             Assert.True(output.Length > 0);
         }
@@ -97,10 +95,11 @@ public sealed class ExcelNativeAuthoringIntegrationTests {
             CreateTable = true, IncludeHeaderRow = headers, TableStyle = ExcelTableStyle.None, AutoFit = true,
             ColumnFormat = new ExcelColumnFormatPlan().AddFormat("Amount", "0.000"),
             DocumentProperties = new Dictionary<string, object?> { ["Author"] = "Owner", ["Title"] = "Native export", ["Company"] = "Example", ["Created"] = new DateTime(2025, 1, 2, 0, 0, 0, DateTimeKind.Utc) },
-            SaveOptions = new ExcelSaveOptions { ValidatePackage = true }
+            SaveOptions = new ExcelSaveOptions { ValidatePackage = true },
+            LeaveOpen = true
         };
         ExcelDataSetImportResult result;
-        using (var workbook = ExcelDocument.CreateWriter(output, options, leaveOpen: true)) {
+        using (var workbook = ExcelDocument.CreateWriter(output, options)) {
             using var rows = workbook.BeginTable("Orders");
             object?[] first = { "First", true };
             rows.WriteRow(new[] { "Item", "Active" }, first);
@@ -175,7 +174,7 @@ public sealed class ExcelNativeAuthoringIntegrationTests {
     [Fact]
     public void DeclaredColumnsKeepAnEmptyTypedSchemaWithoutAddingADataRow() {
         using var output = new MemoryStream();
-        using (var workbook = ExcelDocument.CreateWriter(output, leaveOpen: true)) {
+        using (var workbook = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { CreateTable = true, LeaveOpen = true })) {
             using var rows = workbook.BeginTable("Empty");
             rows.DeclareColumns(new[] { "Id", "Name" });
             var result = rows.Complete();
@@ -217,7 +216,7 @@ public sealed class ExcelNativeAuthoringIntegrationTests {
         Directory.CreateDirectory(directory);
         string path = Path.Combine(directory, "new.xlsx");
         try {
-            var workbook = ExcelDocument.CreateWriter(format, path, new ExcelWriterOptions { FileConflict = OfficeFileConflictPolicy.Fail });
+            var workbook = ExcelDocument.CreateWriter(path, new ExcelWriterOptions { FileConflict = OfficeFileConflictPolicy.Fail, Format = format });
             using (var rows = workbook.BeginTable("Data")) {
                 rows.WriteRow(new[] { "Id" }, new object?[] { 7 });
                 rows.Complete();
@@ -234,7 +233,7 @@ public sealed class ExcelNativeAuthoringIntegrationTests {
     [Fact]
     public void FinalMetadataMustFitTheTemporaryPackageBudgetBeforePublication() {
         using var baseline = new MemoryStream();
-        using (var workbook = ExcelDocument.CreateWriter(baseline, leaveOpen: true)) {
+        using (var workbook = ExcelDocument.CreateWriter(baseline, new ExcelWriterOptions { CreateTable = true, LeaveOpen = true })) {
             using var rows = workbook.BeginTable("Data");
             rows.WriteRow(new[] { "Id" }, new object?[] { 7 });
             rows.Complete();
@@ -267,7 +266,7 @@ public sealed class ExcelNativeAuthoringIntegrationTests {
     public void ExplicitPasswordPolicyUsesTheNativeSaveOwnerAndItsCapturedOptions() {
         using var output = new MemoryStream();
         var save = new ExcelSaveOptions { Password = "synthetic-writer-password", ValidatePackage = true };
-        using (var workbook = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { SaveOptions = save }, leaveOpen: true)) {
+        using (var workbook = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { SaveOptions = save, LeaveOpen = true })) {
             save.Password = "changed after writer creation";
             using var rows = workbook.BeginTable("Protected");
             rows.WriteRow(new[] { "Text" }, new object?[] { "retained value" });

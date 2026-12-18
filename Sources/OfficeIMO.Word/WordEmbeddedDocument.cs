@@ -56,24 +56,46 @@ namespace OfficeIMO.Word {
 
         /// <summary>Saves the embedded document to a file.</summary>
         /// <param name="path">Target file path.</param>
-        public void Save(string path) => OfficeFileCommit.WriteAllBytes(path, ToBytes());
+        /// <returns>The save report.</returns>
+        public OfficeConversionReport Save(string path) {
+            var saved = new OfficeSaveReport(ReportFormat);
+            OfficeFileCommit.WriteAllBytes(path, ToBytes());
+            return saved.ToPath(path, 1);
+        }
 
         /// <summary>Saves the embedded document to a caller-owned stream.</summary>
-        public void Save(Stream stream) => OfficeStreamWriter.WriteAllBytes(stream, ToBytes());
+        /// <returns>The save report.</returns>
+        public OfficeConversionReport Save(Stream stream) {
+            var saved = new OfficeSaveReport(ReportFormat);
+            OfficeStreamWriter.WriteAllBytes(stream, ToBytes());
+            return saved.ToStream(ReportFormat, 1);
+        }
 
         /// <summary>Saves the embedded document to a file asynchronously.</summary>
-        public async Task SaveAsync(string path, CancellationToken cancellationToken = default) {
+        /// <returns>The save report.</returns>
+#pragma warning disable RS0026 // Overloads differ by the required destination type; optional parameters stay last.
+        public async Task<OfficeConversionReport> SaveAsync(string path, CancellationToken cancellationToken = default) {
+#pragma warning restore RS0026
+            var saved = new OfficeSaveReport(ReportFormat);
             using Stream source = OpenRead();
             byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(source, cancellationToken).ConfigureAwait(false);
             await OfficeFileCommit.WriteAllBytesAsync(path, bytes, cancellationToken: cancellationToken).ConfigureAwait(false);
+            return saved.ToPath(path, 1);
         }
 
         /// <summary>Saves the embedded document to a caller-owned stream asynchronously.</summary>
-        public async Task SaveAsync(Stream stream, CancellationToken cancellationToken = default) {
+        /// <returns>The save report.</returns>
+#pragma warning disable RS0026 // Overloads differ by the required destination type; optional parameters stay last.
+        public async Task<OfficeConversionReport> SaveAsync(Stream stream, CancellationToken cancellationToken = default) {
+#pragma warning restore RS0026
+            var saved = new OfficeSaveReport(ReportFormat);
             using Stream source = OpenRead();
             byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(source, cancellationToken).ConfigureAwait(false);
             await OfficeStreamWriter.WriteAllBytesAsync(stream, bytes, cancellationToken).ConfigureAwait(false);
+            return saved.ToStream(ReportFormat, 1);
         }
+
+        private const string ReportFormat = "Embedded document";
 
 
         /// <summary>

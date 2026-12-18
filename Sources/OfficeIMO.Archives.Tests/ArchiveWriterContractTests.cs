@@ -29,7 +29,7 @@ public sealed class ArchiveWriterContractTests {
         TestArchives.Write(format, expected, Entries(name));
 
         using var actual = new MemoryStream();
-        await using (ArchiveWriter writer = ArchiveWriter.Create(actual, format, leaveOpen: true)) {
+        await using (ArchiveWriter writer = ArchiveWriter.Create(actual, format, new ArchiveWriterOptions { LeaveOpen = true })) {
             foreach (ArchiveWriteEntry entry in Entries(name)) await writer.AddAsync(entry);
             await writer.CompleteAsync();
         }

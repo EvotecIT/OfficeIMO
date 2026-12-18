@@ -87,8 +87,9 @@ internal static partial class ComicWriter {
     /// <summary>Writes already-encoded pages as a stored ZIP.</summary>
     private static void WriteStoredZip(Stream destination, IEnumerable<ArchiveWriteEntry> entries, CancellationToken token) {
         using ArchiveWriter writer = ArchiveWriter.Create(destination, ArchiveFormat.Zip, new ZipArchiveWriterOptions {
-            Compression = ArchiveCompression.Stored, MaxPathDepth = ComicReader.ComicPathDepth
-        }, leaveOpen: true);
+            Compression = ArchiveCompression.Stored, MaxPathDepth = ComicReader.ComicPathDepth,
+            LeaveOpen = true
+        });
         foreach (ArchiveWriteEntry entry in entries) writer.Add(entry, token);
         writer.Complete();
     }

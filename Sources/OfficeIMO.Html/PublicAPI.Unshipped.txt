@@ -603,8 +603,6 @@ OfficeIMO.Html.HtmlRenderArchiveResult
 OfficeIMO.Html.HtmlRenderArchiveResult.Bytes.get -> byte[]!
 OfficeIMO.Html.HtmlRenderArchiveResult.EncodedLength.get -> long
 OfficeIMO.Html.HtmlRenderArchiveResult.Manifest.get -> OfficeIMO.Html.HtmlRenderArchiveManifest!
-OfficeIMO.Html.HtmlRenderArchiveResult.Save(System.IO.Stream! stream, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Html.HtmlRenderArchiveResult!
-OfficeIMO.Html.HtmlRenderArchiveResult.SaveAsync(System.IO.Stream! stream, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Html.HtmlRenderArchiveResult!>!
 OfficeIMO.Html.HtmlRenderBookmarkAnchor
 OfficeIMO.Html.HtmlRenderBookmarkAnchor.SemanticNodeId.get -> int
 OfficeIMO.Html.HtmlRenderBookmarkAnchor.Text.get -> string!
@@ -2131,3 +2129,5 @@ static OfficeIMO.Html.HtmlRenderEngine.RenderAsync(OfficeIMO.Html.HtmlConversion
 static OfficeIMO.Html.HtmlRenderOptionsFluent.DocumentState<TSelf>(this TSelf! htmlRenderOptions, OfficeIMO.Html.HtmlRenderDocumentState value) -> TSelf!
 static OfficeIMO.Html.HtmlRenderOptionsFluent.PageSet<TSelf>(this TSelf! htmlRenderOptions, OfficeIMO.Html.HtmlRenderPageSet? value) -> TSelf!
 static OfficeIMO.Html.HtmlRenderOptionsFluent.Profile<TSelf>(this TSelf! htmlRenderOptions, OfficeIMO.Html.HtmlRenderIntentProfile? value) -> TSelf!
+OfficeIMO.Html.HtmlRenderArchiveResult.Save(System.IO.Stream! stream, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Html.HtmlRenderArchiveResult.SaveAsync(System.IO.Stream! stream, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!

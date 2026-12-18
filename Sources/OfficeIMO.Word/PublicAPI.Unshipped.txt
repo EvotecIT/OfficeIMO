@@ -2699,7 +2699,6 @@ OfficeIMO.Word.WordVbaProject.Modules.get -> System.Collections.Generic.IReadOnl
 OfficeIMO.Word.WordVbaProject.PartUri.get -> string!
 OfficeIMO.Word.WordVbaProject.Remove() -> void
 OfficeIMO.Word.WordVbaProject.RemoveModule(string! name) -> bool
-OfficeIMO.Word.WordVbaProject.Save(string! path, long maxBytes = 67108864) -> void
 OfficeIMO.Word.WordVbaProject.ToBytes(long maxBytes = 67108864) -> byte[]!
 OfficeIMO.Word.WordWatermark.Rotation.get -> double?
 OfficeIMO.Word.WordWatermarkOptions
@@ -3048,3 +3047,27 @@ OfficeIMO.Word.WordLoadOptions.LegacyImport.get -> OfficeIMO.Word.Legacy.WordPro
 OfficeIMO.Word.WordLoadOptions.LegacyImport.set -> void
 static OfficeIMO.Word.WordLoadOptionsFluent.LegacyImport(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, OfficeIMO.Word.Legacy.WordProcessorImportOptions! value) -> OfficeIMO.Word.WordLoadOptions!
 static OfficeIMO.Word.WordLoadOptionsFluent.LegacyImport(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, System.Action<OfficeIMO.Word.Legacy.WordProcessorImportOptions!>! configure) -> OfficeIMO.Word.WordLoadOptions!
+*REMOVED*OfficeIMO.Word.WordEmbeddedDocument.Save(System.IO.Stream! stream) -> void
+*REMOVED*OfficeIMO.Word.WordEmbeddedDocument.Save(string! path) -> void
+*REMOVED*OfficeIMO.Word.WordEmbeddedDocument.SaveAsync(System.IO.Stream! stream, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+*REMOVED*OfficeIMO.Word.WordEmbeddedDocument.SaveAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+*REMOVED*OfficeIMO.Word.WordImage.Save(System.IO.Stream! stream) -> void
+*REMOVED*OfficeIMO.Word.WordImage.Save(string! path) -> void
+*REMOVED*OfficeIMO.Word.WordImage.SaveAsync(System.IO.Stream! stream, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+*REMOVED*OfficeIMO.Word.WordImage.SaveAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+*REMOVED*static OfficeIMO.Word.WordDocument.CreateWriter(System.IO.Stream! stream, OfficeIMO.Word.WordWriterOptions? options = null, bool leaveOpen = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.WordDocumentWriter!
+*REMOVED*static OfficeIMO.Word.WordDocument.CreateWriter(string! path, OfficeIMO.Word.WordWriterOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.WordDocumentWriter!
+OfficeIMO.Word.WordEmbeddedDocument.Save(System.IO.Stream! stream) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Word.WordEmbeddedDocument.Save(string! path) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Word.WordEmbeddedDocument.SaveAsync(System.IO.Stream! stream, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Word.WordEmbeddedDocument.SaveAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Word.WordImage.Save(System.IO.Stream! stream) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Word.WordImage.Save(string! path) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Word.WordImage.SaveAsync(System.IO.Stream! stream, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Word.WordImage.SaveAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Word.WordVbaProject.Save(string! path, long maxBytes = 67108864) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Word.WordWriterOptions.LeaveOpen.get -> bool
+OfficeIMO.Word.WordWriterOptions.LeaveOpen.set -> void
+static OfficeIMO.Word.WordDocument.CreateWriter(System.IO.Stream! stream, OfficeIMO.Word.WordWriterOptions? options = null) -> OfficeIMO.Word.WordDocumentWriter!
+static OfficeIMO.Word.WordDocument.CreateWriter(string! path, OfficeIMO.Word.WordWriterOptions? options = null) -> OfficeIMO.Word.WordDocumentWriter!
+static OfficeIMO.Word.WordWriterOptionsFluent.LeaveOpen(this OfficeIMO.Word.WordWriterOptions! wordWriterOptions, bool value = true) -> OfficeIMO.Word.WordWriterOptions!

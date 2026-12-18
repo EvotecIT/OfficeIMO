@@ -10,8 +10,7 @@ internal static class CsvPropertyWriteSmoke
     internal static void Run()
     {
         using var output = new MemoryStream();
-        using (var writer = CsvRowWriter.CreateStream(output,
-            new CsvSaveOptions { NewLine = "\n", Culture = CultureInfo.InvariantCulture }, leaveOpen: true))
+        using (var writer = CsvDocument.CreateWriter(output, new CsvWriterOptions { NewLine = "\n", Culture = CultureInfo.InvariantCulture, LeaveOpen = true }))
         {
             writer.WriteObject(new PreservedRow { Amount = 1234.50m, Name = "zażółć,🙂", Optional = 0.2500m });
             writer.WriteObject(new PreservedRow { Amount = -0.25m, Name = "short", Optional = null });

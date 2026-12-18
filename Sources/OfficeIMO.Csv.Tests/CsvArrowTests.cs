@@ -19,7 +19,7 @@ public sealed class CsvArrowTests {
             "3,Gamma\n");
         using var reader = document.CreateDataReader(new CsvLoadOptions { InferSchema = true });
         using IArrowArrayStream stream = reader.OpenArrowStream(
-            new ArrowReadOptions { BatchSize = 2 });
+            new ArrowReaderOptions { BatchSize = 2 });
 
         Assert.Equal(2, stream.Schema.FieldsList.Count);
         using RecordBatch first = (await stream.ReadNextRecordBatchAsync())!;
@@ -40,7 +40,7 @@ public sealed class CsvArrowTests {
             "3,Gamma\n");
         using var reader = document.CreateDataReader(new CsvLoadOptions { InferSchema = true });
         using ArrowCArrayStreamOwner owner = reader.ExportArrowCStream(
-            new ArrowReadOptions { BatchSize = 2 });
+            new ArrowReaderOptions { BatchSize = 2 });
 
         using IArrowArrayStream imported = owner.ImportArrayStream();
         Assert.True(owner.IsDisposed);
@@ -61,7 +61,7 @@ public sealed class CsvArrowTests {
         CsvDocument document = CsvDocument.Parse("Id\n1\n");
         using var reader = document.CreateDataReader(new CsvLoadOptions { InferSchema = true });
         using ArrowCArrayStreamOwner owner = reader.ExportArrowCStream(
-            new ArrowReadOptions { BatchSize = 1 });
+            new ArrowReaderOptions { BatchSize = 1 });
         using ArrowCArrayStreamOwner.ArrowCArrayStreamLease lease = owner.AcquireLease();
 
         Assert.NotEqual(0, lease.Address);
@@ -80,7 +80,7 @@ public sealed class CsvArrowTests {
         CsvDocument document = CsvDocument.Parse("Id\n1\n");
         using var reader = document.CreateDataReader(new CsvLoadOptions { InferSchema = true });
         using ArrowCArrayStreamOwner owner = reader.ExportArrowCStream(
-            new ArrowReadOptions { BatchSize = 1 });
+            new ArrowReaderOptions { BatchSize = 1 });
         using ArrowCArrayStreamOwner.ArrowCArrayStreamLease lease = owner.AcquireLease();
 
         using IArrowArrayStream imported = lease.ImportArrayStream();
@@ -113,7 +113,7 @@ public sealed class CsvArrowTests {
         using var reader = document.CreateDataReader(new CsvLoadOptions { InferSchema = true });
         using var cancellation = new CancellationTokenSource();
         using ArrowCArrayStreamOwner owner = reader.ExportArrowCStream(
-            new ArrowReadOptions { BatchSize = 1 },
+            new ArrowReaderOptions { BatchSize = 1 },
             cancellation.Token);
         using IArrowArrayStream imported = owner.ImportArrayStream();
 
@@ -163,7 +163,7 @@ public sealed class CsvArrowTests {
         var batches = new List<RecordBatch>();
 
         await foreach (RecordBatch batch in reader.ReadArrowBatchesAsync(
-                           new ArrowReadOptions { BatchSize = 2, DecimalScale = 2 })) {
+                           new ArrowReaderOptions { BatchSize = 2, DecimalScale = 2 })) {
             batches.Add(batch);
         }
 
@@ -196,16 +196,16 @@ public sealed class CsvArrowTests {
         using var reader = table.CreateDataReader();
 
         Assert.Throws<NotSupportedException>(() => reader.ReadArrowBatches(
-            new ArrowReadOptions { ConvertUnsupportedTypesToString = false }).ToArray());
+            new ArrowReaderOptions { ConvertUnsupportedTypesToString = false }).ToArray());
     }
 
     [Fact]
     public void ArrowDecimalOptionsAreInitializerOrderIndependentAndValidateBeforeReading() {
-        var valid = new ArrowReadOptions { DecimalPrecision = 5, DecimalScale = 2 };
+        var valid = new ArrowReaderOptions { DecimalPrecision = 5, DecimalScale = 2 };
         Assert.Equal(5, valid.DecimalPrecision);
         Assert.Equal(2, valid.DecimalScale);
 
-        var invalid = new ArrowReadOptions { DecimalPrecision = 10, DecimalScale = 12 };
+        var invalid = new ArrowReaderOptions { DecimalPrecision = 10, DecimalScale = 12 };
         var table = new System.Data.DataTable();
         table.Columns.Add("Value", typeof(decimal));
         table.Rows.Add(1m);
@@ -230,7 +230,7 @@ public sealed class CsvArrowTests {
 
         using var exactReader = table.CreateDataReader();
         RecordBatch batch = Assert.Single(exactReader.ReadArrowBatches(
-            new ArrowReadOptions { DecimalScale = 12 }));
+            new ArrowReaderOptions { DecimalScale = 12 }));
         using (batch) {
             Assert.Equal(expected, Assert.IsType<Decimal128Array>(batch.Column(0)).GetValue(0));
         }
@@ -248,7 +248,7 @@ public sealed class CsvArrowTests {
         table.Rows.Add(decimal.Parse(input, System.Globalization.CultureInfo.InvariantCulture));
         using var reader = table.CreateDataReader();
         using RecordBatch batch = Assert.Single(reader.ReadArrowBatches(
-            new ArrowReadOptions { DecimalPrecision = 5, DecimalScale = 2 }));
+            new ArrowReaderOptions { DecimalPrecision = 5, DecimalScale = 2 }));
 
         var type = Assert.IsType<Decimal128Type>(batch.Schema.GetFieldByIndex(0).DataType);
         Assert.Equal(5, type.Precision);
@@ -268,7 +268,7 @@ public sealed class CsvArrowTests {
         using var reader = table.CreateDataReader();
 
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() => reader.ReadArrowBatches(
-            new ArrowReadOptions { DecimalPrecision = 5, DecimalScale = 2 }).ToArray());
+            new ArrowReaderOptions { DecimalPrecision = 5, DecimalScale = 2 }).ToArray());
         Assert.Contains("precision 5", exception.Message, StringComparison.Ordinal);
     }
 
@@ -280,7 +280,7 @@ public sealed class CsvArrowTests {
         using var reader = table.CreateDataReader();
 
         RecordBatch batch = Assert.Single(reader.ReadArrowBatches(
-            new ArrowReadOptions { ColumnTypes = new[] { typeof(int) } }));
+            new ArrowReaderOptions { ColumnTypes = new[] { typeof(int) } }));
         try {
             Assert.IsType<Int32Type>(batch.Schema.GetFieldByIndex(0).DataType);
             Assert.Equal(42, Assert.IsType<Int32Array>(batch.Column(0)).GetValue(0));
@@ -290,7 +290,7 @@ public sealed class CsvArrowTests {
 
         using var invalidReader = table.CreateDataReader();
         Assert.Throws<ArgumentException>(() => invalidReader.ReadArrowBatches(
-            new ArrowReadOptions { ColumnTypes = new[] { typeof(int), typeof(string) } }).ToArray());
+            new ArrowReaderOptions { ColumnTypes = new[] { typeof(int), typeof(string) } }).ToArray());
     }
 
     [Fact]
@@ -350,7 +350,7 @@ public sealed class CsvArrowTests {
 
     [Fact]
     public void ArrowTemporalUnitRequiresAnArrowTime64Unit() {
-        var options = new ArrowReadOptions();
+        var options = new ArrowReaderOptions();
 
         Assert.Throws<ArgumentOutOfRangeException>(() => options.TemporalUnit = TimeUnit.Millisecond);
         options.TemporalUnit = TimeUnit.Microsecond;
@@ -378,7 +378,7 @@ public sealed class CsvArrowTests {
             afterRead: _ => cancellation.Cancel());
         await using IAsyncEnumerator<RecordBatch> batches = reader
             .ReadArrowBatchesAsync(
-                new ArrowReadOptions { BatchSize = 1 },
+                new ArrowReaderOptions { BatchSize = 1 },
                 cancellation.Token)
             .GetAsyncEnumerator();
 
@@ -396,7 +396,7 @@ public sealed class CsvArrowTests {
 
         Assert.Throws<OperationCanceledException>(() =>
             reader.ReadArrowBatches(
-                new ArrowReadOptions { BatchSize = 2 },
+                new ArrowReaderOptions { BatchSize = 2 },
                 cancellation.Token)
                 .ToArray());
     }
@@ -413,7 +413,7 @@ public sealed class CsvArrowTests {
 
         Assert.Throws<OperationCanceledException>(() =>
             reader.ReadArrowBatches(
-                new ArrowReadOptions { BatchSize = 2 },
+                new ArrowReaderOptions { BatchSize = 2 },
                 cancellation.Token)
                 .ToArray());
         Assert.Equal(1, readCount);

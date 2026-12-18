@@ -170,16 +170,20 @@ public sealed class HtmlRenderArchiveResult {
     public byte[] Bytes => (byte[])_bytes.Clone();
 
     /// <summary>Writes the ZIP payload to a caller-owned stream without closing it.</summary>
-    public HtmlRenderArchiveResult Save(Stream stream, CancellationToken cancellationToken = default) {
+    /// <returns>The save report; the item count is the number of pages.</returns>
+    public OfficeConversionReport Save(Stream stream, CancellationToken cancellationToken = default) {
+        var saved = new OfficeSaveReport("HTML");
         OfficeStreamWriter.WriteAllBytes(stream, _bytes, cancellationToken);
-        return this;
+        return saved.ToStream("ZIP", Manifest.Pages.Count);
     }
 
     /// <summary>Writes the ZIP payload asynchronously without closing the caller-owned stream.</summary>
-    public async Task<HtmlRenderArchiveResult> SaveAsync(Stream stream,
+    /// <returns>The save report; the item count is the number of pages.</returns>
+    public async Task<OfficeConversionReport> SaveAsync(Stream stream,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
+        var saved = new OfficeSaveReport("HTML");
         await stream.WriteAsync(_bytes, 0, _bytes.Length, cancellationToken).ConfigureAwait(false);
-        return this;
+        return saved.ToStream("ZIP", Manifest.Pages.Count);
     }
 }
