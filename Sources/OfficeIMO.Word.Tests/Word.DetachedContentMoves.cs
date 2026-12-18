@@ -17,18 +17,22 @@ public partial class Word {
     private static readonly XNamespace MovedC = "http://schemas.openxmlformats.org/drawingml/2006/chart";
 
     [Fact]
-    public void InsertTableAfterRejectsAnAnchorFromAnotherDocument() {
+    public void AddTableAfterMovesATableCreatedInAnotherDocument() {
         using var document = WordDocument.Create();
         using var other = WordDocument.Create();
-        WordParagraph foreignAnchor = other.AddParagraph("Other anchor");
+        WordParagraph anchor = other.AddParagraph("Other anchor");
         WordTable table = document.CreateTable(1, 1);
+        table.Rows[0].Cells[0].Paragraphs[0].Text = "Moved cell";
 
-        Assert.Throws<InvalidOperationException>(() => foreignAnchor.AddTableAfter(table));
+        anchor.AddTableAfter(table);
 
-        Assert.Empty(other.Tables);
         Assert.Empty(document.Tables);
-        document.AddParagraph("Own anchor").AddTableAfter(table);
-        Assert.Single(document.Tables);
+        Assert.Equal("Moved cell", Assert.Single(other.Tables).Rows[0].Cells[0].Paragraphs[0].Text);
+        Assert.Throws<InvalidOperationException>(() => other.AddParagraph("Second anchor").AddTableAfter(table));
+        using var saved = new MemoryStream();
+        other.Save(saved);
+        using WordDocument reloaded = WordDocument.Load(new MemoryStream(saved.ToArray()));
+        Assert.Equal("Moved cell", Assert.Single(reloaded.Tables).Rows[0].Cells[0].Paragraphs[0].Text);
     }
 
     [Fact]

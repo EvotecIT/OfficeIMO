@@ -126,7 +126,7 @@ public sealed class XpsPdfNavigationTests {
         var xml = page.GetMarkup(); xml.SetAttributeValue("Name", "root");
         xml.Elements().First().SetAttributeValue("FixedPage.NavigateUri", "#root");
         xml.Elements().Last().SetAttributeValue("FixedPage.NavigateUri", "/" + page.PartName + "#root"); page.ReplaceMarkup(xml);
-        doc.Documents[0].InsertPage(1, page);
+        doc.Documents[0].AddPage(page, 1);
         var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))); var links = read.Pages[1].GetLinkAnnotations(); Assert.Equal(2, links.Count);
         var readInfo = read.Inspect();
         Assert.Equal(2, readInfo.NamedDestinations.Single(d => d.Name == links[0].DestinationName).PageNumber);

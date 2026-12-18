@@ -93,7 +93,7 @@ public sealed class XpsLogicalStructureTests {
     public void RepeatedPagesHaveDistinctLogicalOccurrenceAddresses() {
         var doc = Create(XpsFormat.OpenXps, new[] { "A" }); var page = doc.Pages[0];
         page.ReplaceStoryFragmentsMarkup(Fragments(doc, "body", "fragment", Paragraph(doc.StructureNamespace, "A")));
-        doc.Documents[0].InsertPage(1, page);
+        doc.Documents[0].AddPage(page, 1);
         doc.Documents[0].ReplaceDocumentStructureMarkup(Story(doc, "body", (1, "fragment"), (2, "fragment")));
         var result = doc.ReadLogicalStructure(); Assert.True(result.IsComplete);
         Assert.Equal(new[] { 0, 1 }, Assert.Single(result.Stories).Fragments.Select(f => f.PageIndex));

@@ -12,8 +12,11 @@ public sealed class ModelNamingContractTests {
     [Fact]
     public void PayloadCopiesAreNamedToBytes() {
         // A copy of a payload is ToBytes(); GetBytes, ToArray, GetData and ReadBytes were the older spellings.
+        // Keyed reads such as ReadBytes(uri) on a part store and a named member such as a review's GetImageBytes() are lookups, not copies of the object itself.
         string[] offenders = Members<MethodInfo>(static type => type.GetMethods(Declared))
-            .Where(static method => method.ReturnType == typeof(byte[]) && OldPayloadNames.Contains(method.Name))
+            .Where(static method => method.ReturnType == typeof(byte[]) && OldPayloadNames.Contains(method.Name)
+                && !method.GetParameters().Any(static parameter => parameter.ParameterType == typeof(string))
+                && (method.Name != "GetImageBytes" || method.DeclaringType!.Name.EndsWith("Image", StringComparison.Ordinal)))
             .Select(Name).Distinct().Order(StringComparer.Ordinal).ToArray();
 
         Assert.True(offenders.Length == 0, "Payload methods not named ToBytes:" + Environment.NewLine + string.Join(Environment.NewLine, offenders));
@@ -22,7 +25,8 @@ public sealed class ModelNamingContractTests {
     [Fact]
     public void ContentIsAddedAtAnIndexWithTheAddMethod() {
         // AddX(..., int? index = null) covers positional inserts, so no type has InsertX next to AddX.
-        string[] offenders = PublicTypes().SelectMany(static type => {
+        // Collections keep the IList-style Add(item) and Insert(index, item) pair.
+        string[] offenders = PublicTypes().Where(static type => !typeof(System.Collections.IEnumerable).IsAssignableFrom(type)).SelectMany(static type => {
                 MethodInfo[] methods = type.GetMethods(Declared);
                 var adds = new HashSet<string>(methods.Where(static method => method.Name.StartsWith("Add", StringComparison.Ordinal))
                     .Select(static method => method.Name.Substring(3)), StringComparer.Ordinal);

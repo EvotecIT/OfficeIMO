@@ -5,7 +5,6 @@ OfficeIMO.Xps.XpsCreateOptions.Format.set -> void
 OfficeIMO.Xps.XpsCreateOptions.XpsCreateOptions() -> void
 OfficeIMO.Xps.XpsCreateOptionsFluent
 OfficeIMO.Xps.XpsDocument
-OfficeIMO.Xps.XpsDocument.AddDocument() -> OfficeIMO.Xps.XpsFixedDocument!
 OfficeIMO.Xps.XpsDocument.AddFont(byte[]! fontBytes, bool obfuscate = true) -> string!
 OfficeIMO.Xps.XpsDocument.AddPage(OfficeIMO.OfficePageSize? size = null, string! language = "en-US") -> OfficeIMO.Xps.XpsPage!
 OfficeIMO.Xps.XpsDocument.AddResource(string! partName, byte[]! bytes, string! contentType) -> string!
@@ -14,8 +13,6 @@ OfficeIMO.Xps.XpsDocument.Documents.get -> System.Collections.Generic.IReadOnlyL
 OfficeIMO.Xps.XpsDocument.FilePath.get -> string?
 OfficeIMO.Xps.XpsDocument.Format.get -> OfficeIMO.Xps.XpsFormat
 OfficeIMO.Xps.XpsDocument.GetPartBytes(string! partName) -> byte[]!
-OfficeIMO.Xps.XpsDocument.InsertDocument(int index) -> OfficeIMO.Xps.XpsFixedDocument!
-OfficeIMO.Xps.XpsDocument.InsertDocument(int index, OfficeIMO.Xps.XpsFixedDocument! document) -> void
 OfficeIMO.Xps.XpsDocument.MoveDocument(int sourceIndex, int destinationIndex) -> void
 OfficeIMO.Xps.XpsDocument.Pages.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Xps.XpsPage!>!
 OfficeIMO.Xps.XpsDocument.PartNames.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
@@ -40,11 +37,8 @@ OfficeIMO.Xps.XpsDocumentModelOptions.SourceName.set -> void
 OfficeIMO.Xps.XpsDocumentModelOptions.XpsDocumentModelOptions() -> void
 OfficeIMO.Xps.XpsDocumentModelOptionsFluent
 OfficeIMO.Xps.XpsFixedDocument
-OfficeIMO.Xps.XpsFixedDocument.AddPage(OfficeIMO.OfficePageSize? size = null, string! language = "en-US") -> OfficeIMO.Xps.XpsPage!
 OfficeIMO.Xps.XpsFixedDocument.GetDocumentStructureMarkup(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Xml.Linq.XElement?
 OfficeIMO.Xps.XpsFixedDocument.GetMarkup() -> System.Xml.Linq.XElement!
-OfficeIMO.Xps.XpsFixedDocument.InsertPage(int index, OfficeIMO.OfficePageSize? size = null, string! language = "en-US") -> OfficeIMO.Xps.XpsPage!
-OfficeIMO.Xps.XpsFixedDocument.InsertPage(int index, OfficeIMO.Xps.XpsPage! page) -> void
 OfficeIMO.Xps.XpsFixedDocument.MovePage(int sourceIndex, int destinationIndex) -> void
 OfficeIMO.Xps.XpsFixedDocument.MovePageTo(int sourceIndex, OfficeIMO.Xps.XpsFixedDocument! destination, int destinationIndex) -> void
 OfficeIMO.Xps.XpsFixedDocument.Pages.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Xps.XpsPage!>!
@@ -193,3 +187,7 @@ static OfficeIMO.Xps.XpsSaveOptionsFluent.FileConflict(this OfficeIMO.Xps.XpsSav
 static OfficeIMO.Xps.XpsSaveOptionsFluent.LossPolicy(this OfficeIMO.Xps.XpsSaveOptions! xpsSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Xps.XpsSaveOptions!
 static OfficeIMO.Xps.XpsSaveOptionsFluent.MaxOutputBytes(this OfficeIMO.Xps.XpsSaveOptions! xpsSaveOptions, long value) -> OfficeIMO.Xps.XpsSaveOptions!
 static OfficeIMO.Xps.XpsSaveOptionsFluent.Progress(this OfficeIMO.Xps.XpsSaveOptions! xpsSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Xps.XpsSaveOptions!
+OfficeIMO.Xps.XpsFixedDocument.AddPage(OfficeIMO.OfficePageSize? size = null, string! language = "en-US", int? index = null) -> OfficeIMO.Xps.XpsPage!
+OfficeIMO.Xps.XpsFixedDocument.AddPage(OfficeIMO.Xps.XpsPage! page, int? index = null) -> OfficeIMO.Xps.XpsPage!
+OfficeIMO.Xps.XpsDocument.AddDocument(int? index = null) -> OfficeIMO.Xps.XpsFixedDocument!
+OfficeIMO.Xps.XpsDocument.AddDocument(OfficeIMO.Xps.XpsFixedDocument! document, int? index = null) -> OfficeIMO.Xps.XpsFixedDocument!
