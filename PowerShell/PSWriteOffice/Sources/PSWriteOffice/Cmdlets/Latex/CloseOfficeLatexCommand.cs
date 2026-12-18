@@ -14,7 +14,7 @@ namespace PSWriteOffice.Cmdlets.Latex;
 ///   <code>Close-OfficeLatex -Document $document</code>
 ///   <para>Closes the object returned by Open-OfficeLatex.</para>
 /// </example>
-[Cmdlet(VerbsCommon.Close, "OfficeLatex", DefaultParameterSetName = "Document", SupportsShouldProcess = true)]
+[Cmdlet(VerbsCommon.Close, "OfficeLatex", DefaultParameterSetName = "Document")]
 [OutputType(typeof(void))]
 public sealed class CloseOfficeLatexCommand : OfficeCmdlet {
     /// <summary>Document to close.</summary>
@@ -23,7 +23,6 @@ public sealed class CloseOfficeLatexCommand : OfficeCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        if (!ShouldProcess(Document.FilePath ?? "Unsaved LaTeX document", "Close LaTeX document without saving")) return;
         Document.Dispose();
     }
 }

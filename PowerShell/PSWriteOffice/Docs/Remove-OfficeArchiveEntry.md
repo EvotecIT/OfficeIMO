@@ -9,9 +9,14 @@ schema: 2.0.0
 Removes members from a ZIP, TAR or 7z archive.
 
 ## SYNTAX
-### __AllParameterSets
+### Path (Default)
 ```powershell
-Remove-OfficeArchiveEntry [-LiteralPath] <string> [-Entry] <string[]> [-CompressionLevel <ArchiveCompressionLevel>] [-Options <ArchiveReaderOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Remove-OfficeArchiveEntry [-Path] <string> [-Entry] <string[]> [-CompressionLevel <ArchiveCompressionLevel>] [-Options <ArchiveReaderOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
+```
+
+### LiteralPath
+```powershell
+Remove-OfficeArchiveEntry [-Entry] <string[]> -LiteralPath <string> [-CompressionLevel <ArchiveCompressionLevel>] [-Options <ArchiveReaderOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -22,13 +27,13 @@ only when the new one is complete.
 
 ### EXAMPLE 1
 ```powershell
-Remove-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'drafts/old.md','notes.txt'
+Remove-OfficeArchiveEntry -Path ./site.zip -Entry 'drafts/old.md','notes.txt'
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-Remove-OfficeArchiveEntry -LiteralPath ./site.tar -Entry 'notes.txt' -WhatIf
+Remove-OfficeArchiveEntry -Path ./site.tar -Entry 'notes.txt' -WhatIf
 ```
 
 Show what would change without writing the archive.
@@ -40,7 +45,7 @@ Encoder effort for rewritten content.
 
 ```yaml
 Type: ArchiveCompressionLevel
-Parameter Sets: __AllParameterSets
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values: Default, Fastest, Fast, Best, Smallest
 
@@ -56,7 +61,7 @@ Member paths with forward slashes.
 
 ```yaml
 Type: String[]
-Parameter Sets: __AllParameterSets
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -68,16 +73,16 @@ Accept wildcard characters: False
 ```
 
 ### -LiteralPath
-Literal path to the ZIP, TAR or 7z archive to change.
+Literal path to the ZIP, TAR or 7z archive to change. Binds from the pipeline by property name, including FullName and PSPath.
 
 ```yaml
 Type: String
-Parameter Sets: __AllParameterSets
+Parameter Sets: LiteralPath
 Aliases: FullName, PSPath
 Possible values:
 
 Required: True
-Position: 0
+Position: named
 Default value: None
 Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
@@ -88,7 +93,7 @@ Finite limits and an optional password for reading the existing archive.
 
 ```yaml
 Type: ArchiveReaderOptions
-Parameter Sets: __AllParameterSets
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -97,6 +102,22 @@ Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
+```
+
+### -Path
+Path to the ZIP, TAR or 7z archive to change, with FileSystem wildcard expansion. Each matching archive is changed.
+
+```yaml
+Type: String
+Parameter Sets: Path
+Aliases: None
+Possible values:
+
+Required: True
+Position: 0
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: True
 ```
 
 ### CommonParameters

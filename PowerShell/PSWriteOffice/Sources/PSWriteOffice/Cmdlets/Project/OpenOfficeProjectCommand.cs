@@ -23,7 +23,7 @@ namespace PSWriteOffice.Cmdlets.Project;
 public sealed class OpenOfficeProjectCommand : OfficeLifecycleCmdlet<ProjectDocument> {
     /// <summary>An optional authoring block; omission returns the live document.</summary>
     [Parameter(ParameterSetName = "Path", Position = 1)]
-    [Parameter(ParameterSetName = "LiteralPath", Position = 1)]
+    [Parameter(ParameterSetName = "LiteralPath", Position = 0)]
     [ValidateNotNull]
     public override ScriptBlock? Content { get => base.Content; set => base.Content = value; }
 
@@ -38,10 +38,10 @@ public sealed class OpenOfficeProjectCommand : OfficeLifecycleCmdlet<ProjectDocu
     public override SwitchParameter AllowLoss { get => base.AllowLoss; set => base.AllowLoss = value; }
 
     /// <summary>Literal filesystem path.</summary>
-    [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = "Path")]
+    [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Path")]
     public string Path { get; set; } = string.Empty;
     /// <summary>Exact source path without wildcard expansion.</summary>
-    [Parameter(Mandatory = true, ValueFromPipelineByPropertyName = true, ParameterSetName = "LiteralPath")]
+    [Parameter(Mandatory = true, ValueFromPipeline = true, ValueFromPipelineByPropertyName = true, ParameterSetName = "LiteralPath")]
     [Alias("PSPath", "FullName")]
     public string LiteralPath { get; set; } = string.Empty;
 

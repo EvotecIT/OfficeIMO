@@ -16,7 +16,7 @@ Update-OfficeExcelText [-Pattern] <string> [-Replacement] <string> [-Sheet <Offi
 
 ### Path
 ```powershell
-Update-OfficeExcelText [-Path] <string[]> [-Pattern] <string> [-Replacement] <string> [-Sheet <OfficeSheetSelector[]>] [-Range <string>] [-SimpleMatch] [-CaseSensitive] [-Show] [-WhatIf] [-Confirm] [<CommonParameters>]
+Update-OfficeExcelText [-Pattern] <string> [-Replacement] <string> [-Path] <string[]> [-Sheet <OfficeSheetSelector[]>] [-Range <string>] [-SimpleMatch] [-CaseSensitive] [-Show] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
@@ -114,7 +114,7 @@ Aliases: None
 Possible values:
 
 Required: True
-Position: 0
+Position: 2
 Default value: None
 Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
@@ -130,7 +130,7 @@ Aliases: None
 Possible values:
 
 Required: True
-Position: 1
+Position: 0
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -162,7 +162,7 @@ Aliases: None
 Possible values:
 
 Required: True
-Position: 2
+Position: 1
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

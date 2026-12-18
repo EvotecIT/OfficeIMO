@@ -20,7 +20,7 @@ New-OfficePdf -Path .\reading-list.pdf -Theme Modern {
     }
 
     PdfHeading 'Keep these references close' -Level 2
-    PdfTable $resources -TableStyle Report -Header 'Resource', 'Use it for' -ColumnWeight 1, 2.4
+    PdfTable $resources -Style Report -Header 'Resource', 'Use it for' -ColumnWeight 1, 2.4
 
     PdfHeading 'When reporting a problem' -Level 2
     PdfList -Items @(

@@ -123,7 +123,7 @@ document.Save();
 
 ```powershell
 New-OfficeWord -Path .\fields.docx {
-    Set-OfficeWordDocumentProperty -Name Title -Value 'Service review'
+    Set-OfficeWordDocumentProperty -Title 'Service review'
     Add-OfficeWordParagraph { Add-OfficeWordText 'Title: '; Add-OfficeWordField -Type Title }
     Add-OfficeWordParagraph { Add-OfficeWordText 'Generated on '; Add-OfficeWordField -Type Date -CustomFormat 'yyyy-MM-dd' }
     Add-OfficeWordParagraph { Add-OfficeWordText 'Status: '; Add-OfficeWordField -DocumentProperty Category }

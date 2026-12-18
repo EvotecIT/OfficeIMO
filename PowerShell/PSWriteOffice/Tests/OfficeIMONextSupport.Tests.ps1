@@ -555,13 +555,13 @@ Describe 'Expanded OfficeIMO support' {
         New-OfficeWord -Path $wordPath { WordSection { WordParagraph -Text 'Google plan' } } | Out-Null
         New-OfficeExcel -Path $excelPath { ExcelSheet 'Data' { Set-OfficeExcelCell -Address A1 -Value 'Google plan' } } | Out-Null
 
-        (Export-OfficeWordGoogleDocument -Path $wordPath -Mode Plan).GetType().FullName |
+        (Export-OfficeWordGoogleDocs -Path $wordPath -Mode Plan).GetType().FullName |
             Should -Be 'OfficeIMO.Word.GoogleDocs.GoogleDocsTranslationPlan'
-        (Export-OfficeWordGoogleDocument -Path $wordPath -Mode Batch).GetType().FullName |
+        (Export-OfficeWordGoogleDocs -Path $wordPath -Mode Batch).GetType().FullName |
             Should -Be 'OfficeIMO.Word.GoogleDocs.GoogleDocsBatch'
-        (Export-OfficeExcelGoogleSpreadsheet -Path $excelPath -Mode Plan).GetType().FullName |
+        (Export-OfficeExcelGoogleSheets -Path $excelPath -Mode Plan).GetType().FullName |
             Should -Be 'OfficeIMO.Excel.GoogleSheets.GoogleSheetsTranslationPlan'
-        (Export-OfficeExcelGoogleSpreadsheet -Path $excelPath -Mode Batch).GetType().FullName |
+        (Export-OfficeExcelGoogleSheets -Path $excelPath -Mode Batch).GetType().FullName |
             Should -Be 'OfficeIMO.Excel.GoogleSheets.GoogleSheetsBatch'
     }
 }

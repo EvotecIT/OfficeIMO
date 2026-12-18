@@ -9,7 +9,7 @@ using PSWriteOffice.Services.Pdf;
 namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Adds a themed chart from data.</summary>
-/// <example><summary>Use the native OfficePdfChart command.</summary><code>$sales = @(
+/// <example><summary>Chart rows of data.</summary><code>$sales = @(
 ///     [pscustomobject]@{ Region = 'North'; Q1 = 1.42; Q2 = 1.55; Q3 = 1.71 }
 ///     [pscustomobject]@{ Region = 'South'; Q1 = 0.98; Q2 = 1.04; Q3 = 1.12 }
 ///     [pscustomobject]@{ Region = 'East'; Q1 = 1.21; Q2 = 1.18; Q3 = 1.36 }
@@ -37,38 +37,38 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 [Alias("PdfChart") ]
 [OutputType(typeof(PdfDocument))]
 public sealed class AddOfficePdfChartCommand : OfficeCmdlet {
-    /// <summary>InputObject for this operation.</summary>
+    /// <summary>Rows to chart, from the pipeline or as an array.</summary>
     [Parameter(ParameterSetName = "Context", Mandatory = true, ValueFromPipeline = true)]
     [Parameter(ParameterSetName = "Document", Mandatory = true, ValueFromPipeline = true)]
     public object[]? InputObject { get; set; }
-    /// <summary>Category for this operation.</summary>
+    /// <summary>Property of the input objects that holds the category labels.</summary>
     [Parameter(ParameterSetName = "Context", Mandatory = true)]
     [Parameter(ParameterSetName = "Document", Mandatory = true)]
     public string? Category { get; set; }
-    /// <summary>Value for this operation.</summary>
+    /// <summary>Properties of the input objects that hold the series values, one series each.</summary>
     [Parameter(ParameterSetName = "Context", Mandatory = true)]
     [Parameter(ParameterSetName = "Document", Mandatory = true)]
     public string[]? Value { get; set; }
-    /// <summary>Type for this operation.</summary>
+    /// <summary>Chart type.</summary>
     [Parameter(ParameterSetName = "Context")]
     [Parameter(ParameterSetName = "Document")]
     [OfficeChartTypeTransformation]
     public OfficeChartType Type { get; set; }
-    /// <summary>Title for this operation.</summary>
+    /// <summary>Chart title; Chart by default.</summary>
     [Parameter(ParameterSetName = "Context")]
     [Parameter(ParameterSetName = "Document")]
     public string? Title { get; set; }
-    /// <summary>Width for this operation.</summary>
+    /// <summary>Chart width.</summary>
     [Parameter(ParameterSetName = "Context")]
     [Parameter(ParameterSetName = "Document")]
     [OfficeLengthTransformation]
     public OfficeLength? Width { get; set; }
-    /// <summary>Height for this operation.</summary>
+    /// <summary>Chart height.</summary>
     [Parameter(ParameterSetName = "Context")]
     [Parameter(ParameterSetName = "Document")]
     [OfficeLengthTransformation]
     public OfficeLength? Height { get; set; }
-    /// <summary>Alignment for this operation.</summary>
+    /// <summary>Horizontal alignment of the chart on the page.</summary>
     [Parameter(ParameterSetName = "Context")]
     [Parameter(ParameterSetName = "Document")]
     public OfficeAlignment? Alignment { get; set; }
@@ -76,7 +76,7 @@ public sealed class AddOfficePdfChartCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "Context")]
     [Parameter(ParameterSetName = "Document")]
     public string? AltText { get; set; }
-    /// <summary>Document for this operation.</summary>
+    /// <summary>Live PDF document; omission uses the enclosing PDF content block.</summary>
     [Parameter(ParameterSetName = "Document", Mandatory = true, ValueFromPipeline = true)]
     public PdfDocument? Document { get; set; }
     /// <summary>Document set only; inside a block the document is returned by New-OfficePdf.</summary>

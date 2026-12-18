@@ -11,12 +11,12 @@ Changes existing validation rules: their criteria, prompt and error messages.
 ## SYNTAX
 ### Range (Default)
 ```powershell
-Set-OfficeExcelValidation [[-Range] <string>] [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-PromptTitle <string>] [-Prompt <string>] [-ErrorTitle <string>] [-ErrorMessage <string>] [-ShowInputMessage] [-ShowErrorMessage] [-Type <string>] [-Operator <string>] [-Formula1 <string>] [-Formula2 <string>] [-AllowBlank] [-SuppressDropDown] [-PassThru] [<CommonParameters>]
+Set-OfficeExcelValidation [[-Range] <string>] [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-PromptTitle <string>] [-Prompt <string>] [-ErrorTitle <string>] [-ErrorMessage <string>] [-ShowInputMessage] [-ShowErrorMessage] [-Type <ExcelValidationType>] [-Operator <ExcelDataValidationOperator>] [-Formula1 <string>] [-Formula2 <string>] [-AllowBlank] [-SuppressDropDown] [-PassThru] [<CommonParameters>]
 ```
 
 ### Header
 ```powershell
-Set-OfficeExcelValidation -Header <string> [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-PromptTitle <string>] [-Prompt <string>] [-ErrorTitle <string>] [-ErrorMessage <string>] [-ShowInputMessage] [-ShowErrorMessage] [-Type <string>] [-Operator <string>] [-Formula1 <string>] [-Formula2 <string>] [-AllowBlank] [-SuppressDropDown] [-PassThru] [-Table <string>] [-HeaderRow <Int32>] [-IncludeHeader] [<CommonParameters>]
+Set-OfficeExcelValidation -Header <string> [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-PromptTitle <string>] [-Prompt <string>] [-ErrorTitle <string>] [-ErrorMessage <string>] [-ShowInputMessage] [-ShowErrorMessage] [-Type <ExcelValidationType>] [-Operator <ExcelDataValidationOperator>] [-Formula1 <string>] [-Formula2 <string>] [-AllowBlank] [-SuppressDropDown] [-PassThru] [-Table <string>] [-HeaderRow <Int32>] [-IncludeHeader] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -61,7 +61,7 @@ Keeps the rule and its messages but reads the dropdown items from the Lists shee
 ```powershell
 Open-OfficeExcel -Path .\Forms\Budget.xlsx {
     ExcelSheet 'Budget' {
-        Set-OfficeExcelValidation -Range C2:C100 -Type decimal -Operator between -Formula1 0 -Formula2 25000 -AllowBlank:$false
+        Set-OfficeExcelValidation -Range C2:C100 -Type Decimal -Operator Between -Formula1 0 -Formula2 25000 -AllowBlank:$false
     }
 }
 ```
@@ -218,10 +218,10 @@ Accept wildcard characters: False
 Comparison operator for whole, decimal, date, time and text-length rules. Pass null to use Excel's default (between).
 
 ```yaml
-Type: String
+Type: ExcelDataValidationOperator
 Parameter Sets: Range, Header
 Aliases: None
-Possible values: between, notBetween, equal, notEqual, greaterThan, lessThan, greaterThanOrEqual, lessThanOrEqual
+Possible values: Between, NotBetween, Equal, NotEqual, LessThan, LessThanOrEqual, GreaterThan, GreaterThanOrEqual
 
 Required: False
 Position: named
@@ -375,13 +375,13 @@ Accept wildcard characters: False
 ```
 
 ### -Type
-Validation type.
+Validation type. AnyValue lifts the restriction and keeps the messages.
 
 ```yaml
-Type: String
+Type: ExcelValidationType
 Parameter Sets: Range, Header
 Aliases: None
-Possible values: none, whole, decimal, list, date, time, textLength, custom
+Possible values: List, WholeNumber, Decimal, Date, Time, TextLength, Formula, AnyValue
 
 Required: False
 Position: named

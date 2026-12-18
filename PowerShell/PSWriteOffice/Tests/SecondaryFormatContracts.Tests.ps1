@@ -29,7 +29,7 @@ Describe 'Secondary format native binding and authoring' {
             $path = Join-Path $TestDrive 'metric-container.vsdx'
             Save-OfficeVisio -Document $document -Path $path
             (Get-Item -LiteralPath $path).Length | Should -BeGreaterThan 0
-        } finally { Close-OfficeVisio $document }
+        } finally { $document | Close-OfficeVisio }
     }
 
     It 'imports catalog objects and literal file properties through their native pipeline routes' {
@@ -43,7 +43,7 @@ Describe 'Secondary format native binding and authoring' {
             Save-OfficeVisio -Document $document -Path $path
             $loaded = Get-Item -LiteralPath $path | Import-OfficeVisioStencilCatalog
             $loaded.Shapes.Count | Should -BeGreaterThan 0
-        } finally { Close-OfficeVisio $document }
+        } finally { $document | Close-OfficeVisio }
     }
 
     It 'binds mutually exclusive layout modes and converts stack spacing into inches' {
@@ -56,7 +56,7 @@ Describe 'Secondary format native binding and authoring' {
                 Should -Throw -ErrorId 'AmbiguousParameterSet,*'
             @($one, $two) | Set-OfficeVisioShapeLayout -Page $page -HorizontalStack -HorizontalSpacing 18pt -NoRouteInternalConnectors
             ($two.PinX.ToInches() - $one.PinX.ToInches()) | Should -Be 1.25
-        } finally { Close-OfficeVisio $document }
+        } finally { $document | Close-OfficeVisio }
     }
 
     It 'carries physical positions and native typography into an ODP text box' {

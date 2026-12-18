@@ -1,5 +1,6 @@
 using System.Management.Automation;
 using OfficeIMO.Confluence;
+using PSWriteOffice.Models.Confluence;
 
 namespace PSWriteOffice.Cmdlets.Confluence;
 
@@ -47,9 +48,9 @@ public sealed class SetOfficeConfluenceManagedSectionCommand : PSCmdlet
     [Parameter]
     public SwitchParameter AppendIfMissing { get; set; }
 
-    /// <summary>Return only the updated body string.</summary>
+    /// <summary>Result returns the section result with hashes; Body returns only the updated body string.</summary>
     [Parameter]
-    public SwitchParameter PassThruBody { get; set; }
+    public OfficeConfluenceManagedSectionOutput As { get; set; } = OfficeConfluenceManagedSectionOutput.Result;
 
     /// <inheritdoc />
     protected override void ProcessRecord()
@@ -59,6 +60,6 @@ public sealed class SetOfficeConfluenceManagedSectionCommand : PSCmdlet
             SectionId,
             Replacement,
             AppendIfMissing.IsPresent ? ConfluenceMissingSectionBehavior.Append : ConfluenceMissingSectionBehavior.Fail);
-        WriteObject(PassThruBody.IsPresent ? result.UpdatedBody : result);
+        WriteObject(As == OfficeConfluenceManagedSectionOutput.Body ? result.UpdatedBody : result);
     }
 }

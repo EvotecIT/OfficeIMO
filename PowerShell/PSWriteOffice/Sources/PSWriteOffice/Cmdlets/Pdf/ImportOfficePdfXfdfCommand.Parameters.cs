@@ -100,6 +100,17 @@ public sealed partial class ImportOfficePdfXfdfCommand {
     [Parameter(ParameterSetName = "PathFileDirectory", Mandatory = true)]
     [Parameter(ParameterSetName = "LiteralPathFileDirectory", Mandatory = true)]
     public string? OutputDirectory { get; set; }
+
+    /// <summary>Refuse to replace an existing output file. Without it the command replaces the file.</summary>
+    [Parameter(ParameterSetName = "LiteralPathFile")]
+    [Parameter(ParameterSetName = "PathFile")]
+    [Parameter(ParameterSetName = "LiteralPath")]
+    [Parameter(ParameterSetName = "Path")]
+    [Parameter(ParameterSetName = "LiteralPathFileDirectory")]
+    [Parameter(ParameterSetName = "PathFileDirectory")]
+    [Parameter(ParameterSetName = "LiteralPathDirectory")]
+    [Parameter(ParameterSetName = "PathDirectory")]
+    public SwitchParameter NoClobber { get; set; }
     /// <summary>Literal input PDF paths; accepts FileInfo.FullName.</summary>
     [Parameter(ParameterSetName = "LiteralPath", Mandatory = true, ValueFromPipelineByPropertyName = true)]
     [Parameter(ParameterSetName = "LiteralPathDirectory", Mandatory = true, ValueFromPipelineByPropertyName = true)]

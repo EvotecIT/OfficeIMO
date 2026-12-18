@@ -37,9 +37,9 @@
   },
   {
     "route": "docx-google-docs",
-    "cmdlet": "Export-OfficeWordGoogleDocument",
-    "example": "Export-OfficeWordGoogleDocument -Path ./in.docx -Session $session",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Foundation/Commands/GoogleExportCmdlet.cs:13 accepts the source path; PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Word/ExportOfficeWordGoogleDocumentCommand.cs:73 performs the native live export with a Google Workspace session. PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Word/ExportOfficeWordGoogleDocumentCommand.cs:39 selects Mode Plan or Batch for offline translation instead of live export."
+    "cmdlet": "Export-OfficeWordGoogleDocs",
+    "example": "Export-OfficeWordGoogleDocs -Path ./in.docx -Session $session",
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Foundation/Commands/GoogleExportCmdlet.cs:13 accepts the source path; PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Word/ExportOfficeWordGoogleDocsCommand.cs:73 performs the native live export with a Google Workspace session. PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Word/ExportOfficeWordGoogleDocsCommand.cs:39 selects Mode Plan or Batch for offline translation instead of live export."
   },
   {
     "route": "docx-html",
@@ -571,9 +571,9 @@
   },
   {
     "route": "xlsx-google-sheets",
-    "cmdlet": "Export-OfficeExcelGoogleSpreadsheet",
-    "example": "Export-OfficeExcelGoogleSpreadsheet -Path ./in.xlsx -Session $session",
-    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Foundation/Commands/GoogleExportCmdlet.cs:13 accepts the source path; PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/ExportOfficeExcelGoogleSpreadsheetCommand.cs:98 performs the native live export with a Google Workspace session. PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/ExportOfficeExcelGoogleSpreadsheetCommand.cs:64 selects Mode Plan or Batch for offline translation instead of live export."
+    "cmdlet": "Export-OfficeExcelGoogleSheets",
+    "example": "Export-OfficeExcelGoogleSheets -Path ./in.xlsx -Session $session",
+    "evidence": "PowerShell/PSWriteOffice/Sources/PSWriteOffice/Foundation/Commands/GoogleExportCmdlet.cs:13 accepts the source path; PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/ExportOfficeExcelGoogleSheetsCommand.cs:98 performs the native live export with a Google Workspace session. PowerShell/PSWriteOffice/Sources/PSWriteOffice/Cmdlets/Excel/ExportOfficeExcelGoogleSheetsCommand.cs:64 selects Mode Plan or Batch for offline translation instead of live export."
   },
   {
     "route": "xlsx-html",

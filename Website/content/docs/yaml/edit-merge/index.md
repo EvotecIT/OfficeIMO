@@ -116,7 +116,8 @@ foreach (string path in report.Removed) Console.WriteLine("removed " + path);
 ### PowerShell
 
 ```powershell
-Merge-OfficeDocument -Path ./values.yaml, ./values.prod.yaml -OutputPath ./values.merged.yaml -Options @{ NullRemovesKey = $true } -PassThruReport
+Merge-OfficeDocument -Path ./values.yaml, ./values.prod.yaml -OutputPath ./values.merged.yaml -Options @{ NullRemovesKey = $true } -ReportVariable report
+$report
 ```
 
 ## Normalize the layout

@@ -6,22 +6,22 @@ schema: 2.0.0
 ---
 # Get-OfficeWordDocumentProperty
 ## SYNOPSIS
-Gets built-in and custom document properties.
+Gets built-in, application and custom document properties.
 
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Get-OfficeWordDocumentProperty [-Name <string[]>] [-BuiltIn] [-Custom] [-Document <WordDocument>] [<CommonParameters>]
+Get-OfficeWordDocumentProperty [-Name <string[]>] [-Kind <OfficeDocumentPropertyKind[]>] [-Document <WordDocument>] [<CommonParameters>]
 ```
 
 ### Path
 ```powershell
-Get-OfficeWordDocumentProperty [-Path] <string[]> [-Name <string[]>] [-BuiltIn] [-Custom] [<CommonParameters>]
+Get-OfficeWordDocumentProperty [-Path] <string[]> [-Name <string[]>] [-Kind <OfficeDocumentPropertyKind[]>] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Get-OfficeWordDocumentProperty -LiteralPath <string[]> [-Name <string[]>] [-BuiltIn] [-Custom] [<CommonParameters>]
+Get-OfficeWordDocumentProperty -LiteralPath <string[]> [-Name <string[]>] [-Kind <OfficeDocumentPropertyKind[]>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -34,12 +34,12 @@ Gets built-in and custom document properties.
 Get-OfficeWordDocumentProperty -Path .\Reports\Q3-Status.docx
 ```
 
-Returns the built-in and custom properties of the document.
+Returns the built-in, application and custom properties of the document.
 
 ### EXAMPLE 2
 ```powershell
 foreach ($file in Get-ChildItem -Path .\Reports\Q3 -Filter *.docx) {
-                $status = Get-OfficeWordDocumentProperty -LiteralPath $file.FullName -Name ReleaseStatus -Custom
+                $status = Get-OfficeWordDocumentProperty -LiteralPath $file.FullName -Name ReleaseStatus -Kind Custom
                 if ($status.Value -ne 'Approved') {
                     [pscustomobject]@{ Report = $file.Name; Status = $status.Value }
                 }
@@ -50,40 +50,8 @@ Reads the custom ReleaseStatus property of every report to find the ones not yet
 
 ## PARAMETERS
 
-### -BuiltIn
-BuiltIn for this inspection.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Document, Path, LiteralPath
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Custom
-Custom for this inspection.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Document, Path, LiteralPath
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -Document
-Document for this inspection.
+Live document; omission uses the enclosing Word content block.
 
 ```yaml
 Type: WordDocument
@@ -98,8 +66,24 @@ Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
 ```
 
+### -Kind
+Property families to return; all of them by default.
+
+```yaml
+Type: OfficeDocumentPropertyKind[]
+Parameter Sets: Document, Path, LiteralPath
+Aliases: None
+Possible values: BuiltIn, Application, Custom
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -LiteralPath
-LiteralPath for this inspection.
+Literal Word document paths, including FileInfo.FullName and provider PSPath.
 
 ```yaml
 Type: String[]
@@ -115,7 +99,7 @@ Accept wildcard characters: False
 ```
 
 ### -Name
-Name for this inspection.
+Property name filter; wildcards are supported.
 
 ```yaml
 Type: String[]
@@ -131,7 +115,7 @@ Accept wildcard characters: False
 ```
 
 ### -Path
-Path for this inspection.
+Word document paths with FileSystem wildcard expansion.
 
 ```yaml
 Type: String[]
@@ -156,7 +140,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `PSWriteOffice.Models.Word.WordDocumentPropertyInfo`: Represents a Word document property exposed to PowerShell.
+- `PSWriteOffice.Models.OfficeDocumentPropertyInfo`: One Word or Excel document property.
 
 ## RELATED LINKS
 

@@ -128,7 +128,7 @@ Describe 'Reader cmdlets' {
 
     It 'reads RTF files through the semantic Reader adapter' {
         $path = Join-Path $TestDrive 'source.rtf'
-        New-OfficeRtf -Path $path -Text 'Reader RTF adapter', 'Semantic chunk text' | Out-Null
+        New-OfficeRtf -Path $path { RtfParagraph 'Reader RTF adapter'; RtfParagraph 'Semantic chunk text' }
 
         $chunks = @(Read-OfficeDocument -As Chunks -Path $path)
         $chunks.Count | Should -BeGreaterThan 0

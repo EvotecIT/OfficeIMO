@@ -26,7 +26,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
                 -SpreadsheetId existing -ExpectedDriveVersion 42 -UnsupportedFormula Error -FunctionMapping @{ MYTOTAL = 'SUM' } `
                 -Locale pl_PL -TimeZone Europe/Warsaw -RecalculationInterval Hour `
                 -Editor editor@example.invalid -DomainUsersCanEdit:$domainUsersCanEdit
-            Export-OfficeExcelGoogleSpreadsheet -Document $document -Options @($options, @{ Spreadsheet = $options.Spreadsheet; Protection = $options.Protection }, @{ Spreadsheet = @{ Locale = 'en_GB' }; Protection = @{ WarningOnly = $true } }) -Mode Batch -ErrorAction Stop
+            Export-OfficeExcelGoogleSheets -Document $document -Options @($options, @{ Spreadsheet = $options.Spreadsheet; Protection = $options.Protection }, @{ Spreadsheet = @{ Locale = 'en_GB' }; Protection = @{ WarningOnly = $true } }) -Mode Batch -ErrorAction Stop
             $options
             """);
         var output = shell.Invoke();

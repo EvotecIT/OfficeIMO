@@ -110,7 +110,7 @@ Accept wildcard characters: False
 ```
 
 ### -Culture
-Culture for displayed cell values, group counts and numeric chart input; defaults to invariant.
+Culture used to format numbers and dates in the summary and table.
 
 ```yaml
 Type: CultureInfo

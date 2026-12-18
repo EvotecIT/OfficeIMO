@@ -18,30 +18,30 @@ namespace PSWriteOffice.Cmdlets.Word;
 [Cmdlet(VerbsCommon.Get, "OfficeWordField", DefaultParameterSetName = "Document")]
 [OutputType(typeof(WordField))]
 public sealed class GetOfficeWordFieldCommand : PSCmdlet {
-    /// <summary>Path for this inspection.</summary>
+    /// <summary>Word document paths with FileSystem wildcard expansion.</summary>
     [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0, ValueFromPipeline = true)]
     [SupportsWildcards]
     public string[] Path { get; set; } = Array.Empty<string>();
-    /// <summary>FieldType for this inspection.</summary>
+    /// <summary>Return only fields of these types.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "Document")]
     public WordFieldType[]? FieldType { get; set; }
-    /// <summary>Contains for this inspection.</summary>
+    /// <summary>Return only fields whose code or result contains this text.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "Document")]
     public string? Contains { get; set; }
-    /// <summary>CaseSensitive for this inspection.</summary>
+    /// <summary>Match -Contains case-sensitively.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "Document")]
     public SwitchParameter CaseSensitive { get; set; }
-    /// <summary>LiteralPath for this inspection.</summary>
+    /// <summary>Literal Word document paths, including FileInfo.FullName and provider PSPath.</summary>
     [Parameter(ParameterSetName = "LiteralPath", Mandatory = true, ValueFromPipelineByPropertyName = true)]
     [Alias("PSPath", "FullName")]
     public string[] LiteralPath { get; set; } = Array.Empty<string>();
-    /// <summary>Document for this inspection.</summary>
+    /// <summary>Live Word document; omission uses the enclosing Word content block.</summary>
     [Parameter(ParameterSetName = "Document", ValueFromPipeline = true)]
     public WordDocument? Document { get; set; }
 

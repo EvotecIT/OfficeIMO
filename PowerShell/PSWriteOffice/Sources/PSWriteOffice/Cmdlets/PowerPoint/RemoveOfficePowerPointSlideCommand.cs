@@ -7,13 +7,15 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// <summary>Removes selected native slides or one-based slide positions.</summary>
 /// <example><summary>Remove two positions without shifts changing the selection.</summary>
 /// <code>Remove-OfficePowerPointSlide -Document $deck -Slide 1, 3 -Confirm:$false</code></example>
+/// <example><summary>Remove the last slide of a piped deck.</summary>
+/// <code>$deck | Remove-OfficePowerPointSlide $deck.Slides.Count</code></example>
 /// <example><summary>Preview removal of a native slide.</summary>
 /// <code>$slide | Remove-OfficePowerPointSlide -WhatIf</code></example>
 [Cmdlet(VerbsCommon.Remove, "OfficePowerPointSlide", SupportsShouldProcess = true, DefaultParameterSetName = "Slide")]
 [OutputType(typeof(void))]
 public sealed class RemoveOfficePowerPointSlideCommand : OfficeCmdlet {
-    /// <summary>Gets or sets the document for numeric selection; omission uses the enclosing scope or native slide owner.</summary>
-    [Parameter, ValidateNotNull]
+    /// <summary>Gets or sets the document for numeric selection, also from the pipeline; omission uses the enclosing scope or native slide owner.</summary>
+    [Parameter(ValueFromPipeline = true), ValidateNotNull]
     public PowerPointDocument? Document { get; set; }
     /// <summary>Gets or sets native slides or their one-based positions; each argument array is resolved before removal.</summary>
     [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = "Slide"), PowerPointSlideTransformation, ValidateNotNullOrEmpty]

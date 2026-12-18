@@ -11,7 +11,7 @@ Saves a live presentation without closing it.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficePowerPoint [-Document] <PowerPointDocument> [-Path <string>] [-Password <securestring>] [-SaveOptions <PowerPointSaveOptions>] [-AllowLoss] [-Show] [-ReportVariable <string>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficePowerPoint [[-Path] <string>] -Document <PowerPointDocument> [-Password <securestring>] [-SaveOptions <PowerPointSaveOptions>] [-AllowLoss] [-Show] [-ReportVariable <string>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -65,7 +65,7 @@ Aliases: None
 Possible values:
 
 Required: True
-Position: 0
+Position: named
 Default value: None
 Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
@@ -129,7 +129,7 @@ Aliases: None
 Possible values:
 
 Required: False
-Position: named
+Position: 0
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

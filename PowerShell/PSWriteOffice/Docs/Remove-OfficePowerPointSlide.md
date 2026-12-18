@@ -27,6 +27,12 @@ Remove-OfficePowerPointSlide -Document $deck -Slide 1, 3 -Confirm:$false
 
 ### EXAMPLE 2
 ```powershell
+$deck | Remove-OfficePowerPointSlide $deck.Slides.Count
+```
+
+
+### EXAMPLE 3
+```powershell
 $slide | Remove-OfficePowerPointSlide -WhatIf
 ```
 
@@ -34,7 +40,7 @@ $slide | Remove-OfficePowerPointSlide -WhatIf
 ## PARAMETERS
 
 ### -Document
-Gets or sets the document for numeric selection; omission uses the enclosing scope or native slide owner.
+Gets or sets the document for numeric selection, also from the pipeline; omission uses the enclosing scope or native slide owner.
 
 ```yaml
 Type: PowerPointDocument
@@ -45,7 +51,7 @@ Possible values:
 Required: False
 Position: named
 Default value: None
-Accept pipeline input: False
+Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
 ```
 

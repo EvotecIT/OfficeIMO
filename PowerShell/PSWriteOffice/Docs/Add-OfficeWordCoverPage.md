@@ -29,8 +29,7 @@ Creates a document with a template-driven cover page.
 ### EXAMPLE 2
 ```powershell
 New-OfficeWord -Path .\Proposals\Managed-Backup.docx {
-    Set-OfficeWordDocumentProperty -Name Title -Value 'Managed backup services'
-    Set-OfficeWordDocumentProperty -Name Author -Value 'Contoso Professional Services'
+    Set-OfficeWordDocumentProperty -Title 'Managed backup services' -Author 'Contoso Professional Services'
     WordCoverPage -Template Facet -PublishDate (Get-Date -Year 2026 -Month 11 -Day 1) -Abstract 'Proposal for 24x7 managed backup across three data centres.' -CompanyEmail 'proposals@contoso.com'
     WordHeading 'Executive summary'
 }

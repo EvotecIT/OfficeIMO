@@ -174,7 +174,6 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/word-project-charter.ps1",
-        "source_sha256": "23a37748ecfc6d02939dc5e83163e28edbe016418d2c899060c5e2416fe41e71",
         "file_name": "project-charter.docx",
         "artifact_url": "/downloads/showcase/workflows/word-project-charter/powershell.docx",
         "artifact_label": "Download Word",
@@ -182,7 +181,8 @@
         "image_width": 794,
         "image_height": 1123,
         "image_alt": "Project charter, written by the PowerShell version of the example",
-        "guide_url": "/docs/pswriteoffice/word/"
+        "guide_url": "/docs/pswriteoffice/word/",
+        "source_sha256": "b86613c26ade5191a1f381101c1cb2fa09eaadf8e8c6fa4b3d6bc3508af28e98"
       },
       "languages": [
         "csharp",
@@ -493,7 +493,7 @@
         "image_height": 1056,
         "image_alt": "A two-page workshop pack, written by the PowerShell version of the example",
         "guide_url": "/docs/pswriteoffice/pdf/",
-        "source_sha256": "13db9f9091c154a35d4bb73c7c4d30379a690a5a6910a8fe755fa77b5407d2b2"
+        "source_sha256": "4a218569f76f1e7fa71a48b70c348975ac0efeefee024b88ed6bf912d796345a"
       },
       "languages": [
         "csharp",
@@ -691,7 +691,6 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/word-meeting-minutes.ps1",
-        "source_sha256": "1aea5e8ab50c0ed61f6a816a3ab75c93d3371472045c6a110c7aabba9cf2e665",
         "file_name": "meeting-minutes.docx",
         "artifact_url": "/downloads/showcase/workflows/word-meeting-minutes/powershell.docx",
         "artifact_label": "Download Word",
@@ -699,7 +698,8 @@
         "image_width": 794,
         "image_height": 1123,
         "image_alt": "Meeting minutes and actions, written by the PowerShell version of the example",
-        "guide_url": "/docs/pswriteoffice/word/"
+        "guide_url": "/docs/pswriteoffice/word/",
+        "source_sha256": "b7e4a6aa67dc8614a40385d5ff05bd6c423fbafb348b013c90fbe10c2d05578e"
       },
       "languages": [
         "csharp",
@@ -794,7 +794,6 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/word-onboarding-checklist.ps1",
-        "source_sha256": "a7d8be1a28126aa23905fa854cb6fe111396519fd21f1daf43b5666a82cd337a",
         "file_name": "onboarding-checklist.docx",
         "artifact_url": "/downloads/showcase/workflows/word-onboarding-checklist/powershell.docx",
         "artifact_label": "Download Word",
@@ -802,7 +801,8 @@
         "image_width": 794,
         "image_height": 1123,
         "image_alt": "Employee onboarding checklist, written by the PowerShell version of the example",
-        "guide_url": "/docs/pswriteoffice/word/"
+        "guide_url": "/docs/pswriteoffice/word/",
+        "source_sha256": "da6b54128ef099581176cfb4c55f236851e8de215dc07b297eec7c85c6fcc635"
       },
       "languages": [
         "csharp",
@@ -897,7 +897,6 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/word-policy-brief.ps1",
-        "source_sha256": "925f9b82d9638f6b020678372d484ec960354dd5a695fc10ee70a913912a5f3a",
         "file_name": "policy-brief.docx",
         "artifact_url": "/downloads/showcase/workflows/word-policy-brief/powershell.docx",
         "artifact_label": "Download Word",
@@ -905,7 +904,8 @@
         "image_width": 794,
         "image_height": 1123,
         "image_alt": "A concise policy brief, written by the PowerShell version of the example",
-        "guide_url": "/docs/pswriteoffice/word/"
+        "guide_url": "/docs/pswriteoffice/word/",
+        "source_sha256": "7e3b0fc137761380a8b32bc49cf7eb56f5991dea1b00365af4e702b34655964a"
       },
       "languages": [
         "csharp",
@@ -1000,7 +1000,6 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/word-decision-record.ps1",
-        "source_sha256": "fd7fd918e60b84a79680e6b5e541cceb201a04a0d82c8cdea906254b833a84d1",
         "file_name": "decision-record.docx",
         "artifact_url": "/downloads/showcase/workflows/word-decision-record/powershell.docx",
         "artifact_label": "Download Word",
@@ -1008,7 +1007,8 @@
         "image_width": 794,
         "image_height": 1123,
         "image_alt": "An editable decision record, written by the PowerShell version of the example",
-        "guide_url": "/docs/pswriteoffice/word/"
+        "guide_url": "/docs/pswriteoffice/word/",
+        "source_sha256": "d23fa8715cdc26d633a159cf900aa243e25a8daa4d516fd401cdeb900e3fb8f7"
       },
       "languages": [
         "csharp",
@@ -1598,7 +1598,7 @@
         "image_height": 1056,
         "image_alt": "A PDF dispatch note, written by the PowerShell version of the example",
         "guide_url": "/docs/pswriteoffice/pdf/",
-        "source_sha256": "ee1379335954acb026b95184bafee0d5912d117f60ce97ee5cccc7900cfaee72"
+        "source_sha256": "4fdd3e1a7d6d8fe7f0d3c472224b239a717c2ad77f5619a73c615364fdefa975"
       },
       "languages": [
         "csharp",
@@ -1792,7 +1792,7 @@
         "image_height": 1056,
         "image_alt": "A decision-focused weekly PDF brief, written by the PowerShell version of the example",
         "guide_url": "/docs/pswriteoffice/pdf/",
-        "source_sha256": "0f35f339fbfffdd2640420ffc1b423bed741e93f025b4bdff08dd4f4109fc2f1"
+        "source_sha256": "860e6b075b1281f29bbbc9749629c6530ce833fee3e4d9c0bd762c15910812b4"
       },
       "languages": [
         "csharp",
@@ -4807,7 +4807,6 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/word-research-brief.ps1",
-        "source_sha256": "a205013c35b88bac1d8156855035c4e9f46f3e41ba1caf8a102862a34266ddec",
         "file_name": "research-brief.docx",
         "artifact_url": "/downloads/showcase/workflows/word-research-brief/powershell.docx",
         "artifact_label": "Download Word",
@@ -4815,7 +4814,8 @@
         "image_width": 794,
         "image_height": 1123,
         "image_alt": "Research brief with footnotes, written by the PowerShell version of the example",
-        "guide_url": "/docs/pswriteoffice/word/"
+        "guide_url": "/docs/pswriteoffice/word/",
+        "source_sha256": "fd41d0742d8071d2fa4beb197a51a52ea3463b9c5b542775e938a1806311ce7b"
       },
       "languages": [
         "csharp",
@@ -5005,7 +5005,6 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/word-mixed-orientation-report.ps1",
-        "source_sha256": "cd05144133ea009e917465599bc67475916272b0cba0f6ab3084de13910bbf22",
         "file_name": "supplier-evaluation.docx",
         "artifact_url": "/downloads/showcase/workflows/word-mixed-orientation-report/powershell.docx",
         "artifact_label": "Download Word",
@@ -5013,7 +5012,8 @@
         "image_width": 794,
         "image_height": 1123,
         "image_alt": "Portrait report with a landscape matrix, written by the PowerShell version of the example",
-        "guide_url": "/docs/pswriteoffice/word/"
+        "guide_url": "/docs/pswriteoffice/word/",
+        "source_sha256": "645b504b5b971497b6f2d348c4de1e8b87604d7b0804394d1cd191817b41484f"
       },
       "languages": [
         "csharp",
@@ -5499,7 +5499,7 @@
         "image_height": 1056,
         "image_alt": "PDF reading list with clickable resources, written by the PowerShell version of the example",
         "guide_url": "/docs/pswriteoffice/pdf/",
-        "source_sha256": "2ff39722c83917064c767ccacdbe62a2e5bd810f6a6d7711f75b8919a2fbe241"
+        "source_sha256": "7bdd5fe742e0ff8c8528aaaccf2e292cbf9c5f9b51e43b48ce915983455239a7"
       },
       "languages": [
         "csharp",
@@ -5601,7 +5601,7 @@
         "image_height": 1056,
         "image_alt": "Handbook with a linked contents page, written by the PowerShell version of the example",
         "guide_url": "/docs/pswriteoffice/pdf/",
-        "source_sha256": "11f39806f92f3f31378291d43948fef47860504d07097162dacc2593a35ef40a"
+        "source_sha256": "cd520d129584b386b38e33216394e06b7967bea799314e1e9276b8041389e954"
       },
       "languages": [
         "csharp",
@@ -7263,7 +7263,6 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/word-business-case.ps1",
-        "source_sha256": "65eb2f397f5a0eba3e5a2f381ff64738488b38c86c63c3ac4814d7ffbe9ca685",
         "file_name": "business-case.docx",
         "artifact_url": "/downloads/showcase/workflows/word-business-case/powershell.docx",
         "artifact_label": "Download Word",
@@ -7271,7 +7270,8 @@
         "image_width": 794,
         "image_height": 1123,
         "image_alt": "Business case with cost options, written by the PowerShell version of the example",
-        "guide_url": "/docs/pswriteoffice/word/"
+        "guide_url": "/docs/pswriteoffice/word/",
+        "source_sha256": "988687001811ccde9c5ac1adb71ff186171bd5bf805b7859d902cc143e314642"
       },
       "languages": [
         "csharp",
@@ -7365,7 +7365,6 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/word-renewal-proposal.ps1",
-        "source_sha256": "dabbb968f6bd1870d82a00c2b25e9f3ffe0c298949dfa8945055afe53d786bc8",
         "file_name": "renewal-proposal.docx",
         "artifact_url": "/downloads/showcase/workflows/word-renewal-proposal/powershell.docx",
         "artifact_label": "Download Word",
@@ -7373,7 +7372,8 @@
         "image_width": 794,
         "image_height": 1123,
         "image_alt": "Managed service renewal proposal, written by the PowerShell version of the example",
-        "guide_url": "/docs/pswriteoffice/word/"
+        "guide_url": "/docs/pswriteoffice/word/",
+        "source_sha256": "4ab868c2738ba621f2bd425d2a61871c17c51b61eddbc1e3b45bea1b733d3bfb"
       },
       "languages": [
         "csharp",
@@ -7467,7 +7467,6 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/word-post-incident-review.ps1",
-        "source_sha256": "fe9f22d7398898d5c8921c31dddc520e0f4e1e4b91ffafd372e36dfa6a05abbb",
         "file_name": "post-incident-review.docx",
         "artifact_url": "/downloads/showcase/workflows/word-post-incident-review/powershell.docx",
         "artifact_label": "Download Word",
@@ -7475,7 +7474,8 @@
         "image_width": 794,
         "image_height": 1123,
         "image_alt": "Post-incident review timeline, written by the PowerShell version of the example",
-        "guide_url": "/docs/pswriteoffice/word/"
+        "guide_url": "/docs/pswriteoffice/word/",
+        "source_sha256": "9f3ce9aed8db786d60959b20fd30c64d72e6cc25ebb599e5500d520b75de86dd"
       },
       "languages": [
         "csharp",
@@ -7569,7 +7569,6 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/word-statement-of-work.ps1",
-        "source_sha256": "3d2be7040700426df939eda7852e58347cf538846fd314594ac45aeeb8dc6733",
         "file_name": "statement-of-work.docx",
         "artifact_url": "/downloads/showcase/workflows/word-statement-of-work/powershell.docx",
         "artifact_label": "Download Word",
@@ -7577,7 +7576,8 @@
         "image_width": 794,
         "image_height": 1123,
         "image_alt": "Statement of work and acceptance, written by the PowerShell version of the example",
-        "guide_url": "/docs/pswriteoffice/word/"
+        "guide_url": "/docs/pswriteoffice/word/",
+        "source_sha256": "73365da156d8e96da1dc23cd7a042c41b8e82491c7f2be80d2b56e1b8df85e55"
       },
       "languages": [
         "csharp",
@@ -8065,7 +8065,7 @@
         "image_height": 1056,
         "image_alt": "Travel itinerary and arrival brief, written by the PowerShell version of the example",
         "guide_url": "/docs/pswriteoffice/pdf/",
-        "source_sha256": "dcb9425a7046fd2f6c99af2446dc47764433f7a3e4c9e4286697e1f6b6b92dfb"
+        "source_sha256": "6497d356983754bce4b09c6ff9d3b96f8ab880087f67087c4fba04a1814b6efb"
       },
       "languages": [
         "csharp",
@@ -8363,7 +8363,7 @@
         "image_height": 1056,
         "image_alt": "Pilot delivery risk review, written by the PowerShell version of the example",
         "guide_url": "/docs/pswriteoffice/pdf/",
-        "source_sha256": "f33c5f17f4a0df1a967bae56b8f42c07ad40cdbe3d1fedd8e33b26ee3df0e16c"
+        "source_sha256": "638c496a67a20e2389fd1df5e4d5d59c17107f6b0c19b7d3563cef71f48d9512"
       },
       "languages": [
         "csharp",

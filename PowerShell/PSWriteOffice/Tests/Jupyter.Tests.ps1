@@ -23,7 +23,7 @@ Describe 'Jupyter command workflows' {
             $cell | Set-OfficeJupyterCell -ExecutionCount 7
             $cell | Add-OfficeJupyterOutput -Text 'recorded result'
             $notebook | Add-OfficeJupyterCell -Kind Raw -Source 'scratch'
-            $notebook | Move-OfficeJupyterCell -Index 2 -DestinationIndex 1
+            $notebook | Move-OfficeJupyterCell -Index 2 -Position 1
             $notebook | Remove-OfficeJupyterCell -Index 3
             $notebook | Remove-OfficeJupyterCell -Index 1 -WhatIf
             $notebook | Save-OfficeJupyter -WhatIf
@@ -135,7 +135,7 @@ Describe 'Jupyter command workflows' {
         { New-OfficeJupyter -Path $path { JupyterCell -Kind Raw -Source 'x' } -ErrorAction Stop } | Should -Throw
         $file = Open-OfficeJupyter -Path $path {
             JupyterCell -Kind Raw -Source 'appended'
-            Move-OfficeJupyterCell -Index 3 -DestinationIndex 1
+            Move-OfficeJupyterCell -Index 3 -Position 1
         } -PassThru
         $file.FullName | Should -Be $path
         { Open-OfficeJupyter -Path $path { JupyterCell -Kind Raw -Source 'lost'; throw 'stop' } } | Should -Throw '*stop*'

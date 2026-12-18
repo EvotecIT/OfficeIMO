@@ -9,9 +9,14 @@ schema: 2.0.0
 Recovers the members of a damaged archive that pass their format's checks into a new archive.
 
 ## SYNTAX
-### __AllParameterSets
+### Path (Default)
 ```powershell
-Repair-OfficeArchive [-LiteralPath] <string> [-OutputPath] <string> [-Format <ArchiveFormat>] [-NoClobber] [-CompressionLevel <ArchiveCompressionLevel>] [-Options <ArchiveExtractionOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Repair-OfficeArchive [-Path] <string> -OutputPath <string> [-Format <ArchiveFormat>] [-NoClobber] [-CompressionLevel <ArchiveCompressionLevel>] [-Options <ArchiveExtractionOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
+```
+
+### LiteralPath
+```powershell
+Repair-OfficeArchive -LiteralPath <string> -OutputPath <string> [-Format <ArchiveFormat>] [-NoClobber] [-CompressionLevel <ArchiveCompressionLevel>] [-Options <ArchiveExtractionOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -29,13 +34,13 @@ Structure in their IntegrityChecks. Check DecodingError as well as each member's
 
 ### EXAMPLE 1
 ```powershell
-Repair-OfficeArchive -LiteralPath ./download.zip -OutputPath ./recovered.zip
+Repair-OfficeArchive -Path ./download.zip -OutputPath ./recovered.zip
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-$report = Repair-OfficeArchive -LiteralPath ./backup.tar.gz -OutputPath ./backup-recovered.tar.gz
+$report = Repair-OfficeArchive -Path ./backup.tar.gz -OutputPath ./backup-recovered.tar.gz
 $report.SkippedRanges | Format-Table Offset, Length, Reason
 ```
 
@@ -47,7 +52,7 @@ Encoder effort for the recovered archive.
 
 ```yaml
 Type: ArchiveCompressionLevel
-Parameter Sets: __AllParameterSets
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values: Default, Fastest, Fast, Best, Smallest
 
@@ -63,7 +68,7 @@ The damaged archive's format, when its start is too damaged to detect, for examp
 
 ```yaml
 Type: ArchiveFormat
-Parameter Sets: __AllParameterSets
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -75,18 +80,18 @@ Accept wildcard characters: False
 ```
 
 ### -LiteralPath
-Literal path to the damaged archive.
+Literal path to the damaged archive. Binds from the pipeline by property name, including FullName and PSPath.
 
 ```yaml
 Type: String
-Parameter Sets: __AllParameterSets
-Aliases: None
+Parameter Sets: LiteralPath
+Aliases: FullName, PSPath
 Possible values:
 
 Required: True
-Position: 0
+Position: named
 Default value: None
-Accept pipeline input: False
+Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
@@ -95,7 +100,7 @@ Fails instead of replacing an existing output file.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: __AllParameterSets
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -111,7 +116,7 @@ Finite input, entry and expansion limits, the ZIP legacy code page and an option
 
 ```yaml
 Type: ArchiveExtractionOptions
-Parameter Sets: __AllParameterSets
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -127,15 +132,31 @@ The recovered archive to create, in the format the report's OutputFormat names. 
 
 ```yaml
 Type: String
-Parameter Sets: __AllParameterSets
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
 Required: True
-Position: 1
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
+```
+
+### -Path
+Path to the damaged archive, with FileSystem wildcard expansion. It must match one file.
+
+```yaml
+Type: String
+Parameter Sets: Path
+Aliases: None
+Possible values:
+
+Required: True
+Position: 0
+Default value: None
+Accept pipeline input: True (ByValue)
+Accept wildcard characters: True
 ```
 
 ### CommonParameters

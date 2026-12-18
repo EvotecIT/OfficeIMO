@@ -144,7 +144,7 @@
               "type": "string",
               "mandatory": true,
               "position": 0,
-              "pipeline": "byValue",
+              "pipeline": "none",
               "wildcards": true
             },
             {
@@ -181,7 +181,7 @@
               "name": "LiteralPath",
               "type": "string",
               "mandatory": true,
-              "pipeline": "byPropertyName",
+              "pipeline": "byValueAndPropertyName",
               "aliases": [
                 "PSPath",
                 "FullName"
@@ -253,7 +253,7 @@
               "type": "string",
               "mandatory": true,
               "position": 0,
-              "pipeline": "byValue",
+              "pipeline": "none",
               "wildcards": true
             },
             {
@@ -284,7 +284,7 @@
               "name": "Content",
               "type": "ScriptBlock",
               "mandatory": true,
-              "position": 1,
+              "position": 0,
               "pipeline": "none"
             },
             {
@@ -315,7 +315,7 @@
               "name": "LiteralPath",
               "type": "string",
               "mandatory": true,
-              "pipeline": "byPropertyName",
+              "pipeline": "byValueAndPropertyName",
               "aliases": [
                 "PSPath",
                 "FullName"
@@ -353,7 +353,7 @@
         {
           "title": "Rebrand every contract in a folder",
           "description": "Pipes each .docx file into Open-OfficeWord, replaces the old company name, records it as a custom property and returns the saved files.",
-          "code": "Get-ChildItem -Path .\\Contracts -Filter *.docx | Open-OfficeWord -PassThru {\n    Update-OfficeWordText -Pattern 'Contoso Ltd' -Replacement 'Contoso Group plc' -SimpleMatch\n    Set-OfficeWordDocumentProperty -Name LegalEntity -Value 'Contoso Group plc' -Custom\n}"
+          "code": "Get-ChildItem -Path .\\Contracts -Filter *.docx | Open-OfficeWord -PassThru {\n    Update-OfficeWordText -Pattern 'Contoso Ltd' -Replacement 'Contoso Group plc' -SimpleMatch\n    Set-OfficeWordDocumentProperty -CustomProperty @{ LegalEntity = 'Contoso Group plc' }\n}"
         },
         {
           "title": "Inspect a protected document without changing it",
@@ -377,14 +377,13 @@
               "name": "Document",
               "type": "WordDocument",
               "mandatory": true,
-              "position": 0,
               "pipeline": "byValue"
             },
             {
               "name": "Path",
               "type": "string",
               "mandatory": false,
-              "position": 1,
+              "position": 0,
               "pipeline": "none"
             },
             {
@@ -461,7 +460,6 @@
               "name": "Document",
               "type": "WordDocument",
               "mandatory": false,
-              "position": 0,
               "pipeline": "byValue"
             }
           ]
@@ -480,7 +478,7 @@
         }
       ],
       "shouldProcess": false,
-      "notes": "The old -Current switch is dropped; the Current set is the default when neither -Document nor -All is given. -Path implies -Save. ShouldProcess protects saving and closing. Without -Save or -Path, -WhatIf leaves the live document open and tracked; refusing confirmation does the same.",
+      "notes": "The old -Current switch is dropped; without -Document or -All it closes the current tracked document. Closing never saves; call Save-OfficeWord first to keep changes. It writes nothing, so there is no -WhatIf.",
       "examples": [
         {
           "title": "Close a document without saving",
@@ -2192,14 +2190,13 @@
               "name": "Table",
               "type": "WordTable",
               "mandatory": true,
-              "position": 0,
               "pipeline": "byValue"
             },
             {
               "name": "InputObject",
               "type": "object",
               "mandatory": false,
-              "position": 1,
+              "position": 0,
               "pipeline": "none"
             },
             {
@@ -3615,7 +3612,7 @@
         {
           "title": "Fill the cover page details",
           "description": "Sets the title through document properties and fills the cover date, abstract and company contact.",
-          "code": "New-OfficeWord -Path .\\Proposals\\Managed-Backup.docx {\n    Set-OfficeWordDocumentProperty -Name Title -Value 'Managed backup services'\n    Set-OfficeWordDocumentProperty -Name Author -Value 'Contoso Professional Services'\n    WordCoverPage -Template Facet -PublishDate (Get-Date -Year 2026 -Month 11 -Day 1) -Abstract 'Proposal for 24x7 managed backup across three data centres.' -CompanyEmail 'proposals@contoso.com'\n    WordHeading 'Executive summary'\n}"
+          "code": "New-OfficeWord -Path .\\Proposals\\Managed-Backup.docx {\n    Set-OfficeWordDocumentProperty -Title 'Managed backup services' -Author 'Contoso Professional Services'\n    WordCoverPage -Template Facet -PublishDate (Get-Date -Year 2026 -Month 11 -Day 1) -Abstract 'Proposal for 24x7 managed backup across three data centres.' -CompanyEmail 'proposals@contoso.com'\n    WordHeading 'Executive summary'\n}"
         }
       ]
     },
@@ -4465,34 +4462,103 @@
       "outputType": "WordDocument",
       "parameterSets": [
         {
-          "name": "Default",
-          "default": true,
+          "name": "__AllParameterSets",
           "parameters": [
             {
-              "name": "Name",
-              "type": "string",
-              "mandatory": true,
-              "position": 0,
-              "pipeline": "none"
-            },
-            {
-              "name": "Value",
-              "type": "object",
-              "mandatory": false,
-              "position": 1,
-              "pipeline": "none"
-            },
-            {
-              "name": "Custom",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
               "name": "Document",
-              "type": "WordDocument",
+              "type": "OfficeIMO.Word.WordDocument",
               "mandatory": false,
               "pipeline": "byValue"
+            },
+            {
+              "name": "Title",
+              "type": "System.String",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Subject",
+              "type": "System.String",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Author",
+              "type": "System.String",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Keywords",
+              "type": "System.String",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Description",
+              "type": "System.String",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Category",
+              "type": "System.String",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Revision",
+              "type": "System.String",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "LastModifiedBy",
+              "type": "System.String",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Version",
+              "type": "System.String",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Created",
+              "type": "System.DateTimeOffset",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Modified",
+              "type": "System.DateTimeOffset",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "LastPrinted",
+              "type": "System.DateTimeOffset",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Company",
+              "type": "System.String",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Manager",
+              "type": "System.String",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "CustomProperty",
+              "type": "System.Collections.IDictionary",
+              "mandatory": false,
+              "pipeline": "none"
             },
             {
               "name": "PassThru",
@@ -4507,12 +4573,12 @@
         {
           "title": "Set the document title",
           "description": "Writes the built-in Title property that Word and search tools show.",
-          "code": "New-OfficeWord -Path .\\Report.docx {\n    Set-OfficeWordDocumentProperty -Name Title -Value 'Quarterly report'\n}"
+          "code": "New-OfficeWord -Path .\\Report.docx {\n    Set-OfficeWordDocumentProperty -Title 'Quarterly report'\n}"
         },
         {
           "title": "Stamp release metadata on a set of reports",
           "description": "Sets built-in and custom properties on each report so a document library can filter them.",
-          "code": "Get-ChildItem -Path .\\Reports\\Q3 -Filter *.docx | Open-OfficeWord {\n    Set-OfficeWordDocumentProperty -Name Subject -Value 'Q3 2026 reporting'\n    Set-OfficeWordDocumentProperty -Name ReleaseStatus -Value 'Approved' -Custom\n    Set-OfficeWordDocumentProperty -Name ReviewedOn -Value (Get-Date) -Custom\n}"
+          "code": "Get-ChildItem -Path .\\Reports\\Q3 -Filter *.docx | Open-OfficeWord {\n    Set-OfficeWordDocumentProperty -Subject 'Q3 2026 reporting' -CustomProperty @{ ReleaseStatus = 'Approved'; ReviewedOn = (Get-Date) }\n}"
         }
       ]
     },
@@ -7083,7 +7149,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Gets built-in and custom document properties.",
-      "outputType": "WordDocumentPropertyInfo",
+      "outputType": "PSWriteOffice.Models.OfficeDocumentPropertyInfo",
       "parameterSets": [
         {
           "name": "Path",
@@ -7104,14 +7170,8 @@
               "pipeline": "none"
             },
             {
-              "name": "BuiltIn",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Custom",
-              "type": "switch",
+              "name": "Kind",
+              "type": "PSWriteOffice.Models.OfficeDocumentPropertyKind[]",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -7138,14 +7198,8 @@
               "pipeline": "none"
             },
             {
-              "name": "BuiltIn",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Custom",
-              "type": "switch",
+              "name": "Kind",
+              "type": "PSWriteOffice.Models.OfficeDocumentPropertyKind[]",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -7168,14 +7222,8 @@
               "pipeline": "none"
             },
             {
-              "name": "BuiltIn",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Custom",
-              "type": "switch",
+              "name": "Kind",
+              "type": "PSWriteOffice.Models.OfficeDocumentPropertyKind[]",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -7192,7 +7240,7 @@
         {
           "title": "Report release status across a library",
           "description": "Reads the custom ReleaseStatus property of every report to find the ones not yet approved.",
-          "code": "foreach ($file in Get-ChildItem -Path .\\Reports\\Q3 -Filter *.docx) {\n    $status = Get-OfficeWordDocumentProperty -LiteralPath $file.FullName -Name ReleaseStatus -Custom\n    if ($status.Value -ne 'Approved') {\n        [pscustomobject]@{ Report = $file.Name; Status = $status.Value }\n    }\n}"
+          "code": "foreach ($file in Get-ChildItem -Path .\\Reports\\Q3 -Filter *.docx) {\n    $status = Get-OfficeWordDocumentProperty -LiteralPath $file.FullName -Name ReleaseStatus -Kind Custom\n    if ($status.Value -ne 'Approved') {\n        [pscustomobject]@{ Report = $file.Name; Status = $status.Value }\n    }\n}"
         }
       ]
     },
@@ -7363,14 +7411,14 @@
               "name": "Pattern",
               "type": "string",
               "mandatory": true,
-              "position": 1,
+              "position": 0,
               "pipeline": "none"
             },
             {
               "name": "Replacement",
               "type": "string",
               "mandatory": true,
-              "position": 2,
+              "position": 1,
               "pipeline": "none"
             },
             {
@@ -7419,14 +7467,14 @@
               "name": "Pattern",
               "type": "string",
               "mandatory": true,
-              "position": 1,
+              "position": 0,
               "pipeline": "none"
             },
             {
               "name": "Replacement",
               "type": "string",
               "mandatory": true,
-              "position": 2,
+              "position": 1,
               "pipeline": "none"
             },
             {
@@ -7445,7 +7493,7 @@
               "name": "Path",
               "type": "string[]",
               "mandatory": true,
-              "position": 0,
+              "position": 2,
               "pipeline": "byValue",
               "wildcards": true
             },
@@ -7483,14 +7531,14 @@
               "name": "Pattern",
               "type": "string",
               "mandatory": true,
-              "position": 1,
+              "position": 0,
               "pipeline": "none"
             },
             {
               "name": "Replacement",
               "type": "string",
               "mandatory": true,
-              "position": 2,
+              "position": 1,
               "pipeline": "none"
             },
             {
@@ -7549,14 +7597,14 @@
               "name": "Pattern",
               "type": "string",
               "mandatory": true,
-              "position": 1,
+              "position": 0,
               "pipeline": "none"
             },
             {
               "name": "Replacement",
               "type": "string",
               "mandatory": true,
-              "position": 2,
+              "position": 1,
               "pipeline": "none"
             },
             {
@@ -7752,7 +7800,8 @@
           "description": "Removes the table of contents from a copy of the handbook and converts it to Markdown, where the wiki builds its own navigation.",
           "code": "Copy-Item -Path .\\Guides\\IT-Handbook.docx -Destination .\\Wiki\\IT-Handbook.docx\n$doc = Open-OfficeWord -Path .\\Wiki\\IT-Handbook.docx\n$doc | Remove-OfficeWordTableOfContents\nSave-OfficeWord -Document $doc\nClose-OfficeWord -Document $doc\nConvert-OfficeDocument -Path .\\Wiki\\IT-Handbook.docx -To Markdown -OutputPath .\\Wiki\\it-handbook.md"
         }
-      ]
+      ],
+      "shouldProcess": true
     },
     {
       "name": "Invoke-OfficeWordMailMerge",
@@ -7843,6 +7892,12 @@
               "type": "WordRevisionFilter",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -7875,6 +7930,12 @@
             {
               "name": "Filter",
               "type": "WordRevisionFilter",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -8038,7 +8099,7 @@
       ]
     },
     {
-      "name": "Export-OfficeWordGoogleDocument",
+      "name": "Export-OfficeWordGoogleDocs",
       "alias": null,
       "status": "existing",
       "synopsis": "Plans, compiles or uploads a Word document as a Google Docs document.",
@@ -8160,17 +8221,17 @@
         }
       ],
       "shouldProcess": true,
-      "notes": "Not a file-to-file conversion (it targets a Google Workspace service), so it stays a Word command like Export-OfficeExcelGoogleSpreadsheet, with the same parameters: -Mode Export (default) | Plan | Batch replaces -PlanOnly and -AsBatch; -Session takes the session from New-OfficeGoogleWorkspaceSession and is required by -Mode Export; -Options takes New-OfficeWordGoogleDocsOptions. GoogleDocsExportMode: Export, Plan, Batch. Plan returns GoogleDocsTranslationPlan, Batch the GoogleDocsBatch requests, Export the created GoogleDocumentReference. Without -Path or -Document it reads the document of the enclosing New-/Open-OfficeWord block, so the Document set is the default.",
+      "notes": "Not a file-to-file conversion (it targets a Google Workspace service), so it stays a Word command like Export-OfficeExcelGoogleSheets, with the same parameters: -Mode Export (default) | Plan | Batch replaces -PlanOnly and -AsBatch; -Session takes the session from New-OfficeGoogleWorkspaceSession and is required by -Mode Export; -Options takes New-OfficeWordGoogleDocsOptions. GoogleDocsExportMode: Export, Plan, Batch. Plan returns GoogleDocsTranslationPlan, Batch the GoogleDocsBatch requests, Export the created GoogleDocumentReference. Without -Path or -Document it reads the document of the enclosing New-/Open-OfficeWord block, so the Document set is the default.",
       "examples": [
         {
           "title": "Preview a Google Docs export",
           "description": "Plan mode translates the document and reports what Google Docs cannot represent, without signing in.",
-          "code": "Export-OfficeWordGoogleDocument -Path .\\Reports\\Q3-Status.docx -Mode Plan"
+          "code": "Export-OfficeWordGoogleDocs -Path .\\Reports\\Q3-Status.docx -Mode Plan"
         },
         {
           "title": "Upload a report as a Google document",
           "description": "Review the plan, then upload with a session and a title, failing if content would be lost.",
-          "code": "$plan = Export-OfficeWordGoogleDocument -Path .\\Reports\\Q3-Status.docx -Mode Plan\n$plan.Report\n$session = New-OfficeGoogleWorkspaceSession -KeyPath .\\Secrets\\reports-service.json\n$options = New-OfficeWordGoogleDocsOptions -Title 'Q3 2026 status report' -FolderId $env:REPORTS_FOLDER_ID\nExport-OfficeWordGoogleDocument -Path .\\Reports\\Q3-Status.docx -Session $session -Options $options -FailOnLoss"
+          "code": "$plan = Export-OfficeWordGoogleDocs -Path .\\Reports\\Q3-Status.docx -Mode Plan\n$plan.Report\n$session = New-OfficeGoogleWorkspaceSession -KeyPath .\\Secrets\\reports-service.json\n$options = New-OfficeWordGoogleDocsOptions -Title 'Q3 2026 status report' -FolderId $env:REPORTS_FOLDER_ID\nExport-OfficeWordGoogleDocs -Path .\\Reports\\Q3-Status.docx -Session $session -Options $options -FailOnLoss"
         }
       ]
     },
@@ -8178,7 +8239,7 @@
       "name": "New-OfficeWordGoogleDocsOptions",
       "alias": null,
       "status": "new",
-      "synopsis": "Creates the Google Docs export options for Export-OfficeWordGoogleDocument.",
+      "synopsis": "Creates the Google Docs export options for Export-OfficeWordGoogleDocs.",
       "outputType": "GoogleDocsSaveOptions",
       "parameterSets": [
         {
@@ -8248,17 +8309,17 @@
           ]
         }
       ],
-      "notes": "Factory for the -Options of Export-OfficeWordGoogleDocument (G18); -Mode, -Session and -FailOnLoss stay on the command. -ExistingFileId with -ConflictMode/-ExpectedRevisionId replaces an existing document instead of creating one. GoogleDocsInlineImageMode: Placeholder (default), TemporaryPublicDriveLease. GoogleDocsCommentMode: Skip, UnanchoredDriveComments (default). GoogleDocsTabStrategy: FirstTab (default), SelectedTab, ReplaceEveryTab. GoogleDocsRevisionConflictMode: RequireRevision (default), MergeAgainstTargetRevision, OverwriteLatest.",
+      "notes": "Factory for the -Options of Export-OfficeWordGoogleDocs (G18); -Mode, -Session and -FailOnLoss stay on the command. -ExistingFileId with -ConflictMode/-ExpectedRevisionId replaces an existing document instead of creating one. GoogleDocsInlineImageMode: Placeholder (default), TemporaryPublicDriveLease. GoogleDocsCommentMode: Skip, UnanchoredDriveComments (default). GoogleDocsTabStrategy: FirstTab (default), SelectedTab, ReplaceEveryTab. GoogleDocsRevisionConflictMode: RequireRevision (default), MergeAgainstTargetRevision, OverwriteLatest.",
       "examples": [
         {
           "title": "Name the Google document",
           "description": "The title of the created document; other settings keep their defaults.",
-          "code": "$options = New-OfficeWordGoogleDocsOptions -Title 'Q3 2026 status report'\nExport-OfficeWordGoogleDocument -Path .\\Reports\\Q3-Status.docx -Session $session -Options $options"
+          "code": "$options = New-OfficeWordGoogleDocsOptions -Title 'Q3 2026 status report'\nExport-OfficeWordGoogleDocs -Path .\\Reports\\Q3-Status.docx -Session $session -Options $options"
         },
         {
           "title": "Refresh an existing shared document",
           "description": "Replace the content of a document that colleagues already have open, but only if nobody changed it since the last export.",
-          "code": "$options = New-OfficeWordGoogleDocsOptions -ExistingFileId $fileId -ConflictMode RequireRevision -ExpectedRevisionId $lastRevision -Comments Skip\nExport-OfficeWordGoogleDocument -Path .\\Reports\\Weekly-Status.docx -Session $session -Options $options -FailOnLoss"
+          "code": "$options = New-OfficeWordGoogleDocsOptions -ExistingFileId $fileId -ConflictMode RequireRevision -ExpectedRevisionId $lastRevision -Comments Skip\nExport-OfficeWordGoogleDocs -Path .\\Reports\\Weekly-Status.docx -Session $session -Options $options -FailOnLoss"
         }
       ]
     },
@@ -10046,12 +10107,14 @@
     {
       "old": "Export-OfficeWordGoogleDocument",
       "kind": "cmdlet",
-      "action": "keep",
-      "new": "Export-OfficeWordGoogleDocument",
+      "action": "rename",
+      "new": "Export-OfficeWordGoogleDocs",
       "parameters": {
         "PlanOnly": "Mode",
         "AsBatch": "Mode"
-      }
+      },
+      "reason": "Named after the product, like New-OfficeWordGoogleDocsOptions and the OfficeIMO.Word.GoogleDocs package.",
+      "hint": "Use Export-OfficeWordGoogleDocs."
     },
     {
       "old": "Export-OfficeWordImage",

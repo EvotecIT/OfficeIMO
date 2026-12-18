@@ -6,7 +6,7 @@ $evidence = @(
 
 New-OfficeWord -Path .\supplier-evaluation.docx -Theme Modern {
     Set-OfficeWordPageSetup -PageSize A4
-    Set-OfficeWordDocumentProperty -Name Title -Value 'Supplier evaluation'
+    Set-OfficeWordDocumentProperty -Title 'Supplier evaluation'
     WordFooter {
         WordParagraph {
             WordText 'Supplier evaluation, page '

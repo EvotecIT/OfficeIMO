@@ -6,7 +6,7 @@ $options = @(
 
 New-OfficeWord -Path .\decision-record.docx -Theme Modern {
     Set-OfficeWordPageSetup -PageSize A4
-    Set-OfficeWordDocumentProperty -Name Title -Value 'Standardize the weekly service report'
+    Set-OfficeWordDocumentProperty -Title 'Standardize the weekly service report'
     WordFooter {
         WordParagraph {
             WordTabStop 16cm -Alignment Right

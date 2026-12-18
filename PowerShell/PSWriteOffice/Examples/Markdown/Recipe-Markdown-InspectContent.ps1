@@ -9,4 +9,4 @@ New-OfficeMarkdown -Path $path {
 
 Get-OfficeMarkdownFrontMatter -Path $path
 Get-OfficeMarkdownHeading -Path $path
-Get-OfficeMarkdownTable -Path $path -AsObject
+Get-OfficeMarkdownTable -Path $path -As Object

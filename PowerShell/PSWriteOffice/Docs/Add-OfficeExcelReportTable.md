@@ -11,7 +11,7 @@ Adds a titled, styled table to the report.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Add-OfficeExcelReportTable [-InputObject] <Object> [[-Title] <string>] [-Name <string>] [-Style <ExcelTableStyle>] [-Property <string[]>] [-ExcludeProperty <string[]>] [-ColumnFormat <hashtable>] [-CollectionSeparator <string>] [-DictionaryEntrySeparator <string>] [-DictionaryKeyValueSeparator <string>] [-MaxCollectionItems <int>] [-MaxNestingDepth <int>] [-MaxRows <Int32>] [-MaxCells <Int64>] [-ShowFirstColumn] [-ShowLastColumn] [-NoRowStripes] [-ShowColumnStripes] [-NoAutoFilter] [-NoFreeze] [-NoAutoFormatDynamicCollections] [-PassThru] [<CommonParameters>]
+Add-OfficeExcelReportTable [-InputObject] <Object> [-Title <string>] [-Name <string>] [-Style <ExcelTableStyle>] [-Property <string[]>] [-ExcludeProperty <string[]>] [-ColumnFormat <hashtable>] [-CollectionSeparator <string>] [-DictionaryEntrySeparator <string>] [-DictionaryKeyValueSeparator <string>] [-MaxCollectionItems <int>] [-MaxNestingDepth <int>] [-MaxRows <Int32>] [-MaxCells <Int64>] [-ShowFirstColumn] [-ShowLastColumn] [-NoRowStripes] [-ShowColumnStripes] [-NoAutoFilter] [-NoFreeze] [-NoAutoFormatDynamicCollections] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -23,7 +23,7 @@ Adds a titled, styled table to the report.
 ```powershell
 New-OfficeExcel -Path .\Reports\Operations.xlsx {
     ExcelReportSheet 'Summary' {
-        ExcelReportTable (Get-Service | Where-Object Status -eq 'Stopped') 'Stopped services'
+        ExcelReportTable (Get-Service | Where-Object Status -eq 'Stopped') -Title 'Stopped services'
     }
 }
 ```
@@ -36,7 +36,7 @@ $assets = Import-OfficeCsv -Path .\Data\Assets.csv
 New-OfficeExcel -Path .\Reports\Asset-Review.xlsx {
     ExcelReportSheet 'Assets' {
         ExcelReportTitle 'Laptops due for replacement'
-        ExcelReportTable ($assets | Where-Object AgeYears -ge 4) 'Due this year' -Property AssetTag, User, Model, Purchased, AgeYears -Name DueLaptops -ColumnFormat @{ Purchased = 'Date'; AgeYears = '0.0' }
+        ExcelReportTable ($assets | Where-Object AgeYears -ge 4) -Title 'Due this year' -Property AssetTag, User, Model, Purchased, AgeYears -Name DueLaptops -ColumnFormat @{ Purchased = 'Date'; AgeYears = '0.0' }
     }
 }
 ```
@@ -391,7 +391,7 @@ Aliases: None
 Possible values:
 
 Required: False
-Position: 1
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

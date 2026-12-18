@@ -80,6 +80,10 @@ public sealed class ProtectOfficeDocumentCommand : PSCmdlet {
     [ValidateNotNullOrEmpty]
     public string? OutputPath { get; set; }
 
+    /// <summary>Refuse to replace an existing file at OutputPath. Without it the command replaces the file.</summary>
+    [Parameter]
+    public SwitchParameter NoClobber { get; set; }
+
     /// <summary>Native Excel protection/reservation or PDF encryption options, with property hashtable overrides.</summary>
     /// <para>Excel tables accept LegacyPasswordHash, ModifyPasswordHash and ReservedBy; native workbook and reservation
     /// property tables are also accepted. PDF tables accept Algorithm, EncryptMetadata, Permissions or AllowedPermissions,
@@ -167,7 +171,7 @@ public sealed class ProtectOfficeDocumentCommand : PSCmdlet {
                     output = OfficePath.ResolveOutput(SessionState, output, directory: false);
                     if (!extension.Equals(System.IO.Path.GetExtension(output), StringComparison.OrdinalIgnoreCase))
                         throw new PSArgumentException("OutputPath must have the same native filename format and extension as the input.");
-                    OfficePath.ValidateDestination(output, refuseExisting: false);
+                    OfficePath.ValidateDestination(output, refuseExisting: NoClobber.IsPresent && explicitOutput != null);
                 }
                 if (!changes) continue; // Unsupported-only restrictions never create a no-op copy.
                 if (document == null) {

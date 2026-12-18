@@ -9,7 +9,7 @@ using PSWriteOffice.Services.Pdf;
 namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Adds one list item, from -Text or from PdfText runs.</summary>
-/// <example><summary>Use the native OfficePdfListItem command.</summary><code>New-OfficePdf -Path .\Checklist.pdf {
+/// <example><summary>Build a checklist from list items.</summary><code>New-OfficePdf -Path .\Checklist.pdf {
 ///     PdfList {
 ///         PdfListItem 'Backups verified'
 ///         PdfListItem 'Monitoring silenced'
@@ -39,10 +39,10 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 [OutputType(typeof(void))]
 [Alias("PdfListItem") ]
 public sealed class AddOfficePdfListItemCommand : OfficeCmdlet {
-    /// <summary>Text for this operation.</summary>
+    /// <summary>Item text.</summary>
     [Parameter(ParameterSetName = "Text", Mandatory = true, Position = 0)]
     public string? Text { get; set; }
-    /// <summary>Content for this operation.</summary>
+    /// <summary>Block of text-run commands that make up the item.</summary>
     [Parameter(ParameterSetName = "Content", Mandatory = true, Position = 0)]
     public ScriptBlock? Content { get; set; }
 

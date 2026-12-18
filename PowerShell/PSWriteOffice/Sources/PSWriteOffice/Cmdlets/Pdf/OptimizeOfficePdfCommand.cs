@@ -9,7 +9,7 @@ using PSWriteOffice.Services.Pdf;
 namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Writes a smaller or sanitized copy of a PDF.</summary>
-/// <example><summary>Use the native OfficePdf command.</summary><code>Optimize-OfficePdf -Path .\Reports\Annual-Report.pdf -OutputPath .\Reports\Annual-Report-Small.pdf</code></example>
+/// <example><summary>Write a smaller copy of a report.</summary><code>Optimize-OfficePdf -Path .\Reports\Annual-Report.pdf -OutputPath .\Reports\Annual-Report-Small.pdf</code></example>
 /// <example>
 ///   <summary>Shrink an archive folder.</summary>
 ///   <code>$null = New-Item -Path .\Archive\Optimized -ItemType Directory -Force
@@ -28,43 +28,43 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 [OutputType(typeof(object))]
 public sealed class OptimizeOfficePdfCommand : OfficeCmdlet {
     private readonly List<string> _inputs = new();
-    /// <summary>Path for this operation.</summary>
+    /// <summary>PDF paths with FileSystem wildcard expansion.</summary>
     [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0)]
     [Parameter(ParameterSetName = "PathDirectory", Mandatory = true, Position = 0)]
     [Parameter(ParameterSetName = "PathSanitize", Mandatory = true, Position = 0)]
     [Parameter(ParameterSetName = "PathSanitizeDirectory", Mandatory = true, Position = 0)]
     public string[]? Path { get; set; }
-    /// <summary>OutputPath for this operation.</summary>
+    /// <summary>Destination file for a single input.</summary>
     [Parameter(ParameterSetName = "Path", Mandatory = true)]
     [Parameter(ParameterSetName = "PathSanitize", Mandatory = true)]
     [Parameter(ParameterSetName = "LiteralPath", Mandatory = true)]
     [Parameter(ParameterSetName = "LiteralPathSanitize", Mandatory = true)]
     public string? OutputPath { get; set; }
-    /// <summary>NoCompressStream for this operation.</summary>
+    /// <summary>Leave uncompressed streams uncompressed.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "PathDirectory")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "LiteralPathDirectory")]
     public SwitchParameter NoCompressStream { get; set; }
-    /// <summary>KeepUnreferencedObject for this operation.</summary>
+    /// <summary>Keep objects nothing in the document refers to.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "PathDirectory")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "LiteralPathDirectory")]
     public SwitchParameter KeepUnreferencedObject { get; set; }
-    /// <summary>KeepDuplicateStream for this operation.</summary>
+    /// <summary>Keep identical streams instead of storing them once.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "PathDirectory")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "LiteralPathDirectory")]
     public SwitchParameter KeepDuplicateStream { get; set; }
-    /// <summary>AllowLarger for this operation.</summary>
+    /// <summary>Write the optimized file even when it is not smaller than the input.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "PathDirectory")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "LiteralPathDirectory")]
     public SwitchParameter AllowLarger { get; set; }
-    /// <summary>MinimumStreamCompressionSize for this operation.</summary>
+    /// <summary>Smallest stream, in bytes, worth compressing; 128 by default.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "PathDirectory")]
     [Parameter(ParameterSetName = "LiteralPath")]
@@ -91,7 +91,7 @@ public sealed class OptimizeOfficePdfCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "LiteralPathSanitize")]
     [Parameter(ParameterSetName = "LiteralPathSanitizeDirectory")]
     public SwitchParameter IgnorePermissionRestrictions { get; set; }
-    /// <summary>LoadOptions for this operation.</summary>
+    /// <summary>Native source parsing, authentication and resource settings.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "PathDirectory")]
     [Parameter(ParameterSetName = "PathSanitize")]
@@ -102,7 +102,7 @@ public sealed class OptimizeOfficePdfCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "LiteralPathSanitizeDirectory")]
     [OfficeOptionsTransformation(typeof(PdfLoadOptions))]
     public PdfLoadOptions? LoadOptions { get; set; }
-    /// <summary>NoClobber for this operation.</summary>
+    /// <summary>Refuse to replace an existing output file.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "PathDirectory")]
     [Parameter(ParameterSetName = "PathSanitize")]
@@ -112,7 +112,7 @@ public sealed class OptimizeOfficePdfCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "LiteralPathSanitize")]
     [Parameter(ParameterSetName = "LiteralPathSanitizeDirectory")]
     public SwitchParameter NoClobber { get; set; }
-    /// <summary>PassThru for this operation.</summary>
+    /// <summary>Return each optimized FileInfo.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "PathDirectory")]
     [Parameter(ParameterSetName = "PathSanitize")]
@@ -122,13 +122,13 @@ public sealed class OptimizeOfficePdfCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "LiteralPathSanitize")]
     [Parameter(ParameterSetName = "LiteralPathSanitizeDirectory")]
     public SwitchParameter PassThru { get; set; }
-    /// <summary>OutputDirectory for this operation.</summary>
+    /// <summary>Destination folder; each output keeps its input file name.</summary>
     [Parameter(ParameterSetName = "PathDirectory", Mandatory = true)]
     [Parameter(ParameterSetName = "PathSanitizeDirectory", Mandatory = true)]
     [Parameter(ParameterSetName = "LiteralPathDirectory", Mandatory = true)]
     [Parameter(ParameterSetName = "LiteralPathSanitizeDirectory", Mandatory = true)]
     public string? OutputDirectory { get; set; }
-    /// <summary>Sanitize for this operation.</summary>
+    /// <summary>Also remove hidden data such as metadata, scripts and attachments.</summary>
     [Parameter(ParameterSetName = "PathSanitize", Mandatory = true)]
     [Parameter(ParameterSetName = "PathSanitizeDirectory", Mandatory = true)]
     [Parameter(ParameterSetName = "LiteralPathSanitize", Mandatory = true)]
@@ -141,7 +141,7 @@ public sealed class OptimizeOfficePdfCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "LiteralPathSanitizeDirectory")]
     [OfficeOptionsTransformation(typeof(OfficeHiddenDataOptions))]
     public OfficeHiddenDataOptions? HiddenDataOptions { get; set; }
-    /// <summary>LiteralPath for this operation.</summary>
+    /// <summary>Literal PDF paths, including FileInfo.FullName and provider PSPath.</summary>
     [Parameter(ParameterSetName = "LiteralPath", Mandatory = true, ValueFromPipelineByPropertyName = true)]
     [Parameter(ParameterSetName = "LiteralPathDirectory", Mandatory = true, ValueFromPipelineByPropertyName = true)]
     [Parameter(ParameterSetName = "LiteralPathSanitize", Mandatory = true, ValueFromPipelineByPropertyName = true)]

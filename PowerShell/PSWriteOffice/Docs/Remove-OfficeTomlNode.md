@@ -11,7 +11,7 @@ Removes keys, tables or array items from a live TOML document by path.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Remove-OfficeTomlNode [-Select] <string[]> [-Document <TomlDocument>] [<CommonParameters>]
+Remove-OfficeTomlNode [-Select] <string[]> [-Document <TomlDocument>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION

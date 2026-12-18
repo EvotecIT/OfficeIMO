@@ -10,7 +10,7 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Fills existing AcroForm fields from a hashtable, optionally flattening the result.</summary>
 /// <para>Use Open-OfficePdf editing blocks for existing fields. Set initial field values with Add-OfficePdfFormField when composing a new PDF.</para>
-/// <example><summary>Use the native OfficePdfFormField command.</summary><code>Set-OfficePdfFormField -Path .\Forms\Access-Request.pdf -OutputPath .\Forms\Access-Request-Ada.pdf -Value @{ Requester = 'Ada Lovelace'; System = 'ERP' }</code></example>
+/// <example><summary>Fill form fields into a new file.</summary><code>Set-OfficePdfFormField -Path .\Forms\Access-Request.pdf -OutputPath .\Forms\Access-Request-Ada.pdf -Value @{ Requester = 'Ada Lovelace'; System = 'ERP' }</code></example>
 /// <example>
 ///   <summary>Generate a flattened form per employee.</summary>
 ///   <code>Import-Csv -Path .\HR\New-Hires.csv | ForEach-Object {
@@ -28,11 +28,11 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 [OutputType(typeof(FileInfo), typeof(PdfDocument))]
 public sealed class SetOfficePdfFormFieldCommand : OfficeCmdlet {
     private readonly List<string> _inputs = new();
-    /// <summary>Path for this operation.</summary>
+    /// <summary>PDF paths with FileSystem wildcard expansion.</summary>
     [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0)]
     [Parameter(ParameterSetName = "PathDirectory", Mandatory = true, Position = 0)]
     public string[]? Path { get; set; }
-    /// <summary>OutputPath for this operation.</summary>
+    /// <summary>Destination file for a single input.</summary>
     [Parameter(ParameterSetName = "Path", Mandatory = true)]
     [Parameter(ParameterSetName = "LiteralPath", Mandatory = true)]
     public string? OutputPath { get; set; }
@@ -43,35 +43,35 @@ public sealed class SetOfficePdfFormFieldCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "LiteralPathDirectory", Mandatory = true)]
     [Parameter(ParameterSetName = "Document", Mandatory = true)]
     public System.Collections.Hashtable? Value { get; set; }
-    /// <summary>Flatten for this operation.</summary>
+    /// <summary>Turn the filled fields into static page content.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "PathDirectory")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "LiteralPathDirectory")]
     [Parameter(ParameterSetName = "Document")]
     public SwitchParameter Flatten { get; set; }
-    /// <summary>KeepNeedAppearances for this operation.</summary>
+    /// <summary>Leave drawing field values to the reader instead of generating appearance streams.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "PathDirectory")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "LiteralPathDirectory")]
     [Parameter(ParameterSetName = "Document")]
     public SwitchParameter KeepNeedAppearances { get; set; }
-    /// <summary>Incremental for this operation.</summary>
+    /// <summary>Append the values as a revision instead of rewriting the file; can't be combined with -Flatten or -AppearanceFontPath.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "PathDirectory")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "LiteralPathDirectory")]
     [Parameter(ParameterSetName = "Document")]
     public SwitchParameter Incremental { get; set; }
-    /// <summary>AppearanceFontPath for this operation.</summary>
+    /// <summary>Font file used to draw field values.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "PathDirectory")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "LiteralPathDirectory")]
     [Parameter(ParameterSetName = "Document")]
     public string? AppearanceFontPath { get; set; }
-    /// <summary>AppearanceFont for this operation.</summary>
+    /// <summary>Font family used to draw field values.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "PathDirectory")]
     [Parameter(ParameterSetName = "LiteralPath")]
@@ -91,30 +91,37 @@ public sealed class SetOfficePdfFormFieldCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "LiteralPathDirectory")]
     public SwitchParameter IgnorePermissionRestrictions { get; set; }
-    /// <summary>LoadOptions for this operation.</summary>
+    /// <summary>Native source parsing, authentication and resource settings.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "PathDirectory")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "LiteralPathDirectory")]
     [OfficeOptionsTransformation(typeof(PdfLoadOptions))]
     public PdfLoadOptions? LoadOptions { get; set; }
-    /// <summary>PassThru for this operation.</summary>
+    /// <summary>Return each saved FileInfo, or the edited live document.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "PathDirectory")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "LiteralPathDirectory")]
     [Parameter(ParameterSetName = "Document")]
     public SwitchParameter PassThru { get; set; }
-    /// <summary>OutputDirectory for this operation.</summary>
+    /// <summary>Destination folder; each output keeps its input file name.</summary>
     [Parameter(ParameterSetName = "PathDirectory", Mandatory = true)]
     [Parameter(ParameterSetName = "LiteralPathDirectory", Mandatory = true)]
     public string? OutputDirectory { get; set; }
-    /// <summary>LiteralPath for this operation.</summary>
+
+    /// <summary>Refuse to replace an existing output file. Without it the command replaces the file.</summary>
+    [Parameter(ParameterSetName = "LiteralPath")]
+    [Parameter(ParameterSetName = "Path")]
+    [Parameter(ParameterSetName = "LiteralPathDirectory")]
+    [Parameter(ParameterSetName = "PathDirectory")]
+    public SwitchParameter NoClobber { get; set; }
+    /// <summary>Literal PDF paths, including FileInfo.FullName and provider PSPath.</summary>
     [Parameter(ParameterSetName = "LiteralPath", Mandatory = true, ValueFromPipelineByPropertyName = true)]
     [Parameter(ParameterSetName = "LiteralPathDirectory", Mandatory = true, ValueFromPipelineByPropertyName = true)]
     [Alias("PSPath", "FullName")]
     public string[]? LiteralPath { get; set; }
-    /// <summary>Document for this operation.</summary>
+    /// <summary>Live PDF document; omission uses the enclosing PDF content block.</summary>
     [Parameter(ParameterSetName = "Document", ValueFromPipeline = true)]
     public PdfDocument? Document { get; set; }
 
@@ -137,12 +144,12 @@ public sealed class SetOfficePdfFormFieldCommand : OfficeCmdlet {
     protected override void EndProcessing() {
         if (_inputs.Count == 0) return;
         var values = PdfCommandUtilities.ConvertFieldValues(Value!);
-        foreach (var pair in PdfFileCommandInputs.Resolve(this, null, _inputs.ToArray(), OutputPath, OutputDirectory, false)) {
+        foreach (var pair in PdfFileCommandInputs.Resolve(this, null, _inputs.ToArray(), OutputPath, OutputDirectory, NoClobber.IsPresent)) {
             if (!ShouldProcess(pair.Output, "Fill PDF form fields")) continue;
             using var document = PdfDocument.Load(pair.Input, PdfCommandUtilities.CreateReadOptions(LoadOptions, Password, IgnorePermissionRestrictions));
             Fill(document, values);
             PdfCommandUtilities.EnsureDirectory(pair.Output);
-            document.Save(pair.Output);
+            document.Save(pair.Output, new PdfSaveOptions { FileConflict = NoClobber.IsPresent ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace });
             if (PassThru) WriteObject(new FileInfo(pair.Output));
         }
     }

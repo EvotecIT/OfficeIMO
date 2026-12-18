@@ -11,24 +11,24 @@ Combines documents of the same native format in input order.
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Merge-OfficeDocument [-Path] <string[]> [-OutputPath] <string> [-Password <securestring[]>] [-Options <Object[]>] [-NoClobber] [-PassThru] [-PassThruReport] [-Show] [-WhatIf] [-Confirm] [<CommonParameters>]
+Merge-OfficeDocument [-Path] <string[]> -OutputPath <string> [-Password <securestring[]>] [-Options <Object[]>] [-NoClobber] [-PassThru] [-ReportVariable <string>] [-Show] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Document
 ```powershell
-Merge-OfficeDocument [-Document] <IDisposable> [-Path] <string[]> [-OutputPath <string>] [-Password <securestring[]>] [-Options <Object[]>] [-NoClobber] [-PassThru] [-PassThruReport] [-WhatIf] [-Confirm] [<CommonParameters>]
+Merge-OfficeDocument [-Path] <string[]> -Document <IDisposable> [-OutputPath <string>] [-Password <securestring[]>] [-Options <Object[]>] [-NoClobber] [-PassThru] [-ReportVariable <string>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Merge-OfficeDocument [-OutputPath] <string> -LiteralPath <string[]> [-Password <securestring[]>] [-Options <Object[]>] [-NoClobber] [-PassThru] [-PassThruReport] [-Show] [-WhatIf] [-Confirm] [<CommonParameters>]
+Merge-OfficeDocument -LiteralPath <string[]> -OutputPath <string> [-Password <securestring[]>] [-Options <Object[]>] [-NoClobber] [-PassThru] [-ReportVariable <string>] [-Show] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 Supports PDF, Open XML Word and Excel, YAML and TOML files. Binary projection and conversion are not performed.
 Word, Excel, YAML and TOML live documents can receive appended files and remain caller-owned. PDF merging creates a
 new document, so live PDF targets are not supported. PassThru returns a saved FileInfo for file input or the live
-document for Document input. PassThruReport returns the native report for PDF file merges and one report per
+document for Document input. ReportVariable stores the native report for PDF file merges and one report per
 overlay for YAML and TOML merges. Native merge options determine which content is imported.
 
 YAML inputs (.yaml and .yml mix freely) are overlaid in order onto the first file or the live document, the way
@@ -56,13 +56,14 @@ Get-ChildItem ./weekly -Filter *.docx | Sort-Object Name | Merge-OfficeDocument 
 
 ### EXAMPLE 3
 ```powershell
-Merge-OfficeDocument -Path ./values.yaml, ./values.prod.yaml -OutputPath ./values.merged.yaml -Options @{ NullRemovesKey = $true } -PassThruReport
+Merge-OfficeDocument -Path ./values.yaml, ./values.prod.yaml -OutputPath ./values.merged.yaml -Options @{ NullRemovesKey = $true } -ReportVariable merge
+            $merge
 ```
 
 
 ### EXAMPLE 4
 ```powershell
-Merge-OfficeDocument -Path ./pyproject.toml, ./pyproject.local.toml -OutputPath ./pyproject.merged.toml -PassThruReport
+Merge-OfficeDocument -Path ./pyproject.toml, ./pyproject.local.toml -OutputPath ./pyproject.merged.toml -ReportVariable merge
 ```
 
 
@@ -90,7 +91,7 @@ Aliases: None
 Possible values:
 
 Required: True
-Position: 0
+Position: named
 Default value: None
 Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
@@ -154,7 +155,7 @@ Aliases: None
 Possible values:
 
 Required: False
-Position: 1
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -162,22 +163,6 @@ Accept wildcard characters: False
 
 ### -PassThru
 Emit the saved FileInfo, or the caller-owned live document for Document input.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Path, Document, LiteralPath
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -PassThruReport
-Emit the native PDF merge report, or one YAML or TOML merge report per overlay, after a successful merge.
 
 ```yaml
 Type: SwitchParameter
@@ -222,6 +207,22 @@ Position: 0
 Default value: None
 Accept pipeline input: True (ByValue)
 Accept wildcard characters: True
+```
+
+### -ReportVariable
+Name of a variable, without the dollar sign, that receives the native PDF merge report, or the YAML or TOML merge reports in overlay order, after a successful merge.
+
+```yaml
+Type: String
+Parameter Sets: Path, Document, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
 ```
 
 ### -Show

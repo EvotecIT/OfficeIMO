@@ -17,7 +17,7 @@ New-OfficePdf -Path .\travel-itinerary.pdf -Theme Modern {
     }
 
     PdfHeading 'Wednesday: arrival' -Level 2
-    PdfTable $wednesday -TableStyle Report -ColumnWeight 1, 2.2, 1.8
+    PdfTable $wednesday -Style Report -ColumnWeight 1, 2.2, 1.8
 
     PdfHeading 'Thursday: departure' -Level 2
     PdfList -Items @(

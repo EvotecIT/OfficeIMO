@@ -29,11 +29,11 @@ public sealed class ExportOfficeVisioVisualCommand : OfficeVisioVisualCommandBas
     private bool _inputSeen;
 
     /// <summary>Typed CFX artifact, semantic envelope/JSON, ImagePlayground portable artifact, or prior conversion result.</summary>
-    [Parameter(Mandatory = true, ValueFromPipeline = true, Position = 0, ParameterSetName = "InputObject")]
+    [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "InputObject")]
     public object InputObject { get; set; } = null!;
 
     /// <summary>Destination .vsdx path.</summary>
-    [Parameter(Mandatory = true, Position = 1)]
+    [Parameter(Mandatory = true, Position = 0)]
     public string Path { get; set; } = string.Empty;
 
     /// <summary>Show the generated VSDX after saving.</summary>

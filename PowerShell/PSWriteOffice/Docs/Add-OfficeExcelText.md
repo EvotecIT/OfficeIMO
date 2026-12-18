@@ -84,7 +84,7 @@ Accept wildcard characters: False
 ```
 
 ### -Color
-Text or rule colour expressed as a literal OfficeColor or theme role.
+Text color as a color name, hex value or theme role.
 
 ```yaml
 Type: OfficeColor
@@ -164,7 +164,7 @@ Accept wildcard characters: False
 ```
 
 ### -Text
-Comment text.
+Text of the run.
 
 ```yaml
 Type: String
@@ -180,7 +180,7 @@ Accept wildcard characters: False
 ```
 
 ### -Underline
-Apply or clear underline styling across the target row span.
+Underline style for the run.
 
 ```yaml
 Type: OfficeTextDecorationStyle

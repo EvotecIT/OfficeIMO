@@ -11,7 +11,7 @@ Closes one or more tracked Word documents without saving them.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Close-OfficeWord [[-Document] <WordDocument>] [<CommonParameters>]
+Close-OfficeWord [-Document <WordDocument>] [<CommonParameters>]
 ```
 
 ### All
@@ -68,7 +68,7 @@ Aliases: None
 Possible values:
 
 Required: False
-Position: 0
+Position: named
 Default value: None
 Accept pipeline input: True (ByValue)
 Accept wildcard characters: False

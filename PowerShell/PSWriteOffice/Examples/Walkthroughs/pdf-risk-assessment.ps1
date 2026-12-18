@@ -20,7 +20,7 @@ New-OfficePdf -Path .\risk-review.pdf -Theme Modern {
     PdfParagraph 'Use likelihood and impact to prioritise discussion, then record a specific control and an owner. Ratings are agreed in the weekly delivery review.'
 
     PdfHeading 'Open risks' -Level 2
-    PdfTable $risks -TableStyle Report -Header Risk, Likelihood, Impact, Control, Owner -ColumnWeight 2, 1.1, 1, 2, 1.2
+    PdfTable $risks -Style Report -Header Risk, Likelihood, Impact, Control, Owner -ColumnWeight 2, 1.1, 1, 2, 1.2
 
     PdfHeading 'Decision before expansion' -Level 2
     PdfPanel {

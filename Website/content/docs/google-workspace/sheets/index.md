@@ -6,7 +6,7 @@ packages:
   - OfficeIMO.Excel.GoogleSheets
   - OfficeIMO.GoogleWorkspace
 cmdlets:
-  - Export-OfficeExcelGoogleSpreadsheet
+  - Export-OfficeExcelGoogleSheets
   - New-OfficeExcelGoogleSheetsOptions
   - New-OfficeGoogleWorkspaceSession
 limits: "Excel print layout has no Google Sheets equivalent and is not exported."
@@ -42,7 +42,7 @@ foreach (TranslationNotice notice in plan.Report.Notices) {
 
 ```powershell
 $options = New-OfficeExcelGoogleSheetsOptions -Title 'Quarterly revenue' -UnsupportedFormula PreserveWithWarning
-Export-OfficeExcelGoogleSpreadsheet -Path .\revenue.xlsx -Options $options -Mode Plan
+Export-OfficeExcelGoogleSheets -Path .\revenue.xlsx -Options $options -Mode Plan
 ```
 
 ## Create a Google Sheet from Excel
@@ -77,7 +77,7 @@ Console.WriteLine(created.WebViewLink);
 $session = New-OfficeGoogleWorkspaceSession -KeyPath .\Secrets\reporting.json -Scope Spreadsheets, DriveFile
 try {
     $options = New-OfficeExcelGoogleSheetsOptions -Title 'Quarterly revenue' -FolderId 'folder-id'
-    Export-OfficeExcelGoogleSpreadsheet -Path .\revenue.xlsx -Session $session -Options $options -FailOnLoss
+    Export-OfficeExcelGoogleSheets -Path .\revenue.xlsx -Session $session -Options $options -FailOnLoss
 } finally {
     $session.CredentialSource.Dispose()
 }
@@ -113,5 +113,5 @@ using (current.Document) {
 
 ```powershell
 $options = New-OfficeExcelGoogleSheetsOptions -SpreadsheetId $spreadsheetId -ExpectedDriveVersion $driveVersion
-Export-OfficeExcelGoogleSpreadsheet -Path .\revenue.xlsx -Session $session -Options $options
+Export-OfficeExcelGoogleSheets -Path .\revenue.xlsx -Session $session -Options $options
 ```

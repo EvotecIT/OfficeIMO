@@ -293,6 +293,25 @@ public sealed partial class AddOfficePdfStampCommand {
     [Parameter(ParameterSetName = "PageLiteralPathDirectory", Mandatory = true)]
     public string? OutputDirectory { get; set; }
 
+    /// <summary>Refuse to replace an existing output file. Without it the command replaces the file.</summary>
+    [Parameter(ParameterSetName = "PageLiteralPath")]
+    [Parameter(ParameterSetName = "Page")]
+    [Parameter(ParameterSetName = "ContentLiteralPath")]
+    [Parameter(ParameterSetName = "Content")]
+    [Parameter(ParameterSetName = "ImageLiteralPath")]
+    [Parameter(ParameterSetName = "Image")]
+    [Parameter(ParameterSetName = "TextLiteralPath")]
+    [Parameter(ParameterSetName = "Text")]
+    [Parameter(ParameterSetName = "PageLiteralPathDirectory")]
+    [Parameter(ParameterSetName = "PageDirectory")]
+    [Parameter(ParameterSetName = "ContentLiteralPathDirectory")]
+    [Parameter(ParameterSetName = "ContentDirectory")]
+    [Parameter(ParameterSetName = "ImageLiteralPathDirectory")]
+    [Parameter(ParameterSetName = "ImageDirectory")]
+    [Parameter(ParameterSetName = "TextLiteralPathDirectory")]
+    [Parameter(ParameterSetName = "TextDirectory")]
+    public SwitchParameter NoClobber { get; set; }
+
     /// <summary>Literal PDF files, including FileInfo.FullName.</summary>
     [Parameter(ParameterSetName = "TextLiteralPath", Mandatory = true, ValueFromPipelineByPropertyName = true)]
     [Parameter(ParameterSetName = "TextLiteralPathDirectory", Mandatory = true, ValueFromPipelineByPropertyName = true)]

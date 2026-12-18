@@ -11,17 +11,17 @@ Adds native password encryption or editing restrictions to a document.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Protect-OfficeDocument [[-Document] <IDisposable>] [-Password <securestring>] [-Encrypt] [-Restriction <OfficeProtectionRestriction[]>] [-RestrictionPassword <securestring>] [-OutputPath <string>] [-Options <Object[]>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Protect-OfficeDocument [[-Document] <IDisposable>] [-Password <securestring>] [-Encrypt] [-Restriction <OfficeProtectionRestriction[]>] [-RestrictionPassword <securestring>] [-OutputPath <string>] [-NoClobber] [-Options <Object[]>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Path
 ```powershell
-Protect-OfficeDocument [-Path] <string[]> [-Password <securestring>] [-Encrypt] [-Restriction <OfficeProtectionRestriction[]>] [-RestrictionPassword <securestring>] [-OutputPath <string>] [-Options <Object[]>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Protect-OfficeDocument [-Path] <string[]> [-Password <securestring>] [-Encrypt] [-Restriction <OfficeProtectionRestriction[]>] [-RestrictionPassword <securestring>] [-OutputPath <string>] [-NoClobber] [-Options <Object[]>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Protect-OfficeDocument -LiteralPath <string[]> [-Password <securestring>] [-Encrypt] [-Restriction <OfficeProtectionRestriction[]>] [-RestrictionPassword <securestring>] [-OutputPath <string>] [-Options <Object[]>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Protect-OfficeDocument -LiteralPath <string[]> [-Password <securestring>] [-Encrypt] [-Restriction <OfficeProtectionRestriction[]>] [-RestrictionPassword <securestring>] [-OutputPath <string>] [-NoClobber] [-Options <Object[]>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -108,6 +108,22 @@ Required: True
 Position: named
 Default value: None
 Accept pipeline input: True (ByPropertyName)
+Accept wildcard characters: False
+```
+
+### -NoClobber
+Refuse to replace an existing file at OutputPath. Without it the command replaces the file.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Document, Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
 Accept wildcard characters: False
 ```
 

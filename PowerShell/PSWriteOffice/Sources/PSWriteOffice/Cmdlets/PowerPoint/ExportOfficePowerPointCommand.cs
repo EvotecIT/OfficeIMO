@@ -97,7 +97,7 @@ public sealed class ExportOfficePowerPointCommand : OfficeCmdlet {
     [Parameter, OfficeColorTransformation, ArgumentCompleter(typeof(OfficeColorCompleter))]
     public OfficeColor Accent { get; set; }
 
-    /// <summary>Culture for displayed cell values, group counts and numeric chart input; defaults to invariant.</summary>
+    /// <summary>Culture used to format numbers and dates in the summary and table.</summary>
     [Parameter, ValidateNotNull]
     public CultureInfo Culture { get; set; } = CultureInfo.InvariantCulture;
 

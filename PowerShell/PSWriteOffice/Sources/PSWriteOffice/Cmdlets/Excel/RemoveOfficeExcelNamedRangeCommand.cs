@@ -28,7 +28,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// }</code>
 /// <para>Removes every defined name that points to #REF! and saves the workbook.</para>
 /// </example>
-[Cmdlet(VerbsCommon.Remove, "OfficeExcelNamedRange", DefaultParameterSetName = "Default")]
+[Cmdlet(VerbsCommon.Remove, "OfficeExcelNamedRange", DefaultParameterSetName = "Default", SupportsShouldProcess = true)]
 [OutputType(typeof(bool))]
 public sealed class RemoveOfficeExcelNamedRangeCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
@@ -56,6 +56,7 @@ public sealed class RemoveOfficeExcelNamedRangeCommand : PSCmdlet {
     protected override void ProcessRecord() {
         var document = ExcelCommandTargets.Document(Document);
         ExcelSheet? scope = Global ? null : Sheet == null ? (Document == null ? ExcelDslContext.Current?.CurrentSheet : null) : Sheet.Resolve(document.Sheets, sheet => sheet.Name);
+        if (!ShouldProcess(scope == null ? Name : scope.Name + "!" + Name, "Remove named range")) return;
         bool changed = document.RemoveNamedRange(Name, scope, save: false);
         if (PassThru) WriteObject(changed);
     }

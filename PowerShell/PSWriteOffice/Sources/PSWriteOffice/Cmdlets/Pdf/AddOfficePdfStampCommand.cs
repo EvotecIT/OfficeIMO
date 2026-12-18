@@ -60,14 +60,14 @@ public sealed partial class AddOfficePdfStampCommand : PSCmdlet, IDisposable {
             if (PassThru.IsPresent) WriteObject(document);
         }
         if (_files.Count == 0) return;
-        var work = PdfFileCommandInputs.Resolve(this, null, _files.ToArray(), OutputPath, OutputDirectory, noClobber: false);
+        var work = PdfFileCommandInputs.Resolve(this, null, _files.ToArray(), OutputPath, OutputDirectory, NoClobber.IsPresent);
         var read = ReadPolicy(LoadOptions, Password, nameof(IgnorePermissionRestrictions));
         foreach (var item in work) {
             _stop.Token.ThrowIfCancellationRequested();
             if (!ShouldProcess(item.Output, "Save PDF with " + mode.ToLowerInvariant() + " stamp")) continue;
             using var source = PdfDocument.Load(item.Input, read, _stop.Token);
             Stamp(source, mode, read);
-            source.Save(item.Output, new PdfSaveOptions { FileConflict = OfficeFileConflictPolicy.Replace }, _stop.Token);
+            source.Save(item.Output, new PdfSaveOptions { FileConflict = NoClobber.IsPresent ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace }, _stop.Token);
             if (PassThru.IsPresent) WriteObject(new FileInfo(item.Output));
         }
     }

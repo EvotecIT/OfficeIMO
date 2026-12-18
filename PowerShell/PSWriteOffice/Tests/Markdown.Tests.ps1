@@ -101,7 +101,7 @@ Describe 'Markdown cmdlets' {
 | Beta | 2 |
 "@
 
-        $rows = Get-OfficeMarkdownTable -Text $markdown -AsObject
+        $rows = Get-OfficeMarkdownTable -Text $markdown -As Object
 
         $rows.Count | Should -Be 2
         $rows[0].Name | Should -Be 'Alpha'

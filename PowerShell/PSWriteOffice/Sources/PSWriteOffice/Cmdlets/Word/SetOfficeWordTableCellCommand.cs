@@ -53,40 +53,40 @@ public sealed class SetOfficeWordTableCellCommand : OfficeCmdlet {
     /// <summary>Text that replaces the cell's paragraphs.</summary>
     [Parameter, AllowNull]
     public string? Text { get; set; }
-    /// <summary>MarginTop for the native cell.</summary>
+    /// <summary>Top cell margin.</summary>
     [Parameter]
     [AllowNull, OfficeLengthTransformation(AllowNull = true)]
     public OfficeLength? MarginTop { get; set; }
-    /// <summary>MarginBottom for the native cell.</summary>
+    /// <summary>Bottom cell margin.</summary>
     [Parameter]
     [AllowNull, OfficeLengthTransformation(AllowNull = true)]
     public OfficeLength? MarginBottom { get; set; }
-    /// <summary>MarginLeft for the native cell.</summary>
+    /// <summary>Left cell margin.</summary>
     [Parameter]
     [AllowNull, OfficeLengthTransformation(AllowNull = true)]
     public OfficeLength? MarginLeft { get; set; }
-    /// <summary>MarginRight for the native cell.</summary>
+    /// <summary>Right cell margin.</summary>
     [Parameter]
     [AllowNull, OfficeLengthTransformation(AllowNull = true)]
     public OfficeLength? MarginRight { get; set; }
-    /// <summary>BackgroundColor for the native cell.</summary>
+    /// <summary>Cell background color as a color name, hex value or theme role.</summary>
     [Parameter]
     [OfficeColorTransformation, ArgumentCompleter(typeof(OfficeColorCompleter))]
     public OfficeColor? BackgroundColor { get; set; }
-    /// <summary>ShadingPattern for the native cell.</summary>
+    /// <summary>Shading pattern of the cell background.</summary>
     [Parameter]
     public WordShadingPattern? ShadingPattern { get; set; }
-    /// <summary>Width for the native cell.</summary>
+    /// <summary>Cell width.</summary>
     [Parameter]
     [AllowNull, OfficeLengthTransformation(AllowNull = true)]
     public OfficeLength? Width { get; set; }
-    /// <summary>TextDirection for the native cell.</summary>
+    /// <summary>Direction of the text in the cell.</summary>
     [Parameter]
     public WordTextDirection? TextDirection { get; set; }
-    /// <summary>NoWrap for the native cell.</summary>
+    /// <summary>Keep the cell text on one line; -NoWrap:$false turns wrapping back on.</summary>
     [Parameter]
     public SwitchParameter NoWrap { get; set; }
-    /// <summary>FitText for the native cell.</summary>
+    /// <summary>Shrink the text to fit the cell width.</summary>
     [Parameter]
     public SwitchParameter FitText { get; set; }
     /// <summary>Number of columns the cell spans, counting itself; following cells in the row merge into it.</summary>
@@ -95,19 +95,19 @@ public sealed class SetOfficeWordTableCellCommand : OfficeCmdlet {
     /// <summary>Number of rows the cell spans, counting itself; the cells below merge into it.</summary>
     [Parameter, ValidateRange(1, int.MaxValue)]
     public int? RowSpan { get; set; }
-    /// <summary>SplitHorizontal for the native cell.</summary>
+    /// <summary>Split the cell into this many rows.</summary>
     [Parameter]
     public int? SplitHorizontal { get; set; }
-    /// <summary>SplitVertical for the native cell.</summary>
+    /// <summary>Split the cell into this many columns.</summary>
     [Parameter]
     public int? SplitVertical { get; set; }
-    /// <summary>CopyParagraphs for the native cell.</summary>
+    /// <summary>Keep the paragraphs of the merged cells in the remaining cell.</summary>
     [Parameter]
     public SwitchParameter CopyParagraphs { get; set; }
-    /// <summary>PassThru for the native cell.</summary>
+    /// <summary>Return the edited cell.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
-    /// <summary>WidthPercent for the native cell.</summary>
+    /// <summary>Cell width as a percentage of the table width; can't be combined with -Width.</summary>
     [Parameter]
     public double? WidthPercent { get; set; }
     /// <inheritdoc />

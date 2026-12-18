@@ -25,24 +25,15 @@ namespace PSWriteOffice.Cmdlets.Project;
 ///   <para>Adds tasks and finish-to-start links and saves the plan when the block ends.</para>
 /// </example>
 [Cmdlet(VerbsCommon.New, "OfficeProject", DefaultParameterSetName = "Live", SupportsShouldProcess = true)]
-[OutputType(typeof(ProjectDocument))]
-public sealed class NewOfficeProjectCommand : OfficeLifecycleCmdlet<ProjectDocument> {
-    /// <summary>Optional live association; required for a completed content block.</summary>
-    [Parameter(Position = 0, ParameterSetName = "Live")]
-    [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Content")]
-    public string? Path { get; set; }
-    /// <summary>Authoring block completed before atomic publication.</summary>
-    [Parameter(Mandatory = true, Position = 1, ParameterSetName = "Content"), ValidateNotNull]
-    public override ScriptBlock? Content { get => base.Content; set => base.Content = value; }
-    /// <summary>Accept reductions reported by native save.</summary>
-    [Parameter(ParameterSetName = "Content")]
-    public override SwitchParameter AllowLoss { get => base.AllowLoss; set => base.AllowLoss = value; }
-    /// <summary>Return the saved FileInfo after the block completes.</summary>
-    [Parameter(ParameterSetName = "Content")]
-    public override SwitchParameter PassThru { get => base.PassThru; set => base.PassThru = value; }
+[OutputType(typeof(ProjectDocument), typeof(FileInfo))]
+public sealed class NewOfficeProjectCommand : OfficeNewLifecycleCmdlet<ProjectDocument> {
     /// <summary>Permit replacement of the associated destination.</summary>
     [Parameter]
     public SwitchParameter Force { get; set; }
+
+    /// <summary>Save options for the content block, or a hashtable of their properties. -AllowLoss overrides their loss policy.</summary>
+    [Parameter(ParameterSetName = "Content"), OfficeOptionsTransformation(typeof(ProjectSaveOptions)), ValidateNotNull]
+    public ProjectSaveOptions? SaveOptions { get; set; }
 
     /// <summary>Project name.</summary>
     [Parameter]
@@ -65,8 +56,11 @@ public sealed class NewOfficeProjectCommand : OfficeLifecycleCmdlet<ProjectDocum
             if (!NoStandardCalendar) project.Calendar = project.Calendars.AddStandardWorkingWeek();
             return project;
         }, (project, path, allowLoss) => {
-            return project.Save(path, new ProjectSaveOptions { LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail, FileConflict = OfficeFileConflictPolicy.Replace });
-        });
+            var options = SaveOptions?.Clone() ?? new ProjectSaveOptions();
+            options.LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
+            options.FileConflict = OfficeFileConflictPolicy.Replace;
+            return project.Save(path, options);
+        }, saveOptions: SaveOptions);
     }
     /// <inheritdoc />
     protected override void InvokeContent(ProjectDocument document) {

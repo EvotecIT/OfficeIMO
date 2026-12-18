@@ -50,12 +50,12 @@ namespace PSWriteOffice.Cmdlets.Excel;
 [OutputType(typeof(ExcelDocument), typeof(FileInfo))]
 public sealed class OpenOfficeExcelCommand : AsyncPSCmdlet {
     /// <summary>Workbook path with FileSystem wildcard expansion.</summary>
-    [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0, ValueFromPipeline = true)]
+    [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0)]
     [SupportsWildcards, ValidateNotNullOrEmpty]
     public string Path { get; set; } = string.Empty;
 
     /// <summary>Literal workbook path; accepts FileInfo.FullName and provider PSPath.</summary>
-    [Parameter(ParameterSetName = "LiteralPath", Mandatory = true, ValueFromPipelineByPropertyName = true)]
+    [Parameter(ParameterSetName = "LiteralPath", Mandatory = true, ValueFromPipeline = true, ValueFromPipelineByPropertyName = true)]
     [Alias("PSPath", "FullName")]
     [ValidateNotNullOrEmpty]
     public string LiteralPath { get; set; } = string.Empty;
@@ -75,7 +75,7 @@ public sealed class OpenOfficeExcelCommand : AsyncPSCmdlet {
 
     /// <summary>Edit a local workbook and save only after the block completes successfully.</summary>
     [Parameter(ParameterSetName = "Path", Position = 1)]
-    [Parameter(ParameterSetName = "LiteralPath", Position = 1)]
+    [Parameter(ParameterSetName = "LiteralPath", Position = 0)]
     [ValidateNotNull]
     public ScriptBlock? Content { get; set; }
 

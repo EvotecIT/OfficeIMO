@@ -41,12 +41,12 @@ namespace PSWriteOffice.Cmdlets.Excel;
 [OutputType(typeof(FileInfo))]
 public sealed class SaveOfficeExcelCommand : OfficeSaveCmdlet {
     /// <summary>Live workbook to save.</summary>
-    [Parameter(ParameterSetName = "Default", Mandatory = true, Position = 0, ValueFromPipeline = true)]
+    [Parameter(ParameterSetName = "Default", Mandatory = true, ValueFromPipeline = true)]
     [ValidateNotNull]
     public ExcelDocument Document { get; set; } = null!;
 
     /// <summary>Optional new destination; omission uses the associated path.</summary>
-    [Parameter(ParameterSetName = "Default")]
+    [Parameter(ParameterSetName = "Default", Position = 0)]
     [ValidateNotNullOrEmpty]
     public string? Path { get; set; }
 

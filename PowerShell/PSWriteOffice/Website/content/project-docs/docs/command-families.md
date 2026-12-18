@@ -12,10 +12,10 @@ The PSWriteOffice website catalog groups every exported cmdlet into exactly one 
 | --- | ---: | --- |
 | Excel | 105 | [Excel automation](/docs/pswriteoffice/excel/) |
 | Word | 78 | [Word automation](/docs/pswriteoffice/word/) |
-| PDF | 76 | [PDF automation](/docs/pswriteoffice/pdf/) |
+| PDF | 77 | [PDF automation](/docs/pswriteoffice/pdf/) |
 | PowerPoint | 54 | [PowerPoint automation](/docs/pswriteoffice/powerpoint/) |
 | Markdown | 31 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
-| Visio | 18 | [Visio diagrams](/docs/pswriteoffice/visio/) |
+| Visio | 17 | [Visio diagrams](/docs/pswriteoffice/visio/) |
 | Project | 24 | [Project, Access, and EPUB](/docs/pswriteoffice/project-access-epub/) |
 | Cross-format operations | 16 | [Automation patterns](/docs/pswriteoffice/automation-patterns/) |
 | Notebooks | 14 | [Notebook workflow](/docs/pswriteoffice/automation-patterns/#run-powershell-notebook-cells) |
@@ -25,7 +25,7 @@ The PSWriteOffice website catalog groups every exported cmdlet into exactly one 
 | Access | 11 | [Project, Access, and EPUB](/docs/pswriteoffice/project-access-epub/) |
 | RTF | 9 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
 | Email | 15 | [Open and text formats](/docs/pswriteoffice/open-text-formats/) |
-| EPUB | 8 | [Project, Access, and EPUB](/docs/pswriteoffice/project-access-epub/) |
+| EPUB | 9 | [Project, Access, and EPUB](/docs/pswriteoffice/project-access-epub/) |
 | Reader, extraction, and OCR | 7 | [Reader, extraction, and OCR](/docs/pswriteoffice/reader/) |
 | Confluence Cloud | 8 | [Confluence Cloud publishing](/docs/pswriteoffice/confluence/) |
 | Before sharing | 8 | [Clean files before sharing](/docs/pswriteoffice/before-sharing/) |

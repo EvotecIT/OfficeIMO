@@ -15,7 +15,7 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 public sealed class OpenOfficeMarkdownCommand : OfficeLifecycleCmdlet<MarkdownDocument> {
     /// <summary>An optional authoring block; omission returns the live document.</summary>
     [Parameter(ParameterSetName = "Path", Position = 1)]
-    [Parameter(ParameterSetName = "LiteralPath", Position = 1)]
+    [Parameter(ParameterSetName = "LiteralPath", Position = 0)]
     [ValidateNotNull]
     public override ScriptBlock? Content { get => base.Content; set => base.Content = value; }
 
@@ -35,11 +35,11 @@ public sealed class OpenOfficeMarkdownCommand : OfficeLifecycleCmdlet<MarkdownDo
     public override SwitchParameter Show { get => base.Show; set => base.Show = value; }
 
     /// <summary>Markdown source with FileSystem wildcard expansion.</summary>
-    [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = "Path")]
+    [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Path")]
     [SupportsWildcards, ValidateNotNullOrEmpty]
     public string Path { get; set; } = string.Empty;
     /// <summary>Literal source path, including FileInfo.FullName and provider PSPath.</summary>
-    [Parameter(Mandatory = true, ValueFromPipelineByPropertyName = true, ParameterSetName = "LiteralPath")]
+    [Parameter(Mandatory = true, ValueFromPipeline = true, ValueFromPipelineByPropertyName = true, ParameterSetName = "LiteralPath")]
     [Alias("FullName", "PSPath"), ValidateNotNullOrEmpty]
     public string LiteralPath { get; set; } = string.Empty;
     /// <summary>Markdown to parse without a file or authoring block.</summary>

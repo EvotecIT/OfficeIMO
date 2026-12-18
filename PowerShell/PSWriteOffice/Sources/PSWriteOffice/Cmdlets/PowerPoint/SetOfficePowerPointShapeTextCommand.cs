@@ -52,8 +52,8 @@ public sealed class SetOfficePowerPointShapeTextCommand : OfficeCmdlet
     private const string ParameterSetPlaceholderContent = "PlaceholderContent";
 
     /// <summary>PowerPoint text box or shape-info record for a text box to update.</summary>
-    [Parameter(Mandatory = true, ValueFromPipeline = true, Position = 0, ParameterSetName = ParameterSetText)]
-    [Parameter(Mandatory = true, ValueFromPipeline = true, Position = 0, ParameterSetName = ParameterSetContent)]
+    [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = ParameterSetText)]
+    [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = ParameterSetContent)]
     public object InputObject { get; set; } = null!;
 
     /// <summary>Native slide or one-based slide number holding the placeholder; omission uses the current slide block.</summary>
@@ -78,13 +78,13 @@ public sealed class SetOfficePowerPointShapeTextCommand : OfficeCmdlet
     public SwitchParameter IgnoreMissing { get; set; }
 
     /// <summary>Replacement text. A null or empty value clears the text box.</summary>
-    [Parameter(Mandatory = true, Position = 1, ParameterSetName = ParameterSetText)]
+    [Parameter(Mandatory = true, Position = 0, ParameterSetName = ParameterSetText)]
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = ParameterSetPlaceholderText)]
     [AllowNull, AllowEmptyString]
     public string? Text { get; set; }
 
     /// <summary>Replacement rich paragraphs and runs, using PowerPointParagraph and PowerPointText.</summary>
-    [Parameter(Mandatory = true, Position = 1, ParameterSetName = ParameterSetContent)]
+    [Parameter(Mandatory = true, Position = 0, ParameterSetName = ParameterSetContent)]
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = ParameterSetPlaceholderContent)]
     [ValidateNotNull]
     public ScriptBlock? Content { get; set; }

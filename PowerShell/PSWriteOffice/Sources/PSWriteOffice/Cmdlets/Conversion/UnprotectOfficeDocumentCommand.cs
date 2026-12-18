@@ -46,6 +46,9 @@ public sealed class UnprotectOfficeDocumentCommand : OfficeCmdlet {
     /// <summary>Write one copy; omission saves to the associated path when available.</summary>
     [Parameter]
     public string? OutputPath { get; set; }
+    /// <summary>Refuse to replace an existing file at OutputPath. Without it the command replaces the file.</summary>
+    [Parameter]
+    public SwitchParameter NoClobber { get; set; }
     /// <summary>Native source policy options; PDF accepts its bounded load settings.</summary>
     [Parameter]
     public object[]? Options { get; set; }
@@ -83,6 +86,7 @@ public sealed class UnprotectOfficeDocumentCommand : OfficeCmdlet {
             string? output = OutputPath != null ? ResolveOutputPath(OutputPath) : model == null ? inputPath : OfficeProtectionDispatch.AssociatedPath(model);
             if (output != null && !System.IO.Path.GetExtension(output).Equals(extension, StringComparison.OrdinalIgnoreCase))
                 throw new PSArgumentException("OutputPath must preserve the source format.");
+            if (OutputPath != null) OfficePath.ValidateDestination(output!, refuseExisting: NoClobber.IsPresent);
             if (live && model is PdfDocument && output == null && !PassThru)
                 throw new PSArgumentException("A live PDF security rewrite returns a replacement; use PassThru or OutputPath.");
             if (!ShouldProcess(output ?? "Live document", "Remove document protection")) continue;
@@ -147,7 +151,7 @@ public sealed class UnprotectOfficeDocumentCommand : OfficeCmdlet {
                 var security = pdf.InspectForViewing().Security;
                 if (security.HasSignatures) throw new PSInvalidOperationException("Native safe-save policy blocks rewriting a signed PDF.");
                 if (!security.HasEncryption) {
-                    if (output != null) OfficeOutput.Write(output, stream => { var bytes = pdf.ToBytes(); stream.Write(bytes, 0, bytes.Length); }, noClobber: false);
+                    if (output != null) OfficeOutput.Write(output, stream => { var bytes = pdf.ToBytes(); stream.Write(bytes, 0, bytes.Length); }, noClobber: NoClobber.IsPresent && OutputPath != null);
                     return pdf;
                 }
                 string password = Password.ToPlainText() ?? throw new PSArgumentException("Removing PDF Standard security requires the current owner Password.");
@@ -158,7 +162,7 @@ public sealed class UnprotectOfficeDocumentCommand : OfficeCmdlet {
                     result.PreservationReport.ThrowIfFailed();
                     if (output != null) {
                         byte[] bytes = result.Pdf;
-                        OfficeOutput.Write(output, stream => stream.Write(bytes, 0, bytes.Length), noClobber: false);
+                        OfficeOutput.Write(output, stream => stream.Write(bytes, 0, bytes.Length), noClobber: NoClobber.IsPresent && OutputPath != null);
                     }
                 } catch {
                     decrypted.Dispose();

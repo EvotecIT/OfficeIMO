@@ -71,7 +71,7 @@ Converts SVG text into a visual and adds it to the flow, for diagrams produced b
 ## PARAMETERS
 
 ### -Alignment
-Alignment for this content.
+Horizontal alignment of the image.
 
 ```yaml
 Type: OfficeAlignment
@@ -103,7 +103,7 @@ Accept wildcard characters: False
 ```
 
 ### -Document
-Document for this content.
+Live PDF document; omission uses the enclosing PDF content block.
 
 ```yaml
 Type: PdfDocument
@@ -135,7 +135,7 @@ Accept wildcard characters: False
 ```
 
 ### -Id
-Id for a reusable visual input.
+Identifier of the visual, used to find it again in the document.
 
 ```yaml
 Type: String
@@ -151,7 +151,7 @@ Accept wildcard characters: False
 ```
 
 ### -InputObject
-InputObject for this content.
+Image or visual object to add instead of a file.
 
 ```yaml
 Type: Object
@@ -167,7 +167,7 @@ Accept wildcard characters: False
 ```
 
 ### -Link
-Link for this content.
+URL the image links to.
 
 ```yaml
 Type: String
@@ -183,7 +183,7 @@ Accept wildcard characters: False
 ```
 
 ### -LinkContents
-LinkContents for this content.
+Description of the link for assistive technology.
 
 ```yaml
 Type: String
@@ -199,7 +199,7 @@ Accept wildcard characters: False
 ```
 
 ### -MaxSvgElements
-MaxSvgElements for a reusable visual input.
+Largest number of SVG elements accepted before the image is refused.
 
 ```yaml
 Type: Int32
@@ -215,7 +215,7 @@ Accept wildcard characters: False
 ```
 
 ### -MaxSvgViewportDimension
-MaxSvgViewportDimension for a reusable visual input.
+Largest SVG viewport width or height accepted before the image is refused.
 
 ```yaml
 Type: Double
@@ -231,7 +231,7 @@ Accept wildcard characters: False
 ```
 
 ### -MaxSvgViewportPixelCount
-MaxSvgViewportPixelCount for a reusable visual input.
+Largest SVG viewport area, in pixels, accepted before the image is refused.
 
 ```yaml
 Type: Int64
@@ -247,7 +247,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-PassThru for this content.
+Return the added image.
 
 ```yaml
 Type: SwitchParameter
@@ -263,7 +263,7 @@ Accept wildcard characters: False
 ```
 
 ### -Path
-Path for this content.
+Image file to add.
 
 ```yaml
 Type: String
@@ -279,7 +279,7 @@ Accept wildcard characters: False
 ```
 
 ### -PointsPerPixel
-PointsPerPixel for a reusable visual input.
+Points per image pixel when the image has no physical size.
 
 ```yaml
 Type: Double
@@ -295,7 +295,7 @@ Accept wildcard characters: False
 ```
 
 ### -SpacingAfter
-SpacingAfter for this content.
+Space after the image.
 
 ```yaml
 Type: OfficeLength
@@ -311,7 +311,7 @@ Accept wildcard characters: False
 ```
 
 ### -SpacingBefore
-SpacingBefore for this content.
+Space before the image.
 
 ```yaml
 Type: OfficeLength
@@ -327,7 +327,7 @@ Accept wildcard characters: False
 ```
 
 ### -SvgPolicy
-SvgPolicy for a reusable visual input.
+How SVG images are handled: rendered as vector content or refused.
 
 ```yaml
 Type: OfficeVisualSvgPolicy
@@ -343,7 +343,7 @@ Accept wildcard characters: False
 ```
 
 ### -Title
-Title for a reusable visual input.
+Title of the visual.
 
 ```yaml
 Type: String

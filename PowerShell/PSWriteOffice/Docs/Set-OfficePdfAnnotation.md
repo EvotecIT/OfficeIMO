@@ -16,42 +16,42 @@ Set-OfficePdfAnnotation -ObjectNumber <int> [-Options <PdfAnnotationUpdateOption
 
 ### Path
 ```powershell
-Set-OfficePdfAnnotation [-Path] <string[]> -OutputPath <string> -ObjectNumber <int> [-Options <PdfAnnotationUpdateOptions>] [-Contents <string>] [-Title <string>] [-Name <string>] [-Flags <Int32>] [-Color <OfficeColor>] [-RemoveAction] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Set-OfficePdfAnnotation [-Path] <string[]> -OutputPath <string> -ObjectNumber <int> [-Options <PdfAnnotationUpdateOptions>] [-Contents <string>] [-Title <string>] [-Name <string>] [-Flags <Int32>] [-Color <OfficeColor>] [-RemoveAction] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### PathDirectory
 ```powershell
-Set-OfficePdfAnnotation [-Path] <string[]> -ObjectNumber <int> -OutputDirectory <string> [-Options <PdfAnnotationUpdateOptions>] [-Contents <string>] [-Title <string>] [-Name <string>] [-Flags <Int32>] [-Color <OfficeColor>] [-RemoveAction] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Set-OfficePdfAnnotation [-Path] <string[]> -ObjectNumber <int> -OutputDirectory <string> [-Options <PdfAnnotationUpdateOptions>] [-Contents <string>] [-Title <string>] [-Name <string>] [-Flags <Int32>] [-Color <OfficeColor>] [-RemoveAction] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### PathUri
 ```powershell
-Set-OfficePdfAnnotation [-Path] <string[]> -OutputPath <string> -Uri <string> [-Options <PdfAnnotationUpdateOptions>] [-Contents <string>] [-Title <string>] [-Name <string>] [-Flags <Int32>] [-Color <OfficeColor>] [-RemoveAction] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Set-OfficePdfAnnotation [-Path] <string[]> -OutputPath <string> -Uri <string> [-Options <PdfAnnotationUpdateOptions>] [-Contents <string>] [-Title <string>] [-Name <string>] [-Flags <Int32>] [-Color <OfficeColor>] [-RemoveAction] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### PathUriDirectory
 ```powershell
-Set-OfficePdfAnnotation [-Path] <string[]> -OutputDirectory <string> -Uri <string> [-Options <PdfAnnotationUpdateOptions>] [-Contents <string>] [-Title <string>] [-Name <string>] [-Flags <Int32>] [-Color <OfficeColor>] [-RemoveAction] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Set-OfficePdfAnnotation [-Path] <string[]> -OutputDirectory <string> -Uri <string> [-Options <PdfAnnotationUpdateOptions>] [-Contents <string>] [-Title <string>] [-Name <string>] [-Flags <Int32>] [-Color <OfficeColor>] [-RemoveAction] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Set-OfficePdfAnnotation -OutputPath <string> -ObjectNumber <int> -LiteralPath <string[]> [-Options <PdfAnnotationUpdateOptions>] [-Contents <string>] [-Title <string>] [-Name <string>] [-Flags <Int32>] [-Color <OfficeColor>] [-RemoveAction] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Set-OfficePdfAnnotation -OutputPath <string> -ObjectNumber <int> -LiteralPath <string[]> [-Options <PdfAnnotationUpdateOptions>] [-Contents <string>] [-Title <string>] [-Name <string>] [-Flags <Int32>] [-Color <OfficeColor>] [-RemoveAction] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPathUri
 ```powershell
-Set-OfficePdfAnnotation -OutputPath <string> -Uri <string> -LiteralPath <string[]> [-Options <PdfAnnotationUpdateOptions>] [-Contents <string>] [-Title <string>] [-Name <string>] [-Flags <Int32>] [-Color <OfficeColor>] [-RemoveAction] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Set-OfficePdfAnnotation -OutputPath <string> -Uri <string> -LiteralPath <string[]> [-Options <PdfAnnotationUpdateOptions>] [-Contents <string>] [-Title <string>] [-Name <string>] [-Flags <Int32>] [-Color <OfficeColor>] [-RemoveAction] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPathDirectory
 ```powershell
-Set-OfficePdfAnnotation -ObjectNumber <int> -OutputDirectory <string> -LiteralPath <string[]> [-Options <PdfAnnotationUpdateOptions>] [-Contents <string>] [-Title <string>] [-Name <string>] [-Flags <Int32>] [-Color <OfficeColor>] [-RemoveAction] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Set-OfficePdfAnnotation -ObjectNumber <int> -OutputDirectory <string> -LiteralPath <string[]> [-Options <PdfAnnotationUpdateOptions>] [-Contents <string>] [-Title <string>] [-Name <string>] [-Flags <Int32>] [-Color <OfficeColor>] [-RemoveAction] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPathUriDirectory
 ```powershell
-Set-OfficePdfAnnotation -OutputDirectory <string> -Uri <string> -LiteralPath <string[]> [-Options <PdfAnnotationUpdateOptions>] [-Contents <string>] [-Title <string>] [-Name <string>] [-Flags <Int32>] [-Color <OfficeColor>] [-RemoveAction] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Set-OfficePdfAnnotation -OutputDirectory <string> -Uri <string> -LiteralPath <string[]> [-Options <PdfAnnotationUpdateOptions>] [-Contents <string>] [-Title <string>] [-Name <string>] [-Flags <Int32>] [-Color <OfficeColor>] [-RemoveAction] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### DocumentUri
@@ -211,6 +211,22 @@ Name setting.
 ```yaml
 Type: String
 Parameter Sets: Document, Path, PathDirectory, PathUri, PathUriDirectory, LiteralPath, LiteralPathUri, LiteralPathDirectory, LiteralPathUriDirectory, DocumentUri
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -NoClobber
+Refuse to replace an existing output file. Without it the command replaces the file.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, PathDirectory, PathUri, PathUriDirectory, LiteralPath, LiteralPathUri, LiteralPathDirectory, LiteralPathUriDirectory
 Aliases: None
 Possible values:
 

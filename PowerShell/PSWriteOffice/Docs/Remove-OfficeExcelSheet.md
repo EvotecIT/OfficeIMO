@@ -11,7 +11,7 @@ Removes a worksheet from a workbook.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Remove-OfficeExcelSheet [-Sheet] <OfficeSheetSelector> [-Document <ExcelDocument>] [<CommonParameters>]
+Remove-OfficeExcelSheet [-Sheet] <OfficeSheetSelector> [-Document <ExcelDocument>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION

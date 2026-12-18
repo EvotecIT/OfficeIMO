@@ -136,7 +136,7 @@ Accept wildcard characters: False
 ```
 
 ### -Height
-Height for a cell address; numbers mean points.
+Shape height; numbers are points and explicit units are accepted.
 
 ```yaml
 Type: OfficeLength
@@ -360,7 +360,7 @@ Accept wildcard characters: False
 ```
 
 ### -Width
-Width for a cell address; numbers mean points.
+Shape width; numbers are points and explicit units are accepted.
 
 ```yaml
 Type: OfficeLength

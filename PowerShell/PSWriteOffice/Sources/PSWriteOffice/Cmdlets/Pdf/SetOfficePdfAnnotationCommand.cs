@@ -56,11 +56,11 @@ public sealed partial class SetOfficePdfAnnotationCommand : PSCmdlet, IDisposabl
         var read = PdfCommandUtilities.CreateReadOptions(LoadOptions, Password, IgnorePermissionRestrictions.IsPresent);
         if (OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(IgnorePermissionRestrictions)) is bool ignore)
             read = PdfCommandUtilities.WithPermissionPolicy(read, ignore ? PdfPermissionPolicy.IgnoreRestrictions : PdfPermissionPolicy.Enforce);
-        foreach (var item in PdfFileCommandInputs.Resolve(this, null, _inputs.ToArray(), OutputPath, OutputDirectory, false)) {
+        foreach (var item in PdfFileCommandInputs.Resolve(this, null, _inputs.ToArray(), OutputPath, OutputDirectory, NoClobber.IsPresent)) {
             if (!ShouldProcess(item.Output, "Set PDF annotations")) continue;
             using var source = PdfDocument.Load(item.Input, read, _stop.Token);
             var reports = Edit(source);
-            source.Save(item.Output, new PdfSaveOptions { FileConflict = OfficeFileConflictPolicy.Replace }, _stop.Token);
+            source.Save(item.Output, new PdfSaveOptions { FileConflict = NoClobber.IsPresent ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace }, _stop.Token);
             if (PassThru) { foreach (var report in reports) WriteObject(report); }
             else WriteObject(new FileInfo(item.Output));
         }

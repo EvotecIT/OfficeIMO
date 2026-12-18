@@ -11,7 +11,7 @@ Closes a live AsciiDoc document without saving it.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Close-OfficeAsciiDoc -Document <AsciiDocDocument> [-WhatIf] [-Confirm] [<CommonParameters>]
+Close-OfficeAsciiDoc -Document <AsciiDocDocument> [<CommonParameters>]
 ```
 
 ## DESCRIPTION

@@ -23,7 +23,7 @@ Adds a chart of a report table, using a dashboard preset or chart type.
 ```powershell
 New-OfficeExcel -Path .\Reports\Regions.xlsx {
     ExcelReportSheet 'Summary' {
-        ExcelReportTable (Import-OfficeCsv -Path .\Data\Region-Revenue.csv) 'Revenue by region'
+        ExcelReportTable (Import-OfficeCsv -Path .\Data\Region-Revenue.csv) -Title 'Revenue by region'
         ExcelReportChart -Category Region -Value Revenue
     }
 }
@@ -36,7 +36,7 @@ Charts the previous report table and places the chart beside it.
 New-OfficeExcel -Path .\Reports\Helpdesk-Review.xlsx {
     ExcelReportSheet 'Trend' {
         ExcelReportTitle 'Helpdesk trend' 'Last 12 weeks'
-        ExcelReportTable (Import-OfficeCsv -Path .\Data\Ticket-Trend.csv) 'Tickets per week'
+        ExcelReportTable (Import-OfficeCsv -Path .\Data\Ticket-Trend.csv) -Title 'Tickets per week'
         ExcelReportChart -Preset Trend -Category Week -Value Opened, Closed -Title 'Opened and closed tickets'
     }
 }

@@ -159,7 +159,7 @@ Describe 'YAML document commands' {
         [IO.File]::WriteAllText($base, (Join-YamlLines "`n" @('# defaults', 'image:', '  tag: dev   # overridden per environment', 'debug: true', 'ports: [80]')))
         [IO.File]::WriteAllText($overlay, (Join-YamlLines "`n" @('image:', '  tag: "1.27"', 'debug: null', 'ports: [443]')))
 
-        $report = Merge-OfficeDocument -Path $base, $overlay -OutputPath $output -Options @{ NullRemovesKey = $true } -PassThruReport
+        Merge-OfficeDocument -Path $base, $overlay -OutputPath $output -Options @{ NullRemovesKey = $true } -ReportVariable report
 
         @($report).Count | Should -Be 1
         @($report.Replaced) | Should -Be @('image.tag', 'ports')

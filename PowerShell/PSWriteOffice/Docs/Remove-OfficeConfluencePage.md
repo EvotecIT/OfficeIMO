@@ -33,10 +33,10 @@ Returns the exact DELETE request plan without using a session.
 
 ### EXAMPLE 2
 ```powershell
-Remove-OfficeConfluencePage -Session $session -PageId 12345
+Remove-OfficeConfluencePage -Session $session -PageId 12345 -Confirm:$false
 ```
 
-Uses PowerShell ShouldProcess before sending the non-retried delete request.
+Deleting a page asks for confirmation by default, because -Purge cannot be undone. Pass -Confirm:$false in unattended scripts.
 
 ## PARAMETERS
 

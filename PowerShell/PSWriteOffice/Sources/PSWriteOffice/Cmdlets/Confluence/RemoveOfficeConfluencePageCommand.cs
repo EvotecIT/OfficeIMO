@@ -11,10 +11,10 @@ namespace PSWriteOffice.Cmdlets.Confluence;
 /// </example>
 /// <example>
 /// <summary>Move a current page to the trash.</summary>
-/// <code>Remove-OfficeConfluencePage -Session $session -PageId 12345</code>
-/// <para>Uses PowerShell ShouldProcess before sending the non-retried delete request.</para>
+/// <code>Remove-OfficeConfluencePage -Session $session -PageId 12345 -Confirm:$false</code>
+/// <para>Deleting a page asks for confirmation by default, because -Purge cannot be undone. Pass -Confirm:$false in unattended scripts.</para>
 /// </example>
-[Cmdlet(VerbsCommon.Remove, "OfficeConfluencePage", SupportsShouldProcess = true, DefaultParameterSetName = "Session")]
+[Cmdlet(VerbsCommon.Remove, "OfficeConfluencePage", SupportsShouldProcess = true, ConfirmImpact = ConfirmImpact.High, DefaultParameterSetName = "Session")]
 [OutputType(typeof(ConfluencePageWritePlan))]
 public sealed class RemoveOfficeConfluencePageCommand : AsyncPSCmdlet {
     /// <summary>Configured session required for a live delete operation.</summary>

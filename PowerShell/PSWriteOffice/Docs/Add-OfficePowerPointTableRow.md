@@ -11,7 +11,7 @@ Appends or inserts a row in an existing PowerPoint table.
 ## SYNTAX
 ### Table (Default)
 ```powershell
-Add-OfficePowerPointTableRow [-Table] <Object> [[-InputObject] <Object>] [-TemplateRow <Int32>] [-Position <Int32>] [-PassThru] [<CommonParameters>]
+Add-OfficePowerPointTableRow [[-InputObject] <Object>] -Table <Object> [-TemplateRow <Int32>] [-Position <Int32>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -53,7 +53,7 @@ Aliases: None
 Possible values:
 
 Required: False
-Position: 1
+Position: 0
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -101,7 +101,7 @@ Aliases: None
 Possible values:
 
 Required: True
-Position: 0
+Position: named
 Default value: None
 Accept pipeline input: True (ByValue)
 Accept wildcard characters: False

@@ -6,7 +6,7 @@ $deliverables = @(
 
 New-OfficeWord -Path .\statement-of-work.docx -Theme Modern {
     Set-OfficeWordPageSetup -PageSize A4
-    Set-OfficeWordDocumentProperty -Name Title -Value 'Statement of work'
+    Set-OfficeWordDocumentProperty -Title 'Statement of work'
     WordFooter {
         WordParagraph {
             WordTabStop 16cm -Alignment Right

@@ -9,9 +9,14 @@ schema: 2.0.0
 Renames one member of a ZIP, TAR or 7z archive.
 
 ## SYNTAX
-### __AllParameterSets
+### Path (Default)
 ```powershell
-Rename-OfficeArchiveEntry [-LiteralPath] <string> [-Entry] <string> [-NewName] <string> [-CompressionLevel <ArchiveCompressionLevel>] [-Options <ArchiveReaderOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Rename-OfficeArchiveEntry [-Path] <string> [-Entry] <string> [-NewName] <string> [-CompressionLevel <ArchiveCompressionLevel>] [-Options <ArchiveReaderOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
+```
+
+### LiteralPath
+```powershell
+Rename-OfficeArchiveEntry [-Entry] <string> [-NewName] <string> -LiteralPath <string> [-CompressionLevel <ArchiveCompressionLevel>] [-Options <ArchiveReaderOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -22,13 +27,13 @@ archive is replaced only when the new one is complete.
 
 ### EXAMPLE 1
 ```powershell
-Rename-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'readme.txt' -NewName 'README.md'
+Rename-OfficeArchiveEntry -Path ./site.zip -Entry 'readme.txt' -NewName 'README.md'
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-Rename-OfficeArchiveEntry -LiteralPath ./site.7z -Entry 'logo.png' -NewName 'images/logo.png'
+Rename-OfficeArchiveEntry -Path ./site.7z -Entry 'logo.png' -NewName 'images/logo.png'
 ```
 
 Renaming can change the member's folder.
@@ -40,7 +45,7 @@ Encoder effort for rewritten content.
 
 ```yaml
 Type: ArchiveCompressionLevel
-Parameter Sets: __AllParameterSets
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values: Default, Fastest, Fast, Best, Smallest
 
@@ -56,7 +61,7 @@ The member's current path with forward slashes.
 
 ```yaml
 Type: String
-Parameter Sets: __AllParameterSets
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -68,16 +73,16 @@ Accept wildcard characters: False
 ```
 
 ### -LiteralPath
-Literal path to the ZIP, TAR or 7z archive to change.
+Literal path to the ZIP, TAR or 7z archive to change. Binds from the pipeline by property name, including FullName and PSPath.
 
 ```yaml
 Type: String
-Parameter Sets: __AllParameterSets
+Parameter Sets: LiteralPath
 Aliases: FullName, PSPath
 Possible values:
 
 Required: True
-Position: 0
+Position: named
 Default value: None
 Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
@@ -88,7 +93,7 @@ The member's new path with forward slashes.
 
 ```yaml
 Type: String
-Parameter Sets: __AllParameterSets
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -104,7 +109,7 @@ Finite limits and an optional password for reading the existing archive.
 
 ```yaml
 Type: ArchiveReaderOptions
-Parameter Sets: __AllParameterSets
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -113,6 +118,22 @@ Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
+```
+
+### -Path
+Path to the ZIP, TAR or 7z archive to change, with FileSystem wildcard expansion. Each matching archive is changed.
+
+```yaml
+Type: String
+Parameter Sets: Path
+Aliases: None
+Possible values:
+
+Required: True
+Position: 0
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: True
 ```
 
 ### CommonParameters

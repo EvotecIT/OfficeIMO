@@ -21,20 +21,20 @@ namespace PSWriteOffice.Cmdlets.Word;
 [Cmdlet(VerbsCommon.Get, "OfficeWordSection", DefaultParameterSetName = "Document")]
 [OutputType(typeof(WordSection))]
 public sealed class GetOfficeWordSectionCommand : PSCmdlet {
-    /// <summary>Path for this inspection.</summary>
+    /// <summary>Word document paths with FileSystem wildcard expansion.</summary>
     [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0, ValueFromPipeline = true)]
     [SupportsWildcards]
     public string[] Path { get; set; } = Array.Empty<string>();
-    /// <summary>Index for this inspection.</summary>
+    /// <summary>Zero-based section indexes to return.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "Document")]
     public int[]? Index { get; set; }
-    /// <summary>LiteralPath for this inspection.</summary>
+    /// <summary>Literal Word document paths, including FileInfo.FullName and provider PSPath.</summary>
     [Parameter(ParameterSetName = "LiteralPath", Mandatory = true, ValueFromPipelineByPropertyName = true)]
     [Alias("PSPath", "FullName")]
     public string[] LiteralPath { get; set; } = Array.Empty<string>();
-    /// <summary>Document for this inspection.</summary>
+    /// <summary>Live Word document; omission uses the enclosing Word content block.</summary>
     [Parameter(ParameterSetName = "Document", ValueFromPipeline = true)]
     public WordDocument? Document { get; set; }
 

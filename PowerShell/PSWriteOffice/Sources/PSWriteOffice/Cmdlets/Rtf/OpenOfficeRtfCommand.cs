@@ -18,12 +18,12 @@ namespace PSWriteOffice.Cmdlets.Rtf;
 [OutputType(typeof(RtfDocument), typeof(FileInfo))]
 public sealed class OpenOfficeRtfCommand : OfficeLifecycleCmdlet<RtfDocument> {
     /// <summary>RTF files, with FileSystem wildcard expansion.</summary>
-    [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0, ValueFromPipeline = true)]
+    [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0)]
     [SupportsWildcards, ValidateNotNullOrEmpty]
     public string[] Path { get; set; } = Array.Empty<string>();
 
     /// <summary>Literal RTF files; accepts FileInfo.FullName and provider PSPath from the pipeline.</summary>
-    [Parameter(ParameterSetName = "LiteralPath", Mandatory = true, ValueFromPipelineByPropertyName = true)]
+    [Parameter(ParameterSetName = "LiteralPath", Mandatory = true, ValueFromPipeline = true, ValueFromPipelineByPropertyName = true)]
     [Alias("PSPath", "FullName"), ValidateNotNullOrEmpty]
     public string[] LiteralPath { get; set; } = Array.Empty<string>();
 
@@ -34,7 +34,7 @@ public sealed class OpenOfficeRtfCommand : OfficeLifecycleCmdlet<RtfDocument> {
 
     /// <summary>An optional editing block for a file; the file is saved when it ends. Omission returns the live document.</summary>
     [Parameter(ParameterSetName = "Path", Position = 1)]
-    [Parameter(ParameterSetName = "LiteralPath", Position = 1)]
+    [Parameter(ParameterSetName = "LiteralPath", Position = 0)]
     [ValidateNotNull]
     public override ScriptBlock? Content { get => base.Content; set => base.Content = value; }
 

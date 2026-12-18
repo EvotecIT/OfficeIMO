@@ -6,34 +6,36 @@ schema: 2.0.0
 ---
 # Set-OfficeExcelDocumentProperty
 ## SYNOPSIS
-Sets a built-in or application document property on an Excel workbook.
+Sets built-in, application and custom document properties on an Excel workbook.
 
 ## SYNTAX
-### Default (Default)
+### __AllParameterSets
 ```powershell
-Set-OfficeExcelDocumentProperty [-Name] <string> [[-Value] <Object>] [-Document <ExcelDocument>] [-PassThru] [-Custom] [<CommonParameters>]
+Set-OfficeExcelDocumentProperty [-Document <ExcelDocument>] [-Title <string>] [-Subject <string>] [-Author <string>] [-Keywords <string>] [-Description <string>] [-Category <string>] [-Revision <string>] [-LastModifiedBy <string>] [-Version <string>] [-Created <DateTimeOffset>] [-Modified <DateTimeOffset>] [-LastPrinted <DateTimeOffset>] [-Company <string>] [-Manager <string>] [-CustomProperty <IDictionary>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Sets a built-in or application document property on an Excel workbook.
+Only the parameters you supply change the workbook. Custom properties come from a hashtable; a $null value removes one.
 
 ## EXAMPLES
 
 ### EXAMPLE 1
 ```powershell
 Open-OfficeExcel -Path .\Reports\Q3-Sales.xlsx {
-    Set-OfficeExcelDocumentProperty Title 'Q3 sales'
+    Set-OfficeExcelDocumentProperty -Title 'Q3 sales' -Company 'Contoso'
 }
 ```
 
-Sets the built-in Title property.
+Sets the built-in Title and the Company application property.
 
 ### EXAMPLE 2
 ```powershell
 Open-OfficeExcel -Path .\Reports\Q3-Sales.xlsx {
-    Set-OfficeExcelDocumentProperty -Name Owner -Value 'Sales Operations' -Custom
-    Set-OfficeExcelDocumentProperty -Name Classification -Value 'Internal' -Custom
-    Set-OfficeExcelDocumentProperty -Name ReviewDate -Value (Get-Date).AddMonths(6) -Custom
+    Set-OfficeExcelDocumentProperty -CustomProperty @{
+        Owner          = 'Sales Operations'
+        Classification = 'Internal'
+        ReviewDate     = (Get-Date).AddMonths(6)
+    }
 }
 ```
 
@@ -41,12 +43,93 @@ Adds owner, classification and review-date custom properties that document manag
 
 ## PARAMETERS
 
-### -Custom
-Treat the property as a custom workbook property.
+### -Author
+Document author (the core Creator property); an empty string clears it.
 
 ```yaml
-Type: SwitchParameter
-Parameter Sets: Default
+Type: String
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Category
+Category; an empty string clears it.
+
+```yaml
+Type: String
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Company
+Company application property; an empty string clears it.
+
+```yaml
+Type: String
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Created
+Creation time.
+
+```yaml
+Type: DateTimeOffset
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -CustomProperty
+Custom properties as a hashtable of names and values. Text, Boolean, date, integer and floating-point values keep their type;
+other values are stored as text. A $null value removes the property.
+
+```yaml
+Type: IDictionary
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Description
+Description, shown as Comments in Office; an empty string clears it.
+
+```yaml
+Type: String
+Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:
 
@@ -58,11 +141,11 @@ Accept wildcard characters: False
 ```
 
 ### -Document
-Workbook to update when provided explicitly.
+Live workbook; omission uses the enclosing Excel content block.
 
 ```yaml
 Type: ExcelDocument
-Parameter Sets: Default
+Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:
 
@@ -73,28 +156,12 @@ Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
 ```
 
-### -Name
-Property name to update.
+### -Keywords
+Keywords; an empty string clears them.
 
 ```yaml
 Type: String
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: True
-Position: 0
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -PassThru
-Emit the updated workbook.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
+Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:
 
@@ -105,17 +172,145 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -Value
-Property value.
+### -LastModifiedBy
+Name of the last person who modified the document; an empty string clears it.
 
 ```yaml
-Type: Object
-Parameter Sets: Default
+Type: String
+Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:
 
 Required: False
-Position: 1
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -LastPrinted
+Last print time.
+
+```yaml
+Type: DateTimeOffset
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Manager
+Manager application property; an empty string clears it.
+
+```yaml
+Type: String
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Modified
+Last modification time.
+
+```yaml
+Type: DateTimeOffset
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -PassThru
+Return the updated document.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Revision
+Revision number; an empty string clears it.
+
+```yaml
+Type: String
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Subject
+Document subject; an empty string clears it.
+
+```yaml
+Type: String
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Title
+Document title; an empty string clears it.
+
+```yaml
+Type: String
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Version
+Version; an empty string clears it.
+
+```yaml
+Type: String
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

@@ -11,7 +11,7 @@ Removes notes from a cell or all notes that match a filter.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Remove-OfficeExcelComment [[-Range] <string>] [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector[]>] [-Author <string>] [-TextContains <string>] [-All] [-PassThru] [<CommonParameters>]
+Remove-OfficeExcelComment [[-Range] <string>] [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector[]>] [-Author <string>] [-TextContains <string>] [-All] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION

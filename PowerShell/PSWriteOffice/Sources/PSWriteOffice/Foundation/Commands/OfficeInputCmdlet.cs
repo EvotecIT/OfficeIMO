@@ -8,7 +8,7 @@ public abstract class OfficeInputCmdlet : AsyncPSCmdlet {
     [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = "Path")]
     [SupportsWildcards]
     [ValidateNotNullOrEmpty]
-    public string[] Path { get; set; } = Array.Empty<string>();
+    public virtual string[] Path { get; set; } = Array.Empty<string>();
     /// <summary>Gets or sets input paths without wildcard expansion, binding FileInfo.FullName and provider PSPath.</summary>
     [Parameter(Mandatory = true, ValueFromPipelineByPropertyName = true, ParameterSetName = "LiteralPath")]
     [Alias("PSPath", "FullName")]

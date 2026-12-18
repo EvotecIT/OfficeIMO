@@ -11,12 +11,12 @@ Exports preview artwork from a Visio stencil package into a browsable HTML galle
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Export-OfficeVisioStencilPreviewGallery [-Path] <string> [-OutputDirectory] <string> [-Title <string>] [-MasterName <string[]>] [-IncludeUnsupportedMasters] [-NoLearnMasterDimensions] [-PreviewDirectoryName <string>] [-IndexFileName <string>] [-NoIndex] [-NoThumbnails] [-ThumbnailDirectoryName <string>] [-ThumbnailWidth <int>] [-ThumbnailHeight <int>] [-DefaultWidth <OfficeLength>] [-DefaultHeight <OfficeLength>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficeVisioStencilPreviewGallery [-Path] <string> [-OutputDirectory] <string> [-Title <string>] [-MasterName <string[]>] [-IncludeUnsupportedMasters] [-NoLearnMasterDimensions] [-PreviewDirectoryName <string>] [-IndexFileName <string>] [-NoIndex] [-NoThumbnails] [-ThumbnailDirectoryName <string>] [-ThumbnailWidth <int>] [-ThumbnailHeight <int>] [-DefaultWidth <OfficeLength>] [-DefaultHeight <OfficeLength>] [-NoClobber] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Export-OfficeVisioStencilPreviewGallery [-OutputDirectory] <string> -LiteralPath <string> [-Title <string>] [-MasterName <string[]>] [-IncludeUnsupportedMasters] [-NoLearnMasterDimensions] [-PreviewDirectoryName <string>] [-IndexFileName <string>] [-NoIndex] [-NoThumbnails] [-ThumbnailDirectoryName <string>] [-ThumbnailWidth <int>] [-ThumbnailHeight <int>] [-DefaultWidth <OfficeLength>] [-DefaultHeight <OfficeLength>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficeVisioStencilPreviewGallery [-OutputDirectory] <string> -LiteralPath <string> [-Title <string>] [-MasterName <string[]>] [-IncludeUnsupportedMasters] [-NoLearnMasterDimensions] [-PreviewDirectoryName <string>] [-IndexFileName <string>] [-NoIndex] [-NoThumbnails] [-ThumbnailDirectoryName <string>] [-ThumbnailWidth <int>] [-ThumbnailHeight <int>] [-DefaultWidth <OfficeLength>] [-DefaultHeight <OfficeLength>] [-NoClobber] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -135,6 +135,22 @@ Optional master filters for package-backed catalogs.
 
 ```yaml
 Type: String[]
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -NoClobber
+Refuse to write into a folder that already holds a gallery index or preview folder. Without it the gallery files are replaced.
+
+```yaml
+Type: SwitchParameter
 Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:

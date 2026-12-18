@@ -93,6 +93,13 @@ public sealed partial class NewOfficePdfSignatureCommand {
     [Parameter(ParameterSetName = "PathDirectory", Mandatory = true)]
     [Parameter(ParameterSetName = "LiteralPathDirectory", Mandatory = true)]
     public string? OutputDirectory { get; set; }
+
+    /// <summary>Refuse to replace an existing output file. Without it the command replaces the file.</summary>
+    [Parameter(ParameterSetName = "LiteralPath")]
+    [Parameter(ParameterSetName = "Path")]
+    [Parameter(ParameterSetName = "LiteralPathDirectory")]
+    [Parameter(ParameterSetName = "PathDirectory")]
+    public SwitchParameter NoClobber { get; set; }
     /// <summary>Literal input PDF paths; accepts FileInfo.FullName.</summary>
     [Parameter(ParameterSetName = "LiteralPath", Mandatory = true, ValueFromPipelineByPropertyName = true)]
     [Parameter(ParameterSetName = "LiteralPathDirectory", Mandatory = true, ValueFromPipelineByPropertyName = true)]

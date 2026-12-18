@@ -22,19 +22,19 @@ public enum GoogleDocsExportMode {
 
 /// <summary>Plans, compiles or exports Word documents to Google Docs.</summary>
 /// <example><summary>Inspect translation without signing in.</summary>
-/// <code>Export-OfficeWordGoogleDocument -Path .\Report.docx -Mode Plan</code></example>
+/// <code>Export-OfficeWordGoogleDocs -Path .\Report.docx -Mode Plan</code></example>
 /// <example>
 ///   <summary>Upload a report as a Google document.</summary>
-///   <code>$plan = Export-OfficeWordGoogleDocument -Path .\Reports\Q3-Status.docx -Mode Plan
+///   <code>$plan = Export-OfficeWordGoogleDocs -Path .\Reports\Q3-Status.docx -Mode Plan
 /// $plan.Report
 /// $session = New-OfficeGoogleWorkspaceSession -KeyPath .\Secrets\reports-service.json
 /// $options = New-OfficeWordGoogleDocsOptions -Title 'Q3 2026 status report' -FolderId $env:REPORTS_FOLDER_ID
-/// Export-OfficeWordGoogleDocument -Path .\Reports\Q3-Status.docx -Session $session -Options $options -FailOnLoss</code>
+/// Export-OfficeWordGoogleDocs -Path .\Reports\Q3-Status.docx -Session $session -Options $options -FailOnLoss</code>
 ///   <para>Review the plan, then upload with a session and a title, failing if content would be lost.</para>
 /// </example>
-[Cmdlet(VerbsData.Export, "OfficeWordGoogleDocument", DefaultParameterSetName = "Document", SupportsShouldProcess = true)]
+[Cmdlet(VerbsData.Export, "OfficeWordGoogleDocs", DefaultParameterSetName = "Document", SupportsShouldProcess = true)]
 [OutputType(typeof(GoogleDocsTranslationPlan), typeof(GoogleDocsBatch), typeof(GoogleDocumentReference))]
-public sealed class ExportOfficeWordGoogleDocumentCommand : GoogleExportCmdlet<WordDocument> {
+public sealed class ExportOfficeWordGoogleDocsCommand : GoogleExportCmdlet<WordDocument> {
     /// <summary>One native options object and property hashtables applied to an independent snapshot.</summary>
     [Parameter]
     public object[]? Options { get; set; }

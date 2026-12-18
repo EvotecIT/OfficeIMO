@@ -22,7 +22,7 @@ namespace PSWriteOffice.Cmdlets.Yaml;
 public sealed class OpenOfficeYamlCommand : OfficeLifecycleCmdlet<YamlDocument> {
     /// <summary>An optional editing block; omission returns the live document.</summary>
     [Parameter(ParameterSetName = "Path", Position = 1)]
-    [Parameter(ParameterSetName = "LiteralPath", Position = 1)]
+    [Parameter(ParameterSetName = "LiteralPath", Position = 0)]
     [ValidateNotNull]
     public override ScriptBlock? Content { get => base.Content; set => base.Content = value; }
 
@@ -37,11 +37,11 @@ public sealed class OpenOfficeYamlCommand : OfficeLifecycleCmdlet<YamlDocument> 
     public override SwitchParameter Show { get => base.Show; set => base.Show = value; }
 
     /// <summary>YAML file with FileSystem wildcard expansion.</summary>
-    [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = "Path")]
+    [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Path")]
     [SupportsWildcards, ValidateNotNullOrEmpty]
     public string Path { get; set; } = string.Empty;
     /// <summary>Literal YAML file, including FileInfo.FullName and provider PSPath.</summary>
-    [Parameter(Mandatory = true, ValueFromPipelineByPropertyName = true, ParameterSetName = "LiteralPath")]
+    [Parameter(Mandatory = true, ValueFromPipeline = true, ValueFromPipelineByPropertyName = true, ParameterSetName = "LiteralPath")]
     [Alias("FullName", "PSPath"), ValidateNotNullOrEmpty]
     public string LiteralPath { get; set; } = string.Empty;
     /// <summary>YAML text to parse without a file.</summary>

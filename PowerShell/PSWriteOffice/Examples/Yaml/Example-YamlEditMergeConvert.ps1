@@ -26,8 +26,8 @@ Get-Content -LiteralPath $values -Raw
 
 # Layer production values over the defaults, the way Helm combines values files.
 [ordered]@{ image = [ordered]@{ tag = '1.27' }; replicas = 3 } | Export-OfficeYaml -Path $production
-Merge-OfficeDocument -Path $values, $production -OutputPath $merged -PassThruReport |
-    Select-Object -Property Added, Replaced, Removed
+Merge-OfficeDocument -Path $values, $production -OutputPath $merged -ReportVariable report
+$report | Select-Object -Property Added, Replaced, Removed
 
 # Read the result as data and check it loads under the strict rules.
 $settings = Import-OfficeYaml -Path $merged

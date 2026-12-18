@@ -11,7 +11,7 @@ Writes values and applies row layout to a worksheet in a DSL block or through th
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Set-OfficeExcelRow [-Row] <int> [[-Values] <Object[]>] [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-StartColumn <Object>] [-Height <OfficeLength>] [-ClearHeight] [-AutoFit] [-Hidden] [-Bold] [-Italic] [-Underline] [-WrapText] [-Font <string>] [-BackgroundColor <OfficeColor>] [-FirstColumn <Object>] [-LastColumn <Object>] [-Formula] [-PassThru] [<CommonParameters>]
+Set-OfficeExcelRow [-Row] <int> [[-Values] <Object[]>] [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-StartColumn <Object>] [-Height <OfficeLength>] [-ClearHeight] [-AutoFit] [-Hidden] [-Bold] [-Italic] [-Underline <OfficeTextDecorationStyle>] [-WrapText] [-Font <string>] [-BackgroundColor <OfficeColor>] [-FirstColumn <Object>] [-LastColumn <Object>] [-Formula] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -312,13 +312,13 @@ Accept wildcard characters: False
 ```
 
 ### -Underline
-Apply or clear underline styling across the target row span.
+Underline across the target row span: Single applies it and None clears it.
 
 ```yaml
-Type: SwitchParameter
+Type: OfficeTextDecorationStyle
 Parameter Sets: Default
 Aliases: None
-Possible values:
+Possible values: None, Single, Double, Dotted, Dashed, Wavy, Words, Thick, DottedHeavy, DashedHeavy, DashedLong, DashedLongHeavy, DotDash, DotDashHeavy, DotDotDash, DotDotDashHeavy, WavyHeavy, WavyDouble, SingleAccounting, DoubleAccounting
 
 Required: False
 Position: named

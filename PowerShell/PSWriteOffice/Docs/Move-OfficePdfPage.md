@@ -16,22 +16,22 @@ Move-OfficePdfPage -Page <OfficePageRange> -Position <int> [-Document <PdfDocume
 
 ### Path
 ```powershell
-Move-OfficePdfPage [-Path] <string[]> -Page <OfficePageRange> -Position <int> -OutputPath <string> [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Move-OfficePdfPage [-Path] <string[]> -Page <OfficePageRange> -Position <int> -OutputPath <string> [-NoClobber] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### PathDirectory
 ```powershell
-Move-OfficePdfPage [-Path] <string[]> -Page <OfficePageRange> -Position <int> -OutputDirectory <string> [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Move-OfficePdfPage [-Path] <string[]> -Page <OfficePageRange> -Position <int> -OutputDirectory <string> [-NoClobber] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Move-OfficePdfPage -Page <OfficePageRange> -Position <int> -LiteralPath <string[]> -OutputPath <string> [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Move-OfficePdfPage -Page <OfficePageRange> -Position <int> -LiteralPath <string[]> -OutputPath <string> [-NoClobber] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPathDirectory
 ```powershell
-Move-OfficePdfPage -Page <OfficePageRange> -Position <int> -LiteralPath <string[]> -OutputDirectory <string> [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Move-OfficePdfPage -Page <OfficePageRange> -Position <int> -LiteralPath <string[]> -OutputDirectory <string> [-NoClobber] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -106,6 +106,22 @@ Native source parsing, authentication and resource settings.
 
 ```yaml
 Type: PdfLoadOptions
+Parameter Sets: Path, PathDirectory, LiteralPath, LiteralPathDirectory
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -NoClobber
+Refuse to replace an existing output file. Without it the command replaces the file.
+
+```yaml
+Type: SwitchParameter
 Parameter Sets: Path, PathDirectory, LiteralPath, LiteralPathDirectory
 Aliases: None
 Possible values:

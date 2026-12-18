@@ -39,72 +39,72 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 [Cmdlet(VerbsCommon.New, "OfficePdfTableCell", DefaultParameterSetName = "Text")]
 [OutputType(typeof(OfficeTableCellSpec))]
 public sealed class NewOfficePdfTableCellCommand : OfficeCmdlet {
-    /// <summary>Text for this content.</summary>
+    /// <summary>Cell text.</summary>
     [Parameter(ParameterSetName = "Text", Position = 0)]
     public string? Text { get; set; }
-    /// <summary>ColumnSpan for this content.</summary>
+    /// <summary>Number of columns the cell spans; 1 by default.</summary>
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "Content")]
     public int ColumnSpan { get; set; } = 1;
-    /// <summary>RowSpan for this content.</summary>
+    /// <summary>Number of rows the cell spans; 1 by default.</summary>
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "Content")]
     public int RowSpan { get; set; } = 1;
-    /// <summary>Color for this content.</summary>
+    /// <summary>Text color as a color name, hex value or theme role.</summary>
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "Content")]
     [OfficeColorTransformation]
     [ArgumentCompleter(typeof(OfficeColorCompleter))]
     public OfficeColor? Color { get; set; }
-    /// <summary>BackgroundColor for this content.</summary>
+    /// <summary>Cell background color as a color name, hex value or theme role.</summary>
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "Content")]
     [OfficeColorTransformation]
     [ArgumentCompleter(typeof(OfficeColorCompleter))]
     public OfficeColor? BackgroundColor { get; set; }
-    /// <summary>Size for this content.</summary>
+    /// <summary>Font size; numbers are points and explicit units such as 12pt are accepted.</summary>
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "Content")]
     [OfficeLengthTransformation]
     public OfficeLength? Size { get; set; }
-    /// <summary>Bold for this content.</summary>
+    /// <summary>Make the text bold.</summary>
     [Parameter(ParameterSetName = "Text")]
     public SwitchParameter Bold { get; set; }
-    /// <summary>Italic for this content.</summary>
+    /// <summary>Make the text italic.</summary>
     [Parameter(ParameterSetName = "Text")]
     public SwitchParameter Italic { get; set; }
-    /// <summary>Underline for this content.</summary>
+    /// <summary>Underline style for the text.</summary>
     [Parameter(ParameterSetName = "Text")]
     public OfficeTextDecorationStyle? Underline { get; set; }
-    /// <summary>Strikethrough for this content.</summary>
+    /// <summary>Strike through the text.</summary>
     [Parameter(ParameterSetName = "Text")]
     public SwitchParameter Strikethrough { get; set; }
-    /// <summary>Alignment for this content.</summary>
+    /// <summary>Horizontal alignment.</summary>
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "Content")]
     public OfficeAlignment? Alignment { get; set; }
-    /// <summary>VerticalAlignment for this content.</summary>
+    /// <summary>Vertical alignment of the content in the cell.</summary>
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "Content")]
     public OfficeTextVerticalAlignment? VerticalAlignment { get; set; }
-    /// <summary>Link for this content.</summary>
+    /// <summary>URL the cell links to.</summary>
     [Parameter(ParameterSetName = "Text")]
     public string? Link { get; set; }
-    /// <summary>LinkBookmark for this content.</summary>
+    /// <summary>Named destination in the document the cell links to.</summary>
     [Parameter(ParameterSetName = "Text")]
     public string? LinkBookmark { get; set; }
-    /// <summary>LinkContents for this content.</summary>
+    /// <summary>Description of the link for assistive technology.</summary>
     [Parameter(ParameterSetName = "Text")]
     public string? LinkContents { get; set; }
-    /// <summary>Bookmark for this content.</summary>
+    /// <summary>Named destination created at the cell, for links elsewhere in the document.</summary>
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "Content")]
     public string? Bookmark { get; set; }
-    /// <summary>NoWrap for this content.</summary>
+    /// <summary>Keep the cell text on one line.</summary>
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "Content")]
     public SwitchParameter NoWrap { get; set; }
-    /// <summary>Content for this content.</summary>
+    /// <summary>Block of text-run and form commands that make up the cell.</summary>
     [Parameter(ParameterSetName = "Content", Mandatory = true, Position = 0)]
     public ScriptBlock? Content { get; set; }
 

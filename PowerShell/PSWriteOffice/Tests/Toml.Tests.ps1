@@ -152,7 +152,7 @@ Describe 'TOML document commands' {
         [IO.File]::WriteAllText($base, (Join-TomlLines "`n" @('# shared settings', '[tool.ruff]', 'line-length = 88 # team default', 'exclude = ["build"]')))
         [IO.File]::WriteAllText($overlay, (Join-TomlLines "`n" @('[tool.ruff]', 'line-length = 100', '', '[tool.ruff.lint]', 'select = ["E"]')))
 
-        $report = Merge-OfficeDocument -Path $base, $overlay -OutputPath $output -PassThruReport
+        Merge-OfficeDocument -Path $base, $overlay -OutputPath $output -ReportVariable report
 
         @($report).Count | Should -Be 1
         @($report.Replaced) | Should -Be @('tool.ruff.line-length')
@@ -165,7 +165,7 @@ Describe 'TOML document commands' {
         [IO.File]::WriteAllText($overlay, (Join-TomlLines "`n" @('[[plugin]]', 'name = "lint"', 'version = "2.0"', '', '[[plugin]]', 'name = "docs"', 'version = "1.0"')))
         $document = Open-OfficeToml -Text (Join-TomlLines "`n" @('[[plugin]]', 'name = "lint"', 'version = "1.0"'))
         try {
-            $report = Merge-OfficeDocument -Document $document -Path $overlay -Options @{ Lists = @{ MergeByKey = 'name' } } -PassThruReport
+            Merge-OfficeDocument -Document $document -Path $overlay -Options @{ Lists = @{ MergeByKey = 'name' } } -ReportVariable report
             @($report.Replaced) | Should -Be @('plugin[0].version')
             @($report.Added) | Should -Be @('plugin[1]')
             $document.ToString() | Should -BeExactly (Join-TomlLines "`n" @('[[plugin]]', 'name = "lint"', 'version = "2.0"', '', '[[plugin]]', 'name = "docs"', 'version = "1.0"'))
@@ -181,7 +181,7 @@ Describe 'TOML document commands' {
         [IO.File]::WriteAllText($base, "log = `"info`"`n")
         [IO.File]::WriteAllText($overlay, "[log]`nlevel = `"debug`"`n")
 
-        $report = Merge-OfficeDocument -Path $base, $overlay -OutputPath $output -PassThruReport
+        Merge-OfficeDocument -Path $base, $overlay -OutputPath $output -ReportVariable report
         @($report.Diagnostics.Code) | Should -Be @('toml-merge-kind-conflict')
         (Import-OfficeToml -Path $output).log.level | Should -Be 'debug'
         { Merge-OfficeDocument -Path $base, $overlay -OutputPath (Join-Path $TestDrive 'other.toml') -Password 'x' } | Should -Throw '*no password*'

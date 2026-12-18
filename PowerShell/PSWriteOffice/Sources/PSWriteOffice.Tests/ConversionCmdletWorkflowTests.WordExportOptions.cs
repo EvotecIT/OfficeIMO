@@ -125,7 +125,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
         shell.AddScript("""
             $defaults = New-OfficeWordGoogleDocsOptions
             $options = New-OfficeWordGoogleDocsOptions -Title 'Prepared report' -ExistingFileId synthetic-file -TabStrategy SelectedTab -TabId synthetic-tab -ExpectedRevisionId synthetic-revision -Comments Skip
-            Export-OfficeWordGoogleDocument -Document $document -Options @($options, @{ Tabs = $options.Tabs }, @{ Title = 'Scoped report'; Tabs = @{ TabId = 'override-tab' } }) -Mode Batch -ErrorAction Stop
+            Export-OfficeWordGoogleDocs -Document $document -Options @($options, @{ Tabs = $options.Tabs }, @{ Title = 'Scoped report'; Tabs = @{ TabId = 'override-tab' } }) -Mode Batch -ErrorAction Stop
             $defaults
             $options
             """);

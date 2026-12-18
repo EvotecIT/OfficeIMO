@@ -75,7 +75,7 @@ Adds an OCR text layer in English and Polish to each scanned PDF so the files ca
 ## PARAMETERS
 
 ### -AppearanceFont
-AppearanceFont for this operation.
+Font family used to draw form values while flattening.
 
 ```yaml
 Type: String
@@ -91,7 +91,7 @@ Accept wildcard characters: False
 ```
 
 ### -AppearanceFontPath
-AppearanceFontPath for this operation.
+Font file used to draw form values while flattening.
 
 ```yaml
 Type: String
@@ -107,7 +107,7 @@ Accept wildcard characters: False
 ```
 
 ### -FlattenAnnotation
-FlattenAnnotation for this operation.
+Turn annotations into static page content.
 
 ```yaml
 Type: SwitchParameter
@@ -123,7 +123,7 @@ Accept wildcard characters: False
 ```
 
 ### -FlattenForm
-FlattenForm for this operation.
+Turn form fields into static page content.
 
 ```yaml
 Type: SwitchParameter
@@ -155,7 +155,7 @@ Accept wildcard characters: False
 ```
 
 ### -LiteralPath
-LiteralPath for this operation.
+Literal PDF paths, including FileInfo.FullName and provider PSPath.
 
 ```yaml
 Type: String[]
@@ -171,7 +171,7 @@ Accept wildcard characters: False
 ```
 
 ### -LoadOptions
-LoadOptions for this operation.
+Native source parsing, authentication and resource settings.
 
 ```yaml
 Type: PdfLoadOptions
@@ -187,7 +187,7 @@ Accept wildcard characters: False
 ```
 
 ### -NoClobber
-NoClobber for this operation.
+Refuse to replace an existing output file.
 
 ```yaml
 Type: SwitchParameter
@@ -235,7 +235,7 @@ Accept wildcard characters: False
 ```
 
 ### -OutputDirectory
-OutputDirectory for this operation.
+Destination folder; each output keeps its input file name.
 
 ```yaml
 Type: String
@@ -251,7 +251,7 @@ Accept wildcard characters: False
 ```
 
 ### -OutputPath
-OutputPath for this operation.
+Destination file for a single input.
 
 ```yaml
 Type: String
@@ -267,7 +267,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-PassThru for this operation.
+Return each written FileInfo.
 
 ```yaml
 Type: SwitchParameter
@@ -299,7 +299,7 @@ Accept wildcard characters: False
 ```
 
 ### -Path
-Path for this operation.
+PDF paths with FileSystem wildcard expansion.
 
 ```yaml
 Type: String[]
@@ -315,7 +315,7 @@ Accept wildcard characters: False
 ```
 
 ### -Searchable
-Searchable for this operation.
+Add an OCR text layer so scanned pages can be searched.
 
 ```yaml
 Type: SwitchParameter

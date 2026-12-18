@@ -26,7 +26,7 @@ public sealed class CloseOfficeWordCommand : OfficeCmdlet {
     private const string ParameterSetAll = "All";
 
     /// <summary>Word document to close; omission closes the current tracked document.</summary>
-    [Parameter(Position = 0, ValueFromPipeline = true, ParameterSetName = ParameterSetDocument), ValidateNotNull]
+    [Parameter(ValueFromPipeline = true, ParameterSetName = ParameterSetDocument), ValidateNotNull]
     public WordDocument? Document { get; set; }
 
     /// <summary>Close all tracked documents for the current runspace.</summary>

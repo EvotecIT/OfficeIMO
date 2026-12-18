@@ -11,12 +11,12 @@ Exports Crystal Reports, RDL and RDLC files to PDF, Excel, Word, HTML, RTF, CSV,
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Export-OfficeReport [-Path] <string[]> [[-OutputPath] <string>] [-OutputDirectory <string>] [-Format <string>] [-Data <Object>] [-DataPath <string>] [-Parameter <hashtable>] [-UseSavedData] [-FormatKey <byte[]>] [-DatasetName <string>] [-ExcelLayout <ReportExcelLayout>] [-HtmlLayout <ReportHtmlLayout>] [-FailOnLoss] [-NoClobber] [-Show] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficeReport [-Path] <string[]> [-OutputPath <string>] [-OutputDirectory <string>] [-Format <string>] [-Data <Object>] [-DataPath <string>] [-Parameter <hashtable>] [-UseSavedData] [-FormatKey <byte[]>] [-DatasetName <string>] [-ExcelLayout <ReportExcelLayout>] [-HtmlLayout <ReportHtmlLayout>] [-FailOnLoss] [-NoClobber] [-Show] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Export-OfficeReport [[-OutputPath] <string>] -LiteralPath <string[]> [-OutputDirectory <string>] [-Format <string>] [-Data <Object>] [-DataPath <string>] [-Parameter <hashtable>] [-UseSavedData] [-FormatKey <byte[]>] [-DatasetName <string>] [-ExcelLayout <ReportExcelLayout>] [-HtmlLayout <ReportHtmlLayout>] [-FailOnLoss] [-NoClobber] [-Show] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficeReport -LiteralPath <string[]> [-OutputPath <string>] [-OutputDirectory <string>] [-Format <string>] [-Data <Object>] [-DataPath <string>] [-Parameter <hashtable>] [-UseSavedData] [-FormatKey <byte[]>] [-DatasetName <string>] [-ExcelLayout <ReportExcelLayout>] [-HtmlLayout <ReportHtmlLayout>] [-FailOnLoss] [-NoClobber] [-Show] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -35,7 +35,7 @@ A report with several datasets takes a hashtable with one entry per dataset name
 
 ### EXAMPLE 2
 ```powershell
-Export-OfficeReport ./RegionalSales.rdlc ./Sales.xlsx -DataPath ./sales.json -Show
+Export-OfficeReport ./RegionalSales.rdlc -OutputPath ./Sales.xlsx -DataPath ./sales.json -Show
 ```
 
 
@@ -235,7 +235,7 @@ Aliases: None
 Possible values:
 
 Required: False
-Position: 1
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

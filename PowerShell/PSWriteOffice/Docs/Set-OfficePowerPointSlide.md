@@ -43,7 +43,7 @@ Get-OfficePowerPointSlide -Document $deck | Set-OfficePowerPointSlide -Transitio
 
 ### EXAMPLE 3
 ```powershell
-Set-OfficePowerPointSlide 2 -Document $deck -TemplateLayout 'Title and Content'
+$deck | Set-OfficePowerPointSlide 2 -TemplateLayout 'Title and Content'
 ```
 
 
@@ -98,7 +98,7 @@ Accept wildcard characters: False
 ```
 
 ### -Document
-Gets or sets the document for numeric slide and template layout selection; omission uses the enclosing document block.
+Gets or sets the document for numeric slide and template layout selection, also from the pipeline; omission uses the enclosing document block.
 
 ```yaml
 Type: PowerPointDocument
@@ -109,7 +109,7 @@ Possible values:
 Required: False
 Position: named
 Default value: None
-Accept pipeline input: False
+Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
 ```
 

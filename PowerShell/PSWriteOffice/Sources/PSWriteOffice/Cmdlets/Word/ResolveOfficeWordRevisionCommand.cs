@@ -48,6 +48,10 @@ public sealed class ResolveOfficeWordRevisionCommand : PSCmdlet
     [Parameter(Mandatory = true, ParameterSetName = "Path"), Parameter(Mandatory = true, ParameterSetName = "LiteralPath")]
     public string? OutputPath { get; set; }
 
+    /// <summary>Refuse to replace an existing file at OutputPath. Without it the command replaces the file.</summary>
+    [Parameter(ParameterSetName = "Path"), Parameter(ParameterSetName = "LiteralPath")]
+    public SwitchParameter NoClobber { get; set; }
+
     /// <summary>Return the mutated document after the operation.</summary>
     [Parameter(ParameterSetName = "Document")]
     public SwitchParameter PassThru { get; set; }
@@ -66,6 +70,7 @@ public sealed class ResolveOfficeWordRevisionCommand : PSCmdlet
                 if (inputs.Count != 1) throw new PSArgumentException("Revision resolution requires one source document.");
                 var input = inputs[0];
                 output = SessionState.Path.GetUnresolvedProviderPathFromPSPath(OutputPath!);
+                OfficePath.ValidateDestination(output, refuseExisting: NoClobber.IsPresent);
                 if (!ShouldProcess(output, $"{Action} matching Word revisions")) return;
                 owned = WordDocumentService.LoadDocument(input, readOnly: false, autoSave: false);
                 document = owned;

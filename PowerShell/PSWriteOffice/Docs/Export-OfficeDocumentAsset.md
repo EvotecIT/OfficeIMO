@@ -11,12 +11,12 @@ Writes document media, tables or visuals using the native Reader materializers.
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Export-OfficeDocumentAsset [-Path] <string[]> [-OutputDirectory] <string> [-Type <OfficeDocumentAssetType[]>] [-Kind <string[]>] [-MediaType <string[]>] [-Extension <string[]>] [-TableFormat <OfficeTableExportFormat[]>] [-NoPayload] [-NoMetadata] [-Indented] [-ValidatePayloadHash] [-NoClobber] [-Sheet <OfficeSheetSelector>] [-Range <string>] [-MaxInputBytes <Int64>] [-Reader <OfficeDocumentReader>] [-Options <Object[]>] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficeDocumentAsset [-Path] <string[]> -OutputDirectory <string> [-Type <OfficeDocumentAssetType[]>] [-Kind <string[]>] [-MediaType <string[]>] [-Extension <string[]>] [-TableFormat <OfficeTableExportFormat[]>] [-NoPayload] [-NoMetadata] [-Indented] [-ValidatePayloadHash] [-NoClobber] [-Sheet <OfficeSheetSelector>] [-Range <string>] [-MaxInputBytes <Int64>] [-Reader <OfficeDocumentReader>] [-Options <Object[]>] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Export-OfficeDocumentAsset [-OutputDirectory] <string> -LiteralPath <string[]> [-Type <OfficeDocumentAssetType[]>] [-Kind <string[]>] [-MediaType <string[]>] [-Extension <string[]>] [-TableFormat <OfficeTableExportFormat[]>] [-NoPayload] [-NoMetadata] [-Indented] [-ValidatePayloadHash] [-NoClobber] [-Sheet <OfficeSheetSelector>] [-Range <string>] [-MaxInputBytes <Int64>] [-Reader <OfficeDocumentReader>] [-Options <Object[]>] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficeDocumentAsset -OutputDirectory <string> -LiteralPath <string[]> [-Type <OfficeDocumentAssetType[]>] [-Kind <string[]>] [-MediaType <string[]>] [-Extension <string[]>] [-TableFormat <OfficeTableExportFormat[]>] [-NoPayload] [-NoMetadata] [-Indented] [-ValidatePayloadHash] [-NoClobber] [-Sheet <OfficeSheetSelector>] [-Range <string>] [-MaxInputBytes <Int64>] [-Reader <OfficeDocumentReader>] [-Options <Object[]>] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -26,7 +26,7 @@ Writes document media, tables or visuals using the native Reader materializers.
 
 ### EXAMPLE 1
 ```powershell
-Export-OfficeDocumentAsset ./Review.pptx ./Assets
+Export-OfficeDocumentAsset ./Review.pptx -OutputDirectory ./Assets
 ```
 
 
@@ -38,7 +38,7 @@ Get-ChildItem ./Reports/*.docx | Export-OfficeDocumentAsset -OutputDirectory ./T
 
 ### EXAMPLE 3
 ```powershell
-Export-OfficeDocumentAsset ./Brochure.docx ./Images -Extension png,jpg -NoClobber
+Export-OfficeDocumentAsset ./Brochure.docx -OutputDirectory ./Images -Extension png,jpg -NoClobber
 ```
 
 
@@ -214,7 +214,7 @@ Aliases: None
 Possible values:
 
 Required: True
-Position: 1
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

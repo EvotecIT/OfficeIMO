@@ -81,11 +81,11 @@ public sealed class AddOfficeExcelShapeCommand : OfficeCmdlet {
     [Parameter()]
     public double Rotation { get; set; }
 
-    /// <summary>Width for a cell address; numbers mean points.</summary>
+    /// <summary>Shape width; numbers are points and explicit units are accepted.</summary>
     [Parameter, OfficeLengthTransformation]
     public OfficeLength? Width { get; set; }
 
-    /// <summary>Height for a cell address; numbers mean points.</summary>
+    /// <summary>Shape height; numbers are points and explicit units are accepted.</summary>
     [Parameter, OfficeLengthTransformation]
     public OfficeLength? Height { get; set; }
 

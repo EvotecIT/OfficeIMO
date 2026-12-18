@@ -164,8 +164,8 @@ Start with these types: [`OfficeConverter`](/api/officeimo/officeimo-officeconve
 | Group | Cmdlet | What it does |
 | --- | --- | --- |
 | Create, open and save | [`New-OfficeGoogleWorkspaceSession`](/api/powershell/new-officegoogleworkspacesession/) | Creates a native Google Workspace session from a service-account key. |
-| Convert, export and publish | [`Export-OfficeExcelGoogleSpreadsheet`](/api/powershell/export-officeexcelgooglespreadsheet/) | Plans, compiles or exports Excel workbooks to Google Sheets. |
-| Convert, export and publish | [`Export-OfficeWordGoogleDocument`](/api/powershell/export-officewordgoogledocument/) | Plans, compiles or exports Word documents to Google Docs. |
+| Convert, export and publish | [`Export-OfficeExcelGoogleSheets`](/api/powershell/export-officeexcelgooglespreadsheet/) | Plans, compiles or exports Excel workbooks to Google Sheets. |
+| Convert, export and publish | [`Export-OfficeWordGoogleDocs`](/api/powershell/export-officewordgoogledocument/) | Plans, compiles or exports Word documents to Google Docs. |
 | Settings for other commands | [`New-OfficeExcelGoogleSheetsOptions`](/api/powershell/new-officeexcelgooglesheetsoptions/) | Creates native Excel-to-Google-Sheets planning and export settings without contacting Google. |
 | Settings for other commands | [`New-OfficeWordGoogleDocsOptions`](/api/powershell/new-officewordgoogledocsoptions/) | Creates native Word-to-Google-Docs planning and export settings without contacting Google. |
 

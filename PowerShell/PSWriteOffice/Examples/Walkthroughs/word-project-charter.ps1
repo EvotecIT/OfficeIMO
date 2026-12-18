@@ -6,7 +6,7 @@ $milestones = @(
 
 New-OfficeWord -Path .\project-charter.docx -Theme Modern {
     Set-OfficeWordPageSetup -PageSize A4
-    Set-OfficeWordDocumentProperty -Name Title -Value 'Project charter'
+    Set-OfficeWordDocumentProperty -Title 'Project charter'
     WordFooter {
         WordParagraph {
             WordTabStop 16cm -Alignment Right

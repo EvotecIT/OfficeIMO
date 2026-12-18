@@ -6,14 +6,14 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 
 /// <summary>Copies a native slide within its document, preserving its content and relationships.</summary>
 /// <example><summary>Copy the first slide to the end of a two-slide deck.</summary>
-/// <code>Copy-OfficePowerPointSlide -Document $deck -Slide 1 -Position 3 -PassThru</code></example>
+/// <code>$deck | Copy-OfficePowerPointSlide 1 -Position 3 -PassThru</code></example>
 /// <example><summary>Copy a selected native slide immediately after itself.</summary>
 /// <code>$slide | Copy-OfficePowerPointSlide -PassThru</code></example>
 [Cmdlet(VerbsCommon.Copy, "OfficePowerPointSlide", DefaultParameterSetName = "Slide")]
 [OutputType(typeof(PowerPointSlide))]
 public sealed class CopyOfficePowerPointSlideCommand : OfficeCmdlet {
-    /// <summary>Gets or sets the document for numeric selection; omission uses the enclosing scope or native slide owner.</summary>
-    [Parameter, ValidateNotNull]
+    /// <summary>Gets or sets the document for numeric selection, also from the pipeline; omission uses the enclosing scope or native slide owner.</summary>
+    [Parameter(ValueFromPipeline = true), ValidateNotNull]
     public PowerPointDocument? Document { get; set; }
     /// <summary>Gets or sets a native slide or its one-based position.</summary>
     [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = "Slide"), PowerPointSlideTransformation]

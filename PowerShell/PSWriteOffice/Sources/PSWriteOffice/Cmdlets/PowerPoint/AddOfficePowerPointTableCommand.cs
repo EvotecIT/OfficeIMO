@@ -114,11 +114,12 @@ public sealed class AddOfficePowerPointTableCommand : PSWriteOffice.Cmdlets.Offi
     [Parameter, OfficeLengthTransformation]
     public OfficeLength Height { get; set; } = OfficeLength.Points(240);
 
-    /// <summary>Native table style name or GUID; omission retains the native theme style.</summary>
+    /// <summary>Table style name, such as 'Medium Style 2 - Accent 1', or style id GUID; omission retains the native theme style.</summary>
     [Parameter]
+    [ArgumentCompleter(typeof(PSWriteOffice.Completion.OfficePowerPointTableStyleArgumentCompleter))]
     public string? Style { get; set; }
 
-    /// <summary>Culture for formatting data; lengths always parse invariantly.</summary>
+    /// <summary>Culture used to format numbers and dates in the cells.</summary>
     [Parameter(ParameterSetName = ParameterSetInputObject), ValidateNotNull]
     public CultureInfo Culture { get; set; } = CultureInfo.CurrentCulture;
 

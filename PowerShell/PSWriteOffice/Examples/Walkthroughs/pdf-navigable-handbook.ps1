@@ -24,7 +24,7 @@ New-OfficePdf -Path .\workshop-handbook.pdf -Theme Modern -CreateOutlineFromHead
     PdfBookmark 'run'
     PdfHeading 'Run the session'
     PdfParagraph 'Explain the outcome, demonstrate one complete example and leave time for participants to try it themselves.'
-    PdfTable $session -TableStyle Report -ColumnWeight 1.3, 1, 3
+    PdfTable $session -Style Report -ColumnWeight 1.3, 1, 3
 
     PdfPageBreak
     PdfBookmark 'close'

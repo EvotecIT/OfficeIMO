@@ -16,7 +16,7 @@ New-OfficeEmail [[-Path] <string>] [-Force] [-WhatIf] [-Confirm] [<CommonParamet
 
 ### Content
 ```powershell
-New-OfficeEmail [-Path] <string> [-Content] <scriptblock> [-AllowLoss] [-PassThru] [-Force] [-WhatIf] [-Confirm] [<CommonParameters>]
+New-OfficeEmail [-Path] <string> [-Content] <scriptblock> [-Force] [-SaveOptions <EmailSaveOptions>] [-PassThru] [-AllowLoss] [-Show] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -48,7 +48,7 @@ Saves the message to the path associated with it at creation.
 ## PARAMETERS
 
 ### -AllowLoss
-Accept reductions reported when the message is saved.
+Explicitly accept reductions reported by the content block's native save.
 
 ```yaml
 Type: SwitchParameter
@@ -64,7 +64,7 @@ Accept wildcard characters: False
 ```
 
 ### -Content
-Block that fills in the message, available as $_. The message is saved when the block completes.
+Authoring block to complete before the document is atomically saved and closed.
 
 ```yaml
 Type: ScriptBlock
@@ -96,7 +96,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Return the saved FileInfo after the block completes.
+Return the saved FileInfo after a completed content block.
 
 ```yaml
 Type: SwitchParameter
@@ -112,16 +112,48 @@ Accept wildcard characters: False
 ```
 
 ### -Path
-Destination file; required with a content block.
+Optional associated destination for a live document; required when a content block saves a file.
 
 ```yaml
 Type: String
 Parameter Sets: Live, Content
-Aliases: None
+Aliases: FilePath
 Possible values:
 
 Required: False
 Position: 0
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -SaveOptions
+Save options for the content block, or a hashtable of their properties. -AllowLoss overrides their loss policy.
+
+```yaml
+Type: EmailSaveOptions
+Parameter Sets: Content
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Show
+Open the saved result in its registered application after the content block succeeds.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Content
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

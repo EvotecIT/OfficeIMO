@@ -48,7 +48,7 @@ public sealed class SplitOfficeDocumentCommand : AsyncPSCmdlet {
     public string[] LiteralPath { get; set; } = Array.Empty<string>();
 
     /// <summary>Destination folder. File names begin with Prefix or the source base name.</summary>
-    [Parameter(Mandatory = true, Position = 1)]
+    [Parameter(Mandatory = true)]
     [ValidateNotNullOrEmpty]
     public string OutputDirectory { get; set; } = string.Empty;
 
@@ -58,11 +58,12 @@ public sealed class SplitOfficeDocumentCommand : AsyncPSCmdlet {
     [ValidateRange(1, int.MaxValue)]
     public int PageCount { get; set; } = 1;
 
-    /// <summary>One output per range string, for example '1-3','4,6'.</summary>
+    /// <summary>One output per page selection, for example '1-3','4,6'. Each item takes page numbers, ranges or a native page selection.</summary>
     [Parameter(Mandatory = true, ParameterSetName = "PathByRange")]
     [Parameter(Mandatory = true, ParameterSetName = "LiteralPathByRange")]
+    [OfficePageRangeTransformation(Each = true)]
     [ValidateNotNullOrEmpty]
-    public string[]? Page { get; set; }
+    public OfficePageRange[]? Page { get; set; }
 
     /// <summary>Split at top-level bookmarks; nested pages remain within their chapter.</summary>
     [Parameter(Mandatory = true, ParameterSetName = "PathByBookmark")]
@@ -124,7 +125,7 @@ public sealed class SplitOfficeDocumentCommand : AsyncPSCmdlet {
         bool bookmarks = ParameterSetName.EndsWith("ByBookmark", StringComparison.Ordinal);
         if (bookmarks && !ByBookmark.IsPresent) throw new PSArgumentException("ByBookmark must be enabled.");
         if (NoClobber && AutoRename) throw new PSArgumentException("NoClobber and AutoRename cannot be combined.");
-        _selections = Page?.Select(page => OfficePageRange.From(page).Selection).ToArray();
+        _selections = Page?.Select(page => page.Selection).ToArray();
         if (Prefix != null && (Prefix != OfficeFile.ToSafeFileName(Prefix) || string.IsNullOrWhiteSpace(Prefix)))
             throw new PSArgumentException("Prefix must be a portable file-name base without directory components.");
         _destination = OfficePath.ResolveOutput(SessionState, OutputDirectory, directory: true);

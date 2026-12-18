@@ -33,7 +33,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// )
 /// New-OfficeExcel -Path .\Reports\Release-Readiness.xlsx {
 ///     ExcelReportSheet 'Readiness' {
-///         ExcelReportTable (Import-OfficeCsv -Path .\Data\Release-Items.csv) 'Release 2026.11'
+///         ExcelReportTable (Import-OfficeCsv -Path .\Data\Release-Items.csv) -Title 'Release 2026.11'
 ///         ExcelReportLegend 'Status' -Header Status, Meaning -InputObject $legend -FirstColumnFillByValue @{ Ready = '#DCFCE7'; Review = '#FEF3C7'; Blocked = '#FEE2E2' }
 ///     }
 /// }</code>

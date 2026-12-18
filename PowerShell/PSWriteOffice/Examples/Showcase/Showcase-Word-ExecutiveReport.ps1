@@ -50,10 +50,7 @@ New-OfficeWord -Path $path {
             }
         }
 
-        Set-OfficeWordDocumentProperty -Name Title -Value 'Executive Service Health Report'
-        Set-OfficeWordDocumentProperty -Name Creator -Value 'PSWriteOffice'
-        Set-OfficeWordDocumentProperty -Name Category -Value 'Showcase'
-        Set-OfficeWordDocumentProperty -Name ShowcaseProduct -Value 'Word' -Custom
+        Set-OfficeWordDocumentProperty -Title 'Executive Service Health Report' -Author 'PSWriteOffice' -Category 'Showcase' -CustomProperty @{ ShowcaseProduct = 'Word' }
 
         WordParagraph {
             Set-OfficeWordParagraph -SpacingAfter 12 -KeepWithNext:$true

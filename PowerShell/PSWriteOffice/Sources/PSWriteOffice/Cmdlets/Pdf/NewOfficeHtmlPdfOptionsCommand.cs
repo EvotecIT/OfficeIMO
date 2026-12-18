@@ -10,7 +10,7 @@ using OfficeIMO.Html.Pdf;
 namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Creates HTML-to-PDF options for Convert-OfficeDocument -To Pdf.</summary>
-/// <example><summary>Use the native OfficeHtmlPdfOptions command.</summary><code>Convert-OfficeDocument -Path .\Report.html -To Pdf -OutputPath .\Report.pdf -Options (New-OfficeHtmlPdfOptions -Margin 2cm)</code></example>
+/// <example><summary>Convert HTML to PDF with 2 cm margins.</summary><code>Convert-OfficeDocument -Path .\Report.html -To Pdf -OutputPath .\Report.pdf -Options (New-OfficeHtmlPdfOptions -Margin 2cm)</code></example>
 /// <example>
 ///   <summary>Print a generated HTML report.</summary>
 ///   <code>$pdf = New-OfficeHtmlPdfOptions -Font 'Segoe UI' -Margin 18mm -IncludeLocalResources -NoInteractiveFormControls
@@ -20,25 +20,25 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 [Cmdlet("New", "OfficeHtmlPdfOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(HtmlPdfExportOptions))]
 public sealed class NewOfficeHtmlPdfOptionsCommand : OfficeCmdlet {
-    /// <summary>BaseOptions for this operation.</summary>
+    /// <summary>Existing options to start from; they are copied, not changed.</summary>
     [Parameter(ParameterSetName = "Default", ValueFromPipeline = true)]
     [OfficeOptionsTransformation(typeof(HtmlPdfExportOptions))]
     public HtmlPdfExportOptions? BaseOptions { get; set; }
-    /// <summary>PdfOptions for this operation.</summary>
+    /// <summary>PDF creation settings for the output document.</summary>
     [Parameter(ParameterSetName = "Default")]
     [OfficeOptionsTransformation(typeof(PdfCreateOptions))]
     public PdfCreateOptions? PdfOptions { get; set; }
-    /// <summary>Font for this operation.</summary>
+    /// <summary>Default font family for text without a font.</summary>
     [Parameter(ParameterSetName = "Default")]
     public string? Font { get; set; }
-    /// <summary>Margin for this operation.</summary>
+    /// <summary>Page margin on all sides.</summary>
     [Parameter(ParameterSetName = "Default")]
     [OfficeLengthTransformation]
     public OfficeLength? Margin { get; set; }
-    /// <summary>IncludeLocalResources for this operation.</summary>
+    /// <summary>Allow the HTML to load images and stylesheets from local files.</summary>
     [Parameter(ParameterSetName = "Default")]
     public SwitchParameter IncludeLocalResources { get; set; }
-    /// <summary>NoInteractiveFormControls for this operation.</summary>
+    /// <summary>Render form controls as static content instead of PDF form fields.</summary>
     [Parameter(ParameterSetName = "Default")]
     public SwitchParameter NoInteractiveFormControls { get; set; }
 

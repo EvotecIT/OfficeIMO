@@ -9,7 +9,7 @@ namespace PSWriteOffice.Cmdlets.Conversion;
 /// <para>Supports PDF, Open XML Word and Excel, YAML and TOML files. Binary projection and conversion are not performed.
 /// Word, Excel, YAML and TOML live documents can receive appended files and remain caller-owned. PDF merging creates a
 /// new document, so live PDF targets are not supported. PassThru returns a saved FileInfo for file input or the live
-/// document for Document input. PassThruReport returns the native report for PDF file merges and one report per
+/// document for Document input. ReportVariable stores the native report for PDF file merges and one report per
 /// overlay for YAML and TOML merges. Native merge options determine which content is imported.</para>
 /// <para>YAML inputs (.yaml and .yml mix freely) are overlaid in order onto the first file or the live document, the way
 /// Helm combines values files: mappings merge key by key, sequences follow the Lists option ('Replace', 'Append',
@@ -28,11 +28,12 @@ namespace PSWriteOffice.Cmdlets.Conversion;
 /// </example>
 /// <example>
 ///   <summary>Layer per-environment YAML values over the defaults.</summary>
-///   <code>Merge-OfficeDocument -Path ./values.yaml, ./values.prod.yaml -OutputPath ./values.merged.yaml -Options @{ NullRemovesKey = $true } -PassThruReport</code>
+///   <code>Merge-OfficeDocument -Path ./values.yaml, ./values.prod.yaml -OutputPath ./values.merged.yaml -Options @{ NullRemovesKey = $true } -ReportVariable merge
+/// $merge</code>
 /// </example>
 /// <example>
 ///   <summary>Layer local tool settings over a shared pyproject.toml.</summary>
-///   <code>Merge-OfficeDocument -Path ./pyproject.toml, ./pyproject.local.toml -OutputPath ./pyproject.merged.toml -PassThruReport</code>
+///   <code>Merge-OfficeDocument -Path ./pyproject.toml, ./pyproject.local.toml -OutputPath ./pyproject.merged.toml -ReportVariable merge</code>
 /// </example>
 /// <example>
 ///   <summary>Update [[plugin]] tables by name and add new ones.</summary>
@@ -50,7 +51,7 @@ public sealed class MergeOfficeDocumentCommand : PSCmdlet {
 
     /// <summary>Files in merge order, or files appended to Document; wildcard matches retain provider order.</summary>
     [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = "Path")]
-    [Parameter(Mandatory = true, Position = 1, ParameterSetName = "Document")]
+    [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Document")]
     [SupportsWildcards]
     [ValidateNotNullOrEmpty]
     public string[] Path { get; set; } = Array.Empty<string>();
@@ -62,13 +63,13 @@ public sealed class MergeOfficeDocumentCommand : PSCmdlet {
     public string[] LiteralPath { get; set; } = Array.Empty<string>();
 
     /// <summary>A single editable Word, Excel, YAML or TOML document to append to; ownership stays with the caller.</summary>
-    [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = "Document")]
+    [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Document")]
     [ValidateNotNull]
     public IDisposable Document { get; set; } = null!;
 
     /// <summary>Destination with the same extension as every input; optional for a live document.</summary>
-    [Parameter(Mandatory = true, Position = 1, ParameterSetName = "Path")]
-    [Parameter(Mandatory = true, Position = 1, ParameterSetName = "LiteralPath")]
+    [Parameter(Mandatory = true, ParameterSetName = "Path")]
+    [Parameter(Mandatory = true, ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "Document")]
     [ValidateNotNullOrEmpty]
     public string? OutputPath { get; set; }
@@ -93,9 +94,10 @@ public sealed class MergeOfficeDocumentCommand : PSCmdlet {
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 
-    /// <summary>Emit the native PDF merge report, or one YAML or TOML merge report per overlay, after a successful merge.</summary>
+    /// <summary>Name of a variable, without the dollar sign, that receives the native PDF merge report, or the YAML or TOML merge reports in overlay order, after a successful merge.</summary>
     [Parameter]
-    public SwitchParameter PassThruReport { get; set; }
+    [ValidateNotNullOrEmpty]
+    public string? ReportVariable { get; set; }
 
     /// <summary>Open the saved result through the shell after successful publication.</summary>
     [Parameter(ParameterSetName = "Path")]
@@ -120,8 +122,8 @@ public sealed class MergeOfficeDocumentCommand : PSCmdlet {
         if (_inputs.Count == 0) throw new PSArgumentException("Provide at least one input file.");
         string extension = System.IO.Path.GetExtension(_inputs[0]).ToLowerInvariant();
         var family = OfficeMergeDispatch.GetFamily(extension);
-        if (PassThruReport.IsPresent && family is not (OfficeMergeFamily.Pdf or OfficeMergeFamily.Yaml or OfficeMergeFamily.Toml))
-            throw new PSArgumentException("PassThruReport is available for native PDF, YAML and TOML merges.");
+        if (ReportVariable != null && family is not (OfficeMergeFamily.Pdf or OfficeMergeFamily.Yaml or OfficeMergeFamily.Toml))
+            throw new PSArgumentException("ReportVariable is available for native PDF, YAML and TOML merges.");
         if (Password != null && family is (OfficeMergeFamily.Yaml or OfficeMergeFamily.Toml))
             throw new PSArgumentException("YAML and TOML files have no password.");
         foreach (string path in _inputs) {
@@ -146,7 +148,7 @@ public sealed class MergeOfficeDocumentCommand : PSCmdlet {
         if (!ShouldProcess(output ?? "Live " + family + " document", "Merge documents in input order")) return;
         var report = OfficeMergeDispatch.Execute(_inputs, Password, family, extension, options, _document, output, NoClobber.IsPresent, readOptions);
         if (Show.IsPresent) FileOpenService.Open(output!);
-        if (PassThruReport.IsPresent) WriteObject(report, enumerateCollection: report is Array);
+        if (ReportVariable != null) SessionState.PSVariable.Set(ReportVariable, report);
         if (PassThru.IsPresent) WriteObject(_document ?? (object)new FileInfo(output!));
     }
 

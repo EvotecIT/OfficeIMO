@@ -11,15 +11,15 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// <example><summary>Apply transitions through the slide pipeline.</summary>
 /// <code>Get-OfficePowerPointSlide -Document $deck | Set-OfficePowerPointSlide -Transition Fade</code></example>
 /// <example><summary>Select a layout from the document's template.</summary>
-/// <code>Set-OfficePowerPointSlide 2 -Document $deck -TemplateLayout 'Title and Content'</code></example>
+/// <code>$deck | Set-OfficePowerPointSlide 2 -TemplateLayout 'Title and Content'</code></example>
 [Cmdlet(VerbsCommon.Set, "OfficePowerPointSlide", DefaultParameterSetName = "Default")]
 [OutputType(typeof(PowerPointSlide))]
 public sealed class SetOfficePowerPointSlideCommand : OfficeCmdlet {
     /// <summary>Gets or sets a native slide or one-based slide position.</summary>
     [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true), PowerPointSlideTransformation]
     public PowerPointSlideSelector Slide { get; set; } = null!;
-    /// <summary>Gets or sets the document for numeric slide and template layout selection; omission uses the enclosing document block.</summary>
-    [Parameter, ValidateNotNull]
+    /// <summary>Gets or sets the document for numeric slide and template layout selection, also from the pipeline; omission uses the enclosing document block.</summary>
+    [Parameter(ValueFromPipeline = true), ValidateNotNull]
     public PowerPointDocument? Document { get; set; }
     /// <summary>Gets or sets the title text; an empty string clears an existing title.</summary>
     [Parameter, AllowEmptyString]

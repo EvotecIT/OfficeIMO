@@ -38,7 +38,7 @@ New-OfficeExcel -Path .\Reports\Backup-Check.xlsx {
         ExcelReportTitle 'Nightly backup check' (Get-Date).ToString('d MMMM yyyy')
         if ($failed) {
             ExcelReportCallout Error 'Backups failed' "$(@($failed).Count) jobs did not complete. Details are below."
-            ExcelReportTable $failed 'Failed jobs'
+            ExcelReportTable $failed -Title 'Failed jobs'
         } else {
             ExcelReportCallout Success 'All backups completed' 'Every scheduled job finished successfully.'
         }
@@ -99,7 +99,7 @@ Accept wildcard characters: False
 ```
 
 ### -Text
-Comment text.
+Callout text.
 
 ```yaml
 Type: String

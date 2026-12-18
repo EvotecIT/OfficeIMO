@@ -10,11 +10,11 @@ namespace PSWriteOffice.Cmdlets.Reader;
 
 /// <summary>Writes document media, tables or visuals using the native Reader materializers.</summary>
 /// <example><summary>Extract presentation images and embedded files.</summary>
-/// <code>Export-OfficeDocumentAsset ./Review.pptx ./Assets</code></example>
+/// <code>Export-OfficeDocumentAsset ./Review.pptx -OutputDirectory ./Assets</code></example>
 /// <example><summary>Export report tables as CSV files.</summary>
 /// <code>Get-ChildItem ./Reports/*.docx | Export-OfficeDocumentAsset -OutputDirectory ./Tables -Type Table -TableFormat Csv</code></example>
 /// <example><summary>Keep existing image files.</summary>
-/// <code>Export-OfficeDocumentAsset ./Brochure.docx ./Images -Extension png,jpg -NoClobber</code></example>
+/// <code>Export-OfficeDocumentAsset ./Brochure.docx -OutputDirectory ./Images -Extension png,jpg -NoClobber</code></example>
 [Cmdlet(VerbsData.Export, "OfficeDocumentAsset", SupportsShouldProcess = true, DefaultParameterSetName = "Path")]
 [OutputType(typeof(OfficeDocumentMaterializedAsset), typeof(ReaderTableMaterializedExport), typeof(ReaderVisualMaterializedExport))]
 public sealed class ExportOfficeDocumentAssetCommand : OfficeInputCmdlet {
@@ -27,7 +27,7 @@ public sealed class ExportOfficeDocumentAssetCommand : OfficeInputCmdlet {
     private string[] _kinds = Array.Empty<string>(), _mediaTypes = Array.Empty<string>(), _extensions = Array.Empty<string>();
 
     /// <summary>Destination folder for the native materialized files.</summary>
-    [Parameter(Mandatory = true, Position = 1)] [ValidateNotNullOrEmpty]
+    [Parameter(Mandatory = true)] [ValidateNotNullOrEmpty]
     public string OutputDirectory { get; set; } = string.Empty;
     /// <summary>Media, tables or visuals. Media is the default.</summary>
     [Parameter] [ValidateNotNullOrEmpty]

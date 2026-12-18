@@ -9,9 +9,14 @@ schema: 2.0.0
 Extracts verified archive members to a directory.
 
 ## SYNTAX
-### __AllParameterSets
+### Path (Default)
 ```powershell
-Expand-OfficeArchive [-LiteralPath] <string> -OutputDirectory <string> [-AdditionalVolume <string[]>] [-Entry <string[]>] [-Options <ArchiveExtractionOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Expand-OfficeArchive [-Path] <string> -OutputDirectory <string> [-AdditionalVolume <string[]>] [-Entry <string[]>] [-Options <ArchiveExtractionOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
+```
+
+### LiteralPath
+```powershell
+Expand-OfficeArchive -LiteralPath <string> -OutputDirectory <string> [-AdditionalVolume <string[]>] [-Entry <string[]>] [-Options <ArchiveExtractionOptions>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -23,19 +28,19 @@ The result's Files collection lists the files that were published.
 
 ### EXAMPLE 1
 ```powershell
-Expand-OfficeArchive -LiteralPath ./documents.zip -OutputDirectory ./unpacked -Entry 'one.txt','notes/two.txt'
+Expand-OfficeArchive -Path ./documents.zip -OutputDirectory ./unpacked -Entry 'one.txt','notes/two.txt'
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-Expand-OfficeArchive -LiteralPath ./update.tar.gz -OutputDirectory ./site -Options @{ FileConflict = 'OverwriteIfNewer' }
+Expand-OfficeArchive -Path ./update.tar.gz -OutputDirectory ./site -Options @{ FileConflict = 'OverwriteIfNewer' }
 ```
 
 
 ### EXAMPLE 3
 ```powershell
-Expand-OfficeArchive -LiteralPath ./documents.z01 -AdditionalVolume ./documents.z02,./documents.zip -OutputDirectory ./unpacked -Entry 'report.pdf'
+Expand-OfficeArchive -Path ./documents.z01 -AdditionalVolume ./documents.z02,./documents.zip -OutputDirectory ./unpacked -Entry 'report.pdf'
 ```
 
 
@@ -46,7 +51,7 @@ Additional volume paths in archive order. The format is detected from the first 
 
 ```yaml
 Type: String[]
-Parameter Sets: __AllParameterSets
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -66,7 +71,7 @@ list the regular files explicitly.
 
 ```yaml
 Type: String[]
-Parameter Sets: __AllParameterSets
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -78,18 +83,18 @@ Accept wildcard characters: False
 ```
 
 ### -LiteralPath
-Literal path to the archive or its first volume.
+Literal path to the archive or its first volume. Binds from the pipeline by property name, including FullName and PSPath.
 
 ```yaml
 Type: String
-Parameter Sets: __AllParameterSets
-Aliases: None
+Parameter Sets: LiteralPath
+Aliases: FullName, PSPath
 Possible values:
 
 Required: True
-Position: 0
+Position: named
 Default value: None
-Accept pipeline input: False
+Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
@@ -100,7 +105,7 @@ SkippedFiles lists the files kept.
 
 ```yaml
 Type: ArchiveExtractionOptions
-Parameter Sets: __AllParameterSets
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -116,7 +121,7 @@ The folder to extract into. Unless the options' FileConflict says otherwise, it 
 
 ```yaml
 Type: String
-Parameter Sets: __AllParameterSets
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -125,6 +130,22 @@ Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
+```
+
+### -Path
+Path to the archive or its first volume, with FileSystem wildcard expansion. It must match one file.
+
+```yaml
+Type: String
+Parameter Sets: Path
+Aliases: None
+Possible values:
+
+Required: True
+Position: 0
+Default value: None
+Accept pipeline input: True (ByValue)
+Accept wildcard characters: True
 ```
 
 ### CommonParameters

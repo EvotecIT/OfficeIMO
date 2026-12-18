@@ -11,7 +11,7 @@ Closes an iWork document that Open-OfficeIWork returned.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Close-OfficeIWork -Document <IWorkDocument> [-WhatIf] [-Confirm] [<CommonParameters>]
+Close-OfficeIWork -Document <IWorkDocument> [<CommonParameters>]
 ```
 
 ## DESCRIPTION

@@ -7,11 +7,11 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Creates native Word-to-Google-Docs planning and export settings without contacting Google.</summary>
 /// <example><summary>Prepare a guarded replacement in a selected document tab.</summary>
 /// <code>$options = New-OfficeWordGoogleDocsOptions -ExistingFileId $fileId -TabStrategy SelectedTab -TabId $tabId -ExpectedRevisionId $revisionId
-/// Export-OfficeWordGoogleDocument -Document $document -Session $session -Options $options</code></example>
+/// Export-OfficeWordGoogleDocs -Document $document -Session $session -Options $options</code></example>
 /// <example>
 ///   <summary>Refresh an existing shared document.</summary>
 ///   <code>$options = New-OfficeWordGoogleDocsOptions -ExistingFileId $fileId -ConflictMode RequireRevision -ExpectedRevisionId $lastRevision -Comments Skip
-/// Export-OfficeWordGoogleDocument -Path .\Reports\Weekly-Status.docx -Session $session -Options $options -FailOnLoss</code>
+/// Export-OfficeWordGoogleDocs -Path .\Reports\Weekly-Status.docx -Session $session -Options $options -FailOnLoss</code>
 ///   <para>Replace the content of a document that colleagues already have open, but only if nobody changed it since the last export.</para>
 /// </example>
 [Cmdlet(VerbsCommon.New, "OfficeWordGoogleDocsOptions", DefaultParameterSetName = "Default")]

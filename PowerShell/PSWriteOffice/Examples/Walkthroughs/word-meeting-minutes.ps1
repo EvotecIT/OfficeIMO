@@ -6,7 +6,7 @@ $actions = @(
 
 New-OfficeWord -Path .\meeting-minutes.docx -Theme Modern {
     Set-OfficeWordPageSetup -PageSize A4
-    Set-OfficeWordDocumentProperty -Name Title -Value 'Delivery review minutes'
+    Set-OfficeWordDocumentProperty -Title 'Delivery review minutes'
     WordFooter {
         WordParagraph {
             WordTabStop 16cm -Alignment Right

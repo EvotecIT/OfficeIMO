@@ -40,7 +40,7 @@ Build the areas from a CSV of coordinates, review the plan, then apply it.
 ## PARAMETERS
 
 ### -Height
-Height for this operation.
+Area height.
 
 ```yaml
 Type: OfficeLength
@@ -56,7 +56,7 @@ Accept wildcard characters: False
 ```
 
 ### -Label
-Label for this operation.
+Text shown on the redaction mark.
 
 ```yaml
 Type: String
@@ -72,7 +72,7 @@ Accept wildcard characters: False
 ```
 
 ### -Page
-Page for this operation.
+One-based page of the area.
 
 ```yaml
 Type: Int32
@@ -88,7 +88,7 @@ Accept wildcard characters: False
 ```
 
 ### -Width
-Width for this operation.
+Area width.
 
 ```yaml
 Type: OfficeLength
@@ -104,7 +104,7 @@ Accept wildcard characters: False
 ```
 
 ### -X
-X for this operation.
+Distance of the area's left edge from the left of the page.
 
 ```yaml
 Type: OfficeLength
@@ -120,7 +120,7 @@ Accept wildcard characters: False
 ```
 
 ### -Y
-Y for this operation.
+Distance of the area's bottom edge from the bottom of the page.
 
 ```yaml
 Type: OfficeLength

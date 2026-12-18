@@ -21,7 +21,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// Save-OfficeExcel -Document $book -PassThru | Close-OfficeExcel</code>
 /// <para>Removes every sheet whose name starts with 2025- from a workbook kept open.</para>
 /// </example>
-[Cmdlet(VerbsCommon.Remove, "OfficeExcelSheet", DefaultParameterSetName = "Default")]
+[Cmdlet(VerbsCommon.Remove, "OfficeExcelSheet", DefaultParameterSetName = "Default", SupportsShouldProcess = true)]
 [OutputType(typeof(void))]
 public sealed class RemoveOfficeExcelSheetCommand : OfficeDocumentCmdlet<ExcelDocument> {
     /// <summary>Worksheet name, one-based position or native worksheet to remove.</summary>
@@ -33,6 +33,7 @@ public sealed class RemoveOfficeExcelSheetCommand : OfficeDocumentCmdlet<ExcelDo
     protected override void ProcessRecord() {
         try {
             ExcelSheet sheet = ExcelSheetResolver.ResolveTarget(this, Document, Sheet);
+            if (!ShouldProcess(sheet.Name, "Remove worksheet")) return;
             sheet.Document.RemoveSheet(sheet.Name);
         } catch (ArgumentException error) { InvalidArgument(error, Document); }
         catch (Exception error) when (error is not (PipelineStoppedException or ActionPreferenceStopException)) {

@@ -94,7 +94,7 @@ Start with these types: [`ExcelDocument`](/api/excel/officeimo-excel-exceldocume
 | Add content | [`Add-OfficeExcelTableRow`](/api/powershell/add-officeexceltablerow/) | Appends rows to an existing Excel table. |
 | Add content | [`Add-OfficeExcelText`](/api/powershell/add-officeexceltext/) | Adds a styled rich-text run to the enclosing cell or comment. |
 | Add content | [`Add-OfficeExcelValidation`](/api/powershell/add-officeexcelvalidation/) | Adds a data validation rule to a range or a header column. |
-| Read and inspect | [`Find-OfficeExcel`](/api/powershell/find-officeexcel/) | Finds cells whose values match a pattern in a workbook, sheet or range. |
+| Read and inspect | [`Find-OfficeExcelCell`](/api/powershell/find-officeexcelcell/) | Finds cells whose values match a pattern in a workbook, sheet or range. |
 | Read and inspect | [`Get-OfficeExcelComment`](/api/powershell/get-officeexcelcomment/) | Gets notes and threaded comments that match a filter. |
 | Read and inspect | [`Get-OfficeExcelConditionalFormat`](/api/powershell/get-officeexcelconditionalformat/) | Gets native conditional formatting snapshots, with worksheet and source-path metadata. |
 | Read and inspect | [`Get-OfficeExcelDataModel`](/api/powershell/get-officeexceldatamodel/) | Reports connection, query-table, data-model and external-link parts in a workbook. |

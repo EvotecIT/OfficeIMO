@@ -11,12 +11,12 @@ Closes a OneNote section or notebook that Open-OfficeOneNote returned, releasing
 ## SYNTAX
 ### Section (Default)
 ```powershell
-Close-OfficeOneNote -Section <OneNoteSection> [-WhatIf] [-Confirm] [<CommonParameters>]
+Close-OfficeOneNote -Section <OneNoteSection> [<CommonParameters>]
 ```
 
 ### Notebook
 ```powershell
-Close-OfficeOneNote -Notebook <OneNoteNotebook> [-WhatIf] [-Confirm] [<CommonParameters>]
+Close-OfficeOneNote -Notebook <OneNoteNotebook> [<CommonParameters>]
 ```
 
 ## DESCRIPTION

@@ -27,7 +27,8 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 [OutputType(typeof(PdfDocument), typeof(FileInfo))]
 public sealed class OpenOfficePdfCommand : OfficeLifecycleCmdlet<PdfDocument> {
     /// <summary>An optional editing block; omission returns the live documents.</summary>
-    [Parameter(Position = 1)]
+    [Parameter(ParameterSetName = "Path", Position = 1)]
+    [Parameter(ParameterSetName = "LiteralPath", Position = 0)]
     [ValidateNotNull]
     public override ScriptBlock? Content { get => base.Content; set => base.Content = value; }
 
@@ -44,12 +45,12 @@ public sealed class OpenOfficePdfCommand : OfficeLifecycleCmdlet<PdfDocument> {
     public override SwitchParameter Show { get => base.Show; set => base.Show = value; }
 
     /// <summary>One or more PDF files, with FileSystem wildcard expansion.</summary>
-    [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = "Path")]
+    [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Path")]
     [SupportsWildcards, ValidateNotNullOrEmpty]
     public string[] Path { get; set; } = Array.Empty<string>();
 
     /// <summary>Literal PDF files; accepts FileInfo.FullName and provider PSPath from the pipeline.</summary>
-    [Parameter(Mandatory = true, ValueFromPipelineByPropertyName = true, ParameterSetName = "LiteralPath")]
+    [Parameter(Mandatory = true, ValueFromPipeline = true, ValueFromPipelineByPropertyName = true, ParameterSetName = "LiteralPath")]
     [Alias("FullName", "PSPath"), ValidateNotNullOrEmpty]
     public string[] LiteralPath { get; set; } = Array.Empty<string>();
 

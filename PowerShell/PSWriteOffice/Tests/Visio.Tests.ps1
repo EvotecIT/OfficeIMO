@@ -242,16 +242,6 @@ Describe 'Visio cmdlets' {
         $info.Title | Should -Be 'Package stencil DSL'
     }
 
-    It 'generates OfficeIMO Visio gallery documents' {
-        $outputDirectory = Join-Path $TestDrive 'visio-gallery'
-
-        $results = @(New-OfficeVisioGallery -OutputDirectory $outputDirectory -NoPackageValidation -NoVisualQualityAnalysis)
-
-        $results.Count | Should -BeGreaterThan 5
-        ($results | Where-Object { -not (Test-Path -LiteralPath $_.FilePath) }).Count | Should -Be 0
-        ($results | Where-Object Name -EQ 'Swimlane Process').Count | Should -Be 1
-    }
-
     It 'exports a package-backed stencil preview gallery when a fixture is available' {
         $repoRoot = if ($env:EVOTEC_GITHUB_ROOT) {
             $env:EVOTEC_GITHUB_ROOT

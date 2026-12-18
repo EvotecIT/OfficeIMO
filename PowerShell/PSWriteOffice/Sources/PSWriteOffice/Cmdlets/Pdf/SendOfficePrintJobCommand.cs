@@ -131,7 +131,7 @@ public abstract class OfficePrintCommandBase : OfficePrinterCommandBase {
     /// <summary>For a Windows queue whose printer accepts PDF over encrypted IPP, send it the PDF directly and use the driver only when that is not possible.</summary>
     [Parameter] public SwitchParameter PreferDirect { get; set; }
 
-    /// <summary>Password for an encrypted PDF; printing permissions remain enforced.</summary>
+    /// <summary>Password of an encrypted source document, as a SecureString, credential, or warned plaintext value.</summary>
     [Parameter]
     [OfficePasswordTransformation]
     public SecureString? Password { get; set; }

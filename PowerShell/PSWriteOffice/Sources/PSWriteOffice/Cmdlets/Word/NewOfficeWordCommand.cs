@@ -39,7 +39,7 @@ public sealed class NewOfficeWordCommand : OfficeNewLifecycleCmdlet<WordDocument
     [OfficeOptionsTransformation(typeof(WordSaveOptions)), ValidateNotNull]
     public WordSaveOptions? SaveOptions { get; set; }
 
-    /// <summary>Password for a completed content block's saved file; use Save-OfficeWord for a live document.</summary>
+    /// <summary>Password that encrypts the saved document, as a SecureString, credential, or warned plaintext value.</summary>
     [Parameter(ParameterSetName = "Content"), OfficePasswordTransformation]
     public SecureString? Password { get; set; }
 

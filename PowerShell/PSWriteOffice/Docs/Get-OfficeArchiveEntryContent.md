@@ -9,14 +9,24 @@ schema: 2.0.0
 Reads one archive member's content as text or as bytes.
 
 ## SYNTAX
-### Text (Default)
+### PathText (Default)
 ```powershell
-Get-OfficeArchiveEntryContent [-LiteralPath] <string> [[-Entry] <string>] [-AdditionalVolume <string[]>] [-Ordinal <Int32>] [-Encoding <Encoding>] [-Options <ArchiveReaderOptions>] [<CommonParameters>]
+Get-OfficeArchiveEntryContent [-Path] <string> [[-Entry] <string>] [-AdditionalVolume <string[]>] [-Ordinal <Int32>] [-Encoding <Encoding>] [-Options <ArchiveReaderOptions>] [<CommonParameters>]
 ```
 
-### Bytes
+### PathBytes
 ```powershell
-Get-OfficeArchiveEntryContent [-LiteralPath] <string> [[-Entry] <string>] -AsByteStream [-AdditionalVolume <string[]>] [-Ordinal <Int32>] [-Options <ArchiveReaderOptions>] [<CommonParameters>]
+Get-OfficeArchiveEntryContent [-Path] <string> [[-Entry] <string>] -AsByteStream [-AdditionalVolume <string[]>] [-Ordinal <Int32>] [-Options <ArchiveReaderOptions>] [<CommonParameters>]
+```
+
+### LiteralPathText
+```powershell
+Get-OfficeArchiveEntryContent [[-Entry] <string>] -LiteralPath <string> [-AdditionalVolume <string[]>] [-Ordinal <Int32>] [-Encoding <Encoding>] [-Options <ArchiveReaderOptions>] [<CommonParameters>]
+```
+
+### LiteralPathBytes
+```powershell
+Get-OfficeArchiveEntryContent [[-Entry] <string>] -LiteralPath <string> -AsByteStream [-AdditionalVolume <string[]>] [-Ordinal <Int32>] [-Options <ArchiveReaderOptions>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -27,14 +37,14 @@ another encoding. To write members to files, use Expand-OfficeArchive -Entry.
 
 ### EXAMPLE 1
 ```powershell
-Get-OfficeArchiveEntryContent -LiteralPath ./site.zip -Entry 'docs/readme.md'
-            $logo = Get-OfficeArchiveEntryContent -LiteralPath ./site.zip -Entry 'images/logo.png' -AsByteStream
+Get-OfficeArchiveEntryContent -Path ./site.zip -Entry 'docs/readme.md'
+            $logo = Get-OfficeArchiveEntryContent -Path ./site.zip -Entry 'images/logo.png' -AsByteStream
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-$bytes = Get-OfficeArchiveEntryContent -LiteralPath ./site.zip -Entry 'images/logo.png' -AsByteStream
+$bytes = Get-OfficeArchiveEntryContent -Path ./site.zip -Entry 'images/logo.png' -AsByteStream
 [System.IO.File]::WriteAllBytes((Join-Path -Path $PWD -ChildPath 'logo.png'), $bytes)
 ```
 
@@ -47,7 +57,7 @@ Additional volume paths in archive order.
 
 ```yaml
 Type: String[]
-Parameter Sets: Text, Bytes
+Parameter Sets: PathText, PathBytes, LiteralPathText, LiteralPathBytes
 Aliases: None
 Possible values:
 
@@ -59,11 +69,11 @@ Accept wildcard characters: False
 ```
 
 ### -AsByteStream
-Returns the content as one byte array.
+Returns the content as one byte array instead of text.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Bytes
+Parameter Sets: PathBytes, LiteralPathBytes
 Aliases: None
 Possible values:
 
@@ -79,7 +89,7 @@ Text encoding: a name such as utf8 or unicode, a code page number or an Encoding
 
 ```yaml
 Type: Encoding
-Parameter Sets: Text
+Parameter Sets: PathText, LiteralPathText
 Aliases: None
 Possible values:
 
@@ -95,28 +105,28 @@ The member's path with forward slashes, matched exactly. A name shared by severa
 
 ```yaml
 Type: String
-Parameter Sets: Text, Bytes
-Aliases: Path
+Parameter Sets: PathText, PathBytes, LiteralPathText, LiteralPathBytes
+Aliases: None
 Possible values:
 
 Required: False
 Position: 1
 Default value: None
-Accept pipeline input: True (ByPropertyName)
+Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
 ### -LiteralPath
-Literal path to the archive or its first volume.
+Literal path to the archive or its first volume. Binds from the pipeline by property name, including FullName and PSPath.
 
 ```yaml
 Type: String
-Parameter Sets: Text, Bytes
+Parameter Sets: LiteralPathText, LiteralPathBytes
 Aliases: FullName, PSPath
 Possible values:
 
 Required: True
-Position: 0
+Position: named
 Default value: None
 Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
@@ -127,7 +137,7 @@ Finite inspection limits and an optional password.
 
 ```yaml
 Type: ArchiveReaderOptions
-Parameter Sets: Text, Bytes
+Parameter Sets: PathText, PathBytes, LiteralPathText, LiteralPathBytes
 Aliases: None
 Possible values:
 
@@ -139,19 +149,35 @@ Accept wildcard characters: False
 ```
 
 ### -Ordinal
-The member's zero-based source ordinal, as Get-OfficeArchiveEntry reports it.
+The member's zero-based source ordinal, as Get-OfficeArchiveEntry reports it. Members piped from Get-OfficeArchiveEntry bind here.
 
 ```yaml
 Type: Int32
-Parameter Sets: Text, Bytes
+Parameter Sets: PathText, PathBytes, LiteralPathText, LiteralPathBytes
 Aliases: None
 Possible values:
 
 Required: False
 Position: named
 Default value: None
-Accept pipeline input: False
+Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
+```
+
+### -Path
+Path to the archive or its first volume, with FileSystem wildcard expansion. It must match one file.
+
+```yaml
+Type: String
+Parameter Sets: PathText, PathBytes
+Aliases: None
+Possible values:
+
+Required: True
+Position: 0
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: True
 ```
 
 ### CommonParameters

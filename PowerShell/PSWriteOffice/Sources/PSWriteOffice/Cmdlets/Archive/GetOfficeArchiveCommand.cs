@@ -9,21 +9,27 @@ namespace PSWriteOffice.Cmdlets.Archive;
 /// <para>The summary reports the detected format, volume count, input size and the number and total size of its members,
 /// without extracting anything. Use Get-OfficeArchiveEntry to list the members. With -Verify, the result reports the checks
 /// that passed and any unsupported or unreadable members. Supply additional volumes in their original order.</para>
-/// <para>Pipe FileInfo objects from Get-Item or objects with a LiteralPath, FullName, or PSPath property to inspect their archives.</para>
+/// <para>Pipe paths, FileInfo objects from Get-Item, or objects with a LiteralPath, FullName, or PSPath property to inspect their archives.</para>
 /// <example><summary>Summarize a ZIP and verify one source ordinal.</summary>
-/// <code>Get-OfficeArchive -LiteralPath ./documents.zip
-/// Get-OfficeArchive -LiteralPath ./documents.zip -Verify -Ordinal 0</code></example>
+/// <code>Get-OfficeArchive -Path ./documents.zip
+/// Get-OfficeArchive -Path ./documents.zip -Verify -Ordinal 0</code></example>
 /// <example><summary>Verify an ordered split ZIP.</summary>
-/// <code>Get-OfficeArchive -LiteralPath ./documents.z01 -AdditionalVolume ./documents.z02,./documents.zip -Verify</code></example>
+/// <code>Get-OfficeArchive -Path ./documents.z01 -AdditionalVolume ./documents.z02,./documents.zip -Verify</code></example>
+/// <inputType type="System.String">A path, with wildcards, binds to Path.</inputType>
 /// <inputType type="System.IO.FileInfo">A file from Get-Item supplies FullName to LiteralPath.</inputType>
 /// <inputType type="System.Management.Automation.PSObject">Supply a LiteralPath, FullName, or PSPath property.</inputType>
-[Cmdlet(VerbsCommon.Get, "OfficeArchive")]
+[Cmdlet(VerbsCommon.Get, "OfficeArchive", DefaultParameterSetName = OfficeArchiveCmdletSupport.PathSet)]
 [OutputType(typeof(PSObject), typeof(ArchiveMemberVerification))]
 public sealed class GetOfficeArchiveCommand : OfficeCmdlet {
     private readonly CancellationTokenSource _stop = new();
 
+    /// <summary>Path to the archive or its first volume, with FileSystem wildcard expansion. Each matching archive is summarized.</summary>
+    [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = OfficeArchiveCmdletSupport.PathSet)]
+    [SupportsWildcards, ValidateNotNullOrEmpty]
+    public string Path { get; set; } = string.Empty;
+
     /// <summary>Literal path to the archive or its first volume. Binds from the pipeline by property name, including FullName and PSPath.</summary>
-    [Parameter(Mandatory = true, Position = 0, ValueFromPipelineByPropertyName = true)]
+    [Parameter(Mandatory = true, ValueFromPipelineByPropertyName = true, ParameterSetName = OfficeArchiveCmdletSupport.LiteralPathSet)]
     [Alias("FullName", "PSPath"), ValidateNotNullOrEmpty]
     public string LiteralPath { get; set; } = string.Empty;
 
@@ -47,18 +53,21 @@ public sealed class GetOfficeArchiveCommand : OfficeCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
+        string input = ParameterSetName == OfficeArchiveCmdletSupport.LiteralPathSet ? LiteralPath : Path;
         if (!Verify && Ordinal != null) {
-            InvalidArgument(new ArgumentException("Ordinal requires Verify."), LiteralPath);
+            InvalidArgument(new ArgumentException("Ordinal requires Verify."), input);
             return;
         }
         try {
-            string[] paths = ResolveVolumes(this, LiteralPath, AdditionalVolume);
-            using ArchiveReader inspection = ArchiveReader.Open(paths, Options, _stop.Token);
-            if (Verify) WriteObject(inspection.Verify(Ordinal, _stop.Token).Members, enumerateCollection: true);
-            else WriteObject(Summary(paths[0], inspection));
+            foreach (string archive in OfficeArchiveCmdletSupport.ResolveArchives(this, input, ParameterSetName == OfficeArchiveCmdletSupport.LiteralPathSet, AdditionalVolume.Length > 0)) {
+                string[] paths = OfficeArchiveCmdletSupport.Volumes(this, archive, AdditionalVolume);
+                using ArchiveReader inspection = ArchiveReader.Open(paths, Options, _stop.Token);
+                if (Verify) WriteObject(inspection.Verify(Ordinal, _stop.Token).Members, enumerateCollection: true);
+                else WriteObject(Summary(paths[0], inspection));
+            }
         } catch (OperationCanceledException) when (_stop.IsCancellationRequested) {
-        } catch (Exception error) when (error is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException) {
-            ItemError(error, "archive-inspection-failed", LiteralPath);
+        } catch (Exception error) when (error is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException or ArgumentException) {
+            ItemError(error, "archive-inspection-failed", input);
         }
     }
 
@@ -77,7 +86,4 @@ public sealed class GetOfficeArchiveCommand : OfficeCmdlet {
         summary.TypeNames.Insert(0, "PSWriteOffice.ArchiveSummary");
         return summary;
     }
-
-    internal static string[] ResolveVolumes(PSCmdlet command, string first, IEnumerable<string> additional) =>
-        new[] { first }.Concat(additional).Select(path => OfficePath.ResolveInput(command.SessionState, path, literal: true).Single()).ToArray();
 }

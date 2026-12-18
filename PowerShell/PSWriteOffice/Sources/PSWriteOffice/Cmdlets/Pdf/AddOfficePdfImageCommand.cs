@@ -43,11 +43,11 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 [Alias("PdfImage")]
 [OutputType(typeof(PdfDocument))]
 public sealed class AddOfficePdfImageCommand : OfficeVisualCommandBase {
-    /// <summary>Path for this content.</summary>
+    /// <summary>Image file to add.</summary>
     [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0)]
     [Parameter(ParameterSetName = "DocumentPath", Mandatory = true, Position = 0)]
     public string? Path { get; set; }
-    /// <summary>Alignment for this content.</summary>
+    /// <summary>Horizontal alignment of the image.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "InputObject")]
     [Parameter(ParameterSetName = "DocumentPath")]
@@ -59,68 +59,68 @@ public sealed class AddOfficePdfImageCommand : OfficeVisualCommandBase {
     [Parameter(ParameterSetName = "DocumentPath")]
     [Parameter(ParameterSetName = "DocumentInputObject")]
     public string? AltText { get; set; }
-    /// <summary>Link for this content.</summary>
+    /// <summary>URL the image links to.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "InputObject")]
     [Parameter(ParameterSetName = "DocumentPath")]
     [Parameter(ParameterSetName = "DocumentInputObject")]
     public string? Link { get; set; }
-    /// <summary>LinkContents for this content.</summary>
+    /// <summary>Description of the link for assistive technology.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "InputObject")]
     [Parameter(ParameterSetName = "DocumentPath")]
     [Parameter(ParameterSetName = "DocumentInputObject")]
     public string? LinkContents { get; set; }
-    /// <summary>InputObject for this content.</summary>
+    /// <summary>Image or visual object to add instead of a file.</summary>
     [Parameter(ParameterSetName = "InputObject", Mandatory = true, ValueFromPipeline = true)]
     [Parameter(ParameterSetName = "DocumentInputObject", Mandatory = true, ValueFromPipeline = true)]
     public object? InputObject { get; set; }
-    /// <summary>SpacingBefore for this content.</summary>
+    /// <summary>Space before the image.</summary>
     [Parameter(ParameterSetName = "InputObject")]
     [Parameter(ParameterSetName = "DocumentInputObject")]
     [OfficeLengthTransformation]
     public OfficeLength? SpacingBefore { get; set; }
-    /// <summary>SpacingAfter for this content.</summary>
+    /// <summary>Space after the image.</summary>
     [Parameter(ParameterSetName = "InputObject")]
     [Parameter(ParameterSetName = "DocumentInputObject")]
     [OfficeLengthTransformation]
     public OfficeLength? SpacingAfter { get; set; }
-    /// <summary>Document for this content.</summary>
+    /// <summary>Live PDF document; omission uses the enclosing PDF content block.</summary>
     [Parameter(ParameterSetName = "DocumentPath", Mandatory = true)]
     [Parameter(ParameterSetName = "DocumentInputObject", Mandatory = true)]
     public PdfDocument? Document { get; set; }
-    /// <summary>PassThru for this content.</summary>
+    /// <summary>Return the added image.</summary>
     [Parameter(ParameterSetName = "DocumentPath")]
     [Parameter(ParameterSetName = "DocumentInputObject")]
     public SwitchParameter PassThru { get; set; }
 
     /// <inheritdoc />
     protected override string? VisualAlternativeText => AltText;
-    /// <summary>SvgPolicy for a reusable visual input.</summary>
+    /// <summary>How SVG images are handled: rendered as vector content or refused.</summary>
     [Parameter(ParameterSetName = "InputObject")]
     [Parameter(ParameterSetName = "DocumentInputObject")]
     public new OfficeVisualSvgPolicy SvgPolicy { get => base.SvgPolicy; set => base.SvgPolicy = value; }
-    /// <summary>PointsPerPixel for a reusable visual input.</summary>
+    /// <summary>Points per image pixel when the image has no physical size.</summary>
     [Parameter(ParameterSetName = "InputObject")]
     [Parameter(ParameterSetName = "DocumentInputObject")]
     public new double PointsPerPixel { get => base.PointsPerPixel; set => base.PointsPerPixel = value; }
-    /// <summary>MaxSvgElements for a reusable visual input.</summary>
+    /// <summary>Largest number of SVG elements accepted before the image is refused.</summary>
     [Parameter(ParameterSetName = "InputObject")]
     [Parameter(ParameterSetName = "DocumentInputObject")]
     public new int? MaxSvgElements { get => base.MaxSvgElements; set => base.MaxSvgElements = value; }
-    /// <summary>MaxSvgViewportDimension for a reusable visual input.</summary>
+    /// <summary>Largest SVG viewport width or height accepted before the image is refused.</summary>
     [Parameter(ParameterSetName = "InputObject")]
     [Parameter(ParameterSetName = "DocumentInputObject")]
     public new double? MaxSvgViewportDimension { get => base.MaxSvgViewportDimension; set => base.MaxSvgViewportDimension = value; }
-    /// <summary>MaxSvgViewportPixelCount for a reusable visual input.</summary>
+    /// <summary>Largest SVG viewport area, in pixels, accepted before the image is refused.</summary>
     [Parameter(ParameterSetName = "InputObject")]
     [Parameter(ParameterSetName = "DocumentInputObject")]
     public new long? MaxSvgViewportPixelCount { get => base.MaxSvgViewportPixelCount; set => base.MaxSvgViewportPixelCount = value; }
-    /// <summary>Id for a reusable visual input.</summary>
+    /// <summary>Identifier of the visual, used to find it again in the document.</summary>
     [Parameter(ParameterSetName = "InputObject")]
     [Parameter(ParameterSetName = "DocumentInputObject")]
     public new string? Id { get => base.Id; set => base.Id = value; }
-    /// <summary>Title for a reusable visual input.</summary>
+    /// <summary>Title of the visual.</summary>
     [Parameter(ParameterSetName = "InputObject")]
     [Parameter(ParameterSetName = "DocumentInputObject")]
     public new string? Title { get => base.Title; set => base.Title = value; }

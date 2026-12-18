@@ -192,7 +192,7 @@
               "type": "string",
               "mandatory": true,
               "position": 0,
-              "pipeline": "value",
+              "pipeline": "none",
               "wildcards": true
             },
             {
@@ -230,7 +230,7 @@
               "name": "LiteralPath",
               "type": "string",
               "mandatory": true,
-              "pipeline": "propertyName",
+              "pipeline": "byValueAndPropertyName",
               "aliases": [
                 "PSPath",
                 "FullName"
@@ -240,7 +240,7 @@
               "name": "Content",
               "type": "ScriptBlock",
               "mandatory": false,
-              "position": 1
+              "position": 0
             },
             {
               "name": "Show",
@@ -298,14 +298,13 @@
               "name": "Document",
               "type": "VisioDocument",
               "mandatory": true,
-              "position": 0,
               "pipeline": "value"
             },
             {
               "name": "Path",
               "type": "string",
               "mandatory": false,
-              "position": 1
+              "position": 0
             },
             {
               "name": "Show",
@@ -368,7 +367,6 @@
               "name": "Document",
               "type": "VisioDocument",
               "mandatory": true,
-              "position": 0,
               "pipeline": "value"
             }
           ]
@@ -2128,6 +2126,12 @@
               "name": "PassThru",
               "type": "switch",
               "mandatory": false
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         },
@@ -2220,6 +2224,12 @@
               "name": "PassThru",
               "type": "switch",
               "mandatory": false
+            },
+            {
+              "name": "NoClobber",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ],
           "default": false
@@ -2235,53 +2245,6 @@
           "title": "Publish previews for all company stencils",
           "description": "Builds one titled gallery per package with larger thumbnails for the design team.",
           "code": "Get-ChildItem -Path .\\Stencils -Filter *.vssx | ForEach-Object {\n    $gallery = @{\n        LiteralPath = $_.FullName\n        OutputDirectory = Join-Path .\\StencilPreview $_.BaseName\n        Title = \"$($_.BaseName) stencils\"\n        ThumbnailWidth = 240\n        ThumbnailHeight = 180\n    }\n    Export-OfficeVisioStencilPreviewGallery @gallery -PassThru\n}"
-        }
-      ]
-    },
-    {
-      "name": "New-OfficeVisioGallery",
-      "alias": null,
-      "status": "existing",
-      "synopsis": "Generates the reference gallery of editable sample diagrams (flowchart, architecture, network, timeline, swimlane, org chart, graph).",
-      "outputType": [
-        "OfficeIMO.Visio.VisioGalleryResult"
-      ],
-      "shouldProcess": true,
-      "parameterSets": [
-        {
-          "name": "OutputDirectory",
-          "default": true,
-          "parameters": [
-            {
-              "name": "OutputDirectory",
-              "type": "string",
-              "mandatory": true,
-              "position": 0
-            },
-            {
-              "name": "NoPackageValidation",
-              "type": "switch",
-              "mandatory": false
-            },
-            {
-              "name": "NoVisualQualityAnalysis",
-              "type": "switch",
-              "mandatory": false
-            }
-          ]
-        }
-      ],
-      "notes": "Gains -WhatIf/-Confirm because it writes files.",
-      "examples": [
-        {
-          "title": "Generate the sample gallery",
-          "description": "Writes the editable reference diagrams to a folder.",
-          "code": "New-OfficeVisioGallery -OutputDirectory .\\VisioSamples"
-        },
-        {
-          "title": "Generate samples with PNG previews",
-          "description": "Writes the samples, then renders each diagram to PNG for a quick review.",
-          "code": "New-OfficeVisioGallery -OutputDirectory .\\VisioSamples\nGet-ChildItem -Path .\\VisioSamples -Filter *.vsdx | Export-OfficeDocumentImage -OutputDirectory .\\VisioSamples\\png -Format Png"
         }
       ]
     },
@@ -2491,14 +2454,13 @@
               "name": "InputObject",
               "type": "object",
               "mandatory": true,
-              "position": 0,
               "pipeline": "value"
             },
             {
               "name": "Path",
               "type": "string",
               "mandatory": true,
-              "position": 1
+              "position": 0
             },
             {
               "name": "PageName",
@@ -2573,7 +2535,7 @@
       "alias": null,
       "status": "existing",
       "synopsis": "Creates a project (MSPDI XML or MPP by extension); with a content block it builds, saves and closes it.",
-      "outputType": "OfficeIMO.Project.ProjectDocument",
+      "outputType": "OfficeIMO.Project.ProjectDocument, System.IO.FileInfo",
       "shouldProcess": true,
       "parameterSets": [
         {
@@ -2653,6 +2615,18 @@
               "name": "PassThru",
               "type": "switch",
               "mandatory": false
+            },
+            {
+              "name": "SaveOptions",
+              "type": "OfficeIMO.Project.ProjectSaveOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Show",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ],
           "default": false
@@ -2689,7 +2663,7 @@
               "type": "string",
               "mandatory": true,
               "position": 0,
-              "pipeline": "value",
+              "pipeline": "none",
               "wildcards": true
             },
             {
@@ -2734,7 +2708,7 @@
               "name": "LiteralPath",
               "type": "string",
               "mandatory": true,
-              "pipeline": "propertyName",
+              "pipeline": "byValueAndPropertyName",
               "aliases": [
                 "PSPath",
                 "FullName"
@@ -2744,7 +2718,7 @@
               "name": "Content",
               "type": "ScriptBlock",
               "mandatory": false,
-              "position": 1
+              "position": 0
             },
             {
               "name": "ReadOnly",
@@ -4231,6 +4205,18 @@
               "name": "PassThru",
               "type": "switch",
               "mandatory": false
+            },
+            {
+              "name": "SaveOptions",
+              "type": "OfficeIMO.Access.AccessSaveOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Show",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ],
           "default": false
@@ -4270,7 +4256,7 @@
               "type": "string",
               "mandatory": true,
               "position": 0,
-              "pipeline": "value",
+              "pipeline": "none",
               "wildcards": true
             },
             {
@@ -4320,7 +4306,7 @@
               "name": "LiteralPath",
               "type": "string",
               "mandatory": true,
-              "pipeline": "propertyName",
+              "pipeline": "byValueAndPropertyName",
               "aliases": [
                 "PSPath",
                 "FullName"
@@ -4330,7 +4316,7 @@
               "name": "Content",
               "type": "ScriptBlock",
               "mandatory": false,
-              "position": 1
+              "position": 0
             },
             {
               "name": "ReadOnly",
@@ -4736,7 +4722,7 @@
       "outputType": [
         "OfficeIMO.Access.AccessTable"
       ],
-      "shouldProcess": false,
+      "shouldProcess": true,
       "parameterSets": [
         {
           "name": "__AllParameterSets",
@@ -4895,7 +4881,7 @@
               "type": "string",
               "mandatory": true,
               "position": 0,
-              "pipeline": "value",
+              "pipeline": "none",
               "wildcards": true
             },
             {
@@ -4934,7 +4920,7 @@
               "name": "LiteralPath",
               "type": "string",
               "mandatory": true,
-              "pipeline": "propertyName",
+              "pipeline": "byValueAndPropertyName",
               "aliases": [
                 "PSPath",
                 "FullName"
@@ -4950,7 +4936,7 @@
               "name": "Content",
               "type": "ScriptBlock",
               "mandatory": false,
-              "position": 1
+              "position": 0
             },
             {
               "name": "PassThru",
@@ -5007,7 +4993,7 @@
               "type": "string",
               "mandatory": true,
               "position": 0,
-              "pipeline": "value",
+              "pipeline": "none",
               "wildcards": true
             },
             {
@@ -5046,7 +5032,7 @@
               "name": "LiteralPath",
               "type": "string",
               "mandatory": true,
-              "pipeline": "propertyName",
+              "pipeline": "byValueAndPropertyName",
               "aliases": [
                 "PSPath",
                 "FullName"
@@ -5062,7 +5048,7 @@
               "name": "Content",
               "type": "ScriptBlock",
               "mandatory": false,
-              "position": 1
+              "position": 0
             },
             {
               "name": "PassThru",
@@ -5853,6 +5839,18 @@
               "name": "Force",
               "type": "switch",
               "mandatory": false
+            },
+            {
+              "name": "SaveOptions",
+              "type": "OfficeIMO.Email.EmailMailboxSaveOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Show",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -5957,6 +5955,18 @@
               "name": "Force",
               "type": "switch",
               "mandatory": false
+            },
+            {
+              "name": "SaveOptions",
+              "type": "OfficeIMO.Email.EmailSaveOptions",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "Show",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -6726,9 +6736,10 @@
               "mandatory": false
             },
             {
-              "name": "PassThruBody",
-              "type": "switch",
-              "mandatory": false
+              "name": "As",
+              "type": "PSWriteOffice.Models.Confluence.OfficeConfluenceManagedSectionOutput",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
@@ -6990,9 +7001,10 @@
     {
       "old": "New-OfficeVisioGallery",
       "kind": "cmdlet",
-      "action": "keep",
-      "new": "New-OfficeVisioGallery",
-      "reason": "Gains -WhatIf/-Confirm because it writes files."
+      "action": "remove",
+      "new": null,
+      "reason": "It generated the reference sample gallery rather than documents of your own, so it is no longer part of the module.",
+      "hint": "The sample gallery generator was removed. Build diagrams with New-OfficeVisio, or call [OfficeIMO.Visio.VisioGallery]::Create() from a script."
     },
     {
       "old": "New-OfficeVisioImageOptions",
@@ -7269,8 +7281,8 @@
       "kind": "alias",
       "action": "remove",
       "new": null,
-      "hint": "Use New-OfficeVisioGallery.",
-      "reason": "Unprefixed verb-noun alias; New-OfficeVisioGallery remains."
+      "hint": "The sample gallery generator was removed.",
+      "reason": "Unprefixed verb-noun alias; the command it pointed to was removed too."
     },
     {
       "old": "Export-VisioStencilPreviewGallery",

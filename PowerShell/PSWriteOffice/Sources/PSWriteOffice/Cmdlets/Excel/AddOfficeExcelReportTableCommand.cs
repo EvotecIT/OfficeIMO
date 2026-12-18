@@ -16,7 +16,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Add a titled table</summary>
 /// <code>New-OfficeExcel -Path .\Reports\Operations.xlsx {
 ///     ExcelReportSheet 'Summary' {
-///         ExcelReportTable (Get-Service | Where-Object Status -eq 'Stopped') 'Stopped services'
+///         ExcelReportTable (Get-Service | Where-Object Status -eq 'Stopped') -Title 'Stopped services'
 ///     }
 /// }</code>
 /// <para>Adds a styled table with a title to the report.</para>
@@ -27,7 +27,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// New-OfficeExcel -Path .\Reports\Asset-Review.xlsx {
 ///     ExcelReportSheet 'Assets' {
 ///         ExcelReportTitle 'Laptops due for replacement'
-///         ExcelReportTable ($assets | Where-Object AgeYears -ge 4) 'Due this year' -Property AssetTag, User, Model, Purchased, AgeYears -Name DueLaptops -ColumnFormat @{ Purchased = 'Date'; AgeYears = '0.0' }
+///         ExcelReportTable ($assets | Where-Object AgeYears -ge 4) -Title 'Due this year' -Property AssetTag, User, Model, Purchased, AgeYears -Name DueLaptops -ColumnFormat @{ Purchased = 'Date'; AgeYears = '0.0' }
 ///     }
 /// }</code>
 /// <para>Shows only the columns readers need from a wide asset export and leaves the internal identifiers out.</para>
@@ -41,7 +41,7 @@ public sealed class AddOfficeExcelReportTableCommand : PSCmdlet {
     public object InputObject { get; set; } = null!;
 
     /// <summary>Chart title.</summary>
-    [Parameter(ParameterSetName = "Default", Position = 1)]
+    [Parameter(ParameterSetName = "Default")]
     public string? Title { get; set; }
 
     /// <summary>Named range name.</summary>

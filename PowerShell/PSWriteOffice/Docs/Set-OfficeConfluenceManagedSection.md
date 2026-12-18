@@ -11,7 +11,7 @@ Safely replaces one marker-delimited section in a Confluence storage body.
 ## SYNTAX
 ### ExistingBody (Default)
 ```powershell
-Set-OfficeConfluenceManagedSection -ExistingBody <string> -SectionId <string> -Replacement <string> [-AppendIfMissing] [-PassThruBody] [<CommonParameters>]
+Set-OfficeConfluenceManagedSection -ExistingBody <string> -SectionId <string> -Replacement <string> [-AppendIfMissing] [-As <OfficeConfluenceManagedSectionOutput>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -61,6 +61,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -As
+Result returns the section result with hashes; Body returns only the updated body string.
+
+```yaml
+Type: OfficeConfluenceManagedSectionOutput
+Parameter Sets: ExistingBody
+Aliases: None
+Possible values: Result, Body
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
 ### -ExistingBody
 Existing Confluence storage body.
 
@@ -74,22 +90,6 @@ Required: True
 Position: named
 Default value: None
 Accept pipeline input: True (ByValue)
-Accept wildcard characters: False
-```
-
-### -PassThruBody
-Return only the updated body string.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: ExistingBody
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
 Accept wildcard characters: False
 ```
 

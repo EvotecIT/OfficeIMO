@@ -28,7 +28,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 ///         ExcelReportTitle 'Nightly backup check' (Get-Date).ToString('d MMMM yyyy')
 ///         if ($failed) {
 ///             ExcelReportCallout Error 'Backups failed' "$(@($failed).Count) jobs did not complete. Details are below."
-///             ExcelReportTable $failed 'Failed jobs'
+///             ExcelReportTable $failed -Title 'Failed jobs'
 ///         } else {
 ///             ExcelReportCallout Success 'All backups completed' 'Every scheduled job finished successfully.'
 ///         }
@@ -48,7 +48,7 @@ public sealed class AddOfficeExcelReportCalloutCommand : PSCmdlet {
     [Parameter(ParameterSetName = "Default", Mandatory = true, Position = 1)]
     public string Title { get; set; } = null!;
 
-    /// <summary>Comment text.</summary>
+    /// <summary>Callout text.</summary>
     [Parameter(ParameterSetName = "Default", Mandatory = true, Position = 2)]
     public string Text { get; set; } = null!;
 

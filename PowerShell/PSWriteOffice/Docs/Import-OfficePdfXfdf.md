@@ -16,42 +16,42 @@ Import-OfficePdfXfdf -Xfdf <string> [-Options <Object[]>] [-MaxXfdfSize <long>] 
 
 ### Path
 ```powershell
-Import-OfficePdfXfdf [-Path] <string[]> -OutputPath <string> -Xfdf <string> [-Options <Object[]>] [-MaxXfdfSize <long>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Import-OfficePdfXfdf [-Path] <string[]> -OutputPath <string> -Xfdf <string> [-Options <Object[]>] [-MaxXfdfSize <long>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### PathDirectory
 ```powershell
-Import-OfficePdfXfdf [-Path] <string[]> -Xfdf <string> -OutputDirectory <string> [-Options <Object[]>] [-MaxXfdfSize <long>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Import-OfficePdfXfdf [-Path] <string[]> -Xfdf <string> -OutputDirectory <string> [-Options <Object[]>] [-MaxXfdfSize <long>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### PathFile
 ```powershell
-Import-OfficePdfXfdf [-Path] <string[]> -OutputPath <string> -XfdfPath <string> [-Options <Object[]>] [-MaxXfdfSize <long>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Import-OfficePdfXfdf [-Path] <string[]> -OutputPath <string> -XfdfPath <string> [-Options <Object[]>] [-MaxXfdfSize <long>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### PathFileDirectory
 ```powershell
-Import-OfficePdfXfdf [-Path] <string[]> -OutputDirectory <string> -XfdfPath <string> [-Options <Object[]>] [-MaxXfdfSize <long>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Import-OfficePdfXfdf [-Path] <string[]> -OutputDirectory <string> -XfdfPath <string> [-Options <Object[]>] [-MaxXfdfSize <long>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Import-OfficePdfXfdf -OutputPath <string> -Xfdf <string> -LiteralPath <string[]> [-Options <Object[]>] [-MaxXfdfSize <long>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Import-OfficePdfXfdf -OutputPath <string> -Xfdf <string> -LiteralPath <string[]> [-Options <Object[]>] [-MaxXfdfSize <long>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPathFile
 ```powershell
-Import-OfficePdfXfdf -OutputPath <string> -LiteralPath <string[]> -XfdfPath <string> [-Options <Object[]>] [-MaxXfdfSize <long>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Import-OfficePdfXfdf -OutputPath <string> -LiteralPath <string[]> -XfdfPath <string> [-Options <Object[]>] [-MaxXfdfSize <long>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPathDirectory
 ```powershell
-Import-OfficePdfXfdf -Xfdf <string> -OutputDirectory <string> -LiteralPath <string[]> [-Options <Object[]>] [-MaxXfdfSize <long>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Import-OfficePdfXfdf -Xfdf <string> -OutputDirectory <string> -LiteralPath <string[]> [-Options <Object[]>] [-MaxXfdfSize <long>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPathFileDirectory
 ```powershell
-Import-OfficePdfXfdf -OutputDirectory <string> -LiteralPath <string[]> -XfdfPath <string> [-Options <Object[]>] [-MaxXfdfSize <long>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Import-OfficePdfXfdf -OutputDirectory <string> -LiteralPath <string[]> -XfdfPath <string> [-Options <Object[]>] [-MaxXfdfSize <long>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### DocumentFile
@@ -150,6 +150,22 @@ MaxXfdfSize setting.
 ```yaml
 Type: Int64
 Parameter Sets: Document, Path, PathDirectory, PathFile, PathFileDirectory, LiteralPath, LiteralPathFile, LiteralPathDirectory, LiteralPathFileDirectory, DocumentFile
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -NoClobber
+Refuse to replace an existing output file. Without it the command replaces the file.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Path, PathDirectory, PathFile, PathFileDirectory, LiteralPath, LiteralPathFile, LiteralPathDirectory, LiteralPathFileDirectory
 Aliases: None
 Possible values:
 

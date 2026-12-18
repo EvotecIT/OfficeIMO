@@ -22,7 +22,7 @@ namespace PSWriteOffice.Cmdlets.Toml;
 public sealed class OpenOfficeTomlCommand : OfficeLifecycleCmdlet<TomlDocument> {
     /// <summary>An optional editing block; omission returns the live document.</summary>
     [Parameter(ParameterSetName = "Path", Position = 1)]
-    [Parameter(ParameterSetName = "LiteralPath", Position = 1)]
+    [Parameter(ParameterSetName = "LiteralPath", Position = 0)]
     [ValidateNotNull]
     public override ScriptBlock? Content { get => base.Content; set => base.Content = value; }
 
@@ -37,11 +37,11 @@ public sealed class OpenOfficeTomlCommand : OfficeLifecycleCmdlet<TomlDocument> 
     public override SwitchParameter Show { get => base.Show; set => base.Show = value; }
 
     /// <summary>TOML file with FileSystem wildcard expansion.</summary>
-    [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = "Path")]
+    [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Path")]
     [SupportsWildcards, ValidateNotNullOrEmpty]
     public string Path { get; set; } = string.Empty;
     /// <summary>Literal TOML file, including FileInfo.FullName and provider PSPath.</summary>
-    [Parameter(Mandatory = true, ValueFromPipelineByPropertyName = true, ParameterSetName = "LiteralPath")]
+    [Parameter(Mandatory = true, ValueFromPipeline = true, ValueFromPipelineByPropertyName = true, ParameterSetName = "LiteralPath")]
     [Alias("FullName", "PSPath"), ValidateNotNullOrEmpty]
     public string LiteralPath { get; set; } = string.Empty;
     /// <summary>TOML text to parse without a file.</summary>

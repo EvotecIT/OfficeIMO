@@ -304,7 +304,7 @@
               "type": "string",
               "mandatory": true,
               "position": 0,
-              "pipeline": "byValue",
+              "pipeline": "none",
               "wildcards": true
             },
             {
@@ -341,7 +341,7 @@
               "name": "LiteralPath",
               "type": "string",
               "mandatory": true,
-              "pipeline": "property",
+              "pipeline": "byValueAndPropertyName",
               "aliases": [
                 "PSPath",
                 "FullName"
@@ -413,7 +413,7 @@
               "type": "string",
               "mandatory": true,
               "position": 0,
-              "pipeline": "byValue",
+              "pipeline": "none",
               "wildcards": true
             },
             {
@@ -444,7 +444,7 @@
               "name": "Content",
               "type": "scriptblock",
               "mandatory": true,
-              "position": 1,
+              "position": 0,
               "pipeline": "none"
             },
             {
@@ -475,7 +475,7 @@
               "name": "LiteralPath",
               "type": "string",
               "mandatory": true,
-              "pipeline": "property",
+              "pipeline": "byValueAndPropertyName",
               "aliases": [
                 "PSPath",
                 "FullName"
@@ -540,14 +540,14 @@
               "name": "Document",
               "type": "PowerPointDocument",
               "mandatory": true,
-              "position": 0,
               "pipeline": "value"
             },
             {
               "name": "Path",
               "type": "string",
               "mandatory": false,
-              "pipeline": "none"
+              "pipeline": "none",
+              "position": 0
             },
             {
               "name": "Password",
@@ -627,7 +627,6 @@
               "name": "Document",
               "type": "PowerPointDocument",
               "mandatory": true,
-              "position": 0,
               "pipeline": "value"
             }
           ]
@@ -3460,7 +3459,7 @@
               "name": "Document",
               "type": "PowerPointDocument",
               "mandatory": false,
-              "pipeline": "none"
+              "pipeline": "byValue"
             },
             {
               "name": "Title",
@@ -3515,7 +3514,7 @@
               "name": "Document",
               "type": "PowerPointDocument",
               "mandatory": false,
-              "pipeline": "none"
+              "pipeline": "byValue"
             },
             {
               "name": "Title",
@@ -3570,7 +3569,7 @@
               "name": "Document",
               "type": "PowerPointDocument",
               "mandatory": false,
-              "pipeline": "none"
+              "pipeline": "byValue"
             },
             {
               "name": "Title",
@@ -3758,7 +3757,7 @@
               "name": "Document",
               "type": "PowerPointDocument",
               "mandatory": false,
-              "pipeline": "none"
+              "pipeline": "byValue"
             },
             {
               "name": "Slide",
@@ -3962,7 +3961,7 @@
               "name": "Document",
               "type": "PowerPointDocument",
               "mandatory": false,
-              "pipeline": "none"
+              "pipeline": "byValue"
             },
             {
               "name": "Slide",
@@ -4443,14 +4442,13 @@
               "name": "InputObject",
               "type": "object",
               "mandatory": true,
-              "position": 0,
               "pipeline": "value"
             },
             {
               "name": "Text",
               "type": "string",
               "mandatory": true,
-              "position": 1,
+              "position": 0,
               "pipeline": "none"
             },
             {
@@ -4469,14 +4467,13 @@
               "name": "InputObject",
               "type": "object",
               "mandatory": true,
-              "position": 0,
               "pipeline": "value"
             },
             {
               "name": "Content",
               "type": "scriptblock",
               "mandatory": true,
-              "position": 1,
+              "position": 0,
               "pipeline": "none"
             },
             {
@@ -4602,7 +4599,7 @@
               "name": "InputObject",
               "type": "object",
               "mandatory": false,
-              "position": 1,
+              "position": 0,
               "pipeline": "none"
             },
             {
@@ -4629,7 +4626,6 @@
               "name": "Table",
               "type": "object",
               "mandatory": true,
-              "position": 0,
               "pipeline": "byValue"
             }
           ]
@@ -4870,7 +4866,7 @@
               "name": "Document",
               "type": "PowerPointDocument",
               "mandatory": false,
-              "pipeline": "none"
+              "pipeline": "byValue"
             },
             {
               "name": "Type",
@@ -4901,7 +4897,7 @@
               "name": "Document",
               "type": "PowerPointDocument",
               "mandatory": false,
-              "pipeline": "none"
+              "pipeline": "byValue"
             },
             {
               "name": "FromLayout",

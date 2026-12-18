@@ -11,32 +11,32 @@ Splits PDF files into consecutive groups, selected ranges or top-level bookmarke
 ## SYNTAX
 ### PathByPageCount (Default)
 ```powershell
-Split-OfficeDocument [-Path] <string[]> [-OutputDirectory] <string> [-PageCount <int>] [-Options <Object[]>] [-Password <securestring>] [-Prefix <string>] [-PadIndex] [-IndexWidth <int>] [-NoClobber] [-AutoRename] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Split-OfficeDocument [-Path] <string[]> -OutputDirectory <string> [-PageCount <int>] [-Options <Object[]>] [-Password <securestring>] [-Prefix <string>] [-PadIndex] [-IndexWidth <int>] [-NoClobber] [-AutoRename] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### PathByRange
 ```powershell
-Split-OfficeDocument [-Path] <string[]> [-OutputDirectory] <string> -Page <string[]> [-Options <Object[]>] [-Password <securestring>] [-Prefix <string>] [-PadIndex] [-IndexWidth <int>] [-NoClobber] [-AutoRename] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Split-OfficeDocument [-Path] <string[]> -OutputDirectory <string> -Page <OfficePageRange[]> [-Options <Object[]>] [-Password <securestring>] [-Prefix <string>] [-PadIndex] [-IndexWidth <int>] [-NoClobber] [-AutoRename] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### PathByBookmark
 ```powershell
-Split-OfficeDocument [-Path] <string[]> [-OutputDirectory] <string> -ByBookmark [-Bookmark <string[]>] [-Options <Object[]>] [-Password <securestring>] [-Prefix <string>] [-PadIndex] [-IndexWidth <int>] [-NoClobber] [-AutoRename] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Split-OfficeDocument [-Path] <string[]> -OutputDirectory <string> -ByBookmark [-Bookmark <string[]>] [-Options <Object[]>] [-Password <securestring>] [-Prefix <string>] [-PadIndex] [-IndexWidth <int>] [-NoClobber] [-AutoRename] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPathByPageCount
 ```powershell
-Split-OfficeDocument [-OutputDirectory] <string> -LiteralPath <string[]> [-PageCount <int>] [-Options <Object[]>] [-Password <securestring>] [-Prefix <string>] [-PadIndex] [-IndexWidth <int>] [-NoClobber] [-AutoRename] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Split-OfficeDocument -LiteralPath <string[]> -OutputDirectory <string> [-PageCount <int>] [-Options <Object[]>] [-Password <securestring>] [-Prefix <string>] [-PadIndex] [-IndexWidth <int>] [-NoClobber] [-AutoRename] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPathByRange
 ```powershell
-Split-OfficeDocument [-OutputDirectory] <string> -LiteralPath <string[]> -Page <string[]> [-Options <Object[]>] [-Password <securestring>] [-Prefix <string>] [-PadIndex] [-IndexWidth <int>] [-NoClobber] [-AutoRename] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Split-OfficeDocument -LiteralPath <string[]> -OutputDirectory <string> -Page <OfficePageRange[]> [-Options <Object[]>] [-Password <securestring>] [-Prefix <string>] [-PadIndex] [-IndexWidth <int>] [-NoClobber] [-AutoRename] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPathByBookmark
 ```powershell
-Split-OfficeDocument [-OutputDirectory] <string> -LiteralPath <string[]> -ByBookmark [-Bookmark <string[]>] [-Options <Object[]>] [-Password <securestring>] [-Prefix <string>] [-PadIndex] [-IndexWidth <int>] [-NoClobber] [-AutoRename] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Split-OfficeDocument -LiteralPath <string[]> -OutputDirectory <string> -ByBookmark [-Bookmark <string[]>] [-Options <Object[]>] [-Password <securestring>] [-Prefix <string>] [-PadIndex] [-IndexWidth <int>] [-NoClobber] [-AutoRename] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -183,7 +183,7 @@ Aliases: None
 Possible values:
 
 Required: True
-Position: 1
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
@@ -206,10 +206,10 @@ Accept wildcard characters: False
 ```
 
 ### -Page
-One output per range string, for example '1-3','4,6'.
+One output per page selection, for example '1-3','4,6'. Each item takes page numbers, ranges or a native page selection.
 
 ```yaml
-Type: String[]
+Type: OfficePageRange[]
 Parameter Sets: PathByRange, LiteralPathByRange
 Aliases: None
 Possible values:

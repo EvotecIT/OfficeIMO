@@ -28,7 +28,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 ///     ExcelReportSheet 'Review' {
 ///         ExcelReportKpi ([ordered]@{ Opened = 412; Closed = 398; 'Median age' = '1.6 days' })
 ///         ExcelReportSpacer 2
-///         ExcelReportTable (Import-OfficeCsv -Path .\Data\Tickets-By-Team.csv) 'Tickets by team'
+///         ExcelReportTable (Import-OfficeCsv -Path .\Data\Tickets-By-Team.csv) -Title 'Tickets by team'
 ///     }
 /// }</code>
 /// <para>Leaves two rows between the KPI cards and the detail table to give the summary room.</para>

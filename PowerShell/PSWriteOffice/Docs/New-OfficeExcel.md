@@ -224,7 +224,7 @@ Accept wildcard characters: False
 ```
 
 ### -Password
-Password for a completed content block's saved file; use Save-OfficeExcel for a live workbook.
+Password that encrypts the saved workbook, as a SecureString, credential, or warned plaintext value.
 
 ```yaml
 Type: SecureString

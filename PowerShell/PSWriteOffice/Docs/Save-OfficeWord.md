@@ -11,7 +11,7 @@ Saves a live Word document without closing it.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficeWord [-Document] <WordDocument> [[-Path] <string>] [-Password <securestring>] [-SaveOptions <WordSaveOptions>] [-AllowLoss] [-Show] [-ReportVariable <string>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeWord [[-Path] <string>] -Document <WordDocument> [-Password <securestring>] [-SaveOptions <WordSaveOptions>] [-AllowLoss] [-Show] [-ReportVariable <string>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -62,7 +62,7 @@ Aliases: None
 Possible values:
 
 Required: True
-Position: 0
+Position: named
 Default value: None
 Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
@@ -126,7 +126,7 @@ Aliases: None
 Possible values:
 
 Required: False
-Position: 1
+Position: 0
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

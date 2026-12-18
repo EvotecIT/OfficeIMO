@@ -342,7 +342,7 @@ Shared chart family. Bubble requires the separate native bubble-data contract.
 Type: ExcelValidationType
 Parameter Sets: ListRange, CompareRange, FormulaRange, ListHeader, CompareHeader, FormulaHeader
 Aliases: None
-Possible values: List, WholeNumber, Decimal, Date, Time, TextLength, Formula
+Possible values: List, WholeNumber, Decimal, Date, Time, TextLength, Formula, AnyValue
 
 Required: True
 Position: 1

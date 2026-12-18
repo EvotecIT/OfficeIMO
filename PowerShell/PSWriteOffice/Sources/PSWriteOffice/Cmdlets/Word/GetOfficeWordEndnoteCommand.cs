@@ -20,18 +20,18 @@ namespace PSWriteOffice.Cmdlets.Word;
 [Cmdlet(VerbsCommon.Get, "OfficeWordEndnote", DefaultParameterSetName = "Document")]
 [OutputType(typeof(WordNoteInfo))]
 public sealed class GetOfficeWordEndnoteCommand : PSCmdlet {
-    /// <summary>Path for this inspection.</summary>
+    /// <summary>Word document paths with FileSystem wildcard expansion.</summary>
     [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0, ValueFromPipeline = true)]
     [SupportsWildcards]
     public string[] Path { get; set; } = Array.Empty<string>();
-    /// <summary>LiteralPath for this inspection.</summary>
+    /// <summary>Literal Word document paths, including FileInfo.FullName and provider PSPath.</summary>
     [Parameter(ParameterSetName = "LiteralPath", Mandatory = true, ValueFromPipelineByPropertyName = true)]
     [Alias("PSPath", "FullName")]
     public string[] LiteralPath { get; set; } = Array.Empty<string>();
-    /// <summary>Document for this inspection.</summary>
+    /// <summary>Live Word document; omission uses the enclosing Word content block.</summary>
     [Parameter(ParameterSetName = "Document", ValueFromPipeline = true)]
     public WordDocument? Document { get; set; }
-    /// <summary>Section for this inspection.</summary>
+    /// <summary>Limits the results to this section.</summary>
     [Parameter(ParameterSetName = "Section", Mandatory = true, ValueFromPipeline = true)]
     public WordSection? Section { get; set; }
 

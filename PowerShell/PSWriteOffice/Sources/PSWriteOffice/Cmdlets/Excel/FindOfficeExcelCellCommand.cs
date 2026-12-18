@@ -14,26 +14,26 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Finds cells whose values match a pattern in a workbook, sheet or range.</summary>
 /// <example>
 /// <summary>Find cells containing a value</summary>
-/// <code>Find-OfficeExcel -Path .\Reports\Inventory.xlsx -Pattern 'WEB01' -SimpleMatch</code>
+/// <code>Find-OfficeExcelCell -Path .\Reports\Inventory.xlsx -Pattern 'WEB01' -SimpleMatch</code>
 /// <para>Lists every cell in the workbook that mentions the server WEB01.</para>
 /// </example>
 /// <example>
 /// <summary>Find retired certificates that are still listed</summary>
 /// <code>$old = Import-OfficeCsv -Path .\Security\Retired-Certificates.csv
 /// foreach ($certificate in $old) {
-///     Find-OfficeExcel -Path .\Security\Certificates.xlsx -Sheet Inventory -Pattern $certificate.Thumbprint -SimpleMatch -Exact
+///     Find-OfficeExcelCell -Path .\Security\Certificates.xlsx -Sheet Inventory -Pattern $certificate.Thumbprint -SimpleMatch -Exact
 /// }</code>
 /// <para>Looks up each retired certificate thumbprint on the inventory sheet and shows where it still appears.</para>
 /// </example>
-[Cmdlet(VerbsCommon.Find, "OfficeExcel", DefaultParameterSetName = "Document")]
+[Cmdlet(VerbsCommon.Find, "OfficeExcelCell", DefaultParameterSetName = "Document")]
 [OutputType(typeof(PSObject))]
-public sealed class FindOfficeExcelCommand : PSCmdlet {
+public sealed class FindOfficeExcelCellCommand : PSCmdlet {
     /// <summary>Workbook paths resolved with filesystem wildcard support.</summary>
-    [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0, ValueFromPipeline = true)]
+    [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 1, ValueFromPipeline = true)]
     public string[] Path { get; set; } = Array.Empty<string>();
 
-    /// <summary>Date or DateTime number format pattern.</summary>
-    [Parameter(Mandatory = true, Position = 1)]
+    /// <summary>Regular expression matched against cell text, or literal text with SimpleMatch.</summary>
+    [Parameter(Mandatory = true, Position = 0)]
     public string Pattern { get; set; } = null!;
 
     /// <summary>Worksheet name, one-based position or native worksheet object. Multi-sheet commands also accept wildcard names.</summary>

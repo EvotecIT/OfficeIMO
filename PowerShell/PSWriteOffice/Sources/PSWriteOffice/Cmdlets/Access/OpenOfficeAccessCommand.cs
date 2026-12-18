@@ -22,7 +22,7 @@ namespace PSWriteOffice.Cmdlets.Access;
 public sealed class OpenOfficeAccessCommand : OfficeLifecycleCmdlet<AccessDocument> {
     /// <summary>Block that edits the database. The file is saved and closed when the block completes; without a block the open database is returned.</summary>
     [Parameter(ParameterSetName = "Path", Position = 1)]
-    [Parameter(ParameterSetName = "LiteralPath", Position = 1)]
+    [Parameter(ParameterSetName = "LiteralPath", Position = 0)]
     [ValidateNotNull]
     public override ScriptBlock? Content { get => base.Content; set => base.Content = value; }
 
@@ -37,11 +37,11 @@ public sealed class OpenOfficeAccessCommand : OfficeLifecycleCmdlet<AccessDocume
     public override SwitchParameter AllowLoss { get => base.AllowLoss; set => base.AllowLoss = value; }
 
     /// <summary>Literal database filename.</summary>
-    [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = "Path")]
+    [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Path")]
     public string Path { get; set; } = string.Empty;
 
     /// <summary>Exact input path without wildcard expansion.</summary>
-    [Parameter(Mandatory = true, ValueFromPipelineByPropertyName = true, ParameterSetName = "LiteralPath")]
+    [Parameter(Mandatory = true, ValueFromPipeline = true, ValueFromPipelineByPropertyName = true, ParameterSetName = "LiteralPath")]
     [Alias("PSPath", "FullName")]
     public string LiteralPath { get; set; } = string.Empty;
 

@@ -21,20 +21,20 @@ namespace PSWriteOffice.Cmdlets.Word;
 [Cmdlet(VerbsCommon.Get, "OfficeWordBookmark", DefaultParameterSetName = "Document")]
 [OutputType(typeof(WordBookmark))]
 public sealed class GetOfficeWordBookmarkCommand : PSCmdlet {
-    /// <summary>Path for this inspection.</summary>
+    /// <summary>Word document paths with FileSystem wildcard expansion.</summary>
     [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0, ValueFromPipeline = true)]
     [SupportsWildcards]
     public string[] Path { get; set; } = Array.Empty<string>();
-    /// <summary>Name for this inspection.</summary>
+    /// <summary>Bookmark name filter; wildcards are supported.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "Document")]
     public string[]? Name { get; set; }
-    /// <summary>LiteralPath for this inspection.</summary>
+    /// <summary>Literal Word document paths, including FileInfo.FullName and provider PSPath.</summary>
     [Parameter(ParameterSetName = "LiteralPath", Mandatory = true, ValueFromPipelineByPropertyName = true)]
     [Alias("PSPath", "FullName")]
     public string[] LiteralPath { get; set; } = Array.Empty<string>();
-    /// <summary>Document for this inspection.</summary>
+    /// <summary>Live Word document; omission uses the enclosing Word content block.</summary>
     [Parameter(ParameterSetName = "Document", ValueFromPipeline = true)]
     public WordDocument? Document { get; set; }
 

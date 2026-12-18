@@ -14,7 +14,7 @@ namespace PSWriteOffice.Cmdlets.OneNote;
 ///   <code>Close-OfficeOneNote -Section $section</code>
 ///   <para>Closes the object returned by Open-OfficeOneNote.</para>
 /// </example>
-[Cmdlet(VerbsCommon.Close, "OfficeOneNote", DefaultParameterSetName = "Section", SupportsShouldProcess = true)]
+[Cmdlet(VerbsCommon.Close, "OfficeOneNote", DefaultParameterSetName = "Section")]
 [OutputType(typeof(void))]
 public sealed class CloseOfficeOneNoteCommand : OfficeCmdlet {
     /// <summary>Section to close.</summary>
@@ -28,7 +28,6 @@ public sealed class CloseOfficeOneNoteCommand : OfficeCmdlet {
     /// <inheritdoc />
     protected override void ProcessRecord() {
         IDisposable target = (IDisposable?)Section ?? Notebook!;
-        if (!ShouldProcess(Section?.FilePath ?? Notebook?.FilePath ?? "OneNote document", "Close OneNote document")) return;
         target.Dispose();
     }
 }

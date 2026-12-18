@@ -43,7 +43,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Change the allowed range of numbers</summary>
 /// <code>Open-OfficeExcel -Path .\Forms\Budget.xlsx {
 ///     ExcelSheet 'Budget' {
-///         Set-OfficeExcelValidation -Range C2:C100 -Type decimal -Operator between -Formula1 0 -Formula2 25000 -AllowBlank:$false
+///         Set-OfficeExcelValidation -Range C2:C100 -Type Decimal -Operator Between -Formula1 0 -Formula2 25000 -AllowBlank:$false
 ///     }
 /// }</code>
 /// <para>Accepts amounts from 0 to 25,000 and no longer allows empty cells.</para>
@@ -88,15 +88,13 @@ public sealed class SetOfficeExcelValidationCommand : PSCmdlet {
     [Parameter()]
     public SwitchParameter ShowErrorMessage { get; set; }
 
-    /// <summary>Validation type.</summary>
+    /// <summary>Validation type. AnyValue lifts the restriction and keeps the messages.</summary>
     [Parameter()]
-    [ValidateSet("none", "whole", "decimal", "list", "date", "time", "textLength", "custom")]
-    public string? Type { get; set; }
+    public ExcelValidationType? Type { get; set; }
 
     /// <summary>Comparison operator for whole, decimal, date, time and text-length rules. Pass null to use Excel's default (between).</summary>
     [Parameter()]
-    [ValidateSet("between", "notBetween", "equal", "notEqual", "greaterThan", "lessThan", "greaterThanOrEqual", "lessThanOrEqual")]
-    public string? Operator { get; set; }
+    public ExcelDataValidationOperator? Operator { get; set; }
 
     /// <summary>First criterion: a value, a formula, a list source such as <c>Lists!$A$1:$A$10</c>, or a quoted item list.</summary>
     [Parameter()]
@@ -140,8 +138,8 @@ public sealed class SetOfficeExcelValidationCommand : PSCmdlet {
         var sheet = ExcelSheetResolver.ResolveTarget(this, Document, Sheet);
         string targetRange = ExcelTargetRangeResolver.ResolveOptional(sheet, Range, Header, Table, HeaderRow ?? 0, IncludeHeader) ?? sheet.UsedRange.Address;
         sheet.UpdateDataValidations(targetRange, options => {
-            if (IsBound(nameof(Type))) options.Type = Type!;
-            if (IsBound(nameof(Operator))) options.Operator = Operator;
+            if (IsBound(nameof(Type))) options.Type = NativeType(Type!.Value);
+            if (IsBound(nameof(Operator))) options.Operator = Operator is { } comparison ? char.ToLowerInvariant(comparison.ToString()[0]) + comparison.ToString().Substring(1) : null;
             if (IsBound(nameof(Formula1))) options.Formula1 = Formula1;
             if (IsBound(nameof(Formula2))) options.Formula2 = Formula2;
             if (IsBound(nameof(AllowBlank))) options.AllowBlank = AllowBlank.IsPresent;
@@ -183,4 +181,14 @@ public sealed class SetOfficeExcelValidationCommand : PSCmdlet {
     private static IReadOnlyList<ExcelDataValidationInfo> GetDataValidations(ExcelSheet sheet, string targetRange)
         => sheet.GetDataValidations(targetRange);
 
+    private static string NativeType(ExcelValidationType type) => type switch {
+        ExcelValidationType.List => "list",
+        ExcelValidationType.WholeNumber => "whole",
+        ExcelValidationType.Decimal => "decimal",
+        ExcelValidationType.Date => "date",
+        ExcelValidationType.Time => "time",
+        ExcelValidationType.TextLength => "textLength",
+        ExcelValidationType.Formula => "custom",
+        _ => "none"
+    };
 }

@@ -11,7 +11,7 @@ Removes mapping entries or sequence items from a live YAML document by path.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Remove-OfficeYamlNode [-Select] <string[]> [-Document <YamlDocument>] [<CommonParameters>]
+Remove-OfficeYamlNode [-Select] <string[]> [-Document <YamlDocument>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION

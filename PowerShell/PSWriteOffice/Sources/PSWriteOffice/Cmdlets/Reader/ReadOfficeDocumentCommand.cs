@@ -45,7 +45,7 @@ public sealed partial class ReadOfficeDocumentCommand : OfficeInputCmdlet {
     [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = "InputObject")]
     public OfficeDocumentReadResult InputObject { get; set; } = null!;
     /// <summary>Representation to return. Document is the default.</summary>
-    [Parameter(Position = 1)] public OfficeReadView As { get; set; }
+    [Parameter] public OfficeReadView As { get; set; }
     /// <summary>Return one text or Markdown object for each observed page, slide or worksheet.</summary>
     [Parameter] public SwitchParameter ByPage { get; set; }
     /// <summary>Omit portable page markers from Markdown.</summary>

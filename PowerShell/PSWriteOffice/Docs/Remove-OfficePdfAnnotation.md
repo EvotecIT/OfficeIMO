@@ -16,22 +16,22 @@ Remove-OfficePdfAnnotation [-ObjectNumber <Int32>] [-Page <Int32>] [-Subtype <st
 
 ### Path
 ```powershell
-Remove-OfficePdfAnnotation [-Path] <string[]> -OutputPath <string> [-ObjectNumber <Int32>] [-Page <Int32>] [-Subtype <string>] [-KeepPopups] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Remove-OfficePdfAnnotation [-Path] <string[]> -OutputPath <string> [-ObjectNumber <Int32>] [-Page <Int32>] [-Subtype <string>] [-KeepPopups] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### PathDirectory
 ```powershell
-Remove-OfficePdfAnnotation [-Path] <string[]> -OutputDirectory <string> [-ObjectNumber <Int32>] [-Page <Int32>] [-Subtype <string>] [-KeepPopups] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Remove-OfficePdfAnnotation [-Path] <string[]> -OutputDirectory <string> [-ObjectNumber <Int32>] [-Page <Int32>] [-Subtype <string>] [-KeepPopups] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Remove-OfficePdfAnnotation -OutputPath <string> -LiteralPath <string[]> [-ObjectNumber <Int32>] [-Page <Int32>] [-Subtype <string>] [-KeepPopups] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Remove-OfficePdfAnnotation -OutputPath <string> -LiteralPath <string[]> [-ObjectNumber <Int32>] [-Page <Int32>] [-Subtype <string>] [-KeepPopups] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPathDirectory
 ```powershell
-Remove-OfficePdfAnnotation -OutputDirectory <string> -LiteralPath <string[]> [-ObjectNumber <Int32>] [-Page <Int32>] [-Subtype <string>] [-KeepPopups] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Remove-OfficePdfAnnotation -OutputDirectory <string> -LiteralPath <string[]> [-ObjectNumber <Int32>] [-Page <Int32>] [-Subtype <string>] [-KeepPopups] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-PassThru] [-NoClobber] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -125,6 +125,22 @@ Native parsing, authentication and resource policy.
 
 ```yaml
 Type: PdfLoadOptions
+Parameter Sets: Path, PathDirectory, LiteralPath, LiteralPathDirectory
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -NoClobber
+Refuse to replace an existing output file. Without it the command replaces the file.
+
+```yaml
+Type: SwitchParameter
 Parameter Sets: Path, PathDirectory, LiteralPath, LiteralPathDirectory
 Aliases: None
 Possible values:

@@ -35,15 +35,15 @@ namespace PSWriteOffice.Cmdlets.Excel;
 [OutputType(typeof(int))]
 public sealed class UpdateOfficeExcelTextCommand : PSCmdlet {
     /// <summary>Workbook paths resolved with filesystem wildcard support.</summary>
-    [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0, ValueFromPipeline = true)]
+    [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 2, ValueFromPipeline = true)]
     public string[] Path { get; set; } = Array.Empty<string>();
 
     /// <summary>Text to find: a regular expression, or literal text with SimpleMatch.</summary>
-    [Parameter(Mandatory = true, Position = 1)]
+    [Parameter(Mandatory = true, Position = 0)]
     public string Pattern { get; set; } = null!;
 
     /// <summary>Replacement text or regular-expression replacement pattern.</summary>
-    [Parameter(Mandatory = true, Position = 2)]
+    [Parameter(Mandatory = true, Position = 1)]
     public string Replacement { get; set; } = null!;
 
     /// <summary>Worksheet name, one-based position or native worksheet object. Multi-sheet commands also accept wildcard names.</summary>

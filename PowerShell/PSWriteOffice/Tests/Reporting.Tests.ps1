@@ -13,13 +13,13 @@ Describe 'Report readiness' {
         $rows = Join-Path $TestDrive '[sales].json'
         $target = Join-Path $TestDrive 'new.xlsx'
         Set-Content -LiteralPath $rows -Encoding Ascii -Value '{"datasets":{"Sales":[{"Region":"North","Amount":42}]}}'
-        Export-OfficeReport $source $target -DataPath $rows -WhatIf
+        Export-OfficeReport $source -OutputPath $target -DataPath $rows -WhatIf
         Test-Path -LiteralPath $target | Should -BeFalse
-        { Export-OfficeReport $source (Join-Path $TestDrive 'new.txt') -DataPath $rows -ErrorAction Stop } | Should -Throw
-        $result = Export-OfficeReport $source $target -DataPath $rows -ErrorAction Stop
+        { Export-OfficeReport $source -OutputPath (Join-Path $TestDrive 'new.txt') -DataPath $rows -ErrorAction Stop } | Should -Throw
+        $result = Export-OfficeReport $source -OutputPath $target -DataPath $rows -ErrorAction Stop
         $result.OutputPath | Should -Be $target
         $hash = (Get-FileHash -LiteralPath $target).Hash
-        { Export-OfficeReport $source $target -DataPath $rows -NoClobber -ErrorAction Stop } | Should -Throw
+        { Export-OfficeReport $source -OutputPath $target -DataPath $rows -NoClobber -ErrorAction Stop } | Should -Throw
         (Get-FileHash -LiteralPath $target).Hash | Should -Be $hash
     }
 

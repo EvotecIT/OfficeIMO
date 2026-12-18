@@ -16,7 +16,7 @@ namespace PSWriteOffice.Cmdlets.Visio;
 [OutputType(typeof(void))]
 public sealed class CloseOfficeVisioCommand : PSCmdlet {
     /// <summary>Live document to release.</summary>
-    [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = "Document"), ValidateNotNull]
+    [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Document"), ValidateNotNull]
     public VisioDocument Document { get; set; } = null!;
     /// <inheritdoc />
     protected override void ProcessRecord() => Document.Dispose();

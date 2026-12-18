@@ -50,7 +50,7 @@ Uses the page context from the canvas callback to print an owner label and the p
 ## PARAMETERS
 
 ### -Alignment
-Alignment for this content.
+Horizontal alignment.
 
 ```yaml
 Type: OfficeAlignment
@@ -66,7 +66,7 @@ Accept wildcard characters: False
 ```
 
 ### -BackgroundColor
-BackgroundColor for this content.
+Background color as a color name, hex value or theme role.
 
 ```yaml
 Type: OfficeColor
@@ -82,7 +82,7 @@ Accept wildcard characters: False
 ```
 
 ### -Baseline
-Baseline for this content.
+Superscript or subscript positioning.
 
 ```yaml
 Type: OfficeTextBaseline
@@ -98,7 +98,7 @@ Accept wildcard characters: False
 ```
 
 ### -Bold
-Bold for this content.
+Make the text bold.
 
 ```yaml
 Type: SwitchParameter
@@ -114,7 +114,7 @@ Accept wildcard characters: False
 ```
 
 ### -Color
-Color for this content.
+Text color as a color name, hex value or theme role.
 
 ```yaml
 Type: OfficeColor
@@ -130,7 +130,7 @@ Accept wildcard characters: False
 ```
 
 ### -Content
-Content for this content.
+Block of text-run commands that make up the text.
 
 ```yaml
 Type: ScriptBlock
@@ -146,7 +146,7 @@ Accept wildcard characters: False
 ```
 
 ### -Font
-Font for this content.
+Font family name.
 
 ```yaml
 Type: String
@@ -162,7 +162,7 @@ Accept wildcard characters: False
 ```
 
 ### -Height
-Height for this content.
+Height of the text box; omission extends it to the bottom of the canvas.
 
 ```yaml
 Type: OfficeLength
@@ -178,7 +178,7 @@ Accept wildcard characters: False
 ```
 
 ### -Italic
-Italic for this content.
+Make the text italic.
 
 ```yaml
 Type: SwitchParameter
@@ -210,7 +210,7 @@ Accept wildcard characters: False
 ```
 
 ### -LineHeight
-LineHeight for this content.
+Distance between baselines of consecutive lines.
 
 ```yaml
 Type: OfficeLength
@@ -226,7 +226,7 @@ Accept wildcard characters: False
 ```
 
 ### -Size
-Size for this content.
+Font size; numbers are points and explicit units such as 12pt are accepted.
 
 ```yaml
 Type: OfficeLength
@@ -242,7 +242,7 @@ Accept wildcard characters: False
 ```
 
 ### -Strikethrough
-Strikethrough for this content.
+Strike through the text.
 
 ```yaml
 Type: SwitchParameter
@@ -258,7 +258,7 @@ Accept wildcard characters: False
 ```
 
 ### -Text
-Text for this content.
+Text to place on the canvas.
 
 ```yaml
 Type: String
@@ -290,7 +290,7 @@ Accept wildcard characters: False
 ```
 
 ### -Underline
-Underline for this content.
+Underline style for the text.
 
 ```yaml
 Type: OfficeTextDecorationStyle
@@ -306,7 +306,7 @@ Accept wildcard characters: False
 ```
 
 ### -Width
-Width for this content.
+Width of the text box; omission extends it to the right edge of the canvas.
 
 ```yaml
 Type: OfficeLength

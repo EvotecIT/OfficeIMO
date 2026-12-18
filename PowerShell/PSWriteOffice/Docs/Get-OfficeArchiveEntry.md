@@ -9,9 +9,14 @@ schema: 2.0.0
 Lists the members of an archive.
 
 ## SYNTAX
-### __AllParameterSets
+### Path (Default)
 ```powershell
-Get-OfficeArchiveEntry [-LiteralPath] <string> [[-Path] <string[]>] [-AdditionalVolume <string[]>] [-Kind <ArchiveEntryKind[]>] [-Options <ArchiveReaderOptions>] [<CommonParameters>]
+Get-OfficeArchiveEntry [-Path] <string> [[-Entry] <string[]>] [-AdditionalVolume <string[]>] [-Kind <ArchiveEntryKind[]>] [-Options <ArchiveReaderOptions>] [<CommonParameters>]
+```
+
+### LiteralPath
+```powershell
+Get-OfficeArchiveEntry [[-Entry] <string[]>] -LiteralPath <string> [-AdditionalVolume <string[]>] [-Kind <ArchiveEntryKind[]>] [-Options <ArchiveReaderOptions>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -22,13 +27,13 @@ slashes; directory paths end in a slash. Supply additional volumes in their orig
 
 ### EXAMPLE 1
 ```powershell
-Get-OfficeArchiveEntry -LiteralPath ./reports.tar.gz -Path '*.pdf'
+Get-OfficeArchiveEntry -Path ./reports.tar.gz -Entry '*.pdf'
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-Get-OfficeArchiveEntry -LiteralPath ./reports.tar.gz -Path '*.pdf' -Kind File
+Get-OfficeArchiveEntry -Path ./reports.tar.gz -Entry '*.pdf' -Kind File
 ```
 
 Filter members by path pattern and kind.
@@ -40,7 +45,7 @@ Additional volume paths in archive order.
 
 ```yaml
 Type: String[]
-Parameter Sets: __AllParameterSets
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -51,12 +56,28 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
+### -Entry
+Member path patterns with wildcards, matched case-insensitively against the path without a directory's trailing slash.
+
+```yaml
+Type: String[]
+Parameter Sets: Path, LiteralPath
+Aliases: None
+Possible values:
+
+Required: False
+Position: 1
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: True
+```
+
 ### -Kind
 Returns only members of these kinds.
 
 ```yaml
 Type: ArchiveEntryKind[]
-Parameter Sets: __AllParameterSets
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values: File, Directory, SymbolicLink, HardLink, Special
 
@@ -72,12 +93,12 @@ Literal path to the archive or its first volume. Binds from the pipeline by prop
 
 ```yaml
 Type: String
-Parameter Sets: __AllParameterSets
+Parameter Sets: LiteralPath
 Aliases: FullName, PSPath
 Possible values:
 
 Required: True
-Position: 0
+Position: named
 Default value: None
 Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
@@ -88,7 +109,7 @@ Finite inspection limits and an optional password.
 
 ```yaml
 Type: ArchiveReaderOptions
-Parameter Sets: __AllParameterSets
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -100,19 +121,19 @@ Accept wildcard characters: False
 ```
 
 ### -Path
-Member path patterns with wildcards, matched case-insensitively against the path without a directory's trailing slash.
+Path to the archive or its first volume, with FileSystem wildcard expansion. Each matching archive is listed.
 
 ```yaml
-Type: String[]
-Parameter Sets: __AllParameterSets
+Type: String
+Parameter Sets: Path
 Aliases: None
 Possible values:
 
-Required: False
-Position: 1
+Required: True
+Position: 0
 Default value: None
 Accept pipeline input: False
-Accept wildcard characters: False
+Accept wildcard characters: True
 ```
 
 ### CommonParameters

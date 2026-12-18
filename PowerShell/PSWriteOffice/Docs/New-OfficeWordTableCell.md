@@ -60,7 +60,7 @@ Records WordText runs in the cell definition, so one cell can mix plain and colo
 ## PARAMETERS
 
 ### -Alignment
-Alignment for the cell.
+Horizontal alignment.
 
 ```yaml
 Type: OfficeAlignment
@@ -76,7 +76,7 @@ Accept wildcard characters: False
 ```
 
 ### -BackgroundColor
-BackgroundColor for the cell.
+Cell background color as a color name, hex value or theme role.
 
 ```yaml
 Type: OfficeColor
@@ -92,7 +92,7 @@ Accept wildcard characters: False
 ```
 
 ### -Bold
-Bold for the cell.
+Make the text bold.
 
 ```yaml
 Type: SwitchParameter
@@ -108,7 +108,7 @@ Accept wildcard characters: False
 ```
 
 ### -Color
-Color for the cell.
+Text color as a color name, hex value or theme role.
 
 ```yaml
 Type: OfficeColor
@@ -124,7 +124,7 @@ Accept wildcard characters: False
 ```
 
 ### -ColumnSpan
-ColumnSpan for the cell.
+Number of columns the cell spans; 1 by default.
 
 ```yaml
 Type: Int32
@@ -140,7 +140,7 @@ Accept wildcard characters: False
 ```
 
 ### -Content
-Content for the cell.
+Block of paragraph commands that make up the cell.
 
 ```yaml
 Type: ScriptBlock
@@ -156,7 +156,7 @@ Accept wildcard characters: False
 ```
 
 ### -Font
-Font for the cell.
+Font family name.
 
 ```yaml
 Type: String
@@ -172,7 +172,7 @@ Accept wildcard characters: False
 ```
 
 ### -Italic
-Italic for the cell.
+Make the text italic.
 
 ```yaml
 Type: SwitchParameter
@@ -188,7 +188,7 @@ Accept wildcard characters: False
 ```
 
 ### -RowSpan
-RowSpan for the cell.
+Number of rows the cell spans; 1 by default.
 
 ```yaml
 Type: Int32
@@ -204,7 +204,7 @@ Accept wildcard characters: False
 ```
 
 ### -Size
-Size for the cell.
+Font size; numbers are points and explicit units such as 12pt are accepted.
 
 ```yaml
 Type: OfficeLength
@@ -220,7 +220,7 @@ Accept wildcard characters: False
 ```
 
 ### -Strikethrough
-Strikethrough for the cell.
+Strike through the text.
 
 ```yaml
 Type: SwitchParameter
@@ -236,7 +236,7 @@ Accept wildcard characters: False
 ```
 
 ### -Text
-Text for the cell.
+Cell text.
 
 ```yaml
 Type: String
@@ -252,7 +252,7 @@ Accept wildcard characters: False
 ```
 
 ### -Underline
-Underline for the cell.
+Underline style for the text.
 
 ```yaml
 Type: OfficeTextDecorationStyle
@@ -268,7 +268,7 @@ Accept wildcard characters: False
 ```
 
 ### -VerticalAlignment
-VerticalAlignment for the cell.
+Vertical alignment of the content in the cell.
 
 ```yaml
 Type: OfficeTextVerticalAlignment

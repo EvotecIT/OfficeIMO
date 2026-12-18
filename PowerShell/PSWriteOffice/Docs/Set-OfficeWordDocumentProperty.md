@@ -6,24 +6,23 @@ schema: 2.0.0
 ---
 # Set-OfficeWordDocumentProperty
 ## SYNOPSIS
-Sets a built-in or custom document property on a Word document.
+Sets built-in, application and custom document properties on a Word document.
 
 ## SYNTAX
-### Default (Default)
+### __AllParameterSets
 ```powershell
-Set-OfficeWordDocumentProperty [-Name] <string> [[-Value] <Object>] [-Document <WordDocument>] [-Custom] [-PassThru] [<CommonParameters>]
+Set-OfficeWordDocumentProperty [-Document <WordDocument>] [-Title <string>] [-Subject <string>] [-Author <string>] [-Keywords <string>] [-Description <string>] [-Category <string>] [-Revision <string>] [-LastModifiedBy <string>] [-Version <string>] [-Created <DateTimeOffset>] [-Modified <DateTimeOffset>] [-LastPrinted <DateTimeOffset>] [-Company <string>] [-Manager <string>] [-CustomProperty <IDictionary>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Sets a built-in or custom document property on a Word document.
+Only the parameters you supply change the document. Custom properties come from a hashtable; a $null value removes one.
 
 ## EXAMPLES
 
 ### EXAMPLE 1
 ```powershell
 New-OfficeWord -Path .\QuarterlyReport.docx {
-    Set-OfficeWordDocumentProperty -Name Title -Value 'Quarterly Report'
-    Set-OfficeWordDocumentProperty -Name ReleaseStatus -Value 'Approved' -Custom
+    Set-OfficeWordDocumentProperty -Title 'Quarterly Report' -Author 'Finance' -CustomProperty @{ ReleaseStatus = 'Approved' }
     Add-OfficeWordParagraph -Text 'Approved quarterly report'
 }
 Get-OfficeWordDocumentProperty -Path .\QuarterlyReport.docx -Name Title, ReleaseStatus
@@ -34,9 +33,10 @@ Writes document metadata during composition and reads it back for proof.
 ### EXAMPLE 2
 ```powershell
 Get-ChildItem -Path .\Reports\Q3 -Filter *.docx | Open-OfficeWord {
-                Set-OfficeWordDocumentProperty -Name Subject -Value 'Q3 2026 reporting'
-                Set-OfficeWordDocumentProperty -Name ReleaseStatus -Value 'Approved' -Custom
-                Set-OfficeWordDocumentProperty -Name ReviewedOn -Value (Get-Date) -Custom
+                Set-OfficeWordDocumentProperty -Subject 'Q3 2026 reporting' -CustomProperty @{
+                    ReleaseStatus = 'Approved'
+                    ReviewedOn    = Get-Date
+                }
             }
 ```
 
@@ -44,12 +44,93 @@ Sets built-in and custom properties on each report so a document library can fil
 
 ## PARAMETERS
 
-### -Custom
-Treat the property as a custom document property.
+### -Author
+Document author (the core Creator property); an empty string clears it.
 
 ```yaml
-Type: SwitchParameter
-Parameter Sets: Default
+Type: String
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Category
+Category; an empty string clears it.
+
+```yaml
+Type: String
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Company
+Company application property; an empty string clears it.
+
+```yaml
+Type: String
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Created
+Creation time.
+
+```yaml
+Type: DateTimeOffset
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -CustomProperty
+Custom properties as a hashtable of names and values. Text, Boolean, date, integer and floating-point values keep their type;
+other values are stored as text. A $null value removes the property.
+
+```yaml
+Type: IDictionary
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Description
+Description, shown as Comments in Office; an empty string clears it.
+
+```yaml
+Type: String
+Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:
 
@@ -61,11 +142,11 @@ Accept wildcard characters: False
 ```
 
 ### -Document
-Document to update when provided explicitly.
+Live document; omission uses the enclosing Word content block.
 
 ```yaml
 Type: WordDocument
-Parameter Sets: Default
+Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:
 
@@ -76,28 +157,12 @@ Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
 ```
 
-### -Name
-Property name to update.
+### -Keywords
+Keywords; an empty string clears them.
 
 ```yaml
 Type: String
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: True
-Position: 0
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -PassThru
-Emit the updated document.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Default
+Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:
 
@@ -108,17 +173,145 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -Value
-Property value.
+### -LastModifiedBy
+Name of the last person who modified the document; an empty string clears it.
 
 ```yaml
-Type: Object
-Parameter Sets: Default
+Type: String
+Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:
 
 Required: False
-Position: 1
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -LastPrinted
+Last print time.
+
+```yaml
+Type: DateTimeOffset
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Manager
+Manager application property; an empty string clears it.
+
+```yaml
+Type: String
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Modified
+Last modification time.
+
+```yaml
+Type: DateTimeOffset
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -PassThru
+Return the updated document.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Revision
+Revision number; an empty string clears it.
+
+```yaml
+Type: String
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Subject
+Document subject; an empty string clears it.
+
+```yaml
+Type: String
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Title
+Document title; an empty string clears it.
+
+```yaml
+Type: String
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Version
+Version; an empty string clears it.
+
+```yaml
+Type: String
+Parameter Sets: __AllParameterSets
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

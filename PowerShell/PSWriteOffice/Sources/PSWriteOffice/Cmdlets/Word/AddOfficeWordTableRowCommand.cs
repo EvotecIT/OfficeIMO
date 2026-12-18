@@ -38,11 +38,11 @@ namespace PSWriteOffice.Cmdlets.Word;
 public sealed class AddOfficeWordTableRowCommand : PSCmdlet
 {
     /// <summary>Existing Word table to append to, usually from <c>Get-OfficeWordTable</c>; omit it inside WordTable.</summary>
-    [Parameter(Mandatory = true, ValueFromPipeline = true, Position = 0, ParameterSetName = "Table")]
+    [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Table")]
     public WordTable? Table { get; set; }
 
     /// <summary>Values to write into the new row. Arrays, dictionaries, ordered dictionaries, and objects are expanded across cells.</summary>
-    [Parameter(Position = 1, ParameterSetName = "Table")]
+    [Parameter(Position = 0, ParameterSetName = "Table")]
     [Parameter(Position = 0, ParameterSetName = "Context")]
     [AllowNull]
     public object? InputObject { get; set; }

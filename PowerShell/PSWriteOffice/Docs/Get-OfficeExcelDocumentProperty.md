@@ -11,17 +11,17 @@ Gets built-in, application and custom document properties.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Get-OfficeExcelDocumentProperty [-Name <string[]>] [-Kind <ExcelDocumentPropertyKind[]>] [-Document <ExcelDocument>] [<CommonParameters>]
+Get-OfficeExcelDocumentProperty [-Name <string[]>] [-Kind <OfficeDocumentPropertyKind[]>] [-Document <ExcelDocument>] [<CommonParameters>]
 ```
 
 ### Path
 ```powershell
-Get-OfficeExcelDocumentProperty [-Path] <string[]> [-Name <string[]>] [-Kind <ExcelDocumentPropertyKind[]>] [<CommonParameters>]
+Get-OfficeExcelDocumentProperty [-Path] <string[]> [-Name <string[]>] [-Kind <OfficeDocumentPropertyKind[]>] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Get-OfficeExcelDocumentProperty -LiteralPath <string[]> [-Name <string[]>] [-Kind <ExcelDocumentPropertyKind[]>] [<CommonParameters>]
+Get-OfficeExcelDocumentProperty -LiteralPath <string[]> [-Name <string[]>] [-Kind <OfficeDocumentPropertyKind[]>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -64,10 +64,10 @@ Accept wildcard characters: False
 ```
 
 ### -Kind
-Metadata kind to add.
+Property families to return; all of them by default.
 
 ```yaml
-Type: ExcelDocumentPropertyKind[]
+Type: OfficeDocumentPropertyKind[]
 Parameter Sets: Document, Path, LiteralPath
 Aliases: None
 Possible values: BuiltIn, Application, Custom
@@ -137,7 +137,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `PSWriteOffice.Models.Excel.ExcelDocumentPropertyInfo`: Represents an Excel document property exposed to PowerShell.
+- `PSWriteOffice.Models.OfficeDocumentPropertyInfo`: One Word or Excel document property.
 
 ## RELATED LINKS
 

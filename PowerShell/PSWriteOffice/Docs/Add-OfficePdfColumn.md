@@ -55,7 +55,7 @@ A fixed-width column for the logo, and a chart filling the remaining width.
 ## PARAMETERS
 
 ### -Content
-Content for this operation.
+Block of content commands for the column.
 
 ```yaml
 Type: ScriptBlock
@@ -71,7 +71,7 @@ Accept wildcard characters: False
 ```
 
 ### -Weight
-Weight for this operation.
+Relative width compared with the other relative columns in the row; 1 by default.
 
 ```yaml
 Type: Double
@@ -87,7 +87,7 @@ Accept wildcard characters: False
 ```
 
 ### -Width
-Width for this operation.
+Fixed column width.
 
 ```yaml
 Type: OfficeLength
