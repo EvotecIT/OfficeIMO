@@ -78,6 +78,25 @@ internal sealed class PstNamedPropertyWriter {
         return result;
     }
 
+    internal int Count => _entries.Count;
+
+    /// <summary>Upper bound of the bytes the Name-to-ID map streams take for the current entries.</summary>
+    internal long EncodedLengthBound { get; private set; }
+
+    /// <summary>Removes the entries added after the first <paramref name="count"/>.</summary>
+    internal void Truncate(int count) {
+        for (int index = _entries.Count - 1; index >= count; index--) {
+            NamedEntry entry = _entries[index];
+            EncodedLengthBound -= EntryLengthBound(entry.Name);
+            _byIdentity.Remove(Identity(entry.Name));
+            _entries.RemoveAt(index);
+        }
+    }
+
+    // An entry stream record, a bucket record, its property set GUID and its name in the string stream.
+    private static long EntryLengthBound(MapiNamedProperty name) =>
+        8 + 8 + 16 + (name.IsStringNamed ? 4 + 3 + Encoding.Unicode.GetByteCount(name.Name!) : 0);
+
     internal IReadOnlyList<MapiProperty> BuildProperties() {
         var guidIndexes = new Dictionary<Guid, int>();
         var guidStream = new List<byte>();
@@ -133,17 +152,20 @@ internal sealed class PstNamedPropertyWriter {
         new MapiProperty(key.PropertyId!.Value, key.PreferredType, value);
 
     private NamedEntry GetOrAdd(MapiNamedProperty name) {
-        string identity = name.IsStringNamed
-            ? string.Concat(name.PropertySet.ToString("D"), ":S:", name.Name)
-            : string.Concat(name.PropertySet.ToString("D"), ":N:",
-                name.LocalId.GetValueOrDefault().ToString("X8", CultureInfo.InvariantCulture));
+        string identity = Identity(name);
         if (_byIdentity.TryGetValue(identity, out NamedEntry? existing)) return existing;
         if (_entries.Count >= 0x8000) throw new NotSupportedException("The PST named-property map is full.");
         var created = new NamedEntry(checked((ushort)(0x8000 + _entries.Count)), name);
         _entries.Add(created);
         _byIdentity.Add(identity, created);
+        EncodedLengthBound += EntryLengthBound(name);
         return created;
     }
+
+    private static string Identity(MapiNamedProperty name) => name.IsStringNamed
+        ? string.Concat(name.PropertySet.ToString("D"), ":S:", name.Name)
+        : string.Concat(name.PropertySet.ToString("D"), ":N:",
+            name.LocalId.GetValueOrDefault().ToString("X8", CultureInfo.InvariantCulture));
 
     private static int GetGuidIndex(Guid guid, bool stringNamed,
         IDictionary<Guid, int> indexes, ICollection<byte> stream) {

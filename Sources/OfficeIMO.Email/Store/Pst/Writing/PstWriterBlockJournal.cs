@@ -59,6 +59,42 @@ internal sealed class PstWriterBlockJournal : IDisposable {
         _writer.Write(checked(referenceCount + 1));
     }
 
+    /// <summary>Takes back one <see cref="AddReference"/> on a block.</summary>
+    internal void RemoveReference(ulong bid) {
+        long offset = checked(RecordIndex(bid) * RecordLength + 20);
+        _writer.Flush();
+        if (offset + sizeof(int) > _stream.Length) {
+            throw new InvalidDataException("The PST block reference does not identify a written block.");
+        }
+        _stream.Position = offset;
+        int read = _stream.Read(_referenceCountBuffer, 0, _referenceCountBuffer.Length);
+        if (read != _referenceCountBuffer.Length) {
+            throw new EndOfStreamException("The PST block journal reference count is truncated.");
+        }
+        int referenceCount = BitConverter.ToInt32(_referenceCountBuffer, 0);
+        if (referenceCount < 2) {
+            throw new InvalidDataException("The PST block journal reference count cannot be reduced.");
+        }
+        _stream.Position = offset;
+        _writer.Write(referenceCount - 1);
+    }
+
+    /// <summary>Drops the records of the blocks written after the first <paramref name="recordCount"/>.</summary>
+    internal void Truncate(long recordCount) {
+        _writer.Flush();
+        long length = checked(recordCount * RecordLength);
+        if (length > _stream.Length) throw new ArgumentOutOfRangeException(nameof(recordCount));
+        _stream.SetLength(length);
+    }
+
+    private static long RecordIndex(ulong bid) {
+        ulong sequenceBid = bid & ~3UL;
+        if (sequenceBid < 0x100 || (sequenceBid - 0x100) % 4 != 0) {
+            throw new InvalidDataException("The PST block reference contains an invalid BID.");
+        }
+        return checked((long)((sequenceBid - 0x100) / 4));
+    }
+
     internal PstWriterBlock Get(ulong bid) {
         ulong sequenceBid = bid & ~3UL;
         if (sequenceBid < 0x100 || (sequenceBid - 0x100) % 4 != 0) {

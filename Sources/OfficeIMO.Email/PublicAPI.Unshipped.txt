@@ -3649,6 +3649,7 @@ OfficeIMO.Email.Store.EmailStorePstWriter.Checkpoint(byte[]? applicationState) -
 OfficeIMO.Email.Store.EmailStorePstWriter.CheckpointPath.get -> string?
 OfficeIMO.Email.Store.EmailStorePstWriter.Complete(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStorePstWriteReport!
 OfficeIMO.Email.Store.EmailStorePstWriter.Dispose() -> void
+OfficeIMO.Email.Store.EmailStorePstWriter.ProjectedLength.get -> long
 OfficeIMO.Email.Store.EmailStorePstWriter.RootFolderId.get -> string!
 OfficeIMO.Email.Store.EmailStorePstWriterOptions
 OfficeIMO.Email.Store.EmailStorePstWriterOptions.CheckpointIntervalItems.get -> int

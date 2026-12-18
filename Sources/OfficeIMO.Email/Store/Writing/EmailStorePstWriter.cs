@@ -54,6 +54,20 @@ public sealed class EmailStorePstWriter : IDisposable {
         get { ThrowIfUnavailable(); return _core.CheckpointPath; }
     }
 
+    /// <summary>
+    /// Upper bound, in bytes, of the PST file <see cref="Complete"/> would produce now. It counts the working file and
+    /// the folder tables, indexes and allocation maps written when the file is completed, and only grows as items and
+    /// folders are added.
+    /// </summary>
+    /// <remarks>
+    /// The writer keeps this at or below <see cref="OfficeOutputOptions.MaxOutputBytes"/>. An item or folder that would
+    /// take it past the limit is taken back and the add throws <see cref="OfficeLimitExceededException"/>; the writer
+    /// stays usable, so the caller can complete this file and continue in a new one.
+    /// </remarks>
+    public long ProjectedLength {
+        get { ThrowIfUnavailable(); return _core.ProjectedLength; }
+    }
+
     /// <summary>Identifier of the mandatory Top of Personal Folders container.</summary>
     public string RootFolderId {
         get { ThrowIfUnavailable(); return _core.RootFolderId; }
@@ -91,6 +105,10 @@ public sealed class EmailStorePstWriter : IDisposable {
     }
 
     /// <summary>Adds a folder. A null parent places it under <see cref="RootFolderId"/>.</summary>
+    /// <exception cref="OfficeLimitExceededException">
+    /// The folder would exceed <see cref="EmailStorePstWriterOptions.MaxFolders"/> or
+    /// <see cref="OfficeOutputOptions.MaxOutputBytes"/>. Nothing is added and the writer stays usable.
+    /// </exception>
     public string AddFolder(string name, string? parentFolderId = null,
         string? containerClass = null) {
         ThrowIfUnavailable();
@@ -99,6 +117,10 @@ public sealed class EmailStorePstWriter : IDisposable {
     }
 
     /// <summary>Adds a folder with a supported standard Outlook default-folder identity.</summary>
+    /// <exception cref="OfficeLimitExceededException">
+    /// The folder would exceed <see cref="EmailStorePstWriterOptions.MaxFolders"/> or
+    /// <see cref="OfficeOutputOptions.MaxOutputBytes"/>. Nothing is added and the writer stays usable.
+    /// </exception>
     public string AddFolder(string name, EmailStoreSpecialFolderKind specialFolderKind,
         string? parentFolderId = null, string? containerClass = null) {
         ThrowIfUnavailable();
@@ -106,6 +128,10 @@ public sealed class EmailStorePstWriter : IDisposable {
     }
 
     /// <summary>Writes one message or typed Outlook item into a folder.</summary>
+    /// <exception cref="OfficeLimitExceededException">
+    /// The item would exceed <see cref="EmailStorePstWriterOptions.MaxItems"/> or take <see cref="ProjectedLength"/>
+    /// past <see cref="OfficeOutputOptions.MaxOutputBytes"/>. Nothing of the item is kept and the writer stays usable.
+    /// </exception>
     public string AddItem(string folderId, EmailDocument document, bool isAssociated = false,
         CancellationToken cancellationToken = default) {
         ThrowIfUnavailable();
@@ -117,6 +143,10 @@ public sealed class EmailStorePstWriter : IDisposable {
     /// Writes a decoded FastTransfer item and its MAPI subobjects directly into a Unicode PST.
     /// The writer creates new PST identities and regenerates structural size fields.
     /// </summary>
+    /// <exception cref="OfficeLimitExceededException">
+    /// The item would exceed <see cref="EmailStorePstWriterOptions.MaxItems"/> or take <see cref="ProjectedLength"/>
+    /// past <see cref="OfficeOutputOptions.MaxOutputBytes"/>. Nothing of the item is kept and the writer stays usable.
+    /// </exception>
     public string AddFastTransferItem(string folderId, FastTransferMessage message,
         CancellationToken cancellationToken = default) {
         ThrowIfUnavailable();

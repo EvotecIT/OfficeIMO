@@ -24,6 +24,8 @@ internal sealed class PstWriterFile : IDisposable {
     private ulong _nextBlockBid = 0x100;
     private ulong _nextPageBid = 0x100;
     private bool _finalized;
+    private long? _rollbackBlockCount;
+    private readonly List<ulong> _rollbackReferences = new List<ulong>();
 
     internal PstWriterFile(string path) : this(path, null) { }
 
@@ -73,6 +75,50 @@ internal sealed class PstWriterFile : IDisposable {
     internal ulong NextPageBid => _nextPageBid;
 
     internal long Length => _stream.Length;
+
+    /// <summary>Where the next block or page is allocated, the end of the data written so far.</summary>
+    internal long DataEnd => _nextOffset;
+
+    internal long BlockCount => _blocks.Count;
+
+    /// <summary>
+    /// Records the allocation state so that everything written after it can be taken back with <see cref="RollBack"/>.
+    /// Only one rollback point is open at a time.
+    /// </summary>
+    internal PstWriterRollbackPoint CaptureRollbackPoint() {
+        if (_rollbackBlockCount.HasValue) throw new InvalidOperationException("A PST rollback point is already open.");
+        _rollbackBlockCount = _blocks.Count;
+        _rollbackReferences.Clear();
+        return new PstWriterRollbackPoint(_stream.Length, _nextOffset, _nextAmapOffset, _nextPmapOffset,
+            _nextFmapOffset, _nextFpmapOffset, _nextBlockBid, _nextPageBid, _blocks.Count,
+            (uint[])_maximumSubnodeNidIndexes.Clone());
+    }
+
+    /// <summary>Keeps everything written since the rollback point.</summary>
+    internal void ReleaseRollbackPoint() {
+        _rollbackBlockCount = null;
+        _rollbackReferences.Clear();
+    }
+
+    /// <summary>Takes back every block, reference and allocation made since the rollback point.</summary>
+    internal void RollBack(PstWriterRollbackPoint point) {
+        if (_finalized) throw new InvalidOperationException("A finalized PST file cannot be rolled back.");
+        for (int index = _rollbackReferences.Count - 1; index >= 0; index--) {
+            _blocks.RemoveReference(_rollbackReferences[index]);
+        }
+        _blocks.Truncate(point.BlockCount);
+        _allocationMap.ClearFrom(point.NextOffset);
+        _stream.SetLength(point.StreamLength);
+        _nextOffset = point.NextOffset;
+        _nextAmapOffset = point.NextAmapOffset;
+        _nextPmapOffset = point.NextPmapOffset;
+        _nextFmapOffset = point.NextFmapOffset;
+        _nextFpmapOffset = point.NextFpmapOffset;
+        _nextBlockBid = point.NextBlockBid;
+        _nextPageBid = point.NextPageBid;
+        Array.Copy(point.MaximumSubnodeNidIndexes, _maximumSubnodeNidIndexes, _maximumSubnodeNidIndexes.Length);
+        ReleaseRollbackPoint();
+    }
 
     internal string CreateTemporaryIndexPath(string kind) => string.Concat(
         _indexPrefix, ".", kind, ".", Guid.NewGuid().ToString("N"));
@@ -263,7 +309,12 @@ internal sealed class PstWriterFile : IDisposable {
     internal ulong WriteInternalBlock(byte[] payload) => WriteBlock(payload, isInternal: true).Bid;
 
     internal void AddBlockReference(ulong bid) {
-        if (bid != 0) _blocks.AddReference(bid);
+        if (bid == 0) return;
+        _blocks.AddReference(bid);
+        // A reference to a block written before the rollback point has to be taken back with the item.
+        if (_rollbackBlockCount.HasValue && (long)(((bid & ~3UL) - 0x100) / 4) < _rollbackBlockCount.Value) {
+            _rollbackReferences.Add(bid);
+        }
     }
 
     internal long GetContextDataLength(ulong dataBid, ulong subnodeBid) =>

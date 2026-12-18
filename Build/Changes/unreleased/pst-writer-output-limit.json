@@ -1,0 +1,8 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "description": "`EmailStorePstWriter.ProjectedLength` gives an upper bound of the completed PST size, and an item or folder that would take it past `MaxOutputBytes` is refused without changing the file, so an export can complete the current PST and continue in a new one. The completed file stays within the limit, and `MaxItems` and `MaxFolders` now throw `OfficeLimitExceededException` too."
+}

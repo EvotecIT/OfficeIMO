@@ -326,6 +326,34 @@ Resume truncates writer-owned working files to the last committed checkpoint bef
 completion removes the checkpoint and temporary journals. `Abandon` or `DeleteCheckpoint` removes only the exact
 writer-owned artifacts associated with that checkpoint.
 
+`ProjectedLength` is an upper bound of the file `Complete()` would produce now, including the folder tables,
+indexes and allocation maps written at completion. Progress reports the same figure until the PST is committed.
+With `MaxOutputBytes` set, an item or folder that would take it past the limit is taken back and the add throws
+`OfficeLimitExceededException`; the writer stays usable and the completed file stays within the limit. That makes
+splitting an export a matter of completing the current file and continuing in a new one:
+
+```csharp
+var options = new EmailStorePstWriterOptions { MaxOutputBytes = 50L * 1024 * 1024 * 1024 };
+int part = 1;
+EmailStorePstWriter writer = EmailStorePstWriter.Create($"archive {part}.pst", options);
+string inbox = writer.AddFolder("Inbox", containerClass: "IPF.Note");
+foreach (EmailDocument message in messages) {
+    try {
+        writer.AddItem(inbox, message);
+    } catch (OfficeLimitExceededException) {
+        writer.Complete();
+        writer.Dispose();
+        writer = EmailStorePstWriter.Create($"archive {++part}.pst", options);
+        inbox = writer.AddFolder("Inbox", containerClass: "IPF.Note");
+        writer.AddItem(inbox, message);
+    }
+}
+writer.Complete();
+writer.Dispose();
+```
+
+`MaxItems` and `MaxFolders` throw the same exception and also leave the writer usable.
+
 ## Mutate an existing Unicode PST
 
 `EmailStorePstMutationTransaction` is a separate, explicit API for changing an existing Unicode PST. It locks the
