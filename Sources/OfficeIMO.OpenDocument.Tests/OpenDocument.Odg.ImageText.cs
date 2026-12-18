@@ -13,14 +13,14 @@ public sealed class OpenDocumentOdgImageTextTests {
         string content = document.GetXml("content.xml").ToString();
         string styles = document.GetXml("styles.xml").ToString();
         OdgShape image = document.Pages[0].Shapes.First(shape => shape.Name == "xenarthra");
-        byte[] resource = image.GetImageBytes()!;
+        byte[] resource = image.ToBytes()!;
         Assert.Equal("Xenarthra", image.Text);
         Assert.Equal("Xenarthra", Assert.Single(image.Paragraphs).Text);
         var projection = document.Pages[0].ProjectDrawing();
         Assert.Contains(Texts(projection.Value), text => text.PlainText == "Xenarthra");
         Assert.Equal(content, document.GetXml("content.xml").ToString());
         Assert.Equal(styles, document.GetXml("styles.xml").ToString());
-        Assert.Equal(resource, image.GetImageBytes());
+        Assert.Equal(resource, image.ToBytes());
     }
 
     [Fact]
@@ -39,13 +39,13 @@ public sealed class OpenDocumentOdgImageTextTests {
             Assert.Equal("https://example.test/docs", Assert.Single(saved.Paragraphs[0].Hyperlinks).Href);
             Assert.True(Assert.Single(saved.Paragraphs[0].Fields).IsFixed);
             Assert.Equal("Hidden note", saved.Paragraphs[0].ToXml().Element(OdfNamespaces.Office + "annotation")!.Value);
-            Assert.Equal(resource, saved.GetImageBytes());
+            Assert.Equal(resource, saved.ToBytes());
             Assert.True(Assert.Single(saved.Lists).IsOrdered);
         }
         image.Text = "Replacement\nSecond";
         Assert.Empty(image.Lists);
         Assert.Equal(new[] { "Replacement", "Second" }, image.Paragraphs.Select(p => p.Text));
-        Assert.Equal(resource, image.GetImageBytes());
+        Assert.Equal(resource, image.ToBytes());
         Assert.Empty(image.ToXml().Elements(OdfNamespaces.Text + "p"));
     }
 
@@ -66,7 +66,7 @@ public sealed class OpenDocumentOdgImageTextTests {
             Assert.False(caption.FlipHorizontal); Assert.False(caption.FlipVertical);
             Assert.Equal("Caption", caption.PlainText);
             Assert.Contains("Caption", OfficeDrawingSvgExporter.ToSvg(projection.Value));
-            Assert.Equal(resource, read.Pages[0].Shapes[0].GetImageBytes());
+            Assert.Equal(resource, read.Pages[0].Shapes[0].ToBytes());
         }
     }
 
@@ -92,7 +92,7 @@ public sealed class OpenDocumentOdgImageTextTests {
             new XElement(OdfNamespaces.Office + "annotation", new XElement(OdfNamespaces.Text + "p", "Annotation story"))));
         Assert.Equal(string.Empty, image.Text);
         Assert.Empty(Texts(document.Pages[0].ProjectDrawing().Value));
-        Assert.Equal(resource, image.GetImageBytes());
+        Assert.Equal(resource, image.ToBytes());
     }
 
     [Fact]
@@ -109,7 +109,7 @@ public sealed class OpenDocumentOdgImageTextTests {
             Assert.Equal("Selected replacement", Assert.Single(Texts(projection.Value)).PlainText);
             Assert.Contains(projection.Report.Mappings, mapping => mapping.Feature == "shape:Image:image-text" && mapping.Status == OdfConversionMappingStatus.Skipped);
             Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ProjectDrawing().RequireSupported());
-            Assert.Equal(resource, read.Pages[0].Shapes[0].GetImageBytes());
+            Assert.Equal(resource, read.Pages[0].Shapes[0].ToBytes());
         }
     }
 
@@ -127,7 +127,7 @@ public sealed class OpenDocumentOdgImageTextTests {
             Assert.Contains(projection.Report.Mappings, mapping => mapping.Feature == "shape:Image:image-text" && mapping.Status == OdfConversionMappingStatus.Skipped);
             Assert.Equal("Alternative caption", read.Pages[0].Shapes[0].ToXml().Elements(OdfNamespaces.Draw + "image").Last().Element(OdfNamespaces.Text + "p")!.Value);
             Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ProjectDrawing().RequireSupported());
-            Assert.Equal(resource, read.Pages[0].Shapes[0].GetImageBytes());
+            Assert.Equal(resource, read.Pages[0].Shapes[0].ToBytes());
         }
     }
 
@@ -164,7 +164,7 @@ public sealed class OpenDocumentOdgImageTextTests {
                 mapping.Status == OdfConversionMappingStatus.Skipped);
             Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ProjectDrawing().RequireSupported());
             Assert.Equal(before, read.GetXml("content.xml").ToString());
-            Assert.Equal(resource, read.Pages[0].Shapes.First(shape => shape.Name == image.Name).GetImageBytes());
+            Assert.Equal(resource, read.Pages[0].Shapes.First(shape => shape.Name == image.Name).ToBytes());
         }
     }
 

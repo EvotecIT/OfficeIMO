@@ -13,8 +13,8 @@ internal static class IWorkDecimalListLayout {
             || !IWorkDecimalListProfile.TryGetMarkerStyle(paragraph.ListLabel, out _)
             || paragraph.ListLevel is < 0 or > IWorkDecimalListProfile.MaxLevel
             || paragraph.Style.FirstLineIndentPoints.GetValueOrDefault() != 0
-            || paragraph.Style.LeftIndentPoints.GetValueOrDefault() != 0
-            || paragraph.Style.RightIndentPoints.GetValueOrDefault() != 0
+            || paragraph.Style.IndentStartPoints.GetValueOrDefault() != 0
+            || paragraph.Style.IndentEndPoints.GetValueOrDefault() != 0
             || paragraph.Style.TextStyle.FontSizePoints is not double size
             || !IsFinite(size) || size <= 0 || !IsExactSize(size, sizeUnits)) return false;
         double? firstRunSize = null;
@@ -46,8 +46,8 @@ internal static class IWorkDecimalListLayout {
         return true;
     }
 
-    internal static string? MarkerFontName(IWorkTextParagraph paragraph) =>
-        paragraph.ListFontName ?? paragraph.Style.TextStyle.FontName;
+    internal static string? MarkerFontFamily(IWorkTextParagraph paragraph) =>
+        paragraph.ListFontFamily ?? paragraph.Style.TextStyle.FontFamily;
 
     private static bool IsFinite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
 

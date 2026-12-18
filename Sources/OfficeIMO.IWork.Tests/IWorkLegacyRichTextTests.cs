@@ -17,7 +17,7 @@ public sealed class IWorkLegacyRichTextTests {
         Assert.True(emphasis.Style.Bold);
         Assert.True(emphasis.Style.Italic);
         Assert.Equal(14, emphasis.Style.FontSizePoints);
-        Assert.Equal("Arial", emphasis.Style.FontName);
+        Assert.Equal("Arial", emphasis.Style.FontFamily);
         Assert.Equal("FF0000", emphasis.Style.Color!.Value.ToRgbHex());
         Assert.Equal("https://example.com/resource", first.Runs.Single(run => run.Text == "Link").Hyperlink);
         IWorkTextParagraph bullet = projection.Body.Paragraphs[1];

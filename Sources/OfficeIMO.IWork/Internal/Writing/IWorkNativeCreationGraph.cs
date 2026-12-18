@@ -46,10 +46,10 @@ internal abstract partial class IWorkNativeCreationGraph {
         return P().String(1, name).String(2, identifier).Reference(5, StylesheetId);
     }
 
-    protected void AddTextStyles(ulong characterId, ulong paragraphId, ulong frameId, string fontName,
+    protected void AddTextStyles(ulong characterId, ulong paragraphId, ulong frameId, string fontFamily,
         float fontSize, OfficeColor color, IWorkTextRunData? firstRun = null) {
         // Modern Keynote renders tsd_fill; font_color remains its legacy color mirror.
-        var character = P().Float(3, fontSize).String(5, fontName).Message(7, Color(color))
+        var character = P().Float(3, fontSize).String(5, fontFamily).Message(7, Color(color))
             .Message(46, P().Message(1, Color(color)));
         AddCharacterStyle(characterId, firstRun == null ? character : CharacterProperties(firstRun));
         var paragraph = P().UInt(1, 0).Reference(40, ListId).Message(13, P()).Message(25, P()).Float(4, 36);
@@ -63,7 +63,7 @@ internal abstract partial class IWorkNativeCreationGraph {
     }
 
     protected IWorkProtoWriter CharacterProperties(IWorkTextRunData run) =>
-        P().Bool(1, run.Bold).Bool(2, run.Italic).Float(3, run.FontSizePoints).String(5, run.FontName)
+        P().Bool(1, run.Bold).Bool(2, run.Italic).Float(3, run.FontSizePoints).String(5, run.FontFamily)
             .Message(7, Color(run.Color)).Bool(11, run.Underline).Bool(12, run.Strikethrough)
             .Message(46, P().Message(1, Color(run.Color)));
 

@@ -10,7 +10,7 @@ public sealed class OpenDocumentOdgDrawingFieldTests {
         var document = OdgDocument.Create();
         document.Properties.Title = "Schedule";
         document.Properties.Subject = "Orders";
-        document.Properties.Creator = "Editor";
+        document.Properties.Author = "Editor";
         document.Properties.Description = "Draft";
         var page = document.AddPage();
         var paragraph = page.MasterShapes.AddTextBox(Bounds(), "Title=").Paragraphs[0];
@@ -26,7 +26,7 @@ public sealed class OpenDocumentOdgDrawingFieldTests {
             var target = OdgDocument.Create();
             target.Properties.Title = "Plan";
             target.Properties.Subject = "Shipment";
-            target.Properties.Creator = "Publisher";
+            target.Properties.Author = "Publisher";
             target.Properties.Description = "Final";
             target.ImportPage(read, 0, "Imported");
             Assert.Equal("Title=Plan/Shipment/Publisher/Final/Original", Text(target.Pages[0]));

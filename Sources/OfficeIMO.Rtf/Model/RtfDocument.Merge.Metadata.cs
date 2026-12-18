@@ -25,21 +25,21 @@ public sealed partial class RtfDocument {
         }
         foreach (int rsid in source.RevisionSaveIds) if (!_revisionSaveIds.Contains(rsid)) _revisionSaveIds.Add(rsid);
         RevisionRootSaveId = MergeMetadataValue(RevisionRootSaveId, source.RevisionRootSaveId, "RevisionRootSaveId", report);
-        RtfDocumentInfo info = source.Properties;
+        RtfDocumentProperties info = source.Properties;
         Properties.Generator = MergeMetadataValue(Properties.Generator, info.Generator, "Info/Generator", report);
         Properties.Title = MergeMetadataValue(Properties.Title, info.Title, "Info/Title", report);
         Properties.Subject = MergeMetadataValue(Properties.Subject, info.Subject, "Info/Subject", report);
         Properties.Author = MergeMetadataValue(Properties.Author, info.Author, "Info/Author", report);
         Properties.Manager = MergeMetadataValue(Properties.Manager, info.Manager, "Info/Manager", report);
         Properties.Company = MergeMetadataValue(Properties.Company, info.Company, "Info/Company", report);
-        Properties.Operator = MergeMetadataValue(Properties.Operator, info.Operator, "Info/Operator", report);
+        Properties.LastModifiedBy = MergeMetadataValue(Properties.LastModifiedBy, info.LastModifiedBy, "Info/LastModifiedBy", report);
         Properties.Category = MergeMetadataValue(Properties.Category, info.Category, "Info/Category", report);
         Properties.Keywords = MergeMetadataValue(Properties.Keywords, info.Keywords, "Info/Keywords", report);
-        Properties.Comments = MergeMetadataValue(Properties.Comments, info.Comments, "Info/Comments", report);
+        Properties.Description = MergeMetadataValue(Properties.Description, info.Description, "Info/Description", report);
         Properties.HyperlinkBase = MergeMetadataValue(Properties.HyperlinkBase, info.HyperlinkBase, "Info/HyperlinkBase", report);
         Properties.Created = MergeMetadataValue(Properties.Created, info.Created, "Info/Created", report);
-        Properties.Revised = MergeMetadataValue(Properties.Revised, info.Revised, "Info/Revised", report);
-        Properties.Printed = MergeMetadataValue(Properties.Printed, info.Printed, "Info/Printed", report);
+        Properties.Modified = MergeMetadataValue(Properties.Modified, info.Modified, "Info/Modified", report);
+        Properties.LastPrinted = MergeMetadataValue(Properties.LastPrinted, info.LastPrinted, "Info/LastPrinted", report);
         Properties.BackedUp = MergeMetadataValue(Properties.BackedUp, info.BackedUp, "Info/BackedUp", report);
         Properties.EditingMinutes = MergeMetadataValue(Properties.EditingMinutes, info.EditingMinutes, "Info/EditingMinutes", report);
         if (invalidateStatistics) {

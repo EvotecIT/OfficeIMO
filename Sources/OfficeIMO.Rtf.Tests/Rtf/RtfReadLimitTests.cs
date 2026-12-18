@@ -259,7 +259,7 @@ public class RtfReadLimitTests {
     public void Default_Profile_Flattens_Relative_And_FileLike_Hyperlink_Targets(string target) {
         RtfDocument authored = RtfDocument.Create();
         RtfField authoredField = authored.AddParagraph().AddField(
-            new RtfHyperlinkFieldInfo { Target = new Uri(target, UriKind.RelativeOrAbsolute) }.ToInstruction());
+            new RtfHyperlinkField { Target = new Uri(target, UriKind.RelativeOrAbsolute) }.ToInstruction());
         authoredField.Result.AddText("Visible");
         string rtf = authored.ToRtf();
 
@@ -275,7 +275,7 @@ public class RtfReadLimitTests {
     public void Default_Profile_Preserves_SubaddressOnly_Hyperlinks() {
         RtfDocument authored = RtfDocument.Create();
         RtfField authoredField = authored.AddParagraph().AddField(
-            new RtfHyperlinkFieldInfo { SubAddress = "bookmark" }.ToInstruction());
+            new RtfHyperlinkField { SubAddress = "bookmark" }.ToInstruction());
         authoredField.Result.AddText("Jump");
 
         RtfDocument result = RtfDocument.Parse(authored.ToRtf());

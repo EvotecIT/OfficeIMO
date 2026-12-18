@@ -1,10 +1,11 @@
 namespace OfficeIMO.Rtf;
 
 /// <summary>
-/// Document information stored in the RTF <c>info</c> destination.
+/// Document properties stored in the RTF <c>info</c> destination. RTF timestamps carry no time zone, so they
+/// read with a zero offset and write their local date and time unchanged.
 /// </summary>
 [PowerForge.Fluent.Fluent]
-public sealed partial class RtfDocumentInfo {
+public sealed partial class RtfDocumentProperties {
     /// <summary>Generator metadata stored in the ignorable RTF <c>generator</c> destination.</summary>
     public string? Generator { get; set; }
 
@@ -23,8 +24,8 @@ public sealed partial class RtfDocumentInfo {
     /// <summary>Document company.</summary>
     public string? Company { get; set; }
 
-    /// <summary>Document operator.</summary>
-    public string? Operator { get; set; }
+    /// <summary>User who last modified the document, stored in the RTF <c>operator</c> destination.</summary>
+    public string? LastModifiedBy { get; set; }
 
     /// <summary>Document category.</summary>
     public string? Category { get; set; }
@@ -32,23 +33,23 @@ public sealed partial class RtfDocumentInfo {
     /// <summary>Document keywords.</summary>
     public string? Keywords { get; set; }
 
-    /// <summary>Document comments.</summary>
-    public string? Comments { get; set; }
+    /// <summary>Document description, stored in the RTF <c>comment</c> destination (<c>doccomm</c> is also read).</summary>
+    public string? Description { get; set; }
 
     /// <summary>Hyperlink base address.</summary>
     public string? HyperlinkBase { get; set; }
 
     /// <summary>Document creation timestamp from the RTF <c>creatim</c> destination.</summary>
-    public DateTime? Created { get; set; }
+    public DateTimeOffset? Created { get; set; }
 
-    /// <summary>Document revision timestamp from the RTF <c>revtim</c> destination.</summary>
-    public DateTime? Revised { get; set; }
+    /// <summary>Document modification timestamp from the RTF <c>revtim</c> destination.</summary>
+    public DateTimeOffset? Modified { get; set; }
 
     /// <summary>Document print timestamp from the RTF <c>printim</c> destination.</summary>
-    public DateTime? Printed { get; set; }
+    public DateTimeOffset? LastPrinted { get; set; }
 
     /// <summary>Document backup timestamp from the RTF <c>buptim</c> destination.</summary>
-    public DateTime? BackedUp { get; set; }
+    public DateTimeOffset? BackedUp { get; set; }
 
     /// <summary>Total editing time in minutes.</summary>
     public int? EditingMinutes { get; set; }

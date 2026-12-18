@@ -19,8 +19,8 @@ public sealed class OpenDocumentOdgTextClippingTests {
             paragraph.Text = "A\tB";
             paragraph.TabStops(new[] { new OdfTabStop(OfficeLength.Points(60)) });
         } else {
-            paragraph.MarginLeft = OfficeLength.Points(constraint == "left-margin" ? 40 : constraint == "both-margins" ? 20 : 0);
-            paragraph.MarginRight = OfficeLength.Points(constraint == "right-margin" ? 40 : constraint == "both-margins" ? 20 : 0);
+            paragraph.IndentStart = OfficeLength.Points(constraint == "left-margin" ? 40 : constraint == "both-margins" ? 20 : 0);
+            paragraph.IndentEnd = OfficeLength.Points(constraint == "right-margin" ? 40 : constraint == "both-margins" ? 20 : 0);
         }
         string[] before = XmlState(document); var result = page.ProjectDrawing();
         Assert.True(IsClipped(result.Report));

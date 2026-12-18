@@ -33,7 +33,7 @@ internal static partial class OpenDocumentReaderAdapter {
         var result = DocumentReaderEngine.CreateDocumentResult(chunks, ReaderInputKind.OpenDocument,
             capabilities: new[] { "officeimo.reader.opendocument.native-rich-v1" });
         result.Source.Title = document.Properties.Title;
-        result.Source.Author = document.Properties.Creator;
+        result.Source.Author = document.Properties.Author;
         result.Source.Subject = document.Properties.Subject;
         result.Diagnostics = result.Diagnostics.Concat(document.Diagnostics.Select(diagnostic => new OfficeDocumentDiagnostic {
             Code = diagnostic.Id, Message = diagnostic.Message, Source = "officeimo.opendocument",

@@ -151,8 +151,8 @@ public static partial class WordIWorkConverter {
         }
         foreach (IWorkParagraphStyle style in AllPagesParagraphStyles(projection)) {
             if (!FitsSignedTwips(style.FirstLineIndentPoints, allowPartialEditableReconstruction)
-                || !FitsSignedTwips(style.LeftIndentPoints, allowPartialEditableReconstruction)
-                || !FitsSignedTwips(style.RightIndentPoints, allowPartialEditableReconstruction)
+                || !FitsSignedTwips(style.IndentStartPoints, allowPartialEditableReconstruction)
+                || !FitsSignedTwips(style.IndentEndPoints, allowPartialEditableReconstruction)
                 || !FitsUnsignedNullableTwips(style.SpaceBeforePoints, allowPartialEditableReconstruction)
                 || !FitsUnsignedNullableTwips(style.SpaceAfterPoints, allowPartialEditableReconstruction)
                 || style.TabStops != null && style.TabStops.Any(tab => !FitsSignedTwips(tab.PositionPoints, allowPartialEditableReconstruction))
@@ -226,8 +226,8 @@ public static partial class WordIWorkConverter {
         }
         foreach (IWorkParagraphStyle style in AllPagesParagraphStyles(projection)) {
             yield return style.FirstLineIndentPoints;
-            yield return style.LeftIndentPoints;
-            yield return style.RightIndentPoints;
+            yield return style.IndentStartPoints;
+            yield return style.IndentEndPoints;
             yield return style.SpaceBeforePoints;
             yield return style.SpaceAfterPoints;
             if (style.TabStops != null) foreach (var tab in style.TabStops) yield return tab.PositionPoints;

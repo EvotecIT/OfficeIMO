@@ -12,14 +12,14 @@ internal static partial class RtfHtmlWriter {
         AppendMeta(builder, newline, "officeimo-rtf-author", document.Properties.Author);
         AppendMeta(builder, newline, "officeimo-rtf-manager", document.Properties.Manager);
         AppendMeta(builder, newline, "officeimo-rtf-company", document.Properties.Company);
-        AppendMeta(builder, newline, "officeimo-rtf-operator", document.Properties.Operator);
+        AppendMeta(builder, newline, "officeimo-rtf-operator", document.Properties.LastModifiedBy);
         AppendMeta(builder, newline, "officeimo-rtf-category", document.Properties.Category);
         AppendMeta(builder, newline, "officeimo-rtf-keywords", document.Properties.Keywords);
-        AppendMeta(builder, newline, "officeimo-rtf-comments", document.Properties.Comments);
+        AppendMeta(builder, newline, "officeimo-rtf-comments", document.Properties.Description);
         AppendMeta(builder, newline, "officeimo-rtf-hyperlink-base", document.Properties.HyperlinkBase);
         AppendMeta(builder, newline, "officeimo-rtf-created", FormatTimestamp(document.Properties.Created));
-        AppendMeta(builder, newline, "officeimo-rtf-revised", FormatTimestamp(document.Properties.Revised));
-        AppendMeta(builder, newline, "officeimo-rtf-printed", FormatTimestamp(document.Properties.Printed));
+        AppendMeta(builder, newline, "officeimo-rtf-revised", FormatTimestamp(document.Properties.Modified));
+        AppendMeta(builder, newline, "officeimo-rtf-printed", FormatTimestamp(document.Properties.LastPrinted));
         AppendMeta(builder, newline, "officeimo-rtf-backed-up", FormatTimestamp(document.Properties.BackedUp));
         AppendMeta(builder, newline, "officeimo-rtf-editing-minutes", document.Properties.EditingMinutes);
         AppendMeta(builder, newline, "officeimo-rtf-pages", document.Properties.NumberOfPages);
@@ -90,7 +90,7 @@ internal static partial class RtfHtmlWriter {
         builder.Append("\">");
     }
 
-    private static string? FormatTimestamp(DateTime? value) {
+    private static string? FormatTimestamp(DateTimeOffset? value) {
         return value?.ToString("O", CultureInfo.InvariantCulture);
     }
 

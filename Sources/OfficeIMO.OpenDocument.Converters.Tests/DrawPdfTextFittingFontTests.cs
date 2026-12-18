@@ -23,7 +23,7 @@ public sealed class DrawPdfTextFittingFontTests {
         if (kind is "line" or "connector") shape.AddParagraph("END_MARKER");
         shape.Paragraphs[0].FontSize = OfficeLength.Points(12); shape.TextVerticalAlignment = OdfTextAreaVerticalAlignment.Top;
         shape.WrapText = false; shape.TextPadding = new OfficeInsets(OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0));
-        if (kind == "margin") shape.Paragraphs[0].MarginLeft = OfficeLength.Points(40);
+        if (kind == "margin") shape.Paragraphs[0].IndentStart = OfficeLength.Points(40);
         else shape.Paragraphs[0].LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(4));
         string[] before = XmlState(source); var result = source.ConvertToPdfWithEvidence(null, default);
         Assert.True(IsClipped(Assert.IsType<OdfConversionReport>(Assert.Single(result.SourceConversionReports))));

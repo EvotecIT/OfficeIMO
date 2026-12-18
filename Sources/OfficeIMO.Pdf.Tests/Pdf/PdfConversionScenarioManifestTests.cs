@@ -2248,7 +2248,7 @@ public sealed class PdfConversionScenarioManifestTests {
         rich.AddText("bold").Bold().Color(accentColor);
         rich.AddText(" and plain text.");
 
-        document.AddParagraph("Review bullet").List(kind: RtfListKind.Bullet).Indentation(left: OfficeLength.Points(36), firstLine: OfficeLength.Points(-18));
+        document.AddParagraph("Review bullet").List(kind: RtfListKind.Bullet).Indentation(indentStart: OfficeLength.Points(36), firstLineIndent: OfficeLength.Points(-18));
 
         RtfTable table = document.AddTable(2, 2);
         table.Rows[0].RepeatHeader = true;

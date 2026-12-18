@@ -14,11 +14,11 @@ internal static class IWorkCreationValidation {
         StrictUtf8.GetByteCount(value);
     }
 
-    internal static void ValidateFontName(string fontName) {
-        ArgumentNullException.ThrowIfNull(fontName);
-        if (string.IsNullOrWhiteSpace(fontName) || fontName.Length > 128 || fontName.Any(char.IsControl))
-            throw new ArgumentException("A font name of at most 128 characters without control characters is required.", nameof(fontName));
-        StrictUtf8.GetByteCount(fontName);
+    internal static void ValidateFontName(string fontFamily) {
+        ArgumentNullException.ThrowIfNull(fontFamily);
+        if (string.IsNullOrWhiteSpace(fontFamily) || fontFamily.Length > 128 || fontFamily.Any(char.IsControl))
+            throw new ArgumentException("A font name of at most 128 characters without control characters is required.", nameof(fontFamily));
+        StrictUtf8.GetByteCount(fontFamily);
     }
 
     internal static string NormalizeText(string text, bool allowTabs = false) {

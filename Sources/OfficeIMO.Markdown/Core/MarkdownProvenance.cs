@@ -72,7 +72,7 @@ public static class MarkdownProvenance {
             return new OfficeProvenanceRemovalResult(
                 input, utf8Result.Before, utf8Result.After, utf8Result.Changes, wasReserialized: false);
         }
-        string cleaned = Encoding.UTF8.GetString(utf8Result.ToArray());
+        string cleaned = Encoding.UTF8.GetString(utf8Result.ToBytes());
         byte[] output = EncodeFileText(cleaned, encoding, hadPreamble, options.EffectiveMaxOutputBytes);
         OfficeFileCommit.WriteAllBytes(Path.GetFullPath(outputPath), output);
         IReadOnlyList<OfficeProvenanceChange> physicalChanges = utf8Result.Changes;

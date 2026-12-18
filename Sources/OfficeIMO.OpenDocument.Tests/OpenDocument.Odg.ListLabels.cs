@@ -127,14 +127,14 @@ public sealed class OpenDocumentOdgListLabelTests {
 
     [Fact]
     public void ModernLabelAlignmentUsesParagraphOverridesAndReportsTabStopApproximation() {
-        var document = OdgDocument.Create(); var list = Shape(document).AddList(true); var p = list.AddItem("Body").Paragraphs[0]; p.MarginLeft = OfficeLength.Points(40);
+        var document = OdgDocument.Create(); var list = Shape(document).AddList(true); var p = list.AddItem("Body").Paragraphs[0]; p.IndentStart = OfficeLength.Points(40);
         XElement properties = Style(document, list).Elements().Single().Element(OdfNamespaces.Style + "list-level-properties")!;
         properties.ReplaceAttributes(new XAttribute(OdfNamespaces.Text + "list-level-position-and-space-mode", "label-alignment"));
         properties.Add(new XElement(OdfNamespaces.Style + "list-level-label-alignment", new XAttribute(OdfNamespaces.Fo + "margin-left", "30pt"),
             new XAttribute(OdfNamespaces.Fo + "text-indent", "-15pt"), new XAttribute(OdfNamespaces.Text + "label-followed-by", "space")));
         var text = Project(document); Assert.Equal(40, text.Paragraphs[0].Margins.Left); Assert.Equal(25, text.Paragraphs[0].Label!.Position);
         Assert.Equal(OfficeTextParagraphLabelFollowedBy.Space, text.Paragraphs[0].Label!.FollowedBy);
-        p.MarginLeft = null; p.EnsureStyle().TextIndent = OfficeLength.Points(-15);
+        p.IndentStart = null; p.EnsureStyle().FirstLineIndent = OfficeLength.Points(-15);
         Assert.Equal(15, Project(document).Paragraphs[0].Label!.Position); // A list-level margin supplies the base for a paragraph-only hanging override.
         properties.Elements().Single().SetAttributeValue(OdfNamespaces.Text + "label-followed-by", "listtab");
         properties.Elements().Single().SetAttributeValue(OdfNamespaces.Text + "list-tab-stop-position", "40pt");

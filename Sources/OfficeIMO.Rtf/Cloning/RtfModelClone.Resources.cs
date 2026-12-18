@@ -8,9 +8,9 @@ public sealed partial class RtfColor : IRtfCloneable {
     }
 }
 
-public sealed partial class RtfDocumentInfo : IRtfCloneable {
+public sealed partial class RtfDocumentProperties : IRtfCloneable {
     object IRtfCloneable.CloneModel(RtfCloneContext context) {
-        var clone = (RtfDocumentInfo)MemberwiseClone();
+        var clone = (RtfDocumentProperties)MemberwiseClone();
         context.Register(this, clone);
         return clone;
     }

@@ -12,7 +12,7 @@ public class RtfEditingWorkflowTests {
         RtfParagraph first = section.AddParagraph("First");
         RtfParagraph last = section.AddParagraph("Last");
 
-        RtfParagraph middle = document.InsertParagraph(1, "Middle");
+        RtfParagraph middle = document.AddParagraph("Middle", index: 1);
         document.MoveBlock(0, 2);
         IRtfBlock removed = document.RemoveBlockAt(1);
 
@@ -31,7 +31,7 @@ public class RtfEditingWorkflowTests {
 
         RtfDocument clone = source.Clone();
         clone.ReplaceAll("Original", "Clone");
-        clone.InsertParagraph(1, "Inserted");
+        clone.AddParagraph("Inserted", index: 1);
 
         Assert.Equal("Original styled", source.Paragraphs[0].ToPlainText());
         Assert.Equal("Clone styled", clone.Paragraphs[0].ToPlainText());
@@ -292,7 +292,7 @@ public class RtfEditingWorkflowTests {
             .First(item => item.node is RtfControlWord control && control.Name == "pard").index;
         int originalNodeCount = editor.RootNodeCount;
 
-        editor.InsertRootParagraph(originalNodeCount, "C");
+        editor.AddParagraph("C", index: originalNodeCount);
         editor.MoveRootNodes(originalNodeCount, 3, firstParagraphNode);
         editor.RemoveRootNodes(firstParagraphNode + 3, 3);
 

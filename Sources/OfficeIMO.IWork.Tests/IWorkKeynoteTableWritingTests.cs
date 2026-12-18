@@ -64,7 +64,7 @@ public sealed class IWorkKeynoteTableWritingTests {
         Assert.Equal(-1234.5, Cell(2, 1).Value); Assert.Equal(true, Cell(2, 2).Value); Assert.Equal(false, Cell(2, 3).Value);
         Assert.DoesNotContain(table.Cells, cell => cell.Row == 3 && cell.Column == 3);
         Assert.Equal("FFFFFF", table.GetFill(3, 3)!.Color!.Value.ToRgbHex());
-        Assert.Equal("Arial", table.GetParagraphStyle(2, 2)!.TextStyle.FontName);
+        Assert.Equal("Arial", table.GetParagraphStyle(2, 2)!.TextStyle.FontFamily);
         Assert.Equal(24, table.GetParagraphStyle(2, 2)!.TextStyle.FontSizePoints);
         using var conversion = IWorkDocument.Load(new MemoryStream(package), IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly });
         conversion.Report.RequireCompleteEditableReconstruction();
@@ -87,7 +87,7 @@ public sealed class IWorkKeynoteTableWritingTests {
         var data = IWorkTableData.Create(2, 2).SetText(1, 1, "ORIGINAL");
         var document = IWorkKeynoteDocument.Create(); var slide = document.AddSlide();
         var table = slide.AddTable(data, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(400), OfficeLength.Points(200));
-        Assert.Equal("Table", table.Name); Assert.Equal("Arial", table.FontName);
+        Assert.Equal("Table", table.Name); Assert.Equal("Arial", table.FontFamily);
         byte[] before = document.ToBytes();
         data.SetText(1, 1, "CHANGED").SetBoolean(2, 2, true).ClearCell(1, 1);
         Assert.Equal(before, document.ToBytes()); Assert.Equal("ORIGINAL", Assert.Single(table.Cells).Value);

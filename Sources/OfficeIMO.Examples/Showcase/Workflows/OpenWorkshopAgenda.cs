@@ -26,8 +26,8 @@ internal static class OpenWorkshopAgenda {
         foreach (var paragraph in document.Paragraphs) {
             paragraph.FontFamily = "Carlito";
             paragraph.FontSize = OfficeLength.Parse(paragraph.HeadingLevel == 1 ? "26pt" : paragraph.IsHeading ? "15pt" : "11pt");
-            paragraph.SpaceAbove = OfficeLength.Parse(paragraph.IsHeading ? "12pt" : "0pt");
-            paragraph.SpaceBelow = OfficeLength.Parse("8pt");
+            paragraph.SpacingBefore = OfficeLength.Parse(paragraph.IsHeading ? "12pt" : "0pt");
+            paragraph.SpacingAfter = OfficeLength.Parse("8pt");
             if (paragraph.IsHeading) paragraph.Color = OfficeColor.Parse("#17365d");
         }
         document.Save(Path.Combine(folder, "example.odt"));

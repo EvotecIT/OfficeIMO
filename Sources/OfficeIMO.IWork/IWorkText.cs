@@ -17,7 +17,7 @@ public enum IWorkParagraphBreakKind {
 /// <summary>Character formatting recovered from an iWork text style.</summary>
 public sealed class IWorkTextStyle {
     internal IWorkTextStyle(string? name, bool? bold, bool? italic, bool? underline,
-        bool? strikethrough, double? fontSizePoints, string? fontName,
+        bool? strikethrough, double? fontSizePoints, string? fontFamily,
         OfficeColor? color, OfficeColor? backgroundColor, double? characterTrackingEm = null) {
         Name = name;
         Bold = bold;
@@ -25,7 +25,7 @@ public sealed class IWorkTextStyle {
         Underline = underline;
         Strikethrough = strikethrough;
         FontSizePoints = fontSizePoints;
-        FontName = fontName;
+        FontFamily = fontFamily;
         Color = color;
         BackgroundColor = backgroundColor;
         CharacterTrackingEm = characterTrackingEm;
@@ -45,7 +45,7 @@ public sealed class IWorkTextStyle {
     /// <summary>Gets the font size.</summary>
     public OfficeLength? FontSize => IWorkUnits.FromPoints(FontSizePoints);
     /// <summary>Gets the font family name.</summary>
-    public string? FontName { get; }
+    public string? FontFamily { get; }
     /// <summary>Gets the foreground color.</summary>
     public OfficeColor? Color { get; }
     /// <summary>Gets the background or highlight color.</summary>
@@ -61,15 +61,15 @@ public sealed class IWorkTextStyle {
 /// <summary>Paragraph formatting recovered from an iWork paragraph style.</summary>
 public sealed class IWorkParagraphStyle {
     internal IWorkParagraphStyle(string? name, OfficeAlignment? alignment,
-        double? firstLineIndentPoints, double? leftIndentPoints, double? rightIndentPoints,
+        double? firstLineIndentPoints, double? indentStartPoints, double? indentEndPoints,
         double? spaceBeforePoints, double? spaceAfterPoints, bool? pageBreakBefore,
         bool? keepWithNext, bool? keepLinesTogether, IWorkTextStyle textStyle, double? lineSpacingMultiplier = null,
         IReadOnlyList<IWorkTabStop>? tabStops = null, string? decimalTabSymbol = null, bool decimalTabSymbolDeclared = false) {
         Name = name;
         Alignment = alignment;
         FirstLineIndentPoints = firstLineIndentPoints;
-        LeftIndentPoints = leftIndentPoints;
-        RightIndentPoints = rightIndentPoints;
+        IndentStartPoints = indentStartPoints;
+        IndentEndPoints = indentEndPoints;
         SpaceBeforePoints = spaceBeforePoints;
         SpaceAfterPoints = spaceAfterPoints;
         PageBreakBefore = pageBreakBefore;
@@ -89,12 +89,12 @@ public sealed class IWorkParagraphStyle {
     internal double? FirstLineIndentPoints { get; }
     /// <summary>Gets first-line indentation.</summary>
     public OfficeLength? FirstLineIndent => IWorkUnits.FromPoints(FirstLineIndentPoints);
-    internal double? LeftIndentPoints { get; }
-    /// <summary>Gets left indentation.</summary>
-    public OfficeLength? LeftIndent => IWorkUnits.FromPoints(LeftIndentPoints);
-    internal double? RightIndentPoints { get; }
-    /// <summary>Gets right indentation.</summary>
-    public OfficeLength? RightIndent => IWorkUnits.FromPoints(RightIndentPoints);
+    internal double? IndentStartPoints { get; }
+    /// <summary>Gets start (left) indentation.</summary>
+    public OfficeLength? IndentStart => IWorkUnits.FromPoints(IndentStartPoints);
+    internal double? IndentEndPoints { get; }
+    /// <summary>Gets end (right) indentation.</summary>
+    public OfficeLength? IndentEnd => IWorkUnits.FromPoints(IndentEndPoints);
     internal double? SpaceBeforePoints { get; }
     /// <summary>Gets spacing before the paragraph.</summary>
     public OfficeLength? SpacingBefore => IWorkUnits.FromPoints(SpaceBeforePoints);
@@ -143,7 +143,7 @@ public sealed class IWorkTextRun {
 public sealed class IWorkTextParagraph {
     internal IWorkTextParagraph(IReadOnlyList<IWorkTextRun> runs, IWorkParagraphStyle style,
         ulong? listIdentifier, int listLevel, string? listLabel,
-        IWorkParagraphBreakKind breakKind, string? listFontName = null,
+        IWorkParagraphBreakKind breakKind, string? listFontFamily = null,
         IWorkListMarkerKind listMarkerKind = IWorkListMarkerKind.Text, IWorkListLayout? listLayout = null,
         int? listNumber = null, int? listStartNumber = null) {
         Runs = Array.AsReadOnly(runs.ToArray());
@@ -151,7 +151,7 @@ public sealed class IWorkTextParagraph {
         ListIdentifier = listIdentifier;
         ListLevel = listLevel;
         ListLabel = listLabel;
-        ListFontName = listFontName;
+        ListFontFamily = listFontFamily;
         ListLayout = listLayout;
         ListNumber = listNumber;
         ListStartNumber = listStartNumber;
@@ -175,7 +175,7 @@ public sealed class IWorkTextParagraph {
     /// <summary>Gets a qualified explicit decimal start or restart declared on this paragraph, or null for continuation or unqualified numbering.</summary>
     public int? ListStartNumber { get; }
     /// <summary>Gets the explicit marker font, including inherited list-style formatting, or null when unspecified or cleared.</summary>
-    public string? ListFontName { get; }
+    public string? ListFontFamily { get; }
     /// <summary>Gets selected character-marker layout, or null when unspecified or unqualified.</summary>
     public IWorkListLayout? ListLayout { get; }
     /// <summary>Gets the native marker kind; literal text labels are never inferred to be numbering.</summary>

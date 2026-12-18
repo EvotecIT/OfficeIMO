@@ -14,9 +14,9 @@ public class RtfLosslessEncodingRegressionTests {
         editor.ReplaceAll("Target", "ż 😀");
         Assert.Equal("ż 😀Ω", editor.ToDocument().Paragraphs[0].ToPlainText());
         Assert.Contains(@"\u937" + fallback, editor.ToRtf(), StringComparison.Ordinal);
-        editor.AppendParagraph("Zażółć 😀");
+        editor.AddParagraph("Zażółć 😀");
         Assert.Equal("Zażółć 😀", editor.ToDocument().Paragraphs.Last().ToPlainText());
-        editor.InsertRootParagraph(editor.RootNodeCount, "Śródka");
+        editor.AddParagraph("Śródka");
         Assert.Equal("Śródka", editor.ToDocument().Paragraphs.Last().ToPlainText());
     }
 
@@ -25,7 +25,7 @@ public class RtfLosslessEncodingRegressionTests {
     [InlineData(2)]
     public void Unicode_Metadata_Resource_And_Variable_Edits_Use_Their_Encoded_Fallback_Count(int count) {
         RtfLosslessEditor editor = RtfDocument.Parse(@"{\rtf1\ansi\uc" + count + @" Body\par}").EditLossless();
-        editor.Info(RtfDocumentInfoField.Title, "Zażółć");
+        editor.Property(RtfDocumentPropertyField.Title, "Zażółć");
         editor.SetFont(3, "Czcionka ż");
         editor.SetStyleName(5, "Śródka");
         editor.SetDocumentVariable("żName", "Łódź");

@@ -16,9 +16,9 @@ public sealed partial class IWorkPagesDocument {
     /// <remarks>Text must contain at least one character and uses one font and color. Line breaks, tabs, page-number fields and alternate-page templates are not authored.
     /// The distance must be nonnegative and smaller than the top body margin. Native wrapping depends on fonts and text width. An unset font size is 12 points and an unset distance 36 points.</remarks>
     [PowerForge.Fluent.FluentMutator]
-    internal void SetHeader(string text, string fontName = "Arial", OfficeLength? fontSize = null,
+    internal void SetHeader(string text, string fontFamily = "Arial", OfficeLength? fontSize = null,
         OfficeColor? color = null, OfficeLength? distance = null) =>
-        SetHeader(new IWorkTextRunData(text, fontName, fontSize ?? OfficeLength.Points(12), color), distance);
+        SetHeader(new IWorkTextRunData(text, fontFamily, fontSize ?? OfficeLength.Points(12), color), distance);
 
     /// <summary>Sets a snapshot of one immutable character run as the left header for every page.</summary>
     /// <remarks>Supports the run's decorations. The same single-paragraph and distance bounds as the string overload apply. An unset distance is 36 points.</remarks>
@@ -32,9 +32,9 @@ public sealed partial class IWorkPagesDocument {
     /// <remarks>Text must contain at least one character and uses one font and color. Line breaks, tabs, page-number fields and alternate-page templates are not authored.
     /// The distance must be nonnegative and smaller than the bottom body margin. Native wrapping depends on fonts and text width. An unset font size is 12 points and an unset distance 36 points.</remarks>
     [PowerForge.Fluent.FluentMutator]
-    internal void SetFooter(string text, string fontName = "Arial", OfficeLength? fontSize = null,
+    internal void SetFooter(string text, string fontFamily = "Arial", OfficeLength? fontSize = null,
         OfficeColor? color = null, OfficeLength? distance = null) =>
-        SetFooter(new IWorkTextRunData(text, fontName, fontSize ?? OfficeLength.Points(12), color), distance);
+        SetFooter(new IWorkTextRunData(text, fontFamily, fontSize ?? OfficeLength.Points(12), color), distance);
 
     /// <summary>Sets a snapshot of one immutable character run as the left footer for every page.</summary>
     /// <remarks>Supports the run's decorations. The same single-paragraph and distance bounds as the string overload apply. An unset distance is 36 points.</remarks>

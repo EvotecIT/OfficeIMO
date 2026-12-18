@@ -18,10 +18,10 @@ public class OpenDocumentOdgTests {
         Assert.True(XNode.DeepEquals(geometry, reopened.Pages[0].Shapes[0].ToXml().Element(OdfNamespaces.Draw + "enhanced-geometry")));
 
         OdgDocument preview = OdgDocument.Load(Path.Combine(fixtures, "libreoffice-objectwithtext.fodg"));
-        byte[] expected = preview.Pages[0].Shapes[0].GetImageBytes()!;
+        byte[] expected = preview.Pages[0].Shapes[0].ToBytes()!;
         Assert.Equal("VCLMTF", Encoding.ASCII.GetString(expected, 0, 6));
         using var flat = new MemoryStream(); preview.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
-        Assert.Equal(expected, OdgDocument.Load(flat).Pages[0].Shapes[0].GetImageBytes());
+        Assert.Equal(expected, OdgDocument.Load(flat).Pages[0].Shapes[0].ToBytes());
         Assert.True(preview.Pages[0].ProjectDrawing().Report.HasSkippedOrUnsupported);
     }
 
@@ -44,10 +44,10 @@ public class OpenDocumentOdgTests {
         Assert.Equal("Receive  order\nCheck\tstock", reopened.Pages[0].Shapes[0].Text);
         Assert.Equal(box.FillColor, reopened.Pages[0].Shapes[0].FillColor);
         Assert.Equal("Ready", reopened.Pages[0].Shapes[2].Children[0].Text);
-        Assert.Equal(image, reopened.Pages[0].Shapes[3].GetImageBytes());
+        Assert.Equal(image, reopened.Pages[0].Shapes[3].ToBytes());
         using var flat = new MemoryStream(); reopened.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
         OdgDocument flatDocument = OdgDocument.Load(flat);
-        Assert.Equal(image, flatDocument.Pages[0].Shapes[3].GetImageBytes());
+        Assert.Equal(image, flatDocument.Pages[0].Shapes[3].ToBytes());
         flatDocument.Pages[0].Shapes[0].Text = "Edited";
         flatDocument.Pages[0].Width = OfficeLength.Centimeters(25);
         OdgDocument edited = OdgDocument.Load(new MemoryStream(flatDocument.ToBytes()));

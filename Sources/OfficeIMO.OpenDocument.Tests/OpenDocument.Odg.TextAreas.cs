@@ -59,7 +59,7 @@ public sealed class OpenDocumentOdgTextAreaTests {
         foreach (bool rectangle in new[] { true, false }) {
             var doc = Document("center", rectangle);
             var p = doc.Pages[0].Shapes[0].Paragraphs[0]; p.Text = "A\t123,45";
-            p.EnsureStyle().TextIndent = OfficeLength.Points(25);
+            p.EnsureStyle().FirstLineIndent = OfficeLength.Points(25);
             string before = doc.GetXml("content.xml").ToString(); var result = doc.Pages[0].ProjectDrawing();
             Assert.Contains(result.Report.Mappings, m => m.Feature.EndsWith(":text-area-tab-indent", StringComparison.Ordinal) && m.Status == OdfConversionMappingStatus.Unsupported);
             Assert.Throws<OdfConversionLossException>(() => doc.Pages[0].ProjectDrawing().RequireSupported());

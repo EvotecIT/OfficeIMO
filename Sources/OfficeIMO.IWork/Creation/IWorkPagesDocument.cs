@@ -66,15 +66,15 @@ public sealed partial class IWorkPagesDocument {
 
     /// <summary>Adds a left-aligned body paragraph with one font and opaque sRGB color.</summary>
     /// <remarks>Use a separate call for each paragraph. Empty text creates an editable blank paragraph. An unset font size is 12 points.</remarks>
-    public IWorkPagesParagraphData AddParagraph(string text, string fontName = "Arial", OfficeLength? fontSize = null,
-        OfficeColor? color = null) => AddRichParagraph(new[] { new IWorkTextRunData(text, fontName, fontSize ?? OfficeLength.Points(12), color) });
+    public IWorkPagesParagraphData AddParagraph(string text, string fontFamily = "Arial", OfficeLength? fontSize = null,
+        OfficeColor? color = null) => AddRichParagraph(new[] { new IWorkTextRunData(text, fontFamily, fontSize ?? OfficeLength.Points(12), color) });
 
     /// <summary>Adds a body paragraph with immutable layout and one font. TAB characters use its native tab stops.</summary>
     /// <remarks>The default tab interval is 36 points. Line breaks still require separate paragraphs. An unset font size is 12 points.</remarks>
-    public IWorkPagesParagraphData AddParagraph(string text, IWorkPagesParagraphLayout layout, string fontName = "Arial",
+    public IWorkPagesParagraphData AddParagraph(string text, IWorkPagesParagraphLayout layout, string fontFamily = "Arial",
         OfficeLength? fontSize = null, OfficeColor? color = null) {
         ArgumentNullException.ThrowIfNull(layout);
-        return AddRichParagraph(new[] { new IWorkTextRunData(text, fontName, IWorkUnits.ToPoints(fontSize, 12f),
+        return AddRichParagraph(new[] { new IWorkTextRunData(text, fontFamily, IWorkUnits.ToPoints(fontSize, 12f),
             IWorkCreationValidation.ValidateColor(color, OfficeColor.Black, nameof(color)), allowTabs: true) }, layout);
     }
 
@@ -98,14 +98,14 @@ public sealed partial class IWorkPagesDocument {
 
     /// <summary>Creates a decimal list; call AddItem or AddRichItem to insert body paragraphs.</summary>
     /// <remarks>Rich runs can use different whole-point sizes; marker size follows the first retained run. Each list owns its counters and supports nine non-tiered levels. An unset font size is 12 points.</remarks>
-    public IWorkPagesNumberedList CreateNumberedList(string fontName = "Arial", OfficeLength? fontSize = null) =>
-        CreateNumberedList(IWorkDecimalListMarkerStyle.Period, fontName, fontSize);
+    public IWorkPagesNumberedList CreateNumberedList(string fontFamily = "Arial", OfficeLength? fontSize = null) =>
+        CreateNumberedList(IWorkDecimalListMarkerStyle.Period, fontFamily, fontSize);
 
     /// <summary>Creates a decimal list with the selected marker punctuation at every level.</summary>
     /// <remarks>Rich runs can use different whole-point sizes; marker size follows the first retained run. Each list owns its counters and supports nine non-tiered levels. An unset font size is 12 points.</remarks>
     public IWorkPagesNumberedList CreateNumberedList(IWorkDecimalListMarkerStyle markerStyle,
-        string fontName = "Arial", OfficeLength? fontSize = null) {
-        var list = new IWorkPagesNumberedList(this, fontName, IWorkUnits.ToPoints(fontSize, 12f), markerStyle);
+        string fontFamily = "Arial", OfficeLength? fontSize = null) {
+        var list = new IWorkPagesNumberedList(this, fontFamily, IWorkUnits.ToPoints(fontSize, 12f), markerStyle);
         _numberedLists.Add(list); return list;
     }
 
@@ -118,7 +118,7 @@ public sealed partial class IWorkPagesDocument {
     /// Names must be distinct without regard to case. Cells share the font/color, white fill,
     /// black solid grid, wrapping and four-point padding. Formulas, merges and per-cell styling are not authored. Unset lengths use 100 by 24 point cells and a 12-point font.</remarks>
     public IWorkPagesTable AddTable(IWorkTableData data, string name = "Table 1", OfficeLength? columnWidth = null,
-        OfficeLength? rowHeight = null, string fontName = "Arial", OfficeLength? fontSize = null, OfficeColor? color = null) {
+        OfficeLength? rowHeight = null, string fontFamily = "Arial", OfficeLength? fontSize = null, OfficeColor? color = null) {
         ArgumentNullException.ThrowIfNull(data);
         IWorkCreationValidation.ValidatePositive(IWorkUnits.ToPoints(columnWidth, 100f), nameof(columnWidth));
         IWorkCreationValidation.ValidatePositive(IWorkUnits.ToPoints(rowHeight, 24f), nameof(rowHeight));
@@ -128,7 +128,7 @@ public sealed partial class IWorkPagesDocument {
         if (width > PageSize.WidthPoints - LeftMarginPoints - RightMarginPoints
             || height > PageSize.HeightPoints - TopMarginPoints - BottomMarginPoints)
             throw new ArgumentException("An inline table must fit the page's body width and height.", nameof(data));
-        var table = new IWorkPagesTable(new IWorkNativeTableData(data, 0, 0, width, height, name, fontName,
+        var table = new IWorkPagesTable(new IWorkNativeTableData(data, 0, 0, width, height, name, fontFamily,
             IWorkUnits.ToPoints(fontSize, 12f), IWorkCreationValidation.ValidateColor(color, OfficeColor.Black, nameof(color))));
         _tables.Add(table); _bodyBlocks.Add(table); return table;
     }

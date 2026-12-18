@@ -243,7 +243,7 @@ public static partial class PdfProvenance {
         options ??= new OfficeProvenanceRemovalOptions();
         byte[] pdf = ReadBounded(inputPath, options.Limits.MaxAssetBytes, options.Limits.CancellationToken);
         OfficeProvenanceRemovalResult result = Remove(pdf, options, readOptions);
-        OfficeFileCommit.WriteAllBytes(Path.GetFullPath(outputPath), result.ToArray());
+        OfficeFileCommit.WriteAllBytes(Path.GetFullPath(outputPath), result.ToBytes());
         return result;
     }
 

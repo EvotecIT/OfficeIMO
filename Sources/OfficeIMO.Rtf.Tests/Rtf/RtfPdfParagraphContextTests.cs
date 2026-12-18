@@ -152,10 +152,10 @@ public sealed class RtfPdfParagraphContextTests {
         RtfDocument document = RtfDocument.Create();
         AddExactStyle(document);
         RtfTableCell cell = document.AddTable(1, 1).Rows[0].Cells[0];
-        RtfParagraph first = cell.AddParagraph().Style(2).Indentation(left: OfficeLength.Points(18), firstLine: OfficeLength.Points(6));
+        RtfParagraph first = cell.AddParagraph().Style(2).Indentation(indentStart: OfficeLength.Points(18), firstLineIndent: OfficeLength.Points(6));
         AddMixedFontLines(first);
         cell.AddParagraph("C").Alignment(OfficeAlignment.Right)
-            .Indentation(right: OfficeLength.Points(18)).ParagraphSpacing(before: RtfNativeUnits.FromTwips(secondSpacingBefore));
+            .Indentation(indentEnd: OfficeLength.Points(18)).ParagraphSpacing(before: RtfNativeUnits.FromTwips(secondSpacingBefore));
         return document;
     }
 
@@ -163,12 +163,12 @@ public sealed class RtfPdfParagraphContextTests {
         RtfDocument document = RtfDocument.Create();
         AddExactStyle(document);
         var note = new RtfNote(kind) { Author = "Alice" };
-        RtfParagraph first = note.AddParagraph().Style(2).Indentation(left: OfficeLength.Points(18));
+        RtfParagraph first = note.AddParagraph().Style(2).Indentation(indentStart: OfficeLength.Points(18));
         first.AddText("X").FontSize(OfficeLength.Points(12));
         first.AddLineBreak();
         first.AddText("Y").FontSize(OfficeLength.Points(24));
         note.AddParagraph("Z").Alignment(OfficeAlignment.Right)
-            .Indentation(right: OfficeLength.Points(18)).ParagraphSpacing(before: RtfNativeUnits.FromTwips(secondSpacingBefore));
+            .Indentation(indentEnd: OfficeLength.Points(18)).ParagraphSpacing(before: RtfNativeUnits.FromTwips(secondSpacingBefore));
         document.AddTable(1, 1).Rows[0].Cells[0].AddParagraph("body").AddNoteReference(note, "7");
         return document;
     }

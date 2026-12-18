@@ -19,7 +19,7 @@ public sealed class IWorkNumbersWritingTests {
         Assert.Equal(40, table.Geometry!.LeftPoints); Assert.Equal(80, table.Geometry.TopPoints);
         Assert.Equal(520, table.Geometry.WidthPoints); Assert.Equal(144, table.Geometry.HeightPoints);
         Assert.Equal(36, table.RowHeightPoints[4]); Assert.Equal(130, table.ColumnWidthPoints[4]);
-        Assert.Equal("Arial", table.GetParagraphStyle(4, 4)!.TextStyle.FontName);
+        Assert.Equal("Arial", table.GetParagraphStyle(4, 4)!.TextStyle.FontFamily);
         Assert.Equal(14, table.GetParagraphStyle(4, 4)!.TextStyle.FontSizePoints);
         Assert.Equal("003366", table.GetParagraphStyle(4, 4)!.TextStyle.Color!.Value.ToRgbHex());
         Assert.Equal("FFFFFF", table.GetFill(4, 4)!.Color!.Value.ToRgbHex());

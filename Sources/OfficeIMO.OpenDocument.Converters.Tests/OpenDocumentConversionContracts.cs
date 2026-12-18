@@ -88,8 +88,8 @@ public sealed class OpenDocumentConversionContracts {
         Assert.Equal(18, odtParagraph.IndentStart!.Value.ToPoints(), 3);
         Assert.Equal(9, odtParagraph.IndentEnd!.Value.ToPoints(), 3);
         Assert.Equal(12, odtParagraph.FirstLineIndent!.Value.ToPoints(), 3);
-        Assert.Equal(6, odtParagraph.SpaceAbove!.Value.ToPoints(), 3);
-        Assert.Equal(8, odtParagraph.SpaceBelow!.Value.ToPoints(), 3);
+        Assert.Equal(6, odtParagraph.SpacingBefore!.Value.ToPoints(), 3);
+        Assert.Equal(8, odtParagraph.SpacingAfter!.Value.ToPoints(), 3);
         Assert.Equal("#EAF2F8", odtParagraph.BackgroundColor!.Value.ToString());
         Assert.True(odtSpan.Bold);
         Assert.True(odtSpan.Italic);

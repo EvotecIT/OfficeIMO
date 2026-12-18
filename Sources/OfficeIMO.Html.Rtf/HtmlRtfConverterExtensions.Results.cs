@@ -103,7 +103,7 @@ public static partial class HtmlRtfConverterExtensions {
         const double twipsPerCssPixel = 15D;
         int insertionIndex = 0;
         foreach (HtmlRenderLayoutRegion region in projection.Regions.OrderBy(item => item.PaintOrder)) {
-            RtfParagraph paragraph = document.InsertParagraph(insertionIndex++, region.SourceText);
+            RtfParagraph paragraph = document.AddParagraph(region.SourceText, insertionIndex++);
             int horizontalPosition = ToBoundedFrameCoordinate(
                 region.X, twipsPerCssPixel, out bool horizontalSimplified);
             int verticalPosition = ToBoundedFrameCoordinate(

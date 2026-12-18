@@ -42,7 +42,7 @@ public sealed class OpenDocumentOdgTransformedImageTextTests {
             Assert.False(frame.WrapText);
             Assert.Equal(content, read.GetXml("content.xml").ToString());
             Assert.Equal(styles, read.GetXml("styles.xml").ToString());
-            Assert.Equal(resource, image.GetImageBytes());
+            Assert.Equal(resource, image.ToBytes());
             Assert.Equal(caption, image.Text);
         }
     }

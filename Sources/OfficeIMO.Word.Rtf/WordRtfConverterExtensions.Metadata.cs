@@ -9,11 +9,11 @@ public static partial class WordRtfConverterExtensions {
         destination.Properties.Author = source.Properties.Author;
         destination.Properties.Category = source.Properties.Category;
         destination.Properties.Keywords = source.Properties.Keywords;
-        destination.Properties.Comments = source.Properties.Description;
-        destination.Properties.Operator = source.Properties.LastModifiedBy;
-        destination.Properties.Created = source.Properties.Created?.LocalDateTime;
-        destination.Properties.Revised = source.Properties.Modified?.LocalDateTime;
-        destination.Properties.Printed = source.Properties.LastPrinted?.LocalDateTime;
+        destination.Properties.Description = source.Properties.Description;
+        destination.Properties.LastModifiedBy = source.Properties.LastModifiedBy;
+        destination.Properties.Created = source.Properties.Created;
+        destination.Properties.Modified = source.Properties.Modified;
+        destination.Properties.LastPrinted = source.Properties.LastPrinted;
         destination.Properties.Company = EmptyToNull(source.ApplicationProperties.Company);
         destination.Properties.Manager = EmptyToNull(source.ApplicationProperties.Manager);
         destination.Properties.HyperlinkBase = EmptyToNull(source.ApplicationProperties.HyperlinkBase);
@@ -38,11 +38,11 @@ public static partial class WordRtfConverterExtensions {
         destination.Properties.Author = source.Properties.Author;
         destination.Properties.Category = source.Properties.Category;
         destination.Properties.Keywords = source.Properties.Keywords;
-        destination.Properties.Description = source.Properties.Comments;
-        destination.Properties.LastModifiedBy = source.Properties.Operator;
+        destination.Properties.Description = source.Properties.Description;
+        destination.Properties.LastModifiedBy = source.Properties.LastModifiedBy;
         destination.Properties.Created = source.Properties.Created;
-        destination.Properties.Modified = source.Properties.Revised;
-        destination.Properties.LastPrinted = source.Properties.Printed;
+        destination.Properties.Modified = source.Properties.Modified;
+        destination.Properties.LastPrinted = source.Properties.LastPrinted;
 
         if (!string.IsNullOrEmpty(source.Properties.Company)) {
             destination.ApplicationProperties.Company = source.Properties.Company!;

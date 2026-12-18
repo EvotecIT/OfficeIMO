@@ -83,12 +83,12 @@ internal static class IWorkKeynotePackageWriter {
                     continue;
                 }
                 var box = (IWorkKeynoteTextBox)drawable;
-                var textBox = P().String(1, box.Text).String(2, box.FontName).Float(3, box.FontSizePoints).String(4, box.Color.ToRgbHex())
+                var textBox = P().String(1, box.Text).String(2, box.FontFamily).Float(3, box.FontSizePoints).String(4, box.Color.ToRgbHex())
                     .Float(5, (float)box.Geometry.LeftPoints).Float(6, (float)box.Geometry.TopPoints)
                     .Float(7, (float)box.Geometry.WidthPoints).Float(8, (float)box.Geometry.HeightPoints);
                 if (box.Runs.Count > 1 || box.Runs[0].HasDecoration) {
                     foreach (IWorkTextRunData run in box.Runs) {
-                        textBox.Message(9, P().String(1, run.Text).String(2, run.FontName).Float(3, run.FontSizePoints)
+                        textBox.Message(9, P().String(1, run.Text).String(2, run.FontFamily).Float(3, run.FontSizePoints)
                             .String(4, run.Color.ToRgbHex()).Bool(5, run.Bold).Bool(6, run.Italic).Bool(7, run.Underline).Bool(8, run.Strikethrough));
                     }
                 }

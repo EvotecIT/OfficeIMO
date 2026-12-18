@@ -120,15 +120,15 @@ internal static partial class IWorkTextReader {
         bool? clearFont = ReadBoolean(message, 4, evidence, ref complete);
         if (clearFont == true) {
             if (message.HasField(5)) { evidence.Record(message, 5); complete = false; }
-            data.FontName = null;
+            data.FontFamily = null;
         }
         else if ((!message.HasField(4) || clearFont.HasValue) && message.HasField(5)) {
             if (message.FieldCount(5) != 1
                 || message.HasUnexpectedWireKind(5, IWorkWireKind.Bytes)
-                || !TryDecodeUtf8(message.GetBytes(5)!, projectionBudget, out string fontName)) {
+                || !TryDecodeUtf8(message.GetBytes(5)!, projectionBudget, out string fontFamily)) {
                 evidence.Record(message, 5); complete = false;
             }
-            else data.FontName = fontName;
+            else data.FontFamily = fontFamily;
         }
         OverlayTextColor(message, data, record, references, evidence, ref complete);
         bool? clearBackground = ReadBoolean(message, 25, evidence, ref complete);
@@ -155,8 +155,8 @@ internal static partial class IWorkTextReader {
             };
         }
         OverlayFinite(message, 7, value => data.FirstLineIndentPoints = value, evidence, ref complete);
-        OverlayFinite(message, 11, value => data.LeftIndentPoints = value, evidence, ref complete);
-        OverlayFinite(message, 19, value => data.RightIndentPoints = value, evidence, ref complete);
+        OverlayFinite(message, 11, value => data.IndentStartPoints = value, evidence, ref complete);
+        OverlayFinite(message, 19, value => data.IndentEndPoints = value, evidence, ref complete);
         OverlayFinite(message, 20, value => data.SpaceAfterPoints = value, evidence, ref complete);
         OverlayFinite(message, 21, value => data.SpaceBeforePoints = value, evidence, ref complete);
         OverlayFlag(message, 14, value => data.PageBreakBefore = value, evidence, ref complete);

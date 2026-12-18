@@ -44,8 +44,8 @@ public sealed partial class IWorkBoundaryTests {
         Assert.All(paragraphs, paragraph => {
             Assert.Equal(11, paragraph.BulletSize?.ToPoints());
             Assert.Null(paragraph.BulletSizePercent);
-            Assert.Equal(16.5d, paragraph.LeftMargin?.ToPoints());
-            Assert.Equal(-16.5d, paragraph.Indent?.ToPoints());
+            Assert.Equal(16.5d, paragraph.IndentStart?.ToPoints());
+            Assert.Equal(-16.5d, paragraph.FirstLineIndent?.ToPoints());
             Assert.All(paragraph.Runs.Where(run => run.Text.Length > 0), run => Assert.Equal(12, run.FontSize?.ToPoints()));
         });
         Assert.Equal(new[] { "Calibri", "Times New Roman" }, paragraphs.Select(paragraph => paragraph.BulletFontFamily));
