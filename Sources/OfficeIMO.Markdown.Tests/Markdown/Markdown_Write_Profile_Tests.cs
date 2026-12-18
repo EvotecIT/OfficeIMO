@@ -195,8 +195,8 @@ Lead[^1]
     [Fact]
     public void CommonMark_Write_Profile_Renders_Task_Lists_As_Raw_Html() {
         var list = new UnorderedListBlock();
-        list.Items.Add(ListItem.Task("Done", done: true));
-        list.Items.Add(ListItem.Task("Open"));
+        list.AddItem(ListItem.Task("Done", done: true));
+        list.AddItem(ListItem.Task("Open"));
         var doc = MarkdownDocument.Create();
         doc.Add(list);
 
@@ -368,9 +368,9 @@ Text
         var childDocument = OfficeIMO.Markdown.MarkdownDocument.Parse("- Child {#child .picked}", readerOptions);
         var childList = Assert.IsType<UnorderedListBlock>(Assert.Single(childDocument.Blocks));
         var parentItem = ListItem.Text("Parent");
-        parentItem.NestedBlocks.Add(childList);
+        parentItem.AddNestedBlock(childList);
         var outerList = new UnorderedListBlock();
-        outerList.Items.Add(parentItem);
+        outerList.AddItem(parentItem);
         var doc = MarkdownDocument.Create();
         doc.Add(outerList);
 
@@ -587,7 +587,7 @@ HTML text
     [Fact]
     public void Html_Image_Profile_Renders_Linked_Image_Blocks_As_Raw_Html() {
         var doc = MarkdownDocument.Create();
-        doc.Add(new ImageBlock("https://example.com/logo.png", "Logo", "Example", width: OfficeIMO.OfficeLength.Pixels(256), height: OfficeIMO.OfficeLength.Pixels(128), linkUrl: "https://example.com/docs", linkTitle: "Documentation", linkTarget: "_blank"));
+        doc.Add(new ImageBlock("https://example.com/logo.png", "Logo", "Example", width: OfficeIMO.OfficeLength.Pixels(256), height: OfficeIMO.OfficeLength.Pixels(128), hyperlink: "https://example.com/docs", linkTitle: "Documentation", linkTarget: "_blank"));
 
         var markdown = doc.ToMarkdown(MarkdownSaveOptions.CreateHtmlImageProfile()).Replace("\r\n", "\n").Trim();
 
@@ -936,13 +936,13 @@ HTML text
     [Fact]
     public void Markdown_Writer_Lengthens_Custom_Container_Fence_Around_List_Item_Custom_Container() {
         var item = ListItem.Text("item");
-        item.NestedBlocks.Add(new CustomContainerBlock(
+        item.AddNestedBlock(new CustomContainerBlock(
             "inner",
             new IMarkdownBlock[] {
                 new ParagraphBlock(new InlineSequence().Text("hello"))
             }));
         var list = new UnorderedListBlock();
-        list.Items.Add(item);
+        list.AddItem(item);
         var document = MarkdownDocument.Create();
         document.Add(new CustomContainerBlock("outer", new IMarkdownBlock[] { list }));
 
@@ -967,9 +967,9 @@ HTML text
     public void Markdown_Writer_Keeps_List_Item_First_Line_Definition_Like_Text_Literal() {
         var list = new UnorderedListBlock();
         var labelItem = ListItem.Text("Formula:");
-        labelItem.AdditionalParagraphs.Add(new InlineSequence().Text("Unsupported Word content: equation"));
-        list.Items.Add(labelItem);
-        list.Items.Add(ListItem.Text("[ref]: https://example.com"));
+        labelItem.AddAdditionalParagraph(new InlineSequence().Text("Unsupported Word content: equation"));
+        list.AddItem(labelItem);
+        list.AddItem(ListItem.Text("[ref]: https://example.com"));
 
         using var document = MarkdownDocument.Create();
         document.Add(list);

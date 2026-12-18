@@ -10,8 +10,9 @@ public sealed class TableCell : MarkdownObject, IChildMarkdownBlockContainer, IS
     private int _columnSpan = 1;
     private int _rowSpan = 1;
 
-    /// <summary>Structured child blocks owned by this table cell.</summary>
-    public IList<IMarkdownBlock> ChildBlocks { get; }
+    /// <summary>Structured child blocks owned by this table cell. Use <see cref="AddChildBlock"/> and <see cref="RemoveChildBlock"/> to change them.</summary>
+    public IReadOnlyList<IMarkdownBlock> ChildBlocks => ChildBlockList;
+    internal List<IMarkdownBlock> ChildBlockList { get; }
     /// <summary>Owned syntax nodes for the structured cell body.</summary>
     internal IReadOnlyList<MarkdownSyntaxNode>? SyntaxChildren { get => ReadSourceInformation(ref field); set => WriteSourceInformation(ref field, value); }
     /// <summary>Whether this cell belongs to the header row.</summary>
@@ -58,14 +59,14 @@ public sealed class TableCell : MarkdownObject, IChildMarkdownBlockContainer, IS
     }
     /// <summary>Creates a typed table cell.</summary>
     public TableCell(IEnumerable<IMarkdownBlock>? blocks = null) {
-        ChildBlocks = new List<IMarkdownBlock>();
+        ChildBlockList = new List<IMarkdownBlock>();
         if (blocks == null) {
             return;
         }
 
         foreach (var block in blocks) {
             if (block != null) {
-                ChildBlocks.Add(block);
+                ChildBlockList.Add(block);
             }
         }
     }
@@ -73,7 +74,7 @@ public sealed class TableCell : MarkdownObject, IChildMarkdownBlockContainer, IS
     // A parsed cell is usually one paragraph. The list starts with the capacity adding one block
     // to an empty list gives it.
     internal TableCell(IMarkdownBlock block) {
-        ChildBlocks = new List<IMarkdownBlock>(4) { block };
+        ChildBlockList = new List<IMarkdownBlock>(4) { block };
     }
 
     /// <summary>Markdown representation of the full cell body.</summary>
@@ -137,11 +138,20 @@ public sealed class TableCell : MarkdownObject, IChildMarkdownBlockContainer, IS
         }
     }
 
-    IReadOnlyList<IMarkdownBlock> IChildMarkdownBlockContainer.ChildBlocks => ChildBlocks.AsReadOnlyList();
+    IReadOnlyList<IMarkdownBlock> IChildMarkdownBlockContainer.ChildBlocks => ChildBlocks;
+
+    /// <summary>Adds a block to the cell, or inserts it at <paramref name="index"/>.</summary>
+    /// <returns>The added block.</returns>
+    public IMarkdownBlock AddChildBlock(IMarkdownBlock block, int? index = null) =>
+        ChildBlockList.AddChild(block, index, nameof(block));
+
+    /// <summary>Removes a block from the cell.</summary>
+    /// <returns><c>true</c> when the block was part of the cell.</returns>
+    public bool RemoveChildBlock(IMarkdownBlock block) => ChildBlockList.Remove(block);
     IReadOnlyList<MarkdownSyntaxNode>? ISyntaxChildrenMarkdownBlock.ProvidedSyntaxChildren => SyntaxChildren;
 
     IReadOnlyList<MarkdownSyntaxNode> IOwnedSyntaxChildrenMarkdownBlock.BuildOwnedSyntaxChildren() {
-        return MarkdownBlockSyntaxBuilder.BuildCanonicalChildSyntaxNodes(SyntaxChildren, ChildBlocks.AsReadOnlyList());
+        return MarkdownBlockSyntaxBuilder.BuildCanonicalChildSyntaxNodes(SyntaxChildren, ChildBlocks);
     }
 
     internal override void AdoptCapturedSourceInformation(MarkdownObject captured, MarkdownCapturedObjectMap map) {

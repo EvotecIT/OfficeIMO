@@ -62,8 +62,8 @@ public class Markdown_Authoring_Tests {
         added.AddDefinitionList(list => list.Item("Term", "Definition"));
         added.Add(new HorizontalRuleBlock());
         QuoteBlock quote = added.Add(new QuoteBlock());
-        quote.ChildBlocks.Add(new ParagraphBlock(new InlineSequence().Text("Quoted")));
-        quote.ChildBlocks.Add(new ParagraphBlock(new InlineSequence().Italic("aside")));
+        quote.AddChildBlock(new ParagraphBlock(new InlineSequence().Text("Quoted")));
+        quote.AddChildBlock(new ParagraphBlock(new InlineSequence().Italic("aside")));
 
         Assert.Equal(added.ToMarkdown(), composed.ToMarkdown());
     }
@@ -72,7 +72,7 @@ public class Markdown_Authoring_Tests {
     public void GeneratedVerbs_ChangeTheAttachedBlockLikeItsProperties() {
         MarkdownDocument byVerb = MarkdownDocument.Create();
         byVerb.AddNumberedList(new[] { "One", "Two" }).Start(4).MarkerDelimiter(')');
-        byVerb.AddImage("chart.png", altText: "Chart").Caption("Figure").LinkUrl("https://example.com");
+        byVerb.AddImage("chart.png", altText: "Chart").Caption("Figure").Hyperlink("https://example.com");
 
         MarkdownDocument byProperty = MarkdownDocument.Create();
         OrderedListBlock list = byProperty.AddNumberedList(new[] { "One", "Two" });
@@ -80,7 +80,7 @@ public class Markdown_Authoring_Tests {
         list.MarkerDelimiter = ')';
         ImageBlock image = byProperty.AddImage("chart.png", altText: "Chart");
         image.Caption = "Figure";
-        image.LinkUrl = "https://example.com";
+        image.Hyperlink = "https://example.com";
 
         string markdown = byVerb.ToMarkdown();
         Assert.Equal(byProperty.ToMarkdown(), markdown);

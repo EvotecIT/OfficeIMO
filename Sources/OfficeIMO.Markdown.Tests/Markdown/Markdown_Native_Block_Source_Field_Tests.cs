@@ -1496,7 +1496,7 @@ _Caption_
         Assert.Equal(new MarkdownSourceSpan(1, 4, 1, 11), image.AltSourceSpan);
         Assert.Equal(new MarkdownSourceSpan(1, 14, 1, 42), image.SourceSourceSpan);
         Assert.Equal(new MarkdownSourceSpan(1, 45, 1, 55), image.TitleSourceSpan);
-        Assert.Equal(new MarkdownSourceSpan(1, 60, 1, 83), image.LinkUrlSourceSpan);
+        Assert.Equal(new MarkdownSourceSpan(1, 60, 1, 83), image.HyperlinkSourceSpan);
         Assert.Equal(new MarkdownSourceSpan(1, 86, 1, 95), image.LinkTitleSourceSpan);
 
         var linkUrl = Assert.Single(native.EnumerateBlockSourceFields("linkUrl"));

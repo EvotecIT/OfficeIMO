@@ -89,7 +89,7 @@ internal sealed partial class HtmlToMarkdownConverter {
                 }
                 ListItem item = ConvertListItem(itemElement, context);
                 item.MarkerText = currentValue.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".";
-                list.Items.Add(item);
+                list.AddItem(item);
                 currentValue = HtmlIntegerSemantics.AdvanceSaturating(currentValue, step);
             }
 
@@ -98,7 +98,7 @@ internal sealed partial class HtmlToMarkdownConverter {
 
         var unordered = new UnorderedListBlock();
         foreach (var item in element.Children.Where(child => HasEffectiveTagName(child, context, "LI"))) {
-            unordered.Items.Add(ConvertListItem(item, context));
+            unordered.AddItem(ConvertListItem(item, context));
         }
         return unordered;
     }
@@ -133,13 +133,13 @@ internal sealed partial class HtmlToMarkdownConverter {
         for (; index < blocks.Count; index++) {
             if (blocks[index] is ParagraphBlock paragraph) {
                 if (!encounteredNonParagraphBlock) {
-                    item.AdditionalParagraphs.Add(paragraph.Inlines);
+                    item.AddAdditionalParagraph(paragraph.Inlines);
                 } else {
-                    item.NestedBlocks.Add(paragraph);
+                    item.AddNestedBlock(paragraph);
                 }
             } else {
                 encounteredNonParagraphBlock = true;
-                item.NestedBlocks.Add(blocks[index]);
+                item.AddNestedBlock(blocks[index]);
             }
         }
 
@@ -153,13 +153,13 @@ internal sealed partial class HtmlToMarkdownConverter {
 
         var quote = new QuoteBlock();
         foreach (var block in ConvertNodesToBlocks(element.ChildNodes, context)) {
-            quote.ChildBlocks.Add(block);
+            quote.AddChildBlock(block);
         }
 
         if (quote.ChildBlocks.Count == 0) {
             string text = NormalizeBlockText(element.TextContent);
             if (text.Length > 0) {
-                quote.Lines.Add(text);
+                quote.Lines = new[] { text };
             }
         }
 

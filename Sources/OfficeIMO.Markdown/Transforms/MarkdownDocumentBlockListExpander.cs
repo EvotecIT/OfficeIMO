@@ -39,18 +39,18 @@ internal static class MarkdownDocumentBlockListExpander {
         Func<IReadOnlyList<IMarkdownBlock>, MarkdownDocumentTransformContext, List<IMarkdownBlock>> blockListRewriter) {
         switch (block) {
             case QuoteBlock quote:
-                RewriteMutableBlockList(quote.ChildBlocks, context, blockListRewriter);
+                RewriteMutableBlockList(quote.ChildBlockList, context, blockListRewriter);
                 quote.ClearSyntaxCache();
                 return block;
             case DetailsBlock details:
-                RewriteMutableBlockList(details.ChildBlocks, context, blockListRewriter);
+                RewriteMutableBlockList(details.ChildBlockList, context, blockListRewriter);
                 details.ClearSyntaxCache();
                 return block;
             case OrderedListBlock ordered:
-                RewriteListItems(ordered.Items, context, blockListRewriter);
+                RewriteListItems(ordered.ItemList, context, blockListRewriter);
                 return block;
             case UnorderedListBlock unordered:
-                RewriteListItems(unordered.Items, context, blockListRewriter);
+                RewriteListItems(unordered.ItemList, context, blockListRewriter);
                 return block;
             case DefinitionListBlock definitions:
                 RewriteDefinitionList(definitions, context, blockListRewriter);
@@ -92,7 +92,7 @@ internal static class MarkdownDocumentBlockListExpander {
                 continue;
             }
 
-            RewriteMutableBlockList(item.NestedBlocks, context, blockListRewriter);
+            RewriteMutableBlockList(item.NestedBlockList, context, blockListRewriter);
         }
     }
 
@@ -113,7 +113,7 @@ internal static class MarkdownDocumentBlockListExpander {
                     continue;
                 }
 
-                RewriteMutableBlockList(definition.ChildBlocks, context, blockListRewriter);
+                RewriteMutableBlockList(definition.ChildBlockList, context, blockListRewriter);
             }
         }
 
@@ -147,7 +147,7 @@ internal static class MarkdownDocumentBlockListExpander {
                 continue;
             }
 
-            RewriteMutableBlockList(cell.ChildBlocks, context, blockListRewriter);
+            RewriteMutableBlockList(cell.ChildBlockList, context, blockListRewriter);
         }
     }
 

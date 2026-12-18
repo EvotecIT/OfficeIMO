@@ -63,7 +63,7 @@ public sealed class OfficeMarkupStyleResolver {
     /// <summary>Resolves a named style and applies optional visual-attribute overrides.</summary>
     /// <returns>A separate mutable style value, or null when no name or visual value was resolved.</returns>
     /// <remarks>An unknown nonblank name is retained rather than rejected.</remarks>
-    public OfficeMarkupResolvedStyle? Resolve(string? styleName, IDictionary<string, string>? attributes = null) {
+    public OfficeMarkupResolvedStyle? Resolve(string? styleName, IReadOnlyDictionary<string, string>? attributes = null) {
         OfficeMarkupResolvedStyle? style = null;
         if (!string.IsNullOrWhiteSpace(styleName)) {
             style = _styles.TryGetValue(Normalize(styleName!), out var knownStyle)
@@ -123,7 +123,7 @@ public sealed class OfficeMarkupStyleResolver {
         };
     }
 
-    private static OfficeMarkupResolvedStyle ApplyAttributeOverrides(OfficeMarkupResolvedStyle? style, IDictionary<string, string> attributes) {
+    private static OfficeMarkupResolvedStyle ApplyAttributeOverrides(OfficeMarkupResolvedStyle? style, IReadOnlyDictionary<string, string> attributes) {
         style ??= new OfficeMarkupResolvedStyle();
 
         if (TryGetAttribute(attributes, "font", out var value) || TryGetAttribute(attributes, "font-name", out value) || TryGetAttribute(attributes, "font-family", out value)) {
@@ -276,10 +276,10 @@ public sealed class OfficeMarkupStyleResolver {
         }
     }
 
-    private static bool TryGetAttribute(IDictionary<string, string> attributes, string name, out string value) =>
+    private static bool TryGetAttribute(IReadOnlyDictionary<string, string> attributes, string name, out string value) =>
         attributes.TryGetValue(name, out value!) && !string.IsNullOrWhiteSpace(value);
 
-    private static string? GetAttribute(IDictionary<string, string> attributes, string name) =>
+    private static string? GetAttribute(IReadOnlyDictionary<string, string> attributes, string name) =>
         attributes.TryGetValue(name, out var value) ? value : null;
 
     private static bool TryParseBool(string value, out bool result) {

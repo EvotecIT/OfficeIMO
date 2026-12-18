@@ -1621,7 +1621,7 @@ Lead {{core}} tail
         var quote = Assert.IsType<QuoteBlock>(Assert.Single(item.NestedBlocks));
         var originalQuoteSyntax = Assert.Single(item.SyntaxChildren, child => child.Kind == MarkdownSyntaxKind.Quote);
 
-        item.AdditionalParagraphs.Clear();
+        item.AdditionalParagraphList.Clear();
 
         var ownedChildren = ((IOwnedSyntaxChildrenMarkdownBlock)item).BuildOwnedSyntaxChildren();
 
@@ -2126,7 +2126,7 @@ Lead {{core}} tail
         Assert.Equal(imageLink.Children[1].SourceSpan, imageLinkInline.AltSourceSpan);
         Assert.Equal(imageLink.Children[2].SourceSpan, imageLinkInline.ImageUrlSourceSpan);
         Assert.Equal(imageLink.Children[3].SourceSpan, imageLinkInline.TitleSourceSpan);
-        Assert.Equal(imageLink.Children[5].SourceSpan, imageLinkInline.LinkUrlSourceSpan);
+        Assert.Equal(imageLink.Children[5].SourceSpan, imageLinkInline.HyperlinkSourceSpan);
         Assert.Equal(imageLink.Children[6].SourceSpan, imageLinkInline.LinkTitleSourceSpan);
     }
 
@@ -3186,8 +3186,8 @@ See ![Badge][hero]
         var oldParagraph = Assert.IsType<ParagraphBlock>(Assert.Single(quoteBlock.ChildBlocks));
         var replacement = new ParagraphBlock(new InlineSequence().Text("replacement"));
 
-        quoteBlock.ChildBlocks.Clear();
-        quoteBlock.ChildBlocks.Add(replacement);
+        quoteBlock.ChildBlockList.Clear();
+        quoteBlock.AddChildBlock(replacement);
 
         var ownedChildren = ((IOwnedSyntaxChildrenMarkdownBlock)quoteBlock).BuildOwnedSyntaxChildren();
         var rebuiltSyntaxTree = OfficeIMO.Markdown.MarkdownReader.BuildSyntaxTree(result.Document);
@@ -3217,7 +3217,7 @@ See ![Badge][hero]
         var providedChildren = ((ISyntaxChildrenMarkdownBlock)quoteBlock).ProvidedSyntaxChildren;
         var originalListSyntax = Assert.Single(providedChildren!, child => child.Kind == MarkdownSyntaxKind.UnorderedList);
 
-        quoteBlock.ChildBlocks.RemoveAt(0);
+        quoteBlock.ChildBlockList.RemoveAt(0);
 
         var ownedChildren = ((IOwnedSyntaxChildrenMarkdownBlock)quoteBlock).BuildOwnedSyntaxChildren();
 
@@ -3883,7 +3883,7 @@ Term: Intro
         var providedDefinitionValue = providedGroup.Children.Single(child => child.Kind == MarkdownSyntaxKind.DefinitionValue);
         var originalListSyntax = Assert.Single(providedDefinitionValue.Children, child => child.Kind == MarkdownSyntaxKind.UnorderedList);
 
-        definition.ChildBlocks.RemoveAt(0);
+        definition.ChildBlockList.RemoveAt(0);
 
         var ownedGroup = Assert.Single(((IOwnedSyntaxChildrenMarkdownBlock)definitionList).BuildOwnedSyntaxChildren());
         var ownedDefinitionValue = ownedGroup.Children.Single(child => child.Kind == MarkdownSyntaxKind.DefinitionValue);
@@ -4095,8 +4095,8 @@ original
         var oldParagraph = Assert.IsType<ParagraphBlock>(Assert.Single(detailsBlock.ChildBlocks));
         var replacement = new ParagraphBlock(new InlineSequence().Text("replacement"));
 
-        detailsBlock.ChildBlocks.Clear();
-        detailsBlock.ChildBlocks.Add(replacement);
+        detailsBlock.ChildBlockList.Clear();
+        detailsBlock.AddChildBlock(replacement);
 
         var ownedChildren = ((IOwnedSyntaxChildrenMarkdownBlock)detailsBlock).BuildOwnedSyntaxChildren();
         var rebuiltSyntaxTree = OfficeIMO.Markdown.MarkdownReader.BuildSyntaxTree(result.Document);
@@ -4132,7 +4132,7 @@ intro
         var providedChildren = ((ISyntaxChildrenMarkdownBlock)detailsBlock).ProvidedSyntaxChildren;
         var originalListSyntax = Assert.Single(providedChildren!, child => child.Kind == MarkdownSyntaxKind.UnorderedList);
 
-        detailsBlock.ChildBlocks.RemoveAt(0);
+        detailsBlock.ChildBlockList.RemoveAt(0);
 
         var ownedChildren = ((IOwnedSyntaxChildrenMarkdownBlock)detailsBlock).BuildOwnedSyntaxChildren();
 
@@ -4968,8 +4968,8 @@ Lead[^1]
         var oldParagraph = Assert.IsType<ParagraphBlock>(cell.ChildBlocks[0]);
         var replacement = new ParagraphBlock(new InlineSequence().Text("Replacement"));
 
-        cell.ChildBlocks.Clear();
-        cell.ChildBlocks.Add(replacement);
+        cell.ChildBlockList.Clear();
+        cell.AddChildBlock(replacement);
 
         var ownedChildren = ((IOwnedSyntaxChildrenMarkdownBlock)cell).BuildOwnedSyntaxChildren();
         var rebuiltSyntaxTree = OfficeIMO.Markdown.MarkdownReader.BuildSyntaxTree(result.Document);
@@ -5002,7 +5002,7 @@ Lead[^1]
         var providedChildren = ((ISyntaxChildrenMarkdownBlock)cell).ProvidedSyntaxChildren;
         var originalListSyntax = Assert.Single(providedChildren!, child => child.Kind == MarkdownSyntaxKind.UnorderedList);
 
-        cell.ChildBlocks.RemoveAt(0);
+        cell.ChildBlockList.RemoveAt(0);
 
         var ownedChildren = ((IOwnedSyntaxChildrenMarkdownBlock)cell).BuildOwnedSyntaxChildren();
 
@@ -5322,7 +5322,7 @@ graph TD;
         Assert.Equal(new MarkdownSourceSpan(1, 3, 1, 10), imageBlock.AltSourceSpan);
         Assert.Equal(new MarkdownSourceSpan(1, 13, 1, 41), imageBlock.PathSourceSpan);
         Assert.Equal(new MarkdownSourceSpan(1, 44, 1, 54), imageBlock.TitleSourceSpan);
-        Assert.Null(imageBlock.LinkUrlSourceSpan);
+        Assert.Null(imageBlock.HyperlinkSourceSpan);
         Assert.Null(imageBlock.LinkTitleSourceSpan);
 
         var alt = image.Children[0];
@@ -5359,7 +5359,7 @@ _Caption_
         Assert.Equal(new MarkdownSourceSpan(1, 4, 1, 11), imageBlock.AltSourceSpan);
         Assert.Equal(new MarkdownSourceSpan(1, 14, 1, 42), imageBlock.PathSourceSpan);
         Assert.Equal(new MarkdownSourceSpan(1, 45, 1, 55), imageBlock.TitleSourceSpan);
-        Assert.Equal(new MarkdownSourceSpan(1, 60, 1, 83), imageBlock.LinkUrlSourceSpan);
+        Assert.Equal(new MarkdownSourceSpan(1, 60, 1, 83), imageBlock.HyperlinkSourceSpan);
         Assert.Equal(new MarkdownSourceSpan(1, 86, 1, 95), imageBlock.LinkTitleSourceSpan);
 
         Assert.Collection(image.Children,

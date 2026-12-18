@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization.Metadata;
+using OfficeIMO.Markdown;
 
 namespace OfficeIMO.Adf;
 
@@ -20,7 +21,7 @@ public sealed partial class AdfDocument {
 
     internal AdfDocument(IEnumerable<AdfNode>? content) {
         if (content != null) {
-            foreach (AdfNode node in content) Content.Add(node);
+            foreach (AdfNode node in content) AddContent(node);
         }
     }
 
@@ -33,18 +34,36 @@ public sealed partial class AdfDocument {
     /// <summary>Root node type. A normal ADF document uses <c>doc</c>.</summary>
     public string Type { get; set; } = "doc";
 
-    /// <summary>Top-level document nodes.</summary>
-    public IList<AdfNode> Content => _content ??= new List<AdfNode>();
+    /// <summary>Top-level document nodes. Use <see cref="AddContent"/> and <see cref="RemoveContent"/> to change them.</summary>
+    public IReadOnlyList<AdfNode> Content => ContentItems;
 
-    /// <summary>Unknown root properties retained during parse/write round trips.</summary>
-    public IDictionary<string, JsonElement> ExtensionData =>
-        _extensionData ??= new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+    /// <summary>Unknown root properties retained during parse/write round trips. Use <see cref="SetExtensionData"/> and <see cref="RemoveExtensionData"/> to change them.</summary>
+    public IReadOnlyDictionary<string, JsonElement> ExtensionData => ExtensionItems;
 
     internal IReadOnlyList<AdfNode> ContentItems => _content ?? (IReadOnlyList<AdfNode>)Array.Empty<AdfNode>();
+    internal List<AdfNode> ContentList => _content ??= new List<AdfNode>();
     internal IReadOnlyDictionary<string, JsonElement> ExtensionItems =>
         _extensionData ?? (IReadOnlyDictionary<string, JsonElement>)EmptyJsonValues.Instance;
     internal void AddExtension(string name, JsonElement value) =>
         (_extensionData ??= new Dictionary<string, JsonElement>(StringComparer.Ordinal))[name] = value;
+
+    /// <summary>Adds a top-level node, or inserts it at <paramref name="index"/>.</summary>
+    /// <returns>The added node.</returns>
+    public AdfNode AddContent(AdfNode node, int? index = null) => ContentList.AddChild(node, index, nameof(node));
+
+    /// <summary>Removes a top-level node.</summary>
+    /// <returns><c>true</c> when the node was part of the document.</returns>
+    public bool RemoveContent(AdfNode node) => _content?.Remove(node) == true;
+
+    /// <summary>Sets an unknown root property that is written back as-is.</summary>
+    public void SetExtensionData(string name, JsonElement value) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        AddExtension(name, value.Clone());
+    }
+
+    /// <summary>Removes an unknown root property.</summary>
+    /// <returns><c>true</c> when the property was present.</returns>
+    public bool RemoveExtensionData(string name) => _extensionData?.Remove(name) == true;
 
     /// <summary>Parses an ADF JSON document and retains unrecognized fields for round trips.</summary>
     /// <remarks>Parsing checks JSON shape and required fields; call <see cref="Validate"/> to inspect ADF structural rules.
@@ -95,10 +114,13 @@ public sealed class AdfNode {
     private Dictionary<string, JsonElement>? _attributes;
     private Dictionary<string, JsonElement>? _extensionData;
 
-    /// <summary>Creates an ADF node.</summary>
-    public AdfNode(string type) {
+    /// <summary>Creates an ADF node, optionally with child nodes.</summary>
+    public AdfNode(string type, IEnumerable<AdfNode>? content = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(type);
         Type = type;
+        if (content != null) {
+            foreach (AdfNode node in content) AddContent(node);
+        }
     }
 
     /// <summary>Node type such as <c>paragraph</c>, <c>heading</c>, or <c>text</c>.</summary>
@@ -114,22 +136,52 @@ public sealed class AdfNode {
     /// <summary>Includes an empty marks array when there are no marks. Parsing retains explicit source presence.</summary>
     public bool IncludeEmptyMarks { get; set; }
 
-    /// <summary>Child nodes.</summary>
-    public IList<AdfNode> Content => _content ??= new List<AdfNode>();
+    /// <summary>Child nodes. Use <see cref="AddContent"/> and <see cref="RemoveContent"/> to change them.</summary>
+    public IReadOnlyList<AdfNode> Content => ContentItems;
 
-    /// <summary>Marks applied to a text node.</summary>
-    public IList<AdfMark> Marks => _marks ??= new List<AdfMark>();
+    /// <summary>Marks applied to a text node. Use <see cref="AddMark"/> and <see cref="RemoveMark"/> to change them.</summary>
+    public IReadOnlyList<AdfMark> Marks => MarkItems;
 
-    /// <summary>Node attributes retained as arbitrary JSON values.</summary>
-    public IDictionary<string, JsonElement> Attributes =>
-        _attributes ??= new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+    /// <summary>Node attributes retained as arbitrary JSON values. Use <c>SetAttribute</c> and <see cref="RemoveAttribute"/> to change them.</summary>
+    public IReadOnlyDictionary<string, JsonElement> Attributes => AttributeItems;
 
-    /// <summary>Unknown node properties retained during parse/write round trips.</summary>
-    public IDictionary<string, JsonElement> ExtensionData =>
-        _extensionData ??= new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+    /// <summary>Unknown node properties retained during parse/write round trips. Use <see cref="SetExtensionData"/> and <see cref="RemoveExtensionData"/> to change them.</summary>
+    public IReadOnlyDictionary<string, JsonElement> ExtensionData => ExtensionItems;
 
     internal IReadOnlyList<AdfNode> ContentItems => _content ?? (IReadOnlyList<AdfNode>)Array.Empty<AdfNode>();
+    internal List<AdfNode> ContentList => _content ??= new List<AdfNode>();
     internal IReadOnlyList<AdfMark> MarkItems => _marks ?? (IReadOnlyList<AdfMark>)Array.Empty<AdfMark>();
+    internal List<AdfMark> MarkList => _marks ??= new List<AdfMark>();
+
+    /// <summary>Adds a child node, or inserts it at <paramref name="index"/>.</summary>
+    /// <returns>The added node.</returns>
+    public AdfNode AddContent(AdfNode node, int? index = null) => ContentList.AddChild(node, index, nameof(node));
+
+    /// <summary>Removes a child node.</summary>
+    /// <returns><c>true</c> when the node was a child of this node.</returns>
+    public bool RemoveContent(AdfNode node) => _content?.Remove(node) == true;
+
+    /// <summary>Adds a mark, or inserts it at <paramref name="index"/>.</summary>
+    /// <returns>The added mark.</returns>
+    public AdfMark AddMark(AdfMark mark, int? index = null) => MarkList.AddChild(mark, index, nameof(mark));
+
+    /// <summary>Removes a mark.</summary>
+    /// <returns><c>true</c> when the mark was applied to this node.</returns>
+    public bool RemoveMark(AdfMark mark) => _marks?.Remove(mark) == true;
+
+    /// <summary>Removes an attribute.</summary>
+    /// <returns><c>true</c> when the attribute was present.</returns>
+    public bool RemoveAttribute(string name) => _attributes?.Remove(name) == true;
+
+    /// <summary>Sets an unknown node property that is written back as-is.</summary>
+    public void SetExtensionData(string name, JsonElement value) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        AddExtension(name, value.Clone());
+    }
+
+    /// <summary>Removes an unknown node property.</summary>
+    /// <returns><c>true</c> when the property was present.</returns>
+    public bool RemoveExtensionData(string name) => _extensionData?.Remove(name) == true;
     internal IReadOnlyDictionary<string, JsonElement> AttributeItems =>
         _attributes ?? (IReadOnlyDictionary<string, JsonElement>)EmptyJsonValues.Instance;
     internal IReadOnlyDictionary<string, JsonElement> ExtensionItems =>
@@ -142,14 +194,14 @@ public sealed class AdfNode {
     /// <summary>Creates a text node.</summary>
     public static AdfNode TextNode(string text, IEnumerable<AdfMark>? marks = null) {
         var node = new AdfNode("text") { Text = text ?? string.Empty };
-        if (marks != null) foreach (AdfMark mark in marks) node.Marks.Add(mark);
+        if (marks != null) foreach (AdfMark mark in marks) node.AddMark(mark);
         return node;
     }
 
     /// <summary>Sets a JSON-compatible attribute value.</summary>
     public AdfNode SetAttribute<T>(string name, T value) {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        Attributes[name] = AdfJsonValue.Create(value);
+        AddAttribute(name, AdfJsonValue.Create(value));
         return this;
     }
 
@@ -157,7 +209,7 @@ public sealed class AdfNode {
     public AdfNode SetAttribute<T>(string name, T value, JsonTypeInfo<T> typeInfo) {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentNullException.ThrowIfNull(typeInfo);
-        Attributes[name] = JsonSerializer.SerializeToElement(value, typeInfo).Clone();
+        AddAttribute(name, JsonSerializer.SerializeToElement(value, typeInfo).Clone());
         return this;
     }
 
@@ -192,13 +244,25 @@ public sealed class AdfMark {
     /// <summary>Includes an empty attributes object when no attributes are set. Parsing retains explicit source presence.</summary>
     public bool IncludeEmptyAttributes { get; set; }
 
-    /// <summary>Mark attributes retained as arbitrary JSON values.</summary>
-    public IDictionary<string, JsonElement> Attributes =>
-        _attributes ??= new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+    /// <summary>Mark attributes retained as arbitrary JSON values. Use <c>SetAttribute</c> and <see cref="RemoveAttribute"/> to change them.</summary>
+    public IReadOnlyDictionary<string, JsonElement> Attributes => AttributeItems;
 
-    /// <summary>Unknown mark properties retained during parse/write round trips.</summary>
-    public IDictionary<string, JsonElement> ExtensionData =>
-        _extensionData ??= new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+    /// <summary>Unknown mark properties retained during parse/write round trips. Use <see cref="SetExtensionData"/> and <see cref="RemoveExtensionData"/> to change them.</summary>
+    public IReadOnlyDictionary<string, JsonElement> ExtensionData => ExtensionItems;
+
+    /// <summary>Removes an attribute.</summary>
+    /// <returns><c>true</c> when the attribute was present.</returns>
+    public bool RemoveAttribute(string name) => _attributes?.Remove(name) == true;
+
+    /// <summary>Sets an unknown mark property that is written back as-is.</summary>
+    public void SetExtensionData(string name, JsonElement value) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        AddExtension(name, value.Clone());
+    }
+
+    /// <summary>Removes an unknown mark property.</summary>
+    /// <returns><c>true</c> when the property was present.</returns>
+    public bool RemoveExtensionData(string name) => _extensionData?.Remove(name) == true;
 
     internal IReadOnlyDictionary<string, JsonElement> AttributeItems =>
         _attributes ?? (IReadOnlyDictionary<string, JsonElement>)EmptyJsonValues.Instance;
@@ -212,7 +276,7 @@ public sealed class AdfMark {
     /// <summary>Sets a JSON-compatible mark attribute.</summary>
     public AdfMark SetAttribute<T>(string name, T value) {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        Attributes[name] = AdfJsonValue.Create(value);
+        AddAttribute(name, AdfJsonValue.Create(value));
         return this;
     }
 
@@ -220,7 +284,7 @@ public sealed class AdfMark {
     public AdfMark SetAttribute<T>(string name, T value, JsonTypeInfo<T> typeInfo) {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentNullException.ThrowIfNull(typeInfo);
-        Attributes[name] = JsonSerializer.SerializeToElement(value, typeInfo).Clone();
+        AddAttribute(name, JsonSerializer.SerializeToElement(value, typeInfo).Clone());
         return this;
     }
 

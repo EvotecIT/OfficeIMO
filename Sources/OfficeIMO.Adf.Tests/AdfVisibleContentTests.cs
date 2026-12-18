@@ -17,11 +17,11 @@ public sealed class AdfVisibleContentTests {
     [Fact]
     public void NativeInlineMetadataHasVisibleContentAndExplicitLoss() {
         var paragraph = new AdfNode("paragraph");
-        paragraph.Content.Add(new AdfNode("mention").SetAttribute("id", "person").SetAttribute("text", "@Jane"));
-        paragraph.Content.Add(new AdfNode("emoji").SetAttribute("shortName", ":smile:").SetAttribute("text", "🙂"));
-        paragraph.Content.Add(new AdfNode("status").SetAttribute("text", "Approved"));
-        paragraph.Content.Add(new AdfNode("date").SetAttribute("timestamp", "0"));
-        paragraph.Content.Add(new AdfNode("inlineCard").SetAttribute("url", "https://example.test/item"));
+        paragraph.AddContent(new AdfNode("mention").SetAttribute("id", "person").SetAttribute("text", "@Jane"));
+        paragraph.AddContent(new AdfNode("emoji").SetAttribute("shortName", ":smile:").SetAttribute("text", "🙂"));
+        paragraph.AddContent(new AdfNode("status").SetAttribute("text", "Approved"));
+        paragraph.AddContent(new AdfNode("date").SetAttribute("timestamp", "0"));
+        paragraph.AddContent(new AdfNode("inlineCard").SetAttribute("url", "https://example.test/item"));
         var document = AdfDocument.Create(new[] { paragraph });
         string native = document.ToJson();
         var result = AdfCapture.ToMarkdown(document);
@@ -36,16 +36,16 @@ public sealed class AdfVisibleContentTests {
 
     [Fact]
     public void NestedTasksMediaAndRichTableCellsKeepTheirVisibleContent() {
-        AdfNode Task(string id, string text) => new AdfNode("taskItem") { Content = { AdfNode.TextNode(text) } }.SetAttribute("localId", id).SetAttribute("state", "DONE");
+        AdfNode Task(string id, string text) => new AdfNode("taskItem", new[] { AdfNode.TextNode(text) }).SetAttribute("localId", id).SetAttribute("state", "DONE");
         var tasks = new AdfNode("taskList").SetAttribute("localId", "list");
-        tasks.Content.Add(Task("parent", "Parent"));
-        tasks.Content.Add(new AdfNode("taskList") { Content = { Task("child", "Child") } }.SetAttribute("localId", "child-list"));
-        var image = new AdfNode("mediaSingle") { Content = { new AdfNode("media").SetAttribute("type", "external").SetAttribute("url", "https://example.test/image.png").SetAttribute("alt", "Image") } };
-        var cellParagraph = new AdfNode("paragraph") { Content = { AdfNode.TextNode("Inside table") } };
-        var cellList = new AdfNode("bulletList") { Content = { new AdfNode("listItem") { Content = { cellParagraph } } } };
-        var richCell = new AdfNode("tableHeader") { Content = { cellList } };
+        tasks.AddContent(Task("parent", "Parent"));
+        tasks.AddContent(new AdfNode("taskList", new[] { Task("child", "Child") }).SetAttribute("localId", "child-list"));
+        var image = new AdfNode("mediaSingle", new[] { new AdfNode("media").SetAttribute("type", "external").SetAttribute("url", "https://example.test/image.png").SetAttribute("alt", "Image") });
+        var cellParagraph = new AdfNode("paragraph", new[] { AdfNode.TextNode("Inside table") });
+        var cellList = new AdfNode("bulletList", new[] { new AdfNode("listItem", new[] { cellParagraph }) });
+        var richCell = new AdfNode("tableHeader", new[] { cellList });
         richCell.SetAttribute("localId", "retained");
-        var table = new AdfNode("table") { Content = { new AdfNode("tableRow") { Content = { richCell } }.SetAttribute("localId", "row") } };
+        var table = new AdfNode("table", new[] { new AdfNode("tableRow", new[] { richCell }).SetAttribute("localId", "row") });
         var result = AdfCapture.ToMarkdown(AdfDocument.Create(new[] { tasks, image, table }));
         Assert.Contains("- [x] Parent", result.Value);
         Assert.Contains("  - [x] Child", result.Value);
@@ -83,7 +83,7 @@ public sealed class AdfVisibleContentTests {
     [Fact]
     public void ExtensionResolverHandlesInlineExtensionsAndOnlyReceivesExtensionNodes() {
         var inline = new AdfNode("inlineExtension").SetAttribute("extensionKey", "inline");
-        var paragraph = new AdfNode("paragraph") { Content = { AdfNode.TextNode("Before "), inline, AdfNode.TextNode(" after") } };
+        var paragraph = new AdfNode("paragraph", new[] { AdfNode.TextNode("Before "), inline, AdfNode.TextNode(" after") });
         var document = AdfDocument.Create(new[] { paragraph, new AdfNode("vendorFuture") });
         int calls = 0;
         var options = new AdfMarkdownExportOptions { ExtensionResolver = node => { calls++; return MarkdownDocument.Parse("*Resolved*"); } };

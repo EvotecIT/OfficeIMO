@@ -6,10 +6,26 @@ namespace OfficeIMO.Markdown;
 public sealed class QuoteBlock : MarkdownBlock, IMarkdownBlock, IChildMarkdownBlockContainer, ISyntaxChildrenMarkdownBlock, IOwnedSyntaxChildrenMarkdownBlock, ISyntaxMarkdownBlock, IHtmlAppendableMarkdownBlock {
     private readonly List<MarkdownSourceSpan> _markerSourceSpans = new List<MarkdownSourceSpan>();
 
-    /// <summary>Raw text lines for a simple quote (used when <see cref="ChildBlocks"/> is empty).</summary>
-    public System.Collections.Generic.IList<string> Lines { get; } = new System.Collections.Generic.List<string>();
-    /// <summary>Nested blocks rendered inside the quote.</summary>
-    public System.Collections.Generic.IList<IMarkdownBlock> ChildBlocks { get; } = new System.Collections.Generic.List<IMarkdownBlock>();
+    private List<string> _lines = new List<string>();
+
+    /// <summary>Raw text lines for a simple quote (used when <see cref="ChildBlocks"/> is empty). Setting it copies the lines.</summary>
+    public IReadOnlyList<string> Lines {
+        get => _lines;
+        set => _lines = new List<string>(value ?? throw new ArgumentNullException(nameof(value)));
+    }
+    internal List<string> LineList => _lines;
+    /// <summary>Nested blocks rendered inside the quote. Use <see cref="AddChildBlock"/> and <see cref="RemoveChildBlock"/> to change them.</summary>
+    public IReadOnlyList<IMarkdownBlock> ChildBlocks => ChildBlockList;
+    internal List<IMarkdownBlock> ChildBlockList { get; } = new List<IMarkdownBlock>();
+
+    /// <summary>Adds a block to the quote, or inserts it at <paramref name="index"/>.</summary>
+    /// <returns>The added block.</returns>
+    public IMarkdownBlock AddChildBlock(IMarkdownBlock block, int? index = null) =>
+        ChildBlockList.AddChild(block, index, nameof(block));
+
+    /// <summary>Removes a block from the quote.</summary>
+    /// <returns><c>true</c> when the block was part of the quote.</returns>
+    public bool RemoveChildBlock(IMarkdownBlock block) => ChildBlockList.Remove(block);
     /// <summary>Source spans for quote marker tokens (<c>&gt;</c>) captured from parsed markdown lines.</summary>
     public IReadOnlyList<MarkdownSourceSpan> MarkerSourceSpans {
         get {
@@ -22,7 +38,7 @@ public sealed class QuoteBlock : MarkdownBlock, IMarkdownBlock, IChildMarkdownBl
     /// <summary>Create an empty quote block.</summary>
     public QuoteBlock() { }
     /// <summary>Create a quote block with initial lines.</summary>
-    public QuoteBlock(System.Collections.Generic.IEnumerable<string> lines) { Lines.AddRange(lines); }
+    public QuoteBlock(System.Collections.Generic.IEnumerable<string> lines) { _lines.AddRange(lines ?? throw new ArgumentNullException(nameof(lines))); }
 
     internal void ClearSyntaxCache() {
         SyntaxChildren = null;
@@ -128,11 +144,11 @@ public sealed class QuoteBlock : MarkdownBlock, IMarkdownBlock, IChildMarkdownBl
                value.EndsWith("\r", StringComparison.Ordinal);
     }
 
-    IReadOnlyList<IMarkdownBlock> IChildMarkdownBlockContainer.ChildBlocks => ChildBlocks.AsReadOnlyList();
+    IReadOnlyList<IMarkdownBlock> IChildMarkdownBlockContainer.ChildBlocks => ChildBlocks;
     IReadOnlyList<MarkdownSyntaxNode>? ISyntaxChildrenMarkdownBlock.ProvidedSyntaxChildren => SyntaxChildren;
 
     IReadOnlyList<MarkdownSyntaxNode> IOwnedSyntaxChildrenMarkdownBlock.BuildOwnedSyntaxChildren() {
-        return MarkdownBlockSyntaxBuilder.BuildCanonicalChildSyntaxNodes(SyntaxChildren, ChildBlocks.AsReadOnlyList());
+        return MarkdownBlockSyntaxBuilder.BuildCanonicalChildSyntaxNodes(SyntaxChildren, ChildBlocks);
     }
 
     MarkdownSyntaxNode ISyntaxMarkdownBlock.BuildSyntaxNode(MarkdownSourceSpan? span) {

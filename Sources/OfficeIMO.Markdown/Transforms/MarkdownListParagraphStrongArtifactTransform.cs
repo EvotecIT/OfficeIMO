@@ -34,10 +34,10 @@ public sealed class MarkdownListParagraphStrongArtifactTransform : IMarkdownDocu
     private IMarkdownBlock RewriteBlock(IMarkdownBlock block) {
         switch (block) {
             case OrderedListBlock ordered:
-                NormalizeListItems(ordered.Items);
+                NormalizeListItems(ordered.ItemList);
                 break;
             case UnorderedListBlock unordered:
-                NormalizeListItems(unordered.Items);
+                NormalizeListItems(unordered.ItemList);
                 break;
         }
 
@@ -57,7 +57,7 @@ public sealed class MarkdownListParagraphStrongArtifactTransform : IMarkdownDocu
             }
 
             if (item.NestedBlocks.Count > 0) {
-                NormalizeNestedBlocks(item.NestedBlocks);
+                NormalizeNestedBlocks(item.NestedBlockList);
             }
         }
     }

@@ -129,7 +129,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
         public void Footnote_Public_Structured_Constructor_Uses_ChildBlocks_As_Primary_Content() {
             var paragraph = new ParagraphBlock(OfficeIMO.Markdown.MarkdownReader.ParseInlineText("Intro"));
             var list = new UnorderedListBlock();
-            list.Items.Add(ListItem.Text("first"));
+            list.AddItem(ListItem.Text("first"));
 
             var footnote = new FootnoteDefinitionBlock("audit", new IMarkdownBlock[] { paragraph, list });
 
@@ -179,7 +179,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
         [Fact]
         public void Footnote_RenderMarkdown_Roundtrips_Structured_Body_With_Gfm_Profile() {
             var quote = new QuoteBlock();
-            quote.ChildBlocks.Add(new ParagraphBlock(OfficeIMO.Markdown.MarkdownReader.ParseInlineText("Quoted *note*")));
+            quote.AddChildBlock(new ParagraphBlock(OfficeIMO.Markdown.MarkdownReader.ParseInlineText("Quoted *note*")));
 
             var footnote = new FootnoteDefinitionBlock(
                 "shape",

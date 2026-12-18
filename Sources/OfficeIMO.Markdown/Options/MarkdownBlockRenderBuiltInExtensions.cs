@@ -519,7 +519,7 @@ internal static class MarkdownBlockRenderBuiltInExtensions {
 
         for (int i = 0; i < entries.Count; i++) {
             var entry = entries[i];
-            toc.Entries.Add(new TocBlock.Entry {
+            toc.EntryList.Add(new TocBlock.Entry {
                 Level = entry.Level,
                 Text = entry.Text,
                 Anchor = entry.Anchor

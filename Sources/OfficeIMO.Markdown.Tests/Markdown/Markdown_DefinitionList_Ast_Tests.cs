@@ -2180,8 +2180,8 @@ Term
         var providedGroup = Assert.Single(definitionList.SyntaxItems);
         var entry = Assert.Single(definitionList.Entries);
 
-        entry.DefinitionBlocks.Clear();
-        entry.DefinitionBlocks.Add(new ParagraphBlock(new InlineSequence().Text("second")));
+        foreach (var block in entry.DefinitionBlocks.ToArray()) entry.RemoveDefinitionBlock(block);
+        entry.AddDefinitionBlock(new ParagraphBlock(new InlineSequence().Text("second")));
 
         var ownedGroup = Assert.Single(((IOwnedSyntaxChildrenMarkdownBlock)definitionList).BuildOwnedSyntaxChildren());
         var syntaxTree = OfficeIMO.Markdown.MarkdownReader.BuildSyntaxTree(result.Document);

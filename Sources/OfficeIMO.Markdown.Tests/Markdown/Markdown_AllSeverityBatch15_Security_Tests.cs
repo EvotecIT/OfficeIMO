@@ -25,7 +25,7 @@ public sealed class MarkdownAllSeverityBatch15SecurityTests {
     [Fact]
     public void PictureSrcSetFiltersEveryCandidateAgainstImageOriginPolicy() {
         var image = new ImageBlock("https://images.example/photo.png", "photo");
-        image.PictureSources.Add(new ImagePictureSource(
+        image.AddPictureSource(new ImagePictureSource(
             "https://images.example/photo.webp",
             srcSet: "https://images.example/photo.webp 1x, https://tracker.example/pixel.webp 2x, javascript:alert(1) 3x"));
 
@@ -43,7 +43,7 @@ public sealed class MarkdownAllSeverityBatch15SecurityTests {
     [Fact]
     public void PictureSrcSetFiltersCommaSeparatedCandidatesWithoutWhitespace() {
         var image = new ImageBlock("https://images.example/photo.png", "photo");
-        image.PictureSources.Add(new ImagePictureSource(
+        image.AddPictureSource(new ImagePictureSource(
             "https://tracker.example/fallback.webp",
             srcSet: "https://images.example/photo.webp,https://tracker.example/pixel.webp 2x"));
 
@@ -60,7 +60,7 @@ public sealed class MarkdownAllSeverityBatch15SecurityTests {
     [Fact]
     public void PictureSrcSetRejectsSlashMalformedAbsoluteHttpCandidates() {
         var image = new ImageBlock("https://images.example/photo.png", "photo");
-        image.PictureSources.Add(new ImagePictureSource(
+        image.AddPictureSource(new ImagePictureSource(
             "https://images.example/photo.webp",
             srcSet: "https://images.example/photo.webp 1x, https:/tracker.example/pixel.webp 2x"));
 

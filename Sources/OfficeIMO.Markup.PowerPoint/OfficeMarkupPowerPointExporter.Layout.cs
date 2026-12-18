@@ -6,7 +6,7 @@ namespace OfficeIMO.Markup.PowerPoint;
 internal sealed partial class OfficeMarkupPowerPointExporter {
     private static LayoutCursor ResolveBox(
         OfficeMarkupPlacement? placement,
-        IDictionary<string, string> attributes,
+        IReadOnlyDictionary<string, string> attributes,
         LayoutCursor fallback,
         double defaultHeight,
         SlideCanvasMetrics metrics) {
@@ -21,16 +21,16 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         return new LayoutCursor(left, top, width, height);
     }
 
-    private static LayoutCursor ResolveBox(IDictionary<string, string> attributes, LayoutCursor fallback, double defaultHeight, SlideCanvasMetrics metrics) =>
+    private static LayoutCursor ResolveBox(IReadOnlyDictionary<string, string> attributes, LayoutCursor fallback, double defaultHeight, SlideCanvasMetrics metrics) =>
         ResolveBox(null, attributes, fallback, defaultHeight, metrics);
 
     private static bool HasExplicitPlacement(OfficeMarkupBlock block) =>
         HasExplicitPlacement(GetPlacement(block), block.Attributes);
 
-    private static bool HasExplicitPlacement(OfficeMarkupPlacement? placement, IDictionary<string, string> attributes) =>
+    private static bool HasExplicitPlacement(OfficeMarkupPlacement? placement, IReadOnlyDictionary<string, string> attributes) =>
         placement?.HasValue == true || HasExplicitPlacement(attributes);
 
-    private static bool HasExplicitPlacement(IDictionary<string, string> attributes) =>
+    private static bool HasExplicitPlacement(IReadOnlyDictionary<string, string> attributes) =>
         attributes.ContainsKey("x")
         || attributes.ContainsKey("y")
         || attributes.ContainsKey("w")
@@ -38,7 +38,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         || attributes.ContainsKey("width")
         || attributes.ContainsKey("height");
 
-    private static string? PlacementValue(OfficeMarkupPlacement? placement, IDictionary<string, string> attributes, string name) {
+    private static string? PlacementValue(OfficeMarkupPlacement? placement, IReadOnlyDictionary<string, string> attributes, string name) {
         if (placement != null) {
             switch (name) {
                 case "x":
@@ -258,10 +258,10 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         return ParsePercentOrInches(value, metrics.Horizontal(0.28), metrics.Width);
     }
 
-    private static string? GetAttribute(IDictionary<string, string> attributes, string name) =>
+    private static string? GetAttribute(IReadOnlyDictionary<string, string> attributes, string name) =>
         attributes.TryGetValue(name, out var value) ? value : null;
 
-    private static string? GetAttribute(IDictionary<string, string> attributes, params string[] names) {
+    private static string? GetAttribute(IReadOnlyDictionary<string, string> attributes, params string[] names) {
         foreach (var name in names) {
             if (attributes.TryGetValue(name, out var value) && !string.IsNullOrWhiteSpace(value)) {
                 return value.Trim();

@@ -13,13 +13,13 @@ public static partial class OfficeMarkupParser {
     private static string NormalizeCommand(string value) =>
         (value ?? string.Empty).Trim().Replace("_", "-").ToLowerInvariant();
 
-    private static void CopyAttributes(IDictionary<string, string> source, IDictionary<string, string> target) {
+    private static void CopyAttributes(IReadOnlyDictionary<string, string> source, IDictionary<string, string> target) {
         foreach (var pair in source) {
             target[pair.Key] = pair.Value;
         }
     }
 
-    private static void ApplyPlacement(OfficeMarkupBlock block, IDictionary<string, string> attributes) {
+    private static void ApplyPlacement(OfficeMarkupBlock block, IReadOnlyDictionary<string, string> attributes) {
         var placement = CreatePlacement(attributes);
         if (placement == null) {
             return;
@@ -47,7 +47,7 @@ public static partial class OfficeMarkupParser {
         }
     }
 
-    private static OfficeMarkupPlacement? CreatePlacement(IDictionary<string, string> attributes) {
+    private static OfficeMarkupPlacement? CreatePlacement(IReadOnlyDictionary<string, string> attributes) {
         var placement = new OfficeMarkupPlacement {
             X = GetAttribute(attributes, "x"),
             Y = GetAttribute(attributes, "y"),

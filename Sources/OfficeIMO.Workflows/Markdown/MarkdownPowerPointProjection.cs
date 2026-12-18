@@ -11,15 +11,15 @@ internal static partial class MarkdownPowerPointProjection {
         var target = new OfficeMarkupDocument(OfficeMarkupProfile.Presentation);
         var current = new OfficeMarkupSlideBlock();
         bool HasContent() => current.Title != null || current.Blocks.Count > 0 || !string.IsNullOrEmpty(current.Notes);
-        void Finish() { if (HasContent()) target.Blocks.Add(current); current = new OfficeMarkupSlideBlock(); }
+        void Finish() { if (HasContent()) target.AddBlock(current); current = new OfficeMarkupSlideBlock(); }
         if (options.IncludeFrontMatter) {
             string? title = MarkdownFrontMatterText.Get(source, "title");
             string? subtitle = MarkdownFrontMatterText.Get(source, "subtitle");
             string? author = MarkdownFrontMatterText.Get(source, "author");
             var designValues = new Dictionary<string, object?>(StringComparer.Ordinal);
             if (title is { Length: > 0 }) { current.Title = title; designValues["title"] = title; }
-            if (subtitle is { Length: > 0 }) current.Blocks.Add(new OfficeMarkupParagraphBlock(subtitle));
-            if (author is { Length: > 0 }) { current.Blocks.Add(new OfficeMarkupParagraphBlock(author)); designValues["author"] = author; }
+            if (subtitle is { Length: > 0 }) current.AddBlock(new OfficeMarkupParagraphBlock(subtitle));
+            if (author is { Length: > 0 }) { current.AddBlock(new OfficeMarkupParagraphBlock(author)); designValues["author"] = author; }
             if (designValues.Count > 0) target.FrontMatter = FrontMatterBlock.FromObject(designValues);
         }
         foreach (IMarkdownBlock block in source.Blocks) {
@@ -43,7 +43,7 @@ internal static partial class MarkdownPowerPointProjection {
             }
             MarkdownLoadOptions reading = options.ReaderOptions.Clone();
             var diagnostics = new List<OfficeMarkupDiagnostic>();
-            MapVisibleBlocks(new[] { block }, current.Blocks, diagnostics, reading, findings, token);
+            MapVisibleBlocks(new[] { block }, current.BlockList, diagnostics, reading, findings, token);
             findings.AddRange(new OfficeMarkupConversionReport(diagnostics).Diagnostics);
         }
         Finish();
@@ -72,8 +72,8 @@ internal static partial class MarkdownPowerPointProjection {
         var inspection = new InlineProjectionVisitor(findings, token, notes, source.GetType().Name);
         inspection.Visit(source);
         IDictionary<string, string>? attributes = target switch {
-            OfficeMarkupParagraphBlock or OfficeMarkupHeadingBlock => target.Attributes,
-            OfficeMarkupListBlock list when OfficeMarkupListTraversal.IsTextOnly(list) => list.Attributes,
+            OfficeMarkupParagraphBlock or OfficeMarkupHeadingBlock => target.AttributeMap,
+            OfficeMarkupListBlock list when OfficeMarkupListTraversal.IsTextOnly(list) => list.AttributeMap,
             _ => null
         };
         InlineStyle preserved = attributes != null ? inspection.CommonStyle
@@ -110,7 +110,7 @@ internal static partial class MarkdownPowerPointProjection {
             switch (inline) {
                 case LinkInline link: ReportLink(link.Url); break;
                 case ImageInline image: ReportImage(image.Src); break;
-                case ImageLinkInline image: ReportImage(image.ImageUrl); ReportLink(image.LinkUrl); break;
+                case ImageLinkInline image: ReportImage(image.ImageUrl); ReportLink(image.Hyperlink); break;
                 case CodeSpanInline: ReportSimplification(inline, "Inline code typography"); break;
                 case HtmlRawInline: ReportSimplification(inline, "Raw inline HTML presentation"); break;
                 case HtmlTagSequenceInline tag when own == InlineStyle.None:

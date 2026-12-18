@@ -17,7 +17,7 @@ public sealed class AdfProcessingIntegrationTests {
     [InlineData(AdfValidationProfile.ForwardCompatible)]
     [InlineData(AdfValidationProfile.FullSchema)]
     public void ValidationProfilesUseCallerGraphLimits(AdfValidationProfile profile) {
-        var document = AdfDocument.Create(new[] { new AdfNode("paragraph") { Content = { AdfNode.TextNode("text") } } });
+        var document = AdfDocument.Create(new[] { new AdfNode("paragraph", new[] { AdfNode.TextNode("text") }) });
         var options = new AdfValidationOptions { Profile = profile, MaxDepth = 1 };
         Assert.Contains(document.Validate(options).Issues, issue => issue.Code == "ADF_CONTENT_DEPTH_EXCEEDED");
         options.MaxDepth = 64; options.MaxNodes = 1;
@@ -32,23 +32,19 @@ public sealed class AdfProcessingIntegrationTests {
     [InlineData(AdfValidationProfile.FullSchema, true)]
     [InlineData(AdfValidationProfile.FullSchema, false)]
     public void DestinationPoliciesStopWhenTextLimitsLeaveDescendantsUnchecked(AdfValidationProfile profile, bool rootText) {
-        foreach (string unsafeContent in new[] { "null-node", "null-mark", "cycle" }) {
-            var paragraph = new AdfNode("paragraph") { Text = rootText ? null : "oversized" };
-            if (unsafeContent == "cycle") paragraph.Content.Add(paragraph);
-            else if (unsafeContent == "null-node") paragraph.Content.Add(null!);
-            else paragraph.Content.Add(AdfNode.TextNode("child", new AdfMark[] { null! }));
-            var document = AdfDocument.Create(new[] { paragraph });
-            using var metadata = JsonDocument.Parse("\"oversized\"");
-            if (rootText) document.ExtensionData["vendorMetadata"] = metadata.RootElement.Clone();
-            // A watchdog prevents a regressed destination walker from hanging on the cyclic fixture.
-            using var watchdog = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-            var result = document.Validate(new AdfValidationOptions {
-                Profile = profile, MaxTextCharacters = 1,
-                DestinationPolicy = new AdfDestinationPolicy("unrestricted-test-destination")
-            }, watchdog.Token);
-            Assert.False(result.IsValid);
-            Assert.Equal("ADF_TEXT_LIMIT_EXCEEDED", Assert.Single(result.Issues).Code);
-        }
+        var paragraph = new AdfNode("paragraph") { Text = rootText ? null : "oversized" };
+        paragraph.AddContent(paragraph);
+        var document = AdfDocument.Create(new[] { paragraph });
+        using var metadata = JsonDocument.Parse("\"oversized\"");
+        if (rootText) document.SetExtensionData("vendorMetadata", metadata.RootElement.Clone());
+        // A watchdog prevents a regressed destination walker from hanging on the cyclic fixture.
+        using var watchdog = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var result = document.Validate(new AdfValidationOptions {
+            Profile = profile, MaxTextCharacters = 1,
+            DestinationPolicy = new AdfDestinationPolicy("unrestricted-test-destination")
+        }, watchdog.Token);
+        Assert.False(result.IsValid);
+        Assert.Equal("ADF_TEXT_LIMIT_EXCEEDED", Assert.Single(result.Issues).Code);
     }
 
     [Theory]
@@ -63,12 +59,12 @@ public sealed class AdfProcessingIntegrationTests {
 
     [Fact]
     public void HigherConfiguredDepthWorksForNativeAndFullSchemaValidation() {
-        var inner = new AdfNode("paragraph") { Content = { AdfNode.TextNode("Deep") } };
+        var inner = new AdfNode("paragraph", new[] { AdfNode.TextNode("Deep") });
         for (int index = 0; index < 35; index++) {
-            var item = new AdfNode("listItem") { Content = { new AdfNode("paragraph") } };
-            if (inner.Type == "paragraph") item.Content[0] = inner;
-            else item.Content.Add(inner);
-            inner = new AdfNode("bulletList") { Content = { item } };
+            var item = new AdfNode("listItem", new[] { new AdfNode("paragraph") });
+            if (inner.Type == "paragraph") { item.RemoveContent(item.Content[0]); item.AddContent(inner); }
+            else item.AddContent(inner);
+            inner = new AdfNode("bulletList", new[] { item });
         }
         var document = AdfDocument.Create(new[] { inner });
         Assert.Contains(document.Validate().Issues, issue => issue.Code == "ADF_CONTENT_DEPTH_EXCEEDED");
@@ -82,7 +78,7 @@ public sealed class AdfProcessingIntegrationTests {
         var quote = new QuoteBlock(Array.Empty<string>());
         var projection = MarkdownDocument.Create();
         projection.Add(quote);
-        quote.ChildBlocks.Add(quote);
+        quote.AddChildBlock(quote);
         var document = AdfDocument.Create(new[] { new AdfNode("extension") });
         Assert.Throws<InvalidOperationException>(() => AdfCapture.ToMarkdown(document, new AdfMarkdownExportOptions {
             ExtensionResolver = _ => projection
@@ -92,10 +88,10 @@ public sealed class AdfProcessingIntegrationTests {
     [Fact]
     public void MultipleNestedTaskBlocksReceiveDistinctStablePaths() {
         var outer = ListItem.Task("Outer");
-        outer.NestedBlocks.Add(new UnorderedListBlock { Items = { ListItem.Task("First") } });
-        outer.NestedBlocks.Add(new UnorderedListBlock { Items = { ListItem.Task("Second") } });
+        outer.AddNestedBlock(new UnorderedListBlock(new[] { ListItem.Task("First") }));
+        outer.AddNestedBlock(new UnorderedListBlock(new[] { ListItem.Task("Second") }));
         var source = MarkdownDocument.Create();
-        source.Add(new UnorderedListBlock { Items = { outer } });
+        source.Add(new UnorderedListBlock(new[] { outer }));
         var result = AdfCapture.FromMarkdown(source, new MarkdownAdfExportOptions { LocalIdFactory = path => path });
         var root = Assert.Single(result.Value.Content);
         var nodes = new[] { root }.Concat(root.Content).Concat(root.Content.Where(node => node.Type == "taskList").SelectMany(node => node.Content));

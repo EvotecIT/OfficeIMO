@@ -169,7 +169,7 @@ internal static class AsciiDocToMarkdownConverter {
                 var item = new ListItem(AsciiDocInlineToMarkdownConverter.Convert(sourceItem.Inlines, attributes, options, diagnostics, source));
                 item.Level = Math.Max(0, sourceItem.Depth - 1);
                 AddAttachedBlocks(item, sourceItem, attributes, options, diagnostics, depth);
-                list.Items.Add(item);
+                list.AddItem(item);
             }
             ApplyMetadata(list, source);
             target.Add(list);
@@ -180,7 +180,7 @@ internal static class AsciiDocToMarkdownConverter {
                 var item = new ListItem(AsciiDocInlineToMarkdownConverter.Convert(sourceItem.Inlines, attributes, options, diagnostics, source));
                 item.Level = Math.Max(0, sourceItem.Depth - 1);
                 AddAttachedBlocks(item, sourceItem, attributes, options, diagnostics, depth);
-                list.Items.Add(item);
+                list.AddItem(item);
             }
             ApplyMetadata(list, source);
             target.Add(list);
@@ -198,7 +198,7 @@ internal static class AsciiDocToMarkdownConverter {
             var temporary = MarkdownDocument.Create();
             AddBlock(temporary, source.AttachedBlocks[index], attributes, options, diagnostics, depth + 1);
             for (int childIndex = 0; childIndex < temporary.Blocks.Count; childIndex++) {
-                target.NestedBlocks.Add(temporary.Blocks[childIndex]);
+                target.AddNestedBlock(temporary.Blocks[childIndex]);
             }
         }
     }
@@ -277,7 +277,7 @@ internal static class AsciiDocToMarkdownConverter {
                 break;
             case AsciiDocDelimitedBlockKind.Quote:
                 var quote = new QuoteBlock();
-                quote.ChildBlocks.AddRange(ConvertCompoundBody(source, attributes, options, diagnostics, depth).Blocks);
+                quote.ChildBlockList.AddRange(ConvertCompoundBody(source, attributes, options, diagnostics, depth).Blocks);
                 ApplyMetadata(quote, source);
                 target.Add(quote);
                 break;
@@ -325,7 +325,7 @@ internal static class AsciiDocToMarkdownConverter {
             }
             var item = new ListItem(content);
             AddAttachedBlocks(item, sourceItem, attributes, options, diagnostics, depth);
-            if (consecutive) ordered.Items.Add(item); else unordered.Items.Add(item);
+            if (consecutive) ordered.AddItem(item); else unordered.AddItem(item);
         }
         IMarkdownBlock list = consecutive ? (IMarkdownBlock)ordered : unordered;
         if (consecutive) ApplyMetadata(ordered, source); else ApplyMetadata(unordered, source);

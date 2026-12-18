@@ -273,7 +273,7 @@ internal static partial class MarkdownReader {
         var plainAlt = TryStripPlainAltTrailingAttributes(image.PlainAltText, out var strippedPlainAlt)
             ? strippedPlainAlt
             : altWithoutAttributeBlock;
-        var rewritten = new ImageLinkInline(altWithoutAttributeBlock, image.ImageUrl, image.LinkUrl, image.Title, image.LinkTitle, plainAlt);
+        var rewritten = new ImageLinkInline(altWithoutAttributeBlock, image.ImageUrl, image.Hyperlink, image.Title, image.LinkTitle, plainAlt);
         CopyImageLinkInlineSourceMetadata(image, rewritten, remainingAltSpan);
         replacement = rewritten;
         return true;

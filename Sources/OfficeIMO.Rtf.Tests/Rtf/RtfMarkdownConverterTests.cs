@@ -623,8 +623,8 @@ public class RtfMarkdownConverterTests {
     public void MarkdownToRtfDocumentPreservesAdditionalListParagraphsTableHeadersAndEscapedEntities() {
         var list = new UnorderedListBlock();
         var item = ListItem.Text("Lead");
-        item.AdditionalParagraphs.Add(new InlineSequence().Text("Continuation"));
-        list.Items.Add(item);
+        item.AddAdditionalParagraph(new InlineSequence().Text("Continuation"));
+        list.AddItem(item);
         MarkdownDocument markdownDoc = MarkdownDocument.Create();
         markdownDoc.Add(list);
 

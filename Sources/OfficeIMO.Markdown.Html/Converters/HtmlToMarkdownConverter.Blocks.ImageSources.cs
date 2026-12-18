@@ -279,14 +279,14 @@ internal sealed partial class HtmlToMarkdownConverter {
             !string.IsNullOrWhiteSpace(preferredElement.GetAttribute("title")) ? preferredElement.GetAttribute("title") : fallbackImage.Title,
             fallbackImage.Width,
             fallbackImage.Height,
-            fallbackImage.LinkUrl,
+            fallbackImage.Hyperlink,
             fallbackImage.LinkTitle,
             fallbackImage.LinkTarget,
             fallbackImage.LinkRel) {
             Caption = fallbackImage.Caption,
             PictureFallbackPath = fallbackImage.PictureFallbackPath
         };
-        CopyPictureSources(fallbackImage.PictureSources, merged.PictureSources);
+        CopyPictureSources(fallbackImage.PictureSources, merged);
 
         ApplyImageDimensions(preferredElement, merged);
         if ((merged.Width == null || merged.Height == null) && fallbackMetadataElement != null) {
@@ -326,9 +326,9 @@ internal sealed partial class HtmlToMarkdownConverter {
             return;
         }
 
-        image.PictureSources.Clear();
+        image.PictureSourceList.Clear();
         foreach (var source in CollectPictureSources(pictureElement, context)) {
-            image.PictureSources.Add(source);
+            image.AddPictureSource(source);
         }
 
         string fallbackPath = fallbackImageElement == null
@@ -467,18 +467,18 @@ internal sealed partial class HtmlToMarkdownConverter {
         return builder?.ToString() ?? source;
     }
 
-    private static void CopyPictureSources(IEnumerable<ImagePictureSource> sourceItems, IList<ImagePictureSource> targetItems) {
-        if (sourceItems == null || targetItems == null) {
+    private static void CopyPictureSources(IEnumerable<ImagePictureSource> sourceItems, ImageBlock target) {
+        if (sourceItems == null || target == null) {
             return;
         }
 
-        targetItems.Clear();
+        target.PictureSourceList.Clear();
         foreach (var source in sourceItems) {
             if (source == null || string.IsNullOrWhiteSpace(source.Path)) {
                 continue;
             }
 
-            targetItems.Add(new ImagePictureSource(source.Path, source.Media, source.Type, source.Sizes, source.SrcSet));
+            target.AddPictureSource(new ImagePictureSource(source.Path, source.Media, source.Type, source.Sizes, source.SrcSet));
         }
     }
 
@@ -600,7 +600,7 @@ internal sealed partial class HtmlToMarkdownConverter {
 
         if (HasEffectiveTagName(mediaElement, context, "IMG")
             && TryCreateImageBlock(mediaElement, context, out image)) {
-            image.LinkUrl = href;
+            image.Hyperlink = href;
             image.LinkTitle = anchorElement.GetAttribute("title");
             image.LinkTarget = anchorElement.GetAttribute("target");
             image.LinkRel = anchorElement.GetAttribute("rel");
@@ -616,7 +616,7 @@ internal sealed partial class HtmlToMarkdownConverter {
             return false;
         }
 
-        pictureImage.LinkUrl = href;
+        pictureImage.Hyperlink = href;
         pictureImage.LinkTitle = anchorElement.GetAttribute("title");
         pictureImage.LinkTarget = anchorElement.GetAttribute("target");
         pictureImage.LinkRel = anchorElement.GetAttribute("rel");

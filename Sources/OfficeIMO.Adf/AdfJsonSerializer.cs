@@ -31,7 +31,7 @@ internal static class AdfJsonSerializer {
         foreach (JsonElement element in content.EnumerateArray()) {
             int pathLength = path.Length;
             path.Append(".content[").Append(index).Append(']');
-            document.Content.Add(ReadNode(element, path, options));
+            document.AddContent(ReadNode(element, path, options));
             path.Length = pathLength;
             index++;
         }
@@ -118,7 +118,7 @@ internal static class AdfJsonSerializer {
             foreach (JsonElement child in content.EnumerateArray()) {
                 int pathLength = path.Length;
                 path.Append(".content[").Append(childIndex).Append(']');
-                node.Content.Add(ReadNode(child, path, options));
+                node.AddContent(ReadNode(child, path, options));
                 path.Length = pathLength;
                 childIndex++;
             }
@@ -131,7 +131,7 @@ internal static class AdfJsonSerializer {
                 options.CancellationToken.ThrowIfCancellationRequested();
                 int pathLength = path.Length;
                 path.Append(".marks[").Append(markIndex).Append(']');
-                node.Marks.Add(ReadMark(mark, path));
+                node.AddMark(ReadMark(mark, path));
                 path.Length = pathLength;
                 markIndex++;
             }

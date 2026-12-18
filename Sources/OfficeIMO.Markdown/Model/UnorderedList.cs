@@ -9,7 +9,7 @@ public sealed class MarkdownUnorderedList : IMarkdownBlock {
     /// <returns>The attached item.</returns>
     public ListItem Add(ListItem item) {
         ArgumentNullException.ThrowIfNull(item);
-        _ul.Items.Add(item);
+        _ul.ItemList.Add(item);
         return item;
     }
     /// <inheritdoc />

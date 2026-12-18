@@ -73,9 +73,9 @@ public sealed class MarkdownCompactStrongLabelListBoundaryTransform : IMarkdownD
             }
         }
 
-        list.Items.Clear();
+        list.ItemList.Clear();
         for (var i = 0; i < rewrittenItems.Count; i++) {
-            list.Items.Add(rewrittenItems[i]);
+            list.ItemList.Add(rewrittenItems[i]);
         }
     }
 
@@ -101,7 +101,7 @@ public sealed class MarkdownCompactStrongLabelListBoundaryTransform : IMarkdownD
 
         var list = new UnorderedListBlock();
         foreach (var item in MarkdownInlineTransformHelpers.ExpandCompactStrongLabelListItems(tail, level: 0, forceLoose: false)) {
-            list.Items.Add(item);
+            list.ItemList.Add(item);
         }
 
         blocks = new IMarkdownBlock[] {

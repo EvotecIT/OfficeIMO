@@ -50,7 +50,7 @@ internal static partial class MarkdownPowerPointProjection {
                     var replacement = new OfficeMarkupImageBlock(path, image.Alt, image.Title, image.Width, image.Height) {
                         Caption = image.Caption, Placement = image.Placement, SourceText = image.SourceText
                     };
-                    foreach (var attribute in image.Attributes) replacement.Attributes.Add(attribute.Key, attribute.Value);
+                    foreach (var attribute in image.Attributes) replacement.SetAttribute(attribute.Key, attribute.Value);
                     blocks[index] = replacement;
                 } catch (Exception error) when (error is not OperationCanceledException) {
                     findings.Add(new OfficeDiagnostic(OfficeDiagnosticCodes.ImageSkippedByPolicy, OfficeDiagnosticSeverity.Warning,
@@ -59,10 +59,10 @@ internal static partial class MarkdownPowerPointProjection {
                 }
             } else {
                 IEnumerable<IList<OfficeMarkupBlock>> children = block switch {
-                    OfficeMarkupSlideBlock slide => new[] { slide.Blocks },
-                    OfficeMarkupSectionBlock section => new[] { section.Blocks },
-                    OfficeMarkupColumnBlock column => new[] { column.Blocks },
-                    OfficeMarkupListBlock list => list.Items.Select(item => item.Blocks),
+                    OfficeMarkupSlideBlock slide => new[] { slide.BlockList },
+                    OfficeMarkupSectionBlock section => new[] { section.BlockList },
+                    OfficeMarkupColumnBlock column => new[] { column.BlockList },
+                    OfficeMarkupListBlock list => list.Items.Select(item => item.BlockList),
                     _ => Array.Empty<IList<OfficeMarkupBlock>>()
                 };
                 foreach (IList<OfficeMarkupBlock> child in children)

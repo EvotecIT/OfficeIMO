@@ -137,14 +137,14 @@ internal static partial class MarkdownReader {
             IReadOnlyList<MarkdownSyntaxNode> syntaxChildren = Array.Empty<MarkdownSyntaxNode>();
             if (CanParseSemanticQuoteAsSingleParagraph(inner, options, state)
                 && !innerSourceLines.Exists(line => line.IsLazyQuoteContinuation)) {
-                qb.ChildBlocks.Add(new ParagraphBlock(ParseJoinedParagraphLines(inner, options, state)));
+                qb.ChildBlockList.Add(new ParagraphBlock(ParseJoinedParagraphLines(inner, options, state)));
             } else {
                 var parsed = ParseNestedMarkdownBlocks(
                     innerSourceLines,
                     options,
                     state,
                     suppressBlockGenericAttributes: true);
-                foreach (var b in parsed.Blocks) qb.ChildBlocks.Add(b);
+                foreach (var b in parsed.Blocks) qb.ChildBlockList.Add(b);
                 syntaxChildren = parsed.SyntaxChildren;
             }
             if (markerSourceSpans != null) {

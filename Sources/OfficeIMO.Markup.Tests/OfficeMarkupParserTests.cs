@@ -599,9 +599,9 @@ sheet name="Revenue"
     [Fact]
     public void PowerShellEmitter_UsesCanonicalWordCommandsAndLiveDocumentMethods() {
         var document = new OfficeMarkupDocument(OfficeMarkupProfile.Document);
-        document.Blocks.Add(new OfficeMarkupParagraphBlock("First"));
-        document.Blocks.Add(new OfficeMarkupPageBreakBlock());
-        document.Blocks.Add(new OfficeMarkupParagraphBlock("Second"));
+        document.AddBlock(new OfficeMarkupParagraphBlock("First"));
+        document.AddBlock(new OfficeMarkupPageBreakBlock());
+        document.AddBlock(new OfficeMarkupParagraphBlock("Second"));
 
         var code = new OfficeMarkupPowerShellEmitter().Emit(document);
 
@@ -2534,11 +2534,11 @@ profile: document
             var documentModel = new OfficeMarkupDocument(OfficeMarkupProfile.Document);
             var section = new OfficeMarkupSectionBlock("Appendix");
             var list = new OfficeMarkupListBlock(ordered: true, start: 1);
-            list.Items.Add(new OfficeMarkupListItem("First"));
-            list.Items.Add(new OfficeMarkupListItem("Second"));
-            list.Items.Add(new OfficeMarkupListItem("Third"));
-            section.Blocks.Add(list);
-            documentModel.Blocks.Add(section);
+            list.AddItem(new OfficeMarkupListItem("First"));
+            list.AddItem(new OfficeMarkupListItem("Second"));
+            list.AddItem(new OfficeMarkupListItem("Third"));
+            section.AddBlock(list);
+            documentModel.AddBlock(section);
 
             documentModel.SaveAsWord(path, new MarkupWordExportOptions {
             });
@@ -2560,9 +2560,9 @@ profile: document
 
         try {
             var documentModel = new OfficeMarkupDocument(OfficeMarkupProfile.Workbook);
-            documentModel.Blocks.Add(new OfficeMarkupSheetBlock("Lists"));
+            documentModel.AddBlock(new OfficeMarkupSheetBlock("Lists"));
             var list = CreateMixedNestedList();
-            documentModel.Blocks.Add(list);
+            documentModel.AddBlock(list);
 
             documentModel.SaveAsExcel(path, new MarkupExcelExportOptions());
 
@@ -2588,7 +2588,7 @@ profile: document
 
         try {
             var documentModel = new OfficeMarkupDocument(OfficeMarkupProfile.Document);
-            documentModel.Blocks.Add(CreateMixedNestedList());
+            documentModel.AddBlock(CreateMixedNestedList());
 
             documentModel.SaveAsWord(path, new MarkupWordExportOptions());
 
@@ -2614,10 +2614,10 @@ profile: document
         var root = new OfficeMarkupListBlock(ordered: true, start: 4);
         var first = new OfficeMarkupListItem("Root four");
         var nested = new OfficeMarkupListBlock(ordered: false);
-        nested.Items.Add(new OfficeMarkupListItem("Nested bullet"));
-        first.Blocks.Add(nested);
-        root.Items.Add(first);
-        root.Items.Add(new OfficeMarkupListItem("Root five"));
+        nested.AddItem(new OfficeMarkupListItem("Nested bullet"));
+        first.AddBlock(nested);
+        root.AddItem(first);
+        root.AddItem(new OfficeMarkupListItem("Root five"));
         return root;
     }
 

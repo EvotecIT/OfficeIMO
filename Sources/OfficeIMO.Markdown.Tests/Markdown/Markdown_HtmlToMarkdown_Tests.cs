@@ -466,7 +466,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
 
         var image = Assert.IsType<ImageBlock>(Assert.Single(document.Blocks));
         Assert.Equal("https://cdn.example.test/photo.webp", image.Path);
-        Assert.Null(image.LinkUrl);
+        Assert.Null(image.Hyperlink);
         string markdown = document.ToMarkdown();
         Assert.DoesNotContain("javascript:", markdown, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("<a ", markdown, StringComparison.OrdinalIgnoreCase);
@@ -747,7 +747,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
             });
 
             var image = Assert.IsType<ImageBlock>(Assert.Single(document.Blocks));
-            Assert.Equal("https://example.test/docs", image.LinkUrl);
+            Assert.Equal("https://example.test/docs", image.Hyperlink);
             Assert.Equal("Data", image.AltText);
             Assert.Equal("image_0.png", Path.GetFileName(image.Path));
             Assert.True(File.Exists(image.Path));
@@ -1326,7 +1326,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
         Assert.Equal("https://example.com/img/hero.png", image.Path);
         Assert.Equal("Hero", image.AltText);
         Assert.Equal("View hero", image.Title);
-        Assert.Equal("https://example.com/docs/hero", image.LinkUrl);
+        Assert.Equal("https://example.com/docs/hero", image.Hyperlink);
         Assert.Equal("Hero page", image.LinkTitle);
         Assert.Equal("_blank", image.LinkTarget);
         Assert.Equal("nofollow sponsored", image.LinkRel);
@@ -1369,7 +1369,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
                 var image = Assert.IsType<ImageBlock>(block);
                 Assert.Equal("https://example.com/img/hero.webp", image.Path);
                 Assert.Equal("Hero", image.AltText);
-                Assert.Equal("https://example.com/docs/hero", image.LinkUrl);
+                Assert.Equal("https://example.com/docs/hero", image.Hyperlink);
                 Assert.Equal("Hero image", image.Caption);
             },
             block => Assert.Equal("Photo credit: Team", Assert.IsType<ParagraphBlock>(block).Inlines.RenderMarkdown()));
@@ -1404,7 +1404,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
                 Assert.Equal("https://example.com/img/hero.png", image.Path);
                 Assert.Equal("Hero", image.AltText);
                 Assert.Equal("View hero", image.Title);
-                Assert.Equal("https://example.com/docs/hero", image.LinkUrl);
+                Assert.Equal("https://example.com/docs/hero", image.Hyperlink);
                 Assert.Equal("Hero image", image.Caption);
             },
             block => Assert.Equal("Photo credit: Team", Assert.IsType<ParagraphBlock>(block).Inlines.RenderMarkdown()));
@@ -1886,7 +1886,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
         Assert.Equal("GPO Registry Add", image.AltText);
         Assert.Equal(440d, image.Width?.ToPixels());
         Assert.Equal(482d, image.Height?.ToPixels());
-        Assert.Equal("https://example.com/wp-content/uploads/2015/08/GPO_RegistryAdd.png", image.LinkUrl);
+        Assert.Equal("https://example.com/wp-content/uploads/2015/08/GPO_RegistryAdd.png", image.Hyperlink);
 
         string markdown = document.ToMarkdown();
         Assert.Contains("[![GPO Registry Add](https://example.com/wp-content/uploads/2015/08/GPO_RegistryAdd.png)](https://example.com/wp-content/uploads/2015/08/GPO_RegistryAdd.png){width=440 height=482}", markdown, StringComparison.Ordinal);
@@ -1907,7 +1907,7 @@ public sealed class MarkdownHtmlToMarkdownTests {
         Assert.Equal("Automating Network Diagnostics with Globalping PowerShell Module", image.AltText);
         Assert.Equal(256d, image.Width?.ToPixels());
         Assert.Equal(256d, image.Height?.ToPixels());
-        Assert.Equal("https://example.com/automating-network-diagnostics-with-globalping-powershell-module/", image.LinkUrl);
+        Assert.Equal("https://example.com/automating-network-diagnostics-with-globalping-powershell-module/", image.Hyperlink);
 
         string markdown = document.ToMarkdown();
         Assert.Contains("Automating Network Diagnostics with Globalping PowerShell Module", markdown, StringComparison.Ordinal);
@@ -2687,7 +2687,7 @@ x^2 + 1
                 Assert.Equal("Open full photo", image.Title);
                 Assert.Equal(1280d, image.Width?.ToPixels());
                 Assert.Equal(720d, image.Height?.ToPixels());
-                Assert.Equal("https://example.com/news/2026/gallery/storm-center", image.LinkUrl);
+                Assert.Equal("https://example.com/news/2026/gallery/storm-center", image.Hyperlink);
                 Assert.Equal("Open photo", image.LinkTitle);
                 Assert.Equal("_blank", image.LinkTarget);
                 Assert.Equal("nofollow sponsored", image.LinkRel);
@@ -2746,7 +2746,7 @@ Inspect the [flood map](https://example.com/news/maps/flood-zones.html) for the 
                 Assert.Equal("Open full photo", image.Title);
                 Assert.Equal(1280d, image.Width?.ToPixels());
                 Assert.Equal(720d, image.Height?.ToPixels());
-                Assert.Equal("https://example.com/news/2026/gallery/storm-center", image.LinkUrl);
+                Assert.Equal("https://example.com/news/2026/gallery/storm-center", image.Hyperlink);
                 Assert.Equal("Open photo", image.LinkTitle);
                 Assert.Equal("_blank", image.LinkTarget);
                 Assert.Equal("nofollow sponsored", image.LinkRel);
