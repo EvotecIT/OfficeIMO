@@ -10,8 +10,9 @@ public sealed class CsvWriterOptions : CsvSaveOptions
     internal const int DefaultBufferSize = 256 * 1024;
 
     /// <summary>Keeps the destination stream or text writer open when the row writer is disposed. Compression wrappers
-    /// are always completed and disposed. Path writers own their file and ignore it. Defaults to false.</summary>
-    public bool LeaveOpen { get; set; }
+    /// are always completed and disposed. Path writers own their file and ignore it. Defaults to true; set it to false to
+    /// hand the destination to the writer.</summary>
+    public bool LeaveOpen { get; set; } = true;
 
     /// <summary>File, byte and text buffer size in bytes or characters. Defaults to 256 KiB.</summary>
     public int BufferSize { get; set; } = DefaultBufferSize;

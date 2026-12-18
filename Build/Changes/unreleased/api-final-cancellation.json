@@ -4,7 +4,6 @@
   "packages": [
     "OfficeIMO",
     "OfficeIMO.Core",
-    "OfficeIMO.Drawing",
     "OfficeIMO.Archives",
     "OfficeIMO.ChartForgeX",
     "OfficeIMO.Visio.ChartForgeX",
@@ -20,7 +19,7 @@
     "OfficeIMO.Pdf",
     "OfficeIMO.PowerPoint",
     "OfficeIMO.Provenance.C2pa",
-    "OfficeIMO.Reader",
+    "OfficeIMO.Reader.Core",
     "OfficeIMO.Toml",
     "OfficeIMO.Word",
     "OfficeIMO.Workflows"

@@ -14,7 +14,7 @@ public static class ParquetFile {
     /// <param name="options">Projection, row-group selection, read limits and <see cref="ParquetReaderOptions.LeaveOpen"/>, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels reading the footer; the reader keeps it for its reads.</param>
     public static ParquetReader Open(Stream stream, ParquetReaderOptions? options = null, CancellationToken cancellationToken = default) =>
-        Open(stream, options, options?.LeaveOpen ?? false, cancellationToken);
+        Open(stream, options, options?.LeaveOpen ?? true, cancellationToken);
 
     private static ParquetReader Open(Stream stream, ParquetReaderOptions? options, bool leaveOpen,
         CancellationToken cancellationToken) => OfficeInvalidFile.Read(OfficeLimitOwners.Parquet, () => {
@@ -40,7 +40,7 @@ public static class ParquetFile {
     /// <summary>Opens a seekable Parquet stream for reading whole columns.</summary>
     /// <inheritdoc cref="Open(Stream, ParquetReaderOptions?, CancellationToken)"/>
     public static ParquetColumnReader OpenColumns(Stream stream, ParquetReaderOptions? options = null, CancellationToken cancellationToken = default) =>
-        OpenColumns(stream, options, options?.LeaveOpen ?? false, cancellationToken);
+        OpenColumns(stream, options, options?.LeaveOpen ?? true, cancellationToken);
 
     private static ParquetColumnReader OpenColumns(Stream stream, ParquetReaderOptions? options, bool leaveOpen,
         CancellationToken cancellationToken) => OfficeInvalidFile.Read(OfficeLimitOwners.Parquet, () => {

@@ -231,7 +231,7 @@ if ($Version -ne '3.6') {
     foreach ($name in $outputs.Keys) {
         $path = Join-Path $outputDirectory $name
         $current = if (Test-Path -LiteralPath $path) { [System.IO.File]::ReadAllText($path).Replace("`r`n", "`n") } else { $null }
-        if ($current -ne $outputs[$name]) { $stale.Add($name) }
+        if ($current -cne $outputs[$name]) { $stale.Add($name) }
     }
     $extraFiles = @($existing | Where-Object { -not $outputs.Contains($_) })
     if ($Check) {

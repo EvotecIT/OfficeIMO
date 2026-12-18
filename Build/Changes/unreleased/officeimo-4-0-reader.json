@@ -2,7 +2,7 @@
   "$schema": "../changes.schema.json",
   "kind": "changed",
   "packages": [
-    "OfficeIMO.Reader"
+    "OfficeIMO.Reader.Core"
   ],
   "description": "The reader's archive handler, archive settings, adapter options and Mobipocket transport changed.",
   "breaking": [

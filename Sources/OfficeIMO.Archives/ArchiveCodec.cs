@@ -78,7 +78,7 @@ public static class ArchiveCodec {
     /// <param name="options">Level, gzip header fields and <see cref="ArchiveCompressionOptions.LeaveOpen"/>. Progress is not reported through this stream.</param>
     /// <exception cref="NotSupportedException">The method cannot be written as a single stream.</exception>
     public static Stream CreateCompressionStream(Stream destination, ArchiveCompression method, ArchiveCompressionOptions? options = null) =>
-        CreateCompressionStreamCore(destination, method, options, options?.LeaveOpen ?? false);
+        CreateCompressionStreamCore(destination, method, options, options?.LeaveOpen ?? true);
 
     private static Stream CreateCompressionStreamCore(Stream destination, ArchiveCompression method, ArchiveCompressionOptions? options, bool leaveOpen) {
         ArgumentNullException.ThrowIfNull(destination);

@@ -66,8 +66,8 @@ public sealed class ArchiveCompressionOptions {
     public IProgress<ArchiveProgress>? Progress { get; set; }
 
     /// <summary>Keeps the destination open when the stream from <see cref="ArchiveCodec.CreateCompressionStream"/> is
-    /// disposed. Defaults to false.</summary>
-    public bool LeaveOpen { get; set; }
+    /// disposed. Defaults to true; set it to false to hand the destination to the compression stream.</summary>
+    public bool LeaveOpen { get; set; } = true;
 
     internal ArchivePartEncoding Parts => new(_partSize, _maxDegreeOfParallelism, _zstandardSeekTable);
 

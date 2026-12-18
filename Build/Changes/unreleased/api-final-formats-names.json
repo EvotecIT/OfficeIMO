@@ -16,7 +16,7 @@
     "OfficeIMO.Email",
     "OfficeIMO.Html",
     "OfficeIMO.Mhtml",
-    "OfficeIMO.Reader",
+    "OfficeIMO.Reader.Core",
     "OfficeIMO.Archives",
     "OfficeIMO",
     "OfficeIMO.Reader.DjVu",

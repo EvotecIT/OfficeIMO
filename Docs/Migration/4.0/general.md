@@ -778,3 +778,16 @@ catch (PdfRecipientCertificateRequiredException) { }
 try { PdfReadDocument.Open(bytes); }
 catch (OfficePasswordException e) when (e.Reason == OfficePasswordFailureReason.CertificateRequired) { }
 ```
+
+## Readers and writers leave your stream open
+
+`LeaveOpen` now defaults to `true`, so the CSV, TOML, Excel and Word writers, `ArchiveWriter`, `ArchiveCodec.CreateCompressionStream` and the Parquet readers leave a stream or text writer you pass in open when they are disposed, as `Load(stream)`, `Save(stream)` and the other readers already did. Dispose the stream yourself, or set `LeaveOpen = false` to hand it to the reader or writer. `LeaveOpen = true` is no longer needed. Path overloads still close the file they open.
+
+```csharp
+// Before
+using var writer = CsvDocument.CreateWriter(File.Create("out.csv"));
+
+// After
+using var output = File.Create("out.csv");
+using var writer = CsvDocument.CreateWriter(output);
+```

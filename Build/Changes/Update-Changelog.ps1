@@ -121,13 +121,31 @@ if (-not $UpcomingVersion) {
     }
 }
 
+# Package IDs a new change or upgrade note may name: every project's PackageId (its file name when it sets none),
+# plus the labels for the module, the app and the site. Released files keep the names they were published with.
+$sourcesDirectory = Join-Path $ChangesDirectory '../../Sources'
+$knownPackages = $null
+if (Test-Path -LiteralPath $sourcesDirectory) {
+    $knownPackages = [System.Collections.Generic.HashSet[string]]::new([string[]]@('*', 'PSWriteOffice', 'OfficeIMO Studio', 'Website'), [StringComparer]::Ordinal)
+    foreach ($project in Get-ChildItem -LiteralPath $sourcesDirectory -Filter '*.csproj' -File -Recurse) {
+        $id = [regex]::Match((Get-Content -LiteralPath $project.FullName -Raw), '<PackageId>\s*([^<\s]+)').Groups[1].Value
+        [void]$knownPackages.Add($(if ($id) { $id } else { $project.BaseName }))
+    }
+}
+function Test-PackageNames([object[]] $Packages, [string] $Where) {
+    if (-not $knownPackages) { return }
+    foreach ($package in @($Packages | Where-Object { $_ -is [string] -and -not $knownPackages.Contains($_) })) {
+        $problems.Add("${Where}: '$package' is not a package ID; use the PackageId as it is published.")
+    }
+}
+
 # Unreleased changes: one object per file.
 $unreleased = @(if (Test-Path -LiteralPath $unreleasedDirectory) { Get-ChildItem -LiteralPath $unreleasedDirectory -File | Where-Object Name -ne '.gitkeep' | Sort-Object Name })
 foreach ($file in $unreleased) {
     if ($file.Extension -ne '.json') { $problems.Add("unreleased/$($file.Name): only .json files belong here."); continue }
     if ($file.BaseName -notmatch '^[a-z0-9]+(-[a-z0-9]+)*$') { $problems.Add("unreleased/$($file.Name): name it with lowercase words joined by hyphens.") }
     $change = Read-Json $file "unreleased/$($file.Name)"
-    if ($change) { Test-Change $change "unreleased/$($file.Name)"; Add-References $change (Get-MajorMinor $UpcomingVersion) "unreleased/$($file.Name)" }
+    if ($change) { Test-Change $change "unreleased/$($file.Name)"; Test-PackageNames @(Get-Optional $change 'packages') "unreleased/$($file.Name)"; Add-References $change (Get-MajorMinor $UpcomingVersion) "unreleased/$($file.Name)" }
 }
 
 # Releases: one file per version.
@@ -168,6 +186,7 @@ if (Test-Path -LiteralPath $ApiMapDirectory) {
         $mapVersions[$folder.Name] = $map
         foreach ($area in @($map.files)) {
             $areaData = Get-Content -LiteralPath (Join-Path $folder.FullName "$area.json") -Raw | ConvertFrom-Json -Depth 12
+            Test-PackageNames @(Get-Optional $areaData 'packages') "Build/ApiMap/$($folder.Name)/$area.json"
             foreach ($entry in @($areaData.entries)) { $notes["$($folder.Name)|$area/$($entry.id)"] = $entry.title }
         }
     }
