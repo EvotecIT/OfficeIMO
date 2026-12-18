@@ -86,7 +86,11 @@ namespace OfficeIMO.Tests {
         private sealed class SfntProvider : IOfficeFontProgramProvider {
             private readonly byte[] _sfnt;
             internal SfntProvider(byte[] sfnt) => _sfnt = sfnt;
-            public bool TryLoad(OfficeFontProgramLoadRequest request, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out OfficeFontProgramLoadResult? result) {
+            public bool TryLoad(OfficeFontProgramLoadRequest request,
+#if NETCOREAPP3_0_OR_GREATER
+                [System.Diagnostics.CodeAnalysis.NotNullWhen(true)]
+#endif
+                out OfficeFontProgramLoadResult? result) {
                 result = new OfficeFontProgramLoadResult(OfficeTrueTypeFont.LoadOrNull(_sfnt)!, _sfnt.Length);
                 return true;
             }

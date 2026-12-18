@@ -5,6 +5,7 @@ public enum OfficeBatchItemStatus {
     /// <summary>Conversion and publication completed.</summary>
     Completed,
     /// <summary>Caller cancellation prevented completion.</summary>
+    [System.Text.Json.Serialization.JsonStringEnumMemberName("Cancelled")]
     Canceled,
     /// <summary>Conversion or publication failed.</summary>
     Failed,
@@ -13,7 +14,8 @@ public enum OfficeBatchItemStatus {
 }
 
 /// <summary>Complete bounded counts, independent of retained item observations.</summary>
-public sealed record OfficeBatchSummary(long Selected, long Completed, long Reused, long Failed, bool Canceled, long Skipped = 0) {
+public sealed record OfficeBatchSummary(long Selected, long Completed, long Reused, long Failed,
+    [property: System.Text.Json.Serialization.JsonPropertyName("cancelled")] bool Canceled, long Skipped = 0) {
     /// <summary>Terminal discovery or execution-budget failure; completed artifacts remain available.</summary>
     public string? FailureSummary { get; init; }
 }

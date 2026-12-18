@@ -591,7 +591,11 @@ public sealed partial class DrawingTrueTypeVariableFontTests {
     private sealed class CapturingFontProgramProvider : IOfficeFontProgramProvider {
         internal OfficeFontProgramLoadRequest? LastRequest { get; private set; }
 
-        public bool TryLoad(OfficeFontProgramLoadRequest request, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out OfficeFontProgramLoadResult? result) {
+        public bool TryLoad(OfficeFontProgramLoadRequest request,
+#if NETCOREAPP3_0_OR_GREATER
+            [System.Diagnostics.CodeAnalysis.NotNullWhen(true)]
+#endif
+            out OfficeFontProgramLoadResult? result) {
             LastRequest = request;
             result = null;
             return false;

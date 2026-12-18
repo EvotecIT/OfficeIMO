@@ -44,7 +44,7 @@ slide.AddRectangle(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Centimeter
     .FillColor = OfficeTheme.Modern.Palette.Accent1;
 slide.AddTitle("Weekly status", content.TakeTop(OfficeLength.Centimeters(2))).FontSize = OfficeLength.Points(36);
 
-OfficeRect[] halves = content
+IReadOnlyList<OfficeRect> halves = content
     .Inset(new OfficeInsets(OfficeLength.Zero, OfficeLength.Centimeters(3), OfficeLength.Zero, OfficeLength.Zero))
     .SplitColumns(2, OfficeLength.Centimeters(1));
 PowerPointTextBox body = slide.AddTextBox(string.Empty, halves[0]);

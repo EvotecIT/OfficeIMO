@@ -191,7 +191,11 @@ public sealed class DrawingFontSnapshotTemplateTests {
 
     private sealed class DecliningProvider : IOfficeFontProgramProvider {
         internal int Calls { get; private set; }
-        public bool TryLoad(OfficeFontProgramLoadRequest request, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out OfficeFontProgramLoadResult? result) {
+        public bool TryLoad(OfficeFontProgramLoadRequest request,
+#if NETCOREAPP3_0_OR_GREATER
+            [System.Diagnostics.CodeAnalysis.NotNullWhen(true)]
+#endif
+            out OfficeFontProgramLoadResult? result) {
             Calls++;
             result = null;
             return false;

@@ -332,7 +332,11 @@ public sealed class DrawingFontContainerTests {
 
         internal OfficeFontProgramLoadRequest? LastRequest { get; private set; }
 
-        public bool TryLoad(OfficeFontProgramLoadRequest request, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out OfficeFontProgramLoadResult? result) {
+        public bool TryLoad(OfficeFontProgramLoadRequest request,
+#if NETCOREAPP3_0_OR_GREATER
+            [System.Diagnostics.CodeAnalysis.NotNullWhen(true)]
+#endif
+            out OfficeFontProgramLoadResult? result) {
             LastRequest = request;
             result = new OfficeFontProgramLoadResult(new TestFontProgram(), _decodedByteCount, _staticOpenTypeData);
             return true;

@@ -668,7 +668,7 @@ options.Languages = TesseractOcrLanguages.English | TesseractOcrLanguages.German
 
 ## Members use .NET spelling and casing
 
-`Cancelled` becomes `Canceled` on the batch and workflow states, and batch reports written as JSON now say `Canceled`. `Automatic` becomes `Auto` on settings enums (`OneNotePageSize`, `OutlookVoteSendBehavior`, `ProjectFileFormat`, `PdfMutationExecutionPreference`, `PrintOrientation`, `RtfLineSpacingRule`, `ExcelExecutionMode`); enums that copy a file-format value keep their names. Two-letter acronyms are capitals, so the `OfficeAi*` types are `OfficeAI*`; longer acronyms are Pascal case. Package names and the KSeF namespace are unchanged.
+`Cancelled` becomes `Canceled` on the batch and workflow states. Saved batch reports keep their JSON names (`cancelled`, `Cancelled`), so reports written by earlier versions still load. `Automatic` becomes `Auto` on settings enums (`OneNotePageSize`, `OutlookVoteSendBehavior`, `ProjectFileFormat`, `PdfMutationExecutionPreference`, `PrintOrientation`, `RtfLineSpacingRule`, `ExcelExecutionMode`); enums that copy a file-format value keep their names. Two-letter acronyms are capitals, so the `OfficeAi*` types are `OfficeAI*`; longer acronyms are Pascal case. Package names and the KSeF namespace are unchanged.
 
 | Before | After | Notes |
 | --- | --- | --- |
