@@ -87,7 +87,7 @@ public sealed partial class RtfDocument {
     public IReadOnlyList<RtfXmlNamespace> XmlNamespaces => _xmlNamespaces.AsReadOnly();
 
     /// <summary>Standard document properties stored in the RTF information group.</summary>
-    public RtfDocumentInfo Properties { get; private set; } = new RtfDocumentInfo();
+    public RtfDocumentProperties Properties { get; private set; } = new RtfDocumentProperties();
 
     /// <summary>Document page size and margins.</summary>
     public RtfPageSetup PageSetup { get; private set; } = new RtfPageSetup();
@@ -197,14 +197,16 @@ public sealed partial class RtfDocument {
         return reader.ReadToEnd();
     }
 
-    /// <summary>Adds a paragraph to the document.</summary>
-    public RtfParagraph AddParagraph(string? text = null) {
+    /// <summary>Adds a paragraph at the end of the document, or at a document block index.</summary>
+    /// <param name="text">Initial paragraph text, or null for an empty paragraph.</param>
+    /// <param name="index">Zero-based document block index, or null to add at the end.</param>
+    public RtfParagraph AddParagraph(string? text = null, int? index = null) {
         var paragraph = new RtfParagraph();
         if (!string.IsNullOrEmpty(text)) {
             paragraph.AddText(text!);
         }
 
-        AppendNewBlock(paragraph);
+        AddNewBlock(paragraph, index);
         return paragraph;
     }
 
@@ -222,8 +224,11 @@ public sealed partial class RtfDocument {
         return section;
     }
 
-    /// <summary>Adds a table block to the document.</summary>
-    public RtfTable AddTable(int rows, int columns) {
+    /// <summary>Adds a table block at the end of the document, or at a document block index.</summary>
+    /// <param name="rows">Number of rows.</param>
+    /// <param name="columns">Number of columns.</param>
+    /// <param name="index">Zero-based document block index, or null to add at the end.</param>
+    public RtfTable AddTable(int rows, int columns, int? index = null) {
         if (rows < 0) throw new ArgumentOutOfRangeException(nameof(rows), "Row count cannot be negative.");
         if (columns <= 0) throw new ArgumentOutOfRangeException(nameof(columns), "Column count must be greater than zero.");
 
@@ -236,7 +241,7 @@ public sealed partial class RtfDocument {
             }
         }
 
-        AppendNewBlock(table);
+        AddNewBlock(table, index);
         return table;
     }
 
@@ -245,27 +250,30 @@ public sealed partial class RtfDocument {
     /// <param name="width">Display width, or null for the picture's own.</param>
     /// <param name="height">Display height, or null for the picture's own.</param>
     /// <param name="options">Alternative text and format, or null for the defaults.</param>
+    /// <param name="index">Zero-based document block index, or null to add at the end.</param>
 #pragma warning disable RS0026 // Each overload takes a different image source, so calls stay unambiguous.
-    public RtfImage AddImage(string path, OfficeLength? width = null, OfficeLength? height = null, RtfImageOptions? options = null) =>
-        AddImage(RtfImage.ReadAll(path), width, height, options);
+    public RtfImage AddImage(string path, OfficeLength? width = null, OfficeLength? height = null, RtfImageOptions? options = null, int? index = null) =>
+        AddImage(RtfImage.ReadAll(path), width, height, options, index);
 
     /// <summary>Adds a picture read from a stream; the format is detected unless <paramref name="options"/> names it.</summary>
     /// <param name="stream">The image stream, read from its current position. It stays open.</param>
     /// <param name="width">Display width, or null for the picture's own.</param>
     /// <param name="height">Display height, or null for the picture's own.</param>
     /// <param name="options">Alternative text and format, or null for the defaults.</param>
-    public RtfImage AddImage(Stream stream, OfficeLength? width = null, OfficeLength? height = null, RtfImageOptions? options = null) =>
-        AddImage(RtfImage.ReadAll(stream), width, height, options);
+    /// <param name="index">Zero-based document block index, or null to add at the end.</param>
+    public RtfImage AddImage(Stream stream, OfficeLength? width = null, OfficeLength? height = null, RtfImageOptions? options = null, int? index = null) =>
+        AddImage(RtfImage.ReadAll(stream), width, height, options, index);
 
     /// <summary>Adds a picture from encoded image bytes; the format is detected unless <paramref name="options"/> names it.</summary>
     /// <param name="bytes">The encoded image.</param>
     /// <param name="width">Display width, or null for the picture's own.</param>
     /// <param name="height">Display height, or null for the picture's own.</param>
     /// <param name="options">Alternative text and format, or null for the defaults.</param>
-    public RtfImage AddImage(byte[] bytes, OfficeLength? width = null, OfficeLength? height = null, RtfImageOptions? options = null) {
+    /// <param name="index">Zero-based document block index, or null to add at the end.</param>
+    public RtfImage AddImage(byte[] bytes, OfficeLength? width = null, OfficeLength? height = null, RtfImageOptions? options = null, int? index = null) {
 #pragma warning restore RS0026
         var image = RtfImage.Create(bytes, width, height, options);
-        AppendNewBlock(image);
+        AddNewBlock(image, index);
         return image;
     }
 

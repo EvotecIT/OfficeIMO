@@ -73,7 +73,7 @@ public sealed partial class RtfListLevel {
 
     internal int? IndentTwips { get => RtfNativeUnits.Twips(Indent); set => Indent = RtfNativeUnits.FromTwips(value); }
 
-    internal int? LeftIndentTwips { get => RtfNativeUnits.Twips(LeftIndent); set => LeftIndent = RtfNativeUnits.FromTwips(value); }
+    internal int? LeftIndentTwips { get => RtfNativeUnits.Twips(IndentStart); set => IndentStart = RtfNativeUnits.FromTwips(value); }
 
     internal int? FirstLineIndentTwips { get => RtfNativeUnits.Twips(FirstLineIndent); set => FirstLineIndent = RtfNativeUnits.FromTwips(value); }
 }
@@ -83,13 +83,13 @@ public sealed partial class RtfPageSetup {
 
     internal int? PaperHeightTwips { get => RtfNativeUnits.Twips(PaperHeight); set => PaperHeight = RtfNativeUnits.FromTwips(value); }
 
-    internal int? MarginLeftTwips { get => RtfNativeUnits.Twips(MarginLeft); set => MarginLeft = RtfNativeUnits.FromTwips(value); }
+    internal int? MarginLeftTwips { get => RtfNativeUnits.Twips(Margins.Left); set => Margins.Left = RtfNativeUnits.FromTwips(value); }
 
-    internal int? MarginRightTwips { get => RtfNativeUnits.Twips(MarginRight); set => MarginRight = RtfNativeUnits.FromTwips(value); }
+    internal int? MarginRightTwips { get => RtfNativeUnits.Twips(Margins.Right); set => Margins.Right = RtfNativeUnits.FromTwips(value); }
 
-    internal int? MarginTopTwips { get => RtfNativeUnits.Twips(MarginTop); set => MarginTop = RtfNativeUnits.FromTwips(value); }
+    internal int? MarginTopTwips { get => RtfNativeUnits.Twips(Margins.Top); set => Margins.Top = RtfNativeUnits.FromTwips(value); }
 
-    internal int? MarginBottomTwips { get => RtfNativeUnits.Twips(MarginBottom); set => MarginBottom = RtfNativeUnits.FromTwips(value); }
+    internal int? MarginBottomTwips { get => RtfNativeUnits.Twips(Margins.Bottom); set => Margins.Bottom = RtfNativeUnits.FromTwips(value); }
 
     internal int? GutterWidthTwips { get => RtfNativeUnits.Twips(GutterWidth); set => GutterWidth = RtfNativeUnits.FromTwips(value); }
 
@@ -103,9 +103,9 @@ public sealed partial class RtfPageSetup {
 }
 
 public sealed partial class RtfParagraph {
-    internal int? LeftIndentTwips { get => RtfNativeUnits.Twips(LeftIndent); set => LeftIndent = RtfNativeUnits.FromTwips(value); }
+    internal int? LeftIndentTwips { get => RtfNativeUnits.Twips(IndentStart); set => IndentStart = RtfNativeUnits.FromTwips(value); }
 
-    internal int? RightIndentTwips { get => RtfNativeUnits.Twips(RightIndent); set => RightIndent = RtfNativeUnits.FromTwips(value); }
+    internal int? RightIndentTwips { get => RtfNativeUnits.Twips(IndentEnd); set => IndentEnd = RtfNativeUnits.FromTwips(value); }
 
     internal int? FirstLineIndentTwips { get => RtfNativeUnits.Twips(FirstLineIndent); set => FirstLineIndent = RtfNativeUnits.FromTwips(value); }
 
@@ -151,9 +151,9 @@ public sealed partial class RtfSectionColumn {
 }
 
 public sealed partial class RtfStyle {
-    internal int? LeftIndentTwips { get => RtfNativeUnits.Twips(LeftIndent); set => LeftIndent = RtfNativeUnits.FromTwips(value); }
+    internal int? LeftIndentTwips { get => RtfNativeUnits.Twips(IndentStart); set => IndentStart = RtfNativeUnits.FromTwips(value); }
 
-    internal int? RightIndentTwips { get => RtfNativeUnits.Twips(RightIndent); set => RightIndent = RtfNativeUnits.FromTwips(value); }
+    internal int? RightIndentTwips { get => RtfNativeUnits.Twips(IndentEnd); set => IndentEnd = RtfNativeUnits.FromTwips(value); }
 
     internal int? FirstLineIndentTwips { get => RtfNativeUnits.Twips(FirstLineIndent); set => FirstLineIndent = RtfNativeUnits.FromTwips(value); }
 

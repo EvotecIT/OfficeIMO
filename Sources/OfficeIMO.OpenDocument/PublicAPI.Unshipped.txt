@@ -94,7 +94,7 @@ OfficeIMO.OpenDocument.OdfDocument.InspectLoadedContentSafety(OfficeIMO.ContentS
 OfficeIMO.OpenDocument.OdfDocument.Kind.get -> OfficeIMO.OpenDocument.OdfDocumentKind
 OfficeIMO.OpenDocument.OdfDocument.OpenEmbeddedPayload(string! id, long maxBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.IO.Stream!
 OfficeIMO.OpenDocument.OdfDocument.PackageEntries.get -> System.Collections.Generic.IReadOnlyList<string!>!
-OfficeIMO.OpenDocument.OdfDocument.Properties.get -> OfficeIMO.OpenDocument.OdfDocumentMetadata!
+OfficeIMO.OpenDocument.OdfDocument.Properties.get -> OfficeIMO.OpenDocument.OdfDocumentProperties!
 OfficeIMO.OpenDocument.OdfDocument.RemoveHiddenData(OfficeIMO.OfficeHiddenDataOptions? options = null) -> OfficeIMO.OfficeHiddenDataReport!
 OfficeIMO.OpenDocument.OdfDocument.Save(OfficeIMO.OpenDocument.OdfSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OpenDocument.OdfSaveReport!
 OfficeIMO.OpenDocument.OdfDocument.Save(System.IO.Stream! stream, OfficeIMO.OpenDocument.OdfSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OpenDocument.OdfSaveReport!
@@ -115,28 +115,22 @@ OfficeIMO.OpenDocument.OdfDocumentKind.Graphics = 3 -> OfficeIMO.OpenDocument.Od
 OfficeIMO.OpenDocument.OdfDocumentKind.Presentation = 2 -> OfficeIMO.OpenDocument.OdfDocumentKind
 OfficeIMO.OpenDocument.OdfDocumentKind.Spreadsheet = 1 -> OfficeIMO.OpenDocument.OdfDocumentKind
 OfficeIMO.OpenDocument.OdfDocumentKind.Text = 0 -> OfficeIMO.OpenDocument.OdfDocumentKind
-OfficeIMO.OpenDocument.OdfDocumentMetadata
-OfficeIMO.OpenDocument.OdfDocumentMetadata.CreationDate.get -> System.DateTimeOffset?
-OfficeIMO.OpenDocument.OdfDocumentMetadata.CreationDate.set -> void
-OfficeIMO.OpenDocument.OdfDocumentMetadata.Creator.get -> string?
-OfficeIMO.OpenDocument.OdfDocumentMetadata.Creator.set -> void
-OfficeIMO.OpenDocument.OdfDocumentMetadata.Description.get -> string?
-OfficeIMO.OpenDocument.OdfDocumentMetadata.Description.set -> void
-OfficeIMO.OpenDocument.OdfDocumentMetadata.Generator.get -> string?
-OfficeIMO.OpenDocument.OdfDocumentMetadata.Generator.set -> void
-OfficeIMO.OpenDocument.OdfDocumentMetadata.GetCustomProperty(string! name) -> string?
-OfficeIMO.OpenDocument.OdfDocumentMetadata.Language.get -> string?
-OfficeIMO.OpenDocument.OdfDocumentMetadata.Language.set -> void
-OfficeIMO.OpenDocument.OdfDocumentMetadata.LastModifiedBy.get -> string?
-OfficeIMO.OpenDocument.OdfDocumentMetadata.LastModifiedBy.set -> void
-OfficeIMO.OpenDocument.OdfDocumentMetadata.ModifiedDate.get -> System.DateTimeOffset?
-OfficeIMO.OpenDocument.OdfDocumentMetadata.ModifiedDate.set -> void
-OfficeIMO.OpenDocument.OdfDocumentMetadata.SetCustomProperty(string! name, string? value) -> void
-OfficeIMO.OpenDocument.OdfDocumentMetadata.Subject.get -> string?
-OfficeIMO.OpenDocument.OdfDocumentMetadata.Subject.set -> void
-OfficeIMO.OpenDocument.OdfDocumentMetadata.Title.get -> string?
-OfficeIMO.OpenDocument.OdfDocumentMetadata.Title.set -> void
-OfficeIMO.OpenDocument.OdfDocumentMetadataFluent
+OfficeIMO.OpenDocument.OdfDocumentProperties
+OfficeIMO.OpenDocument.OdfDocumentProperties.Description.get -> string?
+OfficeIMO.OpenDocument.OdfDocumentProperties.Description.set -> void
+OfficeIMO.OpenDocument.OdfDocumentProperties.Generator.get -> string?
+OfficeIMO.OpenDocument.OdfDocumentProperties.Generator.set -> void
+OfficeIMO.OpenDocument.OdfDocumentProperties.GetCustomProperty(string! name) -> string?
+OfficeIMO.OpenDocument.OdfDocumentProperties.Language.get -> string?
+OfficeIMO.OpenDocument.OdfDocumentProperties.Language.set -> void
+OfficeIMO.OpenDocument.OdfDocumentProperties.LastModifiedBy.get -> string?
+OfficeIMO.OpenDocument.OdfDocumentProperties.LastModifiedBy.set -> void
+OfficeIMO.OpenDocument.OdfDocumentProperties.SetCustomProperty(string! name, string? value) -> void
+OfficeIMO.OpenDocument.OdfDocumentProperties.Subject.get -> string?
+OfficeIMO.OpenDocument.OdfDocumentProperties.Subject.set -> void
+OfficeIMO.OpenDocument.OdfDocumentProperties.Title.get -> string?
+OfficeIMO.OpenDocument.OdfDocumentProperties.Title.set -> void
+OfficeIMO.OpenDocument.OdfDocumentPropertiesFluent
 OfficeIMO.OpenDocument.OdfEncryptedPackageException
 OfficeIMO.OpenDocument.OdfEncryptedPackageException.EntryPath.get -> string?
 OfficeIMO.OpenDocument.OdfEncryptedPackageException.OdfEncryptedPackageException(string! message) -> void
@@ -404,14 +398,6 @@ OfficeIMO.OpenDocument.OdfStyle.Italic.get -> bool?
 OfficeIMO.OpenDocument.OdfStyle.Italic.set -> void
 OfficeIMO.OpenDocument.OdfStyle.LineSpacing.get -> OfficeIMO.OfficeLineSpacing?
 OfficeIMO.OpenDocument.OdfStyle.LineSpacing.set -> void
-OfficeIMO.OpenDocument.OdfStyle.MarginBottom.get -> OfficeIMO.OfficeLength?
-OfficeIMO.OpenDocument.OdfStyle.MarginBottom.set -> void
-OfficeIMO.OpenDocument.OdfStyle.MarginLeft.get -> OfficeIMO.OfficeLength?
-OfficeIMO.OpenDocument.OdfStyle.MarginLeft.set -> void
-OfficeIMO.OpenDocument.OdfStyle.MarginRight.get -> OfficeIMO.OfficeLength?
-OfficeIMO.OpenDocument.OdfStyle.MarginRight.set -> void
-OfficeIMO.OpenDocument.OdfStyle.MarginTop.get -> OfficeIMO.OfficeLength?
-OfficeIMO.OpenDocument.OdfStyle.MarginTop.set -> void
 OfficeIMO.OpenDocument.OdfStyle.Name.get -> string!
 OfficeIMO.OpenDocument.OdfStyle.ParentStyleName.get -> string?
 OfficeIMO.OpenDocument.OdfStyle.ParentStyleName.set -> void
@@ -427,8 +413,6 @@ OfficeIMO.OpenDocument.OdfStyle.TextBackgroundColor.get -> OfficeIMO.OfficeColor
 OfficeIMO.OpenDocument.OdfStyle.TextBackgroundColor.set -> void
 OfficeIMO.OpenDocument.OdfStyle.TextCase.get -> OfficeIMO.Drawing.OfficeTextCase?
 OfficeIMO.OpenDocument.OdfStyle.TextCase.set -> void
-OfficeIMO.OpenDocument.OdfStyle.TextIndent.get -> OfficeIMO.OfficeLength?
-OfficeIMO.OpenDocument.OdfStyle.TextIndent.set -> void
 OfficeIMO.OpenDocument.OdfStyle.TextOpacity.get -> double?
 OfficeIMO.OpenDocument.OdfStyle.TextOpacity.set -> void
 OfficeIMO.OpenDocument.OdfStyle.TextPositionValue.get -> string?
@@ -627,14 +611,6 @@ OfficeIMO.OpenDocument.OdfTextParagraph.Alignment.set -> void
 OfficeIMO.OpenDocument.OdfTextParagraph.IsHeading.get -> bool
 OfficeIMO.OpenDocument.OdfTextParagraph.LineSpacing.get -> OfficeIMO.OfficeLineSpacing?
 OfficeIMO.OpenDocument.OdfTextParagraph.LineSpacing.set -> void
-OfficeIMO.OpenDocument.OdfTextParagraph.MarginBottom.get -> OfficeIMO.OfficeLength?
-OfficeIMO.OpenDocument.OdfTextParagraph.MarginBottom.set -> void
-OfficeIMO.OpenDocument.OdfTextParagraph.MarginLeft.get -> OfficeIMO.OfficeLength?
-OfficeIMO.OpenDocument.OdfTextParagraph.MarginLeft.set -> void
-OfficeIMO.OpenDocument.OdfTextParagraph.MarginRight.get -> OfficeIMO.OfficeLength?
-OfficeIMO.OpenDocument.OdfTextParagraph.MarginRight.set -> void
-OfficeIMO.OpenDocument.OdfTextParagraph.MarginTop.get -> OfficeIMO.OfficeLength?
-OfficeIMO.OpenDocument.OdfTextParagraph.MarginTop.set -> void
 OfficeIMO.OpenDocument.OdfTextParagraph.TransformTextCase(OfficeIMO.Drawing.OfficeTextCase textCase, System.Globalization.CultureInfo? culture = null) -> OfficeIMO.OpenDocument.OdfTextParagraph!
 OfficeIMO.OpenDocument.OdfTextParagraph.WritingMode.get -> string?
 OfficeIMO.OpenDocument.OdfTextParagraph.WritingMode.set -> void
@@ -1661,14 +1637,6 @@ OfficeIMO.OpenDocument.OdtPageLayout.Height.get -> OfficeIMO.OfficeLength
 OfficeIMO.OpenDocument.OdtPageLayout.Height.set -> void
 OfficeIMO.OpenDocument.OdtPageLayout.LeftFooter.get -> OfficeIMO.OpenDocument.OdtHeaderFooter?
 OfficeIMO.OpenDocument.OdtPageLayout.LeftHeader.get -> OfficeIMO.OpenDocument.OdtHeaderFooter?
-OfficeIMO.OpenDocument.OdtPageLayout.MarginBottom.get -> OfficeIMO.OfficeLength
-OfficeIMO.OpenDocument.OdtPageLayout.MarginBottom.set -> void
-OfficeIMO.OpenDocument.OdtPageLayout.MarginLeft.get -> OfficeIMO.OfficeLength
-OfficeIMO.OpenDocument.OdtPageLayout.MarginLeft.set -> void
-OfficeIMO.OpenDocument.OdtPageLayout.MarginRight.get -> OfficeIMO.OfficeLength
-OfficeIMO.OpenDocument.OdtPageLayout.MarginRight.set -> void
-OfficeIMO.OpenDocument.OdtPageLayout.MarginTop.get -> OfficeIMO.OfficeLength
-OfficeIMO.OpenDocument.OdtPageLayout.MarginTop.set -> void
 OfficeIMO.OpenDocument.OdtPageLayout.Width.get -> OfficeIMO.OfficeLength
 OfficeIMO.OpenDocument.OdtPageLayout.Width.set -> void
 OfficeIMO.OpenDocument.OdtPageLayoutFluent
@@ -1723,10 +1691,6 @@ OfficeIMO.OpenDocument.OdtParagraph.RightToLeft.get -> bool
 OfficeIMO.OpenDocument.OdtParagraph.RightToLeft.set -> void
 OfficeIMO.OpenDocument.OdtParagraph.SmallCaps.get -> bool?
 OfficeIMO.OpenDocument.OdtParagraph.SmallCaps.set -> void
-OfficeIMO.OpenDocument.OdtParagraph.SpaceAbove.get -> OfficeIMO.OfficeLength?
-OfficeIMO.OpenDocument.OdtParagraph.SpaceAbove.set -> void
-OfficeIMO.OpenDocument.OdtParagraph.SpaceBelow.get -> OfficeIMO.OfficeLength?
-OfficeIMO.OpenDocument.OdtParagraph.SpaceBelow.set -> void
 OfficeIMO.OpenDocument.OdtParagraph.Spans.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OpenDocument.OdtSpan!>!
 OfficeIMO.OpenDocument.OdtParagraph.Strikethrough.get -> bool?
 OfficeIMO.OpenDocument.OdtParagraph.Strikethrough.set -> void
@@ -1876,16 +1840,7 @@ static OfficeIMO.OpenDocument.OdfDocument.RemoveSelectedContent(byte[]! document
 static OfficeIMO.OpenDocument.OdfDocument.RemoveSelectedContent(string! inputPath, string! outputPath, OfficeIMO.ContentSafety.OfficeContentCleanupSelection! selection, OfficeIMO.ContentSafety.OfficeContentCleanupOptions? options = null, OfficeIMO.OpenDocument.OdfLoadOptions? loadOptions = null) -> OfficeIMO.ContentSafety.OfficeContentCleanupResult!
 static OfficeIMO.OpenDocument.OdfDocument.SignPackage(string! path, OfficeIMO.Security.IOfficeSecurityProvider! securityProvider, System.Security.Cryptography.X509Certificates.X509Certificate2! signingCertificate, OfficeIMO.Security.OfficeXmlPackageSignatureOptions? options = null) -> OfficeIMO.Security.OfficeXmlPackageSigningResult!
 static OfficeIMO.OpenDocument.OdfDocument.ValidateSignatures(string! path, OfficeIMO.Security.IOfficeSecurityProvider! securityProvider, OfficeIMO.Security.OfficeXmlPackageSignatureOptions? options = null) -> OfficeIMO.Security.OfficeXmlPackageSignatureValidationReport!
-static OfficeIMO.OpenDocument.OdfDocumentFluent.Properties<TSelf>(this TSelf! odfDocument, System.Action<OfficeIMO.OpenDocument.OdfDocumentMetadata!>! configure) -> TSelf!
-static OfficeIMO.OpenDocument.OdfDocumentMetadataFluent.CreationDate(this OfficeIMO.OpenDocument.OdfDocumentMetadata! odfDocumentMetadata, System.DateTimeOffset? value) -> OfficeIMO.OpenDocument.OdfDocumentMetadata!
-static OfficeIMO.OpenDocument.OdfDocumentMetadataFluent.Creator(this OfficeIMO.OpenDocument.OdfDocumentMetadata! odfDocumentMetadata, string? value) -> OfficeIMO.OpenDocument.OdfDocumentMetadata!
-static OfficeIMO.OpenDocument.OdfDocumentMetadataFluent.Description(this OfficeIMO.OpenDocument.OdfDocumentMetadata! odfDocumentMetadata, string? value) -> OfficeIMO.OpenDocument.OdfDocumentMetadata!
-static OfficeIMO.OpenDocument.OdfDocumentMetadataFluent.Generator(this OfficeIMO.OpenDocument.OdfDocumentMetadata! odfDocumentMetadata, string? value) -> OfficeIMO.OpenDocument.OdfDocumentMetadata!
-static OfficeIMO.OpenDocument.OdfDocumentMetadataFluent.Language(this OfficeIMO.OpenDocument.OdfDocumentMetadata! odfDocumentMetadata, string? value) -> OfficeIMO.OpenDocument.OdfDocumentMetadata!
-static OfficeIMO.OpenDocument.OdfDocumentMetadataFluent.LastModifiedBy(this OfficeIMO.OpenDocument.OdfDocumentMetadata! odfDocumentMetadata, string? value) -> OfficeIMO.OpenDocument.OdfDocumentMetadata!
-static OfficeIMO.OpenDocument.OdfDocumentMetadataFluent.ModifiedDate(this OfficeIMO.OpenDocument.OdfDocumentMetadata! odfDocumentMetadata, System.DateTimeOffset? value) -> OfficeIMO.OpenDocument.OdfDocumentMetadata!
-static OfficeIMO.OpenDocument.OdfDocumentMetadataFluent.Subject(this OfficeIMO.OpenDocument.OdfDocumentMetadata! odfDocumentMetadata, string? value) -> OfficeIMO.OpenDocument.OdfDocumentMetadata!
-static OfficeIMO.OpenDocument.OdfDocumentMetadataFluent.Title(this OfficeIMO.OpenDocument.OdfDocumentMetadata! odfDocumentMetadata, string? value) -> OfficeIMO.OpenDocument.OdfDocumentMetadata!
+static OfficeIMO.OpenDocument.OdfDocumentFluent.Properties<TSelf>(this TSelf! odfDocument, System.Action<OfficeIMO.OpenDocument.OdfDocumentProperties!>! configure) -> TSelf!
 static OfficeIMO.OpenDocument.OdfEncryptionOptionsFluent.IterationCount(this OfficeIMO.OpenDocument.OdfEncryptionOptions! odfEncryptionOptions, int value) -> OfficeIMO.OpenDocument.OdfEncryptionOptions!
 static OfficeIMO.OpenDocument.OdfEncryptionOptionsFluent.Password(this OfficeIMO.OpenDocument.OdfEncryptionOptions! odfEncryptionOptions, string! value) -> OfficeIMO.OpenDocument.OdfEncryptionOptions!
 static OfficeIMO.OpenDocument.OdfFontFamilySyntax.Parse(string! value) -> OfficeIMO.OpenDocument.OdfFontFamilySyntax!
@@ -1971,10 +1926,6 @@ static OfficeIMO.OpenDocument.OdfStyleFluent.FontFamily(this OfficeIMO.OpenDocum
 static OfficeIMO.OpenDocument.OdfStyleFluent.FontSize(this OfficeIMO.OpenDocument.OdfStyle! odfStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.OpenDocument.OdfStyle!
 static OfficeIMO.OpenDocument.OdfStyleFluent.Italic(this OfficeIMO.OpenDocument.OdfStyle! odfStyle, bool? value = true) -> OfficeIMO.OpenDocument.OdfStyle!
 static OfficeIMO.OpenDocument.OdfStyleFluent.LineSpacing(this OfficeIMO.OpenDocument.OdfStyle! odfStyle, OfficeIMO.OfficeLineSpacing? value) -> OfficeIMO.OpenDocument.OdfStyle!
-static OfficeIMO.OpenDocument.OdfStyleFluent.MarginBottom(this OfficeIMO.OpenDocument.OdfStyle! odfStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.OpenDocument.OdfStyle!
-static OfficeIMO.OpenDocument.OdfStyleFluent.MarginLeft(this OfficeIMO.OpenDocument.OdfStyle! odfStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.OpenDocument.OdfStyle!
-static OfficeIMO.OpenDocument.OdfStyleFluent.MarginRight(this OfficeIMO.OpenDocument.OdfStyle! odfStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.OpenDocument.OdfStyle!
-static OfficeIMO.OpenDocument.OdfStyleFluent.MarginTop(this OfficeIMO.OpenDocument.OdfStyle! odfStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.OpenDocument.OdfStyle!
 static OfficeIMO.OpenDocument.OdfStyleFluent.ParentStyleName(this OfficeIMO.OpenDocument.OdfStyle! odfStyle, string? value) -> OfficeIMO.OpenDocument.OdfStyle!
 static OfficeIMO.OpenDocument.OdfStyleFluent.SmallCaps(this OfficeIMO.OpenDocument.OdfStyle! odfStyle, bool? value = true) -> OfficeIMO.OpenDocument.OdfStyle!
 static OfficeIMO.OpenDocument.OdfStyleFluent.Strikethrough(this OfficeIMO.OpenDocument.OdfStyle! odfStyle, bool? value = true) -> OfficeIMO.OpenDocument.OdfStyle!
@@ -1982,7 +1933,6 @@ static OfficeIMO.OpenDocument.OdfStyleFluent.StrikethroughStyle(this OfficeIMO.O
 static OfficeIMO.OpenDocument.OdfStyleFluent.TextAlign(this OfficeIMO.OpenDocument.OdfStyle! odfStyle, string? value) -> OfficeIMO.OpenDocument.OdfStyle!
 static OfficeIMO.OpenDocument.OdfStyleFluent.TextBackgroundColor(this OfficeIMO.OpenDocument.OdfStyle! odfStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.OpenDocument.OdfStyle!
 static OfficeIMO.OpenDocument.OdfStyleFluent.TextCase(this OfficeIMO.OpenDocument.OdfStyle! odfStyle, OfficeIMO.Drawing.OfficeTextCase? value) -> OfficeIMO.OpenDocument.OdfStyle!
-static OfficeIMO.OpenDocument.OdfStyleFluent.TextIndent(this OfficeIMO.OpenDocument.OdfStyle! odfStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.OpenDocument.OdfStyle!
 static OfficeIMO.OpenDocument.OdfStyleFluent.TextOpacity(this OfficeIMO.OpenDocument.OdfStyle! odfStyle, double? value) -> OfficeIMO.OpenDocument.OdfStyle!
 static OfficeIMO.OpenDocument.OdfStyleFluent.TextPositionValue(this OfficeIMO.OpenDocument.OdfStyle! odfStyle, string? value) -> OfficeIMO.OpenDocument.OdfStyle!
 static OfficeIMO.OpenDocument.OdfStyleFluent.Underline(this OfficeIMO.OpenDocument.OdfStyle! odfStyle, bool? value = true) -> OfficeIMO.OpenDocument.OdfStyle!
@@ -2023,10 +1973,6 @@ static OfficeIMO.OpenDocument.OdfTextListFluent.StyleName(this OfficeIMO.OpenDoc
 static OfficeIMO.OpenDocument.OdfTextListItemFluent.StartValue(this OfficeIMO.OpenDocument.OdfTextListItem! odfTextListItem, long? value) -> OfficeIMO.OpenDocument.OdfTextListItem!
 static OfficeIMO.OpenDocument.OdfTextParagraphFluent.Alignment(this OfficeIMO.OpenDocument.OdfTextParagraph! odfTextParagraph, OfficeIMO.OfficeAlignment? value) -> OfficeIMO.OpenDocument.OdfTextParagraph!
 static OfficeIMO.OpenDocument.OdfTextParagraphFluent.LineSpacing(this OfficeIMO.OpenDocument.OdfTextParagraph! odfTextParagraph, OfficeIMO.OfficeLineSpacing? value) -> OfficeIMO.OpenDocument.OdfTextParagraph!
-static OfficeIMO.OpenDocument.OdfTextParagraphFluent.MarginBottom(this OfficeIMO.OpenDocument.OdfTextParagraph! odfTextParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.OpenDocument.OdfTextParagraph!
-static OfficeIMO.OpenDocument.OdfTextParagraphFluent.MarginLeft(this OfficeIMO.OpenDocument.OdfTextParagraph! odfTextParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.OpenDocument.OdfTextParagraph!
-static OfficeIMO.OpenDocument.OdfTextParagraphFluent.MarginRight(this OfficeIMO.OpenDocument.OdfTextParagraph! odfTextParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.OpenDocument.OdfTextParagraph!
-static OfficeIMO.OpenDocument.OdfTextParagraphFluent.MarginTop(this OfficeIMO.OpenDocument.OdfTextParagraph! odfTextParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.OpenDocument.OdfTextParagraph!
 static OfficeIMO.OpenDocument.OdfTextParagraphFluent.TabStops(this OfficeIMO.OpenDocument.OdfTextParagraph! odfTextParagraph, System.Collections.Generic.IReadOnlyList<OfficeIMO.OpenDocument.OdfTabStop!>! stops) -> OfficeIMO.OpenDocument.OdfTextParagraph!
 static OfficeIMO.OpenDocument.OdfTextParagraphFluent.WritingMode(this OfficeIMO.OpenDocument.OdfTextParagraph! odfTextParagraph, string? value) -> OfficeIMO.OpenDocument.OdfTextParagraph!
 static OfficeIMO.OpenDocument.OdfUriReference.TryDecodeFragment(string? href, out string! fragment) -> bool
@@ -2284,10 +2230,6 @@ static OfficeIMO.OpenDocument.OdtPageLayoutFluent.FirstHeader(this OfficeIMO.Ope
 static OfficeIMO.OpenDocument.OdtPageLayoutFluent.Height(this OfficeIMO.OpenDocument.OdtPageLayout! odtPageLayout, OfficeIMO.OfficeLength value) -> OfficeIMO.OpenDocument.OdtPageLayout!
 static OfficeIMO.OpenDocument.OdtPageLayoutFluent.LeftFooter(this OfficeIMO.OpenDocument.OdtPageLayout! odtPageLayout, System.Action<OfficeIMO.OpenDocument.OdtHeaderFooter!>! configure) -> OfficeIMO.OpenDocument.OdtPageLayout!
 static OfficeIMO.OpenDocument.OdtPageLayoutFluent.LeftHeader(this OfficeIMO.OpenDocument.OdtPageLayout! odtPageLayout, System.Action<OfficeIMO.OpenDocument.OdtHeaderFooter!>! configure) -> OfficeIMO.OpenDocument.OdtPageLayout!
-static OfficeIMO.OpenDocument.OdtPageLayoutFluent.MarginBottom(this OfficeIMO.OpenDocument.OdtPageLayout! odtPageLayout, OfficeIMO.OfficeLength value) -> OfficeIMO.OpenDocument.OdtPageLayout!
-static OfficeIMO.OpenDocument.OdtPageLayoutFluent.MarginLeft(this OfficeIMO.OpenDocument.OdtPageLayout! odtPageLayout, OfficeIMO.OfficeLength value) -> OfficeIMO.OpenDocument.OdtPageLayout!
-static OfficeIMO.OpenDocument.OdtPageLayoutFluent.MarginRight(this OfficeIMO.OpenDocument.OdtPageLayout! odtPageLayout, OfficeIMO.OfficeLength value) -> OfficeIMO.OpenDocument.OdtPageLayout!
-static OfficeIMO.OpenDocument.OdtPageLayoutFluent.MarginTop(this OfficeIMO.OpenDocument.OdtPageLayout! odtPageLayout, OfficeIMO.OfficeLength value) -> OfficeIMO.OpenDocument.OdtPageLayout!
 static OfficeIMO.OpenDocument.OdtPageLayoutFluent.Width(this OfficeIMO.OpenDocument.OdtPageLayout! odtPageLayout, OfficeIMO.OfficeLength value) -> OfficeIMO.OpenDocument.OdtPageLayout!
 static OfficeIMO.OpenDocument.OdtParagraphFluent.Alignment(this OfficeIMO.OpenDocument.OdtParagraph! odtParagraph, OfficeIMO.OfficeAlignment? value) -> OfficeIMO.OpenDocument.OdtParagraph!
 static OfficeIMO.OpenDocument.OdtParagraphFluent.BackgroundColor(this OfficeIMO.OpenDocument.OdtParagraph! odtParagraph, OfficeIMO.OfficeColor? value) -> OfficeIMO.OpenDocument.OdtParagraph!
@@ -2305,8 +2247,6 @@ static OfficeIMO.OpenDocument.OdtParagraphFluent.LineSpacing(this OfficeIMO.Open
 static OfficeIMO.OpenDocument.OdtParagraphFluent.PageBreakBefore(this OfficeIMO.OpenDocument.OdtParagraph! odtParagraph, bool value = true) -> OfficeIMO.OpenDocument.OdtParagraph!
 static OfficeIMO.OpenDocument.OdtParagraphFluent.RightToLeft(this OfficeIMO.OpenDocument.OdtParagraph! odtParagraph, bool value = true) -> OfficeIMO.OpenDocument.OdtParagraph!
 static OfficeIMO.OpenDocument.OdtParagraphFluent.SmallCaps(this OfficeIMO.OpenDocument.OdtParagraph! odtParagraph, bool? value = true) -> OfficeIMO.OpenDocument.OdtParagraph!
-static OfficeIMO.OpenDocument.OdtParagraphFluent.SpaceAbove(this OfficeIMO.OpenDocument.OdtParagraph! odtParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.OpenDocument.OdtParagraph!
-static OfficeIMO.OpenDocument.OdtParagraphFluent.SpaceBelow(this OfficeIMO.OpenDocument.OdtParagraph! odtParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.OpenDocument.OdtParagraph!
 static OfficeIMO.OpenDocument.OdtParagraphFluent.Strikethrough(this OfficeIMO.OpenDocument.OdtParagraph! odtParagraph, bool? value = true) -> OfficeIMO.OpenDocument.OdtParagraph!
 static OfficeIMO.OpenDocument.OdtParagraphFluent.StrikethroughStyle(this OfficeIMO.OpenDocument.OdtParagraph! odtParagraph, OfficeIMO.OfficeTextDecorationStyle? value) -> OfficeIMO.OpenDocument.OdtParagraph!
 static OfficeIMO.OpenDocument.OdtParagraphFluent.StyleName(this OfficeIMO.OpenDocument.OdtParagraph! odtParagraph, string? value) -> OfficeIMO.OpenDocument.OdtParagraph!
@@ -2342,3 +2282,76 @@ virtual OfficeIMO.OpenDocument.OdfShape.Transform.set -> void
 OfficeIMO.OpenDocument.OdpImage.Length.get -> long
 OfficeIMO.OpenDocument.OdgShape.ToBytes() -> byte[]?
 OfficeIMO.OpenDocument.OdtImage.Length.get -> long
+OfficeIMO.OpenDocument.OdtPageMarginsFluent
+OfficeIMO.OpenDocument.OdtPageMargins
+OfficeIMO.OpenDocument.OdfDocumentProperties.Author.get -> string?
+OfficeIMO.OpenDocument.OdfDocumentProperties.Author.set -> void
+OfficeIMO.OpenDocument.OdfDocumentProperties.Created.get -> System.DateTimeOffset?
+OfficeIMO.OpenDocument.OdfDocumentProperties.Modified.get -> System.DateTimeOffset?
+OfficeIMO.OpenDocument.OdfDocumentProperties.Modified.set -> void
+static OfficeIMO.OpenDocument.OdfTextParagraphFluent.IndentEnd(this OfficeIMO.OpenDocument.OdfTextParagraph! odfTextParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.OpenDocument.OdfTextParagraph!
+static OfficeIMO.OpenDocument.OdfTextParagraphFluent.IndentStart(this OfficeIMO.OpenDocument.OdfTextParagraph! odfTextParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.OpenDocument.OdfTextParagraph!
+static OfficeIMO.OpenDocument.OdfTextParagraphFluent.SpacingBefore(this OfficeIMO.OpenDocument.OdfTextParagraph! odfTextParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.OpenDocument.OdfTextParagraph!
+static OfficeIMO.OpenDocument.OdfTextParagraphFluent.SpacingAfter(this OfficeIMO.OpenDocument.OdfTextParagraph! odfTextParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.OpenDocument.OdfTextParagraph!
+static OfficeIMO.OpenDocument.OdfTextParagraphFluent.FirstLineIndent(this OfficeIMO.OpenDocument.OdfTextParagraph! odfTextParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.OpenDocument.OdfTextParagraph!
+OfficeIMO.OpenDocument.OdfDocumentProperties.Keywords.get -> string?
+OfficeIMO.OpenDocument.OdfDocumentProperties.Created.set -> void
+OfficeIMO.OpenDocument.OdfDocumentProperties.Keywords.set -> void
+static OfficeIMO.OpenDocument.OdtParagraphFluent.SpacingAfter(this OfficeIMO.OpenDocument.OdtParagraph! odtParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.OpenDocument.OdtParagraph!
+static OfficeIMO.OpenDocument.OdtParagraphFluent.SpacingBefore(this OfficeIMO.OpenDocument.OdtParagraph! odtParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.OpenDocument.OdtParagraph!
+static OfficeIMO.OpenDocument.OdtPageMarginsFluent.Bottom(this OfficeIMO.OpenDocument.OdtPageMargins! odtPageMargins, OfficeIMO.OfficeLength value) -> OfficeIMO.OpenDocument.OdtPageMargins!
+static OfficeIMO.OpenDocument.OdtPageMarginsFluent.Left(this OfficeIMO.OpenDocument.OdtPageMargins! odtPageMargins, OfficeIMO.OfficeLength value) -> OfficeIMO.OpenDocument.OdtPageMargins!
+static OfficeIMO.OpenDocument.OdtPageMarginsFluent.Right(this OfficeIMO.OpenDocument.OdtPageMargins! odtPageMargins, OfficeIMO.OfficeLength value) -> OfficeIMO.OpenDocument.OdtPageMargins!
+static OfficeIMO.OpenDocument.OdtPageMarginsFluent.Top(this OfficeIMO.OpenDocument.OdtPageMargins! odtPageMargins, OfficeIMO.OfficeLength value) -> OfficeIMO.OpenDocument.OdtPageMargins!
+static OfficeIMO.OpenDocument.OdtPageLayoutFluent.Margins(this OfficeIMO.OpenDocument.OdtPageLayout! odtPageLayout, System.Action<OfficeIMO.OpenDocument.OdtPageMargins!>! configure) -> OfficeIMO.OpenDocument.OdtPageLayout!
+OfficeIMO.OpenDocument.OdpImage.Length.get -> long
+static OfficeIMO.OpenDocument.OdfStyleFluent.IndentEnd(this OfficeIMO.OpenDocument.OdfStyle! odfStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.OpenDocument.OdfStyle!
+static OfficeIMO.OpenDocument.OdfStyleFluent.SpacingBefore(this OfficeIMO.OpenDocument.OdfStyle! odfStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.OpenDocument.OdfStyle!
+static OfficeIMO.OpenDocument.OdfStyleFluent.IndentStart(this OfficeIMO.OpenDocument.OdfStyle! odfStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.OpenDocument.OdfStyle!
+static OfficeIMO.OpenDocument.OdfStyleFluent.SpacingAfter(this OfficeIMO.OpenDocument.OdfStyle! odfStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.OpenDocument.OdfStyle!
+static OfficeIMO.OpenDocument.OdfStyleFluent.FirstLineIndent(this OfficeIMO.OpenDocument.OdfStyle! odfStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.OpenDocument.OdfStyle!
+static OfficeIMO.OpenDocument.OdfDocumentPropertiesFluent.Description(this OfficeIMO.OpenDocument.OdfDocumentProperties! odfDocumentProperties, string? value) -> OfficeIMO.OpenDocument.OdfDocumentProperties!
+static OfficeIMO.OpenDocument.OdfDocumentPropertiesFluent.LastModifiedBy(this OfficeIMO.OpenDocument.OdfDocumentProperties! odfDocumentProperties, string? value) -> OfficeIMO.OpenDocument.OdfDocumentProperties!
+static OfficeIMO.OpenDocument.OdfDocumentPropertiesFluent.Author(this OfficeIMO.OpenDocument.OdfDocumentProperties! odfDocumentProperties, string? value) -> OfficeIMO.OpenDocument.OdfDocumentProperties!
+static OfficeIMO.OpenDocument.OdfDocumentPropertiesFluent.Language(this OfficeIMO.OpenDocument.OdfDocumentProperties! odfDocumentProperties, string? value) -> OfficeIMO.OpenDocument.OdfDocumentProperties!
+static OfficeIMO.OpenDocument.OdfDocumentPropertiesFluent.Generator(this OfficeIMO.OpenDocument.OdfDocumentProperties! odfDocumentProperties, string? value) -> OfficeIMO.OpenDocument.OdfDocumentProperties!
+static OfficeIMO.OpenDocument.OdfDocumentPropertiesFluent.Created(this OfficeIMO.OpenDocument.OdfDocumentProperties! odfDocumentProperties, System.DateTimeOffset? value) -> OfficeIMO.OpenDocument.OdfDocumentProperties!
+static OfficeIMO.OpenDocument.OdfDocumentPropertiesFluent.Modified(this OfficeIMO.OpenDocument.OdfDocumentProperties! odfDocumentProperties, System.DateTimeOffset? value) -> OfficeIMO.OpenDocument.OdfDocumentProperties!
+static OfficeIMO.OpenDocument.OdfDocumentPropertiesFluent.Keywords(this OfficeIMO.OpenDocument.OdfDocumentProperties! odfDocumentProperties, string? value) -> OfficeIMO.OpenDocument.OdfDocumentProperties!
+static OfficeIMO.OpenDocument.OdfDocumentPropertiesFluent.Subject(this OfficeIMO.OpenDocument.OdfDocumentProperties! odfDocumentProperties, string? value) -> OfficeIMO.OpenDocument.OdfDocumentProperties!
+static OfficeIMO.OpenDocument.OdfDocumentPropertiesFluent.Title(this OfficeIMO.OpenDocument.OdfDocumentProperties! odfDocumentProperties, string? value) -> OfficeIMO.OpenDocument.OdfDocumentProperties!
+OfficeIMO.OpenDocument.OdgShape.ToBytes() -> byte[]?
+OfficeIMO.OpenDocument.OdfTextParagraph.IndentStart.set -> void
+OfficeIMO.OpenDocument.OdfTextParagraph.IndentEnd.get -> OfficeIMO.OfficeLength?
+OfficeIMO.OpenDocument.OdtImage.Length.get -> long
+OfficeIMO.OpenDocument.OdfTextParagraph.IndentEnd.set -> void
+OfficeIMO.OpenDocument.OdfTextParagraph.SpacingBefore.set -> void
+OfficeIMO.OpenDocument.OdfTextParagraph.SpacingAfter.get -> OfficeIMO.OfficeLength?
+OfficeIMO.OpenDocument.OdfTextParagraph.SpacingAfter.set -> void
+OfficeIMO.OpenDocument.OdfTextParagraph.FirstLineIndent.get -> OfficeIMO.OfficeLength?
+OfficeIMO.OpenDocument.OdfTextParagraph.FirstLineIndent.set -> void
+OfficeIMO.OpenDocument.OdfTextParagraph.IndentStart.get -> OfficeIMO.OfficeLength?
+OfficeIMO.OpenDocument.OdfTextParagraph.SpacingBefore.get -> OfficeIMO.OfficeLength?
+OfficeIMO.OpenDocument.OdtPageMargins.Top.get -> OfficeIMO.OfficeLength
+OfficeIMO.OpenDocument.OdtPageMargins.Top.set -> void
+OfficeIMO.OpenDocument.OdtPageMargins.Bottom.get -> OfficeIMO.OfficeLength
+OfficeIMO.OpenDocument.OdtPageMargins.Bottom.set -> void
+OfficeIMO.OpenDocument.OdtPageMargins.Left.get -> OfficeIMO.OfficeLength
+OfficeIMO.OpenDocument.OdtPageMargins.Left.set -> void
+OfficeIMO.OpenDocument.OdtPageMargins.Right.get -> OfficeIMO.OfficeLength
+OfficeIMO.OpenDocument.OdtPageLayout.Margins.get -> OfficeIMO.OpenDocument.OdtPageMargins!
+OfficeIMO.OpenDocument.OdtPageMargins.Right.set -> void
+OfficeIMO.OpenDocument.OdfStyle.IndentStart.get -> OfficeIMO.OfficeLength?
+OfficeIMO.OpenDocument.OdfStyle.IndentStart.set -> void
+OfficeIMO.OpenDocument.OdfStyle.IndentEnd.get -> OfficeIMO.OfficeLength?
+OfficeIMO.OpenDocument.OdfStyle.SpacingBefore.get -> OfficeIMO.OfficeLength?
+OfficeIMO.OpenDocument.OdfStyle.IndentEnd.set -> void
+OfficeIMO.OpenDocument.OdfStyle.SpacingBefore.set -> void
+OfficeIMO.OpenDocument.OdfStyle.SpacingAfter.get -> OfficeIMO.OfficeLength?
+OfficeIMO.OpenDocument.OdfStyle.SpacingAfter.set -> void
+OfficeIMO.OpenDocument.OdfStyle.FirstLineIndent.get -> OfficeIMO.OfficeLength?
+OfficeIMO.OpenDocument.OdfStyle.FirstLineIndent.set -> void
+OfficeIMO.OpenDocument.OdtParagraph.SpacingBefore.get -> OfficeIMO.OfficeLength?
+OfficeIMO.OpenDocument.OdtParagraph.SpacingBefore.set -> void
+OfficeIMO.OpenDocument.OdtParagraph.SpacingAfter.get -> OfficeIMO.OfficeLength?
+OfficeIMO.OpenDocument.OdtParagraph.SpacingAfter.set -> void

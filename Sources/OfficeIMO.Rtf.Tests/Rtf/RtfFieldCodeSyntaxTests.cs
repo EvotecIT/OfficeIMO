@@ -22,7 +22,7 @@ public sealed class RtfFieldCodeSyntaxTests {
     public void HyperlinkInstructionKeepsTheTargetAsWritten() {
         const string target = "https://example.test/report?name=a%20b&path=%2Fdocs";
 
-        string instruction = new RtfHyperlinkFieldInfo { Target = new Uri(target), ScreenTip = "Report" }.ToInstruction();
+        string instruction = new RtfHyperlinkField { Target = new Uri(target), ScreenTip = "Report" }.ToInstruction();
 
         Assert.Equal(target, new RtfField(instruction).HyperlinkField!.Target!.OriginalString);
     }

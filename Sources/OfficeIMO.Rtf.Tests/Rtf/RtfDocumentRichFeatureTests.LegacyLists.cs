@@ -57,7 +57,7 @@ public partial class RtfDocumentRichFeatureTests {
             numbering.HangingIndent = true;
             numbering.RestartAfterSection = false;
         });
-        paragraph.Indentation(left: OfficeLength.Points(36), firstLine: OfficeLength.Points(-18));
+        paragraph.Indentation(indentStart: OfficeLength.Points(36), firstLineIndent: OfficeLength.Points(-18));
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
         RtfDocument read = RtfDocument.Parse(rtf);

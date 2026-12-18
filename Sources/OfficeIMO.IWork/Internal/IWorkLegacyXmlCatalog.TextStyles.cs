@@ -34,7 +34,7 @@ internal sealed partial class IWorkLegacyXmlCatalog {
         if (style == null) return inherited;
         var key = (style, inherited);
         if (_characterStyles.TryGetValue(key, out IWorkTextStyle? cached)) return cached;
-        XElement? fontName = Property(style, "fontName");
+        XElement? fontFamily = Property(style, "fontName");
         XElement? fontSize = Property(style, "fontSize");
         XElement? foreground = Property(style, "fontColor");
         XElement? background = Property(style, "textBackground");
@@ -48,7 +48,7 @@ internal sealed partial class IWorkLegacyXmlCatalog {
             Property(style, "italic") == null ? inherited.Italic : BooleanProperty(style, "italic"),
             Property(style, "underline") == null ? inherited.Underline : BooleanProperty(style, "underline"),
             Property(style, "strikethru") == null ? inherited.Strikethrough : BooleanProperty(style, "strikethru"),
-            points, fontName == null ? inherited.FontName : (string?)fontName.Element(Sf + "string")?.Attribute(Sfa + "string"),
+            points, fontFamily == null ? inherited.FontFamily : (string?)fontFamily.Element(Sf + "string")?.Attribute(Sfa + "string"),
             foreground == null ? inherited.Color : Color(foreground.Elements().FirstOrDefault(e => e.Name != Sf + "null")),
             background == null ? inherited.BackgroundColor : Color(background.Elements().FirstOrDefault(e => e.Name != Sf + "null")));
         _characterStyles.Add(key, result);

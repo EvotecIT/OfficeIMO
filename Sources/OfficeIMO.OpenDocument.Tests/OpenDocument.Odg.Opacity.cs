@@ -101,7 +101,7 @@ public class OpenDocumentOdgOpacityTests {
         byte[] png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
         var shape = page.Shapes.AddImage(png, OdfTestGeometry.Cm(1, 1, 2, 2), new OdfImageOptions { FileName = "pixel.png" }); shape.ImageOpacity = .4; shape.FillOpacity = .8;
         foreach (var read in RoundTrips(document)) {
-            Assert.Equal(png, read.Pages[0].Shapes[0].GetImageBytes());
+            Assert.Equal(png, read.Pages[0].Shapes[0].ToBytes());
             Assert.Equal(.8, read.Pages[0].Shapes[0].FillOpacity);
             Assert.Equal(.4, read.Pages[0].Shapes[0].ImageOpacity);
             Assert.Equal(.4, Assert.Single(read.Pages[0].ProjectDrawing().Value.Elements.OfType<OfficeDrawingImage>()).Opacity);

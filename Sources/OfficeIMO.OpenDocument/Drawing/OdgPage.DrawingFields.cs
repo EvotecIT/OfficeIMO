@@ -21,7 +21,7 @@ public sealed partial class OdgPage {
             DateTimeFields = dateTimeFields;
             TextFlowParticipants = FindTextFlowParticipants(page._document, cancellationToken);
         }
-        internal OdfDocumentMetadata Properties { get; }
+        internal OdfDocumentProperties Properties { get; }
         internal int PageNumber { get; }
         internal int PageCount { get; }
         internal string? NumberFormat { get; }
@@ -56,7 +56,7 @@ public sealed partial class OdgPage {
                     OdfTextFieldKind.Title => _context.Properties.Title,
                     OdfTextFieldKind.Subject => _context.Properties.Subject,
                     OdfTextFieldKind.Description => _context.Properties.Description,
-                    _ => _context.Properties.Creator
+                    _ => _context.Properties.Author
                 };
                 if (value == null)
                     return Unsupported("field-property-missing", "The document property is absent. The field retains its cached text.");

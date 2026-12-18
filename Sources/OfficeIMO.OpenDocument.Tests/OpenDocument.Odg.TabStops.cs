@@ -48,7 +48,7 @@ public sealed class OpenDocumentOdgTabStopTests {
         var parent = document.Styles.CreateNamed("ParentTabs", OdfStyleFamily.Paragraph);
         parent.Element.Add(new XElement(OdfNamespaces.Style + "paragraph-properties", new XElement(OdfNamespaces.Style + "tab-stops",
             new XElement(OdfNamespaces.Style + "tab-stop", new XAttribute(OdfNamespaces.Style + "position", "70pt")))));
-        var p = shape.AddParagraph("\tA"); p.StyleName = parent.Name; p.MarginLeft = OfficeLength.Points(20);
+        var p = shape.AddParagraph("\tA"); p.StyleName = parent.Name; p.IndentStart = OfficeLength.Points(20);
         document.GetXml("styles.xml").Root!.Element(OdfNamespaces.Office + "styles")!.Add(new XElement(OdfNamespaces.Style + "default-style",
             new XAttribute(OdfNamespaces.Style + "family", "paragraph"), new XElement(OdfNamespaces.Style + "paragraph-properties",
                 new XAttribute(OdfNamespaces.Style + "tab-stop-distance", "25pt"), new XAttribute(OdfNamespaces.Text + "relative-tab-stop-position", "false"))));

@@ -147,14 +147,14 @@ internal sealed partial class IWorkReadProjection {
                 && (cell.Row <= materializedHeaderRows || cell.Row > headerRows);
             foreach (IWorkTextParagraph paragraph in richText.Paragraphs) {
                 _cancellationToken.ThrowIfCancellationRequested();
-                hasUnrepresentedStyle |= paragraph.ListFontName != null || HasUnrepresentedParagraphStyle(paragraph.Style)
+                hasUnrepresentedStyle |= paragraph.ListFontFamily != null || HasUnrepresentedParagraphStyle(paragraph.Style)
                     || HasUnrepresentedRunStyle(paragraph.Style.TextStyle);
                 foreach (IWorkTextRun run in paragraph.Runs) {
                     _cancellationToken.ThrowIfCancellationRequested();
                     hasUnrepresentedStyle |= run.Style.Bold == true
                         || run.Style.Italic == true || run.Style.Underline == true
                         || run.Style.Strikethrough == true || run.Style.FontSizePoints.HasValue
-                        || run.Style.FontName != null || run.Style.Color != null
+                        || run.Style.FontFamily != null || run.Style.Color != null
                         || run.Style.BackgroundColor != null;
                     if (isProjected && run.Hyperlink != null)
                         AddLink(page, run.Hyperlink, tableBlockLocation, run.Text);

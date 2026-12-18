@@ -94,13 +94,13 @@ internal static partial class RtfHtmlReader {
                     _document.Properties.Company = EmptyToNull(content);
                     break;
                 case "officeimo-rtf-operator":
-                    _document.Properties.Operator = EmptyToNull(content);
+                    _document.Properties.LastModifiedBy = EmptyToNull(content);
                     break;
                 case "officeimo-rtf-category":
                     _document.Properties.Category = EmptyToNull(content);
                     break;
                 case "officeimo-rtf-comments":
-                    _document.Properties.Comments = EmptyToNull(content);
+                    _document.Properties.Description = EmptyToNull(content);
                     break;
                 case "officeimo-rtf-hyperlink-base":
                     _document.Properties.HyperlinkBase = EmptyToNull(content);
@@ -109,10 +109,10 @@ internal static partial class RtfHtmlReader {
                     _document.Properties.Created = ParseTimestamp(content);
                     break;
                 case "officeimo-rtf-revised":
-                    _document.Properties.Revised = ParseTimestamp(content);
+                    _document.Properties.Modified = ParseTimestamp(content);
                     break;
                 case "officeimo-rtf-printed":
-                    _document.Properties.Printed = ParseTimestamp(content);
+                    _document.Properties.LastPrinted = ParseTimestamp(content);
                     break;
                 case "officeimo-rtf-backed-up":
                     _document.Properties.BackedUp = ParseTimestamp(content);
@@ -256,8 +256,8 @@ internal static partial class RtfHtmlReader {
                 : null;
         }
 
-        private static DateTime? ParseTimestamp(string? value) {
-            return DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime parsed)
+        private static DateTimeOffset? ParseTimestamp(string? value) {
+            return DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset parsed)
                 ? parsed
                 : null;
         }

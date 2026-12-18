@@ -52,7 +52,7 @@ public static partial class BookManuscriptImporter {
             load.MaxXmlCharacters = Math.Min(load.MaxXmlCharacters, maximumXmlCharacters);
             using OdtDocument source = await OdtDocument.LoadAsync(input, load, token).ConfigureAwait(false);
             if (!string.IsNullOrWhiteSpace(source.Properties.Title)) options.Title ??= source.Properties.Title;
-            options.Creator ??= source.Properties.Creator ?? source.Properties.LastModifiedBy;
+            options.Creator ??= source.Properties.Author ?? source.Properties.LastModifiedBy;
             if (!string.IsNullOrWhiteSpace(source.Properties.Language)) options.Language ??= source.Properties.Language;
             description = source.Properties.Description;
             subject = source.Properties.Subject;

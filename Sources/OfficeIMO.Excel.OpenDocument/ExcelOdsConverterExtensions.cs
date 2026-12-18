@@ -17,7 +17,7 @@ public static partial class ExcelOdsConverterExtensions {
         OdsDocument target = OdsDocument.Create();
         var report = new OdfConversionReport(source.SourceFormat.ToString().ToUpperInvariant(), "ODS");
         target.Properties.Title = snapshot.Title;
-        target.Properties.Creator = snapshot.Author;
+        target.Properties.Author = snapshot.Author;
         target.Properties.Subject = snapshot.Subject;
         ExportWorkbookDefaultFont(source, target);
         NamedRangeConversionPlan namedRangePlan = BuildNamedRangeConversionPlan(snapshot.NamedRanges);
@@ -399,7 +399,7 @@ public static partial class ExcelOdsConverterExtensions {
         ExcelDocument target = ExcelDocument.Create(new MemoryStream());
         var report = new OdfConversionReport("ODS", "XLSX");
         target.Properties.Title = source.Properties.Title;
-        target.Properties.Author = source.Properties.Creator;
+        target.Properties.Author = source.Properties.Author;
         target.Properties.Subject = source.Properties.Subject;
         ImportWorkbookDefaultFont(source, target);
         var dataStyles = source.DataStyles.GroupBy(style => style.Name, StringComparer.Ordinal)

@@ -217,10 +217,10 @@ public class RtfLosslessEditorTests {
         const string rtf = @"{\rtf1\ansi{\info{\title Old}{\author Someone}}\pard Body \'80\par}";
 
         RtfLosslessEditor editor = RtfDocument.Parse(rtf).EditLossless();
-        editor.Info(RtfDocumentInfoField.Title, "New {title} ż");
-        editor.Info(RtfDocumentInfoField.Author, null);
-        editor.Info(RtfDocumentInfoField.Company, "Evotec");
-        editor.Info(RtfDocumentInfoField.HyperlinkBase, "https://example.test/");
+        editor.Property(RtfDocumentPropertyField.Title, "New {title} ż");
+        editor.Property(RtfDocumentPropertyField.Author, null);
+        editor.Property(RtfDocumentPropertyField.Company, "Evotec");
+        editor.Property(RtfDocumentPropertyField.HyperlinkBase, "https://example.test/");
 
         const string expected = @"{\rtf1\ansi{\info{\title New \{title\} \u380?}{\company Evotec}{\hlinkbase https://example.test/}}\pard Body \'80\par}";
         Assert.Equal(expected, editor.ToRtf());
@@ -238,7 +238,7 @@ public class RtfLosslessEditorTests {
         const string rtf = @"{\rtf1\ansi\pard Body\par}";
 
         RtfLosslessEditor editor = RtfDocument.Parse(rtf).EditLossless();
-        editor.Info(RtfDocumentInfoField.Title, "Created");
+        editor.Property(RtfDocumentPropertyField.Title, "Created");
 
         Assert.Equal(@"{\rtf1\ansi{\info{\title Created}}\pard Body\par}", editor.ToRtf());
         Assert.Equal("Created", editor.ToDocument().Properties.Title);
@@ -249,29 +249,29 @@ public class RtfLosslessEditorTests {
         const string rtf = @"{\rtf1\ansi{\info{\title Gone}}\pard Body\par}";
 
         RtfLosslessEditor editor = RtfDocument.Parse(rtf).EditLossless();
-        editor.Info(RtfDocumentInfoField.Title, null);
+        editor.Property(RtfDocumentPropertyField.Title, null);
 
         Assert.Equal(@"{\rtf1\ansi\pard Body\par}", editor.ToRtf());
         Assert.Null(editor.ToDocument().Properties.Title);
     }
 
     [Fact]
-    public void SetInfoTimestamp_Replaces_Adds_And_Removes_Metadata_Without_Normalizing_Body() {
+    public void SetPropertyTimestamp_Replaces_Adds_And_Removes_Metadata_Without_Normalizing_Body() {
         const string rtf = @"{\rtf1\ansi{\info{\title Keep}{\creatim\yr2020\mo1\dy2\hr3\min4\sec5}\edmins10\nofpages2}\pard Body \'80\par}";
 
         RtfLosslessEditor editor = RtfDocument.Parse(rtf).EditLossless();
-        editor.InfoTimestamp(RtfDocumentInfoTimestampField.Created, new DateTime(2026, 6, 15, 10, 20, 30));
-        editor.InfoTimestamp(RtfDocumentInfoTimestampField.Revised, new DateTime(2026, 6, 16, 11, 21, 31));
-        editor.InfoNumber(RtfDocumentInfoNumberField.EditingMinutes, 42);
-        editor.InfoNumber(RtfDocumentInfoNumberField.NumberOfPages, null);
-        editor.InfoNumber(RtfDocumentInfoNumberField.NumberOfWords, 120);
+        editor.PropertyTimestamp(RtfDocumentPropertyTimestampField.Created, new DateTimeOffset(2026, 6, 15, 10, 20, 30, TimeSpan.Zero));
+        editor.PropertyTimestamp(RtfDocumentPropertyTimestampField.Modified, new DateTimeOffset(2026, 6, 16, 11, 21, 31, TimeSpan.Zero));
+        editor.PropertyNumber(RtfDocumentPropertyNumberField.EditingMinutes, 42);
+        editor.PropertyNumber(RtfDocumentPropertyNumberField.NumberOfPages, null);
+        editor.PropertyNumber(RtfDocumentPropertyNumberField.NumberOfWords, 120);
 
         const string expected = @"{\rtf1\ansi{\info{\title Keep}{\creatim\yr2026\mo6\dy15\hr10\min20\sec30}\edmins42{\revtim\yr2026\mo6\dy16\hr11\min21\sec31}\nofwords120}\pard Body \'80\par}";
         Assert.Equal(expected, editor.ToRtf());
 
-        RtfDocumentInfo info = editor.ToDocument().Properties;
-        Assert.Equal(new DateTime(2026, 6, 15, 10, 20, 30), info.Created);
-        Assert.Equal(new DateTime(2026, 6, 16, 11, 21, 31), info.Revised);
+        RtfDocumentProperties info = editor.ToDocument().Properties;
+        Assert.Equal(new DateTimeOffset(2026, 6, 15, 10, 20, 30, TimeSpan.Zero), info.Created);
+        Assert.Equal(new DateTimeOffset(2026, 6, 16, 11, 21, 31, TimeSpan.Zero), info.Modified);
         Assert.Equal(42, info.EditingMinutes);
         Assert.Null(info.NumberOfPages);
         Assert.Equal(120, info.NumberOfWords);
@@ -279,16 +279,16 @@ public class RtfLosslessEditorTests {
     }
 
     [Fact]
-    public void SetInfoTimestamp_And_Number_Create_Info_Group_When_Missing() {
+    public void SetPropertyTimestamp_And_Number_Create_Info_Group_When_Missing() {
         const string rtf = @"{\rtf1\ansi\pard Body\par}";
 
         RtfLosslessEditor editor = RtfDocument.Parse(rtf).EditLossless();
-        editor.InfoTimestamp(RtfDocumentInfoTimestampField.Printed, new DateTime(2026, 1, 2, 3, 4, 5));
-        editor.InfoNumber(RtfDocumentInfoNumberField.InternalVersion, 123);
+        editor.PropertyTimestamp(RtfDocumentPropertyTimestampField.LastPrinted, new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero));
+        editor.PropertyNumber(RtfDocumentPropertyNumberField.InternalVersion, 123);
 
         Assert.Equal(@"{\rtf1\ansi{\info{\printim\yr2026\mo1\dy2\hr3\min4\sec5}\vern123}\pard Body\par}", editor.ToRtf());
-        RtfDocumentInfo info = editor.ToDocument().Properties;
-        Assert.Equal(new DateTime(2026, 1, 2, 3, 4, 5), info.Printed);
+        RtfDocumentProperties info = editor.ToDocument().Properties;
+        Assert.Equal(new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero), info.LastPrinted);
         Assert.Equal(123, info.InternalVersion);
     }
 
@@ -759,11 +759,11 @@ public class RtfLosslessEditorTests {
     }
 
     [Fact]
-    public void AppendParagraph_Preserves_Existing_Syntax_And_Escapes_Text() {
+    public void AddParagraph_Preserves_Existing_Syntax_And_Escapes_Text() {
         const string rtf = @"{\rtf1\ansi{\*\unknown Keep}{\pict\pngblip\bin3 abc}\pard Existing\par}";
 
         RtfLosslessEditor editor = RtfDocument.Parse(rtf).EditLossless();
-        editor.AppendParagraph(@"Next {\line} ż");
+        editor.AddParagraph(@"Next {\line} ż");
 
         const string expected = @"{\rtf1\ansi{\*\unknown Keep}{\pict\pngblip\bin3 abc}\pard Existing\par\pard Next \{\\line\} \u380?\par}";
         Assert.Equal(expected, editor.ToRtf());

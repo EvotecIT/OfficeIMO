@@ -313,28 +313,28 @@ public sealed class OdfStyle {
         OfficeLength? height = OdfLength.ParseOfficeLength(text);
         return height.HasValue && height.Value >= OfficeLength.Zero ? OfficeLineSpacing.Exact(height.Value) : null;
     }
-    /// <summary>Explicit paragraph start margin.</summary>
-    public OfficeLength? MarginLeft {
+    /// <summary>Explicit paragraph start (left) indentation.</summary>
+    public OfficeLength? IndentStart {
         get => OdfLength.ToOfficeLength(MarginLeftValue);
         set => SetAttribute(GetProperties(OdfNamespaces.Style + "paragraph-properties"), OdfNamespaces.Fo + "margin-left", OdfLength.Format(value));
     }
-    /// <summary>Explicit paragraph end margin.</summary>
-    public OfficeLength? MarginRight {
+    /// <summary>Explicit paragraph end (right) indentation.</summary>
+    public OfficeLength? IndentEnd {
         get => OdfLength.ToOfficeLength(MarginRightValue);
         set => SetAttribute(GetProperties(OdfNamespaces.Style + "paragraph-properties"), OdfNamespaces.Fo + "margin-right", OdfLength.Format(value));
     }
-    /// <summary>Explicit paragraph top margin.</summary>
-    public OfficeLength? MarginTop {
+    /// <summary>Explicit spacing before the paragraph.</summary>
+    public OfficeLength? SpacingBefore {
         get => OdfLength.ToOfficeLength(MarginTopValue);
         set => SetAttribute(GetProperties(OdfNamespaces.Style + "paragraph-properties"), OdfNamespaces.Fo + "margin-top", OdfLength.Format(value));
     }
-    /// <summary>Explicit paragraph bottom margin.</summary>
-    public OfficeLength? MarginBottom {
+    /// <summary>Explicit spacing after the paragraph.</summary>
+    public OfficeLength? SpacingAfter {
         get => OdfLength.ToOfficeLength(MarginBottomValue);
         set => SetAttribute(GetProperties(OdfNamespaces.Style + "paragraph-properties"), OdfNamespaces.Fo + "margin-bottom", OdfLength.Format(value));
     }
     /// <summary>Explicit first-line paragraph indentation.</summary>
-    public OfficeLength? TextIndent {
+    public OfficeLength? FirstLineIndent {
         get => OdfLength.ToOfficeLength(TextIndentValue);
         set => SetAttribute(GetProperties(OdfNamespaces.Style + "paragraph-properties"), OdfNamespaces.Fo + "text-indent", OdfLength.Format(value));
     }

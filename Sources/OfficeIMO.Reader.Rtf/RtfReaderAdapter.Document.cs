@@ -218,7 +218,7 @@ internal static partial class RtfReaderAdapter {
         foreach (IRtfInline inline in paragraph.Inlines) {
             if (inline is RtfRun run && run.Hyperlink != null) projection.Links.Add(BuildRtfLink(run.Hyperlink.ToString(), null, run.Text, location, linkIndex++));
             else if (inline is RtfField field) {
-                RtfHyperlinkFieldInfo? hyperlink = field.HyperlinkField;
+                RtfHyperlinkField? hyperlink = field.HyperlinkField;
                 if (hyperlink != null && (hyperlink.Target != null || !string.IsNullOrWhiteSpace(hyperlink.SubAddress))) projection.Links.Add(BuildRtfLink(hyperlink.Target?.ToString(), hyperlink.SubAddress, field.ToPlainText(), location, linkIndex++));
                 if (field.FormFieldData != null) projection.Forms.Add(BuildRtfForm(field, location, formIndex++));
                 ProjectRtfParagraphContent(field.Result, location, projection, ref linkIndex, ref assetIndex, ref formIndex);

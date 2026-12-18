@@ -99,8 +99,8 @@ public static partial class WordIWorkConverter {
             && !text.Any(char.IsControl) && text.IndexOf('\u2028') < 0 && text.IndexOf('\u2029') < 0
             && OfficeTextElements.ResolveBaseDirection(text) != OfficeTextDirection.RightToLeft
             && style.Alignment is null or OfficeAlignment.Start or OfficeAlignment.Left
-            && style.FirstLineIndentPoints.GetValueOrDefault() == 0 && style.LeftIndentPoints.GetValueOrDefault() == 0
-            && style.RightIndentPoints.GetValueOrDefault() == 0 && style.SpaceBeforePoints.GetValueOrDefault() == 0
+            && style.FirstLineIndentPoints.GetValueOrDefault() == 0 && style.IndentStartPoints.GetValueOrDefault() == 0
+            && style.IndentEndPoints.GetValueOrDefault() == 0 && style.SpaceBeforePoints.GetValueOrDefault() == 0
             && style.SpaceAfterPoints.GetValueOrDefault() == 0 && style.LineSpacingMultiplier.GetValueOrDefault(1) == 1
             && style.PageBreakBefore != true && style.KeepWithNext != true && style.KeepLinesTogether != true;
     }

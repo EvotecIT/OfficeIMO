@@ -187,7 +187,7 @@ public class OpenDocumentSchemaArtifactTests {
                 Assert.Equal("Native ODG", page.Shapes[0].Text);
                 Assert.Equal("Grouped", page.Shapes[1].Children[0].Text);
                 var image = page.Shapes[3];
-                Assert.Equal(TinyPng, image.GetImageBytes());
+                Assert.Equal(TinyPng, image.ToBytes());
                 Assert.Equal(new[] { "First caption", "Second caption" }, image.Paragraphs.Select(p => p.Text));
             } else if (document is OdsDocument spreadsheet) {
                 if (Path.GetFileName(path).StartsWith("schema-chart", StringComparison.Ordinal)) {

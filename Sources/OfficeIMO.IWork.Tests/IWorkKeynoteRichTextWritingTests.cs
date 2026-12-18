@@ -83,7 +83,7 @@ public sealed class IWorkKeynoteRichTextWritingTests {
         Assert.Equal(24, reset.FontSizePoints);
         Assert.Equal("000000", reset.Color!.Value.ToRgbHex());
         IWorkTextStyle last = Assert.Single(sourceRuns, run => run.Text == "Italic").Style!;
-        Assert.Equal("Times New Roman", last.FontName);
+        Assert.Equal("Times New Roman", last.FontFamily);
         Assert.Equal(30, last.FontSizePoints);
         Assert.Equal("008000", last.Color!.Value.ToRgbHex());
 
@@ -119,19 +119,19 @@ public sealed class IWorkKeynoteRichTextWritingTests {
         input.Clear();
         Assert.Single(box.Runs);
         Assert.Equal("visible", box.Text);
-        Assert.Equal("Arial", box.FontName);
+        Assert.Equal("Arial", box.FontFamily);
         Assert.Throws<NotSupportedException>(() => ((IList<IWorkTextRunData>)box.Runs).Clear());
         IWorkTextRun run = Assert.Single(IWorkDocument.Load(new MemoryStream(document.ToBytes()))
             .ReadKeynote().Slides[0].TextBoxes[0].Content.Paragraphs[0].Runs);
         Assert.Equal("visible", run.Text);
-        Assert.Equal("Arial", run.Style!.FontName);
+        Assert.Equal("Arial", run.Style!.FontFamily);
 
         var blank = IWorkKeynoteDocument.Create();
         IWorkKeynoteTextBox blankBox = blank.AddSlide().AddRichText(new[] {
             new IWorkTextRunData("", "Times New Roman", OfficeLength.Points(20)), new IWorkTextRunData("")
         }, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(400), OfficeLength.Points(100));
         Assert.Single(blankBox.Runs);
-        Assert.Equal("Times New Roman", blankBox.FontName);
+        Assert.Equal("Times New Roman", blankBox.FontFamily);
         byte[] blankBytes = blank.ToBytes();
         Assert.Equal("\n", IWorkDocument.Load(new MemoryStream(blankBytes))
             .ReadKeynote().Slides[0].TextBoxes[0].Content.PlainText);

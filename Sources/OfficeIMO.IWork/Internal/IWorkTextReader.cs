@@ -46,8 +46,8 @@ internal static partial class IWorkTextReader {
         IReadOnlyList<AttributeBoundary> hyperlinks = ReadObjectTable(message, 11, text.Length,
             storage, projectionBudget, references, ref complete, static type => type == HyperlinkArchive);
         var paragraphStyleCache = new Dictionary<ulong, ParagraphStyleCacheEntry>();
-        var listStyleCache = new Dictionary<(ulong Identifier, double? LeftIndentPoints, int? ExplicitLevel),
-            Cached<(int Level, string? Label, string? FontName, IWorkListMarkerKind Kind, IWorkListLayout? Layout)>>();
+        var listStyleCache = new Dictionary<(ulong Identifier, double? IndentStartPoints, int? ExplicitLevel),
+            Cached<(int Level, string? Label, string? FontFamily, IWorkListMarkerKind Kind, IWorkListLayout? Layout)>>();
         var decodedListStyleCache = new Dictionary<ulong, Cached<ListStyleData>>();
         var textStyleCache = new Dictionary<TextStyleCacheKey, Cached<IWorkTextStyle>>();
         var hyperlinkCache = new Dictionary<ulong, Cached<string?>>();
@@ -62,8 +62,8 @@ internal static partial class IWorkTextReader {
                 projectionBudget, paragraphStyleCache, tolerateStyleDepth, references, ref complete);
             projectionBudget.AddTextItems(paragraphStyle.TabStops?.Count ?? 0);
             int? explicitListLevel = (int?)ObjectAt(listLevels, paragraph.Start, carryMissing: false);
-            (int listLevel, string? listLabel, string? listFontName, IWorkListMarkerKind listMarkerKind, IWorkListLayout? listLayout) = ResolveList(index, listStyleId,
-                paragraphStyle.LeftIndentPoints,
+            (int listLevel, string? listLabel, string? listFontFamily, IWorkListMarkerKind listMarkerKind, IWorkListLayout? listLayout) = ResolveList(index, listStyleId,
+                paragraphStyle.IndentStartPoints,
                 explicitListLevel,
                 projectionBudget, listStyleCache, decodedListStyleCache, tolerateStyleDepth, references, ref complete);
             bool qualifiedCounterProfile = levelsComplete && countersComplete && listStylesComplete
@@ -81,7 +81,7 @@ internal static partial class IWorkTextReader {
                 paragraph.Start, listStyleId, listLevel, listMarkerKind, qualifiedCounterProfile, qualifiedPlainProfile,
                 storage, references, ref complete);
             if (listLabel != null) projectionBudget.AddTextCharacters(listLabel.Length);
-            if (listFontName != null) projectionBudget.AddTextCharacters(listFontName.Length);
+            if (listFontFamily != null) projectionBudget.AddTextCharacters(listFontFamily.Length);
             var boundaries = new SortedSet<int> { paragraph.Start, paragraph.End };
             AddBoundaries(boundaries, characterStyles, paragraph.Start, paragraph.End);
             AddBoundaries(boundaries, hyperlinks, paragraph.Start, paragraph.End);
@@ -108,8 +108,8 @@ internal static partial class IWorkTextReader {
                 IWorkTextStyle characterStyle = ResolveTextStyle(index, characterStyleId,
                     paragraphStyle.TextStyle, projectionBudget,
                     textStyleCache, tolerateStyleDepth, references, ref complete);
-                if (characterStyle.FontName != null) {
-                    projectionBudget.AddTextCharacters(characterStyle.FontName.Length);
+                if (characterStyle.FontFamily != null) {
+                    projectionBudget.AddTextCharacters(characterStyle.FontFamily.Length);
                 }
                 string? hyperlink = ResolveHyperlink(index,
                     ObjectAt(hyperlinks, start, carryMissing: false), projectionBudget,
@@ -117,7 +117,7 @@ internal static partial class IWorkTextReader {
                 runs.Add(new IWorkTextRun(runText, characterStyle, hyperlink, inlineObject));
             }
             paragraphs.Add(new IWorkTextParagraph(runs, paragraphStyle, listStyleId,
-                listLevel, listLabel, paragraph.BreakKind, listFontName, listMarkerKind, listLayout,
+                listLevel, listLabel, paragraph.BreakKind, listFontFamily, listMarkerKind, listLayout,
                 listNumber, listStartNumber));
         }
         return new IWorkTextContent(paragraphs, complete && textComplete, textComplete,
@@ -268,7 +268,7 @@ internal static partial class IWorkTextReader {
         private readonly bool? _strikethrough;
         private readonly double? _fontSizePoints;
         private readonly double? _characterTrackingEm;
-        private readonly string? _fontName;
+        private readonly string? _fontFamily;
         private readonly uint? _color;
         private readonly uint? _backgroundColor;
 
@@ -281,7 +281,7 @@ internal static partial class IWorkTextReader {
             _strikethrough = inherited.Strikethrough;
             _fontSizePoints = inherited.FontSizePoints;
             _characterTrackingEm = inherited.CharacterTrackingEm;
-            _fontName = inherited.FontName;
+            _fontFamily = inherited.FontFamily;
             _color = Pack(inherited.Color);
             _backgroundColor = Pack(inherited.BackgroundColor);
         }
@@ -292,7 +292,7 @@ internal static partial class IWorkTextReader {
             && _underline == other._underline && _strikethrough == other._strikethrough
             && _fontSizePoints == other._fontSizePoints
             && _characterTrackingEm == other._characterTrackingEm
-            && string.Equals(_fontName, other._fontName, StringComparison.Ordinal)
+            && string.Equals(_fontFamily, other._fontFamily, StringComparison.Ordinal)
             && _color == other._color && _backgroundColor == other._backgroundColor;
 
         public override bool Equals(object? obj) => obj is TextStyleCacheKey other && Equals(other);
@@ -307,7 +307,7 @@ internal static partial class IWorkTextReader {
                 hash = hash * 31 + _strikethrough.GetHashCode();
                 hash = hash * 31 + _fontSizePoints.GetHashCode();
                 hash = hash * 31 + _characterTrackingEm.GetHashCode();
-                hash = hash * 31 + (_fontName?.GetHashCode() ?? 0);
+                hash = hash * 31 + (_fontFamily?.GetHashCode() ?? 0);
                 hash = hash * 31 + _color.GetHashCode();
                 return hash * 31 + _backgroundColor.GetHashCode();
             }
@@ -326,28 +326,28 @@ internal static partial class IWorkTextReader {
         internal bool? Strikethrough;
         internal double? FontSizePoints;
         internal double? CharacterTrackingEm;
-        internal string? FontName;
+        internal string? FontFamily;
         internal OfficeColor? Color;
         internal OfficeColor? BackgroundColor;
 
         internal static TextStyleData From(IWorkTextStyle style) => new() {
             Name = style.Name, Bold = style.Bold, Italic = style.Italic,
             Underline = style.Underline, Strikethrough = style.Strikethrough,
-            FontSizePoints = style.FontSizePoints, FontName = style.FontName,
+            FontSizePoints = style.FontSizePoints, FontFamily = style.FontFamily,
             Color = style.Color, BackgroundColor = style.BackgroundColor,
             CharacterTrackingEm = style.CharacterTrackingEm
         };
 
         internal IWorkTextStyle ToPublic() => new(Name, Bold, Italic, Underline,
-            Strikethrough, FontSizePoints, FontName, Color, BackgroundColor, CharacterTrackingEm);
+            Strikethrough, FontSizePoints, FontFamily, Color, BackgroundColor, CharacterTrackingEm);
     }
 
     private sealed class ParagraphStyleData {
         internal string? Name;
         internal OfficeAlignment? Alignment;
         internal double? FirstLineIndentPoints;
-        internal double? LeftIndentPoints;
-        internal double? RightIndentPoints;
+        internal double? IndentStartPoints;
+        internal double? IndentEndPoints;
         internal double? SpaceBeforePoints;
         internal double? SpaceAfterPoints;
         internal double? LineSpacingMultiplier;
@@ -360,7 +360,7 @@ internal static partial class IWorkTextReader {
         internal TextStyleData Text { get; } = new();
 
         internal IWorkParagraphStyle ToPublic() => new(Name, Alignment,
-            FirstLineIndentPoints, LeftIndentPoints, RightIndentPoints,
+            FirstLineIndentPoints, IndentStartPoints, IndentEndPoints,
             SpaceBeforePoints, SpaceAfterPoints, PageBreakBefore, KeepWithNext,
             KeepLinesTogether, Text.ToPublic(), LineSpacingMultiplier, TabStops, DecimalTabSymbol, DecimalTabSymbolDeclared);
     }

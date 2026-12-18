@@ -88,7 +88,7 @@ internal sealed partial class IWorkLegacyXmlCatalog {
             }
             _budget.AddTextItem();
             _budget.AddTextCharacters(value.Length);
-            _budget.AddTextCharacters(style.FontName?.Length ?? 0);
+            _budget.AddTextCharacters(style.FontFamily?.Length ?? 0);
             _budget.AddTextCharacters(hyperlink?.Length ?? 0);
             runs.Add(new IWorkTextRun(value, style, hyperlink));
             textOffset += value.Length;

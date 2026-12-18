@@ -13,8 +13,8 @@ public class RtfHtmlMetadataTests {
         document.Properties.Author = "Alice";
         document.Properties.Company = "Contoso Health";
         document.Properties.Keywords = "patient,rtf";
-        document.Properties.Comments = "Reviewed";
-        document.Properties.Created = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+        document.Properties.Description = "Reviewed";
+        document.Properties.Created = new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
         document.Properties.NumberOfWords = 42;
         document.AddParagraph("Body");
 
@@ -27,7 +27,7 @@ public class RtfHtmlMetadataTests {
         Assert.Contains("<title>Clinical note</title>", html, StringComparison.Ordinal);
         Assert.Contains("<meta name=\"author\" content=\"Alice\">", html, StringComparison.Ordinal);
         Assert.Contains("<meta name=\"officeimo-rtf-company\" content=\"Contoso Health\">", html, StringComparison.Ordinal);
-        Assert.Contains("<meta name=\"officeimo-rtf-created\" content=\"2026-01-02T03:04:05.0000000Z\">", html, StringComparison.Ordinal);
+        Assert.Contains("<meta name=\"officeimo-rtf-created\" content=\"2026-01-02T03:04:05.0000000+00:00\">", html, StringComparison.Ordinal);
         Assert.Contains("<meta name=\"officeimo-rtf-words\" content=\"42\">", html, StringComparison.Ordinal);
 
         RtfDocument roundTrip = HtmlConversionDocument.Parse(html).ToRtf();
@@ -36,8 +36,8 @@ public class RtfHtmlMetadataTests {
         Assert.Equal("Alice", roundTrip.Properties.Author);
         Assert.Equal("Contoso Health", roundTrip.Properties.Company);
         Assert.Equal("patient,rtf", roundTrip.Properties.Keywords);
-        Assert.Equal("Reviewed", roundTrip.Properties.Comments);
-        Assert.Equal(new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc), roundTrip.Properties.Created);
+        Assert.Equal("Reviewed", roundTrip.Properties.Description);
+        Assert.Equal(new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero), roundTrip.Properties.Created);
         Assert.Equal(42, roundTrip.Properties.NumberOfWords);
         Assert.Equal("Body", Assert.Single(roundTrip.Paragraphs).ToPlainText());
     }

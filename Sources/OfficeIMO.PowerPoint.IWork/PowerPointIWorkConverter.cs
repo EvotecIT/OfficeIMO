@@ -291,9 +291,9 @@ public static partial class PowerPointIWorkConverter {
                         return $"Keynote slide {slide.Index} contains paragraph pagination formatting that the PPTX owner cannot preserve.";
                     }
                     if (!FitsTextCoordinate(style.FirstLineIndentPoints)
-                        || !FitsTextCoordinate(style.LeftIndentPoints)
-                        || !FitsTextCoordinate(style.RightIndentPoints)
-                        || Math.Abs(style.RightIndentPoints.GetValueOrDefault()) > 0.000001d
+                        || !FitsTextCoordinate(style.IndentStartPoints)
+                        || !FitsTextCoordinate(style.IndentEndPoints)
+                        || Math.Abs(style.IndentEndPoints.GetValueOrDefault()) > 0.000001d
                         || !FitsSpacing(style.SpaceBeforePoints)
                         || !FitsSpacing(style.SpaceAfterPoints) || !FitsLineSpacing(style.LineSpacingMultiplier)
                         || style.TabStops != null && style.TabStops.Any(tab => !FitsTextCoordinate(tab.PositionPoints))) {
@@ -535,11 +535,11 @@ public static partial class PowerPointIWorkConverter {
                 && Math.Abs(size - fontSize) > 0.00001d)) return false;
         // Additional paragraph indentation interacting with native marker geometry
         // needs an independent producer/export case before it can be reconstructed.
-        if (Math.Abs(paragraph.Style.LeftIndentPoints.GetValueOrDefault()) > 0.000001d
+        if (Math.Abs(paragraph.Style.IndentStartPoints.GetValueOrDefault()) > 0.000001d
             || Math.Abs(paragraph.Style.FirstLineIndentPoints.GetValueOrDefault()) > 0.000001d) return false;
         double offset = layout.TextIndentEm * fontSize;
         double percent = layout.MarkerScale * 100d;
-        return FitsTextCoordinate(paragraph.Style.LeftIndentPoints.GetValueOrDefault() + layout.MarkerIndentPoints + offset)
+        return FitsTextCoordinate(paragraph.Style.IndentStartPoints.GetValueOrDefault() + layout.MarkerIndentPoints + offset)
             && FitsTextCoordinate(paragraph.Style.FirstLineIndentPoints.GetValueOrDefault() - offset)
             && IsFinite(percent) && percent >= 25d && percent <= 400d
             && Math.Abs(percent - Math.Round(percent)) <= 0.00001d;

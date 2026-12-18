@@ -33,7 +33,7 @@ internal static class NativePagesWriterSmoke {
         var runs = projection.Body!.Paragraphs[1].Runs;
         Require(runs[0].Text == "Bold 😀" && runs[0].Style is { Bold: true, Italic: true, Underline: true, Strikethrough: true }
             && runs[1].Style is { Bold: false, Italic: false, Underline: false, Strikethrough: false }
-            && runs[1].Style!.FontSize?.ToPoints() == 12 && runs[2].Style!.FontName == "Times New Roman",
+            && runs[1].Style!.FontSize?.ToPoints() == 12 && runs[2].Style!.FontFamily == "Times New Roman",
             "Pages Unicode ranges or formatting resets differ.");
         using var converted = IWorkDocument.Load(new MemoryStream(bytes), new() { ExpectedKind = IWorkDocumentKind.Pages }).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
         converted.RequireCompleteEditableReconstruction();

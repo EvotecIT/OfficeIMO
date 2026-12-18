@@ -337,6 +337,6 @@ internal static class RealWorldWorkflowShowcase {
     private static void AddRtfBullet(RtfDocument document, string text) {
         document.AddParagraph(text)
             .List(kind: RtfListKind.Bullet)
-            .Indentation(left: OfficeLength.Points(36), firstLine: OfficeLength.Points(-18));
+            .Indentation(indentStart: OfficeLength.Points(36), firstLineIndent: OfficeLength.Points(-18));
     }
 }

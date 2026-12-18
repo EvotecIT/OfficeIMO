@@ -3,7 +3,7 @@ namespace OfficeIMO.Rtf;
 /// <summary>
 /// Numeric fields in the RTF document information destination supported by the lossless editor.
 /// </summary>
-public enum RtfDocumentInfoNumberField {
+public enum RtfDocumentPropertyNumberField {
     /// <summary>Total editing time in minutes.</summary>
     EditingMinutes,
 

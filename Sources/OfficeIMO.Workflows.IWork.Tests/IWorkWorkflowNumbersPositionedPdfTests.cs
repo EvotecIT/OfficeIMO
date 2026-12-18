@@ -13,9 +13,9 @@ public sealed partial class IWorkWorkflowTests {
         IWorkNumbersDocument document = IWorkNumbersDocument.Create();
         IWorkNumbersSheetBuilder sheet = document.AddSheet("Sheet");
         sheet.AddTable(IWorkTableData.Create(1, 1).SetText(1, 1, "WW"), "First",
-            columnWidth: OfficeLength.Points(25.25f), rowHeight: OfficeLength.Points(22), fontName: "Carlito");
+            columnWidth: OfficeLength.Points(25.25f), rowHeight: OfficeLength.Points(22), fontFamily: "Carlito");
         sheet.AddTable(IWorkTableData.Create(1, 1).SetText(1, 1, "Second"), "Second",
-            top: OfficeLength.Points(40), fontName: "Carlito");
+            top: OfficeLength.Points(40), fontFamily: "Carlito");
         File.WriteAllBytes(files.Input, document.ToBytes());
         OfficeWorkflowRequest request = files.Request("numbers-pdf");
         request.RouteOptions = NativePdfSettings();
@@ -38,7 +38,7 @@ public sealed partial class IWorkWorkflowTests {
         using var files = new Files("numbers", "pdf");
         IWorkNumbersDocument document = IWorkNumbersDocument.Create();
         document.AddSheet("Sheet").AddTable(IWorkTableData.Create(1, 1).SetText(1, 1, "Positioned"),
-            left: OfficeLength.Points(60), top: OfficeLength.Points(120), fontName: "Carlito");
+            left: OfficeLength.Points(60), top: OfficeLength.Points(120), fontFamily: "Carlito");
         File.WriteAllBytes(files.Input, document.ToBytes());
         OfficeWorkflowRequest request = files.Request("numbers-pdf");
         request.RouteOptions = NativePdfSettings();

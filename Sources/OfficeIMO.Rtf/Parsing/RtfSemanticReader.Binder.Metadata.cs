@@ -151,7 +151,7 @@ internal static partial class RtfSemanticReader {
             }
         }
 
-        private static void ReadInfo(RtfGroup root, RtfDocumentInfo info, int ansiCodePage, int unicodeSkipCount) {
+        private static void ReadInfo(RtfGroup root, RtfDocumentProperties info, int ansiCodePage, int unicodeSkipCount) {
             RtfGroup? generatorGroup = root.Children.OfType<RtfGroup>().FirstOrDefault(group => group.Destination == "generator");
             if (generatorGroup != null) {
                 info.Generator = EmptyToNull(CollectPlainText(generatorGroup, ansiCodePage, GetUnicodeSkipCountBefore(root, generatorGroup)).Trim().TrimEnd(';').Trim());
@@ -181,7 +181,7 @@ internal static partial class RtfSemanticReader {
                             info.Company = value;
                             break;
                         case "operator":
-                            info.Operator = value;
+                            info.LastModifiedBy = value;
                             break;
                         case "category":
                             info.Category = value;
@@ -191,22 +191,22 @@ internal static partial class RtfSemanticReader {
                             break;
                         case "comment":
                         case "doccomm":
-                            info.Comments = value;
+                            info.Description = value;
                             break;
                         case "hlinkbase":
                             info.HyperlinkBase = value;
                             break;
                         case "creatim":
-                            info.Created = ReadInfoTimestamp(child);
+                            info.Created = ReadPropertyTimestamp(child);
                             break;
                         case "revtim":
-                            info.Revised = ReadInfoTimestamp(child);
+                            info.Modified = ReadPropertyTimestamp(child);
                             break;
                         case "printim":
-                            info.Printed = ReadInfoTimestamp(child);
+                            info.LastPrinted = ReadPropertyTimestamp(child);
                             break;
                         case "buptim":
-                            info.BackedUp = ReadInfoTimestamp(child);
+                            info.BackedUp = ReadPropertyTimestamp(child);
                             break;
                     }
                 } else if (node is RtfControlWord control) {
@@ -232,6 +232,11 @@ internal static partial class RtfSemanticReader {
                     }
                 }
             }
+        }
+
+        private static DateTimeOffset? ReadPropertyTimestamp(RtfGroup group) {
+            DateTime? timestamp = ReadInfoTimestamp(group);
+            return timestamp.HasValue ? new DateTimeOffset(timestamp.Value, TimeSpan.Zero) : null;
         }
 
         private static DateTime? ReadInfoTimestamp(RtfGroup group) {

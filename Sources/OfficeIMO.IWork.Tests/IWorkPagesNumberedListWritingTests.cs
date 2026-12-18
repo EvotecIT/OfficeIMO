@@ -18,7 +18,7 @@ public sealed class IWorkPagesNumberedListWritingTests {
         Assert.Equal(new[] { 7, 8, 9, 1, 2, 10, 1, 5, 3, 6, 11, 1, 4, 5 }, items.Select(paragraph => paragraph.ListNumber!.Value));
         Assert.Equal(new[] { 0, 0, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 0, 0 }, items.Select(paragraph => paragraph.ListLevel));
         Assert.All(items, paragraph => {
-            Assert.Equal("1.", paragraph.ListLabel); Assert.Equal("Arial", paragraph.ListFontName);
+            Assert.Equal("1.", paragraph.ListLabel); Assert.Equal("Arial", paragraph.ListFontFamily);
             Assert.Equal(12, paragraph.Style.TextStyle.FontSizePoints);
             Assert.Equal(1, paragraph.ListLayout!.MarkerScale); Assert.Equal(1.5, paragraph.ListLayout.TextIndentEm);
             Assert.Equal(paragraph.ListLevel == 0 ? 0 : 18, paragraph.ListLayout.MarkerIndentPoints);
@@ -123,7 +123,7 @@ public sealed class IWorkPagesNumberedListWritingTests {
         var restarted = IWorkPagesDocument.Create(); var restart = restarted.CreateNumberedList(); restart.AddItem("One"); restart.AddItem("Two", restartAt: 2);
         Assert.NotEqual(grouped.ToBytes(), restarted.ToBytes());
         Assert.Throws<ArgumentOutOfRangeException>(() => first.CreateNumberedList(fontSize: OfficeLength.Points(11.25f)));
-        Assert.Throws<ArgumentException>(() => first.CreateNumberedList(fontName: " "));
+        Assert.Throws<ArgumentException>(() => first.CreateNumberedList(fontFamily: " "));
         Assert.Throws<ArgumentOutOfRangeException>(() => first.CreateNumberedList(fontSize: OfficeLength.Points(float.NaN)));
         Assert.Equal(2, first.NumberedLists.Count);
     }

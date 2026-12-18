@@ -62,7 +62,7 @@ public sealed class IWorkCorpusTests {
             .Where(paragraph => paragraph.ListIdentifier == 1732814ul).ToArray();
         Assert.NotEmpty(bullets);
         foreach (IWorkTextParagraph bullet in bullets) {
-            Assert.Equal("Symbol", bullet.ListFontName);
+            Assert.Equal("Symbol", bullet.ListFontFamily);
             var paragraph = Assert.Single(main.Document!.Body!.Elements<DocumentFormat.OpenXml.Wordprocessing.Paragraph>(),
                 paragraph => paragraph.InnerText == bullet.Text);
             var properties = paragraph.ParagraphProperties!.NumberingProperties!;
@@ -300,7 +300,7 @@ public sealed class IWorkCorpusTests {
         Assert.True(titleRun.Style.Bold);
         Assert.False(titleRun.Style.Italic);
         Assert.Equal(26d, titleRun.Style.FontSizePoints);
-        Assert.Equal("SimSun", titleRun.Style.FontName);
+        Assert.Equal("SimSun", titleRun.Style.FontFamily);
         Assert.Equal("000000", titleRun.Style.Color!.Value.ToRgbHex());
         Assert.Empty(pages.Body.Paragraphs[1].Runs);
 
@@ -440,7 +440,7 @@ public sealed class IWorkCorpusTests {
         IWorkTextRun run = Assert.Single(Assert.Single(box.Content.Paragraphs).Runs);
         Assert.Equal(OfficeAlignment.Center, box.Content.Paragraphs[0].Style.Alignment);
         Assert.Equal(28d, run.Style.FontSizePoints);
-        Assert.Equal("HelveticaNeue-Medium", run.Style.FontName);
+        Assert.Equal("HelveticaNeue-Medium", run.Style.FontFamily);
     }
 
     [Fact]
@@ -458,7 +458,7 @@ public sealed class IWorkCorpusTests {
         Assert.InRange(box.Geometry.TopPoints, 537.95d, 537.96d);
         IWorkTextRun run = Assert.Single(Assert.Single(box.Content.Paragraphs).Runs);
         Assert.Equal(28d, run.Style.FontSizePoints);
-        Assert.Equal("HelveticaNeue-Medium", run.Style.FontName);
+        Assert.Equal("HelveticaNeue-Medium", run.Style.FontFamily);
     }
 
     [Fact]

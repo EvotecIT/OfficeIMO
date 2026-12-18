@@ -99,7 +99,7 @@ public class RtfLosslessRoundTripTests {
     public async Task LosslessEditor_SaveLosslessAsync_PreservesSyntaxAndOverwritesAndRewindsOutput() {
         const string rtf = @"{\rtf1\ansi{\*\unknown Keep}{\pict\pngblip\bin3 abc}\pard Existing\par}";
         RtfLosslessEditor editor = RtfDocument.Parse(rtf).EditLossless();
-        editor.AppendParagraph("Next");
+        editor.AddParagraph("Next");
 
         using var output = new MemoryStream();
         output.WriteByte(0x2A);

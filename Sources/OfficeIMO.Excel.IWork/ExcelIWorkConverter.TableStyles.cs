@@ -37,7 +37,7 @@ public static partial class ExcelIWorkConverter {
                 if (text.Underline.HasValue) sheet.Cell(row, column).Underline(text.Underline.Value);
                 if (text.Strikethrough.HasValue) sheet.Cell(row, column).Strikethrough(text.Strikethrough.Value);
                 if (text.FontSizePoints.HasValue) cell.FontSize(global::OfficeIMO.OfficeLength.Points(text.FontSizePoints.Value));
-                if (!string.IsNullOrWhiteSpace(text.FontName)) cell.FontFamily(text.FontName!);
+                if (!string.IsNullOrWhiteSpace(text.FontFamily)) cell.FontFamily(text.FontFamily!);
                 if (text.Color is { } textColor) cell.Color(textColor);
                 if (style.Alignment is { } alignment) sheet.Cell(row, column).HorizontalAlignment(alignment switch {
                     OfficeAlignment.Center => ExcelHorizontalAlignment.Center,
@@ -54,8 +54,8 @@ public static partial class ExcelIWorkConverter {
     private static bool HasUnsupportedTableTextStyle(IWorkParagraphStyle style) =>
         style.TextStyle.BackgroundColor != null || style.TextStyle.Color is { A: < byte.MaxValue }
         || style.TextStyle.CharacterTrackingEm.GetValueOrDefault() != 0
-        || style.FirstLineIndentPoints.GetValueOrDefault() != 0 || style.LeftIndentPoints.GetValueOrDefault() != 0
-        || style.RightIndentPoints.GetValueOrDefault() != 0 || style.SpaceBeforePoints.GetValueOrDefault() != 0
+        || style.FirstLineIndentPoints.GetValueOrDefault() != 0 || style.IndentStartPoints.GetValueOrDefault() != 0
+        || style.IndentEndPoints.GetValueOrDefault() != 0 || style.SpaceBeforePoints.GetValueOrDefault() != 0
         || style.TabStops?.Count > 0 || style.LineSpacingMultiplier is double spacing && spacing != 1
         || style.SpaceAfterPoints.GetValueOrDefault() != 0 || style.PageBreakBefore == true
         || style.KeepWithNext == true || style.KeepLinesTogether == true;

@@ -7,6 +7,7 @@ public sealed class OdtPageLayout {
     private readonly XElement _layout;
     private readonly XElement _properties;
     private readonly XElement _master;
+    private OdtPageMargins? _margins;
 
     internal OdtPageLayout(OdtDocument document, XElement layout, XElement properties, XElement master) {
         _document = document;
@@ -25,23 +26,21 @@ public sealed class OdtPageLayout {
         get => ReadLength(OdfNamespaces.Fo + "page-height", "29.7cm", useCommonMargin: false);
         set => Set(OdfNamespaces.Fo + "page-height", OdfLength.From(value).ToString());
     }
-    /// <summary>Top page margin.</summary>
-    public OfficeLength MarginTop {
+    /// <summary>Page margins. Values not stored in the file read as the 2 cm default.</summary>
+    public OdtPageMargins Margins => _margins ??= new OdtPageMargins(this);
+    internal OfficeLength MarginTop {
         get => ReadLength(OdfNamespaces.Fo + "margin-top", "2cm");
         set => Set(OdfNamespaces.Fo + "margin-top", OdfLength.From(value).ToString());
     }
-    /// <summary>Bottom page margin.</summary>
-    public OfficeLength MarginBottom {
+    internal OfficeLength MarginBottom {
         get => ReadLength(OdfNamespaces.Fo + "margin-bottom", "2cm");
         set => Set(OdfNamespaces.Fo + "margin-bottom", OdfLength.From(value).ToString());
     }
-    /// <summary>Left page margin.</summary>
-    public OfficeLength MarginLeft {
+    internal OfficeLength MarginLeft {
         get => ReadLength(OdfNamespaces.Fo + "margin-left", "2cm");
         set => Set(OdfNamespaces.Fo + "margin-left", OdfLength.From(value).ToString());
     }
-    /// <summary>Right page margin.</summary>
-    public OfficeLength MarginRight {
+    internal OfficeLength MarginRight {
         get => ReadLength(OdfNamespaces.Fo + "margin-right", "2cm");
         set => Set(OdfNamespaces.Fo + "margin-right", OdfLength.From(value).ToString());
     }

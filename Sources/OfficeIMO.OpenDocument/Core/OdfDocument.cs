@@ -18,7 +18,7 @@ public abstract partial class OdfDocument {
     internal OdfDocument(OdfPackage package, string? sourcePath) {
         Package = package ?? throw new ArgumentNullException(nameof(package));
         _sourcePath = sourcePath;
-        Properties = new OdfDocumentMetadata(this);
+        Properties = new OdfDocumentProperties(this);
         Styles = new OdfStyleRepository(this);
     }
 
@@ -81,7 +81,7 @@ public abstract partial class OdfDocument {
     /// <summary>Source or current output version.</summary>
     public OdfVersion Version => Package.Version;
     /// <summary>Standard and user-defined document properties stored in meta.xml.</summary>
-    public OdfDocumentMetadata Properties { get; }
+    public OdfDocumentProperties Properties { get; }
     /// <summary>Named and automatic styles stored in the document.</summary>
     public OdfStyleRepository Styles { get; }
     /// <summary>Non-fatal diagnostics produced while opening the package.</summary>

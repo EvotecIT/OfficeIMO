@@ -128,16 +128,16 @@ public sealed partial class RtfStyle : IRtfColorElement {
     public IReadOnlyList<RtfTabStop> TabStops => _tabStops.AsReadOnly();
 
     /// <summary>Optional direct paragraph alignment carried by the stylesheet entry.</summary>
-    public OfficeAlignment? ParagraphAlignment { get; set; }
+    public OfficeAlignment? Alignment { get; set; }
 
     /// <summary>Optional direct paragraph text direction carried by the stylesheet entry.</summary>
     public RtfTextDirection? ParagraphDirection { get; set; }
 
-    /// <summary>Optional left paragraph indentation carried by the stylesheet entry.</summary>
-    public OfficeLength? LeftIndent { get; set; }
+    /// <summary>Optional start (left) paragraph indentation carried by the stylesheet entry.</summary>
+    public OfficeLength? IndentStart { get; set; }
 
-    /// <summary>Optional right paragraph indentation carried by the stylesheet entry.</summary>
-    public OfficeLength? RightIndent { get; set; }
+    /// <summary>Optional end (right) paragraph indentation carried by the stylesheet entry.</summary>
+    public OfficeLength? IndentEnd { get; set; }
 
     /// <summary>Optional first-line paragraph indentation carried by the stylesheet entry.</summary>
     public OfficeLength? FirstLineIndent { get; set; }

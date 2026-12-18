@@ -173,7 +173,7 @@ Semantic editing produces normalized RTF and is the simplest option when the doc
 ```csharp
 RtfDocument document = RtfDocument.Load("input.rtf");
 
-document.InsertParagraph(0, "Confidential");
+document.AddParagraph("Confidential", index: 0);
 document.MoveBlock(0, document.Blocks.Count - 1);
 document.ReplaceAll("Contoso Ltd.", "Contoso Europe");
 document.ReplaceBookmarkText("CustomerName", "Contoso Europe");
@@ -206,15 +206,15 @@ An appended document starts with its own header/footer stories and page defaults
 RtfLosslessEditor editor = RtfDocument.Load("input.rtf").EditLossless();
 
 editor.ReplaceAll("Old text", "New text");
-editor.Info(RtfDocumentInfoField.Title, "Updated title");
-editor.InsertRootParagraph(editor.RootNodeCount, "Appended note");
+editor.Property(RtfDocumentPropertyField.Title, "Updated title");
+editor.AddParagraph("Appended note");
 editor.ReplaceImage(0, replacementImage);
 editor.ReplaceDestinationContent("header", @"\pard Updated header\par");
 
 editor.Save("edited.rtf");
 ```
 
-Root nodes can also be inserted, removed, or moved with `InsertRootRtf`, `RemoveRootNodes`, and `MoveRootNodes`. Those APIs are syntax-indexed; bookmark and rich-text operations belong to the semantic model.
+Root nodes can also be added, removed, or moved with `AddRtf`, `RemoveRootNodes`, and `MoveRootNodes`. Those APIs are syntax-indexed; bookmark and rich-text operations belong to the semantic model.
 
 ## Encoding and interoperability
 

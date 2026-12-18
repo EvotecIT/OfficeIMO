@@ -5,58 +5,29 @@ public sealed partial class RtfDocument {
     /// <summary>Creates an independent semantic clone, retaining resources, ownership, and shared references.</summary>
     public RtfDocument Clone() => new RtfCloneContext().Clone(this)!;
 
-    /// <summary>Adds an existing semantic block at the end of the document.</summary>
-    public void AddBlock(IRtfBlock block) => InsertBlock(_blocks.Count, block);
-
-    /// <summary>Inserts an existing semantic block at the specified document block index.</summary>
-    public void InsertBlock(int index, IRtfBlock block) {
+    /// <summary>Adds an existing semantic block at the end of the document, or at a document block index.</summary>
+    /// <param name="block">The block to add. It must not already belong to this document.</param>
+    /// <param name="index">Zero-based document block index, or null to add at the end.</param>
+    public void AddBlock(IRtfBlock block, int? index = null) {
         ArgumentNullException.ThrowIfNull(block);
-        ArgumentOutOfRangeException.ThrowIfNegative(index);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(index, _blocks.Count);
+        int position = index ?? _blocks.Count;
+        ArgumentOutOfRangeException.ThrowIfNegative(position, nameof(index));
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(position, _blocks.Count, nameof(index));
         ValidateEditableBlock(block);
         if (_blocks.Contains(block)) throw new InvalidOperationException("The block already belongs to this document.");
 
-        InsertIntoSection(index, block);
-        if (index == _blocks.Count) {
+        InsertIntoSection(position, block);
+        if (position == _blocks.Count) {
             AddParsedBlock(block);
             return;
         }
-        _blocks.Insert(index, block);
+        _blocks.Insert(position, block);
         RebuildParagraphIndex();
     }
 
-    /// <summary>Creates and inserts a paragraph at the specified document block index.</summary>
-    public RtfParagraph InsertParagraph(int index, string? text = null) {
-        var paragraph = new RtfParagraph();
-        if (!string.IsNullOrEmpty(text)) paragraph.AddText(text!);
-        InsertBlock(index, paragraph);
-        return paragraph;
-    }
-
-    /// <summary>Creates and inserts a table at the specified document block index.</summary>
-    public RtfTable InsertTable(int index, int rows, int columns) {
-        ArgumentOutOfRangeException.ThrowIfNegative(rows);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(columns);
-        var table = new RtfTable();
-        for (int rowIndex = 0; rowIndex < rows; rowIndex++) {
-            RtfTableRow row = table.AddRow();
-            for (int columnIndex = 0; columnIndex < columns; columnIndex++) row.AddCell(RtfNativeUnits.FromTwips((columnIndex + 1) * 2400));
-        }
-
-        InsertBlock(index, table);
-        return table;
-    }
-
-    /// <summary>Creates and inserts a picture at the specified document block index; the format is detected unless <paramref name="options"/> names it.</summary>
-    /// <param name="index">Block index.</param>
-    /// <param name="bytes">The encoded image.</param>
-    /// <param name="width">Display width, or null for the picture's own.</param>
-    /// <param name="height">Display height, or null for the picture's own.</param>
-    /// <param name="options">Alternative text and format, or null for the defaults.</param>
-    public RtfImage InsertImage(int index, byte[] bytes, OfficeLength? width = null, OfficeLength? height = null, RtfImageOptions? options = null) {
-        var image = RtfImage.Create(bytes, width, height, options);
-        InsertBlock(index, image);
-        return image;
+    private void AddNewBlock(IRtfBlock block, int? index) {
+        if (index.HasValue) AddBlock(block, index);
+        else AppendNewBlock(block);
     }
 
     /// <summary>Removes and returns the block at the specified index.</summary>

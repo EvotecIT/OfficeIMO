@@ -126,7 +126,7 @@ public sealed class SpreadsheetWorkbookSemanticsConversionTests {
 
         OdsDocument ods = OdsDocument.Load(new MemoryStream(source.ToOds().ToBytes()));
         Assert.Equal("Quarterly report", ods.Properties.Title);
-        Assert.Equal("Alice", ods.Properties.Creator);
+        Assert.Equal("Alice", ods.Properties.Author);
         Assert.Equal("Forecast", ods.Properties.Subject);
 
         using ExcelDocument roundTrip = ods.ToExcel();

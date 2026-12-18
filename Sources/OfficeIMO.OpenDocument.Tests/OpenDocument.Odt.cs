@@ -75,7 +75,7 @@ public class OpenDocumentOdtTests {
         section.AddHeading("Notes", 2);
         section.AddParagraph("Preserved section content.");
         document.AddPageBreak().AddText("Next page");
-        document.PageLayout.MarginLeft = OfficeLength.Centimeters(2.5);
+        document.PageLayout.Margins.Left = OfficeLength.Centimeters(2.5);
         document.PageLayout.Header.AddParagraph("OfficeIMO");
         document.PageLayout.Footer.AddParagraph("Confidential");
 

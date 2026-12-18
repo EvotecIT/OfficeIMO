@@ -49,17 +49,17 @@ internal static class NativePagesMixedFontListSmoke {
         foreach (var item in items) {
             string marker = item.Text.StartsWith("Serif ", StringComparison.Ordinal) ? "Times New Roman"
                 : item.Text.StartsWith("Mono ", StringComparison.Ordinal) ? "Courier New" : "Arial";
-            Require(item.ListFontName == marker && item.Style.TextStyle.FontName == marker
+            Require(item.ListFontFamily == marker && item.Style.TextStyle.FontFamily == marker
                 && item.Style.TextStyle.FontSize?.ToPoints() == 12 && item.Style.TextStyle.Bold == false
                 && item.Style.TextStyle.Italic == false && item.Style.TextStyle.Color?.ToRgbHex() == "000000",
                 "Character font or emphasis leaked into the marker.");
             if (item.Text == "Native child plain") {
-                Require(item.Runs.Count == 1 && item.Runs[0].Style.FontName == "Arial"
+                Require(item.Runs.Count == 1 && item.Runs[0].Style.FontFamily == "Arial"
                     && item.Runs[0].Style.FontSize?.ToPoints() == (runSizes?.Invoke(item.Text)[0] ?? 12),
                     "Native insertion lost its font or size.");
                 continue;
             }
-            Require(item.Runs.Select(run => run.Style.FontName).SequenceEqual(new[] { "Times New Roman", "Courier New", "Arial" })
+            Require(item.Runs.Select(run => run.Style.FontFamily).SequenceEqual(new[] { "Times New Roman", "Courier New", "Arial" })
                 && item.Runs.Select(run => run.Style.FontSize!.Value.ToPoints())
                     .SequenceEqual(runSizes?.Invoke(item.Text) ?? new double[] { 12, 12, 12 })
                 && item.Runs[0].Style.Bold == true && item.Runs[0].Style.Color?.ToRgbHex() == "003366"
@@ -79,7 +79,7 @@ internal static class NativePagesMixedFontListSmoke {
         for (int index = 0; index < items.Length; index++) {
             Require(numbered[index].Elements(w + "r").Where(run => SmokeOpenXmlPackage.Text(run).Length > 0)
                 .Select(run => (string?)run.Element(w + "rPr")?.Element(w + "rFonts")?.Attribute(w + "ascii"))
-                .SequenceEqual(items[index].Runs.Select(run => run.Style.FontName)),
+                .SequenceEqual(items[index].Runs.Select(run => run.Style.FontFamily)),
                 "Saved DOCX lost explicit run font families.");
             var properties = numbered[index].Element(w + "pPr")!;
             int numberId = (int)properties.Element(w + "numPr")!.Element(w + "numId")!.Attribute(w + "val")!;

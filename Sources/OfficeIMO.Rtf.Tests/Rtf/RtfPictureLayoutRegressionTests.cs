@@ -29,7 +29,7 @@ public class RtfPictureLayoutRegressionTests {
     [Fact]
     public void Standalone_Pictures_Keep_Their_Paragraph_Boundaries_And_Inline_Pictures_Keep_Their_Run() {
         RtfDocument document = CreatePicture();
-        document.InsertParagraph(0, "Before");
+        document.AddParagraph("Before", index: 0);
         document.AddParagraph("After");
         RtfParagraph inline = document.AddParagraph("Inline ");
         inline.AddImage(Assert.IsType<RtfImage>(document.Blocks[1]).Data, options: new RtfImageOptions { Format = OfficeImageFormat.Png });

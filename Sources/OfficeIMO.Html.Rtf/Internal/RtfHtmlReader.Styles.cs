@@ -93,7 +93,7 @@ internal static partial class RtfHtmlReader {
         }
 
         private static void ApplyParagraphStyle(Dictionary<string, string> values, string prefix, RtfStyle style) {
-            style.ParagraphAlignment = ReadEnum<OfficeAlignment>(values, prefix + ".alignment");
+            style.Alignment = ReadEnum<OfficeAlignment>(values, prefix + ".alignment");
             style.ParagraphDirection = ReadEnum<RtfTextDirection>(values, prefix + ".direction");
             style.LeftIndentTwips = ReadInt(values, prefix + ".leftIndent");
             style.RightIndentTwips = ReadInt(values, prefix + ".rightIndent");

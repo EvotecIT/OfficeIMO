@@ -39,7 +39,7 @@ public sealed partial class RtfDocument {
 
         int appended = imported.Blocks.Count;
         if (options?.PreserveSections == true) AppendMergedSections(imported, fontMap, colorMap, revisionAuthorMap, remappedNotes, bindings);
-        else foreach (IRtfBlock block in imported.Blocks.ToArray()) InsertBlock(_blocks.Count, block);
+        else foreach (IRtfBlock block in imported.Blocks.ToArray()) AddBlock(block);
 
         if (options?.PreserveSections != true && imported.HeaderFooters.Count > 0) {
             report.Add(OfficeDiagnosticSeverity.Warning, "RtfMergeHeaderFootersOmitted",

@@ -1,9 +1,9 @@
 namespace OfficeIMO.Rtf;
 
 /// <summary>
-/// RTF document information fields supported by the lossless editor.
+/// RTF document properties supported by the lossless editor.
 /// </summary>
-public enum RtfDocumentInfoField {
+public enum RtfDocumentPropertyField {
     /// <summary>Document title.</summary>
     Title,
 
@@ -19,8 +19,8 @@ public enum RtfDocumentInfoField {
     /// <summary>Document company.</summary>
     Company,
 
-    /// <summary>Document operator.</summary>
-    Operator,
+    /// <summary>User who last modified the document (<c>operator</c>).</summary>
+    LastModifiedBy,
 
     /// <summary>Document category.</summary>
     Category,
@@ -28,8 +28,8 @@ public enum RtfDocumentInfoField {
     /// <summary>Document keywords.</summary>
     Keywords,
 
-    /// <summary>Document comments.</summary>
-    Comments,
+    /// <summary>Document description (<c>comment</c>).</summary>
+    Description,
 
     /// <summary>Hyperlink base address.</summary>
     HyperlinkBase

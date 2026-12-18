@@ -363,7 +363,7 @@ public static partial class ExcelIWorkConverter {
                     if (TableParagraphStyles(table).Any(style => style.TextStyle.FontSizePoints is double size
                         && (!IsFinite(size) || size < 1d || size > 409d)))
                         return $"Numbers table '{table.Name}' contains a font size outside the XLSX-supported range of 1 to 409 points.";
-                    if (TableParagraphStyles(table).Any(style => style.TextStyle.FontName is { Length: > 255 }))
+                    if (TableParagraphStyles(table).Any(style => style.TextStyle.FontFamily is { Length: > 255 }))
                         return $"Numbers table '{table.Name}' contains a font name longer than the bounded XLSX conversion limit of 255 characters.";
                 }
                 if (table.HasPopulatedCoveredMergeCells()) {
@@ -409,7 +409,7 @@ public static partial class ExcelIWorkConverter {
                     }
                     if (cell.RichText != null
                         && RichTextStyles(cell.RichText)
-                            .Any(style => style.FontName is { Length: > 255 })) {
+                            .Any(style => style.FontFamily is { Length: > 255 })) {
                         return $"Numbers table '{table.Name}' contains a rich-text font name longer than the bounded XLSX conversion limit of 255 characters.";
                     }
                     string? text = cell.Kind == IWorkCellKind.Error
