@@ -1,0 +1,7 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": ["OfficeIMO.Access"],
+  "description": "`AccessCreateOptions` contains only database creation settings. Call `Save` explicitly to write a new database.",
+  "breaking": ["other-formats/access-create-explicit-persistence"]
+}

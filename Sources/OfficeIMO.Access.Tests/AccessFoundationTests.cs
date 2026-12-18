@@ -195,9 +195,13 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<ArgumentException>(() => contacts.AppendRow(new AccessRowValues { ["Id"] = "wrong" })); Assert.Equal(0, contacts.RowCount);
             Assert.Throws<ArgumentException>(() => document.Tables.Add("CONTACTS"));
             using AccessDocument other = AccessDocument.Create(); AccessColumn foreign = AddTable(other).Columns[0]; Assert.Throws<ArgumentException>(() => document.Relationships.Add("Invalid", foreign, child));
-            Assert.Throws<NotSupportedException>(() => AccessDocument.Create(new AccessCreateOptions { PersistenceMode = OfficeDocumentPersistenceMode.SaveOnDispose }));
             Assert.Throws<NotSupportedException>(() => AccessDocument.Create(new AccessCreateOptions { Format = AccessFileFormat.Mdb, Profile = AccessFormatProfile.Ace12 }));
             Assert.Throws<ArgumentException>(() => document.AssessSave("out.accdb", new AccessSaveOptions { Profile = AccessFormatProfile.Jet4 }));
+        }
+
+        [Fact]
+        public void CreateOptionsDoNotExposePersistenceMode() {
+            Assert.Null(typeof(AccessCreateOptions).GetProperty(nameof(OfficeCreateOptions.PersistenceMode)));
         }
 
         [Theory]

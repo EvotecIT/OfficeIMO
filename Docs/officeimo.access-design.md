@@ -82,7 +82,7 @@ while (reader.Read()) {
 
 Use `Create` or `Load` to obtain the document. `AssessSave` returns the proposed operation and its blockers without publishing output. `Save()` writes the associated destination. `Save(path)` and `Save(stream)` write separate outputs and retain the association. These operations return the shared `OfficeConversionReport` with the actual target and any accepted omissions. `SaveAsync(path)` uses the same policy and performs encoding synchronously.
 
-Use the existing `OfficeDocumentAccessMode`, `OfficeDocumentPersistenceMode`, file-conflict and conversion-loss vocabulary. Default persistence is explicit. Dispose releases owned readers/resources without implicitly writing unless a caller deliberately selects a supported save-on-dispose association. Read-only rejects every mutation and write. Creation without a destination rejects save-on-dispose. A copy does not change the document's association or source profile.
+Access uses explicit persistence. Call `Save` to write the database. Dispose releases owned readers and resources and discards unsaved edits. `AccessCreateOptions` contains database creation settings. Read-only rejects every mutation and write. A copy keeps the document's association and source profile.
 
 Caller streams have a documented ownership policy, defaulting to leave-open. A lazy source must remain usable for the document's lifetime; copied buffering, seekability and maximum input sizes are explicit. Readers hold a document revision/lifetime lease and either prevent conflicting mutation or fail with a documented stale-revision error. Reading one table does not eagerly decode every table or payload.
 

@@ -18,9 +18,6 @@ public sealed class EntryPointContractTests {
         "OfficeIMO.Visio.Stencils.VisioStencilGalleryDocument"
     };
 
-    // Access create options still inherit PersistenceMode and reject SaveOnDispose; moving them off the base is pending.
-    private static readonly HashSet<string> PendingPersistence = new(StringComparer.Ordinal) { "OfficeIMO.Access.AccessDocument" };
-
     [Fact]
     public void DocumentFactoriesTakeTheirCreateOptions() {
         var failures = new List<string>();
@@ -32,7 +29,7 @@ public sealed class EntryPointContractTests {
                 continue;
             }
             if (typeof(OfficeCreateOptions).IsAssignableFrom(options.ParameterType)
-                && !typeof(IAsyncDisposable).IsAssignableFrom(create.ReturnType) && !PendingPersistence.Contains(create.ReturnType.FullName!)) {
+                && !typeof(IAsyncDisposable).IsAssignableFrom(create.ReturnType)) {
                 failures.Add(OptionsContractTests.Describe(create) + " inherits PersistenceMode but cannot save on dispose");
             }
         }
