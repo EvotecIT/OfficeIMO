@@ -96,6 +96,20 @@ public class PdfDeferredObjectTests {
         }
     }
 
+    // Some producers write the cross-reference stream's own row as free (type 0). Readers still use the stream,
+    // so every object it lists in the object stream, including the page tree, stays reachable.
+    [Theory]
+    [InlineData(PdfParsingMode.Lenient)]
+    [InlineData(PdfParsingMode.Strict)]
+    public void CompressedPagesAreReadWhenTheXrefStreamMarksItselfFree(PdfParsingMode parsingMode) {
+        byte[] pdf = BuildXrefStreamPdf(static (index, _) => index, listXrefStream: false);
+
+        PdfReadDocument document = PdfReadDocument.Open(pdf, new PdfLoadOptions { ParsingMode = parsingMode });
+
+        Assert.Single(document.Pages);
+        Assert.Equal("Deferred page", document.ExtractText().Trim());
+    }
+
     private static byte[] BuildClassicPdf(params (int ObjectNumber, string Body)[] extraObjects) {
         string content = "BT /F1 12 Tf 72 720 Td (Deferred page) Tj ET";
         var objects = new List<(int ObjectNumber, string Body)> {
@@ -126,9 +140,12 @@ public class PdfDeferredObjectTests {
     }
 
     private static byte[] BuildXrefStreamPdf(params (int ObjectNumber, string Body)[] extraObjects) =>
-        BuildXrefStreamPdf(static (index, _) => index, extraObjects);
+        BuildXrefStreamPdf(static (index, _) => index, listXrefStream: true, extraObjects);
 
-    private static byte[] BuildXrefStreamPdf(Func<int, int, int> xrefIndex, params (int ObjectNumber, string Body)[] extraObjects) {
+    private static byte[] BuildXrefStreamPdf(Func<int, int, int> xrefIndex, params (int ObjectNumber, string Body)[] extraObjects) =>
+        BuildXrefStreamPdf(xrefIndex, listXrefStream: true, extraObjects);
+
+    private static byte[] BuildXrefStreamPdf(Func<int, int, int> xrefIndex, bool listXrefStream, params (int ObjectNumber, string Body)[] extraObjects) {
         var packed = new List<(int ObjectNumber, string Body)> { (1, Catalog), (2, Pages), (3, Page), (5, Font) };
         packed.AddRange(extraObjects);
 
@@ -159,7 +176,7 @@ public class PdfDeferredObjectTests {
         for (int index = 0; index < packed.Count; index++) {
             WriteRow(rows, packed[index].ObjectNumber, 2, 10, xrefIndex(index, packed.Count));
         }
-        foreach (int objectNumber in new[] { 4, 10, xrefObjectNumber }) {
+        foreach (int objectNumber in listXrefStream ? new[] { 4, 10, xrefObjectNumber } : new[] { 4, 10 }) {
             WriteRow(rows, objectNumber, 1, offsets[objectNumber], 0);
         }
         Write(output, xrefObjectNumber.ToString(CultureInfo.InvariantCulture) + " 0 obj\n<< /Type /XRef /Size " +
