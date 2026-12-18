@@ -2198,7 +2198,7 @@
       "new": [
         "PdfDocument.InspectForViewing"
       ],
-      "replacement": "`InspectForViewing(options, cancellationToken)` returns page geometry, security and the extraction permissions without decoding page content, which is what `InspectGeometryForViewing` did. `PdfDocumentViewInfo.LogicalContent` is gone; when `CanExtractContent` is true, call `Inspect()` or `Read()` for catalog facts and content.",
+      "replacement": "`InspectForViewing(cancellationToken)` returns page geometry, security and the extraction permissions without decoding page content, which is what `InspectGeometryForViewing` did. `PdfDocumentViewInfo.LogicalContent` is gone; when `CanExtractContent` is true, call `Inspect()` or `Read()` for catalog facts and content.",
       "renames": [
         {
           "old": "pdf.InspectGeometryForViewing()",
@@ -2527,7 +2527,7 @@
         "PdfDocumentImageEditor.GetPlacements",
         "PdfDocumentImageEditor.Find"
       ],
-      "replacement": "`Extract` and `GetPlacements` take an optional page selector, optional load options and a cancellation token. `Find` takes the region, optional load options and a cancellation token. The `readOptions` parameter is now `options`.",
+      "replacement": "`Extract` and `GetPlacements` take an optional page selector and a cancellation token. `Find` takes the region and a cancellation token. Load settings come from the document: pass them to `PdfDocument.Load`.",
       "renames": [
         {
           "old": "pdf.Images.Placements()",
@@ -2539,7 +2539,7 @@
         },
         {
           "old": "pdf.Images.Extract(readOptions: options)",
-          "new": "pdf.Images.Extract(options: options)"
+          "new": "PdfDocument.Load(path, options).Images.Extract()"
         }
       ]
     },
@@ -3112,6 +3112,186 @@
         "PdfBytesResult.Report.HasWarnings"
       ],
       "replacement": "Pass text or a sequence of runs to the constructor. Read warnings through `result.Report`. Link runs inherit bold and italic defaults. Null entries in a run sequence are rejected. Use `document.ExtractText(new PdfTextLayoutOptions().CropBoxOnly())` to restrict extraction to complete text spans inside the displayed page bounds."
+    },
+    {
+      "id": "pdf-operations-take-documents",
+      "title": "Run PDF comparisons, repair and LTV enrichment on loaded documents",
+      "action": "change",
+      "old": [
+        "PdfTextRedline.Compare(byte[], byte[], PdfTextRedlineOptions?, CancellationToken)",
+        "PdfTextRedline.CompareFiles",
+        "PdfTextRedlineOptions.OldReadOptions",
+        "PdfTextRedlineOptions.NewReadOptions",
+        "PdfRepairArtifact.Create(byte[], PdfRepairArtifactOptions?, PdfLoadOptions?, CancellationToken)",
+        "PdfVisualComparer.Compare",
+        "PdfVisualComparer.ComparePages",
+        "PdfDocumentProof.CompareVisual(byte[], ...)",
+        "PdfDocumentProof.AssessRewritePreservation(byte[]|Stream|string, ...)",
+        "PdfDocumentProof.AssertRewritePreserved(byte[]|Stream|string, ...)",
+        "PdfLongTermValidationEnricher"
+      ],
+      "new": [
+        "PdfTextRedline.Compare(PdfDocument, PdfDocument, PdfTextRedlineOptions?, CancellationToken)",
+        "PdfRepairArtifact.Create(PdfDocument, PdfRepairArtifactOptions?, CancellationToken)",
+        "PdfDocumentProof.CompareVisual(PdfDocument, ...)",
+        "PdfDocumentProof.CompareVisualPages",
+        "PdfDocumentProof.AssessRewritePreservation(PdfDocument, ...)",
+        "PdfDocumentProof.AssertRewritePreserved(PdfDocument, ...)",
+        "PdfDocumentSecurity.EnrichLongTermValidation",
+        "PdfDocumentSecurity.EnrichLongTermValidationAsync",
+        "PdfDocumentSecurity.FetchAndEnrichLongTermValidationAsync"
+      ],
+      "replacement": "Operations on an existing PDF take a loaded `PdfDocument`; open each input with `PdfDocument.Load(source, options)` to set a password, limits or parsing mode. A redline takes the old and new documents, and its default old and new names come from the file names the documents were loaded from. Long-term validation enrichment appends the DSS/VRI revision to the document in place and returns the proof; save the document to keep the result. Stream and path inputs for rewrite proof and enrichment are gone, as are the redline `OldReadOptions` and `NewReadOptions`.",
+      "renames": [
+        {
+          "old": "PdfTextRedline.CompareFiles(oldPath, newPath, options)",
+          "new": "PdfTextRedline.Compare(PdfDocument.Load(oldPath), PdfDocument.Load(newPath), options)"
+        },
+        {
+          "old": "PdfTextRedline.Compare(oldBytes, newBytes, options)",
+          "new": "PdfTextRedline.Compare(PdfDocument.Load(oldBytes), PdfDocument.Load(newBytes), options)"
+        },
+        {
+          "old": "PdfRepairArtifact.Create(bytes, options, readOptions)",
+          "new": "PdfRepairArtifact.Create(PdfDocument.Load(bytes, readOptions), options)"
+        },
+        {
+          "old": "PdfVisualComparer.Compare(expected, actual, options)",
+          "new": "PdfDocument.Load(expected).Proof.CompareVisual(PdfDocument.Load(actual), options: options)"
+        },
+        {
+          "old": "pdf.Proof.CompareVisual(actualBytes, options: options, actualReadOptions: read)",
+          "new": "pdf.Proof.CompareVisual(PdfDocument.Load(actualBytes, read), options: options)"
+        },
+        {
+          "old": "pdf.Proof.AssessRewritePreservation(rewrittenPath, options)",
+          "new": "pdf.Proof.AssessRewritePreservation(PdfDocument.Load(rewrittenPath), options)"
+        },
+        {
+          "old": "PdfLongTermValidationEnricher.Enrich(bytes, evidence, provider, readOptions)",
+          "new": "PdfDocument.Load(bytes, readOptions).Security.EnrichLongTermValidation(evidence, provider)"
+        },
+        {
+          "old": "await PdfLongTermValidationEnricher.FetchAndEnrichAsync(bytes, signature, provider, fetcher, readOptions, token)",
+          "new": "await pdf.Security.FetchAndEnrichLongTermValidationAsync(signature, provider, fetcher, token)"
+        }
+      ],
+      "examples": [
+        {
+          "language": "csharp",
+          "before": "PdfTextRedlineResult redline = PdfTextRedline.CompareFiles(\"v1.pdf\", \"v2.pdf\");",
+          "after": "using PdfDocument oldPdf = PdfDocument.Load(\"v1.pdf\");\nusing PdfDocument newPdf = PdfDocument.Load(\"v2.pdf\");\nPdfTextRedlineResult redline = PdfTextRedline.Compare(oldPdf, newPdf);"
+        }
+      ]
+    },
+    {
+      "id": "pdf-review-and-interaction-statics",
+      "title": "Use document members for annotation review and page interactions",
+      "action": "remove",
+      "old": [
+        "PdfAnnotationReviewCatalog.Read",
+        "PdfAnnotationReviewEditor",
+        "PdfPageInteractionMap.Create"
+      ],
+      "new": [
+        "PdfDocumentAnnotations.GetReviewCatalog",
+        "PdfDocumentAnnotations.AddReply",
+        "PdfDocumentAnnotations.SetReviewState",
+        "PdfDocumentRenderer.Interactions"
+      ],
+      "replacement": "Load the PDF and use `pdf.Annotations` for the review catalog, replies and review states, and `pdf.Render.Interactions(page)` for text-selection and hit regions. Replies and states change the document in place.",
+      "renames": [
+        {
+          "old": "PdfAnnotationReviewCatalog.Read(bytes)",
+          "new": "PdfDocument.Load(bytes).Annotations.GetReviewCatalog()"
+        },
+        {
+          "old": "PdfAnnotationReviewEditor.AddReply(bytes, objectNumber, text, ...)",
+          "new": "pdf.Annotations.AddReply(objectNumber, text, ...)"
+        },
+        {
+          "old": "PdfAnnotationReviewEditor.SetState(bytes, objectNumber, state, ...)",
+          "new": "pdf.Annotations.SetReviewState(objectNumber, state, ...)"
+        },
+        {
+          "old": "PdfPageInteractionMap.Create(bytes, page, options)",
+          "new": "PdfDocument.Load(bytes).Render.Interactions(page, options)"
+        }
+      ]
+    },
+    {
+      "id": "pdf-provenance-load-options",
+      "title": "PDF provenance reads with default reader settings",
+      "action": "change",
+      "old": [
+        "PdfProvenance.Inspect(byte[], OfficeProvenanceOptions?, PdfLoadOptions?)",
+        "PdfProvenance.InspectFile(string, OfficeProvenanceOptions?, PdfLoadOptions?)",
+        "PdfProvenance.Remove(byte[], OfficeProvenanceRemovalOptions?, PdfLoadOptions?)",
+        "PdfProvenance.RemoveFile(string, string, OfficeProvenanceRemovalOptions?, PdfLoadOptions?)"
+      ],
+      "new": [
+        "PdfProvenance.Inspect(byte[], OfficeProvenanceOptions?)",
+        "PdfProvenance.InspectFile(string, OfficeProvenanceOptions?)",
+        "PdfProvenance.Remove(byte[], OfficeProvenanceRemovalOptions?)",
+        "PdfProvenance.RemoveFile(string, string, OfficeProvenanceRemovalOptions?)"
+      ],
+      "replacement": "The PDF provenance methods match the other formats: they take the bounded input and the provenance options, and size limits come from `OfficeProvenanceOptions`. To inspect a password-protected PDF, call `OfficeDocument.Inspect(path, options)` with `options.Provenance` set and the password in `options.Formats.Pdf.LoadOptions`."
+    },
+    {
+      "id": "pdf-document-operations-use-load-settings",
+      "title": "PDF document operations use the settings the document was loaded with",
+      "action": "change",
+      "old": [
+        "PdfDocument.Inspect(PdfLoadOptions?, CancellationToken)",
+        "PdfDocument.InspectForViewing(PdfLoadOptions?, CancellationToken)",
+        "PdfDocument.Diagnostics(PdfLoadOptions?)",
+        "PdfDocument.Debug(PdfDebuggerOptions?, PdfLoadOptions?)",
+        "PdfDocument.RawStructure(PdfRawStructureOptions?, PdfLoadOptions?)",
+        "PdfDocument.GetPageLayouts(PdfLoadOptions?, CancellationToken)",
+        "PdfDocument.GetPrintablePageLayouts(PdfLoadOptions?, CancellationToken)",
+        "PdfDocument.AssessRenderCompatibility(PdfLoadOptions?, PdfImageExportOptions?)",
+        "PdfDocument.AnalyzeAppendOnlyMutation(PdfLoadOptions?)",
+        "PdfDocument.PlanMutation(..., PdfLoadOptions?, ...)",
+        "PdfDocument.AssessMutations(..., PdfLoadOptions?, ...)",
+        "PdfDocumentTextEditor (readOptions parameters)",
+        "PdfDocumentImageEditor (options and readOptions parameters)",
+        "PdfDocumentAttachments.Extract(PdfLoadOptions?)",
+        "PdfDocumentResources.Fonts (loadOptions)",
+        "PdfDocumentResources.RawStructure (loadOptions)",
+        "PdfDocumentRenderer.LayoutDebugOverlay (loadOptions)",
+        "PdfDocumentRenderer.LayoutDebugOverlayPng (loadOptions)",
+        "PdfDocumentRenderer.Interactions (loadOptions)",
+        "PdfDocumentOptimization.Analyze(PdfLoadOptions?)",
+        "PdfDocumentRedactions.PlanAnnotations/Plan/Search/Apply (options)",
+        "PdfDocumentStamper.ReadWatermarks(PdfLoadOptions?, CancellationToken)",
+        "PdfDocumentSecurity.ValidateSignatures (options)"
+      ],
+      "new": [
+        "The same members without the load options parameter"
+      ],
+      "replacement": "Operations on an open `PdfDocument` read it with the password, limits, parsing mode and permission policy it was loaded with; the extra `PdfLoadOptions` parameters are gone. To read with different settings, load the document again with `PdfDocument.Load(source, options)`. `Read` and `ReadForInspection` still take options, because they also choose the extraction profile and page selection.",
+      "renames": [
+        {
+          "old": "pdf.TextEditor.Find(text, search, readOptions)",
+          "new": "PdfDocument.Load(source, readOptions).TextEditor.Find(text, search)"
+        },
+        {
+          "old": "pdf.Images.Move(placement, dx, dy, readOptions: options)",
+          "new": "PdfDocument.Load(source, options).Images.Move(placement, dx, dy)"
+        },
+        {
+          "old": "pdf.Attachments.Extract(options)",
+          "new": "PdfDocument.Load(source, options).Attachments.Extract()"
+        },
+        {
+          "old": "pdf.Stamp.ReadWatermarks(options, token)",
+          "new": "PdfDocument.Load(source, options).Stamp.ReadWatermarks(token)"
+        },
+        {
+          "old": "pdf.Inspect(options, token)",
+          "new": "PdfDocument.Load(source, options).Inspect(token)"
+        }
+      ]
     }
   ]
 }
