@@ -28,7 +28,7 @@ internal static class ProfessionalPdfVerifier {
         int rowNumber = 0;
         var pageProof = new List<object>();
         for (int index = 0; index < document.Pages.Count; index++) {
-            PdfReadPage page = document.Pages[index]; (double width, double height) = page.GetPageSize();
+            PdfReadPage page = document.Pages[index]; var pageSize = page.GetPageSize(); double width = pageSize.Width.ToPoints(), height = pageSize.Height.ToPoints();
             bool appendix = index >= inventory && index < next;
             Require(appendix ? width > height : height > width, "Section page orientation differs.");
             Require(page.GetTextSpans().Count > 0, "A transition emitted an empty page.");
@@ -71,7 +71,7 @@ internal static class ProfessionalPdfVerifier {
             Require(all.Contains("OFFICEIMO / OPERATIONS · " + title, StringComparison.Ordinal) && all.Contains("Section " + section + " / " + (index - start + 1), StringComparison.Ordinal), "Running section context differs.");
             // Form-XObject totals are returned as separate spans after page content, rather than in label order.
             Require(all.Contains("Page " + (index + 1) + " of ", StringComparison.Ordinal) && paintedSpans.Any(span =>
-                span.Text == painted.Pages.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) && span.Y < 36 && span.X > painted.Pages[index].GetPageSize().Width / 2), "Global page number/total footer components differ.");
+                span.Text == painted.Pages.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) && span.Y < 36 && span.X > painted.Pages[index].GetPageSize().Width.ToPoints() / 2), "Global page number/total footer components differ.");
         }
         Require(document.Pages[0].GetTextSpans().Any(span => span.Text == "Service health report" && Math.Abs(span.FontSize - 22) < .01), "Named title style was not applied.");
         Require(normalized.Contains(contract.GetProperty("figureCaption").GetString()!, StringComparison.Ordinal) && normalized.Contains("Table 1. Selected service inventory; check times are UTC.", StringComparison.Ordinal), "A report caption was lost.");

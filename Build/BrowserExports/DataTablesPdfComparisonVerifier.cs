@@ -19,7 +19,7 @@ internal static class DataTablesPdfComparisonVerifier {
         }
         foreach (PdfReadPage page in document.Pages) {
             var size = page.GetPageSize();
-            Require(Math.Abs(size.Width - pageWidth) < .02 && Math.Abs(size.Height - pageHeight) < .02, "PDF page size differs.");
+            Require(Math.Abs(size.Width.ToPoints() - pageWidth) < .02 && Math.Abs(size.Height.ToPoints() - pageHeight) < .02, "PDF page size differs.");
             bool headingSeen = false;
             foreach (var line in page.GetTextSpans().GroupBy(span => Math.Round(span.Y, 2)).OrderByDescending(group => group.Key)) {
                 string[] values = new string[columns];

@@ -159,7 +159,7 @@ internal static class HierarchicalReportVerifier {
         }
         int accepted = 0, previousPageLast = -1, continued = 0;
         for (int pageIndex = 0; pageIndex < document.Pages.Count; pageIndex++) {
-            var page = document.Pages[pageIndex]; var (width, height) = page.GetPageSize(); var spans = page.GetTextSpans();
+            var page = document.Pages[pageIndex]; var pageSize = page.GetPageSize(); double width = pageSize.Width.ToPoints(), height = pageSize.Height.ToPoints(); var spans = page.GetTextSpans();
             bool appendix = pageIndex >= inventory && pageIndex < next;
             Require(appendix ? width > height : height > width, "Composed portrait/landscape section geometry differs.");
             Require(spans.Count > 0, "Composed transition produced a blank page.");

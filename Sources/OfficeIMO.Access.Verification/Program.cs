@@ -468,9 +468,9 @@ if (args.Length == 2 && args[0] == "--check-message") {
         var navigation = document.Macros[name].Definition?.Actions;
         if (navigation?.Count != 7 || navigation[0] is not AccessHourglassAction { Enabled: true } ||
             navigation[1] != AccessMacroAction.ShowAllRecords ||
-            navigation[2] is not AccessGoToPageAction { Page: 1, Right: null, Down: null } ||
-            navigation[3] is not AccessGoToPageAction { Page: 2, Right: { } edge, Down: null } ||
-            navigation[4] is not AccessGoToPageAction { Page: 3, Right: { } right, Down: { } down } ||
+            navigation[2] is not AccessGoToPageAction { PageNumber: 1, Right: null, Down: null } ||
+            navigation[3] is not AccessGoToPageAction { PageNumber: 2, Right: { } edge, Down: null } ||
+            navigation[4] is not AccessGoToPageAction { PageNumber: 3, Right: { } right, Down: { } down } ||
             navigation[5] != AccessMacroAction.FindNext || navigation[6] is not AccessHourglassAction { Enabled: false } ||
             edge != OfficeLength.Zero || right != Twips(120) || down != Twips(240))
             throw new InvalidDataException($"Changed navigation arguments in {name}.");
