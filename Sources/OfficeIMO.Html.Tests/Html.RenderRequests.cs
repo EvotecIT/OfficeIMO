@@ -266,6 +266,17 @@ public sealed class HtmlRenderRequestTests {
     }
 
     [Fact]
+    public void ASingleImageRejectsAPageSetOfSeveralPages() {
+        HtmlConversionDocument source = HtmlConversionDocument.Parse(
+            "<p style=\"break-after:page\">First</p><p>Second</p>");
+        var options = new HtmlPdfExportOptions { PageSet = HtmlRenderPageSet.All() };
+
+        ArgumentException error = Assert.Throws<ArgumentException>(() => source.ToImage(options.WithFormat(OfficeImageExportFormat.Png)));
+        Assert.Equal(nameof(HtmlRenderOptions.PageSet), error.ParamName);
+        Assert.NotEmpty(source.ToImage(new HtmlPdfExportOptions { PageSet = HtmlRenderPageSet.Page(1) }.WithFormat(OfficeImageExportFormat.Png)).Bytes);
+    }
+
+    [Fact]
     public void RequestAxesCanBeOverriddenWithoutClaimingNamedProfileQualification() {
         HtmlRenderRequest custom = HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged)
             .WithCssMedia(HtmlCssMediaContext.Screen);

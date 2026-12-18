@@ -65,6 +65,7 @@ public sealed class AdfResourceContractsTests {
     public void OutputLimitsRejectRatherThanTruncateResults() {
         var document = AdfDocument.Create().Content(new[] { new AdfNode("paragraph") { Content = { AdfNode.TextNode("abc") } } });
         Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.ToJson(new AdfSaveOptions { Limits = { MaxOutputBytes = 20 } })).LimitName);
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.ToJson(new AdfSaveOptions { MaxOutputBytes = 20 })).LimitName);
         Assert.Equal("ADF_OUTPUT_LIMIT_EXCEEDED", Assert.Single(document.Validate(new AdfValidationOptions { Profile = AdfValidationProfile.FullSchema, MaxOutputBytes = 20 }).Issues).Code);
         Assert.Throws<InvalidDataException>(() => document.ToMarkdown(new AdfMarkdownExportOptions { Limits = { MaxOutputCharacters = 2 } }));
     }

@@ -22,10 +22,10 @@ public static partial class HtmlImageExportExtensions {
         resolved.PageSelector = null;
         return HtmlRenderEngine.ExecuteWithDeadline(resolved, cancellationToken, operationCancellationToken => {
             HtmlRenderResult rendered = HtmlRenderEngine.ExecuteCore(document, request, resolved, operationCancellationToken);
-            OfficeImageExportResult? image = null;
+            var images = new List<OfficeImageExportResult>(1);
             HtmlRenderResultImageExtensions.ExportImagesCore(
-                rendered, format, resolved, result => image = result, operationCancellationToken);
-            return image ?? throw new InvalidOperationException("The selected render surface did not produce an image.");
+                rendered, format, resolved, images.Add, operationCancellationToken);
+            return RequireSinglePage(images);
         });
     }
 
@@ -46,11 +46,22 @@ public static partial class HtmlImageExportExtensions {
         return await HtmlRenderEngine.ExecuteWithDeadlineAsync(resolved, cancellationToken, async operationCancellationToken => {
             HtmlRenderResult rendered = await HtmlRenderEngine.ExecuteCoreAsync(
                 document, request, resolved, operationCancellationToken).ConfigureAwait(false);
-            OfficeImageExportResult? image = null;
+            var images = new List<OfficeImageExportResult>(1);
             HtmlRenderResultImageExtensions.ExportImagesCore(
-                rendered, format, resolved, result => image = result, operationCancellationToken);
-            return image ?? throw new InvalidOperationException("The selected render surface did not produce an image.");
+                rendered, format, resolved, images.Add, operationCancellationToken);
+            return RequireSinglePage(images);
         }).ConfigureAwait(false);
+    }
+
+    // A PageSet on the options can select several pages or none; a single-image call needs exactly one.
+    private static OfficeImageExportResult RequireSinglePage(List<OfficeImageExportResult> images) {
+        if (images.Count == 0) throw new InvalidOperationException("The selected render surface did not produce an image.");
+        if (images.Count > 1) {
+            throw new ArgumentException("PageSet selects " + images.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) +
+                " pages, but a single image needs exactly one. Use ToImages or SaveAsImages for several pages.",
+                nameof(HtmlRenderOptions.PageSet));
+        }
+        return images[0];
     }
 
     private static OfficeImageExportResult RequireSingle(List<OfficeImageExportResult> images) {
