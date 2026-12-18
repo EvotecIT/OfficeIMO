@@ -140,7 +140,7 @@ public sealed class MermaidDocumentTests {
     public void WordMarkupEmbedsTransformedImagesAndHonorsResourcePolicy(bool allowed, bool oversized) {
         var reader = MarkdownLoadOptions.CreateOfficeIMOProfile();
         reader.DocumentTransforms.Add(MermaidMarkdownAdapter.CreateTransform());
-        var parsed = OfficeMarkupParser.Parse(Fence + "\n_Request approval_", new OfficeMarkupLoadOptions {
+        var parsed = OfficeMarkupParser.Parse(Fence + "\n_Request approval_", new OfficeMarkupParserOptions {
             Profile = OfficeMarkupProfile.Document,
             MarkdownOptions = reader
         });
@@ -194,7 +194,7 @@ public sealed class MermaidDocumentTests {
     public void PowerPointUsesTheReaderTransformInsidePresentationAuthoring(string prefix, string suffix) {
         var reader = MarkdownLoadOptions.CreateOfficeIMOProfile();
         reader.DocumentTransforms.Add(MermaidMarkdownAdapter.CreateTransform());
-        var parsed = OfficeMarkupParser.Parse(prefix + Fence + "\n_Request approval_" + suffix, new OfficeMarkupLoadOptions {
+        var parsed = OfficeMarkupParser.Parse(prefix + Fence + "\n_Request approval_" + suffix, new OfficeMarkupParserOptions {
             Profile = OfficeMarkupProfile.Presentation,
             MarkdownOptions = reader
         });

@@ -259,7 +259,7 @@ public static partial class OfficeOperationCapabilityCatalog {
             partial: new[] { OfficeOperationKind.Preserve },
             limitation: "Writing emits deterministic mboxo or mboxrd from the typed messages. Envelope and escaping semantics are retained, but edited output is normalized and byte-identical aggregate preservation is not promised.");
         AddNativeLifecycle(rows, "email-store-emlx", "OfficeIMO.Email", "Email.Store.Emlx",
-            "EmailStoreSession / EmailStoreEmlxWriter / SaveAsDirectory",
+            "EmailStoreSession / EmailStoreEmlxWriter / SaveAsMailDirectory",
             "OfficeIMO.Email.Tests EMLX bounded read, edit, write, native export, metadata, inspection, and validation contracts",
             new[] { ".emlx" },
             Array.Empty<OfficeOperationKind>(),
@@ -267,7 +267,7 @@ public static partial class OfficeOperationCapabilityCatalog {
             partial: new[] { OfficeOperationKind.Preserve },
             limitation: "EMLX reads XML and binary property-list metadata. Writes regenerate the RFC message and supported metadata while retaining unknown values and flag bits. Opaque trailers require accepted loss. Directory sessions recover identified empty MIME parts from bounded Apple Mail sibling storage as normalized Base64; unsupported or ambiguous parts and remote completeness remain explicit gaps.");
         AddNativeLifecycle(rows, "email-store-dbx", "OfficeIMO.Email", "Email.Store.Dbx",
-            "EmailStoreSession.Open / Inspect / Validate / SaveAsDirectory",
+            "EmailStoreSession.Open / Inspect / Validate / SaveAsMessages",
             "OfficeIMO.Email.Tests DBX folder, MIME, bounds, and EML export contracts",
             new[] { ".dbx" },
             Array.Empty<OfficeOperationKind>(),

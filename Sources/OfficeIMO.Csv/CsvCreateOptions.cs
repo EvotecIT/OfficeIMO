@@ -20,6 +20,7 @@ public sealed class CsvCreateOptions
     public string? DelimiterText { get; set; }
 
     /// <summary>Culture for typed values, or <see langword="null"/> for the invariant culture.</summary>
+    [PowerForge.Fluent.NoFluent]
     public CultureInfo? Culture { get; set; }
 
     /// <summary>Text encoding, or <see langword="null"/> for UTF-8 without a byte order mark.</summary>

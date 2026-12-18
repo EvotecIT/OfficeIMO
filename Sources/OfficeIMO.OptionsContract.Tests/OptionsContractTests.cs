@@ -21,6 +21,8 @@ public sealed class OptionsContractTests {
     private static readonly HashSet<string> DerivableBases = new(StringComparer.Ordinal) {
         "OfficeIMO.OfficeImageExportOptions",
         "OfficeIMO.Archives.ArchiveWriterOptions",
+        // The base of CsvWriterOptions, so a streaming CSV writer starts from the same dialect settings as Save.
+        "OfficeIMO.Csv.CsvSaveOptions",
         // Used on its own for HTML images, and the base of HTML to PDF, email and EPUB rendering.
         "OfficeIMO.Html.HtmlRenderOptions"
     };

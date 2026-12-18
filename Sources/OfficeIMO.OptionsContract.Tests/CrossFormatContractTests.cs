@@ -114,10 +114,20 @@ public sealed class CrossFormatContractTests {
         [typeof(IEnumerable<string>)] = ["Pdf"],
     };
 
+    // Exports that write a folder, or commit a store through a staged file next to the destination. A stream overload can be
+    // added later without changing the path form.
+    private static readonly HashSet<(Type, string)> PathOnly = [
+        (typeof(Email.Store.EmailStoreSession), "MailDirectory"),
+        (typeof(Email.Store.EmailStoreSession), "Mbox"),
+        (typeof(Email.Store.EmailStoreSession), "Messages"),
+        (typeof(Email.Store.EmailStoreSession), "Pst"),
+    ];
+
     // These exports have no editable model conversion.
     private static readonly Dictionary<Type, string[]> WriterOnly = new() {
         [typeof(Access.AccessTable)] = ["Csv", "Excel"],
         [typeof(Comic.ComicDocument)] = ["Cbz"],
+        [typeof(Email.Store.EmailStoreSession)] = ["MailDirectory", "Mbox", "Messages", "Pst"],
         [typeof(Epub.EpubDocument)] = ["Azw3"],
         [typeof(Jupyter.JupyterOutput)] = ["Csv", "Excel"],
         [typeof(Reporting.ReportDocument)] = ["Csv", "Excel", "Html", "Json", "Pdf", "Rdl", "Rtf", "Word", "Xml"],
@@ -155,7 +165,7 @@ public sealed class CrossFormatContractTests {
                             || !typeof(OfficeConversionReport).IsAssignableFrom(ResultType(writer, async)))
                             failures.Add(OptionsContractTests.Describe(writer));
                     }
-                    Type[] expected = target == "Images" ? [typeof(string)] : [typeof(string), typeof(Stream)];
+                    Type[] expected = target == "Images" || PathOnly.Contains((source, target)) ? [typeof(string)] : [typeof(string), typeof(Stream)];
                     if (!destinations.SetEquals(expected)) failures.Add($"{route} has inconsistent {suffix} save destinations");
                     foreach (MethodInfo model in models) {
                         Type result = ResultType(model, async);

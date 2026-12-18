@@ -211,7 +211,7 @@ public sealed partial class EmailStoreSession {
     private bool ConvertToMaildirTree(string staging, string destination,
         EmailStoreMailboxConversionOptions options, List<EmailStoreMailboxConversionFolder> results,
         List<EmailStoreDiagnostic> diagnostics, CancellationToken cancellationToken) {
-        EmailStoreExportReport report = SaveAsDirectory(staging, new EmailStoreNativeDirectoryExportOptions {
+        EmailStoreExportReport report = SaveAsMailDirectory(staging, new EmailStoreNativeDirectoryExportOptions {
             LossPolicy = options.LossPolicy,
             FileConflict = OfficeFileConflictPolicy.Fail,
             MaxOutputBytes = options.MaxOutputBytes,

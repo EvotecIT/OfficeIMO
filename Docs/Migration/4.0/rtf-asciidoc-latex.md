@@ -452,3 +452,15 @@ Read a payload with `ToBytes()`, which returns a copy, or `OpenRead()`. Changing
 | `embedding.Data` | `embedding.ToBytes()` |  |
 | `embedding.Data = bytes` | `embedding.ReplaceData(bytes)` |  |
 | `binary.Data` | `binary.Bytes` |  |
+
+## RTF and AsciiDoc `Create` take create options
+
+`RtfDocument.Create` and `AsciiDocDocument.Create`, with their path and stream overloads, take an optional `RtfCreateOptions` or `AsciiDocCreateOptions`. `RtfCreateOptions.FontFamily` sets the default font, which was always Calibri. `AsciiDocCreateOptions` has no settings yet. Existing calls compile unchanged.
+
+```csharp
+// Before
+var rtf = RtfDocument.Create();
+
+// After
+var rtf = RtfDocument.Create(new RtfCreateOptions { FontFamily = "Aptos" });
+```

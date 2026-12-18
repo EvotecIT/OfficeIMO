@@ -36,11 +36,11 @@ public sealed class EmailStoreOutputLimitTests {
         try {
             using var source = new MemoryStream(CreateMailbox());
             using EmailStoreSession session = EmailStoreSession.Open(source, "source.mbox");
-            EmailStoreExportReport all = session.SaveAsDirectory(root, new EmailStoreExportOptions { LossPolicy = OfficeLossPolicy.Report });
+            EmailStoreExportReport all = session.SaveAsMessages(root, new EmailStoreExportOptions { LossPolicy = OfficeLossPolicy.Report });
             blocked = all.Entries[0].DestinationPath!;
             File.SetAttributes(blocked, FileAttributes.ReadOnly);
 
-            EmailStoreExportReport limited = session.SaveAsDirectory(root, new EmailStoreExportOptions {
+            EmailStoreExportReport limited = session.SaveAsMessages(root, new EmailStoreExportOptions {
                 LossPolicy = OfficeLossPolicy.Report,
                 MaxOutputBytes = all.Entries.Sum(entry => entry.BytesWritten) - 1
             });
@@ -81,12 +81,12 @@ public sealed class EmailStoreOutputLimitTests {
             return (mbox.SucceededCount, mbox.HasLoss);
         }
         EmailStoreExportReport report = target == "maildir"
-            ? session.SaveAsDirectory(destination, new EmailStoreNativeDirectoryExportOptions {
+            ? session.SaveAsMailDirectory(destination, new EmailStoreNativeDirectoryExportOptions {
                 LossPolicy = OfficeLossPolicy.Report,
                 MaxOutputBytes = maxOutputBytes,
                 Progress = progress
             })
-            : session.SaveAsDirectory(destination, new EmailStoreExportOptions {
+            : session.SaveAsMessages(destination, new EmailStoreExportOptions {
                 LossPolicy = OfficeLossPolicy.Report,
                 MaxOutputBytes = maxOutputBytes,
                 Progress = progress

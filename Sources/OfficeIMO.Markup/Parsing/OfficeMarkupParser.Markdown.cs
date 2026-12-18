@@ -14,7 +14,7 @@ public static partial class OfficeMarkupParser {
         return options;
     }
 
-    private static MarkdownLoadOptions CreateMarkdownOptions(OfficeMarkupLoadOptions options) {
+    private static MarkdownLoadOptions CreateMarkdownOptions(OfficeMarkupParserOptions options) {
         if (options.MarkdownOptions == null) {
             return DefaultMarkdownOptions;
         }

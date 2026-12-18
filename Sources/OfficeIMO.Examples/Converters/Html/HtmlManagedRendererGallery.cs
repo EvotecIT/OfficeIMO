@@ -263,7 +263,7 @@ namespace OfficeIMO.Examples.Html {
             string svgPath = Path.Combine(folderPath, "HtmlManagedRendererGallery.svg");
 
             HtmlConversionDocument document = HtmlConversionDocument.Parse(html);
-            HtmlRenderDocument rendered = HtmlRenderEngine.Render(document, options);
+            HtmlRenderDocument rendered = HtmlRenderEngine.Render(document, HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, options: options)).Document;
             HtmlDiagnostic[] fidelityDiagnostics = rendered.NativeDiagnostics
                 .Where(diagnostic => diagnostic.Severity != OfficeDiagnosticSeverity.Information)
                 .ToArray();

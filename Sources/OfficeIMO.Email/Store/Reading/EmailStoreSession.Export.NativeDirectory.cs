@@ -6,10 +6,10 @@ namespace OfficeIMO.Email.Store;
 public sealed partial class EmailStoreSession {
     /// <summary>Saves selected items as a Maildir or EMLX directory tree without modifying the source.</summary>
     /// <param name="destinationDirectory">The directory to write.</param>
-    /// <param name="options">The native layout and export settings. Use <see cref="SaveAsDirectory(string, EmailStoreExportOptions?, CancellationToken)"/>
+    /// <param name="options">The native layout and export settings. Use <see cref="SaveAsMessages(string, EmailStoreExportOptions?, CancellationToken)"/>
     /// for one EML, MSG, OFT or TNEF file per item.</param>
     /// <param name="cancellationToken">Cancels the export.</param>
-    public EmailStoreExportReport SaveAsDirectory(string destinationDirectory,
+    public EmailStoreExportReport SaveAsMailDirectory(string destinationDirectory,
         EmailStoreNativeDirectoryExportOptions options, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(destinationDirectory);
         ArgumentNullException.ThrowIfNull(options);

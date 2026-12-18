@@ -469,8 +469,6 @@ OfficeIMO.Csv.CsvCreateOptions.DelimiterText.set -> void
 OfficeIMO.Csv.CsvCreateOptions.Encoding.get -> System.Text.Encoding?
 OfficeIMO.Csv.CsvCreateOptions.Encoding.set -> void
 OfficeIMO.Csv.CsvCreateOptionsFluent
-static OfficeIMO.Csv.CsvCreateOptionsFluent.Culture(this OfficeIMO.Csv.CsvCreateOptions! csvCreateOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Csv.CsvCreateOptions!
-static OfficeIMO.Csv.CsvCreateOptionsFluent.Culture(this OfficeIMO.Csv.CsvCreateOptions! csvCreateOptions, System.Globalization.CultureInfo? value) -> OfficeIMO.Csv.CsvCreateOptions!
 static OfficeIMO.Csv.CsvCreateOptionsFluent.Delimiter(this OfficeIMO.Csv.CsvCreateOptions! csvCreateOptions, char? value) -> OfficeIMO.Csv.CsvCreateOptions!
 static OfficeIMO.Csv.CsvCreateOptionsFluent.DelimiterText(this OfficeIMO.Csv.CsvCreateOptions! csvCreateOptions, string? value) -> OfficeIMO.Csv.CsvCreateOptions!
 static OfficeIMO.Csv.CsvCreateOptionsFluent.Encoding(this OfficeIMO.Csv.CsvCreateOptions! csvCreateOptions, System.Text.Encoding? value) -> OfficeIMO.Csv.CsvCreateOptions!

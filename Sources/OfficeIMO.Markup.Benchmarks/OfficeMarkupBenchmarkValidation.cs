@@ -10,12 +10,12 @@ namespace OfficeIMO.Markup.Benchmarks;
 
 internal static class OfficeMarkupBenchmarkValidation {
     internal static readonly MarkdownPipeline MarkdigPipeline = new MarkdownPipelineBuilder().UsePipeTables().Build();
-    internal static readonly OfficeMarkupLoadOptions OfficeOptions = CreateOfficeOptions();
+    internal static readonly OfficeMarkupParserOptions OfficeOptions = CreateOfficeOptions();
 
-    private static OfficeMarkupLoadOptions CreateOfficeOptions() {
+    private static OfficeMarkupParserOptions CreateOfficeOptions() {
         OfficeMarkdownLoadOptions markdownOptions = OfficeMarkdownLoadOptions.CreateCommonMarkProfile();
         markdownOptions.Tables = true;
-        return new OfficeMarkupLoadOptions {
+        return new OfficeMarkupParserOptions {
             Profile = OfficeMarkupProfile.Common,
             Validate = false,
             MarkdownOptions = markdownOptions

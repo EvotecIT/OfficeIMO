@@ -16,7 +16,7 @@
     "OfficeIMO.Email",
     "PSWriteOffice"
   ],
-  "description": "Streaming writers are created with `CreateWriter(path or stream, options)`, and the file format, theme and whether disposing the writer closes the stream are writer options. CSV gains `CsvDocument.CreateWriter` with `CsvWriterOptions`. Image, embedded document, macro project, batch and render archive saves return an `OfficeConversionReport`. Email store exports are named `SaveAsMbox`, `SaveAsPst` and `SaveAsDirectory`. Excel no longer downloads workbooks from a URL; download the file and load it from a path or stream.",
+  "description": "Streaming writers are created with `CreateWriter(path or stream, options)`, and the file format, theme and whether disposing the writer closes the stream are writer options. CSV gains `CsvDocument.CreateWriter` with `CsvWriterOptions`. Image, embedded document, macro project, batch and render archive saves return an `OfficeConversionReport`. Email store exports are named `SaveAsMbox`, `SaveAsPst`, `SaveAsMessages` (one file per item) and `SaveAsMailDirectory` (a Maildir or EMLX tree). Excel no longer downloads workbooks from a URL; download the file and load it from a path or stream.",
   "breaking": [
     "excel/excel-remote-loading-removed",
     "excel/excel-writer-factory",
@@ -26,6 +26,7 @@
     "yaml-toml/toml-writer-leave-open",
     "pswriteoffice/excel-uri-parameters-removed",
     "other-formats/parquet-write-options-base",
-    "other-formats/parquet-file"
+    "other-formats/parquet-file",
+    "email/email-store-save-verbs"
   ]
 }

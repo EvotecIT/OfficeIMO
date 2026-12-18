@@ -323,12 +323,13 @@ book.Save(path, new EpubSaveOptions { FileConflict = OfficeFileConflictPolicy.Fa
 
 `DocBookSaveOptions` and `OpmlSaveOptions` derive from `OfficeOutputOptions`. Path saves honour `FileConflict` (`Replace` by default, `Fail` refuses an existing file), every save checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected. Stream saves replace a seekable stream's previous contents and rewind it.
 
-## `ParquetWriteOptions`
+## `ParquetWriteOptions` is `ParquetWriterOptions`
 
-`ParquetWriteOptions` derives from `OfficeOutputOptions`. `ParquetFile.Write` gains path overloads that honour `FileConflict`; every write checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected. Size and count settings are checked when the write starts instead of in their setters.
+`ParquetWriteOptions` is renamed `ParquetWriterOptions`, matching the other streaming writers, and derives from `OfficeOutputOptions`. `ParquetFile.Write` gains path overloads that honour `FileConflict`; every write checks `MaxOutputBytes` (1 GiB by default), and `Culture` and `Progress` are rejected. Size and count settings are checked when the write starts instead of in their setters.
 
 | Before | After |
 | --- | --- |
+| `ParquetWriteOptions` | `ParquetWriterOptions` |
 | `UseDictionary` | `DictionaryEncoding` |
 | `UseDeltaEncoding` | `DeltaEncoding` |
 
@@ -1254,12 +1255,12 @@ The collections are `IReadOnlyList<T>`, like the notebook and section-group coll
 
 ## `ParquetDocument` is `ParquetFile`; writes return a report
 
-A Parquet file is read through a reader rather than loaded as a document, so the entry class is `ParquetFile`. `Write` returns an `OfficeConversionReport` with the row count instead of `void`, and does not call `OnReport`. Whether disposing a reader closes its stream is the `leaveOpen` argument of `Open` and `OpenColumns` rather than an option. Stream parameters are named `stream`. `ParquetReadOptions.MaxInputBytes` (64 GiB by default) refuses longer files, and `ParquetColumnWriter.Complete` writes the footer and returns the report.
+A Parquet file is read through a reader rather than loaded as a document, so the entry class is `ParquetFile`. `Write` returns an `OfficeConversionReport` with the row count instead of `void`, and does not call `OnReport`. `ParquetReadOptions` is renamed `ParquetReaderOptions`; its `LeaveOpen` decides whether disposing a reader closes its stream. Stream parameters are named `stream`. `ParquetReaderOptions.MaxInputBytes` (64 GiB by default) refuses longer files, and `ParquetColumnWriter.Complete` writes the footer and returns the report.
 
 | Before | After | Notes |
 | --- | --- | --- |
-| `ParquetDocument.Open(stream, new ParquetReadOptions { LeaveOpen = true })` | `ParquetFile.Open(stream, options, leaveOpen: true)` |  |
-| `ParquetDocument.OpenColumns(source, options)` | `ParquetFile.OpenColumns(stream, options, leaveOpen)` |  |
+| `ParquetDocument.Open(stream, new ParquetReadOptions { LeaveOpen = true })` | `ParquetFile.Open(stream, new ParquetReaderOptions { LeaveOpen = true })` |  |
+| `ParquetDocument.OpenColumns(source, options)` | `ParquetFile.OpenColumns(stream, options)` |  |
 | `ParquetDocument.Write(destination, ...)` | `ParquetFile.Write(stream, ...)` | Returns `OfficeConversionReport`; `ItemsWritten` is the row count. |
 | `ParquetDocument.CreateColumns(destination, schema, options)` | `ParquetFile.CreateColumns(stream, schema, options)` |  |
 
@@ -1307,3 +1308,15 @@ Read `resource.Bytes`. It still returns a copy, and is null unless `EpubLoadOpti
 | Before | After |
 | --- | --- |
 | `EpubResource.Data` | `EpubResource.Bytes` |
+
+## OpenDocument, OneNote and Numbers `Create` take create options
+
+`OdtDocument`, `OdsDocument`, `OdpDocument` and `OdgDocument` `Create` take an optional `OdfCreateOptions` whose `Version` picks the ODF version written (1.4 by default). `OneNoteNotebook.Create` and `OneNoteSection.Create` take an optional `OneNoteCreateOptions` whose `Name` names the new notebook or section. `IWorkNumbersDocument.Create` takes an optional `IWorkNumbersCreateOptions`, alongside the Pages and Keynote options, with no settings yet. The path and stream overloads take the same options, and existing calls compile unchanged.
+
+```csharp
+// Before
+using var document = OdtDocument.Create("report.odt");
+
+// After
+using var document = OdtDocument.Create("report.odt", new OdfCreateOptions { Version = OdfVersion.V1_3 });
+```

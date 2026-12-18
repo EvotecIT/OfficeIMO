@@ -36,9 +36,9 @@ public static partial class OfficeMarkupParser {
     /// <param name="text">The markup text.</param>
     /// <param name="options">Parser settings, or <see langword="null"/> for the defaults.</param>
     /// <param name="cancellationToken">Checked before parsing starts.</param>
-    public static OfficeMarkupParseResult Parse(string text, OfficeMarkupLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static OfficeMarkupParseResult Parse(string text, OfficeMarkupParserOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
-        options ??= new OfficeMarkupLoadOptions();
+        options ??= new OfficeMarkupParserOptions();
         var source = (text ?? string.Empty).Replace("\r\n", "\n").Replace('\r', '\n');
         var diagnostics = new List<OfficeMarkupDiagnostic>();
         var frontMatter = ExtractFrontMatter(ref source, diagnostics);

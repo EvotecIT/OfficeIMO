@@ -89,7 +89,7 @@ var reader = MarkdownLoadOptions.CreateOfficeIMOProfile();
 reader.DocumentTransforms.Add(DrawioMarkdownAdapter.CreateTransform(
     diagnostic: item => Console.WriteLine($"{item.Code} at line {item.Line}. {item.Message}"),
     renderOptions: renderOptions));
-var parsed = OfficeMarkupParser.Parse(markdown, new OfficeMarkupLoadOptions {
+var parsed = OfficeMarkupParser.Parse(markdown, new OfficeMarkupParserOptions {
     Profile = OfficeMarkupProfile.Presentation,
     MarkdownOptions = reader
 });
@@ -182,7 +182,7 @@ using OfficeIMO.Markup.PowerPoint;
 
 var reader = MarkdownLoadOptions.CreateOfficeIMOProfile();
 reader.DocumentTransforms.Add(MermaidMarkdownAdapter.CreateTransform());
-var parsed = OfficeMarkupParser.Parse(markdown, new OfficeMarkupLoadOptions {
+var parsed = OfficeMarkupParser.Parse(markdown, new OfficeMarkupParserOptions {
     Profile = OfficeMarkupProfile.Presentation,
     MarkdownOptions = reader
 });

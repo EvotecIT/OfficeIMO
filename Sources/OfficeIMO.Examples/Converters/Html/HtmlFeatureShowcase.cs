@@ -21,7 +21,7 @@ namespace OfficeIMO.Examples.Html {
                     ConicGradientQualitySegments = 72
                 };
                 HtmlConversionDocument document = HtmlConversionDocument.Parse(html);
-                HtmlRenderDocument rendered = HtmlRenderEngine.Render(document, options);
+                HtmlRenderDocument rendered = HtmlRenderEngine.Render(document, HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, options: options)).Document;
                 HtmlDiagnostic[] warnings = rendered.NativeDiagnostics
                     .Where(diagnostic => diagnostic.Severity != OfficeDiagnosticSeverity.Information).ToArray();
                 // Warnings describe fidelity limits of the managed renderer. Report them and keep

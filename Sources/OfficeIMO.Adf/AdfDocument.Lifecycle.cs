@@ -164,6 +164,7 @@ public sealed partial class AdfDocument : IDisposable {
     /// <param name="options">Layout and output limits, or <see langword="null"/> for compact JSON.</param>
     /// <param name="cancellationToken">Cancels the encoding.</param>
     public byte[] ToBytes(AdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
         AdfSaveOptions effective = PrepareSave(options);
         return OfficeOutputBytes.Check(Encode(effective, cancellationToken), effective);
     }

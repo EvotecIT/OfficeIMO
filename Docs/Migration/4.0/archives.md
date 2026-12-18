@@ -108,7 +108,7 @@ ZIP uses the same compression enum as the other formats, and an uncompressed ent
 | `ZipArchiveWriter.Create(path, entries, options)` | `ArchiveWriter.Create(path, ArchiveFormat.Zip, options)` | Then `writer.Add(entry)` for each entry and `writer.Complete()`. |
 | `TarArchiveWriter.Create(path, entries, options)` | `ArchiveWriter.Create(path, format, options)` | The same as ZIP, with a TAR format. |
 | `CreateFromDirectory(source, destination, options)` | `ArchiveWriteEntry.FromDirectory(source)` | Add each entry it returns to a writer. |
-| `new ZipArchiveWriter(stream, options, leaveOpen)` | `ArchiveWriter.Create(stream, ArchiveFormat.Zip, options, leaveOpen)` |  |
+| `new ZipArchiveWriter(stream, options, leaveOpen)` | `ArchiveWriter.Create(stream, ArchiveFormat.Zip, new ArchiveWriterOptions { LeaveOpen = leaveOpen })` |  |
 | `AddFile(path, content, ...)` | `Add(ArchiveWriteEntry.File(path, content, ...))` | A per-file ZIP method is the `compression` argument of `ArchiveWriteEntry.File`. |
 | `AddDirectory(path)` | `Add(ArchiveWriteEntry.Directory(path))` |  |
 | `CreateEntry(path)` | `Add(ArchiveWriteEntry.File(path, ...))` | `CreateEntry` returned a stream to write into; the writer now takes finished content. Pass the bytes, `Add(ArchiveWriteEntry.File(path, buffer.ToArray()))`, or a callback the writer calls when it reaches the entry, `Add(ArchiveWriteEntry.File(path, () => File.OpenRead(source)))`. The writer reads the returned stream from its current position and disposes it, so rewind a `MemoryStream` you have just written (`buffer.Position = 0`) before returning it. |
@@ -124,7 +124,7 @@ using var writer = new ZipArchiveWriter(stream, options, leaveOpen: true);
 writer.AddFile("readme.txt", content);
 
 // After
-using ArchiveWriter writer = ArchiveWriter.Create(stream, ArchiveFormat.Zip, options, leaveOpen: true);
+using ArchiveWriter writer = ArchiveWriter.Create(stream, ArchiveFormat.Zip, new ArchiveWriterOptions { LeaveOpen = true });
 writer.Add(ArchiveWriteEntry.File("readme.txt", content));
 writer.Complete();
 ```
@@ -148,7 +148,7 @@ writer.Complete();
 | Before | After | Notes |
 | --- | --- | --- |
 | `GZipArchive.Compress(source, destination, new GZipWriterOptions { FileName = name })` | `ArchiveCodec.Compress(source, destination, ArchiveCompression.GZip, new ArchiveCompressionOptions { FileName = name })` |  |
-| `GZipArchive.CreateWriter(...)` | `ArchiveCodec.CreateCompressionStream(destination, ArchiveCompression.GZip, options, leaveOpen)` |  |
+| `GZipArchive.CreateWriter(...)` | `ArchiveCodec.CreateCompressionStream(destination, ArchiveCompression.GZip, new ArchiveCompressionOptions { LeaveOpen = leaveOpen })` |  |
 | `GZipArchive.Decompress(source, destination, readOptions)` | `ArchiveCodec.Decompress(source, destination, decompressionOptions)` | Returns `ArchiveDecompressionResult`. |
 | `GZipReadResult` | `ArchiveDecompressionResult` | Same `FileName`, `ModificationTime`, `MemberCount` and `Length`. |
 

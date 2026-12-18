@@ -105,7 +105,7 @@ public abstract class OfficeVisioVisualCommandBase : PSCmdlet
         }
         if (value is byte[] jsonBytes)
         {
-            return jsonBytes.ToVisio(options);
+            return VisualArtifactInterchangeEnvelope.FromUtf8Json(jsonBytes).ToVisio(options);
         }
         if (value is FileInfo fileInfo)
         {
@@ -134,7 +134,7 @@ public abstract class OfficeVisioVisualCommandBase : PSCmdlet
                     "Recreate the artifact with a semantic-interchange capable ImagePlayground version.",
                     nameof(inputObject));
             }
-            return portableBytes.ToVisio(options);
+            return VisualArtifactInterchangeEnvelope.FromUtf8Json(portableBytes).ToVisio(options);
         }
 
         throw new PSArgumentException(
@@ -162,7 +162,7 @@ public abstract class OfficeVisioVisualCommandBase : PSCmdlet
                 length,
                 $"CFX interchange UTF-8 JSON must not exceed {VisualArtifactInterchangeEnvelope.MaximumJsonUtf8Bytes} bytes.");
         }
-        return File.ReadAllBytes(fullPath).ToVisio(options);
+        return VisualArtifactInterchangeEnvelope.FromUtf8Json(File.ReadAllBytes(fullPath)).ToVisio(options);
     }
 
     private OfficeVisioVisualOptions CreateOptions() => new OfficeVisioVisualOptions

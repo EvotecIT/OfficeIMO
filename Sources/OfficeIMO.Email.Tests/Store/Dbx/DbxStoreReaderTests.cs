@@ -57,7 +57,7 @@ public sealed partial class DbxStoreReaderTests {
         string destination = Path.Combine(Path.GetTempPath(), "officeimo-dbx-" + Guid.NewGuid().ToString("N"));
         try {
             using EmailStoreSession session = EmailStoreSession.Open(input, "Inbox.dbx");
-            EmailStoreExportReport report = session.SaveAsDirectory(destination);
+            EmailStoreExportReport report = session.SaveAsMessages(destination);
             Assert.Equal(2, report.Entries.Count);
             Assert.All(report.Entries, entry => Assert.True(entry.Succeeded));
             using EmailReadResult exported = new EmailDocumentReader().ReadDocument(report.Entries[0].DestinationPath!);

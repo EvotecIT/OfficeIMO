@@ -72,7 +72,7 @@ public sealed class DrawioMarkupTests {
         string nested = string.Join("\n", (Fence + "\n_Approval caption_").Split('\n').Select(line => "  " + line));
         string input = "@slide title=\"Review\" layout=comparison\n\n::columns gap=4%\n\n::left width=48%\n"
             + "- Checklist\n\n" + nested + "\n\n::right width=48%\n## Complete\n- Summary";
-        var parsed = OfficeMarkupParser.Parse(input, new OfficeMarkupLoadOptions {
+        var parsed = OfficeMarkupParser.Parse(input, new OfficeMarkupParserOptions {
             Profile = OfficeMarkupProfile.Presentation,
             MarkdownOptions = reader
         });

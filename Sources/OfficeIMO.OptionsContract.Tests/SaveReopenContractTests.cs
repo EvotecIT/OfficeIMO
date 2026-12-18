@@ -64,6 +64,7 @@ public sealed class SaveReopenContractTests {
         ["Numbers"] = saved => IWorkDocument.Load(saved).ReadNumbers().Sheets[0].Tables[0].Cells.Select(cell => cell.Value?.ToString()),
         ["Pages"] = saved => IWorkDocument.Load(saved).ReadPages().Body.Paragraphs.Select(paragraph => paragraph.Text),
         ["Invoice"] = saved => new[] { OfficeIMO.Invoicing.InvoiceSourceDocument.Load(saved).Number },
+        ["Adf"] = saved => new[] { OfficeIMO.Adf.AdfDocument.Load(saved).ToJson() },
         ["Jupyter"] = saved => JupyterDocument.Load(saved).Cells.Select(cell => cell.Source),
         ["Latex"] = saved => new[] { LatexDocument.Load(saved).ToLatex() },
         ["Markdown"] = saved => new[] { MarkdownDocument.Load(saved).ToMarkdown() },

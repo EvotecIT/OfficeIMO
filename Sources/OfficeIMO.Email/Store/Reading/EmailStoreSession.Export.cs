@@ -124,9 +124,9 @@ public sealed partial class EmailStoreSession {
 
     /// <summary>
     /// Saves selected items one file per item through OfficeIMO.Email writers and records preservation diagnostics.
-    /// The source store is never modified. Pass <see cref="EmailStoreNativeDirectoryExportOptions"/> for a Maildir or EMLX tree.
+    /// The source store is never modified. Use <see cref="SaveAsMailDirectory"/> for a Maildir or EMLX tree.
     /// </summary>
-    public EmailStoreExportReport SaveAsDirectory(string destinationDirectory,
+    public EmailStoreExportReport SaveAsMessages(string destinationDirectory,
         EmailStoreExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(destinationDirectory);

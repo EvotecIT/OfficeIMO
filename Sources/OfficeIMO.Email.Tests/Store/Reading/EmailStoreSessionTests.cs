@@ -269,7 +269,7 @@ public sealed class EmailStoreSessionTests {
             using var source = new MemoryStream(PstTestFileBuilder.Create());
             using EmailStoreSession session = EmailStoreSession.Open(source, "archive.pst");
 
-            EmailStoreExportReport report = session.SaveAsDirectory(destination, new EmailStoreExportOptions {
+            EmailStoreExportReport report = session.SaveAsMessages(destination, new EmailStoreExportOptions {
                 LossPolicy = OfficeLossPolicy.Report
             });
 
@@ -298,14 +298,14 @@ public sealed class EmailStoreSessionTests {
         try {
             using var source = new MemoryStream(PstTestFileBuilder.Create());
             using EmailStoreSession session = EmailStoreSession.Open(source, "archive.pst");
-            EmailStoreExportReport first = session.SaveAsDirectory(destination, new EmailStoreExportOptions {
+            EmailStoreExportReport first = session.SaveAsMessages(destination, new EmailStoreExportOptions {
                 LossPolicy = OfficeLossPolicy.Report
             });
             string path = Assert.Single(first.Entries).DestinationPath!;
             byte[] sentinel = Encoding.ASCII.GetBytes("existing artifact");
             File.WriteAllBytes(path, sentinel);
 
-            EmailStoreExportReport second = session.SaveAsDirectory(destination, new EmailStoreExportOptions {
+            EmailStoreExportReport second = session.SaveAsMessages(destination, new EmailStoreExportOptions {
                 FileConflict = OfficeFileConflictPolicy.Fail,
                 LossPolicy = OfficeLossPolicy.Report
             });
@@ -338,7 +338,7 @@ public sealed class EmailStoreSessionTests {
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => {
                 if (exportKind == "directory") {
-                    session.SaveAsDirectory(Path.Combine(sourceRoot, "export"));
+                    session.SaveAsMessages(Path.Combine(sourceRoot, "export"));
                 } else if (exportKind == "mbox") {
                     session.SaveAsMbox(Path.Combine(sourceRoot, "export.mbox"));
                 } else {

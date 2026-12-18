@@ -339,13 +339,15 @@ Markdown HTML options use the `OfficeHtmlStyle` that the Word, Excel and PowerPo
 | `chart.ChartType` | `chart.ChartTypeText` |
 | `chart.Data.Add(row)` | `chart.AddDataRow(row)` |
 
-## ADF documents use `Create`, `AdfLoadOptions` and `AdfSaveOptions`
+## ADF documents use `Create`, `Load`, `Save` and their options
 
-`AdfDocument.Create(content)` replaces the constructors. `Parse(string text, AdfLoadOptions? options = null, CancellationToken cancellationToken = default)` and `ToJson(AdfSaveOptions? options = null, CancellationToken cancellationToken = default)` take their own options types: `AdfLoadOptions` derives from `AdfProcessingOptions`, and `AdfSaveOptions` is an output options type that holds the limits in `Limits`; `AdfSaveOptions.Indented` replaces the `indented` argument. `MaxInputBytes` is a `long`.
+`AdfDocument.Create(options)` replaces the constructors and, like every other document type, takes only its options (`AdfCreateOptions`, with the schema `Version`); add top-level nodes to `Content`. Documents load with `Load` from a path, stream or bytes and with `Parse` from text, and save with `Save` to their path or stream, `SaveAsync` and `ToBytes`, each returning an `OfficeConversionReport`; `ToJson` still returns the JSON text. `AdfLoadOptions` is a standalone load options type with `MaxInputBytes` (a `long`), the graph and text limits in `Limits` and `OnReport`; it no longer derives from `AdfProcessingOptions`. `AdfSaveOptions` holds the limits in `Limits`, and `AdfSaveOptions.Indented` replaces the `indented` argument.
 
 | Before | After |
 | --- | --- |
-| `new AdfDocument(blocks)` | `AdfDocument.Create(blocks)` |
+| `new AdfDocument(blocks)` | `AdfDocument.Create().Content(blocks)` |
+| `new AdfLoadOptions { MaxDepth = 32 }` | `new AdfLoadOptions { Limits = { MaxDepth = 32 } }` |
+| `File.WriteAllText(path, document.ToJson())` | `document.Save(path)` |
 | `document.ToJson(indented: true)` | `document.ToJson(new AdfSaveOptions { Indented = true })` |
 
 ## Jupyter PowerShell export, Markdown text and Excel saving
@@ -399,3 +401,15 @@ Use `MarkdownMetadataRenderingMode.Preserve` or `.Omit` for both `MarkdownSaveOp
 ## Table of contents defaults are static properties
 
 `MarkdownTocOptions.DefaultMinLevel`, `DefaultMaxLevel`, `DefaultTitleLevel` and `DefaultSidebarWidthPx` are static read-only properties instead of constants. The values are the same. Code that needs a compile-time constant, such as an attribute argument or a default parameter value, has to use its own constant.
+
+## `JupyterDocument.Create` takes `JupyterCreateOptions`
+
+`JupyterDocument.Create`, with its path and stream overloads, takes an optional `JupyterCreateOptions`. `KernelName`, `KernelDisplayName` and `Language` write the notebook's `kernelspec` and `language_info` metadata. Existing calls compile unchanged.
+
+```csharp
+// Before
+using var notebook = JupyterDocument.Create("analysis.ipynb");
+
+// After
+using var notebook = JupyterDocument.Create("analysis.ipynb", new JupyterCreateOptions { KernelName = "python3", KernelDisplayName = "Python 3", Language = "python" });
+```

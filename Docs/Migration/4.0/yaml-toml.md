@@ -125,3 +125,28 @@ Format YAML by parsing it and saving with `YamlSaveOptions { Reformat = true }`.
 ## `YamlDocument.Parse` names its first parameter `text`
 
 Named arguments `yaml:` become `text:`.
+
+## YAML and TOML `Create` take create options
+
+`YamlDocument.Create` and `TomlDocument.Create` take an optional `YamlCreateOptions` or `TomlCreateOptions`, including the path and stream overloads; `ByteOrderMark` writes the new document with a UTF-8 byte order mark. The parameterless `Create()` is replaced by `Create(options = null)`, so source code compiles unchanged; rebuild code compiled against 3.x.
+
+```csharp
+// Before
+var document = YamlDocument.Create();
+
+// After
+var document = YamlDocument.Create(new YamlCreateOptions { ByteOrderMark = true });
+```
+
+## `TomlWriter` takes stream ownership from the options
+
+`leaveOpen` moves to `TomlWriterOptions.LeaveOpen`. The default is unchanged: disposing the writer closes the stream or text writer.
+
+```csharp
+// Before
+using var writer = new TomlWriter(stream, options, leaveOpen: true);
+
+// After
+options.LeaveOpen = true;
+using var writer = new TomlWriter(stream, options);
+```

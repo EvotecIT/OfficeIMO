@@ -801,7 +801,7 @@ mailbox is reported separately from an empty folder.
 using OfficeIMO.Email.Store;
 
 using EmailStoreSession source = EmailStoreSession.Open("Mail backup/Folders.dbx");
-EmailStoreExportReport export = source.SaveAsDirectory("Exported EML");
+EmailStoreExportReport export = source.SaveAsMessages("Exported EML");
 foreach (EmailStoreExportEntry entry in export.Entries) {
     Console.WriteLine(entry.DestinationPath);
 }

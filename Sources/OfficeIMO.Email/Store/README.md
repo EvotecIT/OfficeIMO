@@ -238,7 +238,7 @@ preservation manifest. Streaming mbox export writes a same-directory temporary f
 selected sequence completes:
 
 ```csharp
-EmailStoreExportReport files = session.SaveAsDirectory(
+EmailStoreExportReport files = session.SaveAsMessages(
     "exported-mail",
     new EmailStoreExportOptions { Format = OfficeIMO.Email.EmailFileFormat.OutlookMsg, Selection = { MaxItems = 50_000 } });
 
@@ -246,14 +246,14 @@ EmailStoreMboxExportReport mailbox = session.SaveAsMbox(
     "exported-mail/archive.mbox",
     new EmailStoreMboxExportOptions { Selection = { MaxItems = 50_000 } });
 
-EmailStoreExportReport maildir = session.SaveAsDirectory(
+EmailStoreExportReport maildir = session.SaveAsMailDirectory(
     "exported-mail/maildir",
     new EmailStoreNativeDirectoryExportOptions {
         Format = EmailStoreNativeDirectoryFormat.Maildir,
         Selection = { MaxItems = 50_000 }
     });
 
-EmailStoreExportReport appleMail = session.SaveAsDirectory(
+EmailStoreExportReport appleMail = session.SaveAsMailDirectory(
     "exported-mail/apple-mail",
     new EmailStoreNativeDirectoryExportOptions {
         Format = EmailStoreNativeDirectoryFormat.Emlx,
