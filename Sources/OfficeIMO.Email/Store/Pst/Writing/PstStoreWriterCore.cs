@@ -189,7 +189,6 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
         FolderState folder = _folders[folderNid];
         uint itemNid = WriteItemWithinLimit(folder, isAssociated, writeMessage,
             out IReadOnlyList<MapiProperty> tableProperties);
-        _items.Add(folderNid, itemNid, isAssociated, tableProperties);
         if (isAssociated) folder.AssociatedItemCount++;
         else {
             folder.NormalItemCount++;

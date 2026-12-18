@@ -57,6 +57,17 @@ internal sealed class PstWriterItemJournal : IDisposable {
             payloadOffset, payloadLength));
     }
 
+    /// <summary>Drops the rows added after the first <paramref name="count"/>, whose payload ends at <paramref name="payloadLength"/>.</summary>
+    internal void Truncate(int count, long payloadLength) {
+        _indexWriter.Flush();
+        long length = checked(count * (long)RecordLength);
+        if (length > _index.Length || payloadLength > _payload.Length) {
+            throw new ArgumentOutOfRangeException(nameof(count));
+        }
+        _index.SetLength(length);
+        _payload.SetLength(payloadLength);
+    }
+
     /// <summary>Reads every spooled row in the order it was added, with its folder and kind.</summary>
     internal IEnumerable<(uint FolderNid, bool Associated, PstWriterTableRow Row)> ReadAll() {
         Flush(durable: false);

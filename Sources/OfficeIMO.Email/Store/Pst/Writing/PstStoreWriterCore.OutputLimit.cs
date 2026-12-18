@@ -60,6 +60,9 @@ internal sealed partial class PstStoreWriterCore {
     /// <summary>Writes one item so that a failure, the output limit included, leaves no part of it behind.</summary>
     private uint WriteItemWithinLimit(FolderState folder, bool isAssociated, Func<uint, WrittenMessage> writeMessage,
         out IReadOnlyList<MapiProperty> tableProperties) {
+        int nodeCount = _nodes.Count;
+        int itemCount = _items.Count;
+        long itemPayloadLength = _items.PayloadLength;
         // The projection only grows, so an item can't fit once it is over the limit.
         ThrowIfProjectedOverLimit(pendingNodes: 1);
         uint nextMessageIndex = _nextMessageIndex;
@@ -81,6 +84,7 @@ internal sealed partial class PstStoreWriterCore {
             rowCounted = true;
             ThrowIfProjectedOverLimit(pendingNodes: 1);
             _nodes.Add(new PstWriterNode(itemNid, folder.Nid, message.Context.DataBid, message.Context.SubnodeBid));
+            _items.Add(folder.Nid, itemNid, isAssociated, tableProperties);
             _file.ReleaseRollbackPoint();
             List<EmailStoreDiagnostic> diagnostics = _pendingDiagnostics;
             _pendingDiagnostics = null;
@@ -93,6 +97,8 @@ internal sealed partial class PstStoreWriterCore {
             _pendingDiagnostics = null;
             _pendingLossDropped = false;
             if (rowCounted) UpdateFolderSpace(folder, () => table.Remove(row));
+            _items.Truncate(itemCount, itemPayloadLength);
+            _nodes.Truncate(nodeCount);
             _file.RollBack(point);
             _namedProperties.Truncate(namedProperties);
             _nextMessageIndex = nextMessageIndex;
