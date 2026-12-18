@@ -49,6 +49,7 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="OfficeIMO.Html.Tests" />
+    <InternalsVisibleTo Include="OfficeIMO.Html.StaticBudget" />
     <InternalsVisibleTo Include="OfficeIMO.Workflows" />
     <InternalsVisibleTo Include="OfficeIMO.Epub.Image" />
     <InternalsVisibleTo Include="OfficeIMO.Email.Pdf" />

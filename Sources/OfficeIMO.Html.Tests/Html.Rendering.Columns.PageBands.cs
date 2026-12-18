@@ -26,7 +26,7 @@ public sealed partial class HtmlRenderingTests {
         string html = ColumnPageBandSource("<section class='page-columns'>" + paragraphs + "</section><p id='after'>AFTER</p>");
         HtmlRenderOptions options = ColumnPageBandOptions();
         HtmlConversionDocument source = HtmlConversionDocument.Parse(html);
-        HtmlRenderDocument rendered = HtmlRenderEngine.Execute(source, HtmlRenderRequest.Create(
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(source, HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.DisplayList, options)).Document;
 
         AssertColumnPageBandTextOnce(rendered, Enumerable.Range(1, 24).Select(index => "FLOW-" + index.ToString("D2")).Append("AFTER"));
@@ -208,7 +208,7 @@ public sealed partial class HtmlRenderingTests {
             + ColumnPageBandTable() + "</section><p id='after'>AFTER</p>");
         HtmlRenderOptions options = ColumnPageBandOptions();
         options.UserAgentStyles = userAgent;
-        HtmlRenderDocument rendered = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html), HtmlRenderRequest.Create(
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html), HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.DisplayList, options)).Document;
 
         AssertColumnPageBandTextOnce(rendered, Enumerable.Range(1, 8).Select(index => "LONG-" + index).Concat(new[] { "PRELUDE", "AFTER" }));
@@ -267,7 +267,7 @@ public sealed partial class HtmlRenderingTests {
     }
 
     private static HtmlRenderDocument RenderColumnPageBands(string body) =>
-        HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(ColumnPageBandSource(body)), HtmlRenderRequest.Create(
+        HtmlRenderEngine.Render(HtmlConversionDocument.Parse(ColumnPageBandSource(body)), HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.DisplayList, ColumnPageBandOptions())).Document;
 
     private static IEnumerable<HtmlRenderText> ColumnPageBandText(HtmlRenderPage page) => page.Visuals.OfType<HtmlRenderText>();

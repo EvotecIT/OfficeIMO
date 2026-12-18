@@ -85,7 +85,7 @@ internal sealed class WptRenderer(string root) {
         var exportOptions = HtmlPdfExportOptions.ForImageExport(options);
         exportOptions.AutoFitWidePrintContent = false;
         var profile = test.Print ? HtmlRenderIntentProfile.PrintPaged : HtmlRenderIntentProfile.ScreenViewport;
-        HtmlRenderResult result = await HtmlRenderEngine.ExecuteAsync(source,
+        HtmlRenderResult result = await HtmlRenderEngine.RenderAsync(source,
             HtmlRenderRequest.Create(profile, HtmlRenderEncoder.Png, exportOptions));
         if (blocked != null) throw new UnsupportedReftest(blocked);
         HtmlDiagnostic? error = result.Diagnostics.FirstOrDefault(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);

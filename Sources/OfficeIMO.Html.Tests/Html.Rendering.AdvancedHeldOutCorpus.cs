@@ -54,7 +54,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlRenderEncoder encoder,
         HtmlRenderOptions options) {
         HtmlRenderRequest request = HtmlRenderRequest.Create(profile, encoder, HtmlPdfExportOptions.ForImageExport(options));
-        HtmlRenderResult result = HtmlRenderEngine.Execute(source, request);
+        HtmlRenderResult result = HtmlRenderEngine.Render(source, request);
         IReadOnlyList<OfficeImageExportResult> images = result.ToImages();
 
         Assert.True(result.Request.MatchesNamedProfile);

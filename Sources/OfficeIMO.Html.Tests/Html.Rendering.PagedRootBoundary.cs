@@ -19,7 +19,7 @@ public sealed partial class HtmlRenderingTests {
                 HtmlRenderOptions options = ColumnPageBandOptions();
                 options.UserAgentStyles = userAgent;
                 options.MaxPages = expectedPages;
-                HtmlRenderDocument rendered = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+                HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
                     HtmlRenderRequest.Create(profile, HtmlRenderEncoder.DisplayList, options)).Document;
 
                 Assert.Equal(expectedPages, rendered.Pages.Count);

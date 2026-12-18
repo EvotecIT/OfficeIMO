@@ -36,18 +36,6 @@ public static partial class OfficeVisioVisualConversionExtensions {
         return CreateDocumentProjection(envelope, OfficeVisioVisualOptions.Snapshot(options), cancellationToken);
     }
 
-    /// <summary>Parses CFX interchange JSON bytes and projects them into a native editable Visio document.</summary>
-    /// <exception cref="OfficeConversionException"><see cref="OfficeOutputOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/> and the projection lost fidelity.</exception>
-    public static OfficeVisioVisualConversionResult ToVisio(
-        this byte[] interchangeJson,
-        OfficeVisioVisualOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(interchangeJson);
-        cancellationToken.ThrowIfCancellationRequested();
-        options = OfficeVisioVisualOptions.Snapshot(options);
-        return CreateDocumentProjection(VisualArtifactInterchangeEnvelope.FromUtf8Json(interchangeJson), options, cancellationToken);
-    }
-
     // The options are a validated snapshot.
     private static OfficeVisioVisualConversionResult CreateDocumentProjection(
         VisualArtifactInterchangeEnvelope envelope, OfficeVisioVisualOptions options, CancellationToken cancellationToken) {

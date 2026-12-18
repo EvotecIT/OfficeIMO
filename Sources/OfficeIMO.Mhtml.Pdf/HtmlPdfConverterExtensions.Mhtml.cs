@@ -27,9 +27,8 @@ public static partial class MhtmlPdfConverterExtensions {
         return AddMhtmlDiagnostics(result, document);
     }
 
-    /// <summary>Renders an explicit PDF intent using the archive's embedded resources and returns its retained
-    /// surfaces together with the PDF output and conversion diagnostics.</summary>
-    public static async Task<HtmlPdfRenderRequestResult> RenderPdfAsync(
+    // Renders an explicit PDF intent using the archive's embedded resources; kept for renderer tests.
+    internal static async Task<HtmlPdfRenderRequestResult> RenderPdfAsync(
         this MhtmlDocument document,
         HtmlRenderRequest request,
         CancellationToken cancellationToken = default) {

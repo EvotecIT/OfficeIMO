@@ -186,7 +186,7 @@ public sealed partial class HtmlRenderingTests {
             + "<section class='nested'>" + floats + "</section><section class='other'>"
             + ParallelReportTable("C", 12) + "</section></div><div>End</div>";
         var options = new HtmlRenderOptions { Mode = HtmlRenderMode.Paged };
-        HtmlRenderDocument rendered = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
             HtmlRenderRequest.Create(profile, HtmlRenderEncoder.DisplayList, options)).Document;
         string[] painted = rendered.Pages.SelectMany(page => EnumerateRenderVisuals(page.Scene))
             .OfType<HtmlRenderText>().Select(text => text.Text).ToArray();

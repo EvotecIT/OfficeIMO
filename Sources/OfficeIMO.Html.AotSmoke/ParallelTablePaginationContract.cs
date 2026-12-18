@@ -13,11 +13,11 @@ internal static class ParallelTablePaginationContract {
                 + "table{border-collapse:collapse;width:140px}.columns{" + columns + ";gap:10px}</style>"
                 + "<div>ReportStart</div><div class='columns'>"
                 + Table("Left", 18) + Table("Right", 27) + "</div><div>ReportEnd</div>";
-            HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html), new HtmlRenderOptions {
-                Mode = HtmlRenderMode.Paged,
-                DefaultFontFamily = "Arial",
-                UserAgentStyles = HtmlRenderUserAgentStyleMode.Browser
-            });
+            HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
+                HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, options: new HtmlRenderOptions {
+                    DefaultFontFamily = "Arial",
+                    UserAgentStyles = HtmlRenderUserAgentStyleMode.Browser
+                })).Document;
             if (rendered.Pages.Count != 4) {
                 throw new InvalidOperationException($"The NativeAOT {display} parallel tables lost their four-page layout.");
             }

@@ -22,7 +22,7 @@ public sealed partial class HtmlRenderingTests {
             (logical + OfficeArabicTextShaper.Shape(logical)).Select(character => (int)character).ToArray());
         options.Fonts.Add(ManagedTextShapingTestAssets.FamilyName, fontData);
         HtmlConversionDocument document = HtmlConversionDocument.Parse(markup);
-        HtmlRenderResult retained = HtmlRenderEngine.Execute(document,
+        HtmlRenderResult retained = HtmlRenderEngine.Render(document,
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Png, options));
         HtmlRenderText[] text = EnumerateRenderVisuals(retained.Document.Pages[0].Scene).OfType<HtmlRenderText>().ToArray();
         OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(fontData)!;

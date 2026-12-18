@@ -173,7 +173,7 @@ public sealed partial class HtmlRenderingTests {
             + body + "</section><p>AFTER</p>");
         HtmlRenderOptions options = ColumnPageBandOptions();
         if (maxPageCount.HasValue) options.MaxPages = maxPageCount.Value;
-        return HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+        return HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
             HtmlRenderRequest.Create(profile, HtmlRenderEncoder.DisplayList, options)).Document;
     }
 }

@@ -260,7 +260,7 @@ public sealed partial class HtmlRenderingTests {
             string html = ColumnBreakSource("<style>@page{size:700px 140px;margin:20px}</style>"
                 + "<section style='width:300px;column-count:2;column-gap:20px;column-fill:auto;height:100px'>"
                 + body + "</section><p>BREAK-AFTER</p>");
-            HtmlRenderDocument paged = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+            HtmlRenderDocument paged = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
                 HtmlRenderRequest.Create(profile, HtmlRenderEncoder.DisplayList, ColumnPageBandOptions())).Document;
 
             Assert.Equal(2, paged.Pages.Count);

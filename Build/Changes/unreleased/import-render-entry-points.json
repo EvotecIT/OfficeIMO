@@ -1,0 +1,15 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Html",
+    "OfficeIMO.Html.Pdf",
+    "OfficeIMO.Mhtml.Pdf",
+    "OfficeIMO.Visio.ChartForgeX"
+  ],
+  "description": "HTML, MHTML and site-bundle PDF and image output each have one entry point: `ToPdf`, `ToPdfAsync`, `SaveAsPdf` and `ToImages` take the render profile, page set and document state on their options, and `HtmlPdfExportOptions.CheckAccessibility` adds accessibility findings to the conversion report. `HtmlRenderEngine.Render` takes an `HtmlRenderRequest` for custom render axes. `HtmlSiteBundle` gains `ToPdf` and `ToPdfAsync`.",
+  "breaking": [
+    "html/html-to-pdf-with-a-render-request",
+    "html/html-images-with-a-render-request"
+  ]
+}

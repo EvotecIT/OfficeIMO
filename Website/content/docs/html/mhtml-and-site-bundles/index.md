@@ -160,8 +160,7 @@ Console.WriteLine($"{bundle.EntryPath}: {bundle.EntryNames.Count} entries");
 var options = new HtmlPdfExportOptions();
 options.PdfOptions.ResourcePolicy.AllowEmbeddedPackageResources = true;
 
-HtmlPdfRenderRequestResult result = await bundle.RenderPdfAsync(
-    HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));
+OfficeConversionResult<PdfDocument> result = await bundle.ToPdfAsync(options);
 File.WriteAllBytes("saved-site.pdf", result.Value.ToBytes());
 ```
 

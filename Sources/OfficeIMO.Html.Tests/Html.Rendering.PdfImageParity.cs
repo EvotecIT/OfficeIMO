@@ -49,7 +49,7 @@ public sealed partial class HtmlRenderingTests {
             token.ThrowIfCancellationRequested();
             streamed.Add(image);
         }, options);
-        var retained = HtmlRenderEngine.Execute(document, HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged,
+        var retained = HtmlRenderEngine.Render(document, HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged,
             HtmlRenderEncoder.Png, HtmlPdfExportOptions.ForImageExport(options)).WithPageSet(HtmlRenderPageSet.Page(1)));
         var selected = retained.ToImage();
         Assert.Equal(width, selected.Width);
@@ -81,7 +81,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(all[1].Bytes, document.ToImage(secondPage).Bytes);
         Assert.Equal(all[1].Bytes, (await document.ToImageAsync(secondPage)).Value.Bytes);
         Assert.Throws<ArgumentException>(() => document.ToImage(selectedOptions.WithFormat(OfficeImageExportFormat.Png)));
-        var selectedRetained = HtmlRenderEngine.Execute(document, HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged,
+        var selectedRetained = HtmlRenderEngine.Render(document, HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged,
             HtmlRenderEncoder.Png, HtmlPdfExportOptions.ForImageExport(selectedOptions)).WithPageSet(HtmlRenderPageSet.Page(1)));
         Assert.Equal(all[1].Bytes, selectedRetained.ToImage().Bytes);
         selectedOptions.PageSelector = OfficePageSelector.Parse("3,1,3");

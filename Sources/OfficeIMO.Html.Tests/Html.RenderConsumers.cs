@@ -22,14 +22,14 @@ public sealed class HtmlRenderConsumerTests {
         };
         HtmlConversionDocument source = HtmlConversionDocument.Parse(PagedHtml);
 
-        HtmlRenderResult selected = HtmlRenderEngine.Execute(source,
+        HtmlRenderResult selected = HtmlRenderEngine.Render(source,
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Geometry, options)
                 .WithPageSet(HtmlRenderPageSet.Page(1)));
         Assert.True(selected.GetSurface(0).TryMapToSource(10D, 20D, out HtmlRenderSourcePoint? selectedPoint));
         Assert.Equal(2, selectedPoint!.SourcePageNumber);
         Assert.Equal(new HtmlRenderPoint(10D, 20D), selectedPoint.SourcePoint);
 
-        HtmlRenderResult stitched = HtmlRenderEngine.Execute(source,
+        HtmlRenderResult stitched = HtmlRenderEngine.Render(source,
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Geometry, options)
                 .WithPageSet(HtmlRenderPageSet.Stitched()));
         Assert.True(stitched.GetSurface(0).TryMapToSource(10D, 300D, out HtmlRenderSourcePoint? stitchedPoint));
@@ -79,7 +79,7 @@ public sealed class HtmlRenderConsumerTests {
     public void HitTestReportsBoundedTraversal() {
         var html = new StringBuilder("<style>html,body{margin:0}span{display:block;height:20px}</style>");
         for (int index = 0; index < 20; index++) html.Append("<span>item</span>");
-        HtmlRenderResult result = HtmlRenderEngine.Execute(
+        HtmlRenderResult result = HtmlRenderEngine.Render(
             HtmlConversionDocument.Parse(html.ToString()),
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.ScreenFullPage, HtmlRenderEncoder.HitTest));
         HtmlRenderVisual visual = result.Document.Pages[0].Visuals.First(item => item.Y >= 0D);
@@ -226,7 +226,7 @@ public sealed class HtmlRenderConsumerTests {
             BackgroundColor = OfficeColor.FromRgba(10, 20, 30, 200),
             PageSelector = OfficePageSelector.Parse("2")
         };
-        HtmlRenderResult result = HtmlRenderEngine.Execute(
+        HtmlRenderResult result = HtmlRenderEngine.Render(
             HtmlConversionDocument.Parse(PagedHtml),
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Svg, HtmlPdfExportOptions.ForImageExport(options))
                 .WithPageSet(HtmlRenderPageSet.Pages(1, 2)));
@@ -269,7 +269,7 @@ public sealed class HtmlRenderConsumerTests {
             ViewportHeight = 80D,
             Margins = HtmlRenderMargins.All(0D)
         };
-        HtmlRenderResult result = HtmlRenderEngine.Execute(
+        HtmlRenderResult result = HtmlRenderEngine.Render(
             HtmlConversionDocument.Parse("<div style='width:60px;height:30px;background:#369'>PNG</div>"),
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.ScreenViewport, HtmlRenderEncoder.Png, HtmlPdfExportOptions.ForImageExport(options)));
         HtmlRenderArchiveResult archive = result.ExportArchive();
@@ -277,7 +277,7 @@ public sealed class HtmlRenderConsumerTests {
         Assert.Equal("image/png", Assert.Single(archive.Manifest.Pages).MimeType);
         Assert.Throws<OfficeLimitExceededException>(() => result.ExportArchive(
             new HtmlRenderArchiveOptions { MaxArchiveBytes = 32 }));
-        Assert.Throws<InvalidOperationException>(() => HtmlRenderEngine.Execute(
+        Assert.Throws<InvalidOperationException>(() => HtmlRenderEngine.Render(
                 HtmlConversionDocument.Parse("<p>display list</p>"),
                 HtmlRenderRequest.Create(HtmlRenderIntentProfile.ScreenFullPage, HtmlRenderEncoder.DisplayList))
             .ExportArchive());
@@ -293,7 +293,7 @@ public sealed class HtmlRenderConsumerTests {
             MaxRasterPixels = 1_000,
             RasterOverflowBehavior = OfficeRasterOverflowBehavior.ReduceScale
         };
-        HtmlRenderResult result = HtmlRenderEngine.Execute(
+        HtmlRenderResult result = HtmlRenderEngine.Render(
                 HtmlConversionDocument.Parse("<div style='width:60px;height:30px;background:#369'>PNG</div>"),
                 HtmlRenderRequest.Create(HtmlRenderIntentProfile.ScreenViewport, HtmlRenderEncoder.Png, HtmlPdfExportOptions.ForImageExport(options)))
             .WithAdditionalDiagnostics(new[] {

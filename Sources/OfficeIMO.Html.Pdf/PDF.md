@@ -29,8 +29,10 @@ to fragment targets outside the selected pages are also omitted with that warnin
 The same behavior applies to PDF-backed image export. `LossPolicy = OfficeLossPolicy.Fail` still rejects
 these omissions when strict conversion is requested.
 
-`ToPdf()` uses the print-paged layout. Use an explicit
-render request when the PDF should follow another layout contract:
+`ToPdf()` uses the print-paged layout. Set `Profile` on the options when the
+PDF should follow another layout contract; the profile decides CSS media, layout
+surface and pagination. `PageSet` selects surfaces and `DocumentState` records
+whether the source is a static file or an edited snapshot:
 
 ```csharp
 using OfficeIMO.Drawing;
@@ -41,33 +43,20 @@ var options = new HtmlPdfExportOptions {
     Margins = HtmlRenderMargins.All(24)
 };
 
-HtmlPdfRenderRequestResult print = source.RenderPdf(
-    HtmlRenderRequest.Create(
-        HtmlRenderIntentProfile.PrintPaged,
-        HtmlRenderEncoder.Pdf,
-        options));
+PdfDocument print = source.ToPdf(options);
 
-HtmlPdfRenderRequestResult screenReflow = source.RenderPdf(
-    HtmlRenderRequest.Create(
-        HtmlRenderIntentProfile.ScreenMediaPaged,
-        HtmlRenderEncoder.Pdf,
-        options));
+options.Profile = HtmlRenderIntentProfile.ScreenMediaPaged;
+PdfDocument screenReflow = source.ToPdf(options);
 
-HtmlPdfRenderRequestResult screenSnapshot = source.RenderPdf(
-    HtmlRenderRequest.Create(
-        HtmlRenderIntentProfile.ScreenSnapshotPaged,
-        HtmlRenderEncoder.Pdf,
-        options));
-
-byte[] pdf = screenSnapshot.ToBytes();
-double firstSliceOffset = screenSnapshot.RenderResult.Surfaces[0].SourceOffsetY;
+options.Profile = HtmlRenderIntentProfile.ScreenSnapshotPaged;
+options.PageSet = HtmlRenderPageSet.Pages(firstPageIndex: 0, pageCount: 2);
+byte[] pdf = source.ToPdf(options).ToBytes();
 ```
 
-The same request may override CSS media, layout surface, or pagination through
-`WithCssMedia(...)`, `WithLayoutSurface(...)`, and `WithPagination(...)`.
-Use `WithLayout(...)` or `WithAxes(...)` when coupled geometry axes must change
-atomically. Such a custom combination is reported as unqualified unless its effective axes
-still exactly match the named profile.
+To inspect the laid-out surfaces, or to override CSS media, layout surface or
+pagination independently of a profile, render an `HtmlRenderRequest` with
+`HtmlRenderEngine.Render(source, request)`. Such a custom combination is reported
+as unqualified unless its effective axes still exactly match the named profile.
 
 Print paged applies print CSS and normal fragmentation. Screen-media paged keeps
 screen CSS while reflowing into page sheets. Screen-snapshot paged preserves one
@@ -125,8 +114,8 @@ The [multi-format report example](../OfficeIMO.Examples/Converters/Html/HtmlMult
 
 ## ZIP site bundles
 
-Load a ZIP website through `OfficeIMO.Html.HtmlSiteBundle` and render it with the
-same explicit PDF intent used for an HTML document:
+Load a ZIP website through `OfficeIMO.Html.HtmlSiteBundle` and convert it with the
+same options used for an HTML document:
 
 ```csharp
 using OfficeIMO.Html;
@@ -134,12 +123,13 @@ using OfficeIMO.Html.Pdf;
 
 using Stream source = File.OpenRead("saved-site.zip");
 HtmlSiteBundle bundle = await HtmlSiteBundle.LoadAsync(source);
-HtmlPdfRenderRequestResult result = await bundle.RenderPdfAsync(
-    HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf));
-File.WriteAllBytes("saved-site.pdf", result.ToBytes());
+var options = new HtmlPdfExportOptions();
+options.PdfOptions.ResourcePolicy.AllowEmbeddedPackageResources = true;
+OfficeConversionResult<PdfDocument> result = await bundle.ToPdfAsync(options);
+File.WriteAllBytes("saved-site.pdf", result.Value.ToBytes());
 ```
 
-The result retains the selected HTML surfaces and combined conversion report.
+The result carries the combined conversion report.
 Archive images, CSS and fonts require `PdfOptions.ResourcePolicy.AllowEmbeddedPackageResources`.
 Local files and remote resources remain governed by their separate PDF permissions
 and an explicitly supplied resolver; loading a ZIP does not enable either permission.
@@ -284,7 +274,7 @@ var options = new HtmlPdfExportOptions {
 OfficeConversionReport report = HtmlConversionDocument.Parse(html).SaveAsPdf("report.pdf", options);
 ```
 
-`HtmlRenderResult.ThrowIfLoss()` checks retained layout diagnostics. For an explicit PDF request, `HtmlPdfRenderRequestResult.Report` holds the combined HTML and PDF diagnostics of the finished file, and `result.ThrowIfLoss()` refuses a lossy one. Encoded images carry their own `Diagnostics`; `image.CreateReport().ThrowIfLoss()` checks that completed image-export stage.
+`HtmlRenderResult.ThrowIfLoss()` checks retained layout diagnostics. `ToPdfAsync` returns the combined HTML and PDF diagnostics of the finished file in `Report`, and `result.ThrowIfLoss()` refuses a lossy one. Encoded images carry their own `Diagnostics`; `image.CreateReport().ThrowIfLoss()` checks that completed image-export stage.
 
 ## Accessibility validation
 
@@ -295,8 +285,10 @@ HTML-to-PDF enables tagging by default. Use real headings, table headers with
 images remain paint artifacts, including SVG with `role="presentation"` or
 `role="none"`.
 
-Validate the retained render result so source checks use the exact media,
-viewport, caller CSS and resolved stylesheets used by the operation:
+Set `CheckAccessibility` so the conversion checks its own output, with the exact
+media, viewport, caller CSS and resolved stylesheets it used. Each finding is an
+`HtmlPdfAccessibility*` diagnostic in the conversion report; errors count as
+failures, so `OfficeLossPolicy.Fail` refuses the PDF:
 
 ```csharp
 using OfficeIMO.Html;
@@ -306,27 +298,22 @@ HtmlConversionDocument source = HtmlConversionDocument.Parse("""
     <!doctype html><html lang="en"><head><title>Service review</title></head>
     <body><h1>Service review</h1><p>All scheduled checks are complete.</p></body></html>
     """);
-HtmlPdfRenderRequestResult rendered = source.RenderPdf(
-    HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf));
-HtmlPdfAccessibilityValidationResult validation = HtmlPdfAccessibilityValidator.Validate(rendered);
-if (!validation.IsValid) {
-    throw new InvalidOperationException(string.Join(Environment.NewLine,
-        validation.Issues.Select(issue => issue.Code + ": " + issue.Message)));
-}
-File.WriteAllBytes("service-review.pdf", rendered.ToBytes());
+OfficeConversionReport report = source.SaveAsPdf("service-review.pdf", new HtmlPdfExportOptions {
+    CheckAccessibility = true,
+    LossPolicy = OfficeLossPolicy.Fail
+});
 ```
 
-Validation does not load resources again or observe later changes to the caller's
-options. Source image-name checks cover CSS-visible source elements before page
-selection and clipping. Validate before editing the returned PDF. The older
-`Validate(source, pdfBytes)` overload assumes default print CSS without caller or
-externally resolved stylesheets; use the retained-result overload for generated
-documents. `Validate(pdfBytes)` checks the artifact alone and cannot recover
+The check does not load resources again. Source image-name checks cover
+CSS-visible source elements before page selection and clipping.
+`HtmlPdfAccessibilityValidator.Validate(source, pdfBytes)` checks a PDF you
+already have and assumes default print CSS without caller or externally resolved
+stylesheets; use `CheckAccessibility` for documents you generate. `Validate(pdfBytes)` checks the artifact alone and cannot recover
 source omissions that were not represented in its tags.
 
 The [accessible report example](../OfficeIMO.Examples/Converters/Html/HtmlAccessibleReport.cs)
 embeds the same regular and bold fonts for layout and PDF encoding, uses
-`PdfCreateOptions.PdfUa(...)`, and checks the retained result. Its
+`PdfCreateOptions.PdfUa(...)`, and sets `CheckAccessibility` with a failing loss policy. Its
 [HTML source](../OfficeIMO.Examples/Converters/Html/Content/Reports/accessibility-review.html)
 contains two pages, ordered and unordered lists, row and column table headers,
 a described figure, decorative SVG, an internal link, a labelled checkbox and

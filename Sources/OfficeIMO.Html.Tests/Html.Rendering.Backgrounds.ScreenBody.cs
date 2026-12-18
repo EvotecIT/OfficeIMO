@@ -26,7 +26,7 @@ public sealed partial class HtmlRenderingTests {
             Margins = HtmlRenderMargins.All(0D),
             HonorCssPageRules = false
         };
-        HtmlRenderResult result = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+        HtmlRenderResult result = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
             HtmlRenderRequest.Create(profile, HtmlRenderEncoder.DisplayList, options));
 
         OfficeRasterImage first = OfficeDrawingRasterRenderer.Render(result.Document.Pages[0].CreateDrawing(), 1D, OfficeColor.White);
@@ -67,7 +67,7 @@ public sealed partial class HtmlRenderingTests {
             HonorCssPageRules = false,
             UserAgentStyles = userAgentStyles
         };
-        HtmlRenderResult result = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+        HtmlRenderResult result = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
             HtmlRenderRequest.Create(profile, HtmlRenderEncoder.DisplayList, options));
 
         OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(result.Document.Pages[0].CreateDrawing(), 1D, OfficeColor.White);
