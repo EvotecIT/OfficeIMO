@@ -27,7 +27,7 @@ while (reader.Read())
 
 Use Core's `RowsAs<T>(mapper => ...)` for typed row mapping. The reader
 also exposes schema, file metadata and row counts. A seekable input stream is
-required and is owned by the reader unless it is opened with `leaveOpen: true`.
+required and is owned by the reader unless `ParquetReaderOptions.LeaveOpen` is set.
 
 ## Read whole columns
 

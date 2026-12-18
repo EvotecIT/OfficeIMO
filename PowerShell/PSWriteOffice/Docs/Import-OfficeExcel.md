@@ -29,19 +29,9 @@ Import-OfficeExcel [-Path] <string[]> -Table <string> [-NoHeader] [-As <ExcelImp
 Import-OfficeExcel -LiteralPath <string[]> [-Sheet <OfficeSheetSelector[]>] [-NoHeader] [-As <ExcelImportOutput>] [-NumericAsDecimal] [-FormulaMode <OfficeExcelFormulaMode>] [-Culture <cultureinfo>] [-SchemaSampleRows <int>] [-ChunkRows <int>] [-Range <string>] [<CommonParameters>]
 ```
 
-### Uri
-```powershell
-Import-OfficeExcel [-Uri] <uri> [-Sheet <OfficeSheetSelector[]>] [-NoHeader] [-As <ExcelImportOutput>] [-NumericAsDecimal] [-FormulaMode <OfficeExcelFormulaMode>] [-Culture <cultureinfo>] [-SchemaSampleRows <int>] [-ChunkRows <int>] [-Range <string>] [-AllowHttp] [-AllowPrivateNetworkAddresses] [<CommonParameters>]
-```
-
 ### LiteralPathTable
 ```powershell
 Import-OfficeExcel -Table <string> -LiteralPath <string[]> [-NoHeader] [-As <ExcelImportOutput>] [-NumericAsDecimal] [-FormulaMode <OfficeExcelFormulaMode>] [-Culture <cultureinfo>] [-SchemaSampleRows <int>] [-ChunkRows <int>] [<CommonParameters>]
-```
-
-### UriTable
-```powershell
-Import-OfficeExcel [-Uri] <uri> -Table <string> [-NoHeader] [-As <ExcelImportOutput>] [-NumericAsDecimal] [-FormulaMode <OfficeExcelFormulaMode>] [-Culture <cultureinfo>] [-SchemaSampleRows <int>] [-ChunkRows <int>] [-AllowHttp] [-AllowPrivateNetworkAddresses] [<CommonParameters>]
 ```
 
 ### DocumentTable
@@ -93,44 +83,12 @@ Reads every worksheet of each branch workbook (each row carries its WorksheetNam
 
 ## PARAMETERS
 
-### -AllowHttp
-Allow HTTP workbook downloads in addition to HTTPS.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Uri, UriTable
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -AllowPrivateNetworkAddresses
-Allow a workbook on a loopback, private, link-local or other non-public network address. Use only for trusted internal sources.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Uri, UriTable
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -As
 Selects objects, hashtables, a DataTable, an owned IDataReader or column output.
 
 ```yaml
 Type: ExcelImportOutput
-Parameter Sets: Document, Path, PathTable, LiteralPath, Uri, LiteralPathTable, UriTable, DocumentTable
+Parameter Sets: Document, Path, PathTable, LiteralPath, LiteralPathTable, DocumentTable
 Aliases: None
 Possible values: Object, Hashtable, DataTable, DataReader, Column
 
@@ -146,7 +104,7 @@ Worksheet row count requested from each streaming chunk when -As DataReader is u
 
 ```yaml
 Type: Int32
-Parameter Sets: Document, Path, PathTable, LiteralPath, Uri, LiteralPathTable, UriTable, DocumentTable
+Parameter Sets: Document, Path, PathTable, LiteralPath, LiteralPathTable, DocumentTable
 Aliases: None
 Possible values:
 
@@ -162,7 +120,7 @@ Culture used for value conversion and number-format presets.
 
 ```yaml
 Type: CultureInfo
-Parameter Sets: Document, Path, PathTable, LiteralPath, Uri, LiteralPathTable, UriTable, DocumentTable
+Parameter Sets: Document, Path, PathTable, LiteralPath, LiteralPathTable, DocumentTable
 Aliases: None
 Possible values:
 
@@ -194,7 +152,7 @@ Formula read mode. CachedValue returns workbook cached results; FormulaText retu
 
 ```yaml
 Type: OfficeExcelFormulaMode
-Parameter Sets: Document, Path, PathTable, LiteralPath, Uri, LiteralPathTable, UriTable, DocumentTable
+Parameter Sets: Document, Path, PathTable, LiteralPath, LiteralPathTable, DocumentTable
 Aliases: None
 Possible values: CachedValue, FormulaText
 
@@ -226,7 +184,7 @@ Writes data without a header row.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Document, Path, PathTable, LiteralPath, Uri, LiteralPathTable, UriTable, DocumentTable
+Parameter Sets: Document, Path, PathTable, LiteralPath, LiteralPathTable, DocumentTable
 Aliases: None
 Possible values:
 
@@ -242,7 +200,7 @@ Prefer decimals instead of doubles for numeric values.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Document, Path, PathTable, LiteralPath, Uri, LiteralPathTable, UriTable, DocumentTable
+Parameter Sets: Document, Path, PathTable, LiteralPath, LiteralPathTable, DocumentTable
 Aliases: None
 Possible values:
 
@@ -274,7 +232,7 @@ A1 cell range on the selected worksheet.
 
 ```yaml
 Type: String
-Parameter Sets: Document, Path, LiteralPath, Uri
+Parameter Sets: Document, Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -290,7 +248,7 @@ Maximum row count inspected when -As DataReader infers the reader schema.
 
 ```yaml
 Type: Int32
-Parameter Sets: Document, Path, PathTable, LiteralPath, Uri, LiteralPathTable, UriTable, DocumentTable
+Parameter Sets: Document, Path, PathTable, LiteralPath, LiteralPathTable, DocumentTable
 Aliases: None
 Possible values:
 
@@ -306,7 +264,7 @@ Worksheet name, one-based position or native worksheet object. Native worksheet 
 
 ```yaml
 Type: OfficeSheetSelector[]
-Parameter Sets: Document, Path, LiteralPath, Uri
+Parameter Sets: Document, Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -322,28 +280,12 @@ Native Excel table used to resolve the source range or header.
 
 ```yaml
 Type: String
-Parameter Sets: PathTable, LiteralPathTable, UriTable, DocumentTable
+Parameter Sets: PathTable, LiteralPathTable, DocumentTable
 Aliases: None
 Possible values:
 
 Required: True
 Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Uri
-Remote workbook URI to import.
-
-```yaml
-Type: Uri
-Parameter Sets: Uri, UriTable
-Aliases: None
-Possible values:
-
-Required: True
-Position: 0
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

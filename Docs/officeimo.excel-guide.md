@@ -444,7 +444,7 @@ call creates another worksheet; each source is consumed once. Dispose completes
 the package. File destinations are replaced atomically after successful output;
 a failed or cancelled source discards the staged file. No table calls leave a
 file destination unchanged. Stream destinations support non-seekable output;
-use `leaveOpen: true` to retain the stream after completion.
+set `LeaveOpen = true` in `ExcelWriterOptions` to retain the stream after completion.
 
 The writer gives every row and cell an explicit `r` reference, as Excel does. Set
 `IncludeCellReferences = false` in `ExcelWriterOptions` to leave them out: the
@@ -2589,8 +2589,8 @@ and `sheet.ApplyNamedStyle(...)`.
 
 A file destination is published atomically when the writer is disposed after
 successful writes. A failed or canceled stream export may contain a partial
-package; discard or reset it before reuse. Pass `leaveOpen: true` when the caller
-owns the destination stream. Seek explicitly before reading it.
+package; discard or reset it before reuse. Set `LeaveOpen = true` in `ExcelWriterOptions` when the
+caller owns the destination stream. Seek explicitly before reading it.
 
 On .NET 8 and later, UTF-8 text can be written without creating a string:
 
