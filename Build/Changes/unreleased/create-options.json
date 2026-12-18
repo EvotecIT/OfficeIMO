@@ -1,0 +1,27 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Csv",
+    "OfficeIMO.Yaml",
+    "OfficeIMO.Toml",
+    "OfficeIMO.Rtf",
+    "OfficeIMO.AsciiDoc",
+    "OfficeIMO.Jupyter",
+    "OfficeIMO.OneNote",
+    "OfficeIMO.OpenDocument",
+    "OfficeIMO.Email",
+    "OfficeIMO.IWork",
+    "OfficeIMO.Adf"
+  ],
+  "description": "Every document type's `Create` now takes its own create options, including the path and stream overloads: `CsvCreateOptions` (delimiter, culture, encoding), `YamlCreateOptions` and `TomlCreateOptions` (byte order mark), `RtfCreateOptions` (default font), `JupyterCreateOptions` (kernel and language metadata), `OneNoteCreateOptions` (name), `OdfCreateOptions` (ODF version), and `AsciiDocCreateOptions`, `EmailCreateOptions`, `EmailMailboxCreateOptions` and `IWorkNumbersCreateOptions`. ADF documents now load from a file, stream or bytes with `AdfDocument.Load` and `LoadAsync`, save to a path or stream with `Save`, `SaveAsync` and `ToBytes`, and can be created for a path or stream; `AdfDocument.Create` takes `AdfCreateOptions` instead of content, and `AdfLoadOptions` holds `MaxInputBytes` directly with the other limits in `Limits`.",
+  "breaking": [
+    "csv/csv-create-options",
+    "yaml-toml/yaml-toml-create-options",
+    "rtf-asciidoc-latex/rtf-asciidoc-create-options",
+    "markdown/jupyter-create-options",
+    "other-formats/opendocument-onenote-iwork-create-options",
+    "email/email-create-options",
+    "markdown/adf-document-create-and-options"
+  ]
+}

@@ -16,7 +16,7 @@ public sealed partial class IWorkNumbersDocument {
     public IReadOnlyList<IWorkNumbersSheetBuilder> Sheets { get; }
 
     /// <summary>Creates an empty spreadsheet. Add at least one sheet and a table to each sheet before saving.</summary>
-    public static IWorkNumbersDocument Create() => new();
+    public static IWorkNumbersDocument Create(IWorkNumbersCreateOptions? options = null) => new();
 
     /// <summary>Adds a sheet with a unique name, compared without case.</summary>
     public IWorkNumbersSheetBuilder AddSheet(string name) {

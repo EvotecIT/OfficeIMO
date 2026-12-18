@@ -2037,9 +2037,6 @@ static OfficeIMO.OpenDocument.OdgBackgroundFluent.FillGradientName(this OfficeIM
 static OfficeIMO.OpenDocument.OdgBackgroundFluent.FillOpacity(this OfficeIMO.OpenDocument.OdgBackground! odgBackground, double? value) -> OfficeIMO.OpenDocument.OdgBackground!
 static OfficeIMO.OpenDocument.OdgBackgroundFluent.GradientStepCount(this OfficeIMO.OpenDocument.OdgBackground! odgBackground, int? value) -> OfficeIMO.OpenDocument.OdgBackground!
 static OfficeIMO.OpenDocument.OdgBackgroundFluent.NoFill(this OfficeIMO.OpenDocument.OdgBackground! odgBackground) -> OfficeIMO.OpenDocument.OdgBackground!
-static OfficeIMO.OpenDocument.OdgDocument.Create() -> OfficeIMO.OpenDocument.OdgDocument!
-static OfficeIMO.OpenDocument.OdgDocument.Create(System.IO.Stream! stream) -> OfficeIMO.OpenDocument.OdgDocument!
-static OfficeIMO.OpenDocument.OdgDocument.Create(string! path) -> OfficeIMO.OpenDocument.OdgDocument!
 static OfficeIMO.OpenDocument.OdgDocument.Load(System.IO.Stream! stream, OfficeIMO.OpenDocument.OdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OpenDocument.OdgDocument!
 static OfficeIMO.OpenDocument.OdgDocument.Load(string! path, OfficeIMO.OpenDocument.OdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OpenDocument.OdgDocument!
 static OfficeIMO.OpenDocument.OdgDocument.LoadAsync(System.IO.Stream! stream, OfficeIMO.OpenDocument.OdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OpenDocument.OdgDocument!>!
@@ -2086,9 +2083,6 @@ static OfficeIMO.OpenDocument.OdgShapeFluent.X1(this OfficeIMO.OpenDocument.OdgS
 static OfficeIMO.OpenDocument.OdgShapeFluent.X2(this OfficeIMO.OpenDocument.OdgShape! odgShape, OfficeIMO.OfficeLength value) -> OfficeIMO.OpenDocument.OdgShape!
 static OfficeIMO.OpenDocument.OdgShapeFluent.Y1(this OfficeIMO.OpenDocument.OdgShape! odgShape, OfficeIMO.OfficeLength value) -> OfficeIMO.OpenDocument.OdgShape!
 static OfficeIMO.OpenDocument.OdgShapeFluent.Y2(this OfficeIMO.OpenDocument.OdgShape! odgShape, OfficeIMO.OfficeLength value) -> OfficeIMO.OpenDocument.OdgShape!
-static OfficeIMO.OpenDocument.OdpDocument.Create() -> OfficeIMO.OpenDocument.OdpDocument!
-static OfficeIMO.OpenDocument.OdpDocument.Create(System.IO.Stream! stream) -> OfficeIMO.OpenDocument.OdpDocument!
-static OfficeIMO.OpenDocument.OdpDocument.Create(string! path) -> OfficeIMO.OpenDocument.OdpDocument!
 static OfficeIMO.OpenDocument.OdpDocument.Load(System.IO.Stream! stream, OfficeIMO.OpenDocument.OdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OpenDocument.OdpDocument!
 static OfficeIMO.OpenDocument.OdpDocument.Load(string! path, OfficeIMO.OpenDocument.OdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OpenDocument.OdpDocument!
 static OfficeIMO.OpenDocument.OdpDocument.LoadAsync(System.IO.Stream! stream, OfficeIMO.OpenDocument.OdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OpenDocument.OdpDocument!>!
@@ -2205,9 +2199,6 @@ static OfficeIMO.OpenDocument.OdsColumnFluent.DefaultCellStyleName(this OfficeIM
 static OfficeIMO.OpenDocument.OdsColumnFluent.Hidden(this OfficeIMO.OpenDocument.OdsColumn! odsColumn, bool value = true) -> OfficeIMO.OpenDocument.OdsColumn!
 static OfficeIMO.OpenDocument.OdsColumnFluent.StyleName(this OfficeIMO.OpenDocument.OdsColumn! odsColumn, string? value) -> OfficeIMO.OpenDocument.OdsColumn!
 static OfficeIMO.OpenDocument.OdsColumnFluent.Width(this OfficeIMO.OpenDocument.OdsColumn! odsColumn, OfficeIMO.OfficeLength? value) -> OfficeIMO.OpenDocument.OdsColumn!
-static OfficeIMO.OpenDocument.OdsDocument.Create() -> OfficeIMO.OpenDocument.OdsDocument!
-static OfficeIMO.OpenDocument.OdsDocument.Create(System.IO.Stream! stream) -> OfficeIMO.OpenDocument.OdsDocument!
-static OfficeIMO.OpenDocument.OdsDocument.Create(string! path) -> OfficeIMO.OpenDocument.OdsDocument!
 static OfficeIMO.OpenDocument.OdsDocument.Load(System.IO.Stream! stream, OfficeIMO.OpenDocument.OdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OpenDocument.OdsDocument!
 static OfficeIMO.OpenDocument.OdsDocument.Load(string! path, OfficeIMO.OpenDocument.OdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OpenDocument.OdsDocument!
 static OfficeIMO.OpenDocument.OdsDocument.LoadAsync(System.IO.Stream! stream, OfficeIMO.OpenDocument.OdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OpenDocument.OdsDocument!>!
@@ -2249,9 +2240,6 @@ static OfficeIMO.OpenDocument.OdsValidationFluent.DisplayList(this OfficeIMO.Ope
 static OfficeIMO.OpenDocument.OdsValidationFluent.ErrorMessage(this OfficeIMO.OpenDocument.OdsValidation! odsValidation, string? title, string? text, OfficeIMO.OpenDocument.OdsValidationMessageType messageType = OfficeIMO.OpenDocument.OdsValidationMessageType.Stop, bool display = true) -> OfficeIMO.OpenDocument.OdsValidation!
 static OfficeIMO.OpenDocument.OdsValidationFluent.HelpMessage(this OfficeIMO.OpenDocument.OdsValidation! odsValidation, string? title, string? text, bool display = true) -> OfficeIMO.OpenDocument.OdsValidation!
 static OfficeIMO.OpenDocument.OdsValidationFluent.ParsedCondition(this OfficeIMO.OpenDocument.OdsValidation! odsValidation, OfficeIMO.OpenDocument.OdsValidationConditionSyntax? value) -> OfficeIMO.OpenDocument.OdsValidation!
-static OfficeIMO.OpenDocument.OdtDocument.Create() -> OfficeIMO.OpenDocument.OdtDocument!
-static OfficeIMO.OpenDocument.OdtDocument.Create(System.IO.Stream! stream) -> OfficeIMO.OpenDocument.OdtDocument!
-static OfficeIMO.OpenDocument.OdtDocument.Create(string! path) -> OfficeIMO.OpenDocument.OdtDocument!
 static OfficeIMO.OpenDocument.OdtDocument.Load(System.IO.Stream! stream, OfficeIMO.OpenDocument.OdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OpenDocument.OdtDocument!
 static OfficeIMO.OpenDocument.OdtDocument.Load(string! path, OfficeIMO.OpenDocument.OdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OpenDocument.OdtDocument!
 static OfficeIMO.OpenDocument.OdtDocument.LoadAsync(System.IO.Stream! stream, OfficeIMO.OpenDocument.OdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OpenDocument.OdtDocument!>!
@@ -2340,3 +2328,21 @@ virtual OfficeIMO.OpenDocument.OdfShape.Bounds.set -> void
 virtual OfficeIMO.OpenDocument.OdfShape.Remove() -> void
 virtual OfficeIMO.OpenDocument.OdfShape.Transform.get -> OfficeIMO.Drawing.OfficeTransform?
 virtual OfficeIMO.OpenDocument.OdfShape.Transform.set -> void
+OfficeIMO.OpenDocument.OdfCreateOptions
+OfficeIMO.OpenDocument.OdfCreateOptions.OdfCreateOptions() -> void
+OfficeIMO.OpenDocument.OdfCreateOptions.Version.get -> OfficeIMO.OpenDocument.OdfVersion
+OfficeIMO.OpenDocument.OdfCreateOptions.Version.set -> void
+OfficeIMO.OpenDocument.OdfCreateOptionsFluent
+static OfficeIMO.OpenDocument.OdfCreateOptionsFluent.Version(this OfficeIMO.OpenDocument.OdfCreateOptions! odfCreateOptions, OfficeIMO.OpenDocument.OdfVersion value) -> OfficeIMO.OpenDocument.OdfCreateOptions!
+static OfficeIMO.OpenDocument.OdgDocument.Create(OfficeIMO.OpenDocument.OdfCreateOptions? options = null) -> OfficeIMO.OpenDocument.OdgDocument!
+static OfficeIMO.OpenDocument.OdgDocument.Create(System.IO.Stream! stream, OfficeIMO.OpenDocument.OdfCreateOptions? options = null) -> OfficeIMO.OpenDocument.OdgDocument!
+static OfficeIMO.OpenDocument.OdgDocument.Create(string! path, OfficeIMO.OpenDocument.OdfCreateOptions? options = null) -> OfficeIMO.OpenDocument.OdgDocument!
+static OfficeIMO.OpenDocument.OdpDocument.Create(OfficeIMO.OpenDocument.OdfCreateOptions? options = null) -> OfficeIMO.OpenDocument.OdpDocument!
+static OfficeIMO.OpenDocument.OdpDocument.Create(System.IO.Stream! stream, OfficeIMO.OpenDocument.OdfCreateOptions? options = null) -> OfficeIMO.OpenDocument.OdpDocument!
+static OfficeIMO.OpenDocument.OdpDocument.Create(string! path, OfficeIMO.OpenDocument.OdfCreateOptions? options = null) -> OfficeIMO.OpenDocument.OdpDocument!
+static OfficeIMO.OpenDocument.OdsDocument.Create(OfficeIMO.OpenDocument.OdfCreateOptions? options = null) -> OfficeIMO.OpenDocument.OdsDocument!
+static OfficeIMO.OpenDocument.OdsDocument.Create(System.IO.Stream! stream, OfficeIMO.OpenDocument.OdfCreateOptions? options = null) -> OfficeIMO.OpenDocument.OdsDocument!
+static OfficeIMO.OpenDocument.OdsDocument.Create(string! path, OfficeIMO.OpenDocument.OdfCreateOptions? options = null) -> OfficeIMO.OpenDocument.OdsDocument!
+static OfficeIMO.OpenDocument.OdtDocument.Create(OfficeIMO.OpenDocument.OdfCreateOptions? options = null) -> OfficeIMO.OpenDocument.OdtDocument!
+static OfficeIMO.OpenDocument.OdtDocument.Create(System.IO.Stream! stream, OfficeIMO.OpenDocument.OdfCreateOptions? options = null) -> OfficeIMO.OpenDocument.OdtDocument!
+static OfficeIMO.OpenDocument.OdtDocument.Create(string! path, OfficeIMO.OpenDocument.OdfCreateOptions? options = null) -> OfficeIMO.OpenDocument.OdtDocument!

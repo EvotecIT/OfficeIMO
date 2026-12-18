@@ -624,9 +624,6 @@ static OfficeIMO.AsciiDoc.AsciiDocDescriptionListItemFluent.Term(this OfficeIMO.
 static OfficeIMO.AsciiDoc.AsciiDocDirectiveResult.Preserve() -> OfficeIMO.AsciiDoc.AsciiDocDirectiveResult!
 static OfficeIMO.AsciiDoc.AsciiDocDirectiveResult.Remove() -> OfficeIMO.AsciiDoc.AsciiDocDirectiveResult!
 static OfficeIMO.AsciiDoc.AsciiDocDirectiveResult.Replace(string! source) -> OfficeIMO.AsciiDoc.AsciiDocDirectiveResult!
-static OfficeIMO.AsciiDoc.AsciiDocDocument.Create() -> OfficeIMO.AsciiDoc.AsciiDocDocument!
-static OfficeIMO.AsciiDoc.AsciiDocDocument.Create(System.IO.Stream! stream) -> OfficeIMO.AsciiDoc.AsciiDocDocument!
-static OfficeIMO.AsciiDoc.AsciiDocDocument.Create(string! path) -> OfficeIMO.AsciiDoc.AsciiDocDocument!
 static OfficeIMO.AsciiDoc.AsciiDocDocument.Load(System.IO.Stream! stream, OfficeIMO.AsciiDoc.AsciiDocLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.AsciiDoc.AsciiDocDocument!
 static OfficeIMO.AsciiDoc.AsciiDocDocument.Load(string! path, OfficeIMO.AsciiDoc.AsciiDocLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.AsciiDoc.AsciiDocDocument!
 static OfficeIMO.AsciiDoc.AsciiDocDocument.LoadAsync(System.IO.Stream! stream, OfficeIMO.AsciiDoc.AsciiDocLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.AsciiDoc.AsciiDocDocument!>!
@@ -696,3 +693,8 @@ virtual OfficeIMO.AsciiDoc.AsciiDocDelimitedBlock.Content.set -> void
 virtual OfficeIMO.AsciiDoc.AsciiDocInline.IsModified.get -> bool
 virtual OfficeIMO.AsciiDoc.AsciiDocMacroInline.AttributeList.get -> string!
 virtual OfficeIMO.AsciiDoc.AsciiDocMacroInline.AttributeList.set -> void
+OfficeIMO.AsciiDoc.AsciiDocCreateOptions
+OfficeIMO.AsciiDoc.AsciiDocCreateOptions.AsciiDocCreateOptions() -> void
+static OfficeIMO.AsciiDoc.AsciiDocDocument.Create(OfficeIMO.AsciiDoc.AsciiDocCreateOptions? options = null) -> OfficeIMO.AsciiDoc.AsciiDocDocument!
+static OfficeIMO.AsciiDoc.AsciiDocDocument.Create(System.IO.Stream! stream, OfficeIMO.AsciiDoc.AsciiDocCreateOptions? options = null) -> OfficeIMO.AsciiDoc.AsciiDocDocument!
+static OfficeIMO.AsciiDoc.AsciiDocDocument.Create(string! path, OfficeIMO.AsciiDoc.AsciiDocCreateOptions? options = null) -> OfficeIMO.AsciiDoc.AsciiDocDocument!

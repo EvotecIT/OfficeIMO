@@ -36,7 +36,7 @@ public sealed class EmailMailbox : IDisposable {
     internal EmailMailbox() { }
 
     /// <summary>Creates an empty mailbox in memory without associating a file.</summary>
-    public static EmailMailbox Create() => new EmailMailbox();
+    public static EmailMailbox Create(EmailMailboxCreateOptions? options = null) => new EmailMailbox();
 
     private readonly List<EmailMailboxEntry> _messages = new List<EmailMailboxEntry>();
 
@@ -47,15 +47,19 @@ public sealed class EmailMailbox : IDisposable {
     public string? FilePath { get; internal set; }
 
     /// <summary>Creates a document bound to a writable, seekable stream. Saving replaces its contents and leaves it open.</summary>
-    public static EmailMailbox Create(System.IO.Stream stream) {
+    /// <param name="stream">The destination that saving replaces.</param>
+    /// <param name="options">Creation settings, or <see langword="null"/> for the defaults.</param>
+    public static EmailMailbox Create(System.IO.Stream stream, EmailMailboxCreateOptions? options = null) {
         global::OfficeIMO.Core.Internal.OfficeDocumentLifecycle.EnsureAssociatedDestination(stream, nameof(stream));
-        var document = Create();
+        var document = Create(options);
         document._destinationStream = stream;
         return document;
     }
 
     /// <summary>Creates an empty mailbox associated with a file. The file is written on save.</summary>
-    public static EmailMailbox Create(string path) {
+    /// <param name="path">The file that saving writes.</param>
+    /// <param name="options">Creation settings, or <see langword="null"/> for the defaults.</param>
+    public static EmailMailbox Create(string path, EmailMailboxCreateOptions? options = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         return new EmailMailbox { FilePath = Path.GetFullPath(path) };
     }

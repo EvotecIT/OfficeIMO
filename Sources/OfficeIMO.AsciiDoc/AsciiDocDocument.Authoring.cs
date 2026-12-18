@@ -2,7 +2,8 @@ namespace OfficeIMO.AsciiDoc;
 
 public sealed partial class AsciiDocDocument {
     /// <summary>Creates an empty editable AsciiDoc document.</summary>
-    public static AsciiDocDocument Create() => Parse(string.Empty);
+    /// <param name="options">Creation settings, or <see langword="null"/>.</param>
+    public static AsciiDocDocument Create(AsciiDocCreateOptions? options = null) => Parse(string.Empty);
 
     /// <summary>Appends parsed AsciiDoc blocks, including their metadata and source trivia.</summary>
     public AsciiDocDocument Add(string source, AsciiDocLoadOptions? options = null) {

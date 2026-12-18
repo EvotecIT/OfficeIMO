@@ -33,26 +33,36 @@ public sealed partial class TomlDocument : IOfficeDocument {
         _root = new TomlTable(this, TomlTableKind.Root) { _state = TomlNodeState.Loaded };
     }
 
+#pragma warning disable RS0026 // The required path or stream argument keeps the Create overloads unambiguous.
     /// <summary>Creates an empty document in memory. Save it with <see cref="Save(string, TomlSaveOptions?, System.Threading.CancellationToken)"/> or <see cref="Save(Stream, TomlSaveOptions?, System.Threading.CancellationToken)"/>.</summary>
-    public static TomlDocument Create() => new TomlDocument(string.Empty, byteOrderMark: false, filePath: null);
+    /// <param name="options">How the document is written, or <see langword="null"/> for UTF-8 without a byte order mark.</param>
+    public static TomlDocument Create(TomlCreateOptions? options = null) => new TomlDocument(string.Empty, options?.ByteOrderMark == true, filePath: null);
+#pragma warning restore RS0026
 
+#pragma warning disable RS0026 // The required path or stream argument keeps the Create overloads unambiguous.
     /// <summary>Creates a document bound to a writable, seekable stream. Saving replaces its contents and leaves it open.</summary>
-    public static TomlDocument Create(System.IO.Stream stream) {
+    /// <param name="stream">The destination that saving replaces.</param>
+    /// <param name="options">How the document is written, or <see langword="null"/> for the defaults.</param>
+    public static TomlDocument Create(System.IO.Stream stream, TomlCreateOptions? options = null) {
         global::OfficeIMO.Core.Internal.OfficeDocumentLifecycle.EnsureAssociatedDestination(stream, nameof(stream));
-        var document = Create();
+        var document = Create(options);
         document._destinationStream = stream;
         return document;
     }
+#pragma warning restore RS0026
 
+#pragma warning disable RS0026 // The required path or stream argument keeps the Create overloads unambiguous.
     /// <summary>
     /// Creates an empty document that <see cref="Save(TomlSaveOptions?, System.Threading.CancellationToken)"/> writes to <paramref name="path"/>. Nothing is written until
     /// it is saved.
     /// </summary>
     /// <param name="path">The file the document saves to.</param>
-    public static TomlDocument Create(string path) {
+    /// <param name="options">How the document is written, or <see langword="null"/> for the defaults.</param>
+    public static TomlDocument Create(string path, TomlCreateOptions? options = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        return new TomlDocument(string.Empty, byteOrderMark: false, Path.GetFullPath(path));
+        return new TomlDocument(string.Empty, options?.ByteOrderMark == true, Path.GetFullPath(path));
     }
+#pragma warning restore RS0026
 
     /// <summary>
     /// Gets the full path of the file the document was loaded from, created for or last saved to, which <see cref="Save(TomlSaveOptions?, System.Threading.CancellationToken)"/>

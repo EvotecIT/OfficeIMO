@@ -872,7 +872,7 @@
     },
     {
       "id": "adf-document-create-and-options",
-      "title": "ADF documents use `Create`, `AdfLoadOptions` and `AdfSaveOptions`",
+      "title": "ADF documents use `Create`, `Load`, `Save` and their options",
       "action": "change",
       "old": [
         "AdfDocument..ctor",
@@ -882,16 +882,27 @@
       ],
       "new": [
         "AdfDocument.Create",
+        "AdfDocument.Load",
         "AdfDocument.Parse",
+        "AdfDocument.Save",
         "AdfDocument.ToJson",
+        "AdfCreateOptions",
         "AdfLoadOptions",
         "AdfSaveOptions"
       ],
-      "replacement": "`AdfDocument.Create(content)` replaces the constructors. `Parse(string text, AdfLoadOptions? options = null, CancellationToken cancellationToken = default)` and `ToJson(AdfSaveOptions? options = null, CancellationToken cancellationToken = default)` take their own options types: `AdfLoadOptions` derives from `AdfProcessingOptions`, and `AdfSaveOptions` is an output options type that holds the limits in `Limits`; `AdfSaveOptions.Indented` replaces the `indented` argument. `MaxInputBytes` is a `long`.",
+      "replacement": "`AdfDocument.Create(options)` replaces the constructors and, like every other document type, takes only its options (`AdfCreateOptions`, with the schema `Version`); add top-level nodes to `Content`. Documents load with `Load` from a path, stream or bytes and with `Parse` from text, and save with `Save` to their path or stream, `SaveAsync` and `ToBytes`, each returning an `OfficeConversionReport`; `ToJson` still returns the JSON text. `AdfLoadOptions` is a standalone load options type with `MaxInputBytes` (a `long`), the graph and text limits in `Limits` and `OnReport`; it no longer derives from `AdfProcessingOptions`. `AdfSaveOptions` holds the limits in `Limits`, and `AdfSaveOptions.Indented` replaces the `indented` argument.",
       "renames": [
         {
           "old": "new AdfDocument(blocks)",
-          "new": "AdfDocument.Create(blocks)"
+          "new": "AdfDocument.Create().Content(blocks)"
+        },
+        {
+          "old": "new AdfLoadOptions { MaxDepth = 32 }",
+          "new": "new AdfLoadOptions { Limits = { MaxDepth = 32 } }"
+        },
+        {
+          "old": "File.WriteAllText(path, document.ToJson())",
+          "new": "document.Save(path)"
         },
         {
           "old": "document.ToJson(indented: true)",
@@ -1079,6 +1090,24 @@
         "MarkdownTocOptions.DefaultSidebarWidthPx"
       ],
       "replacement": "`MarkdownTocOptions.DefaultMinLevel`, `DefaultMaxLevel`, `DefaultTitleLevel` and `DefaultSidebarWidthPx` are static read-only properties instead of constants. The values are the same. Code that needs a compile-time constant, such as an attribute argument or a default parameter value, has to use its own constant."
+    },
+    {
+      "id": "jupyter-create-options",
+      "title": "`JupyterDocument.Create` takes `JupyterCreateOptions`",
+      "action": "change",
+      "old": [
+        "JupyterDocument.Create"
+      ],
+      "new": [
+        "JupyterDocument.Create",
+        "JupyterCreateOptions"
+      ],
+      "replacement": "`JupyterDocument.Create`, with its path and stream overloads, takes an optional `JupyterCreateOptions`. `KernelName`, `KernelDisplayName` and `Language` write the notebook's `kernelspec` and `language_info` metadata. Existing calls compile unchanged.",
+      "example": {
+        "language": "csharp",
+        "before": "using var notebook = JupyterDocument.Create(\"analysis.ipynb\");",
+        "after": "using var notebook = JupyterDocument.Create(\"analysis.ipynb\", new JupyterCreateOptions { KernelName = \"python3\", KernelDisplayName = \"Python 3\", Language = \"python\" });"
+      }
     }
   ]
 }

@@ -26,6 +26,13 @@ public sealed class IWorkKeynoteCreateOptions {
     public OfficeLength Height { get; set; } = OfficeLength.Points(540);
 }
 
+/// <summary>Options for <see cref="IWorkNumbersDocument.Create(IWorkNumbersCreateOptions?)"/>.</summary>
+/// <remarks>A new spreadsheet has nothing to choose yet; the type gives <c>Create</c> the same shape as Pages and Keynote.
+/// Sheets and tables are content added to the document.</remarks>
+[PowerForge.Fluent.Fluent]
+public sealed class IWorkNumbersCreateOptions {
+}
+
 /// <summary>Settings for a PNG or JPEG image added to a new Pages document or Keynote slide.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class IWorkImageOptions {

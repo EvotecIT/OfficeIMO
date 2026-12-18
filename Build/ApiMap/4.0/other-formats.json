@@ -3564,6 +3564,31 @@
           "new": "EpubResource.Bytes"
         }
       ]
+    },
+    {
+      "id": "opendocument-onenote-iwork-create-options",
+      "title": "OpenDocument, OneNote and Numbers `Create` take create options",
+      "action": "change",
+      "old": [
+        "OdtDocument.Create",
+        "OdsDocument.Create",
+        "OdpDocument.Create",
+        "OdgDocument.Create",
+        "OneNoteNotebook.Create",
+        "OneNoteSection.Create",
+        "IWorkNumbersDocument.Create"
+      ],
+      "new": [
+        "OdfCreateOptions",
+        "OneNoteCreateOptions",
+        "IWorkNumbersCreateOptions"
+      ],
+      "replacement": "`OdtDocument`, `OdsDocument`, `OdpDocument` and `OdgDocument` `Create` take an optional `OdfCreateOptions` whose `Version` picks the ODF version written (1.4 by default). `OneNoteNotebook.Create` and `OneNoteSection.Create` take an optional `OneNoteCreateOptions` whose `Name` names the new notebook or section. `IWorkNumbersDocument.Create` takes an optional `IWorkNumbersCreateOptions`, alongside the Pages and Keynote options, with no settings yet. The path and stream overloads take the same options, and existing calls compile unchanged.",
+      "example": {
+        "language": "csharp",
+        "before": "using var document = OdtDocument.Create(\"report.odt\");",
+        "after": "using var document = OdtDocument.Create(\"report.odt\", new OdfCreateOptions { Version = OdfVersion.V1_3 });"
+      }
     }
   ]
 }
