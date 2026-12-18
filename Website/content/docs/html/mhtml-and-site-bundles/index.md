@@ -149,8 +149,10 @@ officeimo html render saved-page.mhtml --profile screen-full-page --encoder png 
 ### C#
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Html;
 using OfficeIMO.Html.Pdf;
+using OfficeIMO.Pdf;
 
 HtmlSiteBundle bundle = await HtmlSiteBundle.LoadAsync("saved-site.zip",
     new HtmlSiteBundleOptions { EntryPath = "articles/report.html" });

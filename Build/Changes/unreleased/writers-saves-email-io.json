@@ -9,7 +9,6 @@
     "OfficeIMO.Data.Parquet",
     "OfficeIMO.Data.Arrow",
     "OfficeIMO.Toml",
-    "OfficeIMO.Markup",
     "OfficeIMO.Core",
     "OfficeIMO",
     "OfficeIMO.Html",
