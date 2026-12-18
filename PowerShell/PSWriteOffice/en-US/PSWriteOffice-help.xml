@@ -17264,7 +17264,7 @@ column; a header missing from the input is added as a new column.</maml:para>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
           <maml:name>Type</maml:name>
           <maml:description>
-            <maml:para>Shared chart family. Bubble requires the separate native bubble-data contract.</maml:para>
+            <maml:para>Validation type. List and Formula use their own parameter sets; the comparison types take -Operator and -Value.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">ExcelValidationType</command:parameterValue>
           <command:parameterValueGroup>
@@ -17275,7 +17275,6 @@ column; a header missing from the input is added as a new column.</maml:para>
             <command:parameterValue required="false" variableLength="false">Time</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">TextLength</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Formula</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">AnyValue</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>ExcelValidationType</maml:name>
@@ -17443,7 +17442,7 @@ column; a header missing from the input is added as a new column.</maml:para>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
           <maml:name>Type</maml:name>
           <maml:description>
-            <maml:para>Shared chart family. Bubble requires the separate native bubble-data contract.</maml:para>
+            <maml:para>Validation type. List and Formula use their own parameter sets; the comparison types take -Operator and -Value.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">ExcelValidationType</command:parameterValue>
           <command:parameterValueGroup>
@@ -17454,7 +17453,6 @@ column; a header missing from the input is added as a new column.</maml:para>
             <command:parameterValue required="false" variableLength="false">Time</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">TextLength</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Formula</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">AnyValue</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>ExcelValidationType</maml:name>
@@ -17600,7 +17598,7 @@ column; a header missing from the input is added as a new column.</maml:para>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
           <maml:name>Type</maml:name>
           <maml:description>
-            <maml:para>Shared chart family. Bubble requires the separate native bubble-data contract.</maml:para>
+            <maml:para>Validation type. List and Formula use their own parameter sets; the comparison types take -Operator and -Value.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">ExcelValidationType</command:parameterValue>
           <command:parameterValueGroup>
@@ -17611,7 +17609,6 @@ column; a header missing from the input is added as a new column.</maml:para>
             <command:parameterValue required="false" variableLength="false">Time</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">TextLength</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Formula</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">AnyValue</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>ExcelValidationType</maml:name>
@@ -17769,7 +17766,7 @@ column; a header missing from the input is added as a new column.</maml:para>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
           <maml:name>Type</maml:name>
           <maml:description>
-            <maml:para>Shared chart family. Bubble requires the separate native bubble-data contract.</maml:para>
+            <maml:para>Validation type. List and Formula use their own parameter sets; the comparison types take -Operator and -Value.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">ExcelValidationType</command:parameterValue>
           <command:parameterValueGroup>
@@ -17780,7 +17777,6 @@ column; a header missing from the input is added as a new column.</maml:para>
             <command:parameterValue required="false" variableLength="false">Time</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">TextLength</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Formula</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">AnyValue</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>ExcelValidationType</maml:name>
@@ -17984,7 +17980,7 @@ column; a header missing from the input is added as a new column.</maml:para>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
           <maml:name>Type</maml:name>
           <maml:description>
-            <maml:para>Shared chart family. Bubble requires the separate native bubble-data contract.</maml:para>
+            <maml:para>Validation type. List and Formula use their own parameter sets; the comparison types take -Operator and -Value.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">ExcelValidationType</command:parameterValue>
           <command:parameterValueGroup>
@@ -17995,7 +17991,6 @@ column; a header missing from the input is added as a new column.</maml:para>
             <command:parameterValue required="false" variableLength="false">Time</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">TextLength</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Formula</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">AnyValue</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>ExcelValidationType</maml:name>
@@ -18177,7 +18172,7 @@ column; a header missing from the input is added as a new column.</maml:para>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
           <maml:name>Type</maml:name>
           <maml:description>
-            <maml:para>Shared chart family. Bubble requires the separate native bubble-data contract.</maml:para>
+            <maml:para>Validation type. List and Formula use their own parameter sets; the comparison types take -Operator and -Value.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">ExcelValidationType</command:parameterValue>
           <command:parameterValueGroup>
@@ -18188,7 +18183,6 @@ column; a header missing from the input is added as a new column.</maml:para>
             <command:parameterValue required="false" variableLength="false">Time</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">TextLength</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Formula</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">AnyValue</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>ExcelValidationType</maml:name>
@@ -18404,7 +18398,7 @@ column; a header missing from the input is added as a new column.</maml:para>
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
         <maml:name>Type</maml:name>
         <maml:description>
-          <maml:para>Shared chart family. Bubble requires the separate native bubble-data contract.</maml:para>
+          <maml:para>Validation type. List and Formula use their own parameter sets; the comparison types take -Operator and -Value.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">ExcelValidationType</command:parameterValue>
         <command:parameterValueGroup>
@@ -18415,7 +18409,6 @@ column; a header missing from the input is added as a new column.</maml:para>
           <command:parameterValue required="false" variableLength="false">Time</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">TextLength</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Formula</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">AnyValue</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>ExcelValidationType</maml:name>
@@ -27150,7 +27143,7 @@ They are rendered behind generated content and should usually use restrained opa
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Title</maml:name>
           <maml:description>
-            <maml:para>Chart title; Chart by default.</maml:para>
+            <maml:para>Chart title. No title is drawn when it is omitted.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -27338,7 +27331,7 @@ They are rendered behind generated content and should usually use restrained opa
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Title</maml:name>
           <maml:description>
-            <maml:para>Chart title; Chart by default.</maml:para>
+            <maml:para>Chart title. No title is drawn when it is omitted.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -27526,7 +27519,7 @@ They are rendered behind generated content and should usually use restrained opa
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Title</maml:name>
         <maml:description>
-          <maml:para>Chart title; Chart by default.</maml:para>
+          <maml:para>Chart title. No title is drawn when it is omitted.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -29187,7 +29180,7 @@ They are rendered behind generated content and should usually use restrained opa
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return the added image.</maml:para>
+            <maml:para>Return the PDF document.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -29391,7 +29384,7 @@ They are rendered behind generated content and should usually use restrained opa
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>SvgPolicy</maml:name>
           <maml:description>
-            <maml:para>How SVG images are handled: rendered as vector content or refused.</maml:para>
+            <maml:para>How SVG images are placed: PreserveVector keeps vector content, RasterizeWhenNeeded draws a raster image when the SVG can't stay vector.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeVisualSvgPolicy</command:parameterValue>
           <command:parameterValueGroup>
@@ -29575,7 +29568,7 @@ They are rendered behind generated content and should usually use restrained opa
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return the added image.</maml:para>
+            <maml:para>Return the PDF document.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -29623,7 +29616,7 @@ They are rendered behind generated content and should usually use restrained opa
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>SvgPolicy</maml:name>
           <maml:description>
-            <maml:para>How SVG images are handled: rendered as vector content or refused.</maml:para>
+            <maml:para>How SVG images are placed: PreserveVector keeps vector content, RasterizeWhenNeeded draws a raster image when the SVG can't stay vector.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeVisualSvgPolicy</command:parameterValue>
           <command:parameterValueGroup>
@@ -29807,7 +29800,7 @@ They are rendered behind generated content and should usually use restrained opa
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>PassThru</maml:name>
         <maml:description>
-          <maml:para>Return the added image.</maml:para>
+          <maml:para>Return the PDF document.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -29867,7 +29860,7 @@ They are rendered behind generated content and should usually use restrained opa
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>SvgPolicy</maml:name>
         <maml:description>
-          <maml:para>How SVG images are handled: rendered as vector content or refused.</maml:para>
+          <maml:para>How SVG images are placed: PreserveVector keeps vector content, RasterizeWhenNeeded draws a raster image when the SVG can't stay vector.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">OfficeVisualSvgPolicy</command:parameterValue>
         <command:parameterValueGroup>
@@ -70341,7 +70334,7 @@ $notebook | Save-OfficeJupyter -Path ./notebook-without-outputs.ipynb</dev:code>
       <maml:para>A file is stored under its name and a folder under its own name, with everything beneath it. The format follows the
 destination's extension (.zip, .7z, .tar, .tar.gz, .tgz, .tar.zst, .tar.xz, .tar.bz2, .tar.lz4, .tar.lz, .cpio, .a,
 .iso or .cab) unless -Format names one. The archive is written beside the destination and published only when complete.
-An existing destination is replaced unless -NoClobber is given.</maml:para>
+An existing destination is replaced unless -NoClobber is given. Split output (-VolumeSize) needs unused destination paths.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Path">
@@ -70396,7 +70389,7 @@ An existing destination is replaced unless -NoClobber is given.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>NoClobber</maml:name>
           <maml:description>
-            <maml:para>Refuse to replace an existing archive. Without it the archive replaces the file.</maml:para>
+            <maml:para>Refuse to replace an existing archive. Without it a single-file archive replaces the file; split volumes always need unused paths.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -70594,7 +70587,7 @@ name.002, ...). Every volume is returned.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>NoClobber</maml:name>
           <maml:description>
-            <maml:para>Refuse to replace an existing archive. Without it the archive replaces the file.</maml:para>
+            <maml:para>Refuse to replace an existing archive. Without it a single-file archive replaces the file; split volumes always need unused paths.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -70780,7 +70773,7 @@ name.002, ...). Every volume is returned.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>NoClobber</maml:name>
         <maml:description>
-          <maml:para>Refuse to replace an existing archive. Without it the archive replaces the file.</maml:para>
+          <maml:para>Refuse to replace an existing archive. Without it a single-file archive replaces the file; split volumes always need unused paths.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -113118,7 +113111,7 @@ and item limit match the original migration.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>NeedsReview</maml:name>
           <maml:description>
-            <maml:para>Return only fonts that are not embedded or have no ToUnicode map.</maml:para>
+            <maml:para>Return only fonts that need review: fonts without an embedded font file, except the standard 14 Type1 fonts, and Type0 or Identity-encoded fonts without a ToUnicode map.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -113205,7 +113198,7 @@ and item limit match the original migration.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>NeedsReview</maml:name>
           <maml:description>
-            <maml:para>Return only fonts that are not embedded or have no ToUnicode map.</maml:para>
+            <maml:para>Return only fonts that need review: fonts without an embedded font file, except the standard 14 Type1 fonts, and Type0 or Identity-encoded fonts without a ToUnicode map.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -113256,7 +113249,7 @@ and item limit match the original migration.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>NeedsReview</maml:name>
           <maml:description>
-            <maml:para>Return only fonts that are not embedded or have no ToUnicode map.</maml:para>
+            <maml:para>Return only fonts that need review: fonts without an embedded font file, except the standard 14 Type1 fonts, and Type0 or Identity-encoded fonts without a ToUnicode map.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -113331,7 +113324,7 @@ and item limit match the original migration.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>NeedsReview</maml:name>
         <maml:description>
-          <maml:para>Return only fonts that are not embedded or have no ToUnicode map.</maml:para>
+          <maml:para>Return only fonts that need review: fonts without an embedded font file, except the standard 14 Type1 fonts, and Type0 or Identity-encoded fonts without a ToUnicode map.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -120427,7 +120420,7 @@ root table is returned.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Contains</maml:name>
           <maml:description>
-            <maml:para>Return only fields whose code or result contains this text.</maml:para>
+            <maml:para>Return only fields whose field code contains this text.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -120554,7 +120547,7 @@ root table is returned.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Contains</maml:name>
           <maml:description>
-            <maml:para>Return only fields whose code or result contains this text.</maml:para>
+            <maml:para>Return only fields whose field code contains this text.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -120681,7 +120674,7 @@ root table is returned.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Contains</maml:name>
           <maml:description>
-            <maml:para>Return only fields whose code or result contains this text.</maml:para>
+            <maml:para>Return only fields whose field code contains this text.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -120808,7 +120801,7 @@ root table is returned.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Contains</maml:name>
         <maml:description>
-          <maml:para>Return only fields whose code or result contains this text.</maml:para>
+          <maml:para>Return only fields whose field code contains this text.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -122787,7 +122780,7 @@ root table is returned.</maml:para>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Index</maml:name>
           <maml:description>
-            <maml:para>Zero-based section indexes to return.</maml:para>
+            <maml:para>One-based section indexes to return.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32[]</command:parameterValue>
           <dev:type>
@@ -122802,7 +122795,7 @@ root table is returned.</maml:para>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Index</maml:name>
           <maml:description>
-            <maml:para>Zero-based section indexes to return.</maml:para>
+            <maml:para>One-based section indexes to return.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32[]</command:parameterValue>
           <dev:type>
@@ -122829,7 +122822,7 @@ root table is returned.</maml:para>
         <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Index</maml:name>
           <maml:description>
-            <maml:para>Zero-based section indexes to return.</maml:para>
+            <maml:para>One-based section indexes to return.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32[]</command:parameterValue>
           <dev:type>
@@ -122868,7 +122861,7 @@ root table is returned.</maml:para>
       <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Index</maml:name>
         <maml:description>
-          <maml:para>Zero-based section indexes to return.</maml:para>
+          <maml:para>One-based section indexes to return.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int32[]</command:parameterValue>
         <dev:type>
@@ -159466,7 +159459,7 @@ $notebook | Close-OfficeJupyter</dev:code>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Label</maml:name>
           <maml:description>
-            <maml:para>Text shown on the redaction mark.</maml:para>
+            <maml:para>Label that identifies the area in redaction plans and results. It is not drawn on the page.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
@@ -159502,7 +159495,7 @@ $notebook | Close-OfficeJupyter</dev:code>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>X</maml:name>
           <maml:description>
-            <maml:para>Distance of the area's left edge from the left of the page.</maml:para>
+            <maml:para>X coordinate of the area's left edge in native PDF page space. When the page box does not start at 0, add its left offset.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">OfficeLength</command:parameterValue>
           <dev:type>
@@ -159514,7 +159507,7 @@ $notebook | Close-OfficeJupyter</dev:code>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Y</maml:name>
           <maml:description>
-            <maml:para>Distance of the area's bottom edge from the bottom of the page.</maml:para>
+            <maml:para>Y coordinate of the area's bottom edge in native PDF page space. When the page box does not start at 0, add its bottom offset.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">OfficeLength</command:parameterValue>
           <dev:type>
@@ -159541,7 +159534,7 @@ $notebook | Close-OfficeJupyter</dev:code>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Label</maml:name>
         <maml:description>
-          <maml:para>Text shown on the redaction mark.</maml:para>
+          <maml:para>Label that identifies the area in redaction plans and results. It is not drawn on the page.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
@@ -159577,7 +159570,7 @@ $notebook | Close-OfficeJupyter</dev:code>
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>X</maml:name>
         <maml:description>
-          <maml:para>Distance of the area's left edge from the left of the page.</maml:para>
+          <maml:para>X coordinate of the area's left edge in native PDF page space. When the page box does not start at 0, add its left offset.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">OfficeLength</command:parameterValue>
         <dev:type>
@@ -159589,7 +159582,7 @@ $notebook | Close-OfficeJupyter</dev:code>
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Y</maml:name>
         <maml:description>
-          <maml:para>Distance of the area's bottom edge from the bottom of the page.</maml:para>
+          <maml:para>Y coordinate of the area's bottom edge in native PDF page space. When the page box does not start at 0, add its bottom offset.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">OfficeLength</command:parameterValue>
         <dev:type>
@@ -173714,7 +173707,7 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
           <maml:name>Content</maml:name>
           <maml:description>
-            <maml:para>Block of paragraph commands that make up the cell.</maml:para>
+            <maml:para>Block of WordText commands whose runs make up the cell text.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">ScriptBlock</command:parameterValue>
           <dev:type>
@@ -173827,7 +173820,7 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
         <maml:name>Content</maml:name>
         <maml:description>
-          <maml:para>Block of paragraph commands that make up the cell.</maml:para>
+          <maml:para>Block of WordText commands whose runs make up the cell text.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">ScriptBlock</command:parameterValue>
         <dev:type>
@@ -183259,7 +183252,7 @@ message gives the line, column and offending source line.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return each optimized FileInfo.</maml:para>
+            <maml:para>Return the optimization report, or the hidden-data result with -Sanitize, instead of the written FileInfo.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -183428,7 +183421,7 @@ message gives the line, column and offending source line.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return each optimized FileInfo.</maml:para>
+            <maml:para>Return the optimization report, or the hidden-data result with -Sanitize, instead of the written FileInfo.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -183549,7 +183542,7 @@ message gives the line, column and offending source line.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return each optimized FileInfo.</maml:para>
+            <maml:para>Return the optimization report, or the hidden-data result with -Sanitize, instead of the written FileInfo.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -183585,7 +183578,7 @@ message gives the line, column and offending source line.</maml:para>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Sanitize</maml:name>
           <maml:description>
-            <maml:para>Also remove hidden data such as metadata, scripts and attachments.</maml:para>
+            <maml:para>Also remove hidden data. By default this removes attachments and active content; add DocumentProperties through -HiddenDataOptions to remove metadata too.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -183682,7 +183675,7 @@ message gives the line, column and offending source line.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return each optimized FileInfo.</maml:para>
+            <maml:para>Return the optimization report, or the hidden-data result with -Sanitize, instead of the written FileInfo.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -183718,7 +183711,7 @@ message gives the line, column and offending source line.</maml:para>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Sanitize</maml:name>
           <maml:description>
-            <maml:para>Also remove hidden data such as metadata, scripts and attachments.</maml:para>
+            <maml:para>Also remove hidden data. By default this removes attachments and active content; add DocumentProperties through -HiddenDataOptions to remove metadata too.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -183875,7 +183868,7 @@ message gives the line, column and offending source line.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return each optimized FileInfo.</maml:para>
+            <maml:para>Return the optimization report, or the hidden-data result with -Sanitize, instead of the written FileInfo.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -183996,7 +183989,7 @@ message gives the line, column and offending source line.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return each optimized FileInfo.</maml:para>
+            <maml:para>Return the optimization report, or the hidden-data result with -Sanitize, instead of the written FileInfo.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -184020,7 +184013,7 @@ message gives the line, column and offending source line.</maml:para>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Sanitize</maml:name>
           <maml:description>
-            <maml:para>Also remove hidden data such as metadata, scripts and attachments.</maml:para>
+            <maml:para>Also remove hidden data. By default this removes attachments and active content; add DocumentProperties through -HiddenDataOptions to remove metadata too.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -184177,7 +184170,7 @@ message gives the line, column and offending source line.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return each optimized FileInfo.</maml:para>
+            <maml:para>Return the optimization report, or the hidden-data result with -Sanitize, instead of the written FileInfo.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -184298,7 +184291,7 @@ message gives the line, column and offending source line.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return each optimized FileInfo.</maml:para>
+            <maml:para>Return the optimization report, or the hidden-data result with -Sanitize, instead of the written FileInfo.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -184322,7 +184315,7 @@ message gives the line, column and offending source line.</maml:para>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Sanitize</maml:name>
           <maml:description>
-            <maml:para>Also remove hidden data such as metadata, scripts and attachments.</maml:para>
+            <maml:para>Also remove hidden data. By default this removes attachments and active content; add DocumentProperties through -HiddenDataOptions to remove metadata too.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -184503,7 +184496,7 @@ message gives the line, column and offending source line.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>PassThru</maml:name>
         <maml:description>
-          <maml:para>Return each optimized FileInfo.</maml:para>
+          <maml:para>Return the optimization report, or the hidden-data result with -Sanitize, instead of the written FileInfo.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -184539,7 +184532,7 @@ message gives the line, column and offending source line.</maml:para>
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Sanitize</maml:name>
         <maml:description>
-          <maml:para>Also remove hidden data such as metadata, scripts and attachments.</maml:para>
+          <maml:para>Also remove hidden data. By default this removes attachments and active content; add DocumentProperties through -HiddenDataOptions to remove metadata too.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -191538,7 +191531,7 @@ are always refused.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return each redacted FileInfo, or the edited live document.</maml:para>
+            <maml:para>Return the edited PdfDocument instead of the FileInfo of each written file. A live document is always returned.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -191695,7 +191688,7 @@ are always refused.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return each redacted FileInfo, or the edited live document.</maml:para>
+            <maml:para>Return the edited PdfDocument instead of the FileInfo of each written file. A live document is always returned.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -191852,7 +191845,7 @@ are always refused.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return each redacted FileInfo, or the edited live document.</maml:para>
+            <maml:para>Return the edited PdfDocument instead of the FileInfo of each written file. A live document is always returned.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -192033,7 +192026,7 @@ are always refused.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return each redacted FileInfo, or the edited live document.</maml:para>
+            <maml:para>Return the edited PdfDocument instead of the FileInfo of each written file. A live document is always returned.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -192178,7 +192171,7 @@ are always refused.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return each redacted FileInfo, or the edited live document.</maml:para>
+            <maml:para>Return the edited PdfDocument instead of the FileInfo of each written file. A live document is always returned.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -192359,7 +192352,7 @@ are always refused.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return each redacted FileInfo, or the edited live document.</maml:para>
+            <maml:para>Return the edited PdfDocument instead of the FileInfo of each written file. A live document is always returned.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -192492,7 +192485,7 @@ are always refused.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return each redacted FileInfo, or the edited live document.</maml:para>
+            <maml:para>Return the edited PdfDocument instead of the FileInfo of each written file. A live document is always returned.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -192625,7 +192618,7 @@ are always refused.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return each redacted FileInfo, or the edited live document.</maml:para>
+            <maml:para>Return the edited PdfDocument instead of the FileInfo of each written file. A live document is always returned.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -192782,7 +192775,7 @@ are always refused.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return each redacted FileInfo, or the edited live document.</maml:para>
+            <maml:para>Return the edited PdfDocument instead of the FileInfo of each written file. A live document is always returned.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -192830,7 +192823,7 @@ are always refused.</maml:para>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>X</maml:name>
           <maml:description>
-            <maml:para>Left edge of a single area to redact, from the left of the page.</maml:para>
+            <maml:para>X coordinate of the left edge of a single area to redact, in native PDF page space.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">OfficeLength</command:parameterValue>
           <dev:type>
@@ -192842,7 +192835,7 @@ are always refused.</maml:para>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Y</maml:name>
           <maml:description>
-            <maml:para>Bottom edge of a single area to redact, from the bottom of the page.</maml:para>
+            <maml:para>Y coordinate of the bottom edge of a single area to redact, in native PDF page space.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">OfficeLength</command:parameterValue>
           <dev:type>
@@ -192975,7 +192968,7 @@ are always refused.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return each redacted FileInfo, or the edited live document.</maml:para>
+            <maml:para>Return the edited PdfDocument instead of the FileInfo of each written file. A live document is always returned.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -193023,7 +193016,7 @@ are always refused.</maml:para>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>X</maml:name>
           <maml:description>
-            <maml:para>Left edge of a single area to redact, from the left of the page.</maml:para>
+            <maml:para>X coordinate of the left edge of a single area to redact, in native PDF page space.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">OfficeLength</command:parameterValue>
           <dev:type>
@@ -193035,7 +193028,7 @@ are always refused.</maml:para>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Y</maml:name>
           <maml:description>
-            <maml:para>Bottom edge of a single area to redact, from the bottom of the page.</maml:para>
+            <maml:para>Y coordinate of the bottom edge of a single area to redact, in native PDF page space.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">OfficeLength</command:parameterValue>
           <dev:type>
@@ -193168,7 +193161,7 @@ are always refused.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return each redacted FileInfo, or the edited live document.</maml:para>
+            <maml:para>Return the edited PdfDocument instead of the FileInfo of each written file. A live document is always returned.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -193325,7 +193318,7 @@ are always refused.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return each redacted FileInfo, or the edited live document.</maml:para>
+            <maml:para>Return the edited PdfDocument instead of the FileInfo of each written file. A live document is always returned.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -193506,7 +193499,7 @@ are always refused.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return each redacted FileInfo, or the edited live document.</maml:para>
+            <maml:para>Return the edited PdfDocument instead of the FileInfo of each written file. A live document is always returned.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -193639,7 +193632,7 @@ are always refused.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return each redacted FileInfo, or the edited live document.</maml:para>
+            <maml:para>Return the edited PdfDocument instead of the FileInfo of each written file. A live document is always returned.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -193796,7 +193789,7 @@ are always refused.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return each redacted FileInfo, or the edited live document.</maml:para>
+            <maml:para>Return the edited PdfDocument instead of the FileInfo of each written file. A live document is always returned.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -193832,7 +193825,7 @@ are always refused.</maml:para>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>X</maml:name>
           <maml:description>
-            <maml:para>Left edge of a single area to redact, from the left of the page.</maml:para>
+            <maml:para>X coordinate of the left edge of a single area to redact, in native PDF page space.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">OfficeLength</command:parameterValue>
           <dev:type>
@@ -193844,7 +193837,7 @@ are always refused.</maml:para>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Y</maml:name>
           <maml:description>
-            <maml:para>Bottom edge of a single area to redact, from the bottom of the page.</maml:para>
+            <maml:para>Y coordinate of the bottom edge of a single area to redact, in native PDF page space.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">OfficeLength</command:parameterValue>
           <dev:type>
@@ -193977,7 +193970,7 @@ are always refused.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return each redacted FileInfo, or the edited live document.</maml:para>
+            <maml:para>Return the edited PdfDocument instead of the FileInfo of each written file. A live document is always returned.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -194134,7 +194127,7 @@ are always refused.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return each redacted FileInfo, or the edited live document.</maml:para>
+            <maml:para>Return the edited PdfDocument instead of the FileInfo of each written file. A live document is always returned.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -194315,7 +194308,7 @@ are always refused.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return each redacted FileInfo, or the edited live document.</maml:para>
+            <maml:para>Return the edited PdfDocument instead of the FileInfo of each written file. A live document is always returned.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -194448,7 +194441,7 @@ are always refused.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return each redacted FileInfo, or the edited live document.</maml:para>
+            <maml:para>Return the edited PdfDocument instead of the FileInfo of each written file. A live document is always returned.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -194605,7 +194598,7 @@ are always refused.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return each redacted FileInfo, or the edited live document.</maml:para>
+            <maml:para>Return the edited PdfDocument instead of the FileInfo of each written file. A live document is always returned.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -194641,7 +194634,7 @@ are always refused.</maml:para>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>X</maml:name>
           <maml:description>
-            <maml:para>Left edge of a single area to redact, from the left of the page.</maml:para>
+            <maml:para>X coordinate of the left edge of a single area to redact, in native PDF page space.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">OfficeLength</command:parameterValue>
           <dev:type>
@@ -194653,7 +194646,7 @@ are always refused.</maml:para>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Y</maml:name>
           <maml:description>
-            <maml:para>Bottom edge of a single area to redact, from the bottom of the page.</maml:para>
+            <maml:para>Y coordinate of the bottom edge of a single area to redact, in native PDF page space.</maml:para>
           </maml:description>
           <command:parameterValue required="true" variableLength="false">OfficeLength</command:parameterValue>
           <dev:type>
@@ -194870,7 +194863,7 @@ are always refused.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>PassThru</maml:name>
         <maml:description>
-          <maml:para>Return each redacted FileInfo, or the edited live document.</maml:para>
+          <maml:para>Return the edited PdfDocument instead of the FileInfo of each written file. A live document is always returned.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -194942,7 +194935,7 @@ are always refused.</maml:para>
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>X</maml:name>
         <maml:description>
-          <maml:para>Left edge of a single area to redact, from the left of the page.</maml:para>
+          <maml:para>X coordinate of the left edge of a single area to redact, in native PDF page space.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">OfficeLength</command:parameterValue>
         <dev:type>
@@ -194954,7 +194947,7 @@ are always refused.</maml:para>
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Y</maml:name>
         <maml:description>
-          <maml:para>Bottom edge of a single area to redact, from the bottom of the page.</maml:para>
+          <maml:para>Y coordinate of the bottom edge of a single area to redact, in native PDF page space.</maml:para>
         </maml:description>
         <command:parameterValue required="true" variableLength="false">OfficeLength</command:parameterValue>
         <dev:type>
@@ -205128,7 +205121,7 @@ content also stores its report, and a save that fails for another reason sets it
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Password</maml:name>
           <maml:description>
-            <maml:para>Password of an encrypted source document, as a SecureString, credential, or warned plaintext value.</maml:para>
+            <maml:para>Password of an encrypted PDF, as a SecureString, credential, or warned plaintext value.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SecureString</command:parameterValue>
           <dev:type>
@@ -205635,7 +205628,7 @@ content also stores its report, and a save that fails for another reason sets it
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Password</maml:name>
           <maml:description>
-            <maml:para>Password of an encrypted source document, as a SecureString, credential, or warned plaintext value.</maml:para>
+            <maml:para>Password of an encrypted PDF, as a SecureString, credential, or warned plaintext value.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SecureString</command:parameterValue>
           <dev:type>
@@ -206130,7 +206123,7 @@ content also stores its report, and a save that fails for another reason sets it
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Password</maml:name>
         <maml:description>
-          <maml:para>Password of an encrypted source document, as a SecureString, credential, or warned plaintext value.</maml:para>
+          <maml:para>Password of an encrypted PDF, as a SecureString, credential, or warned plaintext value.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SecureString</command:parameterValue>
         <dev:type>
@@ -217835,26 +217828,8 @@ other values are stored as text. A $null value removes the property.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">OfficeTextDecorationStyle</command:parameterValue>
           <command:parameterValueGroup>
-            <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Single</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Dotted</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Dashed</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Wavy</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Words</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Thick</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">DottedHeavy</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">DashedHeavy</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">DashedLong</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">DashedLongHeavy</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">DotDash</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">DotDashHeavy</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">DotDotDash</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">DotDotDashHeavy</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">WavyHeavy</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">WavyDouble</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">SingleAccounting</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">DoubleAccounting</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeTextDecorationStyle</maml:name>
@@ -218088,26 +218063,8 @@ other values are stored as text. A $null value removes the property.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">OfficeTextDecorationStyle</command:parameterValue>
         <command:parameterValueGroup>
-          <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Single</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Dotted</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Dashed</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Wavy</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Words</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Thick</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">DottedHeavy</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">DashedHeavy</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">DashedLong</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">DashedLongHeavy</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">DotDash</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">DotDashHeavy</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">DotDotDash</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">DotDotDashHeavy</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">WavyHeavy</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">WavyDouble</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">SingleAccounting</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">DoubleAccounting</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeTextDecorationStyle</maml:name>
@@ -238312,7 +238269,7 @@ A Content block runs inside the cell, so paragraphs, lists, images and nested ta
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>SplitHorizontal</maml:name>
           <maml:description>
-            <maml:para>Split the cell into this many rows.</maml:para>
+            <maml:para>Undo a horizontal merge: restore the columns of this cell and this many following cells. No new cells are created.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -238324,7 +238281,7 @@ A Content block runs inside the cell, so paragraphs, lists, images and nested ta
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>SplitVertical</maml:name>
           <maml:description>
-            <maml:para>Split the cell into this many columns.</maml:para>
+            <maml:para>Undo a vertical merge: restore the rows of this cell and the cells at the same position in this many following rows. No new cells are created.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -238609,7 +238566,7 @@ A Content block runs inside the cell, so paragraphs, lists, images and nested ta
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>SplitHorizontal</maml:name>
           <maml:description>
-            <maml:para>Split the cell into this many rows.</maml:para>
+            <maml:para>Undo a horizontal merge: restore the columns of this cell and this many following cells. No new cells are created.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -238621,7 +238578,7 @@ A Content block runs inside the cell, so paragraphs, lists, images and nested ta
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>SplitVertical</maml:name>
           <maml:description>
-            <maml:para>Split the cell into this many columns.</maml:para>
+            <maml:para>Undo a vertical merge: restore the rows of this cell and the cells at the same position in this many following rows. No new cells are created.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -238918,7 +238875,7 @@ A Content block runs inside the cell, so paragraphs, lists, images and nested ta
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>SplitHorizontal</maml:name>
           <maml:description>
-            <maml:para>Split the cell into this many rows.</maml:para>
+            <maml:para>Undo a horizontal merge: restore the columns of this cell and this many following cells. No new cells are created.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -238930,7 +238887,7 @@ A Content block runs inside the cell, so paragraphs, lists, images and nested ta
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>SplitVertical</maml:name>
           <maml:description>
-            <maml:para>Split the cell into this many columns.</maml:para>
+            <maml:para>Undo a vertical merge: restore the rows of this cell and the cells at the same position in this many following rows. No new cells are created.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
           <dev:type>
@@ -239251,7 +239208,7 @@ A Content block runs inside the cell, so paragraphs, lists, images and nested ta
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>SplitHorizontal</maml:name>
         <maml:description>
-          <maml:para>Split the cell into this many rows.</maml:para>
+          <maml:para>Undo a horizontal merge: restore the columns of this cell and this many following cells. No new cells are created.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>
@@ -239263,7 +239220,7 @@ A Content block runs inside the cell, so paragraphs, lists, images and nested ta
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>SplitVertical</maml:name>
         <maml:description>
-          <maml:para>Split the cell into this many columns.</maml:para>
+          <maml:para>Undo a vertical merge: restore the rows of this cell and the cells at the same position in this many following rows. No new cells are created.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
         <dev:type>
@@ -243856,7 +243813,7 @@ spellings, and -Quiet returns only whether the value is valid.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Password</maml:name>
           <maml:description>
-            <maml:para>Password of an encrypted source document, as a SecureString, credential, or warned plaintext value.</maml:para>
+            <maml:para>Password of an encrypted PDF, as a SecureString, credential, or warned plaintext value.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SecureString</command:parameterValue>
           <dev:type>
@@ -244341,7 +244298,7 @@ spellings, and -Quiet returns only whether the value is valid.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Password</maml:name>
           <maml:description>
-            <maml:para>Password of an encrypted source document, as a SecureString, credential, or warned plaintext value.</maml:para>
+            <maml:para>Password of an encrypted PDF, as a SecureString, credential, or warned plaintext value.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SecureString</command:parameterValue>
           <dev:type>
@@ -244814,7 +244771,7 @@ spellings, and -Quiet returns only whether the value is valid.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Password</maml:name>
         <maml:description>
-          <maml:para>Password of an encrypted source document, as a SecureString, credential, or warned plaintext value.</maml:para>
+          <maml:para>Password of an encrypted PDF, as a SecureString, credential, or warned plaintext value.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SecureString</command:parameterValue>
         <dev:type>
@@ -247689,7 +247646,7 @@ YAML resolves scalar types.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return each written FileInfo.</maml:para>
+            <maml:para>Return the flattened PdfDocument, or the recognition result with -Searchable, instead of the written FileInfo.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -247846,7 +247803,7 @@ YAML resolves scalar types.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return each written FileInfo.</maml:para>
+            <maml:para>Return the flattened PdfDocument, or the recognition result with -Searchable, instead of the written FileInfo.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -247979,7 +247936,7 @@ YAML resolves scalar types.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return each written FileInfo.</maml:para>
+            <maml:para>Return the flattened PdfDocument, or the recognition result with -Searchable, instead of the written FileInfo.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -248124,7 +248081,7 @@ YAML resolves scalar types.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return each written FileInfo.</maml:para>
+            <maml:para>Return the flattened PdfDocument, or the recognition result with -Searchable, instead of the written FileInfo.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -248305,7 +248262,7 @@ YAML resolves scalar types.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return each written FileInfo.</maml:para>
+            <maml:para>Return the flattened PdfDocument, or the recognition result with -Searchable, instead of the written FileInfo.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -248438,7 +248395,7 @@ YAML resolves scalar types.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return each written FileInfo.</maml:para>
+            <maml:para>Return the flattened PdfDocument, or the recognition result with -Searchable, instead of the written FileInfo.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -248607,7 +248564,7 @@ YAML resolves scalar types.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return each written FileInfo.</maml:para>
+            <maml:para>Return the flattened PdfDocument, or the recognition result with -Searchable, instead of the written FileInfo.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -248740,7 +248697,7 @@ YAML resolves scalar types.</maml:para>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>PassThru</maml:name>
           <maml:description>
-            <maml:para>Return each written FileInfo.</maml:para>
+            <maml:para>Return the flattened PdfDocument, or the recognition result with -Searchable, instead of the written FileInfo.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -248945,7 +248902,7 @@ YAML resolves scalar types.</maml:para>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>PassThru</maml:name>
         <maml:description>
-          <maml:para>Return each written FileInfo.</maml:para>
+          <maml:para>Return the flattened PdfDocument, or the recognition result with -Searchable, instead of the written FileInfo.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>

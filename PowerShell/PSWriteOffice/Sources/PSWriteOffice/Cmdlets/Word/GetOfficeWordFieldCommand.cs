@@ -27,7 +27,7 @@ public sealed class GetOfficeWordFieldCommand : PSCmdlet {
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "Document")]
     public WordFieldType[]? FieldType { get; set; }
-    /// <summary>Return only fields whose code or result contains this text.</summary>
+    /// <summary>Return only fields whose field code contains this text.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "Document")]

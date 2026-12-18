@@ -89,14 +89,14 @@ public sealed class AddOfficePdfImageCommand : OfficeVisualCommandBase {
     [Parameter(ParameterSetName = "DocumentPath", Mandatory = true)]
     [Parameter(ParameterSetName = "DocumentInputObject", Mandatory = true)]
     public PdfDocument? Document { get; set; }
-    /// <summary>Return the added image.</summary>
+    /// <summary>Return the PDF document.</summary>
     [Parameter(ParameterSetName = "DocumentPath")]
     [Parameter(ParameterSetName = "DocumentInputObject")]
     public SwitchParameter PassThru { get; set; }
 
     /// <inheritdoc />
     protected override string? VisualAlternativeText => AltText;
-    /// <summary>How SVG images are handled: rendered as vector content or refused.</summary>
+    /// <summary>How SVG images are placed: PreserveVector keeps vector content, RasterizeWhenNeeded draws a raster image when the SVG can't stay vector.</summary>
     [Parameter(ParameterSetName = "InputObject")]
     [Parameter(ParameterSetName = "DocumentInputObject")]
     public new OfficeVisualSvgPolicy SvgPolicy { get => base.SvgPolicy; set => base.SvgPolicy = value; }

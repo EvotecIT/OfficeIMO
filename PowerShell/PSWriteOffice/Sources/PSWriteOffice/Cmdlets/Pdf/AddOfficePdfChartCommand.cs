@@ -54,7 +54,7 @@ public sealed class AddOfficePdfChartCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "Document")]
     [OfficeChartTypeTransformation]
     public OfficeChartType Type { get; set; }
-    /// <summary>Chart title; Chart by default.</summary>
+    /// <summary>Chart title. No title is drawn when it is omitted.</summary>
     [Parameter(ParameterSetName = "Context")]
     [Parameter(ParameterSetName = "Document")]
     public string? Title { get; set; }

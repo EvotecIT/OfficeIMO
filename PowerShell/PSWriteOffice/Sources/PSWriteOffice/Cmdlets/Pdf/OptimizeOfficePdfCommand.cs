@@ -112,7 +112,7 @@ public sealed class OptimizeOfficePdfCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "LiteralPathSanitize")]
     [Parameter(ParameterSetName = "LiteralPathSanitizeDirectory")]
     public SwitchParameter NoClobber { get; set; }
-    /// <summary>Return each optimized FileInfo.</summary>
+    /// <summary>Return the optimization report, or the hidden-data result with -Sanitize, instead of the written FileInfo.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "PathDirectory")]
     [Parameter(ParameterSetName = "PathSanitize")]
@@ -128,7 +128,7 @@ public sealed class OptimizeOfficePdfCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "LiteralPathDirectory", Mandatory = true)]
     [Parameter(ParameterSetName = "LiteralPathSanitizeDirectory", Mandatory = true)]
     public string? OutputDirectory { get; set; }
-    /// <summary>Also remove hidden data such as metadata, scripts and attachments.</summary>
+    /// <summary>Also remove hidden data. By default this removes attachments and active content; add DocumentProperties through -HiddenDataOptions to remove metadata too.</summary>
     [Parameter(ParameterSetName = "PathSanitize", Mandatory = true)]
     [Parameter(ParameterSetName = "PathSanitizeDirectory", Mandatory = true)]
     [Parameter(ParameterSetName = "LiteralPathSanitize", Mandatory = true)]

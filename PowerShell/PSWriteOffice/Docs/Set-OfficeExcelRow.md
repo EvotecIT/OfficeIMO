@@ -318,7 +318,7 @@ Underline across the target row span: Single applies it and None clears it.
 Type: OfficeTextDecorationStyle
 Parameter Sets: Default
 Aliases: None
-Possible values: None, Single, Double, Dotted, Dashed, Wavy, Words, Thick, DottedHeavy, DashedHeavy, DashedLong, DashedLongHeavy, DotDash, DotDashHeavy, DotDotDash, DotDotDashHeavy, WavyHeavy, WavyDouble, SingleAccounting, DoubleAccounting
+Possible values: Single, None
 
 Required: False
 Position: named

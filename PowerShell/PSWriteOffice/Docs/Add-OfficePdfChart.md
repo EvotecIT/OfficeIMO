@@ -170,7 +170,7 @@ Accept wildcard characters: False
 ```
 
 ### -Title
-Chart title; Chart by default.
+Chart title. No title is drawn when it is omitted.
 
 ```yaml
 Type: String

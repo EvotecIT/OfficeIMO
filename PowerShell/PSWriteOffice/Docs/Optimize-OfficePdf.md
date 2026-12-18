@@ -271,7 +271,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Return each optimized FileInfo.
+Return the optimization report, or the hidden-data result with -Sanitize, instead of the written FileInfo.
 
 ```yaml
 Type: SwitchParameter
@@ -319,7 +319,7 @@ Accept wildcard characters: False
 ```
 
 ### -Sanitize
-Also remove hidden data such as metadata, scripts and attachments.
+Also remove hidden data. By default this removes attachments and active content; add DocumentProperties through -HiddenDataOptions to remove metadata too.
 
 ```yaml
 Type: SwitchParameter

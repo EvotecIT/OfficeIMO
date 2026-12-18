@@ -114,7 +114,7 @@ Accept wildcard characters: False
 ```
 
 ### -NeedsReview
-Return only fonts that are not embedded or have no ToUnicode map.
+Return only fonts that need review: fonts without an embedded font file, except the standard 14 Type1 fonts, and Type0 or Identity-encoded fonts without a ToUnicode map.
 
 ```yaml
 Type: SwitchParameter

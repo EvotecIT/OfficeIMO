@@ -9,7 +9,7 @@ namespace PSWriteOffice.Cmdlets.Archive;
 /// <para>A file is stored under its name and a folder under its own name, with everything beneath it. The format follows the
 /// destination's extension (.zip, .7z, .tar, .tar.gz, .tgz, .tar.zst, .tar.xz, .tar.bz2, .tar.lz4, .tar.lz, .cpio, .a,
 /// .iso or .cab) unless -Format names one. The archive is written beside the destination and published only when complete.
-/// An existing destination is replaced unless -NoClobber is given.</para>
+/// An existing destination is replaced unless -NoClobber is given. Split output (-VolumeSize) needs unused destination paths.</para>
 /// <example><summary>Archive a folder and a file as .tar.gz.</summary>
 /// <code>Compress-OfficeArchive -Path ./reports, ./summary.xlsx -OutputPath ./reports.tar.gz</code></example>
 /// <example><summary>Create an LZX cabinet and extract its files.</summary>
@@ -44,7 +44,7 @@ public sealed class CompressOfficeArchiveCommand : OfficeCmdlet {
     [Parameter(Mandatory = true), ValidateNotNullOrEmpty]
     public string OutputPath { get; set; } = string.Empty;
 
-    /// <summary>Refuse to replace an existing archive. Without it the archive replaces the file.</summary>
+    /// <summary>Refuse to replace an existing archive. Without it a single-file archive replaces the file; split volumes always need unused paths.</summary>
     [Parameter]
     public SwitchParameter NoClobber { get; set; }
 

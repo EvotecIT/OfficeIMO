@@ -87,6 +87,7 @@ public sealed class SetOfficeExcelRowCommand : PSWriteOffice.Cmdlets.OfficeMutat
 
     /// <summary>Underline across the target row span: Single applies it and None clears it.</summary>
     [Parameter(ParameterSetName = "Default")]
+    [ValidateSet(nameof(OfficeTextDecorationStyle.Single), nameof(OfficeTextDecorationStyle.None))]
     public OfficeTextDecorationStyle? Underline { get; set; }
 
     /// <summary>Apply or clear wrap text across the target row span.</summary>

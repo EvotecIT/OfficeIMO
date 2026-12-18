@@ -100,6 +100,9 @@ public sealed class UnprotectOfficeDocumentCommand : OfficeCmdlet {
         }
     }
 
+    /// <summary>Fail rather than replace when -NoClobber names an explicit output; an in-place save always replaces.</summary>
+    private OfficeFileConflictPolicy Conflict => NoClobber.IsPresent && OutputPath != null ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace;
+
     private void ValidateRestrictions(OfficeProtectionFamily family) {
         foreach (var restriction in Restriction) if (!OfficeProtectionDispatch.Supports(family, restriction))
             throw new PSArgumentException(family + " does not support restriction " + restriction + ".");
@@ -121,7 +124,7 @@ public sealed class UnprotectOfficeDocumentCommand : OfficeCmdlet {
                 CheckEditable(word.AccessMode, word.PersistenceMode, word.InspectSignatures().HasSignatures);
                 if (all || word.Settings.ProtectionType is WordDocumentProtectionType type && Restriction.Any(item => item.ToString() == type.ToString())) word.Settings.Unprotect();
                 if (output != null) {
-                    var save = new WordSaveOptions(); if (all) save.Password = null;
+                    var save = new WordSaveOptions { FileConflict = Conflict }; if (all) save.Password = null;
                     PdfCommandUtilities.EnsureDirectory(output);
                     if (SamePath(word.FilePath, output)) word.Save(output, save); else word.SaveCopy(output, save);
                 }
@@ -135,7 +138,7 @@ public sealed class UnprotectOfficeDocumentCommand : OfficeCmdlet {
                     });
                 if (all || Restriction.Contains(OfficeProtectionRestriction.ReadOnlyRecommended)) excel.ClearWriteReservation();
                 if (output != null) {
-                    var save = new ExcelSaveOptions(); if (all) save.Password = null;
+                    var save = new ExcelSaveOptions { FileConflict = Conflict }; if (all) save.Password = null;
                     PdfCommandUtilities.EnsureDirectory(output);
                     if (SamePath(excel.FilePath, output)) excel.Save(output, save); else excel.SaveCopy(output, save);
                 }
@@ -144,8 +147,8 @@ public sealed class UnprotectOfficeDocumentCommand : OfficeCmdlet {
                 CheckEditable(presentation.AccessMode, presentation.PersistenceMode, presentation.InspectSignatures().HasSignatureMetadata);
                 if (output == null) throw new PSArgumentException("PowerPoint decryption requires an associated path or OutputPath.");
                 PdfCommandUtilities.EnsureDirectory(output);
-                if (SamePath(presentation.FilePath, output)) presentation.Save(output, new PowerPointSaveOptions { Password = null });
-                else presentation.SaveCopy(output, new PowerPointSaveOptions { Password = null });
+                if (SamePath(presentation.FilePath, output)) presentation.Save(output, new PowerPointSaveOptions { Password = null, FileConflict = Conflict });
+                else presentation.SaveCopy(output, new PowerPointSaveOptions { Password = null, FileConflict = Conflict });
                 return presentation;
             case PdfDocument pdf:
                 var security = pdf.InspectForViewing().Security;

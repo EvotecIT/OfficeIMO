@@ -140,7 +140,7 @@ Accept wildcard characters: False
 ```
 
 ### -Content
-Block of paragraph commands that make up the cell.
+Block of WordText commands whose runs make up the cell text.
 
 ```yaml
 Type: ScriptBlock

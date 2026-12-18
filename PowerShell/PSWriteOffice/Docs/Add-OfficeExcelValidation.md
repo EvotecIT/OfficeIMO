@@ -336,13 +336,13 @@ Accept wildcard characters: False
 ```
 
 ### -Type
-Shared chart family. Bubble requires the separate native bubble-data contract.
+Validation type. List and Formula use their own parameter sets; the comparison types take -Operator and -Value.
 
 ```yaml
 Type: ExcelValidationType
 Parameter Sets: ListRange, CompareRange, FormulaRange, ListHeader, CompareHeader, FormulaHeader
 Aliases: None
-Possible values: List, WholeNumber, Decimal, Date, Time, TextLength, Formula, AnyValue
+Possible values: List, WholeNumber, Decimal, Date, Time, TextLength, Formula
 
 Required: True
 Position: 1

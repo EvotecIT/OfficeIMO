@@ -95,10 +95,10 @@ public sealed class SetOfficeWordTableCellCommand : OfficeCmdlet {
     /// <summary>Number of rows the cell spans, counting itself; the cells below merge into it.</summary>
     [Parameter, ValidateRange(1, int.MaxValue)]
     public int? RowSpan { get; set; }
-    /// <summary>Split the cell into this many rows.</summary>
+    /// <summary>Undo a horizontal merge: restore the columns of this cell and this many following cells. No new cells are created.</summary>
     [Parameter]
     public int? SplitHorizontal { get; set; }
-    /// <summary>Split the cell into this many columns.</summary>
+    /// <summary>Undo a vertical merge: restore the rows of this cell and the cells at the same position in this many following rows. No new cells are created.</summary>
     [Parameter]
     public int? SplitVertical { get; set; }
     /// <summary>Keep the paragraphs of the merged cells in the remaining cell.</summary>

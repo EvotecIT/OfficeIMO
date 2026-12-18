@@ -51,9 +51,16 @@ public sealed class GetOfficeArchiveEntryCommand : OfficeCmdlet {
     protected override void ProcessRecord() {
         bool literal = ParameterSetName == OfficeArchiveCmdletSupport.LiteralPathSet;
         string input = literal ? LiteralPath : Path;
+        WildcardPattern[]? patterns = Entry?.Select(pattern => new WildcardPattern(OfficeArchiveCmdletSupport.Normalize(pattern), WildcardOptions.IgnoreCase)).ToArray();
+        IReadOnlyList<string> archives;
         try {
-            WildcardPattern[]? patterns = Entry?.Select(pattern => new WildcardPattern(OfficeArchiveCmdletSupport.Normalize(pattern), WildcardOptions.IgnoreCase)).ToArray();
-            foreach (string archive in OfficeArchiveCmdletSupport.ResolveArchives(this, input, literal, AdditionalVolume.Length > 0)) {
+            archives = OfficeArchiveCmdletSupport.ResolveArchives(this, input, literal, AdditionalVolume.Length > 0);
+        } catch (Exception error) when (IsInputError(error)) {
+            ItemError(error, "archive-inspection-failed", input);
+            return;
+        }
+        foreach (string archive in archives) {
+            try {
                 using ArchiveReader inspection = ArchiveReader.Open(OfficeArchiveCmdletSupport.Volumes(this, archive, AdditionalVolume), Options, _stop.Token);
                 foreach (ArchiveEntry entry in inspection.Entries) {
                     if (Kind != null && !Kind.Contains(entry.Kind)) continue;
@@ -61,12 +68,16 @@ public sealed class GetOfficeArchiveEntryCommand : OfficeCmdlet {
                     if (patterns != null && !patterns.Any(pattern => pattern.IsMatch(name))) continue;
                     WriteObject(entry);
                 }
+            } catch (OperationCanceledException) when (_stop.IsCancellationRequested) {
+                return;
+            } catch (Exception error) when (IsInputError(error)) {
+                ItemError(error, "archive-inspection-failed", archive);
             }
-        } catch (OperationCanceledException) when (_stop.IsCancellationRequested) {
-        } catch (Exception error) when (error is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException or ArgumentException) {
-            ItemError(error, "archive-inspection-failed", input);
         }
     }
+
+    private static bool IsInputError(Exception error) =>
+        error is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException or ArgumentException;
 
     /// <inheritdoc />
     protected override void StopProcessing() => _stop.Cancel();

@@ -25,7 +25,7 @@ public sealed class GetOfficeWordSectionCommand : PSCmdlet {
     [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0, ValueFromPipeline = true)]
     [SupportsWildcards]
     public string[] Path { get; set; } = Array.Empty<string>();
-    /// <summary>Zero-based section indexes to return.</summary>
+    /// <summary>One-based section indexes to return.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "Document")]

@@ -267,7 +267,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Return each written FileInfo.
+Return the flattened PdfDocument, or the recognition result with -Searchable, instead of the written FileInfo.
 
 ```yaml
 Type: SwitchParameter

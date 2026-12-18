@@ -626,7 +626,7 @@ Set-OfficeWordDocumentProperty -Title 'Report' -CustomProperty @{ Ticket = 42 }
 
 ## `New-OfficeRtf -Text`
 
-Write paragraphs in a content block: `New-OfficeRtf -Path ./Note.rtf { RtfParagraph 'First'; RtfParagraph 'Second' }`. `New-OfficeRtf`, `New-OfficeAccess`, `New-OfficeEmail`, `New-OfficeEmailMailbox` and `New-OfficeProject` now share the other New commands' parameters, including `-Show` and `-SaveOptions`, and their saves refuse to lose content unless you add `-AllowLoss`.
+Write paragraphs in a content block: `New-OfficeRtf -Path ./Note.rtf { RtfParagraph 'First'; RtfParagraph 'Second' }`. `New-OfficeRtf`, `New-OfficeAccess`, `New-OfficeEmail`, `New-OfficeEmailMailbox` and `New-OfficeProject` now share the other New commands' parameters, including `-Show` and `-SaveOptions`, and their saves refuse to lose content unless you add `-AllowLoss`. Like the other New commands, they no longer create a missing parent folder; create it first.
 
 ## Renamed commands
 

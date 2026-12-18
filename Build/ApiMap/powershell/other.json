@@ -7004,7 +7004,7 @@
       "action": "remove",
       "new": null,
       "reason": "It generated the reference sample gallery rather than documents of your own, so it is no longer part of the module.",
-      "hint": "The sample gallery generator was removed. Build diagrams with New-OfficeVisio, or call [OfficeIMO.Visio.VisioGallery]::Create() from a script."
+      "hint": "The sample gallery generator was removed. Build diagrams with New-OfficeVisio, or call [OfficeIMO.Visio.VisioGallery]::Create($directory) from a script."
     },
     {
       "old": "New-OfficeVisioImageOptions",

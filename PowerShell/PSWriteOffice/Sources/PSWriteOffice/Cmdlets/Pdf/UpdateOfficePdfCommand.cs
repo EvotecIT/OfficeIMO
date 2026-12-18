@@ -102,7 +102,7 @@ public sealed class UpdateOfficePdfCommand : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "SearchableLiteralPath")]
     [Parameter(ParameterSetName = "SearchableLiteralPathDirectory")]
     public SwitchParameter NoClobber { get; set; }
-    /// <summary>Return each written FileInfo.</summary>
+    /// <summary>Return the flattened PdfDocument, or the recognition result with -Searchable, instead of the written FileInfo.</summary>
     [Parameter(ParameterSetName = "Flatten")]
     [Parameter(ParameterSetName = "FlattenDirectory")]
     [Parameter(ParameterSetName = "FlattenLiteralPath")]

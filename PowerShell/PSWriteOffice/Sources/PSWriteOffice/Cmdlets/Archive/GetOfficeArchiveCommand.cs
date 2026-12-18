@@ -58,18 +58,29 @@ public sealed class GetOfficeArchiveCommand : OfficeCmdlet {
             InvalidArgument(new ArgumentException("Ordinal requires Verify."), input);
             return;
         }
+        IReadOnlyList<string> archives;
         try {
-            foreach (string archive in OfficeArchiveCmdletSupport.ResolveArchives(this, input, ParameterSetName == OfficeArchiveCmdletSupport.LiteralPathSet, AdditionalVolume.Length > 0)) {
+            archives = OfficeArchiveCmdletSupport.ResolveArchives(this, input, ParameterSetName == OfficeArchiveCmdletSupport.LiteralPathSet, AdditionalVolume.Length > 0);
+        } catch (Exception error) when (IsInputError(error)) {
+            ItemError(error, "archive-inspection-failed", input);
+            return;
+        }
+        foreach (string archive in archives) {
+            try {
                 string[] paths = OfficeArchiveCmdletSupport.Volumes(this, archive, AdditionalVolume);
                 using ArchiveReader inspection = ArchiveReader.Open(paths, Options, _stop.Token);
                 if (Verify) WriteObject(inspection.Verify(Ordinal, _stop.Token).Members, enumerateCollection: true);
                 else WriteObject(Summary(paths[0], inspection));
+            } catch (OperationCanceledException) when (_stop.IsCancellationRequested) {
+                return;
+            } catch (Exception error) when (IsInputError(error)) {
+                ItemError(error, "archive-inspection-failed", archive);
             }
-        } catch (OperationCanceledException) when (_stop.IsCancellationRequested) {
-        } catch (Exception error) when (error is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException or ArgumentException) {
-            ItemError(error, "archive-inspection-failed", input);
         }
     }
+
+    private static bool IsInputError(Exception error) =>
+        error is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException or ArgumentException;
 
     /// <inheritdoc />
     protected override void StopProcessing() => _stop.Cancel();

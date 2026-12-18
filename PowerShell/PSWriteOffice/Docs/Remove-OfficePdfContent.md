@@ -370,7 +370,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Return each redacted FileInfo, or the edited live document.
+Return the edited PdfDocument instead of the FileInfo of each written file. A live document is always returned.
 
 ```yaml
 Type: SwitchParameter
@@ -466,7 +466,7 @@ Accept wildcard characters: False
 ```
 
 ### -X
-Left edge of a single area to redact, from the left of the page.
+X coordinate of the left edge of a single area to redact, in native PDF page space.
 
 ```yaml
 Type: OfficeLength
@@ -482,7 +482,7 @@ Accept wildcard characters: False
 ```
 
 ### -Y
-Bottom edge of a single area to redact, from the bottom of the page.
+Y coordinate of the bottom edge of a single area to redact, in native PDF page space.
 
 ```yaml
 Type: OfficeLength

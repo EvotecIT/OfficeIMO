@@ -180,12 +180,12 @@ public sealed class ProtectOfficeDocumentCommand : PSCmdlet {
                     document = loaded;
                 }
                 OfficeProtectionDispatch.Validate(document, extension, changes, Encrypt.IsPresent, output);
-                plans.Add(new ProtectionPlan(document, supported, options, output));
+                plans.Add(new ProtectionPlan(document, supported, options, output, NoClobber.IsPresent && explicitOutput != null));
             }
             foreach (var plan in plans) {
                 if (!ShouldProcess(plan.Output ?? "Live " + plan.Document.GetType().Name, "Protect document")) continue;
                 object result = OfficeProtectionDispatch.Apply(plan.Document, plan.Restrictions, plan.Options,
-                    Encrypt.IsPresent, password, restrictionPassword, plan.Output, WriteVerbose);
+                    Encrypt.IsPresent, password, restrictionPassword, plan.Output, plan.NoClobber, WriteVerbose);
                 bool handedToCaller = false;
                 try {
                     if (PassThru.IsPresent) {
@@ -209,12 +209,13 @@ public sealed class ProtectOfficeDocumentCommand : PSCmdlet {
     }
 
     private sealed class ProtectionPlan {
-        internal ProtectionPlan(object document, OfficeProtectionRestriction[] restrictions, OfficeProtectionOptionBinding options, string? output) {
-            Document = document; Restrictions = restrictions; Options = options; Output = output;
+        internal ProtectionPlan(object document, OfficeProtectionRestriction[] restrictions, OfficeProtectionOptionBinding options, string? output, bool noClobber) {
+            Document = document; Restrictions = restrictions; Options = options; Output = output; NoClobber = noClobber;
         }
         internal object Document { get; }
         internal OfficeProtectionRestriction[] Restrictions { get; }
         internal OfficeProtectionOptionBinding Options { get; }
         internal string? Output { get; }
+        internal bool NoClobber { get; }
     }
 }

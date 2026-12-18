@@ -43,8 +43,9 @@ public sealed class RemoveOfficeWordTableOfContentsCommand : PSCmdlet
             throw new InvalidOperationException("Word document was not provided.");
         }
 
-        if (document.TableOfContents != null && ShouldProcess("Word table of contents", "Remove"))
+        if (document.TableOfContents != null)
         {
+            if (!ShouldProcess("Word table of contents", "Remove")) return;
             document.TableOfContents.Remove();
         }
 

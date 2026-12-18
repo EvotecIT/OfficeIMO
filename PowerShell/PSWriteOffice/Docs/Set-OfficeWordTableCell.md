@@ -302,7 +302,7 @@ Accept wildcard characters: False
 ```
 
 ### -SplitHorizontal
-Split the cell into this many rows.
+Undo a horizontal merge: restore the columns of this cell and this many following cells. No new cells are created.
 
 ```yaml
 Type: Int32
@@ -318,7 +318,7 @@ Accept wildcard characters: False
 ```
 
 ### -SplitVertical
-Split the cell into this many columns.
+Undo a vertical merge: restore the rows of this cell and the cells at the same position in this many following rows. No new cells are created.
 
 ```yaml
 Type: Int32

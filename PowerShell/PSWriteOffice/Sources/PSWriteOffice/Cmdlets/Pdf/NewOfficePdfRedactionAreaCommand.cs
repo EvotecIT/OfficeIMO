@@ -26,11 +26,11 @@ public sealed class NewOfficePdfRedactionAreaCommand : OfficeCmdlet {
     /// <summary>One-based page of the area.</summary>
     [Parameter(ParameterSetName = "Default", Mandatory = true, Position = 0)]
     public int Page { get; set; }
-    /// <summary>Distance of the area's left edge from the left of the page.</summary>
+    /// <summary>X coordinate of the area's left edge in native PDF page space. When the page box does not start at 0, add its left offset.</summary>
     [Parameter(ParameterSetName = "Default", Mandatory = true)]
     [OfficeLengthTransformation]
     public OfficeLength X { get; set; }
-    /// <summary>Distance of the area's bottom edge from the bottom of the page.</summary>
+    /// <summary>Y coordinate of the area's bottom edge in native PDF page space. When the page box does not start at 0, add its bottom offset.</summary>
     [Parameter(ParameterSetName = "Default", Mandatory = true)]
     [OfficeLengthTransformation]
     public OfficeLength Y { get; set; }
@@ -42,7 +42,7 @@ public sealed class NewOfficePdfRedactionAreaCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "Default", Mandatory = true)]
     [OfficeLengthTransformation]
     public OfficeLength Height { get; set; }
-    /// <summary>Text shown on the redaction mark.</summary>
+    /// <summary>Label that identifies the area in redaction plans and results. It is not drawn on the page.</summary>
     [Parameter(ParameterSetName = "Default")]
     public string? Label { get; set; }
 

@@ -41,7 +41,8 @@ public sealed class ClearOfficeExcelAutoFilterCommand : PSWriteOffice.Cmdlets.Of
     protected override void ProcessRecord() {
         var sheet = ResolveSheet();
         ExcelAutoFilterInfo? worksheetFilter = sheet.GetAutoFilters().FirstOrDefault(filter => !filter.IsTableFilter);
-        if (worksheetFilter != null && ShouldProcess(sheet.Name + "!" + worksheetFilter.Range, "Clear worksheet AutoFilter")) {
+        if (worksheetFilter != null) {
+            if (!ShouldProcess(sheet.Name + "!" + worksheetFilter.Range, "Clear worksheet AutoFilter")) return;
             sheet.Range(worksheetFilter.Range).AutoFilter().Clear();
         }
         WritePassThru(sheet);

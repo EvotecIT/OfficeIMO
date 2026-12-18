@@ -16,7 +16,9 @@ internal static class OfficeArchiveCmdletSupport {
     /// <param name="literal">Whether the value is a literal path.</param>
     /// <param name="single">Whether the command reads one archive, as when it writes one output or takes additional volumes.</param>
     internal static IReadOnlyList<string> ResolveArchives(PSCmdlet cmdlet, string path, bool literal, bool single) {
-        IReadOnlyList<string> archives = OfficePath.ResolveInput(cmdlet.SessionState, path, literal);
+        // Several archives: a rejected match (a folder) is reported on its own and the valid files are kept.
+        Action<Exception, string>? reportRejected = single ? null : (error, match) => cmdlet.WriteError(OfficeError.Create(error, "archive-input-rejected", match));
+        IReadOnlyList<string> archives = OfficePath.ResolveInput(cmdlet.SessionState, path, literal, reportItemError: reportRejected);
         if (single && archives.Count > 1)
             throw new ArgumentException("'" + path + "' matches " + archives.Count + " files. Name one archive, or use -LiteralPath.");
         return archives;

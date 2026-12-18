@@ -33,7 +33,7 @@ public sealed class GetOfficePdfFontCommand : PSCmdlet {
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "Document")]
     public string? Subtype { get; set; }
-    /// <summary>Return only fonts that are not embedded or have no ToUnicode map.</summary>
+    /// <summary>Return only fonts that need review: fonts without an embedded font file, except the standard 14 Type1 fonts, and Type0 or Identity-encoded fonts without a ToUnicode map.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "Document")]

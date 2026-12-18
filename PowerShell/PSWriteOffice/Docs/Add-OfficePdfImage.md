@@ -247,7 +247,7 @@ Accept wildcard characters: False
 ```
 
 ### -PassThru
-Return the added image.
+Return the PDF document.
 
 ```yaml
 Type: SwitchParameter
@@ -327,7 +327,7 @@ Accept wildcard characters: False
 ```
 
 ### -SvgPolicy
-How SVG images are handled: rendered as vector content or refused.
+How SVG images are placed: PreserveVector keeps vector content, RasterizeWhenNeeded draws a raster image when the SVG can't stay vector.
 
 ```yaml
 Type: OfficeVisualSvgPolicy

@@ -65,7 +65,7 @@ Accept wildcard characters: False
 ```
 
 ### -Index
-Zero-based section indexes to return.
+One-based section indexes to return.
 
 ```yaml
 Type: Int32[]

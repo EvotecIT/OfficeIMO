@@ -87,7 +87,7 @@ public sealed class NewOfficeWordTableCellCommand : PSCmdlet {
     [Parameter(ParameterSetName = "Text")]
     [OfficeLengthTransformation]
     public OfficeLength? Size { get; set; }
-    /// <summary>Block of paragraph commands that make up the cell.</summary>
+    /// <summary>Block of WordText commands whose runs make up the cell text.</summary>
     [Parameter(ParameterSetName = "Content", Mandatory = true, Position = 0)]
     public ScriptBlock? Content { get; set; }
     /// <inheritdoc />

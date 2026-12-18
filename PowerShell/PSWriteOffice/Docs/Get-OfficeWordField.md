@@ -62,7 +62,7 @@ Accept wildcard characters: False
 ```
 
 ### -Contains
-Return only fields whose code or result contains this text.
+Return only fields whose field code contains this text.
 
 ```yaml
 Type: String

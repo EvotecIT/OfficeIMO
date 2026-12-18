@@ -445,7 +445,7 @@ Accept wildcard characters: False
 ```
 
 ### -Password
-Password of an encrypted source document, as a SecureString, credential, or warned plaintext value.
+Password of an encrypted PDF, as a SecureString, credential, or warned plaintext value.
 
 ```yaml
 Type: SecureString

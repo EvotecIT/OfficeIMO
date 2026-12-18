@@ -88,7 +88,7 @@ public sealed class ResolveOfficeWordRevisionCommand : PSCmdlet
             if (output != null)
             {
                 Directory.CreateDirectory(System.IO.Path.GetDirectoryName(output) ?? SessionState.Path.CurrentFileSystemLocation.Path);
-                document.Save(output);
+                document.Save(output, new WordSaveOptions { FileConflict = NoClobber.IsPresent ? OfficeIMO.OfficeFileConflictPolicy.Fail : OfficeIMO.OfficeFileConflictPolicy.Replace });
             }
             WriteObject(result);
             if (PassThru.IsPresent) WriteObject(document);

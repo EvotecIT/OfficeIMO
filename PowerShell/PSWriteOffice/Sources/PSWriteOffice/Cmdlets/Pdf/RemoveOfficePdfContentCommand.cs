@@ -191,7 +191,7 @@ public sealed class RemoveOfficePdfContentCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "RectangleLiteralPath")]
     [Parameter(ParameterSetName = "RectangleLiteralPathDirectory")]
     public SwitchParameter NoClobber { get; set; }
-    /// <summary>Return each redacted FileInfo, or the edited live document.</summary>
+    /// <summary>Return the edited PdfDocument instead of the FileInfo of each written file. A live document is always returned.</summary>
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "TextDirectory")]
     [Parameter(ParameterSetName = "TextLiteralPath")]
@@ -271,14 +271,14 @@ public sealed class RemoveOfficePdfContentCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "RectangleLiteralPathDirectory", Mandatory = true)]
     [OfficePageRangeTransformation]
     public OfficePageRange? Page { get; set; }
-    /// <summary>Left edge of a single area to redact, from the left of the page.</summary>
+    /// <summary>X coordinate of the left edge of a single area to redact, in native PDF page space.</summary>
     [Parameter(ParameterSetName = "Rectangle", Mandatory = true)]
     [Parameter(ParameterSetName = "RectangleDirectory", Mandatory = true)]
     [Parameter(ParameterSetName = "RectangleLiteralPath", Mandatory = true)]
     [Parameter(ParameterSetName = "RectangleLiteralPathDirectory", Mandatory = true)]
     [OfficeLengthTransformation]
     public OfficeLength? X { get; set; }
-    /// <summary>Bottom edge of a single area to redact, from the bottom of the page.</summary>
+    /// <summary>Y coordinate of the bottom edge of a single area to redact, in native PDF page space.</summary>
     [Parameter(ParameterSetName = "Rectangle", Mandatory = true)]
     [Parameter(ParameterSetName = "RectangleDirectory", Mandatory = true)]
     [Parameter(ParameterSetName = "RectangleLiteralPath", Mandatory = true)]
