@@ -91,7 +91,7 @@ public sealed class AddOfficeExcelTableOfContentsCommand : PSCmdlet {
             } else foreach (var sheet in document.Sheets) {
                 if (ReferenceEquals(sheet, toc) || sheet.Name == toc.Name) continue;
                 var (_, _, endRow, _) = ExcelA1.ParseRange(sheet.UsedRange.Address);
-                sheet.SetInternalLink(Math.Max(1, endRow + 2), 1, toc, "A1", new ExcelHyperlinkOptions { Display = BackLinkText ?? "← TOC" });
+                sheet.AddHyperlink(Math.Max(1, endRow + 2), 1, toc, "A1", new ExcelHyperlinkOptions { Display = BackLinkText ?? "← TOC" });
             }
         }
         if (PassThru) WriteObject(document);

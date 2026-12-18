@@ -87,7 +87,7 @@ public sealed class OfficeDocumentAccessibilityTests {
     [Fact]
     public void SarifMessagesDoubleLiteralBraces() {
         using ExcelDocument workbook = ExcelDocument.Create();
-        workbook.AddSheet("Links").SetHyperlink("A1", new Uri("https://officeimo.com"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "{}" });
+        workbook.AddSheet("Links").AddHyperlink("A1", new Uri("https://officeimo.com"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "{}" });
         OfficeAccessibilityReport report = OfficeDocument.InspectAccessibility(workbook);
         OfficeAccessibilityFinding finding = Assert.Single(report.Findings, item => item.Code == OfficeDiagnosticCodes.AccessibilityUnclearLinkLabel);
         Assert.Contains("'{}'", finding.Message, StringComparison.Ordinal);
@@ -182,7 +182,7 @@ public sealed class OfficeDocumentAccessibilityTests {
                     ExcelSheet sheet = document.AddSheet("Sheet1");
                     sheet.Cell(1, 1).Value("Total");
                     sheet.Range("A1:B1").Merge();
-                    sheet.SetHyperlink("A3", new Uri("https://officeimo.com"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "here" });
+                    sheet.AddHyperlink("A3", new Uri("https://officeimo.com"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "here" });
                     document.Save();
                 }
                 break;

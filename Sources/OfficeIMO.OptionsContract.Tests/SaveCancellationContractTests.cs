@@ -48,7 +48,7 @@ public sealed class SaveCancellationContractTests {
         // Data conversions read row 1 as the header, so the text is in a data row too.
         ["Excel"] = () => With(ExcelDocument.Create(), workbook => {
             ExcelSheet sheet = workbook.AddSheet("Data");
-            sheet.SetHyperlink(1, 1, new Uri("https://example.com"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "Reopened" });
+            sheet.AddHyperlink(1, 1, new Uri("https://example.com"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "Reopened" });
             sheet.SetValues(new[] { (2, 1, (object)"Reopened") });
         }),
         ["Keynote"] = () => With(IWorkKeynoteDocument.Create(), deck => deck.AddSlide().AddText("Reopened", OfficeLength.Points(40), OfficeLength.Points(40), OfficeLength.Points(400), OfficeLength.Points(60))),

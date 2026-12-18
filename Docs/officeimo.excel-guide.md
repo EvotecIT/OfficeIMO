@@ -1277,15 +1277,15 @@ moving, and structural edits; they are distinct from floating drawing images.
 
 ### Floating picture hyperlinks
 
-`ExcelImage.HyperlinkUri` reads, sets, changes, or removes a native DrawingML
+`ExcelImage.Hyperlink` reads, sets, changes, or removes a native DrawingML
 picture click link. The target is stored in the workbook; OfficeIMO does not
 open it or fetch it.
 
 ```csharp
 ExcelImage picture = sheet.AddImage(2, 1, File.ReadAllBytes("photo.png"),
     new ExcelImageOptions { Width = OfficeLength.Pixels(320), Height = OfficeLength.Pixels(160) });
-picture.HyperlinkUri = new Uri("https://example.org/photos/1");
-picture.HyperlinkUri = null; // Remove the click link.
+picture.Hyperlink = new Uri("https://example.org/photos/1");
+picture.Hyperlink = null; // Remove the click link.
 ```
 
 Image bytes, anchors, and shared drawing relationships are preserved. Read-only
@@ -2455,16 +2455,16 @@ second Open XML-specific API:
 sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
     Source = ExcelConditionalFormattingSource.Office2010Extension,
     Range = "F2:F100",
-    Type = "DataBar",
-    DataBarColor = "FF4472C4",
-    DataBarBorderColor = "FF203864",
-    DataBarNegativeColor = "FFC00000",
-    DataBarAxisColor = "FF000000",
+    Type = ExcelConditionalFormatType.DataBar,
+    DataBarColor = OfficeColor.Parse("#4472C4"),
+    DataBarBorderColor = OfficeColor.Parse("#203864"),
+    DataBarNegativeColor = OfficeColor.Parse("#C00000"),
+    DataBarAxisColor = OfficeColor.Parse("#000000"),
     DataBarBorder = true,
     DataBarGradient = false,
     DataBarThresholds = new[] {
-        new ExcelConditionalFormatThreshold { Type = "AutoMin" },
-        new ExcelConditionalFormatThreshold { Type = "AutoMax" }
+        new ExcelConditionalFormatThreshold { Type = ExcelConditionalFormatThresholdType.AutoMinimum },
+        new ExcelConditionalFormatThreshold { Type = ExcelConditionalFormatThresholdType.AutoMaximum }
     }
 });
 ```

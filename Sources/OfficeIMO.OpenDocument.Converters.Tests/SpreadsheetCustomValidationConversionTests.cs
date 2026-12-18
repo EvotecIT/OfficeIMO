@@ -25,7 +25,7 @@ public sealed class SpreadsheetCustomValidationConversionTests {
         OdfConversionResult<ExcelDocument> toExcel = ods.ConvertToExcelWithEvidence();
         using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(toExcel.Value.ToBytes()));
         ExcelDataValidation result = Assert.Single(reopened.Sheets.Single().GetDataValidations());
-        Assert.Equal("custom", result.Type);
+        Assert.Equal(ExcelDataValidationType.Custom, result.Type);
         Assert.Equal("C5>0", result.Formula1);
         Assert.Equal("C5:C7", result.Range);
         Assert.False(result.AllowBlank);

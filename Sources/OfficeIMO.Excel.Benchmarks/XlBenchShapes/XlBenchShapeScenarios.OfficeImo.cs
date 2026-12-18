@@ -123,12 +123,12 @@ internal static partial class XlBenchShapeScenarios {
         }
         sheet.AutoFitColumn(2);
         sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
-            Range = ChartPriceRange, Type = "expression", Formulas = ["C3>C2"],
-            DifferentialFillColorArgb = "C6EFCE", DifferentialFontColorArgb = "006100"
+            Range = ChartPriceRange, Type = ExcelConditionalFormatType.Expression, Formulas = ["C3>C2"],
+            DifferentialFillColor = OfficeColor.Parse("#C6EFCE"), DifferentialFontColor = OfficeColor.Parse("#006100")
         });
         sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
-            Range = ChartPriceRange, Type = "expression", Formulas = ["C3<C2"],
-            DifferentialFillColorArgb = "FFC7CE", DifferentialFontColorArgb = "9C0006"
+            Range = ChartPriceRange, Type = ExcelConditionalFormatType.Expression, Formulas = ["C3<C2"],
+            DifferentialFillColor = OfficeColor.Parse("#FFC7CE"), DifferentialFontColor = OfficeColor.Parse("#9C0006")
         });
         var chart = sheet.AddChart(OfficeChartType.Line,
             new ExcelChartDataRange(ReportSheet, startRow: 1, startColumn: 2, categoryCount: StockWeeks, seriesCount: StockSymbols, hasHeaderRow: true),

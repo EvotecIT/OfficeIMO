@@ -96,12 +96,12 @@ public sealed class SpreadsheetNumberFormatConversionTests {
         using ExcelDocument roundTrip = toOds.Value.ConvertToExcelWithEvidence().Value;
         IReadOnlyList<ExcelDataValidation> validations = roundTrip.Sheets.Single().GetDataValidations();
         Assert.Equal(2, validations.Count);
-        Assert.Contains(validations, validation => validation.Type == "whole"
+        Assert.Contains(validations, validation => validation.Type == ExcelDataValidationType.Whole
             && validation.Formula1 == "1" && validation.Formula2 == "10"
             && validation.PromptTitle == "Allowed values" && validation.ShowInputMessage
             && validation.ErrorTitle == "Outside range" && validation.ShowErrorMessage
-            && validation.ErrorStyle == "warning");
-        Assert.Contains(validations, validation => validation.Type == "list" && validation.Formula1 == "\"New,On \"\"Hold\"\",Done\"");
+            && validation.ErrorStyle == ExcelDataValidationErrorStyle.Warning);
+        Assert.Contains(validations, validation => validation.Type == ExcelDataValidationType.List && validation.Formula1 == "\"New,On \"\"Hold\"\",Done\"");
     }
 
     [Fact]
@@ -130,7 +130,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
         ExcelDataValidation actual = Assert.Single(roundTrip.Sheets.Single().GetDataValidations());
         Assert.True(actual.ShowInputMessage);
         Assert.False(actual.ShowErrorMessage);
-        Assert.Equal("warning", actual.ErrorStyle);
+        Assert.Equal(ExcelDataValidationErrorStyle.Warning, actual.ErrorStyle);
         Assert.True(string.IsNullOrEmpty(actual.PromptTitle));
         Assert.True(string.IsNullOrEmpty(actual.Prompt));
         Assert.True(string.IsNullOrEmpty(actual.ErrorTitle));

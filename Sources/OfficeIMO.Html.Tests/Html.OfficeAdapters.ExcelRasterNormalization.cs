@@ -128,7 +128,7 @@ public class HtmlExcelRasterNormalization {
         Assert.Equal("image/png", picture.ContentType);
         Assert.Equal(120, picture.Width.ToPixels());
         Assert.Equal(80, picture.Height.ToPixels());
-        Assert.Equal(target, picture.HyperlinkUri!.OriginalString);
+        Assert.Equal(target, picture.Hyperlink!.OriginalString);
         Assert.True(OfficeRasterImageDecoder.TryDecode(picture.ToBytes(), out OfficeRasterImage? decoded));
         byte[] expected = File.ReadAllBytes(fixture + ".rgba");
         byte[] actual = decoded!.GetPixels();

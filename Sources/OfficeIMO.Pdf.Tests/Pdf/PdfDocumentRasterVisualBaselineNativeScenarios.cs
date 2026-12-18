@@ -265,7 +265,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 summary.Cell(3, 3).Value("On track").Color(global::OfficeIMO.OfficeColor.Parse("2F6F3E"));
                 summary.Cell(4, 1).Value("Margin");
                 summary.Cell(4, 2).Value(0.257).NumberFormat("0.0%");
-                summary.SetHyperlink(4, 3, new Uri("https://officeimo.net/excel-pdf"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "External Link" });
+                summary.AddHyperlink(4, 3, new Uri("https://officeimo.net/excel-pdf"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "External Link" });
                 summary.Cell(5, 1).Value("Drilldown");
                 summary.Cell(6, 1).Value("Visual image");
                 summary.Cell(6, 3).Value("logo above grid");
