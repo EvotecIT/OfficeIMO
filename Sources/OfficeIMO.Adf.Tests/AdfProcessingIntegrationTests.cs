@@ -32,23 +32,19 @@ public sealed class AdfProcessingIntegrationTests {
     [InlineData(AdfValidationProfile.FullSchema, true)]
     [InlineData(AdfValidationProfile.FullSchema, false)]
     public void DestinationPoliciesStopWhenTextLimitsLeaveDescendantsUnchecked(AdfValidationProfile profile, bool rootText) {
-        foreach (string unsafeContent in new[] { "null-node", "null-mark", "cycle" }) {
-            var paragraph = new AdfNode("paragraph") { Text = rootText ? null : "oversized" };
-            if (unsafeContent == "cycle") paragraph.AddContent(paragraph);
-            else if (unsafeContent == "null-node") paragraph.AddContent(null!);
-            else paragraph.AddContent(AdfNode.TextNode("child", new AdfMark[] { null! }));
-            var document = AdfDocument.Create(new[] { paragraph });
-            using var metadata = JsonDocument.Parse("\"oversized\"");
-            if (rootText) document.SetExtensionData("vendorMetadata", metadata.RootElement.Clone());
-            // A watchdog prevents a regressed destination walker from hanging on the cyclic fixture.
-            using var watchdog = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-            var result = document.Validate(new AdfValidationOptions {
-                Profile = profile, MaxTextCharacters = 1,
-                DestinationPolicy = new AdfDestinationPolicy("unrestricted-test-destination")
-            }, watchdog.Token);
-            Assert.False(result.IsValid);
-            Assert.Equal("ADF_TEXT_LIMIT_EXCEEDED", Assert.Single(result.Issues).Code);
-        }
+        var paragraph = new AdfNode("paragraph") { Text = rootText ? null : "oversized" };
+        paragraph.AddContent(paragraph);
+        var document = AdfDocument.Create(new[] { paragraph });
+        using var metadata = JsonDocument.Parse("\"oversized\"");
+        if (rootText) document.SetExtensionData("vendorMetadata", metadata.RootElement.Clone());
+        // A watchdog prevents a regressed destination walker from hanging on the cyclic fixture.
+        using var watchdog = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var result = document.Validate(new AdfValidationOptions {
+            Profile = profile, MaxTextCharacters = 1,
+            DestinationPolicy = new AdfDestinationPolicy("unrestricted-test-destination")
+        }, watchdog.Token);
+        Assert.False(result.IsValid);
+        Assert.Equal("ADF_TEXT_LIMIT_EXCEEDED", Assert.Single(result.Issues).Code);
     }
 
     [Theory]

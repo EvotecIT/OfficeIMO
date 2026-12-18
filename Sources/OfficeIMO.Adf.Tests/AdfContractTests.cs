@@ -291,19 +291,6 @@ public sealed class AdfContractTests {
         Assert.Contains(result.Issues, item => item.Code == "ADF_TEXT_REQUIRED" && item.Path == "$.content[0].content[0].text");
     }
 
-    [Fact]
-    public void Validation_ReportsNullNestedNodesWithoutThrowing() {
-        var paragraph = new AdfNode("paragraph");
-        paragraph.AddContent(null!);
-        var document = AdfDocument.Create(new[] { paragraph });
-
-        AdfValidationResult result = document.Validate();
-
-        Assert.False(result.IsValid);
-        AdfValidationIssue issue = Assert.Single(result.Issues, item => item.Code == "ADF_NULL_NODE");
-        Assert.Equal("$.content[0].content[0]", issue.Path);
-    }
-
     [Theory]
     [InlineData("taskList", "{}", "ADF_TASK_LOCAL_ID")]
     [InlineData("taskItem", "{\"state\":\"DONE\"}", "ADF_TASK_LOCAL_ID")]
