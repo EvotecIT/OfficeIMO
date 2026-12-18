@@ -335,7 +335,7 @@ namespace OfficeIMO.Tests {
                     Author = "John Doe",
                     Year = "2024"
                 };
-                document.BibliographySources[src.Tag!] = src;
+                document.AddBibliographySource(src);
                 document.AddCitation(src.Tag!);
                 document.Save();
 

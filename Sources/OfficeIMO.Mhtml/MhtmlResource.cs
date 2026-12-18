@@ -59,7 +59,7 @@ public sealed class MhtmlResource {
     public long Length => _content.LongLength;
 
     /// <summary>Returns an independent copy of the decoded content.</summary>
-    public byte[] Content => (byte[])_content.Clone();
+    public byte[] Bytes => (byte[])_content.Clone();
 
     // MHTML is immutable, so the package resolver can safely borrow this snapshot and avoid a
     // public-copy followed by a second constructor copy for every render.

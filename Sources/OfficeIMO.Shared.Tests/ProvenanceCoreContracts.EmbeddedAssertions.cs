@@ -32,7 +32,7 @@ public sealed partial class ProvenanceCoreContracts {
         var result = OfficeProvenanceRemover.Remove(input, "salted.png");
         Assert.Equal(valid, Assert.Single(result.Before.Evidence).IsStructurallyValid);
         Assert.Equal(valid, result.WasChanged);
-        if (!valid) Assert.Equal(input, result.ToArray());
+        if (!valid) Assert.Equal(input, result.ToBytes());
     }
 
     [Theory]
@@ -55,6 +55,6 @@ public sealed partial class ProvenanceCoreContracts {
         var result = OfficeProvenanceRemover.Remove(input, "thumbnail.png");
         Assert.Equal(valid, Assert.Single(result.Before.Evidence).IsStructurallyValid);
         Assert.Equal(valid, result.WasChanged);
-        if (!valid) Assert.Equal(input, result.ToArray());
+        if (!valid) Assert.Equal(input, result.ToBytes());
     }
 }

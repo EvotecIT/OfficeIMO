@@ -24,7 +24,7 @@ public static partial class OfficeSvgDrawingReader {
             alternativeText = element.Elements()
                 .FirstOrDefault(child => child.Name.LocalName.Equals("title", StringComparison.OrdinalIgnoreCase))?.Value;
         }
-        target.AddLink(safeUri, left, top, right - left, bottom - top, alternativeText);
+        target.AddHyperlink(safeUri, left, top, right - left, bottom - top, alternativeText);
     }
 
     private static bool TryGetSvgDrawingBounds(IEnumerable<OfficeDrawingElement> elements, out SvgInteractiveBounds bounds) {

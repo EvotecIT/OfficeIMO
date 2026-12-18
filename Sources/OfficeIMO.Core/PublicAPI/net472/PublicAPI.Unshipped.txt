@@ -3,3 +3,4 @@
 *REMOVED*OfficeIMO.OfficeHiddenDataResult.ToArray() -> byte[]!
 *REMOVED*OfficeIMO.OfficeVbaWriteResult.GetBytes() -> byte[]!
 *REMOVED*OfficeIMO.Provenance.OfficeProvenanceRemovalResult.ToArray() -> byte[]!
+*REMOVED*OfficeIMO.Drawing.OfficeInkStroke.RecognitionAlternatives.get -> System.Collections.Generic.IList<string!>!

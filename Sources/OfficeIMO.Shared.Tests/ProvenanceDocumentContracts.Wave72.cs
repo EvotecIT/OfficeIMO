@@ -58,7 +58,7 @@ public sealed partial class ProvenanceDocumentContracts {
             new OfficeProvenanceRemovalOptions {
                 SignatureMutationPolicy = OfficeSignatureMutationPolicy.PreserveSignatureMarkup
             });
-        long combinedExpandedBytes = GetWave72ExpandedBytes(package) + GetWave72ExpandedBytes(preview.ToArray());
+        long combinedExpandedBytes = GetWave72ExpandedBytes(package) + GetWave72ExpandedBytes(preview.ToBytes());
         var options = new OfficeProvenanceRemovalOptions {
             SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures
         };
@@ -87,8 +87,8 @@ public sealed partial class ProvenanceDocumentContracts {
                 SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures
             });
         long aggregateExpandedBytes = GetWave72ExpandedBytes(package) +
-                                     GetWave72ExpandedBytes(preview.ToArray()) +
-                                     GetWave72ExpandedBytes(stripped.ToArray());
+                                     GetWave72ExpandedBytes(preview.ToBytes()) +
+                                     GetWave72ExpandedBytes(stripped.ToBytes());
         var options = new OfficeProvenanceRemovalOptions {
             SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures
         };
@@ -124,8 +124,8 @@ public sealed partial class ProvenanceDocumentContracts {
             new OfficeProvenanceRemovalOptions {
                 SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures
             });
-        long finalSize = baseline.ToArray().LongLength;
-        Assert.True(preview.ToArray().LongLength > finalSize);
+        long finalSize = baseline.ToBytes().LongLength;
+        Assert.True(preview.ToBytes().LongLength > finalSize);
         var bounded = new OfficeProvenanceRemovalOptions {
             SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures,
             MaxOutputBytes = finalSize
@@ -135,7 +135,7 @@ public sealed partial class ProvenanceDocumentContracts {
 
         OfficeProvenanceRemovalResult result = OdfDocument.RemoveProvenance(package, "document.odt", bounded);
 
-        Assert.Equal(finalSize, result.ToArray().LongLength);
+        Assert.Equal(finalSize, result.ToBytes().LongLength);
         Assert.True(result.WereInvalidatedSignaturesRemoved);
     }
 
@@ -158,8 +158,8 @@ public sealed partial class ProvenanceDocumentContracts {
             new OfficeProvenanceRemovalOptions {
                 SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures
             });
-        long finalSize = baseline.ToArray().LongLength;
-        Assert.True(preview.ToArray().LongLength > finalSize);
+        long finalSize = baseline.ToBytes().LongLength;
+        Assert.True(preview.ToBytes().LongLength > finalSize);
         var bounded = new OfficeProvenanceRemovalOptions {
             SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures,
             MaxOutputBytes = finalSize
@@ -169,7 +169,7 @@ public sealed partial class ProvenanceDocumentContracts {
 
         OfficeProvenanceRemovalResult result = RemoveWave73OpenXml(package, extension, bounded);
 
-        Assert.Equal(finalSize, result.ToArray().LongLength);
+        Assert.Equal(finalSize, result.ToBytes().LongLength);
         Assert.True(result.WereInvalidatedSignaturesRemoved);
     }
 

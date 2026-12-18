@@ -37,7 +37,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(document.Reports.Select(x => x.Name), saved.Reports.Select(x => x.Name));
             using AccessDocument baseline = AccessDocument.Load(new MemoryStream(original));
             foreach (AccessStorageStream stream in baseline.ApplicationStreams.Where(x => !x.Path.StartsWith("VBA/", StringComparison.OrdinalIgnoreCase) && !x.Path.StartsWith("Modules/", StringComparison.OrdinalIgnoreCase)))
-                Assert.Equal(stream.Payload.GetBytes(), saved.ApplicationStreams.Single(x => x.Path == stream.Path).Payload.GetBytes());
+                Assert.Equal(stream.Payload.ToBytes(), saved.ApplicationStreams.Single(x => x.Path == stream.Path).Payload.ToBytes());
             Assert.Equal(original, File.ReadAllBytes(Fixture(fixture)));
         }
 

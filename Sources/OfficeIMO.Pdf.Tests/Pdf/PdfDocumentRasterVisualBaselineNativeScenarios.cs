@@ -312,7 +312,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 summary.PageSetup.Margins(left: OfficeLength.Inches(0.35), right: OfficeLength.Inches(0.35), top: OfficeLength.Inches(0.55), bottom: OfficeLength.Inches(0.55));
 
                 ExcelSheet details = document.AddSheet("Details");
-                summary.SetInternalLink(5, 2, details, "A1", new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "Open Details" });
+                summary.AddHyperlink(5, 2, details, "A1", new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "Open Details" });
                 details.Cell(1, 1).Value("Details Target").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("E2F0D9"));
                 details.Cell(2, 1).Value("Owner");
                 details.Cell(2, 2).Value("OfficeIMO");

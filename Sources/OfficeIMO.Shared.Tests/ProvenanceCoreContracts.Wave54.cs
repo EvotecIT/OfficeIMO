@@ -123,7 +123,7 @@ public sealed partial class ProvenanceCoreContracts {
         Assert.Single(result.Before.Evidence);
         Assert.True(result.WasChanged);
         Assert.Empty(result.After.Evidence);
-        Assert.DoesNotContain("trainedAlgorithmicMedia", Encoding.UTF8.GetString(result.ToArray()), StringComparison.Ordinal);
+        Assert.DoesNotContain("trainedAlgorithmicMedia", Encoding.UTF8.GetString(result.ToBytes()), StringComparison.Ordinal);
     }
 
     [Theory]
@@ -145,7 +145,7 @@ public sealed partial class ProvenanceCoreContracts {
         Assert.True(result.WasChanged);
         Assert.Equal(2, result.Before.Evidence.Count);
         Assert.Empty(result.After.Evidence);
-        Assert.DoesNotContain("trainedAlgorithmicMedia", Encoding.UTF8.GetString(result.ToArray()), StringComparison.Ordinal);
+        Assert.DoesNotContain("trainedAlgorithmicMedia", Encoding.UTF8.GetString(result.ToBytes()), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -161,8 +161,8 @@ public sealed partial class ProvenanceCoreContracts {
         Assert.True(result.WasChanged);
         Assert.Equal(2, result.Before.Evidence.Count);
         Assert.Empty(result.After.Evidence);
-        Assert.DoesNotContain("trainedAlgorithmicMedia", Encoding.UTF8.GetString(result.ToArray()), StringComparison.Ordinal);
-        Assert.DoesNotContain("c2pa:manifest", Encoding.UTF8.GetString(result.ToArray()), StringComparison.Ordinal);
+        Assert.DoesNotContain("trainedAlgorithmicMedia", Encoding.UTF8.GetString(result.ToBytes()), StringComparison.Ordinal);
+        Assert.DoesNotContain("c2pa:manifest", Encoding.UTF8.GetString(result.ToBytes()), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -197,7 +197,7 @@ public sealed partial class ProvenanceCoreContracts {
         Assert.Equal(3, result.Before.Evidence.Count);
         Assert.All(result.Before.Evidence, evidence => Assert.False(evidence.IsStructurallyValid));
         Assert.False(result.WasChanged);
-        Assert.Equal(svg, result.ToArray());
+        Assert.Equal(svg, result.ToBytes());
     }
 
     [Fact]
@@ -212,7 +212,7 @@ public sealed partial class ProvenanceCoreContracts {
 
         Assert.False(Assert.Single(result.Before.Evidence).IsStructurallyValid);
         Assert.False(result.WasChanged);
-        Assert.Equal(webp, result.ToArray());
+        Assert.Equal(webp, result.ToBytes());
     }
 
     [Fact]
@@ -230,7 +230,7 @@ public sealed partial class ProvenanceCoreContracts {
 
         Assert.False(Assert.Single(result.Before.Evidence).IsStructurallyValid);
         Assert.False(result.WasChanged);
-        Assert.Equal(png, result.ToArray());
+        Assert.Equal(png, result.ToBytes());
     }
 
 

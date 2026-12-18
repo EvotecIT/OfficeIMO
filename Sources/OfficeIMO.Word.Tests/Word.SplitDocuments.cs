@@ -38,7 +38,7 @@ namespace OfficeIMO.Tests {
             }
             input.Position = 0;
             using WordDocument source = WordDocument.Load(input);
-            source.DocumentVariables["Draft"] = "Pending";
+            source.SetDocumentVariable("Draft", "Pending");
             IReadOnlyList<WordDocument> pieces = source.SplitByHeading();
             try {
 #if NET
@@ -314,7 +314,7 @@ namespace OfficeIMO.Tests {
             source.AddSection();
             source.AddParagraph("Second new heading").Style = WordParagraphStyle.Heading1;
             held.Text = "Retained body edit";
-            source.DocumentVariables["SplitDraft"] = "Pending";
+            source.SetDocumentVariable("SplitDraft", "Pending");
             source.AutoUpdateToc = true;
 
             IReadOnlyList<WordDocument> pieces = source.SplitBySection();

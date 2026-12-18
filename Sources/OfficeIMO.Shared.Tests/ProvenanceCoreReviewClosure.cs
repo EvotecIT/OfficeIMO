@@ -20,7 +20,7 @@ public sealed partial class ProvenanceCoreContracts {
         Assert.Single(result.Before.Evidence);
         Assert.True(result.WasChanged);
         Assert.False(result.After.HasGenerativeAiDeclaration);
-        Assert.Contains("iptc:Note", Encoding.UTF8.GetString(result.ToArray()), StringComparison.Ordinal);
+        Assert.Contains("iptc:Note", Encoding.UTF8.GetString(result.ToBytes()), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -31,7 +31,7 @@ public sealed partial class ProvenanceCoreContracts {
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(package, "publication.zip");
 
         Assert.True(result.WasChanged);
-        using var archive = new ZipArchive(new MemoryStream(result.ToArray()), ZipArchiveMode.Read);
+        using var archive = new ZipArchive(new MemoryStream(result.ToBytes()), ZipArchiveMode.Read);
         Assert.NotNull(archive.GetEntry("Pictures/schema:v1.png"));
     }
 }

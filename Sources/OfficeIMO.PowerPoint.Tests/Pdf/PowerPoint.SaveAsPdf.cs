@@ -402,8 +402,8 @@ public partial class PowerPointSaveAsPdfTests {
         textBox.SetBullets(
             new[] { "Indented bullet with explicit margin" },
             configure: paragraph => {
-                paragraph.Hanging(global::OfficeIMO.OfficeLength.Points(18));
-                paragraph.LeftMargin(global::OfficeIMO.OfficeLength.Points(48));
+                paragraph.HangingIndent(global::OfficeIMO.OfficeLength.Points(18));
+                paragraph.IndentStart(global::OfficeIMO.OfficeLength.Points(48));
             });
         var options = new PowerPointPdfExportOptions();
 

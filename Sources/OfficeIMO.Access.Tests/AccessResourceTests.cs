@@ -33,7 +33,7 @@ namespace OfficeIMO.Access.Tests {
             buffer.Position = 0;
             using var copy = AccessDocument.Load(buffer);
             Assert.Equal("Items", Assert.Single(copy.Tables).Name);
-            Assert.Equal(png, File(Assert.Single(copy.Resources)).GetBytes());
+            Assert.Equal(png, File(Assert.Single(copy.Resources)).ToBytes());
             var next = copy.Resources.AddPng("Other", png);
             Assert.Equal(2, next.NativeId);
             Assert.Equal(2, next.Data!.ForeignKey);
@@ -82,7 +82,7 @@ namespace OfficeIMO.Access.Tests {
         public void AddPngAllocatesDistinctParentsAndKeepsExistingHandlesAcrossRollbackAndReopen() {
             using var source = AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Designer", "designer-ace12.accdb"));
             using var sample = AccessDocument.Load(Fixture);
-            var original = File(sample.Resources.Single(r => r.Name == "SalesLogo")).GetBytes();
+            var original = File(sample.Resources.Single(r => r.Name == "SalesLogo")).ToBytes();
             var theme = Assert.Single(source.Resources);
             var themeBytes = File(theme).GetEncodedBytes();
             var replacement = Png();
@@ -90,7 +90,7 @@ namespace OfficeIMO.Access.Tests {
             using (source.BeginUpdate()) {
                 removed = source.Resources.AddPng("SalesLogo", original);
                 removed.ReplacePng(replacement);
-                Assert.Equal(replacement, File(removed).GetBytes());
+                Assert.Equal(replacement, File(removed).ToBytes());
             }
             Assert.Same(theme, Assert.Single(source.Resources));
             Assert.Null(removed.Data);
@@ -103,7 +103,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<ArgumentException>(() => source.Resources.AddPng("saleslogo", replacement));
             var second = source.Resources.AddPng("Banner_2", replacement);
             Assert.NotEqual(first.Data!.ForeignKey, second.Data!.ForeignKey);
-            Assert.Equal(original, File(first).GetBytes());
+            Assert.Equal(original, File(first).ToBytes());
             Assert.Equal(themeBytes, File(theme).GetEncodedBytes());
             using var buffer = new MemoryStream();
             source.Save(buffer);
@@ -112,7 +112,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(3, copy.Resources.Count);
             var banner = copy.Resources.Single(r => r.NativeId == second.NativeId);
             Assert.Equal("Banner_2.png", File(banner).FileName);
-            Assert.Equal(replacement, File(banner).GetBytes());
+            Assert.Equal(replacement, File(banner).ToBytes());
             copy.Resources.Single(r => r.NativeId == first.NativeId).ReplacePng(replacement);
             Assert.Equal(themeBytes, File(copy.Resources.Single(r => r.NativeId == theme.NativeId)).GetEncodedBytes());
             Assert.Equal(3, copy.Audit().Objects.Count(o => o.Kind == "resource"));
@@ -124,38 +124,38 @@ namespace OfficeIMO.Access.Tests {
             var logo = source.Resources.Single(r => r.Name == "SalesLogo");
             var theme = source.Resources.Single(r => r.Name == "Office Theme");
             var originalTheme = File(theme).GetEncodedBytes();
-            var original = File(logo).GetBytes();
+            var original = File(logo).ToBytes();
             var replacement = Png();
             Assert.True(source.Capabilities.Single(c => c.Operation == "application.resource.png.replace").IsSupported);
             logo.ReplacePng(original);
             Assert.False(source.IsModified);
             using (source.BeginUpdate()) {
                 logo.ReplacePng(replacement);
-                Assert.Equal(replacement, File(logo).GetBytes());
+                Assert.Equal(replacement, File(logo).ToBytes());
                 Assert.Equal(originalTheme, File(theme).GetEncodedBytes());
             }
             Assert.False(source.IsModified);
-            Assert.Equal(original, File(logo).GetBytes());
+            Assert.Equal(original, File(logo).ToBytes());
             logo.ReplacePng(replacement);
             using (source.BeginUpdate()) {
                 logo.ReplacePng(original);
-                Assert.Equal(original, File(logo).GetBytes());
+                Assert.Equal(original, File(logo).ToBytes());
             }
-            Assert.Equal(replacement, File(logo).GetBytes());
+            Assert.Equal(replacement, File(logo).ToBytes());
             Assert.Equal(2, source.Audit().Objects.Count(o => o.Kind == "resource"));
             using var buffer = new MemoryStream();
             source.Save(buffer);
             buffer.Position = 0;
             using var copy = AccessDocument.Load(buffer);
             var saved = copy.Resources.Single(r => r.NativeId == logo.NativeId);
-            Assert.Equal(logo.NativeRecord.GetBytes(), saved.NativeRecord.GetBytes());
+            Assert.Equal(logo.NativeRecord.ToBytes(), saved.NativeRecord.ToBytes());
             Assert.Equal("Logo.png", File(saved).FileName);
-            Assert.Equal(replacement, File(saved).GetBytes());
+            Assert.Equal(replacement, File(saved).ToBytes());
             Assert.Equal(originalTheme, File(copy.Resources.Single(r => r.NativeId == theme.NativeId)).GetEncodedBytes());
             var streams = copy.ApplicationStreams.ToDictionary(s => s.Path);
             Assert.Equal(source.ApplicationStreams.Count, streams.Count);
             foreach (var stream in source.ApplicationStreams)
-                Assert.Equal(stream.Payload.GetBytes(), streams[stream.Path].Payload.GetBytes());
+                Assert.Equal(stream.Payload.ToBytes(), streams[stream.Path].Payload.ToBytes());
         }
 
         [Fact]
@@ -174,7 +174,7 @@ namespace OfficeIMO.Access.Tests {
             buffer.Position = 0;
             using var copy = AccessDocument.Load(buffer);
             Assert.Equal(2, copy.Macros["StopHere"].Definition!.Actions.Count);
-            Assert.Equal(replacement, File(copy.Resources.Single(r => r.Name == "SalesLogo")).GetBytes());
+            Assert.Equal(replacement, File(copy.Resources.Single(r => r.Name == "SalesLogo")).ToBytes());
             var label = copy.Forms["BoundForm1"].Definition!.Children.SelectMany(section => section.Children)
                 .Single(c => c.Name == "Title1");
             Assert.Single(Assert.Single(label.EventBindings).EmbeddedMacro!.Actions);

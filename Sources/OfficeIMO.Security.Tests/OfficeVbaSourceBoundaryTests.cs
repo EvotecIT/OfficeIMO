@@ -22,11 +22,11 @@ public sealed class OfficeVbaSourceBoundaryTests {
     public void SourceReadLimitExcludesExpandedSignatureReferenceTranscripts() {
         var project = OfficeVbaProject.Create();
         project.AddRegisteredReference("Library", new Guid("11111111-2222-3333-4444-555555555555"), path: new string('x', 4000));
-        byte[] bytes = project.Write().GetBytes();
+        byte[] bytes = project.Write().ToBytes();
         Assert.True(OfficeCompoundFileReader.TryRead(bytes, out OfficeCompoundFile? compound, out _));
         Assert.True(OfficeVbaCompression.TryDecompress(compound!.Streams["VBA/dir"], 20000, out byte[] directory, out _));
         var loaded = OfficeVbaProject.Load(bytes, new OfficeVbaReadOptions { MaxExpandedBytes = directory.Length });
-        Assert.Single(loaded.References); Assert.Equal(bytes, loaded.Write(new OfficeVbaEditOptions { MaxExpandedBytes = directory.Length }).GetBytes());
+        Assert.Single(loaded.References); Assert.Equal(bytes, loaded.Write(new OfficeVbaEditOptions { MaxExpandedBytes = directory.Length }).ToBytes());
         Assert.Throws<InvalidDataException>(() => OfficeVbaProject.Load(bytes, new OfficeVbaReadOptions { MaxExpandedBytes = directory.Length - 1 }));
     }
 
@@ -63,7 +63,7 @@ public sealed class OfficeVbaSourceBoundaryTests {
             using var excel = ExcelDocument.Load(path);
             var project = OfficeVbaProject.Create();
             project.AddDocumentModule("SheetCode", "", new Guid("00020819-0000-0000-C000-000000000046"));
-            Assert.Throws<ArgumentException>(() => excel.VbaProject(project)); Assert.Null(excel.ReadVbaProject());
+            Assert.Throws<ArgumentException>(() => excel.VbaProject(project)); Assert.Null(excel.GetVbaProject());
         } finally { if (File.Exists(path)) File.Delete(path); }
     }
 
@@ -71,22 +71,22 @@ public sealed class OfficeVbaSourceBoundaryTests {
     public void HostAdaptersCanReplaceLargerProjectsWithAnOutputBoundedProject() {
         var large = OfficeVbaProject.Create(); large.AddModule("LongModule", "'" + new string('x', 20000));
         var small = OfficeVbaProject.Create(); small.AddModule("Helpers", "'small");
-        int limit = small.Write().GetBytes().Length;
+        int limit = small.Write().ToBytes().Length;
         // Opaque bytes distinguish complete CFB sizes even when module compression is small.
-        byte[] largeBytes = large.Write().GetBytes();
+        byte[] largeBytes = large.Write().ToBytes();
         Assert.True(OfficeCompoundFileReader.TryRead(largeBytes, out OfficeCompoundFile? compound, out _));
         largeBytes = OfficeCompoundFileWriter.Rewrite(compound!, new Dictionary<string, byte[]> { ["Opaque"] = new byte[limit + 1000] });
         large = OfficeVbaProject.Load(largeBytes);
         using var excel = ExcelDocument.Create(); excel.AddSheet("Data"); excel.VbaProject(large);
         excel.VbaProject(small, new OfficeVbaEditOptions { MaxProjectBytes = limit });
-        Assert.Equal("Helpers", Assert.Single(excel.ReadVbaProject()!.Modules).Name);
+        Assert.Equal("Helpers", Assert.Single(excel.GetVbaProject()!.Modules).Name);
         using var presentation = PowerPointDocument.Create(); presentation.VbaProject(large);
         presentation.VbaProject(small, new OfficeVbaEditOptions { MaxProjectBytes = limit });
-        Assert.Equal("Helpers", Assert.Single(presentation.ReadVbaProject()!.Modules).Name);
+        Assert.Equal("Helpers", Assert.Single(presentation.GetVbaProject()!.Modules).Name);
         using var word = WordDocument.Create(); word.VbaProject(large);
         var prepared = OfficeVbaProject.Create(); prepared.AddDocumentModuleWithIdentity("ThisDocument", "", "1Normal.ThisDocument"); prepared.AddModule("Helpers", "'small");
-        byte[] preparedBytes = prepared.Write().GetBytes();
+        byte[] preparedBytes = prepared.Write().ToBytes();
         word.VbaProject(prepared, new OfficeVbaEditOptions { MaxProjectBytes = preparedBytes.Length });
-        Assert.Contains(word.ReadVbaProject()!.Modules, module => module.Name == "Helpers");
+        Assert.Contains(word.GetVbaProject()!.Modules, module => module.Name == "Helpers");
     }
 }

@@ -95,7 +95,7 @@ namespace OfficeIMO.Access.Tests {
         public void AcceptedByteIdenticalProjectRemembersIdentityAcrossRenameOrReplacement(string file, bool replace) {
             using AccessDocument document = Load(file);
             AccessCatalogEntry original = Assert.Single(document.Catalog, x => x.NativeType == -32761);
-            OfficeVbaProject accepted = OfficeVbaProject.Load(document.GetVbaProject().Write().GetBytes());
+            OfficeVbaProject accepted = OfficeVbaProject.Load(document.GetVbaProject().Write().ToBytes());
             byte[] initial = Save(document); long revision = document.Revision;
             using (document.BeginUpdate()) document.SetVbaProject(accepted);
             Assert.Equal(revision, document.Revision); Assert.Equal(initial, Save(document)); Assert.False(document.IsModified);
@@ -127,7 +127,7 @@ namespace OfficeIMO.Access.Tests {
             using (document.BeginUpdate()) {
                 OfficeVbaProject added = document.GetVbaProject(); added.AddModule("RolledBack", "Public Const Value As Long = 107\r\n");
                 document.SetVbaProject(added);
-                accepted = OfficeVbaProject.Load(document.GetVbaProject().Write().GetBytes());
+                accepted = OfficeVbaProject.Load(document.GetVbaProject().Write().ToBytes());
                 long revision = document.Revision; AccessCatalogEntry[] staged = document.Catalog.ToArray();
                 document.SetVbaProject(accepted);
                 Assert.Equal(revision, document.Revision); Assert.Equal(staged, document.Catalog.ToArray());

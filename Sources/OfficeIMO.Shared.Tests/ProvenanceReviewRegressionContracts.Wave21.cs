@@ -20,7 +20,7 @@ public sealed partial class ProvenanceReviewRegressionContracts {
         Assert.True(result.WasChanged);
         Assert.True(result.WasReserialized);
         Assert.Empty(result.After.Evidence);
-        byte[] output = result.ToArray();
+        byte[] output = result.ToBytes();
         Assert.Equal((byte)0x3B, output[output.Length - 1]);
         // The cleaned packet is written in the standard raw layout, not in the source's sub-blocks.
         int identifier = IndexOf(output, Encoding.ASCII.GetBytes("XMP DataXMP"));

@@ -90,7 +90,7 @@ public sealed partial class PdfProvenanceTests {
         });
 
         OfficeProvenanceRemovalResult result = PdfProvenance.Remove(withReplies);
-        var parsed = PdfSyntax.ParseObjects(result.ToArray());
+        var parsed = PdfSyntax.ParseObjects(result.ToBytes());
 
         Assert.All(removedObjectNumbers, objectNumber => Assert.DoesNotContain(objectNumber, parsed.Map.Keys));
     }

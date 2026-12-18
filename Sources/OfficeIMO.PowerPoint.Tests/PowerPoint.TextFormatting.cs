@@ -163,8 +163,8 @@ namespace OfficeIMO.Tests {
                 box.ApplyParagraphStyle(new PowerPointParagraphStyle(
                     lineSpacing: OfficeLineSpacing.Multiple(1.2),
                     spacingAfter: global::OfficeIMO.OfficeLength.Points(4),
-                    leftMargin: global::OfficeIMO.OfficeLength.Points(18),
-                    indent: global::OfficeIMO.OfficeLength.Points(-18)));
+                    indentStart: global::OfficeIMO.OfficeLength.Points(18),
+                    firstLineIndent: global::OfficeIMO.OfficeLength.Points(-18)));
                 presentation.Save();
             }
 
@@ -285,7 +285,7 @@ namespace OfficeIMO.Tests {
                 box.SetBullets(new[] { "First", "Second" }, configure: paragraph => {
                     paragraph.BulletSizePercent(72)
                         .BulletFontFamily("Aptos")
-                        .Hanging(global::OfficeIMO.OfficeLength.Points(16))
+                        .HangingIndent(global::OfficeIMO.OfficeLength.Points(16))
                         .FontSize(global::OfficeIMO.OfficeLength.Points(18));
                 });
 
@@ -325,8 +325,8 @@ namespace OfficeIMO.Tests {
             PowerPointTextBox box = slide.AddTextBox("Geometry");
             PowerPointParagraph paragraph = box.Paragraphs.Single();
             PowerPointTableCell cell = slide.AddTable(1, 1).GetCell(0, 0);
-            paragraph.Indent = global::OfficeIMO.OfficeLength.Emus(-12701);
-            paragraph.LeftMargin = global::OfficeIMO.OfficeLength.Emus(25401);
+            paragraph.FirstLineIndent = global::OfficeIMO.OfficeLength.Emus(-12701);
+            paragraph.IndentStart = global::OfficeIMO.OfficeLength.Emus(25401);
             paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Emus(63);
             paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Emus(64);
             Assert.Equal(-12701, paragraph.ReadFixtureParagraph().ParagraphProperties!.Indent!.Value);
@@ -347,7 +347,7 @@ namespace OfficeIMO.Tests {
             string beforeFailure = paragraph.ReadFixtureParagraph().OuterXml;
             Assert.Throws<ArgumentOutOfRangeException>(() => paragraph.SpacingAfter = OfficeLength.Points(-1));
             Assert.Throws<ArgumentOutOfRangeException>(() => paragraph.LineSpacing = OfficeLineSpacing.Multiple(1e9));
-            Assert.Throws<OverflowException>(() => paragraph.Hanging(global::OfficeIMO.OfficeLength.Emus(int.MinValue)));
+            Assert.Throws<OverflowException>(() => paragraph.HangingIndent(global::OfficeIMO.OfficeLength.Emus(int.MinValue)));
             Assert.Equal(beforeFailure, paragraph.ReadFixtureParagraph().OuterXml);
             box.FontSize = global::OfficeIMO.OfficeLength.Inches(0.25);
             box.TextMarginLeft = global::OfficeIMO.OfficeLength.Emus(91441);
@@ -359,12 +359,12 @@ namespace OfficeIMO.Tests {
             PowerPointTextBox restored = reopened.Slides[0].TextBoxes.Single();
             Assert.Equal(global::OfficeIMO.OfficeLength.Points(18), restored.FontSize);
             Assert.Equal(global::OfficeIMO.OfficeLength.Emus(91441), restored.TextMarginLeft);
-            Assert.Equal(global::OfficeIMO.OfficeLength.Emus(-12701), restored.Paragraphs[0].Indent);
+            Assert.Equal(global::OfficeIMO.OfficeLength.Emus(-12701), restored.Paragraphs[0].FirstLineIndent);
             Assert.Equal(global::OfficeIMO.OfficeLength.Emus(127), restored.Paragraphs[0].SpacingAfter);
             Assert.Equal(global::OfficeIMO.OfficeLength.Emus(12701), reopened.Slides[0].Tables.Single().GetCell(0, 0).PaddingTop);
-            restored.Paragraphs[0].Indent = null;
+            restored.Paragraphs[0].FirstLineIndent = null;
             restored.TextMarginLeft = null;
-            Assert.Null(restored.Paragraphs[0].Indent);
+            Assert.Null(restored.Paragraphs[0].FirstLineIndent);
             Assert.Null(restored.TextMarginLeft);
         }
 

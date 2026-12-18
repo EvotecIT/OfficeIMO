@@ -118,14 +118,14 @@ public sealed class FluentFormattingContractTests {
         using var word = WordDocument.Create();
         using var slides = PowerPointDocument.Create();
         var options = new OfficeVbaReadOptions { MaxExpandedBytes = 0 };
-        foreach (Action read in new Action[] { () => book.ReadVbaProject(options), () => word.ReadVbaProject(options), () => slides.ReadVbaProject(options) }) {
+        foreach (Action read in new Action[] { () => book.GetVbaProject(options), () => word.GetVbaProject(options), () => slides.GetVbaProject(options) }) {
             Assert.Equal(nameof(options.MaxExpandedBytes), Assert.Throws<ArgumentOutOfRangeException>(read).ParamName);
         }
         byte[] data = { 1, 2, 3 };
-        Assert.Throws<InvalidDataException>(() => word.AddVbaProject(data, maxBytes: 2));
-        Assert.Throws<InvalidDataException>(() => book.AddVbaProject(data, maxBytes: 2));
-        Assert.Null(word.ReadVbaProject());
-        Assert.Null(book.ReadVbaProject());
+        Assert.Throws<InvalidDataException>(() => word.SetVbaProjectBytes(new MemoryStream(data), maxBytes: 2));
+        Assert.Throws<InvalidDataException>(() => book.SetVbaProjectBytes(new MemoryStream(data), maxBytes: 2));
+        Assert.Null(word.GetVbaProject());
+        Assert.Null(book.GetVbaProject());
     }
 
     [Fact]

@@ -125,7 +125,7 @@ public sealed class ArchiveToolInteropTests {
         List<byte[]> records = ZstandardDictionaryTrainingTests.Records(500, seed: 11);
         ZstandardDictionary dictionary = ZstandardDictionary.Train(records.Take(400), maxSize: 8192);
         string dictionaryPath = Path.Combine(fixture.Root, "trained.dict");
-        File.WriteAllBytes(dictionaryPath, dictionary.ToArray());
+        File.WriteAllBytes(dictionaryPath, dictionary.ToBytes());
         byte[] record = records[450];
         string recordPath = Path.Combine(fixture.Root, "record.json");
         File.WriteAllBytes(recordPath, record);

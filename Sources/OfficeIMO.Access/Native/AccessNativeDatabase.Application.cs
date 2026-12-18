@@ -22,7 +22,7 @@ namespace OfficeIMO.Access {
             LoadDependencies();
             const string prefix = "VBA/VBAProject/";
             Dictionary<string, byte[]> projectStreams = streams.Where(x => x.Key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-                .ToDictionary(x => x.Key.Substring(prefix.Length), x => x.Value.Payload.GetBytes(), StringComparer.OrdinalIgnoreCase);
+                .ToDictionary(x => x.Key.Substring(prefix.Length), x => x.Value.Payload.ToBytes(), StringComparer.OrdinalIgnoreCase);
             if (projectStreams.Count == 0) {
                 _document.VbaProject = new AccessVbaProjectInfo(_catalog.Any(x => x.Type == -32761) ? AccessCatalogStatus.NotDecoded : AccessCatalogStatus.Decoded);
                 return;
@@ -46,7 +46,7 @@ namespace OfficeIMO.Access {
             Dictionary<string, int>? slots = null;
             if (streams.TryGetValue(group + "/\u0003DirData", out AccessStorageStream? directory)) {
                 AccountMetadata(directory.Payload.Length);
-                slots = ReadObjectDirectory(directory.Payload.GetBytes());
+                slots = ReadObjectDirectory(directory.Payload.ToBytes());
             }
             foreach (AccessCatalogEntry? catalog in _document.Catalog.Where(x => x.NativeType == catalogType)) {
                 cancellation.ThrowIfCancellationRequested();
@@ -56,7 +56,7 @@ namespace OfficeIMO.Access {
                         : Array.AsReadOnly(streams.Where(x => x.Key.StartsWith(path, StringComparison.OrdinalIgnoreCase)).Select(x => x.Value).ToArray());
                 if (path != null && streams.TryGetValue(path + "Blob", out AccessStorageStream? blob)) {
                     AccountMetadata(blob.Payload.Length);
-                    byte[] payload = blob.Payload.GetBytes();
+                    byte[] payload = blob.Payload.ToBytes();
                     if (model is AccessMacro macro) macro.Definition = AccessNativeActionMacro.Read(payload);
                     else if (model is AccessDesigner designer) {
                         var definition = AccessNativeDesigner.Read(payload, MaxCatalogObjects, cancellation);
@@ -65,7 +65,7 @@ namespace OfficeIMO.Access {
                             if (changes.Length == 1 && changes[0].Path == path + "BlobDelta") {
                                 AccountMetadata(changes[0].Payload.Length);
                                 designer.Definition = AccessNativeDesigner.ReadAdditiveDelta(definition,
-                                    changes[0].Payload.GetBytes(), MaxCatalogObjects, cancellation, out var unresolved);
+                                    changes[0].Payload.ToBytes(), MaxCatalogObjects, cancellation, out var unresolved);
                                 designer.UnresolvedFeatures = unresolved;
                             }
                             if (designer.Definition == null)

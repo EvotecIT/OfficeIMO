@@ -30,10 +30,10 @@ public partial class PdfSanitizerTests {
         Assert.True(result.IsSanitized);
         Assert.Equal(11, result.RemovedCategoryCounts.Total);
         Assert.Equal(0, result.RemainingCategoryCounts.Total);
-        Assert.Equal("KEPT-TITLE", info.Metadata.Title);
-        Assert.Null(info.Metadata.Author);
-        Assert.Null(info.Metadata.Subject);
-        Assert.Null(info.Metadata.Keywords);
+        Assert.Equal("KEPT-TITLE", info.Properties.Title);
+        Assert.Null(info.Properties.Author);
+        Assert.Null(info.Properties.Subject);
+        Assert.Null(info.Properties.Keywords);
         Assert.Equal("KEPT-XMP-TITLE", info.XmpMetadata?.Title);
         Assert.Empty(info.Attachments);
         Assert.Empty(info.Bookmarks);
@@ -42,9 +42,9 @@ public partial class PdfSanitizerTests {
         Assert.Contains(info.Annotations, static annotation => annotation.Subtype == "Link");
         Assert.Contains(info.Annotations, static annotation => annotation.Subtype == "Widget");
         Assert.Equal("OfficeIMO-Test", ReadInfoString(result.ToBytes(), "Producer"));
-        Assert.Equal(new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero), info.Metadata.Created);
-        Assert.Equal(new DateTimeOffset(2026, 2, 3, 4, 5, 6, TimeSpan.Zero), info.Metadata.Modified);
-        Assert.Equal(PdfTrappingStatus.False, info.Metadata.TrappingStatus);
+        Assert.Equal(new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero), info.Properties.Created);
+        Assert.Equal(new DateTimeOffset(2026, 2, 3, 4, 5, 6, TimeSpan.Zero), info.Properties.Modified);
+        Assert.Equal(PdfTrappingStatus.False, info.Properties.TrappingStatus);
         Assert.DoesNotContain("PRIVATE-", raw, StringComparison.Ordinal);
         Assert.Contains("VISIBLE-PAGE-CONTENT", result.ToDocument().Read().Text, StringComparison.Ordinal);
     }

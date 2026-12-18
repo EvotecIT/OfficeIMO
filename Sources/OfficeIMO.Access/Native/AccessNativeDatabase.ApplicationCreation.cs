@@ -16,7 +16,7 @@ namespace OfficeIMO.Access {
                 !_applicationStreams.TryGetValue(directory, out var index) ||
                 !_applicationStreams.TryGetValue("Databases/0/Blob", out var database) || database.Payload.Length != 0)
                 throw new NotSupportedException("Application object removal requires the native application storage and empty database properties.");
-            var slots = ReadObjectDirectory(index.Payload.GetBytes());
+            var slots = ReadObjectDirectory(index.Payload.ToBytes());
             int id = target.CatalogEntry.NativeId;
             if (slots == null || slots.Count != objects.Length ||
                 objects.Any(x => x.ParentId != parent.Id || x.Flags != 0 || !slots.ContainsKey(x.Name)) ||
@@ -31,7 +31,7 @@ namespace OfficeIMO.Access {
             var replacements = new Dictionary<string, byte[]> { [directory] = WriteObjectDirectory(slots) };
             if (project != null) {
                 if (!_applicationStreams.TryGetValue("VBA/AcessVBAData", out var metadata) || metadata.Payload.Length != 12 ||
-                    AccessNativeBinary.I32(metadata.Payload.GetBytes(), 8) != project.Modules.Count + 1)
+                    AccessNativeBinary.I32(metadata.Payload.ToBytes(), 8) != project.Modules.Count + 1)
                     throw new NotSupportedException("The native Access class count does not match the project.");
                 var changes = VbaStreamChanges(project, compound!);
                 foreach (var pair in changes.Replacements) replacements.Add(pair.Key, pair.Value);
@@ -65,7 +65,7 @@ namespace OfficeIMO.Access {
                     if (entry.IsStorage) return false;
                     if (entry.Path == "Scripts/PropData") continue;
                     if (entry.Path != "Scripts/\u0003DirData" || entry.Size != 4 ||
-                        AccessNativeBinary.I32(_applicationStreams[entry.Path].Payload.GetBytes(), 0) != 0) return false;
+                        AccessNativeBinary.I32(_applicationStreams[entry.Path].Payload.ToBytes(), 0) != 0) return false;
                 }
             }
             return true;
@@ -78,7 +78,7 @@ namespace OfficeIMO.Access {
             var objects = _catalog.Where(x => x.Type == type).ToArray();
             string directoryPath = group + "/\u0003DirData";
             var slots = _applicationStreams.TryGetValue(directoryPath, out var directory)
-                ? ReadObjectDirectory(directory.Payload.GetBytes()) : new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                ? ReadObjectDirectory(directory.Payload.ToBytes()) : new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             if (slots == null || slots.Count != objects.Length ||
                 objects.Any(x => x.ParentId != parent.Id || x.Flags != 0 || !slots.ContainsKey(x.Name)))
                 throw new NotSupportedException($"The {group} directory does not match the catalog.");
@@ -92,7 +92,7 @@ namespace OfficeIMO.Access {
             // Desktop ACE 14 script directories preserve insertion order, including
             // startup entries. Append only the new slot after the validated prefix.
             byte[] updatedDirectory = _document.Profile == AccessFormatProfile.Ace14 && type == -32766 && directory != null
-                ? AppendDirectoryEntry(directory.Payload.GetBytes(), name, slot)
+                ? AppendDirectoryEntry(directory.Payload.ToBytes(), name, slot)
                 : WriteObjectDirectory(slots);
             var replacements = new Dictionary<string, byte[]> {
                 [directoryPath] = updatedDirectory,
@@ -103,7 +103,7 @@ namespace OfficeIMO.Access {
                 replacements[path + "PropData"] = AccessNativeDesigner.EmptyProperties();
             }
             if (_jetApplicationCompound != null || typeInfo != null) replacements[path + "BlobDelta"] = Array.Empty<byte>();
-            var owner = _document.Catalog.Single(x => x.NativeId == parent.Id).Owner?.GetBytes()
+            var owner = _document.Catalog.Single(x => x.NativeId == parent.Id).Owner?.ToBytes()
                 ?? throw new NotSupportedException("The application namespace owner is unavailable.");
             int id = checked(_catalog.Where(x => x.Id < 0).Select(x => x.Id).DefaultIfEmpty(int.MinValue).Max() + 1);
             if (id >= 0) throw new InvalidDataException("The application catalog identity space is exhausted.");

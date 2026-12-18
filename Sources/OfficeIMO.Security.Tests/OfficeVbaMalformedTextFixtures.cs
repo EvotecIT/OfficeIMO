@@ -7,7 +7,7 @@ internal static class OfficeVbaMalformedTextFixtures {
         var project = OfficeVbaProject.Create("Inventory", 65001);
         project.AddModule("Helpers", "'source");
         project.AddRegisteredReference("Library", new Guid("11111111-2222-3333-4444-555555555555"));
-        Assert.True(OfficeCompoundFileReader.TryRead(project.Write().GetBytes(), out OfficeCompoundFile? compound, out _));
+        Assert.True(OfficeCompoundFileReader.TryRead(project.Write().ToBytes(), out OfficeCompoundFile? compound, out _));
         var replacements = new Dictionary<string, byte[]>();
         if (field == "project") replacements["PROJECT"] = new byte[] { 0xff };
         else if (field == "source") replacements["VBA/Helpers"] = OfficeVbaCompression.Compress(new byte[] { 0xff });

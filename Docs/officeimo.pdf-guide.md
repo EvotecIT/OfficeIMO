@@ -2298,7 +2298,7 @@ using OfficeIMO.Pdf;
 var options = new PdfCreateOptions()
     .PdfA(PdfComplianceProfile.PdfA2B)
     .EmbedStandardFont(PdfStandardFont.Helvetica, "SourceSerif4-Regular.otf", "Source Serif 4");
-options.Metadata.Title = "Archive copy";
+options.Properties.Title = "Archive copy";
 
 PdfComplianceArtifact artifact = PdfDocument.Create(pdf => pdf.Content(content => content
         .Paragraph(paragraph => paragraph.AddText("This artifact is ready for external validation."))), options)
@@ -2379,7 +2379,7 @@ var options = new PdfCreateOptions()
         "FOGRA51",
         PdfTrappingStatus.False)
     .EmbedStandardFont(PdfStandardFont.Helvetica, fontBytes, "Source Serif 4");
-options.Metadata.Title = "Print-ready report";
+options.Properties.Title = "Print-ready report";
 
 PdfComplianceArtifact artifact = PdfDocument.Create(pdf => pdf.Content(content => content
         .Paragraph(paragraph => paragraph.AddText("Generated colors are converted through the CMYK print condition."))),

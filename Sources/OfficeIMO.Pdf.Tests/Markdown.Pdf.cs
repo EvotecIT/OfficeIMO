@@ -267,7 +267,7 @@ Console.WriteLine("OfficeIMO");
         PdfCore.PdfConversionWarning warning = Assert.Single(result.Warnings, item => item.Code == "RemoteImageDisabled");
         Assert.True(result.HasWarnings);
         Assert.Equal("OfficeIMO.Markdown.Pdf", warning.Converter);
-        Assert.Equal("Processed Markdown PDF", processed.Inspect().Metadata.Title);
+        Assert.Equal("Processed Markdown PDF", processed.Inspect().Properties.Title);
         Assert.Contains("OfficeIMO logo", result.Value.Reader.Text(), StringComparison.Ordinal);
     }
 
@@ -727,10 +727,10 @@ Content.
         byte[] pdf = (OfficeIMO.Markdown.MarkdownDocument.Parse(markdown).ToPdf()).ToBytes();
         PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(pdf);
 
-        Assert.Equal("PDF Roadmap", info.Metadata.Title);
-        Assert.Equal("OfficeIMO", info.Metadata.Author);
-        Assert.Equal("Dependency-free export", info.Metadata.Subject);
-        Assert.Equal("pdf, markdown, native", info.Metadata.Keywords);
+        Assert.Equal("PDF Roadmap", info.Properties.Title);
+        Assert.Equal("OfficeIMO", info.Properties.Author);
+        Assert.Equal("Dependency-free export", info.Properties.Subject);
+        Assert.Equal("pdf, markdown, native", info.Properties.Keywords);
     }
 
     [Fact]

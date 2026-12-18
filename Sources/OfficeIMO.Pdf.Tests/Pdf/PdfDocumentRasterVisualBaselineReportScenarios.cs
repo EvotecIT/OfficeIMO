@@ -34,9 +34,9 @@ public partial class PdfDocumentRasterVisualBaselineTests {
             .H1("Links & Rules Demo", OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(25, 55, 85), linkUri: "https://github.com/EvotecIT/OfficeIMO")
             .Paragraph(p => {
                 p.AddText("Visit ");
-                p.AddLink("OfficeIMO GitHub", "https://github.com/EvotecIT/OfficeIMO", global::OfficeIMO.OfficeColor.FromRgb(20, 90, 180));
+                p.AddHyperlink("OfficeIMO GitHub", "https://github.com/EvotecIT/OfficeIMO", global::OfficeIMO.OfficeColor.FromRgb(20, 90, 180));
                 p.AddText(" and the ");
-                p.AddLink("project website", "https://officeimo.net/", global::OfficeIMO.OfficeColor.FromRgb(20, 90, 180));
+                p.AddHyperlink("project website", "https://officeimo.net/", global::OfficeIMO.OfficeColor.FromRgb(20, 90, 180));
                 p.AddText(" for more details.");
             })
             .HR(0.8, global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207), 8, 8)
@@ -44,7 +44,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
             .PanelParagraph(
                 p => {
                     p.AddText("You can also place links ");
-                    p.AddLink("inside panels", "https://officeimo.net/", global::OfficeIMO.OfficeColor.FromRgb(20, 90, 180));
+                    p.AddHyperlink("inside panels", "https://officeimo.net/", global::OfficeIMO.OfficeColor.FromRgb(20, 90, 180));
                     p.AddText(".");
                 },
                 new PdfPanelStyle {

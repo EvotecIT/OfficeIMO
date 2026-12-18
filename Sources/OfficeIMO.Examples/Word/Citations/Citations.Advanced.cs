@@ -21,8 +21,8 @@ namespace OfficeIMO.Examples.Word {
                 string bookTag = Guard.NotNullOrWhiteSpace(book.Tag, "Bibliography source 'book' must define a tag.");
                 string articleTag = Guard.NotNullOrWhiteSpace(article.Tag, "Bibliography source 'article' must define a tag.");
 
-                document.BibliographySources[bookTag] = book;
-                document.BibliographySources[articleTag] = article;
+                document.AddBibliographySource(book);
+                document.AddBibliographySource(article);
 
                 document.AddParagraph("Book reference: ").AddCitation(bookTag);
                 document.AddParagraph("Article reference: ").AddCitation(articleTag);

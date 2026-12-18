@@ -58,7 +58,7 @@ namespace OfficeIMO.Tests.Pdf {
                 verificationOptions: verification);
 
             Assert.True(result.Summary.IsVerified);
-            Assert.Null(PdfDocument.Load(result.ToBytes()).Inspect().Metadata.Author);
+            Assert.Null(PdfDocument.Load(result.ToBytes()).Inspect().Properties.Author);
             Assert.Equal(1, validator.Calls);
             Assert.Equal(result.ToBytes(), validator.ValidatedBytes);
             Assert.Equal(original, source.ToBytes());
@@ -79,7 +79,7 @@ namespace OfficeIMO.Tests.Pdf {
             }, verificationOptions: verification);
 
             Assert.True(result.Summary.IsVerified);
-            Assert.Null(PdfDocument.Load(result.ToBytes()).Inspect().Metadata.Author);
+            Assert.Null(PdfDocument.Load(result.ToBytes()).Inspect().Properties.Author);
             Assert.DoesNotContain("PRIVATE-MARKER", System.Text.Encoding.GetEncoding(28591).GetString(result.ToBytes()), StringComparison.Ordinal);
             Assert.Equal(original, source.ToBytes());
         }
@@ -96,7 +96,7 @@ namespace OfficeIMO.Tests.Pdf {
 
             Assert.Equal(1, validator.Calls);
             Assert.NotNull(validator.ValidatedBytes);
-            Assert.Null(PdfDocument.Load(validator.ValidatedBytes!).Inspect().Metadata.Author);
+            Assert.Null(PdfDocument.Load(validator.ValidatedBytes!).Inspect().Properties.Author);
         }
 
         private static PdfDocument CreateSource() => PdfDocument.Create(document => document.Content(content => content
@@ -118,7 +118,7 @@ namespace OfficeIMO.Tests.Pdf {
             public PdfRedactionExternalValidationResult Validate(byte[] redactedPdf) {
                 Calls++;
                 ValidatedBytes = redactedPdf.ToArray();
-                bool sanitized = PdfDocument.Load(redactedPdf).Inspect().Metadata.Author is null;
+                bool sanitized = PdfDocument.Load(redactedPdf).Inspect().Properties.Author is null;
                 return new PdfRedactionExternalValidationResult("final-artifact", Accept && sanitized);
             }
         }

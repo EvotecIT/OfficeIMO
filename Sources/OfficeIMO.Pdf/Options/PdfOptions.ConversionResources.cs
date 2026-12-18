@@ -1,16 +1,20 @@
 namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfCreateOptions {
-    private PdfDocumentMetadata _metadata = new PdfDocumentMetadata();
+    private PdfDocumentProperties _properties = new PdfDocumentProperties();
     private PdfResourcePolicy _resourcePolicy = PdfResourcePolicy.CreateDefault();
 
     // A converter may widen only a policy the caller never set, such as local image access for file-loaded Markdown.
     internal bool ResourcePolicyAssigned { get; private set; }
 
     /// <summary>Title, author, subject and keywords for the new PDF. Null values keep the source's own.</summary>
-    public PdfDocumentMetadata Metadata {
-        get => _metadata;
-        set => _metadata = value ?? throw new ArgumentNullException(nameof(value));
+    /// <remarks>Every conversion to PDF reads these. Only <see cref="PdfDocumentProperties.Title"/>,
+    /// <see cref="PdfDocumentProperties.Author"/>, <see cref="PdfDocumentProperties.Subject"/> and
+    /// <see cref="PdfDocumentProperties.Keywords"/> apply to a new PDF; creating a document with any other property set throws.
+    /// Use <see cref="PdfDocument.ReplaceProperties"/> on a saved PDF for the others.</remarks>
+    public PdfDocumentProperties Properties {
+        get => _properties;
+        set => _properties = value ?? throw new ArgumentNullException(nameof(value));
     }
 
     /// <summary>

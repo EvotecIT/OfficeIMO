@@ -12,7 +12,7 @@ namespace OfficeIMO.Examples.Word {
                 var table = document.CreateTable(2, 2);
                 table.Rows[0].Cells[0].Paragraphs[0].Text = "T1";
 
-                document.InsertTableAfter(before, table);
+                before.AddTableAfter(table);
                 document.Save();
                 if (openWord) document.OpenInApplication();
             }
@@ -26,12 +26,12 @@ namespace OfficeIMO.Examples.Word {
                 document.AddParagraph("End");
 
                 // Insert a paragraph in between
-                document.InsertParagraphAt(1).Text = "Middle";
+                document.AddParagraph(index: 1).Text = "Middle";
 
                 var table = document.CreateTable(3, 3, WordTableStyle.GridTable5DarkAccent1);
                 table.Rows[0].Cells[0].Paragraphs[0].Text = "Advanced";
 
-                document.InsertTableAfter(start, table);
+                start.AddTableAfter(table);
                 document.Save();
                 if (openWord) document.OpenInApplication();
             }

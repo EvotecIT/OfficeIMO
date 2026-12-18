@@ -25,7 +25,7 @@ public sealed partial class ProvenanceDocumentContracts {
         Assert.True(result.WasChanged);
         Assert.Single(result.Before.Evidence);
         Assert.Empty(result.After.Evidence);
-        Assert.Contains("data:text/css;charset=utf-8;base64,", System.Text.Encoding.UTF8.GetString(result.ToArray()), StringComparison.Ordinal);
+        Assert.Contains("data:text/css;charset=utf-8;base64,", System.Text.Encoding.UTF8.GetString(result.ToBytes()), StringComparison.Ordinal);
     }
 
     [Fact]

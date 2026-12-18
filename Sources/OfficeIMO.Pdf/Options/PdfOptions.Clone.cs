@@ -219,7 +219,7 @@ public sealed partial class PdfCreateOptions {
         };
         clone._theme = _theme;
         clone._useOfficeThemeDefaults = _useOfficeThemeDefaults;
-        clone._metadata = _metadata.Clone();
+        clone._properties = _properties.Clone();
         clone._resourcePolicy = _resourcePolicy.Clone();
         clone.ResourcePolicyAssigned = ResourcePolicyAssigned;
         clone.FontFamily = FontFamily;

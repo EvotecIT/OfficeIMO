@@ -85,8 +85,8 @@ public sealed class ProjectNativeTests {
         using var native = ProjectDocument.Load(new MemoryStream(bytes));
         using var xml = ProjectDocument.Load(Fixture(name + ".xml", folder));
         Assert.Equal("MPP14", native.NativeInfo!.Generation);
-        Assert.Equal(xml.Title, native.Title); Assert.Equal("OfficeIMO", native.Author);
-        Assert.Equal("OfficeIMO", native.Company); Assert.Equal("OfficeIMO", native.Manager);
+        Assert.Equal(xml.Properties.Title, native.Properties.Title); Assert.Equal("OfficeIMO", native.Properties.Author);
+        Assert.Equal("OfficeIMO", native.Properties.Company); Assert.Equal("OfficeIMO", native.Properties.Manager);
         Assert.False(native.IsModified);
         Assert.Equal(xml.AllTasks.Select(t => t.Uid), native.AllTasks.Select(t => t.Uid));
         foreach (var expected in xml.AllTasks) {
@@ -243,7 +243,7 @@ public sealed class ProjectNativeTests {
     [Fact]
     public void MetadataUsesUnsignedUtf8CodePagesAndUnpaddedDictionaryNames() {
         using var project = ProjectDocument.Load(Fixture("delivery.mpp"));
-        Assert.Equal("OfficeIMO", project.Author);
+        Assert.Equal("OfficeIMO", project.Properties.Author);
         var bytes = File.ReadAllBytes(Fixture("delivery.mpp"));
         Assert.True(OfficeCompoundFileReader.TryRead(bytes, out OfficeCompoundFile? file, out var error), error);
         var sections = OfficeOlePropertySetReader.ReadSections(file!.Streams[OfficeOlePropertySetWriter.DocumentSummaryInformationStreamName]);
@@ -278,7 +278,7 @@ public sealed class ProjectNativeTests {
     public void MacroInventoryReadsOnlyBoundedDirectoryDeclarationsAndPreservesOpaqueBytes() {
         var project = OfficeVbaProject.Create("Planning");
         project.AddModule("ScheduleNotes", "'inert");
-        Assert.True(OfficeCompoundFileReader.TryRead(project.Write().GetBytes(), out OfficeCompoundFile? vba, out var error), error);
+        Assert.True(OfficeCompoundFileReader.TryRead(project.Write().ToBytes(), out OfficeCompoundFile? vba, out var error), error);
         Assert.True(OfficeCompoundFileReader.TryRead(File.ReadAllBytes(Fixture("delivery.mpp")), out OfficeCompoundFile? file, out error), error);
         var streams = new Dictionary<string, byte[]> {
             ["Macros/VBA/dir"] = vba!.Streams["VBA/dir"],

@@ -23,7 +23,7 @@ public sealed partial class ProvenanceDocumentContracts {
         Assert.Single(report.Evidence);
         Assert.True(result.WasChanged);
         Assert.Empty(result.After.Evidence);
-        Assert.Contains("<!doctype html>", Encoding.UTF8.GetString(result.ToArray()), StringComparison.Ordinal);
+        Assert.Contains("<!doctype html>", Encoding.UTF8.GetString(result.ToBytes()), StringComparison.Ordinal);
     }
 
 

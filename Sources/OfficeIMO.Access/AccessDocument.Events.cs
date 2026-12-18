@@ -121,7 +121,7 @@ namespace OfficeIMO.Access {
                 AccessDesignReader.ReadUnboundReport(host);
                 if (host.Definition!.IncludesDelta) {
                     var path = host.StoragePath + "BlobDelta";
-                    delta = host.Streams.Single(s => s.Path == path).Payload.GetBytes();
+                    delta = host.Streams.Single(s => s.Path == path).Payload.ToBytes();
                     if (!native.ApplicationStreamEquals(path, delta))
                         throw new InvalidDataException("The saved report overlay changed.");
                 }

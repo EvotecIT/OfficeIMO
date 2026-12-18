@@ -69,7 +69,7 @@ public sealed class PdfParagraph {
     /// <param name="color">Optional link colour; defaults to <see cref="PdfTextRunDefaults.Color"/>.</param>
     /// <param name="underline">Whether to underline the link text (default true).</param>
     /// <param name="contents">Optional link annotation contents; defaults to the link text when omitted.</param>
-    public PdfTextRun AddLink(string text, string uri, global::OfficeIMO.OfficeColor? color = null, bool underline = true, string? contents = null) {
+    public PdfTextRun AddHyperlink(string text, string uri, global::OfficeIMO.OfficeColor? color = null, bool underline = true, string? contents = null) {
         PdfTextRunDefaults d = RunDefaults;
         return AddRun(PdfTextRun.Link(text, uri, color ?? d.Color, underline, contents, d.Baseline, d.FontSize, d.BackgroundColor, d.StandardFont, d.FontFamily,
             underline ? d.UnderlineStyle : OfficeIMO.OfficeTextDecorationStyle.None, d.StrikethroughStyle).SetBold(d.Bold).SetItalic(d.Italic));

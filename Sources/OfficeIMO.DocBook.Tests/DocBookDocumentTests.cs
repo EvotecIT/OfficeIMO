@@ -786,7 +786,7 @@ public sealed class DocBookDocumentTests {
         Assert.Contains("urn:extension", restored.ToDocBook());
 
         DocBookDocument docBook4 = DocBookDocument.Create(new DocBookCreateOptions { Profile = DocBookProfile.DocBook45 });
-        docBook4.AddParagraph("See ").AddLink("site", "https://example.test");
+        docBook4.AddParagraph("See ").AddHyperlink("site", "https://example.test");
         DocBookDocument roundTripped = docBook4.ToOfficeDocumentModelWithReport().Value.ToDocBookWithReport(new DocBookConversionOptions { Kind = DocBookDocumentKind.Article, Profile = DocBookProfile.DocBook45 }).Value;
         Assert.Contains("<ulink", roundTripped.ToDocBook());
         Assert.Contains("url=\"https://example.test\"", roundTripped.ToDocBook());
@@ -854,19 +854,19 @@ public sealed class DocBookDocumentTests {
     [Theory]
     [InlineData(DocBookProfile.DocBook45)]
     [InlineData(DocBookProfile.DocBook52)]
-    public void AddLinkWrapsBlockContainersAndRejectsMetadataContainers(DocBookProfile profile) {
+    public void AddHyperlinkWrapsBlockContainersAndRejectsMetadataContainers(DocBookProfile profile) {
         DocBookDocument article = DocBookDocument.Create(new DocBookCreateOptions { Profile = profile });
-        article.Root.AddLink("Root", "https://example.test/root");
-        article.AddSection("Section").AddLink("Section", "https://example.test/section");
+        article.Root.AddHyperlink("Root", "https://example.test/root");
+        article.AddSection("Section").AddHyperlink("Section", "https://example.test/section");
 
         Assert.All(article.Xml.Descendants().Where(element => element.Name.LocalName == "link" || element.Name.LocalName == "ulink"),
             link => Assert.Equal("para", link.Parent!.Name.LocalName));
         Assert.True(article.Validate().IsValid);
         Assert.Throws<InvalidOperationException>(() =>
-            article.Root.Add(DocBookNodeKind.Info).AddLink("Metadata", "https://example.test/metadata"));
+            article.Root.Add(DocBookNodeKind.Info).AddHyperlink("Metadata", "https://example.test/metadata"));
 
         DocBookDocument book = DocBookDocument.Create(new DocBookCreateOptions { Kind = DocBookDocumentKind.Book, Profile = profile });
-        book.Root.AddLink("Book", "https://example.test/book");
+        book.Root.AddHyperlink("Book", "https://example.test/book");
 
         XElement bookLink = book.Xml.Descendants().Single(element => element.Name.LocalName == "link" || element.Name.LocalName == "ulink");
         Assert.Equal("para", bookLink.Parent!.Name.LocalName);
@@ -884,7 +884,7 @@ public sealed class DocBookDocumentTests {
 
         Assert.Contains(document.Validate().Diagnostics, diagnostic =>
             diagnostic.Code == "DB017" && diagnostic.Severity == OfficeDiagnosticSeverity.Error);
-        Assert.Throws<ArgumentException>(() => paragraph.AddLink("Site", "  "));
+        Assert.Throws<ArgumentException>(() => paragraph.AddHyperlink("Site", "  "));
     }
 
     [Theory]
@@ -1227,7 +1227,7 @@ public sealed class DocBookDocumentTests {
     [Fact]
     public void DocBookFourLinkUsesUlinkAndExactDtdIsRequiredForCleanProfile() {
         DocBookDocument document = DocBookDocument.Create(new DocBookCreateOptions { Profile = DocBookProfile.DocBook45 });
-        document.AddParagraph("See ").AddLink("site", "https://example.test/");
+        document.AddParagraph("See ").AddHyperlink("site", "https://example.test/");
         Assert.Contains(document.Xml.Descendants(), e => e.Name.LocalName == "ulink" && (string?)e.Attribute("url") == "https://example.test/");
         Assert.DoesNotContain(document.Validate().Diagnostics, d => d.Code == "DB005");
 

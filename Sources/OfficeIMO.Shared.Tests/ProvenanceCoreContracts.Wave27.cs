@@ -22,7 +22,7 @@ public sealed partial class ProvenanceCoreContracts {
         };
         OfficeProvenanceRemovalResult removed = OdfDocument.RemoveProvenance(package, "document.odt", options);
         Assert.True(removed.WereInvalidatedSignaturesRemoved);
-        using var archive = new ZipArchive(new MemoryStream(removed.ToArray()), ZipArchiveMode.Read);
+        using var archive = new ZipArchive(new MemoryStream(removed.ToBytes()), ZipArchiveMode.Read);
         Assert.Null(archive.GetEntry("META-INF/documentsignatures.xml"));
     }
 
@@ -56,7 +56,7 @@ public sealed partial class ProvenanceCoreContracts {
 
         Assert.False(Assert.Single(result.Before.Evidence).IsStructurallyValid);
         Assert.False(result.WasChanged);
-        Assert.Contains("<keep>yes</keep>", Encoding.UTF8.GetString(result.ToArray()), StringComparison.Ordinal);
+        Assert.Contains("<keep>yes</keep>", Encoding.UTF8.GetString(result.ToBytes()), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public sealed partial class ProvenanceCoreContracts {
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(package, "publication.zip");
 
         Assert.True(result.WasChanged);
-        using var archive = new ZipArchive(new MemoryStream(result.ToArray()), ZipArchiveMode.Read);
+        using var archive = new ZipArchive(new MemoryStream(result.ToBytes()), ZipArchiveMode.Read);
         Assert.NotNull(archive.GetEntry("café.txt"));
         Assert.Null(archive.GetEntry("cafe.txt"));
     }

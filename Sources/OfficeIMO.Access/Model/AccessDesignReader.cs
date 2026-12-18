@@ -234,7 +234,7 @@ namespace OfficeIMO.Access {
                         if (host.Document.Profile != AccessFormatProfile.Ace12)
                             throw new NotSupportedException("Embedded images require ACE 12.");
                         var picture = RequireBitmap(control, allowIndexed: purpose != Purpose.Edit, cancellation: cancellation);
-                        layout.AddBitmap(name, picture.Payload.GetBytes(), x, y, w, h, section.Key);
+                        layout.AddBitmap(name, picture.Payload.ToBytes(), x, y, w, h, section.Key);
                     } else if (control.NativeKind == 100 && control.Caption != null) {
                         Check(control, 54, 141, 150, 44, 20, 17, 376);
                         layout.Label(name, control.Caption, x, y, w, h, section.Key);
@@ -280,7 +280,7 @@ namespace OfficeIMO.Access {
                 !fields.Select(p => p.NativeCode).SequenceEqual(new ushort[] { 54, 141, 150, 44, 20, 188, 99, 376 }) ||
                 fields.Any(p => p.NativeCode is not (188 or 99) && !IsSupported(p)) ||
                 fields[6] is not { NativeType: 11, NativeDefaultWidth: 0xffff0000 } metadata ||
-                !metadata.Payload.GetBytes().SequenceEqual(AccessNativeDesigner.BitmapMetadata()) ||
+                !metadata.Payload.ToBytes().SequenceEqual(AccessNativeDesigner.BitmapMetadata()) ||
                 !control.TryDecodeBitmap(out var bitmap, cancellation, allowIndexed) ||
                 bitmap!.Width * AccessDesign.ImageTwipsPerPixel != control.WidthTwips || bitmap.Height * AccessDesign.ImageTwipsPerPixel != control.HeightTwips)
                 throw new NotSupportedException("Expected a native-size ACE 12 embedded bitmap.");
@@ -330,7 +330,7 @@ namespace OfficeIMO.Access {
                 if (stream.Path == path + "Blob" || stream.Path == path + "TypeInfo") continue;
                 if (stream.Path == path + "BlobDelta" && stream.Payload.Length == 0) continue;
                 if (stream.Path == path + "PropData" && stream.Payload.Length == properties.Length &&
-                    stream.Payload.GetBytes().SequenceEqual(properties)) continue;
+                    stream.Payload.ToBytes().SequenceEqual(properties)) continue;
                 throw new NotSupportedException("Designer deltas, unqualified class bindings and custom property sets are unsupported.");
             }
         }

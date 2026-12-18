@@ -124,7 +124,7 @@ internal static partial class PdfIncrementalUpdater {
         }
 
         PdfDocumentInfo documentInfo = PdfInspector.Inspect(pdf, PdfReadDocument.Open(pdf, readOptions, cancellationToken), cancellationToken);
-        PdfDocumentProperties existing = documentInfo.Metadata;
+        PdfDocumentProperties existing = documentInfo.Properties;
         PdfXmpMetadataInfo? existingXmp = documentInfo.XmpMetadata;
         var updated = new PdfDocumentProperties {
             Title = title ?? existing.Title ?? existingXmp?.Title,

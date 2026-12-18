@@ -151,7 +151,7 @@ public static partial class MarkdownPdfConverterExtensions {
 
         string? absolute = NormalizeAbsoluteLink(link.Url);
         if (absolute != null) {
-            ApplyStyle(builder, linkStyle).AddLink(label, absolute, color: linkStyle.Color, underline: underline, contents: link.Title ?? label);
+            ApplyStyle(builder, linkStyle).AddHyperlink(label, absolute, color: linkStyle.Color, underline: underline, contents: link.Title ?? label);
             return;
         }
 

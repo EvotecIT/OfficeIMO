@@ -14,7 +14,7 @@ public class PdfPageImporterTests {
 
         PdfDocumentInfo info = PdfInspector.Inspect(imported);
         Assert.Equal(3, info.PageCount);
-        Assert.Equal("Target", info.Metadata.Title);
+        Assert.Equal("Target", info.Properties.Title);
 
         string text = NormalizeExtractedText(PdfReadDocument.Open(imported).ExtractText());
         AssertContainsInOrder(text, "Targetpage", "Sourcethird", "Sourcefirst");
@@ -78,7 +78,7 @@ public class PdfPageImporterTests {
 
         PdfDocumentInfo info = PdfInspector.Inspect(imported);
         Assert.Equal(4, info.PageCount);
-        Assert.Equal("Target", info.Metadata.Title);
+        Assert.Equal("Target", info.Properties.Title);
 
         string text = NormalizeExtractedText(PdfReadDocument.Open(imported).ExtractText());
         AssertContainsInOrder(text, "Sourcefirst", "Sourcesecond", "Targetfirst", "Targetsecond");
@@ -127,7 +127,7 @@ public class PdfPageImporterTests {
 
         PdfDocumentInfo info = PdfInspector.Inspect(imported);
         Assert.Equal(5, info.PageCount);
-        Assert.Equal("Target", info.Metadata.Title);
+        Assert.Equal("Target", info.Properties.Title);
 
         string text = NormalizeExtractedText(PdfReadDocument.Open(imported).ExtractText());
         AssertContainsInOrder(text, "Targetfirst", "Sourcethird", "Sourcefirst", "Targetsecond", "Targetthird");
@@ -143,7 +143,7 @@ public class PdfPageImporterTests {
 
         PdfDocumentInfo info = PdfInspector.Inspect(imported);
         Assert.Equal(3, info.PageCount);
-        Assert.Equal("Target", info.Metadata.Title);
+        Assert.Equal("Target", info.Properties.Title);
 
         string text = NormalizeExtractedText(PdfReadDocument.Open(imported).ExtractText());
         AssertContainsInOrder(text, "Targetfirst", "Targetsecond", "Sourcesecond");
@@ -159,7 +159,7 @@ public class PdfPageImporterTests {
 
         PdfDocumentInfo info = PdfInspector.Inspect(imported);
         Assert.Equal(3, info.PageCount);
-        Assert.Equal("Target", info.Metadata.Title);
+        Assert.Equal("Target", info.Properties.Title);
 
         string text = NormalizeExtractedText(PdfReadDocument.Open(imported).ExtractText());
         AssertContainsInOrder(text, "Sourcesecond", "Targetfirst", "Targetsecond");
@@ -207,7 +207,7 @@ public class PdfPageImporterTests {
 
         PdfDocumentInfo info = PdfInspector.Inspect(imported);
         Assert.Equal(5, info.PageCount);
-        Assert.Equal("Target", info.Metadata.Title);
+        Assert.Equal("Target", info.Properties.Title);
 
         string text = NormalizeExtractedText(PdfReadDocument.Open(imported).ExtractText());
         AssertContainsInOrder(text, "Targetpage", "Sourcesecond", "Sourcethird", "Sourcethird", "Sourcefirst");
@@ -224,7 +224,7 @@ public class PdfPageImporterTests {
 
         PdfDocumentInfo info = PdfInspector.Inspect(imported);
         Assert.Equal(5, info.PageCount);
-        Assert.Equal("Target", info.Metadata.Title);
+        Assert.Equal("Target", info.Properties.Title);
 
         string text = NormalizeExtractedText(PdfReadDocument.Open(imported).ExtractText());
         AssertContainsInOrder(text, "Sourcethird", "Sourcefirst", "Sourcesecond", "Targetfirst", "Targetsecond");
@@ -239,7 +239,7 @@ public class PdfPageImporterTests {
 
         PdfDocumentInfo info = PdfInspector.Inspect(imported);
         Assert.Equal(6, info.PageCount);
-        Assert.Equal("Target", info.Metadata.Title);
+        Assert.Equal("Target", info.Properties.Title);
 
         string text = NormalizeExtractedText(PdfReadDocument.Open(imported).ExtractText());
         AssertContainsInOrder(text, "Targetfirst", "Targetsecond", "Sourcefourth", "Sourcefirst", "Sourcesecond", "Targetthird");
@@ -259,7 +259,7 @@ public class PdfPageImporterTests {
 
         PdfDocumentInfo info = PdfInspector.Inspect(imported);
         Assert.Equal(4, info.PageCount);
-        Assert.Equal("Target", info.Metadata.Title);
+        Assert.Equal("Target", info.Properties.Title);
         string text = NormalizeExtractedText(PdfReadDocument.Open(imported).ExtractText());
         string[] expected = insertBeforePageNumber switch {
             1 => new[] { "Sourcethird", "Sourcefirst", "Targetfirst", "Targetsecond" },
@@ -281,7 +281,7 @@ public class PdfPageImporterTests {
         byte[] imported = GetOutputPayload(output, prefixLength);
         PdfDocumentInfo info = PdfInspector.Inspect(imported);
         Assert.Equal(2, info.PageCount);
-        Assert.Equal("Target stream", info.Metadata.Title);
+        Assert.Equal("Target stream", info.Properties.Title);
 
         string text = NormalizeExtractedText(PdfReadDocument.Open(imported).ExtractText());
         AssertContainsInOrder(text, "Targetstreampage", "Sourcestreamsecond");
@@ -299,7 +299,7 @@ public class PdfPageImporterTests {
         byte[] imported = GetOutputPayload(output, prefixLength);
         PdfDocumentInfo info = PdfInspector.Inspect(imported);
         Assert.Equal(4, info.PageCount);
-        Assert.Equal("Target stream", info.Metadata.Title);
+        Assert.Equal("Target stream", info.Properties.Title);
 
         string text = NormalizeExtractedText(PdfReadDocument.Open(imported).ExtractText());
         AssertContainsInOrder(text, "Targetstreamfirst", "Sourcestreamsecond", "Sourcestreamthird", "Targetstreamsecond");
@@ -331,7 +331,7 @@ public class PdfPageImporterTests {
             Assert.DoesNotContain("Sourcepathsecond", outputText);
 
             byte[] inserted = PdfPageImporter.InsertPages(targetPath, sourcePath, 1, 3);
-            Assert.Equal("Target path", PdfInspector.Inspect(inserted).Metadata.Title);
+            Assert.Equal("Target path", PdfInspector.Inspect(inserted).Properties.Title);
             string insertedText = NormalizeExtractedText(PdfReadDocument.Open(inserted).ExtractText());
             AssertContainsInOrder(insertedText, "Sourcepaththird", "Targetpathpage");
             Assert.DoesNotContain("Sourcepathfirst", insertedText);
@@ -389,7 +389,7 @@ public class PdfPageImporterTests {
             using var inserted = CreateOutputStream(out int insertedPrefixLength);
             PdfPageImporter.InsertPages(targetPath, sourcePath, inserted, 1, 3);
             byte[] insertedBytes = GetOutputPayload(inserted, insertedPrefixLength);
-            Assert.Equal("Target path stream", PdfInspector.Inspect(insertedBytes).Metadata.Title);
+            Assert.Equal("Target path stream", PdfInspector.Inspect(insertedBytes).Properties.Title);
             string insertedText = NormalizeExtractedText(PdfReadDocument.Open(insertedBytes).ExtractText());
             AssertContainsInOrder(insertedText, "Sourcethird", "Targetstreampage");
             Assert.DoesNotContain("Sourcefirst", insertedText);

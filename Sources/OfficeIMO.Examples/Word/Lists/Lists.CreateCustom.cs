@@ -27,21 +27,21 @@ namespace OfficeIMO.Examples.Word {
                 if (levels.Count > 0) {
                     Console.WriteLine(levels[0].LevelIndex);
                     Console.WriteLine(checked((int)(levels[0].HangingIndent.ToTwips())));
-                    Console.WriteLine(checked((int)(levels[0].LeftIndent.ToTwips())));
-                    Console.WriteLine(levels[0].LeftIndent.ToCentimeters());
+                    Console.WriteLine(checked((int)(levels[0].IndentStart.ToTwips())));
+                    Console.WriteLine(levels[0].IndentStart.ToCentimeters());
                 }
                 if (levels.Count > 1) {
                     Console.WriteLine(levels[1].LevelIndex);
-                    Console.WriteLine(levels[1].LeftIndent.ToCentimeters());
+                    Console.WriteLine(levels[1].IndentStart.ToCentimeters());
                     Console.WriteLine(levels[1].Alignment);
                     Console.WriteLine(levels[1].StartNumberingValue);
                 }
                 if (levels.Count > 2) {
                     Console.WriteLine(levels[2].LevelIndex);
-                    Console.WriteLine(levels[2].LeftIndent.ToCentimeters());
+                    Console.WriteLine(levels[2].IndentStart.ToCentimeters());
                 }
                 if (levels.Count > 3) {
-                    Console.WriteLine(levels[3].LeftIndent.ToCentimeters());
+                    Console.WriteLine(levels[3].IndentStart.ToCentimeters());
                 }
 
                 Console.WriteLine("Current levels count: " + wordList1.Numbering.Levels.Count);

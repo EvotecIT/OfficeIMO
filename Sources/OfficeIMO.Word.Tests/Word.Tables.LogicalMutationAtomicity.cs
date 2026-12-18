@@ -27,7 +27,7 @@ public sealed class WordLogicalTableMutationAtomicityTests {
         WrapBeyondLimit(table!.Rows[1].RowNode);
         string before = table.Xml().OuterXml;
 
-        Assert.Throws<InvalidDataException>(() => table.InsertRow(0, "NEW"));
+        Assert.Throws<InvalidDataException>(() => table.AddRow(0, new object?[] { "NEW" }));
 
         Assert.Equal(before, table.Xml().OuterXml);
     }

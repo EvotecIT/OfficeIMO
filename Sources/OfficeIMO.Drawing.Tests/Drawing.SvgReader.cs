@@ -1465,7 +1465,7 @@ public class DrawingSvgReaderTests {
     [InlineData("file:///private/document.txt")]
     public void DrawingRejectsUnsafeLinksAddedDirectly(string href) {
         var drawing = new OfficeDrawing(40, 20);
-        Assert.Throws<ArgumentException>(() => drawing.AddLink(href, 0, 0, 10, 10));
+        Assert.Throws<ArgumentException>(() => drawing.AddHyperlink(href, 0, 0, 10, 10));
     }
 
     [Fact]

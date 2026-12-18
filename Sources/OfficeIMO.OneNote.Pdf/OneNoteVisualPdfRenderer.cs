@@ -42,7 +42,7 @@ internal static class OneNoteVisualPdfRenderer {
             ? PdfCore.PdfDocument.Create(pdfOptions)
             : PdfCore.PdfDocument.CreateForImportedLayout(pdfOptions);
         // Metadata values on the PDF options are already set; the notebook or section name is the title fallback.
-        if (string.IsNullOrWhiteSpace(pdfOptions.Metadata.Title)) document.UpdateProperties(new PdfCore.PdfDocumentProperties { Title = sourceName });
+        if (string.IsNullOrWhiteSpace(pdfOptions.Properties.Title)) document.UpdateProperties(new PdfCore.PdfDocumentProperties { Title = sourceName });
         var origin = global::OfficeIMO.OfficeLength.Points(0D);
         foreach (OfficeDrawing drawing in drawings) {
             cancellationToken.ThrowIfCancellationRequested();

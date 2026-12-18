@@ -583,7 +583,6 @@ OfficeIMO.Archives.ZstandardDictionary
 OfficeIMO.Archives.ZstandardDictionary.ContentLength.get -> int
 OfficeIMO.Archives.ZstandardDictionary.HasEntropyTables.get -> bool
 OfficeIMO.Archives.ZstandardDictionary.Id.get -> uint
-OfficeIMO.Archives.ZstandardDictionary.ToArray() -> byte[]!
 const OfficeIMO.Archives.ArchiveTimestamp.SourceDateEpochVariable = "SOURCE_DATE_EPOCH" -> string!
 const OfficeIMO.Archives.ArchiveWriterOptions.MinimumVolumeSize = 65536 -> long
 override OfficeIMO.Archives.ArchiveFormat.Equals(object? obj) -> bool
@@ -768,3 +767,4 @@ static OfficeIMO.Archives.ZipArchiveWriterOptionsFluent.Progress(this OfficeIMO.
 static OfficeIMO.Archives.ZstandardDictionary.Load(System.ReadOnlyMemory<byte> bytes, OfficeIMO.Archives.ArchiveDecompressionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Archives.ZstandardDictionary!
 static OfficeIMO.Archives.ZstandardDictionary.LoadRaw(System.ReadOnlyMemory<byte> bytes, OfficeIMO.Archives.ArchiveDecompressionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Archives.ZstandardDictionary!
 static OfficeIMO.Archives.ZstandardDictionary.Train(System.Collections.Generic.IEnumerable<byte[]!>! samples, int maxSize = 112640, uint? id = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Archives.ZstandardDictionary!
+OfficeIMO.Archives.ZstandardDictionary.ToBytes() -> byte[]!

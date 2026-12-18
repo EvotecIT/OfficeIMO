@@ -220,7 +220,7 @@ internal sealed partial class PdfDocumentConversionResult : IOfficeResult<PdfDoc
         }
 
         if (documentInfo is not null) {
-            AddMetadataIssues(issues, documentInfo.Metadata, options);
+            AddMetadataIssues(issues, documentInfo.Properties, options);
             AddOutlineTitleIssues(issues, documentInfo, options);
             AddLinkUriIssues(issues, documentInfo, options);
             AddFormFieldNameIssues(issues, documentInfo, options);
@@ -883,7 +883,7 @@ internal sealed partial class PdfDocumentConversionResult : IOfficeResult<PdfDoc
 
         AddSignal(signals, documentInfo.PageCount > 0, "page-count");
         AddSignal(signals, HasReadablePageGeometry(documentInfo), "page-geometry");
-        AddSignal(signals, documentInfo.Metadata.HasContent, "metadata", "document-metadata");
+        AddSignal(signals, documentInfo.Properties.HasContent, "metadata", "document-metadata");
         AddSignal(signals, !string.IsNullOrWhiteSpace(extractedText), "text", "text-blocks", "worksheet-text", "positioned-text", "logical-readback");
         AddSignal(signals, logicalDocument.Headings.Count > 0 || documentInfo.Bookmarks.Count > 0, "headings");
         AddSignal(signals, logicalDocument.Paragraphs.Count > 0, "paragraphs");

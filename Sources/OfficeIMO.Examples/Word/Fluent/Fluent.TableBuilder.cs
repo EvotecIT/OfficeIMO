@@ -37,8 +37,8 @@ namespace OfficeIMO.Examples.Word
                         for (int column = 0; column < table6.Rows[row].Cells.Count; column++)
                             (table6.Rows[row].Cells[column]).AddParagraph($"R{(row + 1)}C{(column + 1)}", true);
                     (table6.Rows[1 - 1].Cells[3 - 1]).AddParagraph("Last", true);
-                    table6.InsertRow(3 - 1, "A", "B", "C");
-                    table6.InsertColumn(4 - 1, "X", "Y", "Z");
+                    table6.AddRow(3 - 1, new object?[] { "A", "B", "C" });
+                    table6.AddColumn(4 - 1, new object?[] { "X", "Y", "Z" });
                     foreach (WordTableCell c in table6.Rows[0].Cells) c.FillColor = OfficeColor.Parse("ffcccc");
                     foreach (var row in table6.Rows)
                     {

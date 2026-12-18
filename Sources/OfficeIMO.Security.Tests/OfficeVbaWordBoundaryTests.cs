@@ -10,14 +10,13 @@ namespace OfficeIMO.Security.Tests {
             project.AddModule("Helpers", "'standard source\r\n");
             using WordDocument document = WordDocument.Create();
             document.VbaProject(project);
-            WordVbaProject attached = document.GetVbaProject()!;
-            Assert.Equal(new[] { "Helpers", "ThisDocument" }, attached.Modules);
+            Assert.Equal(new[] { "Helpers", "ThisDocument" }, document.InspectVbaProject()!.ModuleNames);
             byte[] original = document.GetVbaProjectBytes()!;
-            Assert.Throws<NotSupportedException>(() => attached.RemoveModule("ThisDocument"));
+            Assert.Throws<NotSupportedException>(() => document.RemoveVbaModule("ThisDocument"));
             Assert.Equal(original, document.GetVbaProjectBytes()!);
-            Assert.False(attached.RemoveModule("Missing"));
-            Assert.True(attached.RemoveModule("Helpers"));
-            Assert.Equal("ThisDocument", Assert.Single(attached.Modules));
+            Assert.False(document.RemoveVbaModule("Missing"));
+            Assert.True(document.RemoveVbaModule("Helpers"));
+            Assert.Equal("ThisDocument", Assert.Single(document.InspectVbaProject()!.ModuleNames));
             Assert.True(document.HasVbaProject);
             Assert.True(document.RemoveVbaProject());
             Assert.False(document.HasVbaProject);
@@ -33,7 +32,7 @@ namespace OfficeIMO.Security.Tests {
         public void WordRejectsMissingOrForeignBaseBeforeAddingOrReplacingProject(string? identity) {
             OfficeVbaProject valid = OfficeVbaProject.Create();
             OfficeVbaModule module = valid.AddDocumentModuleWithIdentity("ThisDocument", "'original\r\n", "1Normal.ThisDocument");
-            byte[] original = valid.Write().GetBytes();
+            byte[] original = valid.Write().ToBytes();
             string source = module.Source.Replace("Attribute VB_Base = \"1Normal.ThisDocument\"\r\n",
                 identity == null ? "" : "Attribute VB_Base = \"" + identity + "\"\r\n");
             OfficeVbaProject invalid = OfficeVbaProject.Load(ChangeStreams(original, new Dictionary<string, byte[]> {
@@ -57,14 +56,14 @@ namespace OfficeIMO.Security.Tests {
             byte[] directory = records ? OfficeVbaCompression.Compress(new byte[] { 0xff }) : new byte[] { 2 };
             bytes = ChangeStreams(bytes, new Dictionary<string, byte[]> { ["VBA/dir"] = directory });
             using WordDocument document = WordDocument.Create();
-            WordVbaProject attached = document.AddVbaProject(bytes);
-            Assert.Equal(new[] { "Helpers", "Other" }, attached.Modules);
-            Assert.True(attached.RemoveModule("hElPeRs"));
-            Assert.Equal("Other", Assert.Single(attached.Modules));
+            document.SetVbaProjectBytes(bytes);
+            Assert.Equal(new[] { "Helpers", "Other" }, document.InspectVbaProject()!.ModuleNames);
+            Assert.True(document.RemoveVbaModule("hElPeRs"));
+            Assert.Equal("Other", Assert.Single(document.InspectVbaProject()!.ModuleNames));
             Assert.True(OfficeCompoundFileReader.TryRead(document.GetVbaProjectBytes()!, out OfficeCompoundFile? compound, out _));
             Assert.Equal(directory, compound!.Streams["VBA/dir"]);
             Assert.False(compound.Streams.ContainsKey("VBA/Helpers"));
-            Assert.True(attached.RemoveModule("Other"));
+            Assert.True(document.RemoveVbaModule("Other"));
             Assert.False(document.HasVbaProject);
         }
 
@@ -72,8 +71,8 @@ namespace OfficeIMO.Security.Tests {
         public void WordDoesNotUseOpaqueRemovalForUnreadableSourceWithValidDirectory() {
             byte[] bytes = ChangeStreams(CreateModules(), new Dictionary<string, byte[]> { ["VBA/Helpers"] = new byte[] { 2 } });
             using WordDocument document = WordDocument.Create();
-            WordVbaProject attached = document.AddVbaProject(bytes);
-            Assert.Throws<InvalidDataException>(() => attached.RemoveModule("Helpers"));
+            document.SetVbaProjectBytes(bytes);
+            Assert.Throws<InvalidDataException>(() => document.RemoveVbaModule("Helpers"));
             Assert.Equal(bytes, document.GetVbaProjectBytes()!);
         }
 
@@ -82,7 +81,7 @@ namespace OfficeIMO.Security.Tests {
             string path = Path.Combine(Path.GetTempPath(), "OfficeIMO-word-opaque-" + Guid.NewGuid().ToString("N") + ".docm");
             byte[] bytes = ChangeStreams(CreateModules(), new Dictionary<string, byte[]> { ["VBA/dir"] = new byte[] { 2 } });
             try {
-                using (WordDocument document = WordDocument.Create(path)) { document.AddVbaProject(bytes); document.Save(); }
+                using (WordDocument document = WordDocument.Create(path)) { document.SetVbaProjectBytes(bytes); document.Save(); }
                 using (WordprocessingDocument package = WordprocessingDocument.Open(path, true)) {
                     ExtendedPart signature = package.MainDocumentPart!.VbaProjectPart!.AddExtendedPart(
                         "http://schemas.microsoft.com/office/2006/relationships/vbaProjectSignature",
@@ -91,7 +90,7 @@ namespace OfficeIMO.Security.Tests {
                     signature.FeedData(input);
                 }
                 using WordDocument loaded = WordDocument.Load(path);
-                Assert.Throws<InvalidOperationException>(() => loaded.GetVbaProject()!.RemoveModule("Helpers"));
+                Assert.Throws<InvalidOperationException>(() => loaded.RemoveVbaModule("Helpers"));
                 Assert.Equal(bytes, loaded.GetVbaProjectBytes()!);
             } finally { if (File.Exists(path)) File.Delete(path); }
         }
@@ -100,7 +99,7 @@ namespace OfficeIMO.Security.Tests {
             OfficeVbaProject project = OfficeVbaProject.Create();
             project.AddModule("Helpers", "'first\r\n");
             project.AddModule("Other", "'second\r\n");
-            return project.Write().GetBytes();
+            return project.Write().ToBytes();
         }
 
         private static byte[] ChangeStreams(byte[] bytes, Dictionary<string, byte[]> replacements) {

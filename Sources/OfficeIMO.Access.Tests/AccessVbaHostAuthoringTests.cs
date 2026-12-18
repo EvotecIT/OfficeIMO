@@ -160,7 +160,7 @@ namespace OfficeIMO.Access.Tests {
             }
             Assert.Equal(before, Save(schema));
             var streams = schema.ApplicationStreams.Where(s => s.Path.StartsWith("VBA/", StringComparison.OrdinalIgnoreCase))
-                .ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+                .ToDictionary(s => s.Path, s => s.Payload.ToBytes());
             Assert.NotEmpty(streams);
             form.EditLayout(d => d.RemoveControl("Title").FormSections(420, 420)
                 .Label("Note", "Status", 100, 20, 1400, 320, AccessSection.FormHeader)
@@ -171,7 +171,7 @@ namespace OfficeIMO.Access.Tests {
             report.EditLayout(d => d.RemovePageSections());
             using (var edited = AccessDocument.Load(new MemoryStream(Save(schema)))) {
                 foreach (var stream in streams)
-                    Assert.Equal(stream.Value, edited.ApplicationStreams.Single(s => s.Path == stream.Key).Payload.GetBytes());
+                    Assert.Equal(stream.Value, edited.ApplicationStreams.Single(s => s.Path == stream.Key).Payload.ToBytes());
             }
             form.CodeBehind("Private Sub Done_Click()\r\n    ' Retain me\r\nEnd Sub\r\nPrivate Sub Confirm_Click()\r\nEnd Sub\r\n");
             form.SetEventBinding(AccessEventKind.Click, "[Event Procedure]", "Confirm");
@@ -246,7 +246,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<NotSupportedException>(() => report.EditLayout(d => d.RemoveGrouping()));
             Assert.Equal(grouped, Save(model));
             var streams = model.ApplicationStreams.Where(s => s.Path.StartsWith("VBA/", StringComparison.OrdinalIgnoreCase))
-                .ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+                .ToDictionary(s => s.Path, s => s.Payload.ToBytes());
             Assert.NotEmpty(streams);
             report.EditLayout(d => d.Bind(model.Tables["Items"]).RemoveOrdering());
             CheckSource("Items", model.Tables["Items"].Id);
@@ -259,7 +259,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(AccessEventKind.Click, Assert.Single(Nodes(root).Single(n => n.Name == "BatchTitle").EventBindings).Kind);
             Assert.Throws<NotSupportedException>(() => subject.PrepareReport());
             foreach (var stream in streams)
-                Assert.Equal(stream.Value, copy.ApplicationStreams.Single(s => s.Path == stream.Key).Payload.GetBytes());
+                Assert.Equal(stream.Value, copy.ApplicationStreams.Single(s => s.Path == stream.Key).Payload.ToBytes());
         }
 
         [Theory]
@@ -368,7 +368,7 @@ namespace OfficeIMO.Access.Tests {
             var id = document.Tables["Contacts"].Columns["Id"];
             AccessDesignerNode Box(AccessDesigner host) => Nodes(host.Definition!).Single(n => n.Name == "DisplayName2");
             var before = Save(document);
-            var baseline = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            var baseline = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.ToBytes());
             Assert.Throws<NotSupportedException>(() => form.EditLayout(l =>
                 l.RemoveControl("DisplayName2").TextBox("DisplayName2", id, 120, 720, 3000, 360)));
             Assert.Throws<ArgumentException>(() => form.Controls["DisplayName2"].Bind(document.Tables["Groups"].Columns["Id"]));
@@ -396,7 +396,7 @@ namespace OfficeIMO.Access.Tests {
             saved.Controls["DisplayName2"].Bind(copy.Tables["Contacts"].Columns["DisplayName"]);
             Assert.Equal(baseline.Count, copy.ApplicationStreams.Count);
             foreach (var stream in copy.ApplicationStreams)
-                Assert.Equal(baseline[stream.Path], stream.Payload.GetBytes());
+                Assert.Equal(baseline[stream.Path], stream.Payload.ToBytes());
         }
 
         [Fact]
@@ -408,7 +408,7 @@ namespace OfficeIMO.Access.Tests {
             var project = document.GetVbaProject();
             project.DeleteModule("DesignerModule");
             document.SetVbaProject(project);
-            var baseline = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            var baseline = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.ToBytes());
             var original = Save(document);
             Assert.Equal(new[] { "DisplayName2", "GroupChoice2" }, form.GetTabOrder());
             foreach (var invalid in new[] {
@@ -429,7 +429,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(new[] { "NumberBox", "GroupChoice2", "DisplayName2" }, saved.GetTabOrder());
             saved.EditLayout(l => l.RemoveControl("NumberBox").TabOrder("DisplayName2", "GroupChoice2"));
             foreach (var stream in copy.ApplicationStreams)
-                Assert.Equal(baseline[stream.Path], stream.Payload.GetBytes());
+                Assert.Equal(baseline[stream.Path], stream.Payload.ToBytes());
         }
 
         [Fact]
@@ -449,7 +449,7 @@ namespace OfficeIMO.Access.Tests {
             form.SetEventBinding(AccessEventKind.AfterUpdate, "[Event Procedure]", "NumberBox");
             static AccessDesignerNode[] Inputs(AccessDesigner host) => host.Definition!.Children.Single(n => n.Name == "Detail")
                 .Children.Where(n => n.NativeKind is 109 or 111).ToArray();
-            static byte[] Identity(AccessDesignerNode node) => node.Properties.Single(p => p.NativeCode == 376).Payload.GetBytes();
+            static byte[] Identity(AccessDesignerNode node) => node.Properties.Single(p => p.NativeCode == 376).Payload.ToBytes();
             static object? Tab(AccessDesignerNode node) => node.Properties.SingleOrDefault(p => p.NativeCode == 261)?.Value;
             var inputs = Inputs(form);
             Assert.Equal(new[] { "DisplayName2", "NumberBox", "DoubleBox", "GroupChoice2" }, inputs.Select(n => n.Name));
@@ -527,9 +527,9 @@ namespace OfficeIMO.Access.Tests {
             var id = fields["Id"];
             var label = fields["DisplayName"];
             var original = Save(database);
-            var streams = database.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            var streams = database.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.ToBytes());
             AccessDesignerNode Choice(AccessDesigner host) => Nodes(host.Definition!).Single(n => n.Name == "GroupChoice2");
-            var identity = Choice(form).Properties.Single(p => p.NativeCode == 376).Payload.GetBytes();
+            var identity = Choice(form).Properties.Single(p => p.NativeCode == 376).Payload.ToBytes();
             Assert.Throws<NotSupportedException>(() => database.Forms["BoundForm1"].Controls["GroupChoice1"].SetLookup(id, label));
             Assert.Throws<NotSupportedException>(() => form.Controls["DisplayName2"].SetLookup(id, label));
             Assert.Throws<ArgumentException>(() => form.Controls["GroupChoice2"].SetLookup(label, id));
@@ -547,12 +547,12 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal("SELECT [Id], [DisplayName] FROM [Contacts]; ", choice.RowSource);
             Assert.Equal("Table/Query", choice.RowSourceType);
             Assert.Equal("GroupId", choice.ControlSource);
-            Assert.Equal(identity, choice.Properties.Single(p => p.NativeCode == 376).Payload.GetBytes());
+            Assert.Equal(identity, choice.Properties.Single(p => p.NativeCode == 376).Payload.ToBytes());
             Assert.Equal("[Event Procedure]", Assert.Single(choice.EventBindings).Expression);
             Assert.Equal(streams.Count, copy.ApplicationStreams.Count);
             foreach (var stream in copy.ApplicationStreams)
                 if (stream.Path != saved.StoragePath + "Blob")
-                    Assert.Equal(streams[stream.Path], stream.Payload.GetBytes());
+                    Assert.Equal(streams[stream.Path], stream.Payload.ToBytes());
 
             var groups = copy.Tables["Groups"].Columns;
             saved.Controls["GroupChoice2"].SetLookup(groups["Id"], groups["Label"]);
@@ -576,7 +576,7 @@ namespace OfficeIMO.Access.Tests {
             form.SetEventBinding(AccessEventKind.AfterUpdate, "[Event Procedure]", "OtherGroup");
             var before = Save(document);
             var original = Nodes(form.Definition!).Single(n => n.Name == "OtherGroup");
-            byte[] Identity(AccessDesignerNode node) => node.Properties.Single(p => p.NativeCode == 376).Payload.GetBytes();
+            byte[] Identity(AccessDesignerNode node) => node.Properties.Single(p => p.NativeCode == 376).Payload.ToBytes();
             var identity = Identity(original);
             Assert.Equal((short)3, original.Properties.Single(p => p.NativeCode == 261).Value);
             Assert.Throws<NotSupportedException>(() => form.EditLayout(l => l.RemoveControl("OtherGroup")));
@@ -611,7 +611,7 @@ namespace OfficeIMO.Access.Tests {
             var project = document.GetVbaProject();
             project.DeleteModule("DesignerModule");
             document.SetVbaProject(project);
-            var baseline = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            var baseline = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.ToBytes());
             var contacts = document.Tables["Contacts"].Columns;
             var groups = document.Tables["Groups"].Columns;
             AccessDesign AddLookup(AccessDesign layout) => layout.ComboBox("ChooseGroup", contacts["GroupId"],
@@ -640,7 +640,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(baseline.Count, copy.ApplicationStreams.Count);
             foreach (var stream in copy.ApplicationStreams)
                 if (stream.Path != form.StoragePath + "Blob")
-                    Assert.Equal(baseline[stream.Path], stream.Payload.GetBytes());
+                    Assert.Equal(baseline[stream.Path], stream.Payload.ToBytes());
             saved.EditLayout(l => l.RemoveControl("ChooseGroup"));
             Assert.DoesNotContain(Nodes(saved.Definition!), n => n.Name == "ChooseGroup");
         }
@@ -654,7 +654,7 @@ namespace OfficeIMO.Access.Tests {
             var project = document.GetVbaProject();
             project.DeleteModule("DesignerModule");
             document.SetVbaProject(project);
-            var baseline = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            var baseline = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.ToBytes());
             var original = Save(document);
             Assert.Throws<NotSupportedException>(() => document.Forms["BoundForm1"].EditLayout(l => l.RemoveControl("GroupChoice1")));
             using (document.BeginUpdate()) {
@@ -677,7 +677,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(baseline.Count, saved.ApplicationStreams.Count);
             foreach (var stream in saved.ApplicationStreams)
                 if (stream.Path != form.StoragePath + "Blob")
-                    Assert.Equal(baseline[stream.Path], stream.Payload.GetBytes());
+                    Assert.Equal(baseline[stream.Path], stream.Payload.ToBytes());
         }
 
         [Fact]
@@ -689,9 +689,9 @@ namespace OfficeIMO.Access.Tests {
             var project = document.GetVbaProject();
             project.DeleteModule("DesignerModule");
             document.SetVbaProject(project);
-            var baseline = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            var baseline = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.ToBytes());
             AccessDesignerNode Combo(AccessDesigner host) => Nodes(host.Definition!).Single(n => n.Name == "GroupChoice2");
-            byte[] Identity(AccessDesignerNode control) => control.Properties.Single(p => p.NativeCode == 376).Payload.GetBytes();
+            byte[] Identity(AccessDesignerNode control) => control.Properties.Single(p => p.NativeCode == 376).Payload.ToBytes();
             var identity = Identity(Combo(form));
             void CheckRetained(AccessDocument copy, bool second) {
                 var combo = Combo(copy.Forms["BoundForm2"]);
@@ -705,7 +705,7 @@ namespace OfficeIMO.Access.Tests {
                 Assert.Equal(baseline.Count, copy.ApplicationStreams.Count);
                 foreach (var stream in copy.ApplicationStreams)
                     if (stream.Path != form.StoragePath + "Blob")
-                        Assert.Equal(baseline[stream.Path], stream.Payload.GetBytes());
+                        Assert.Equal(baseline[stream.Path], stream.Payload.ToBytes());
             }
 
             var before = Save(document);
@@ -742,7 +742,7 @@ namespace OfficeIMO.Access.Tests {
             var project = document.GetVbaProject();
             project.DeleteModule("DesignerModule");
             document.SetVbaProject(project);
-            var baseline = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            var baseline = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.ToBytes());
             var original = Save(document);
             Assert.Throws<NotSupportedException>(() => report.EditLayout(l => l.RemoveControl("Label0")
                 .Label("Label0", "Replacement", 120, 100, 3000, 350)));
@@ -774,14 +774,14 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(baseline.Count, copy.ApplicationStreams.Count);
             foreach (var stream in copy.ApplicationStreams)
                 if (stream.Path != contacts.StoragePath + "Blob" && stream.Path != summary.StoragePath + "Blob")
-                    Assert.Equal(baseline[stream.Path], stream.Payload.GetBytes());
+                    Assert.Equal(baseline[stream.Path], stream.Payload.ToBytes());
 
             contacts.EditLayout(l => l.RemoveControl("Notes"));
             summary.EditLayout(l => l.RemoveControl("TopTitle").RemoveControl("EndNote").RemoveControl("Middle"));
             using var restored = AccessDocument.Load(new MemoryStream(Save(copy)));
             Assert.Equal(baseline.Count, restored.ApplicationStreams.Count);
             foreach (var stream in restored.ApplicationStreams)
-                Assert.Equal(baseline[stream.Path], stream.Payload.GetBytes());
+                Assert.Equal(baseline[stream.Path], stream.Payload.ToBytes());
         }
 
         [Fact]
@@ -805,7 +805,7 @@ namespace OfficeIMO.Access.Tests {
 
             form.CodeBehind(formSource);
             report.CodeBehind(reportSource);
-            var baseline = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            var baseline = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.ToBytes());
             var project = document.GetVbaProject();
             form.SetEventBinding(AccessEventKind.Open, procedure);
             form.SetEventBinding(AccessEventKind.AfterUpdate, procedure, "GroupChoice1");
@@ -829,7 +829,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(baseline.Count, copy.ApplicationStreams.Count);
             foreach (var stream in copy.ApplicationStreams)
                 if (stream.Path != boundForm.StoragePath + "Blob" && stream.Path != boundReport.StoragePath + "Blob")
-                    Assert.Equal(baseline[stream.Path], stream.Payload.GetBytes());
+                    Assert.Equal(baseline[stream.Path], stream.Payload.ToBytes());
 
             form.Caption = "Contacts";
             form.Controls["GroupChoice1"].Bounds = Bounds(160, 1350, 3080, 410);
@@ -852,7 +852,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(baseline.Count, edited.ApplicationStreams.Count);
             foreach (var stream in edited.ApplicationStreams)
                 if (stream.Path != form.StoragePath + "Blob" && stream.Path != report.StoragePath + "Blob")
-                    Assert.Equal(baseline[stream.Path], stream.Payload.GetBytes());
+                    Assert.Equal(baseline[stream.Path], stream.Payload.ToBytes());
 
             boundForm.SetEventBinding(AccessEventKind.Open, null);
             boundForm.SetEventBinding(AccessEventKind.AfterUpdate, null, "GroupChoice1");
@@ -861,7 +861,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<NotSupportedException>(() => boundForm.Caption = "Still has a class");
             Assert.Throws<NotSupportedException>(() => boundReport.Width = Twips(8000));
             foreach (var stream in copy.ApplicationStreams)
-                Assert.Equal(baseline[stream.Path], stream.Payload.GetBytes());
+                Assert.Equal(baseline[stream.Path], stream.Payload.ToBytes());
         }
 
         [Theory]
@@ -879,13 +879,13 @@ namespace OfficeIMO.Access.Tests {
             form.SetEventBinding(AccessEventKind.Error, "[Event Procedure]");
             report.SetEventBinding(AccessEventKind.Error, "[Event Procedure]");
             var before = schema.ApplicationStreams.Where(s => s.Path.StartsWith("VBA/", StringComparison.OrdinalIgnoreCase))
-                .ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+                .ToDictionary(s => s.Path, s => s.Payload.ToBytes());
             Assert.NotEmpty(before);
             form.EditLayout(l => l.Label("Remark", "Edited", 100, 600, 1200, 300));
             report.EditLayout(l => l.Label("Note", "Edited", 100, 600, 1200, 300));
             using var copy = AccessDocument.Load(new MemoryStream(Save(schema)));
             foreach (var stream in before)
-                Assert.Equal(stream.Value, copy.ApplicationStreams.Single(s => s.Path == stream.Key).Payload.GetBytes());
+                Assert.Equal(stream.Value, copy.ApplicationStreams.Single(s => s.Path == stream.Key).Payload.ToBytes());
             foreach (var host in new[] { copy.Forms["Inventory"], copy.Reports["Listing"] }) {
                 Assert.Equal(AccessEventKind.Error, Assert.Single(host.Definition!.EventBindings).Kind);
                 Assert.Contains(Nodes(host.Definition!), n => n.Caption == "Edited");
@@ -939,13 +939,13 @@ namespace OfficeIMO.Access.Tests {
             foreach (var kind in new[] { AccessEventKind.Open, AccessEventKind.KeyDown, AccessEventKind.KeyPress })
                 form.SetEventBinding(kind, "[Event Procedure]");
             var streams = schema.ApplicationStreams.Where(s => s.Path.StartsWith("VBA/", StringComparison.OrdinalIgnoreCase))
-                .ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+                .ToDictionary(s => s.Path, s => s.Payload.ToBytes());
             Assert.NotEmpty(streams);
             form.EditLayout(d => d.Label("Note", "Status", 100, 650, 1400, 320));
             using var edited = AccessDocument.Load(new MemoryStream(Save(schema)));
             Assert.Contains(Nodes(edited.Forms["Inventory"].Definition!), n => n.Name == "Note");
             foreach (var stream in streams)
-                Assert.Equal(stream.Value, edited.ApplicationStreams.Single(s => s.Path == stream.Key).Payload.GetBytes());
+                Assert.Equal(stream.Value, edited.ApplicationStreams.Single(s => s.Path == stream.Key).Payload.ToBytes());
         }
 
         [Theory]
@@ -1044,7 +1044,7 @@ namespace OfficeIMO.Access.Tests {
         [Fact]
         public void CompactDesktopBindingsPreserveComboSqlAndClearBackToOriginalStreams() {
             using var document = AccessDocument.Load(Fixture("designer-jet4.mdb"));
-            var original = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            var original = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.ToBytes());
             var form = document.Forms["BoundForm1"];
             var report = document.Reports["BoundReport"];
             using (document.BeginUpdate()) {
@@ -1089,7 +1089,7 @@ namespace OfficeIMO.Access.Tests {
             savedForm.SetEventBinding(AccessEventKind.AfterUpdate, null, "GroupChoice1");
             Assert.Equal(original.Count, copy.ApplicationStreams.Count);
             foreach (var stream in copy.ApplicationStreams)
-                Assert.Equal(original[stream.Path], stream.Payload.GetBytes());
+                Assert.Equal(original[stream.Path], stream.Payload.ToBytes());
             savedForm.Caption = "Directory";
             Assert.Equal("Directory", savedForm.Definition.Caption);
         }
@@ -1126,7 +1126,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(id, Assert.Single(node.Properties, x => x.NativeCode == code).NativeId);
             foreach (var property in unchanged) {
                 AccessDesignerProperty retained = Assert.Single(node.Properties, x => x.NativeId == property.NativeId);
-                Assert.Equal(property.Payload.GetBytes(), retained.Payload.GetBytes()); Assert.Equal(property.NativeCode, retained.NativeCode);
+                Assert.Equal(property.Payload.ToBytes(), retained.Payload.ToBytes()); Assert.Equal(property.NativeCode, retained.NativeCode);
             }
             host.SetEventBinding(eventKind, "=Len(\"updated-control\")", name); host.SetEventBinding(eventKind, null, name);
             Assert.DoesNotContain(Nodes(host.Definition!).Single(x => x.Name == name).Properties, x => x.NativeCode == code);
@@ -1149,7 +1149,7 @@ namespace OfficeIMO.Access.Tests {
         [InlineData("designer-ace12.accdb")]
         public void NewFormAndReportCodeBehindPreservesDesignerAndOrdinaryCatalog(string file) {
             using AccessDocument document = AccessDocument.Load(Fixture(file));
-            var original = document.ApplicationStreams.ToDictionary(x => x.Path, x => x.Payload.GetBytes());
+            var original = document.ApplicationStreams.ToDictionary(x => x.Path, x => x.Payload.ToBytes());
             int? moduleId = document.Catalog.Single(x => x.NativeType == -32761).NativeId;
             document.Forms["BoundForm1"].CodeBehind("Private Sub Form_Open(Cancel As Integer)\r\n 'inert marker 61\r\nEnd Sub\r\n");
             document.Reports["BoundReport"].CodeBehind("Private Sub Report_Open(Cancel As Integer)\r\n 'inert marker 62\r\nEnd Sub\r\n");
@@ -1163,8 +1163,8 @@ namespace OfficeIMO.Access.Tests {
             Assert.Contains("inert marker 62", project.GetModule("Report_BoundReport").Source);
             Assert.Equal(moduleId, Assert.Single(saved.Catalog, x => x.NativeType == -32761).NativeId);
             foreach (var stream in original.Where(x => !x.Key.StartsWith("VBA/") && x.Key != "Forms/0/PropData" && x.Key != "Reports/0/PropData"))
-                Assert.Equal(stream.Value, saved.ApplicationStreams.Single(x => x.Path == stream.Key).Payload.GetBytes());
-            Assert.Equal(1, document.Forms["BoundForm1"].Streams.Single(x => x.Path.EndsWith("PropData")).Payload.GetBytes()[9]);
+                Assert.Equal(stream.Value, saved.ApplicationStreams.Single(x => x.Path == stream.Key).Payload.ToBytes());
+            Assert.Equal(1, document.Forms["BoundForm1"].Streams.Single(x => x.Path.EndsWith("PropData")).Payload.ToBytes()[9]);
             Assert.All(document.Forms["BoundForm1"].Diagnostics, x => Assert.Equal(document.Forms["BoundForm1"].Id.ToString(), x.Location));
         }
 
@@ -1231,7 +1231,7 @@ namespace OfficeIMO.Access.Tests {
         public void EventInsertReplaceAndClearPreservesOtherDesignerPropertiesAndVbaBytes() {
             using AccessDocument document = AccessDocument.Load(Fixture("designer-ace12.accdb"));
             document.Forms["BoundForm1"].CodeBehind("Private Sub Form_Open(Cancel As Integer)\r\nEnd Sub\r\n");
-            var vba = document.ApplicationStreams.Where(x => x.Path.StartsWith("VBA/")).ToDictionary(x => x.Path, x => x.Payload.GetBytes());
+            var vba = document.ApplicationStreams.Where(x => x.Path.StartsWith("VBA/")).ToDictionary(x => x.Path, x => x.Payload.ToBytes());
             AccessDesignerNode original = document.Forms["BoundForm1"].Definition!;
             document.Forms["BoundForm1"].BindProcedure(AccessEventKind.Open);
             document.Forms["BoundForm1"].SetEventBinding(AccessEventKind.AfterUpdate, "=Len(\"inert\")", "GroupChoice1");
@@ -1246,9 +1246,9 @@ namespace OfficeIMO.Access.Tests {
             foreach (AccessDesignerNode before in Nodes(original)) {
                 AccessDesignerNode after = Nodes(updated).Single(x => x.Name == before.Name && x.NativeKind == before.NativeKind);
                 foreach (AccessDesignerProperty property in before.Properties.Where(x => x.NativeCode != 77 && x.NativeCode != 86 && x.NativeCode != 126 && !(before.Name == "Title1" && x.NativeCode == 491)))
-                    Assert.Equal(property.Payload.GetBytes(), after.Properties.Single(x => x.NativeId == property.NativeId).Payload.GetBytes());
+                    Assert.Equal(property.Payload.ToBytes(), after.Properties.Single(x => x.NativeId == property.NativeId).Payload.ToBytes());
             }
-            foreach (var stream in vba) Assert.Equal(stream.Value, saved.ApplicationStreams.Single(x => x.Path == stream.Key).Payload.GetBytes());
+            foreach (var stream in vba) Assert.Equal(stream.Value, saved.ApplicationStreams.Single(x => x.Path == stream.Key).Payload.ToBytes());
             AccessDesignerNode label = Nodes(updated).Single(x => x.Name == "Title1");
             Assert.DoesNotContain(label.Properties, x => x.NativeCode == 491);
             Assert.Null(Assert.Single(label.EventBindings).NativeEmbeddedMacro);
@@ -1264,7 +1264,7 @@ namespace OfficeIMO.Access.Tests {
             using (document.BeginUpdate()) host.SetEventBinding(AccessEventKind.Click, "=Len(\"inert\")", "Title2");
             Assert.Equal(before, Save(document)); Assert.Same(streams, host.Streams); Assert.Same(definition, host.Definition);
             host.SetEventBinding(AccessEventKind.Click, "=Len(\"inert\")", "Title2");
-            Assert.Single(document.GetVbaProject().Modules); Assert.Equal(0, host.Streams.Single(x => x.Path.EndsWith("PropData")).Payload.GetBytes()[9]);
+            Assert.Single(document.GetVbaProject().Modules); Assert.Equal(0, host.Streams.Single(x => x.Path.EndsWith("PropData")).Payload.ToBytes()[9]);
         }
 
         [Fact]
@@ -1291,11 +1291,11 @@ namespace OfficeIMO.Access.Tests {
             string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "CodeBehind", "empty-designer-ace12.accdb");
             using AccessDocument document = AccessDocument.Load(path);
             Assert.Empty(document.VbaProject.Modules);
-            var originalVba = document.ApplicationStreams.Where(x => x.Path.StartsWith("VBA/")).ToDictionary(x => x.Path, x => x.Payload.GetBytes());
+            var originalVba = document.ApplicationStreams.Where(x => x.Path.StartsWith("VBA/")).ToDictionary(x => x.Path, x => x.Payload.ToBytes());
             document.Forms["EventForm"].SetEventBinding(AccessEventKind.Click, "=Len(\"inert\")", "EventLabel");
             Assert.Empty(document.VbaProject.Modules);
             Assert.Equal(originalVba.Count, document.ApplicationStreams.Count(x => x.Path.StartsWith("VBA/")));
-            foreach (var stream in originalVba) Assert.Equal(stream.Value, document.ApplicationStreams.Single(x => x.Path == stream.Key).Payload.GetBytes());
+            foreach (var stream in originalVba) Assert.Equal(stream.Value, document.ApplicationStreams.Single(x => x.Path == stream.Key).Payload.ToBytes());
             document.Forms["EventForm"].CodeBehind("Private Sub EventLabel_Click()\r\n 'inert marker 71\r\nEnd Sub\r\n");
             document.Forms["EventForm"].SetEventBinding(AccessEventKind.Click, "[Event Procedure]", "EventLabel");
             using AccessDocument saved = AccessDocument.Load(new MemoryStream(Save(document)));

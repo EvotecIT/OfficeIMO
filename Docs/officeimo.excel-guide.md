@@ -275,8 +275,8 @@ values are saved with the workbook. Names are case-insensitive.
 
 `AddManualRowPageBreak` and `AddManualColumnPageBreak` return an attached
 `ExcelPageBreak` with its worksheet, index, orientation and `Remove()` method.
-`AddMacro` returns the attached `ExcelMacroProject`, which can read, save or remove
-the VBA payload. Removed or replaced handles reject further operations.
+`SetVbaProjectBytes(bytes or stream)` attaches a `vbaProject.bin` payload and makes the
+workbook macro-enabled; `GetVbaProjectBytes()` reads it back and `RemoveVbaProject()` removes it.
 `AddIgnoredErrorRegion` returns the created `ExcelIgnoredErrorRegionInfo`.
 `AddBackLinksToToc` returns hyperlink metadata keyed by the worksheets receiving
 links. Use `AddImage` to create an image and receive its `ExcelImage`.
@@ -2770,7 +2770,7 @@ static OfficeProvenanceReport InspectUploadedExcel(byte[] packageBytes) =>
 
 ## VBA source editing
 
-`ReadVbaProject()` and `SetVbaProject(OfficeVbaProject, ...)` use the
+`GetVbaProject()` and `SetVbaProject(OfficeVbaProject, ...)` use the
 [shared native VBA model](officeimo.core-guide.md#native-vba-projects).
 They read/edit source without executing it or requiring Office, Python, or a new
 runtime dependency:
@@ -2788,7 +2788,7 @@ document.VbaProject(project);
 document.Save();
 ```
 
-For an existing workbook, load it, call `ReadVbaProject()`, edit the detached
+For an existing workbook, load it, call `GetVbaProject()`, edit the detached
 project, and apply it with `SetVbaProject`. Workbook document modules retain their
 base-class identity and must match an existing workbook code name. Worksheet and
 chart-sheet modules must match exactly one existing sheet code name and host type;

@@ -18,7 +18,7 @@ public partial class PdfDocumentVisualQualityTests {
             .H1("Heading link", linkUri: "https://evotec.xyz/heading", linkContents: "Heading (metadata)")
             .Paragraph(p => {
                 p.AddText("Visit ");
-                p.AddLink("paragraph link", "https://evotec.xyz/paragraph", contents: "Paragraph \\ metadata");
+                p.AddHyperlink("paragraph link", "https://evotec.xyz/paragraph", contents: "Paragraph \\ metadata");
                 p.AddText(" for details.");
             })
             .Table(new[] {

@@ -2217,10 +2217,10 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal("Tagged document proof", rendered.Metadata.Subject);
         Assert.Equal("html, pdf, tagged", rendered.Metadata.Keywords);
         Assert.Equal("Report Builder", rendered.Metadata.Creator);
-        Assert.Equal("Semantic document", info.Metadata.Title);
-        Assert.Equal("HTML Team", info.Metadata.Author);
-        Assert.Equal("Tagged document proof", info.Metadata.Subject);
-        Assert.Equal("html, pdf, tagged", info.Metadata.Keywords);
+        Assert.Equal("Semantic document", info.Properties.Title);
+        Assert.Equal("HTML Team", info.Properties.Author);
+        Assert.Equal("Tagged document proof", info.Properties.Subject);
+        Assert.Equal("html, pdf, tagged", info.Properties.Keywords);
         Assert.Equal("pl-PL", info.CatalogLanguage);
         PdfCore.PdfViewerPreferences viewerPreferences = Assert.IsType<PdfCore.PdfViewerPreferences>(info.ViewerPreferences);
         Assert.Equal("true", viewerPreferences.GetValue("DisplayDocTitle"));

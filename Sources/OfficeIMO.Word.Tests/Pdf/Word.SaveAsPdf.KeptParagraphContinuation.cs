@@ -52,7 +52,7 @@ public partial class Word {
         if (numbered) {
             WordList list = document.AddCustomList();
             list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
-            list.Numbering.Levels[0].LeftIndent = global::OfficeIMO.OfficeLength.Points(12D);
+            list.Numbering.Levels[0].IndentStart = global::OfficeIMO.OfficeLength.Points(12D);
             list.Numbering.Levels[0].HangingIndent= global::OfficeIMO.OfficeLength.Points(12D);
             paragraph = list.AddItem(text);
         } else {
@@ -115,7 +115,7 @@ public partial class Word {
         document.Sections[0].ColumnsSpace = global::OfficeIMO.OfficeLength.Points(20);
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
-        list.Numbering.Levels[0].LeftIndent = global::OfficeIMO.OfficeLength.Points(12D);
+        list.Numbering.Levels[0].IndentStart = global::OfficeIMO.OfficeLength.Points(12D);
         list.Numbering.Levels[0].HangingIndent= global::OfficeIMO.OfficeLength.Points(12D);
         foreach (int item in Enumerable.Range(0, 2)) {
             WordParagraph paragraph = list.AddItem($"Marker{item * 2 + 1:D3}\nMarker{item * 2 + 2:D3}");

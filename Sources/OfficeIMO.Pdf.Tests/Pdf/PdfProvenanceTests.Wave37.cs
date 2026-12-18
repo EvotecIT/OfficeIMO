@@ -40,7 +40,7 @@ public sealed partial class PdfProvenanceTests {
         Assert.Single(removal.Before.Evidence);
         Assert.Single(removal.Changes);
         Assert.Empty(removal.After.Evidence);
-        Assert.Equal("keep.txt", Assert.Single(PdfAttachmentExtractor.ExtractAttachments(removal.ToArray())).FileName);
+        Assert.Equal("keep.txt", Assert.Single(PdfAttachmentExtractor.ExtractAttachments(removal.ToBytes())).FileName);
     }
 
     [Fact]

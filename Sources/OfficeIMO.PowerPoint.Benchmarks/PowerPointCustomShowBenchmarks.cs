@@ -55,7 +55,7 @@ public class PowerPointCustomShowBenchmarks {
         using PowerPointDocument document = Load();
         PowerPointCustomShow show = document.GetCustomShow("Overview")!;
         document.RenameCustomShow(show, "Executive");
-        show.MoveSlide(8, 0).InsertSlide(5, document.Slides[0]).AddSlide(document.Slides[14]);
+        show.MoveSlide(8, 0).AddSlide(document.Slides[0], 5).AddSlide(document.Slides[14]);
         document.AddCustomShow("Appendix", new[] { document.Slides[19], document.Slides[0] });
         return document.ToBytes();
     }

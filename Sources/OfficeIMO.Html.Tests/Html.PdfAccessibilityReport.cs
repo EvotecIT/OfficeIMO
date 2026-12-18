@@ -85,7 +85,7 @@ public sealed class HtmlPdfAccessibilityReportTests {
         PdfDocumentInfo info = PdfInspector.Inspect(pdf);
         Assert.Equal(2, info.PageCount);
         Assert.Equal("en", info.CatalogLanguage);
-        Assert.Equal("Service accessibility review", info.Metadata.Title);
+        Assert.Equal("Service accessibility review", info.Properties.Title);
         var tags = Assert.IsType<PdfTaggedContentInfo>(info.TaggedContent).StructureElements;
         Assert.Single(tags, element => element.StructureType == "H1");
         Assert.Equal(3, tags.Count(element => element.StructureType == "H2"));

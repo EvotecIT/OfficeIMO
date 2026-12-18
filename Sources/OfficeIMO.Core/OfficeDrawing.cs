@@ -560,7 +560,7 @@ public sealed partial class OfficeDrawing {
     /// <param name="height">Interactive height in drawing units.</param>
     /// <param name="altText">Optional text that describes the link target for assistive technology.</param>
     /// <param name="altTextTitle">Optional short accessible title.</param>
-    public OfficeDrawing AddLink(string uri, double x, double y, double width, double height, string? altText = null, string? altTextTitle = null) {
+    public OfficeDrawing AddHyperlink(string uri, double x, double y, double width, double height, string? altText = null, string? altTextTitle = null) {
         var item = new OfficeDrawingLink(uri, x, y, width, height, altText, altTextTitle);
         if (x < 0D || y < 0D || x + width > Width || y + height > Height) {
             throw new ArgumentOutOfRangeException(nameof(width), "Drawing links must fit inside the drawing bounds.");

@@ -15,6 +15,6 @@ public sealed partial class ProvenanceCoreContracts {
         Assert.Equal(2, result.Before.Evidence.Count);
         Assert.All(result.Before.Evidence, item => Assert.False(item.IsStructurallyValid));
         Assert.False(result.WasChanged);
-        Assert.Equal(webp, result.ToArray());
+        Assert.Equal(webp, result.ToBytes());
     }
 }

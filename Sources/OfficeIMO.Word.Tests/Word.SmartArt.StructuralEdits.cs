@@ -60,7 +60,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(new[] { "A", "B", "C" },
                 Enumerable.Range(0, smartArt.NodeCount).Select(smartArt.GetNodeText));
             Assert.Contains("non-empty and unique", Assert.Throws<InvalidOperationException>(() => smartArt.AddNode("D")).Message);
-            Assert.Contains("non-empty and unique", Assert.Throws<InvalidOperationException>(() => smartArt.InsertNodeAt(1, "D")).Message);
+            Assert.Contains("non-empty and unique", Assert.Throws<InvalidOperationException>(() => smartArt.AddNode("D", 1)).Message);
             Assert.Contains("non-empty and unique", Assert.Throws<InvalidOperationException>(() => smartArt.RemoveNodeAt(1)).Message);
             Assert.Contains("non-empty and unique", Assert.Throws<InvalidOperationException>(() => smartArt.MoveNode(0, 2)).Message);
         }
@@ -129,7 +129,7 @@ namespace OfficeIMO.Tests {
                 connection.AddAfterSelf(duplicate);
                 SaveDiagramData(dataPart, data);
 
-                smartArt.InsertNodeAt(1, "X");
+                smartArt.AddNode("X", 1);
                 smartArt.RemoveNodeAt(0);
 
                 Assert.Equal(new[] { "X", "B", "C" },

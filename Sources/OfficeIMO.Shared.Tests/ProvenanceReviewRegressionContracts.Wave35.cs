@@ -34,10 +34,10 @@ public sealed partial class ProvenanceReviewRegressionContracts {
             (ushort)(BitConverter.ToUInt16(package, sourceLocalHeader + 6) & ~0x0800));
 
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(package, "fixture.zip");
-        int centralHeader = FindSignature(result.ToArray(), 0x02014B50u, "keep.txt");
+        int centralHeader = FindSignature(result.ToBytes(), 0x02014B50u, "keep.txt");
 
-        Assert.Equal("intended Ω", Encoding.UTF8.GetString(ReadCentralDirectoryComment(result.ToArray(), centralHeader)));
-        Assert.Empty(ReadCentralExtraField(result.ToArray(), centralHeader));
-        Assert.NotEqual(0, BitConverter.ToUInt16(result.ToArray(), centralHeader + 8) & 0x0800);
+        Assert.Equal("intended Ω", Encoding.UTF8.GetString(ReadCentralDirectoryComment(result.ToBytes(), centralHeader)));
+        Assert.Empty(ReadCentralExtraField(result.ToBytes(), centralHeader));
+        Assert.NotEqual(0, BitConverter.ToUInt16(result.ToBytes(), centralHeader + 8) & 0x0800);
     }
 }

@@ -25,7 +25,7 @@ namespace OfficeIMO.Access {
             if (objectAdditions.Count != 0) {
                 List<object?[]>? template = profiles.Values.FirstOrDefault();
                 if (profiles.Count == 0) {
-                    byte[]? owner = _document.Catalog.Single(x => x.NativeId == parentId).Owner?.GetBytes();
+                    byte[]? owner = _document.Catalog.Single(x => x.NativeId == parentId).Owner?.ToBytes();
                     if (owner == null || owner.Length != 2 || inherited.Count == 0 || inherited.Any(x => Convert.ToInt32(x[rightsOrdinal]) != 1048575))
                         throw new NotSupportedException("First objects require qualified full-control namespace inheritance and its built-in owner.");
                     // Native Access copies the inheritable principals except its built-in Users group (SID 0x0402).

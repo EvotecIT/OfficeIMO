@@ -108,7 +108,7 @@ internal static class ChmArchiveReader {
             if (!entries.TryGetValue(prefix + path, out ChmEntry? entry)) throw ChmBinary.Error("COMPRESSION_METADATA", "Required uncompressed LZX metadata is missing: " + path);
             return entry;
         }
-        byte[] control = Require("ControlData").GetBytes();
+        byte[] control = Require("ControlData").ToBytes();
         ChmBinary.Range(control, 0, 24);
         uint version = ChmBinary.U32(control, 8);
         if (!ChmBinary.Signature(control, 4, "LZXC") || (version != 1 && version != 2))
@@ -126,7 +126,7 @@ internal static class ChmArchiveReader {
         if (resetFrames < 1) throw ChmBinary.Error("COMPRESSION_METADATA", "The LZX reset interval is empty.");
         int windowBits = 15;
         while ((1UL << windowBits) < window) windowBits++;
-        byte[] table = Require("Transform/{7FC28940-9D31-11D0-9B27-00A0C91E9C7C}/InstanceData/ResetTable").GetBytes();
+        byte[] table = Require("Transform/{7FC28940-9D31-11D0-9B27-00A0C91E9C7C}/InstanceData/ResetTable").ToBytes();
         ChmBinary.Range(table, 0, 40);
         if (ChmBinary.U32(table, 0) != 2 || ChmBinary.U32(table, 8) != 8 || ChmBinary.U64(table, 32) != 32768)
             throw ChmBinary.Unsupported("COMPRESSION_UNSUPPORTED", "The CHM reset table uses an unsupported layout or frame size.");
@@ -141,7 +141,7 @@ internal static class ChmArchiveReader {
             throw ChmBinary.Limit("EXPANDED_LIMIT", nameof(ChmLoadOptions.MaxExpandedBytes), options.MaxExpandedBytes, "The LZX section exceeds MaxExpandedBytes.");
         if (tableStart < 40 || frames != (int)(padded / 32768)) throw ChmBinary.Error("COMPRESSION_METADATA", "The LZX frame count does not match its expanded length.");
         ChmBinary.Range(table, tableStart, (long)frames * 8);
-        byte[] span = Require("SpanInfo").GetBytes();
+        byte[] span = Require("SpanInfo").ToBytes();
         if (span.Length != 8 || ChmBinary.U64(span, 0) != declared) throw ChmBinary.Error("COMPRESSION_METADATA", "The LZX span and reset table disagree.");
         ChmEntry content = Require("Content");
         if (compressedLength > (ulong)content.Length) throw ChmBinary.Error("COMPRESSION_METADATA", "The compressed LZX stream is truncated.");

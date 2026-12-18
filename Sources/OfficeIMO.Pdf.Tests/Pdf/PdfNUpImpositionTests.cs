@@ -389,7 +389,7 @@ public sealed class PdfNUpImpositionTests {
         Assert.True(input.HasPageLabels);
         Assert.True(input.HasNamedDestinations);
         Assert.True(input.HasViewerPreferences);
-        Assert.Equal("Source title", input.Metadata.Title);
+        Assert.Equal("Source title", input.Properties.Title);
         Assert.Equal(2D, input.Pages[0].DurationSeconds);
         var layout = new PdfNUpOptions(new OfficePageSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(400)), 2, 1);
 

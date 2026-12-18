@@ -31,8 +31,8 @@ public class PowerPointEmbeddedFontTests {
             Assert.Equal(new[] { PowerPointFontStyle.Regular, PowerPointFontStyle.Bold }, fonts.Select(font => font.Style));
             typeface = fonts[0].Typeface;
             Assert.Equal(typeface, fonts[1].Typeface);
-            Assert.Equal(regular, fonts[0].GetFontData());
-            Assert.Equal(bold, fonts[1].GetFontData());
+            Assert.Equal(regular, fonts[0].ToBytes());
+            Assert.Equal(bold, fonts[1].ToBytes());
         }
 
         stream.Position = 0;

@@ -980,8 +980,8 @@ public class PdfTableStreamExportContracts {
     [Fact]
     public void WordConversionReportsDisabledPopulatedMetadata() {
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(PdfDocument.Create().ToBytes());
-        logical.Metadata.Title = "Invoice";
-        logical.Metadata.Author = "Accounts payable";
+        logical.Properties.Title = "Invoice";
+        logical.Properties.Author = "Accounts payable";
         PdfWordConversionResult result = logical.ConvertToWordWithEvidence(PdfWordExportOptions.CreateTablesOnly());
         using (result.Value) {
             Assert.True(result.Report.HasLoss);
@@ -1010,7 +1010,7 @@ public class PdfTableStreamExportContracts {
         PdfDocumentReadResult infoMetadata = PdfDocumentReadResult.Load(PdfDocument.Create()
             .Paragraph(paragraph => paragraph.AddText("Metadata source"))
             .ToBytes());
-        infoMetadata.Metadata.Created = new DateTimeOffset(2026, 9, 16, 0, 0, 0, TimeSpan.Zero);
+        infoMetadata.Properties.Created = new DateTimeOffset(2026, 9, 16, 0, 0, 0, TimeSpan.Zero);
         PdfWordConversionResult word = infoMetadata.ConvertToWordWithEvidence(new PdfWordExportOptions());
         PdfHtmlConversionResult html = infoMetadata.ToHtmlResult(new PdfHtmlExportOptions());
         using (word.Value) {

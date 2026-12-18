@@ -26,7 +26,7 @@ public class PowerPointProvenanceBenchmarks {
         string? path = Environment.GetEnvironmentVariable("OFFICEIMO_POWERPOINT_PROVENANCE_FIXTURE");
         _input = string.IsNullOrEmpty(path) ? CreateFixture() : File.ReadAllBytes(path);
         OfficeProvenanceRemovalResult result = PowerPointDocument.RemoveProvenance(_input, options: Removal);
-        using var output = new MemoryStream(result.ToArray(), writable: false);
+        using var output = new MemoryStream(result.ToBytes(), writable: false);
         using var archive = new ZipArchive(output, ZipArchiveMode.Read);
         using Stream root = archive.GetEntry("_rels/.rels")!.Open();
         bool hasSignatureRelationship = XElement.Load(root).Elements().Any(element =>
@@ -42,7 +42,7 @@ public class PowerPointProvenanceBenchmarks {
     public OfficeProvenanceReport InspectProvenance() => PowerPointDocument.InspectProvenance(_input);
 
     [Benchmark]
-    public byte[] RemoveManifestAndSignatures() => PowerPointDocument.RemoveProvenance(_input, options: Removal).ToArray();
+    public byte[] RemoveManifestAndSignatures() => PowerPointDocument.RemoveProvenance(_input, options: Removal).ToBytes();
 
     internal static byte[] CreateFixture() {
         using var document = PowerPointDocument.Create();

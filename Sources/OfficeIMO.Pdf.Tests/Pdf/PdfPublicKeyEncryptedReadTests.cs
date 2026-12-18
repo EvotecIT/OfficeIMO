@@ -43,7 +43,7 @@ public sealed class PdfPublicKeyEncryptedReadTests {
         PdfDocumentInfo info = PdfInspector.Inspect(pdf, options);
 
         Assert.Contains(Fixture.Text, text, StringComparison.Ordinal);
-        Assert.Equal(Fixture.Title, info.Metadata.Title);
+        Assert.Equal(Fixture.Title, info.Properties.Title);
         Assert.Equal("Adobe.PubSec", info.Security.EncryptionFilter);
         Assert.Equal(subFilter, info.Security.EncryptionSubFilter);
         Assert.Equal(PdfPasswordAuthenticationRole.PublicKeyRecipient, info.Security.PasswordAuthenticationRole);
@@ -65,7 +65,7 @@ public sealed class PdfPublicKeyEncryptedReadTests {
 
         PdfDocumentInfo info = PdfInspector.Inspect(pdf, OptionsFor(_recipient));
 
-        Assert.Equal(Fixture.Title, info.Metadata.Title);
+        Assert.Equal(Fixture.Title, info.Properties.Title);
         Assert.Contains(Fixture.Text, PdfTextExtractor.ExtractAllText(pdf, (PdfTextLayoutOptions?)null, OptionsFor(_recipient)), StringComparison.Ordinal);
     }
 
@@ -77,7 +77,7 @@ public sealed class PdfPublicKeyEncryptedReadTests {
             PublicKeyDecryption = new PdfPublicKeyDecryptionOptions(OfficeSecurityProvider.Default, new[] { unrelated, _recipient })
         };
 
-        Assert.Equal(Fixture.Title, PdfInspector.Inspect(pdf, options).Metadata.Title);
+        Assert.Equal(Fixture.Title, PdfInspector.Inspect(pdf, options).Properties.Title);
     }
 
     [Fact]
@@ -139,7 +139,7 @@ public sealed class PdfPublicKeyEncryptedReadTests {
             FilterLengthOverride = filterLength ?? "null"
         }, _recipient);
 
-        Assert.Equal(Fixture.Title, PdfInspector.Inspect(pdf, OptionsFor(_recipient)).Metadata.Title);
+        Assert.Equal(Fixture.Title, PdfInspector.Inspect(pdf, OptionsFor(_recipient)).Properties.Title);
     }
 
     [Fact]
@@ -161,7 +161,7 @@ public sealed class PdfPublicKeyEncryptedReadTests {
         byte[] pdf = Fixture.Create(new Fixture.Settings { EmbeddedFileFilter = embeddedFileFilter }, _recipient);
 
         if (opens) {
-            Assert.Equal(Fixture.Title, PdfInspector.Inspect(pdf, OptionsFor(_recipient)).Metadata.Title);
+            Assert.Equal(Fixture.Title, PdfInspector.Inspect(pdf, OptionsFor(_recipient)).Properties.Title);
         } else {
             Assert.Throws<PdfUnsupportedEncryptionException>(() => PdfReadDocument.Open(pdf, OptionsFor(_recipient)));
         }
@@ -224,7 +224,7 @@ public sealed class PdfPublicKeyEncryptedReadTests {
         PdfDocumentInfo info = PdfInspector.Inspect(pdf, options);
 
         Assert.Contains("Public key fixture", text, StringComparison.Ordinal);
-        Assert.Equal("Public key fixture title", info.Metadata.Title);
+        Assert.Equal("Public key fixture title", info.Properties.Title);
         Assert.Equal(subFilter, info.Security.EncryptionSubFilter);
         Assert.Equal(PdfPasswordAuthenticationRole.PublicKeyRecipient, info.Security.PasswordAuthenticationRole);
         Assert.Equal(allowsPrinting, info.Security.AllowsPrinting);

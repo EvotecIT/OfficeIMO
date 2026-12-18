@@ -120,8 +120,8 @@ namespace OfficeIMO.Tests {
                     Assert.Equal(new[] { "First bullet", "Second bullet", "First number", "Second number" }, paragraphs.Select(paragraph => paragraph.Text).ToArray());
                     Assert.Equal("\u2022", paragraphs[0].BulletCharacter);
                     Assert.Equal(11, paragraphs[0].BulletSize?.ToPoints());
-                    Assert.Equal(18D, paragraphs[0].LeftMargin?.ToPoints());
-                    Assert.Equal(-18D, paragraphs[0].Indent?.ToPoints());
+                    Assert.Equal(18D, paragraphs[0].IndentStart?.ToPoints());
+                    Assert.Equal(-18D, paragraphs[0].FirstLineIndent?.ToPoints());
                     Assert.True(paragraphs[2].IsNumbered);
                     Assert.Equal(2, paragraphs[2].NumberingStartAt);
                     Assert.True(paragraphs[3].IsNumbered);

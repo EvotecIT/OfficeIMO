@@ -83,13 +83,13 @@ namespace OfficeIMO.Access.Tests {
             AccessComplexValue files = Assert.IsType<AccessComplexValue>(rows["Files"]);
             AccessAttachment attachment = Assert.Single(files.EnumerateAttachments());
             Assert.Equal("synthetic.bin", attachment.FileName); Assert.Equal("bin", attachment.FileType);
-            Assert.Equal(Enumerable.Range(0, 256).Select(x => (byte)x).ToArray(), attachment.GetBytes());
+            Assert.Equal(Enumerable.Range(0, 256).Select(x => (byte)x).ToArray(), attachment.ToBytes());
             byte[] encoded = attachment.GetEncodedBytes(); encoded[0] = 99;
             Assert.Equal(1, attachment.GetEncodedBytes()[0]);
             using Stream stream = attachment.OpenRead(); Assert.False(stream.CanWrite); Assert.Equal(256, stream.Length);
             using CancellationTokenSource canceled = new CancellationTokenSource(); canceled.Cancel();
-            Assert.Throws<OperationCanceledException>(() => attachment.GetBytes(canceled.Token));
-            document.Dispose(); Assert.Throws<ObjectDisposedException>(() => attachment.GetBytes());
+            Assert.Throws<OperationCanceledException>(() => attachment.ToBytes(canceled.Token));
+            document.Dispose(); Assert.Throws<ObjectDisposedException>(() => attachment.ToBytes());
         }
         [Fact]
         public async Task NativeBudgetsCancellationAndLazyBinaryStreamHaveDeterministicBehavior() {
@@ -165,7 +165,7 @@ namespace OfficeIMO.Access.Tests {
             AccessQueryDefinition query = document.Queries["ContactsByGroup"];
             Assert.Equal("PARAMETERS [selectedGroup] Long;\nSELECT Id, DisplayName\nFROM [Contacts]\nWHERE GroupId = selectedGroup\nORDER BY Id;", query.Sql);
             Assert.Equal("selectedGroup", Assert.Single(query.Parameters).Name); Assert.Equal(AccessDataType.Int32, query.Parameters[0].DataType);
-            Assert.NotEmpty(query.NativeRecords); Assert.All(query.NativeRecords, x => Assert.NotEmpty(x.NativeBytes.GetBytes()));
+            Assert.NotEmpty(query.NativeRecords); Assert.All(query.NativeRecords, x => Assert.NotEmpty(x.NativeBytes.ToBytes()));
         }
         [Fact]
         public void UnqualifiedCalculatedValuesRetainBytesAndDiagnosticsWithoutEvaluation() {
@@ -174,8 +174,8 @@ namespace OfficeIMO.Access.Tests {
             Assert.True(table.Columns["Value"].IsCalculated);
             Assert.Contains(table.Columns["Value"].Diagnostics, x => x.Code == "access.value.opaque.calculated");
             using AccessDataReader rows = table.OpenDataReader(); Assert.True(rows.Read()); Assert.Equal(41, rows["Id"]);
-            AccessOpaqueValue opaque = Assert.IsType<AccessOpaqueValue>(rows["Value"]); Assert.NotEmpty(opaque.GetBytes());
-            byte[] bytes = opaque.GetBytes(); bytes[0] ^= 255; Assert.NotEqual(bytes[0], opaque.GetBytes()[0]);
+            AccessOpaqueValue opaque = Assert.IsType<AccessOpaqueValue>(rows["Value"]); Assert.NotEmpty(opaque.ToBytes());
+            byte[] bytes = opaque.ToBytes(); bytes[0] ^= 255; Assert.NotEqual(bytes[0], opaque.ToBytes()[0]);
             Assert.True(table.Columns["TextValue"].IsCalculated);
             Assert.IsType<AccessOpaqueValue>(rows["TextValue"]);
             Assert.Contains(table.Columns["TextValue"].Diagnostics, x => x.Code == "access.value.opaque.calculated");
@@ -190,7 +190,7 @@ namespace OfficeIMO.Access.Tests {
                 Assert.Equal(string.Concat(Enumerable.Repeat("<div>Ł🙂 native long text</div>", 500)), rows["Notes"]);
                 using AccessDataReader structured = document.Tables["Structured"].OpenDataReader(); Assert.True(structured.Read());
                 AccessAttachment attachment = Assert.Single(((AccessComplexValue)structured["Files"]).EnumerateAttachments());
-                Assert.Equal(256, attachment.GetBytes().Length);
+                Assert.Equal(256, attachment.ToBytes().Length);
             }
         }
         [Fact]

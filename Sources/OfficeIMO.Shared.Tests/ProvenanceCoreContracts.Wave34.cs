@@ -21,11 +21,11 @@ public sealed partial class ProvenanceCoreContracts {
         Assert.Equal(2, structuredResult.Before.Evidence.Count);
         Assert.All(structuredResult.Before.Evidence, item => Assert.False(item.IsStructurallyValid));
         Assert.False(structuredResult.WasChanged);
-        Assert.Equal(structured, structuredResult.ToArray());
+        Assert.Equal(structured, structuredResult.ToBytes());
         Assert.Equal(2, selectorResult.Before.Evidence.Count);
         Assert.All(selectorResult.Before.Evidence, item => Assert.False(item.IsStructurallyValid));
         Assert.False(selectorResult.WasChanged);
-        Assert.Equal(selectors, selectorResult.ToArray());
+        Assert.Equal(selectors, selectorResult.ToBytes());
     }
 
     [Fact]
@@ -39,7 +39,7 @@ public sealed partial class ProvenanceCoreContracts {
         Assert.True(result.Before.HasGenerativeAiDeclaration);
         Assert.All(result.Before.Evidence, item => Assert.False(item.IsStructurallyValid));
         Assert.False(result.WasChanged);
-        Assert.Equal(jpeg, result.ToArray());
+        Assert.Equal(jpeg, result.ToBytes());
     }
 
     [Fact]
@@ -57,7 +57,7 @@ public sealed partial class ProvenanceCoreContracts {
         Assert.True(result.Before.HasGenerativeAiDeclaration);
         Assert.All(result.Before.Evidence, item => Assert.False(item.IsStructurallyValid));
         Assert.False(result.WasChanged);
-        Assert.Equal(png, result.ToArray());
+        Assert.Equal(png, result.ToBytes());
     }
 
     [Fact]
@@ -74,6 +74,6 @@ public sealed partial class ProvenanceCoreContracts {
 
         Assert.Empty(result.Before.Evidence);
         Assert.False(result.WasChanged);
-        Assert.Equal(package, result.ToArray());
+        Assert.Equal(package, result.ToBytes());
     }
 }

@@ -131,10 +131,10 @@ public sealed class NewOfficeWordPdfOptionsCommand : PSCmdlet {
                 MarginRight.HasValue ? MarginRight.Value : defaults.Right,
                 MarginBottom.HasValue ? MarginBottom.Value : defaults.Bottom);
         }
-        if (!string.IsNullOrWhiteSpace(Title)) options.PdfOptions.Metadata.Title = Title;
-        if (!string.IsNullOrWhiteSpace(Author)) options.PdfOptions.Metadata.Author = Author;
-        if (!string.IsNullOrWhiteSpace(Subject)) options.PdfOptions.Metadata.Subject = Subject;
-        if (!string.IsNullOrWhiteSpace(Keywords)) options.PdfOptions.Metadata.Keywords = Keywords;
+        if (!string.IsNullOrWhiteSpace(Title)) options.PdfOptions.Properties.Title = Title;
+        if (!string.IsNullOrWhiteSpace(Author)) options.PdfOptions.Properties.Author = Author;
+        if (!string.IsNullOrWhiteSpace(Subject)) options.PdfOptions.Properties.Subject = Subject;
+        if (!string.IsNullOrWhiteSpace(Keywords)) options.PdfOptions.Properties.Keywords = Keywords;
         if (IsBound(nameof(IncludePageNumbers))) options.IncludePageNumbers = IncludePageNumbers.IsPresent;
         if (!string.IsNullOrWhiteSpace(PageNumberFormat)) options.PageNumberFormat = PageNumberFormat;
         if (IsBound(nameof(DefaultTableBorders))) options.DefaultTableBorders = DefaultTableBorders.IsPresent;

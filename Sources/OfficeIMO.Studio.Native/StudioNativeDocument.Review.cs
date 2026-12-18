@@ -134,7 +134,7 @@ internal sealed partial class StudioNativeDocument {
                     OfficeHiddenDataResult result = document.RemoveHiddenData(
                         new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKinds.ActiveContent | OfficeHiddenDataKinds.Attachments }, cancellationToken);
                     int removed = result.Report.Findings.Count(static finding => finding.Outcome == OfficeHiddenDataOutcome.Removed);
-                    return (result.ToArray(), string.Create(CultureInfo.InvariantCulture,
+                    return (result.ToBytes(), string.Create(CultureInfo.InvariantCulture,
                         $"Removed {removed} item(s) such as scripts, actions and attachments; 0 remain."));
                 }
             }

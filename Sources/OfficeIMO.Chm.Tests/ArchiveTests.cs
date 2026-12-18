@@ -14,7 +14,7 @@ public sealed class ArchiveTests {
         foreach (string row in manifest) {
             string[] columns = row.Split('\t'); ChmEntry entry = Assert.Single(book.Entries, item => item.Name == columns[2]);
             Assert.Equal(long.Parse(columns[0]), entry.Length);
-            Assert.Equal(columns[1], BitConverter.ToString(sha.ComputeHash(entry.GetBytes())).Replace("-", "").ToLowerInvariant());
+            Assert.Equal(columns[1], BitConverter.ToString(sha.ComputeHash(entry.ToBytes())).Replace("-", "").ToLowerInvariant());
         }
         Assert.Equal("Version Control with Subversion", book.Title);
         Assert.Equal(181, book.Topics.Count); Assert.Equal(16, book.TableOfContents.Count); Assert.Equal(15, book.Index.Count);
@@ -40,8 +40,8 @@ public sealed class ArchiveTests {
     public async Task InputAndEntrySnapshotsPreserveCallerOwnership() {
         byte[] input = ChmFixture.Book(); using var stream = new MemoryStream(input); stream.Position = 7;
         ChmDocument book = await ChmDocument.LoadAsync(stream); Assert.Equal(7, stream.Position); Assert.True(stream.CanRead);
-        byte[] bytes = book.Topics[0].Entry.GetBytes(); bytes[0] = 0;
-        Assert.NotEqual(0, book.Topics[0].Entry.GetBytes()[0]);
+        byte[] bytes = book.Topics[0].Entry.ToBytes(); bytes[0] = 0;
+        Assert.NotEqual(0, book.Topics[0].Entry.ToBytes()[0]);
         using Stream entry = book.Topics[0].Entry.OpenRead(); Assert.False(entry.CanWrite);
         input[0] = 0; Assert.Contains("Café", book.Topics[0].ReadHtml());
         var forward = new ForwardOnlyStream(ChmFixture.Book()); Assert.Equal(2, ChmDocument.Load(forward).Topics.Count); Assert.True(forward.CanRead);

@@ -178,7 +178,7 @@ namespace OfficeIMO.Tests {
                     Assert.Contains(presentation.InspectFeatures().EditableFeatures,
                         feature => feature.Name == "Custom shows" && feature.Count == 1);
 
-                    show.InsertSlide(1, second).MoveSlide(2, 0);
+                    show.AddSlide(second, 1).MoveSlide(2, 0);
                     Assert.True(show.RemoveSlide(second));
                     presentation.RenameCustomShow(show, "Decision path");
                     Assert.Equal(new[] { first, third }, show.Slides);
@@ -343,7 +343,7 @@ namespace OfficeIMO.Tests {
 
             show.Slides(new[] { second, first });
             show.AddSlide(third);
-            show.InsertSlide(1, first);
+            show.AddSlide(first, 1);
             show.MoveSlide(3, 0);
             Assert.True(show.RemoveSlide(second));
 
@@ -373,7 +373,7 @@ namespace OfficeIMO.Tests {
 
             Assert.True(show.RemoveSlide(slide));
             Assert.Equal(entries[1], Assert.Single(list.Children(p, "sld").ToList()));
-            show.InsertSlide(0, slide);
+            show.AddSlide(slide, 0);
             show.MoveSlide(1, 0);
 
             List<OfficeXmlNode> finalEntries = list.Children(p, "sld").ToList();

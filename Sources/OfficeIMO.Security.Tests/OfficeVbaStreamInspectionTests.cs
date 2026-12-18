@@ -12,7 +12,7 @@ public sealed class OfficeVbaStreamInspectionTests {
         var project = OfficeVbaProject.Create("Inventory");
         project.AddModule("Helpers", "'source\r\n");
         project.AddRegisteredReference("Office", new Guid("2DF8D04C-5BFA-101B-BDE5-00AA0044DE52"), 2, 8);
-        var streams = ReadStreams(project.Write().GetBytes()).ToDictionary(
+        var streams = ReadStreams(project.Write().ToBytes()).ToDictionary(
             pair => pair.Key == "VBA/dir" && changeDirectoryCase ? "vBa/DiR"
                 : pair.Key == "VBA/Helpers" && changeModuleCase ? "vBa/hElPeRs" : pair.Key,
             pair => pair.Value, StringComparer.Ordinal);
@@ -31,7 +31,7 @@ public sealed class OfficeVbaStreamInspectionTests {
     public void StreamInspectionRejectsAmbiguousCaseAliases(string canonicalPath, string alias) {
         var project = OfficeVbaProject.Create();
         project.AddModule("Helpers", "'source\r\n");
-        var streams = ReadStreams(project.Write().GetBytes()).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+        var streams = ReadStreams(project.Write().ToBytes()).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
         streams.Add(alias, streams[canonicalPath]);
 
         var inspection = OfficeVbaProjectInspector.Inspect(streams, 20000);
@@ -45,7 +45,7 @@ public sealed class OfficeVbaStreamInspectionTests {
         var project = OfficeVbaProject.Create("Inventory");
         project.AddModule("Helpers", "Public Function Value() As Long\r\nValue = 42\r\nEnd Function\r\n");
         project.AddRegisteredReference("Office", new Guid("2DF8D04C-5BFA-101B-BDE5-00AA0044DE52"), 2, 8);
-        var streams = ReadStreams(project.Write().GetBytes());
+        var streams = ReadStreams(project.Write().ToBytes());
         streams.Remove("VBA/Helpers");
 
         var inspection = OfficeVbaProjectInspector.Inspect(streams, 64 * 1024 * 1024);
@@ -65,7 +65,7 @@ public sealed class OfficeVbaStreamInspectionTests {
         var project = OfficeVbaProject.Create();
         project.AddModule("First", "'" + new string('a', 1000));
         project.AddModule("Second", "'" + new string('b', 1000));
-        var streams = ReadStreams(project.Write().GetBytes());
+        var streams = ReadStreams(project.Write().ToBytes());
         Assert.True(OfficeVbaCompression.TryDecompress(streams["VBA/dir"], 10000, out byte[] directory, out _));
         int budget = directory.Length + Encoding.ASCII.GetByteCount(project.GetModule("First").Source) + 5;
 
@@ -82,7 +82,7 @@ public sealed class OfficeVbaStreamInspectionTests {
     public void StreamInspectionDoesNotChargeSignatureTranscriptsToTheSourceBudget() {
         var project = OfficeVbaProject.Create("Inventory");
         project.AddRegisteredReference("Library", new Guid("11111111-2222-3333-4444-555555555555"), path: new string('x', 4000));
-        var streams = ReadStreams(project.Write().GetBytes());
+        var streams = ReadStreams(project.Write().ToBytes());
         Assert.True(OfficeVbaCompression.TryDecompress(streams["VBA/dir"], 20000, out byte[] directory, out _));
         var inspection = OfficeVbaProjectInspector.Inspect(streams, directory.Length);
         Assert.Null(inspection.Limitation); Assert.Single(inspection.References);
@@ -93,7 +93,7 @@ public sealed class OfficeVbaStreamInspectionTests {
     public void StreamInspectionRetainsInventoryForAnOverexpandedModuleChunk() {
         var project = OfficeVbaProject.Create("Inventory");
         project.AddModule("Helpers", "'original");
-        var streams = ReadStreams(project.Write().GetBytes());
+        var streams = ReadStreams(project.Write().ToBytes());
         streams["VBA/Helpers"] = new byte[] { 1, 4, 0xb0, 2, 0x41, 0xfc, 0x0f, 0x42 };
         var inspection = OfficeVbaProjectInspector.Inspect(streams, 20000);
         Assert.Null(inspection.Limitation);
@@ -106,13 +106,13 @@ public sealed class OfficeVbaStreamInspectionTests {
         const string text = "' Zażółć gęślą jaźń\r\n";
         var project = OfficeVbaProject.Create("Polish", 1250);
         project.AddModule("Helpers", text);
-        byte[] bytes = project.Write().GetBytes();
+        byte[] bytes = project.Write().ToBytes();
         var loaded = OfficeVbaProject.Load(bytes);
         Assert.Equal(1250, loaded.CodePage); Assert.Contains(text, loaded.GetModule("Helpers").Source);
         var inspection = OfficeVbaProjectInspector.Inspect(ReadStreams(bytes), 10000);
         Assert.Null(inspection.Limitation); Assert.Equal(loaded.GetModule("Helpers").Source, Assert.Single(inspection.Modules).Source);
         loaded.SetModuleSource("Helpers", text + "' Łódź\r\n");
-        Assert.Contains("Łódź", OfficeVbaProject.Load(loaded.Write().GetBytes()).GetModule("Helpers").Source);
+        Assert.Contains("Łódź", OfficeVbaProject.Load(loaded.Write().ToBytes()).GetModule("Helpers").Source);
         Assert.Throws<EncoderFallbackException>(() => loaded.SetModuleSource("Helpers", "' 漢字"));
         Assert.Contains("Łódź", loaded.GetModule("Helpers").Source);
     }

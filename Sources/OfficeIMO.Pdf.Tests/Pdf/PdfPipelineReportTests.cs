@@ -102,7 +102,7 @@ public sealed class PdfPipelineReportTests {
         Assert.Equal(mutation.Output?.Sha256, output.Input?.Sha256);
         Assert.Equal(Sha256(stream.ToArray()), output.Output?.Sha256);
         Assert.Equal(1, output.Output?.PageCount);
-        Assert.Equal("After", PdfInspector.Inspect(stream.ToArray()).Metadata.Title);
+        Assert.Equal("After", PdfInspector.Inspect(stream.ToArray()).Properties.Title);
     }
 
     [Fact]

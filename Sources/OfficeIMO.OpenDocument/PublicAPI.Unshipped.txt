@@ -2304,7 +2304,6 @@ static OfficeIMO.OpenDocument.OdtPageMarginsFluent.Left(this OfficeIMO.OpenDocum
 static OfficeIMO.OpenDocument.OdtPageMarginsFluent.Right(this OfficeIMO.OpenDocument.OdtPageMargins! odtPageMargins, OfficeIMO.OfficeLength value) -> OfficeIMO.OpenDocument.OdtPageMargins!
 static OfficeIMO.OpenDocument.OdtPageMarginsFluent.Top(this OfficeIMO.OpenDocument.OdtPageMargins! odtPageMargins, OfficeIMO.OfficeLength value) -> OfficeIMO.OpenDocument.OdtPageMargins!
 static OfficeIMO.OpenDocument.OdtPageLayoutFluent.Margins(this OfficeIMO.OpenDocument.OdtPageLayout! odtPageLayout, System.Action<OfficeIMO.OpenDocument.OdtPageMargins!>! configure) -> OfficeIMO.OpenDocument.OdtPageLayout!
-OfficeIMO.OpenDocument.OdpImage.Length.get -> long
 static OfficeIMO.OpenDocument.OdfStyleFluent.IndentEnd(this OfficeIMO.OpenDocument.OdfStyle! odfStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.OpenDocument.OdfStyle!
 static OfficeIMO.OpenDocument.OdfStyleFluent.SpacingBefore(this OfficeIMO.OpenDocument.OdfStyle! odfStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.OpenDocument.OdfStyle!
 static OfficeIMO.OpenDocument.OdfStyleFluent.IndentStart(this OfficeIMO.OpenDocument.OdfStyle! odfStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.OpenDocument.OdfStyle!
@@ -2320,10 +2319,8 @@ static OfficeIMO.OpenDocument.OdfDocumentPropertiesFluent.Modified(this OfficeIM
 static OfficeIMO.OpenDocument.OdfDocumentPropertiesFluent.Keywords(this OfficeIMO.OpenDocument.OdfDocumentProperties! odfDocumentProperties, string? value) -> OfficeIMO.OpenDocument.OdfDocumentProperties!
 static OfficeIMO.OpenDocument.OdfDocumentPropertiesFluent.Subject(this OfficeIMO.OpenDocument.OdfDocumentProperties! odfDocumentProperties, string? value) -> OfficeIMO.OpenDocument.OdfDocumentProperties!
 static OfficeIMO.OpenDocument.OdfDocumentPropertiesFluent.Title(this OfficeIMO.OpenDocument.OdfDocumentProperties! odfDocumentProperties, string? value) -> OfficeIMO.OpenDocument.OdfDocumentProperties!
-OfficeIMO.OpenDocument.OdgShape.ToBytes() -> byte[]?
 OfficeIMO.OpenDocument.OdfTextParagraph.IndentStart.set -> void
 OfficeIMO.OpenDocument.OdfTextParagraph.IndentEnd.get -> OfficeIMO.OfficeLength?
-OfficeIMO.OpenDocument.OdtImage.Length.get -> long
 OfficeIMO.OpenDocument.OdfTextParagraph.IndentEnd.set -> void
 OfficeIMO.OpenDocument.OdfTextParagraph.SpacingBefore.set -> void
 OfficeIMO.OpenDocument.OdfTextParagraph.SpacingAfter.get -> OfficeIMO.OfficeLength?

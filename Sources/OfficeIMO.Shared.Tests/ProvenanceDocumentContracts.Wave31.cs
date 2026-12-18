@@ -51,7 +51,7 @@ public sealed partial class ProvenanceDocumentContracts {
 
         var removalOptions = new OfficeProvenanceRemovalOptions { ProcessEmbeddedAssets = false };
         OfficeProvenanceRemovalResult result = HtmlProvenance.Remove(html, removalOptions);
-        string output = System.Text.Encoding.UTF8.GetString(result.ToArray());
+        string output = System.Text.Encoding.UTF8.GetString(result.ToBytes());
 
         Assert.Single(result.Before.Evidence);
         Assert.Empty(result.After.Evidence);

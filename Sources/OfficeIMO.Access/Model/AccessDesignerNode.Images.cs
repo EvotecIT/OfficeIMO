@@ -12,7 +12,7 @@ namespace OfficeIMO.Access {
             AccessControlDrawing.CountBitmap(bitmap.Length, ref remaining);
             var cached = Volatile.Read(ref _reportPng);
             if (cached != null) return cached;
-            var encoded = AccessControlDrawing.EncodePng(bitmap.GetBytes(), token);
+            var encoded = AccessControlDrawing.EncodePng(bitmap.ToBytes(), token);
             return Interlocked.CompareExchange(ref _reportPng, encoded, null) ?? encoded;
         }
 
@@ -35,7 +35,7 @@ namespace OfficeIMO.Access {
                 picture = property;
             }
             if (picture == null) return false;
-            return TryDecodeBitmap(picture.Payload.GetBytes(), out image, cancellationToken, allowIndexed);
+            return TryDecodeBitmap(picture.Payload.ToBytes(), out image, cancellationToken, allowIndexed);
         }
 
         internal static bool TryDecodeBitmap(byte[] bytes, out OfficeRasterImage? image, CancellationToken cancellationToken, bool allowIndexed) {

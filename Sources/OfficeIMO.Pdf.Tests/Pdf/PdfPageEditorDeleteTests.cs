@@ -24,7 +24,7 @@ public partial class PdfPageEditorTests {
         Assert.True(text.IndexOf("Firstpagemarker", StringComparison.Ordinal) < text.IndexOf("Thirdpagemarker", StringComparison.Ordinal));
 
         PdfDocumentInfo info = PdfInspector.Inspect(edited);
-        Assert.Equal("Editor sample", info.Metadata.Title);
+        Assert.Equal("Editor sample", info.Properties.Title);
         Assert.Equal(2, info.PageCount);
         Assert.Equal(595.276, info.Pages[0].Width, 3);
         Assert.Equal(841.89, info.Pages[0].Height, 2);
@@ -117,7 +117,7 @@ public partial class PdfPageEditorTests {
         Assert.Equal("Thirdpagemarker", NormalizeExtractedText(read.Pages[0].ExtractText()));
 
         PdfDocumentInfo info = PdfInspector.Inspect(edited);
-        Assert.Equal("Editor sample", info.Metadata.Title);
+        Assert.Equal("Editor sample", info.Properties.Title);
         Assert.Equal(300, info.Pages[0].Width);
         Assert.Equal(500, info.Pages[0].Height);
     }
@@ -197,7 +197,7 @@ public partial class PdfPageEditorTests {
         Assert.Equal("Thirdpagemarker", NormalizeExtractedText(read.Pages[0].ExtractText()));
 
         PdfDocumentInfo info = PdfInspector.Inspect(edited);
-        Assert.Equal("Editor sample", info.Metadata.Title);
+        Assert.Equal("Editor sample", info.Properties.Title);
         Assert.Equal(1, info.PageCount);
         Assert.Equal(300, info.Pages[0].Width);
         Assert.Equal(500, info.Pages[0].Height);

@@ -33,7 +33,7 @@ namespace OfficeIMO.Access {
             foreach (var prior in ApplicationStreams) {
                 if (!streams.TryGetValue(prior.Path, out var saved) ||
                     !(prior.Path == directory
-                        ? saved.Payload.GetBytes().Take(prior.Payload.Length).SequenceEqual(prior.Payload.GetBytes())
+                        ? saved.Payload.ToBytes().Take(prior.Payload.Length).SequenceEqual(prior.Payload.ToBytes())
                         : prior.Payload.ContentEquals(saved.Payload)))
                     throw new InvalidDataException("Adding a macro changed existing application storage.");
             }

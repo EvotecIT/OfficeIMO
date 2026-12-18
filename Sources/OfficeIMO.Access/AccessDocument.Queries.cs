@@ -6,10 +6,10 @@ namespace OfficeIMO.Access {
             SystemTables.Any(t => t.Name == "MSysNavPaneObjectIDs") &&
             VbaProject.Name == null && VbaProject.References.Count == 0 &&
             ApplicationStreams.Any(s => s.Path == "PropData" && s.Payload.Length == 13 &&
-                s.Payload.GetBytes().SequenceEqual(AccessNativeWriter.EmptyApplicationProperties())) &&
+                s.Payload.ToBytes().SequenceEqual(AccessNativeWriter.EmptyApplicationProperties())) &&
             ApplicationStreams.Any(s => s.Path == "Databases/0/Blob" && s.Payload.Length == 0) &&
             ApplicationStreams.Any(s => s.Path == "Databases/\u0003DirData" && s.Payload.Length == 22 &&
-                s.Payload.GetBytes().SequenceEqual(AccessNativeWriter.EmptyDatabaseDirectory()));
+                s.Payload.ToBytes().SequenceEqual(AccessNativeWriter.EmptyDatabaseDirectory()));
 
         private bool HasEmptyDesktopApplication() {
             if (VbaProject.CatalogStatus != AccessCatalogStatus.Decoded || VbaProject.Diagnostics.Count != 0 ||
@@ -121,7 +121,7 @@ namespace OfficeIMO.Access {
                     throw new InvalidDataException("The saved query changed application storage.");
                 foreach (var stream in ApplicationStreams) {
                     var copy = candidate.ApplicationStreams.Single(s => s.Path == stream.Path);
-                    if (copy.NativeId != stream.NativeId || !copy.Payload.GetBytes().SequenceEqual(stream.Payload.GetBytes()))
+                    if (copy.NativeId != stream.NativeId || !copy.Payload.ToBytes().SequenceEqual(stream.Payload.ToBytes()))
                         throw new InvalidDataException("The saved query changed an application stream.");
                 }
             }
@@ -171,7 +171,7 @@ namespace OfficeIMO.Access {
                     if (record.Attribute == 8 && retained.Expression != record.Expression) {
                         if (retained.Extra != record.Extra)
                             throw new InvalidDataException("The saved action lost its native predicate argument.");
-                    } else if (!record.NativeBytes.GetBytes().SequenceEqual(retained.NativeBytes.GetBytes()))
+                    } else if (!record.NativeBytes.ToBytes().SequenceEqual(retained.NativeBytes.ToBytes()))
                         throw new InvalidDataException("The saved action query lost native metadata.");
                 }
             }

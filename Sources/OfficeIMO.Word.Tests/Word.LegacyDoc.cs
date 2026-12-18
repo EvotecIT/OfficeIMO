@@ -3690,7 +3690,7 @@ namespace OfficeIMO.Tests {
             try {
                 using WordDocument document = WordDocument.Create();
                 document.AddParagraph("Macro project");
-                document.AddVbaProject(macroPath);
+                document.SetVbaProjectBytes(File.ReadAllBytes(macroPath));
 
                 Assert.True(document.HasVbaProject);
 

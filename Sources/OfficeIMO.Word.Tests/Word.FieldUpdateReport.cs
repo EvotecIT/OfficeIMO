@@ -142,7 +142,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create()) {
                 document.Properties.Title = "Quarterly review";
                 document.CustomProperties.Set("Amount", new OfficeCustomProperty(1234L));
-                document.DocumentVariables["Region"] = "North";
+                document.SetDocumentVariable("Region", "North");
                 document.AddParagraph().Edit(p => {
                     p.Append(BuildSimpleField(" TITLE ", "stale"));
                     p.Append(BuildSimpleField(" DOCPROPERTY Amount ", "stale"));

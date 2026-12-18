@@ -25,7 +25,7 @@ public sealed partial class ProvenanceCoreContracts {
 
         Assert.False(Assert.Single(result.Before.Evidence).IsStructurallyValid);
         Assert.False(result.WasChanged);
-        Assert.Equal(png, result.ToArray());
+        Assert.Equal(png, result.ToBytes());
     }
 
     [Fact]
@@ -60,7 +60,7 @@ public sealed partial class ProvenanceCoreContracts {
         Assert.NotEmpty(result.Before.Evidence);
         Assert.All(result.Before.Evidence, evidence => Assert.False(evidence.IsStructurallyValid));
         Assert.False(result.WasChanged);
-        Assert.Equal(png, result.ToArray());
+        Assert.Equal(png, result.ToBytes());
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public sealed partial class ProvenanceCoreContracts {
         Assert.NotEmpty(result.Before.Evidence);
         Assert.All(result.Before.Evidence, evidence => Assert.False(evidence.IsStructurallyValid));
         Assert.False(result.WasChanged);
-        Assert.Equal(gif, result.ToArray());
+        Assert.Equal(gif, result.ToBytes());
     }
 
     [Fact]
@@ -101,7 +101,7 @@ public sealed partial class ProvenanceCoreContracts {
         Assert.NotEmpty(result.Before.Evidence);
         Assert.All(result.Before.Evidence, evidence => Assert.False(evidence.IsStructurallyValid));
         Assert.False(result.WasChanged);
-        Assert.Equal(tiff, result.ToArray());
+        Assert.Equal(tiff, result.ToBytes());
     }
 
     private static byte[] DuplicateFirstAssertion(byte[] store) {

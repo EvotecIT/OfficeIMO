@@ -285,8 +285,8 @@ public class PdfPermissionPolicyTests {
         PdfDocument authorizedDocument = PdfDocument.Load(pdf, ignored);
         Assert.Equal("Ada", Assert.Single(authorizedDocument.Inspect().FormFields).Value);
         Assert.Equal("Ada", Assert.Single(authorizedDocument.Analyze().Info.FormFields).Value);
-        Assert.Equal("Direct title", authorizedDocument.Diagnostics().Info?.Metadata.Title);
-        Assert.Equal("Direct title", authorizedDocument.AnalyzeOptimization().Diagnostics.Info?.Metadata.Title);
+        Assert.Equal("Direct title", authorizedDocument.Diagnostics().Info?.Properties.Title);
+        Assert.Equal("Direct title", authorizedDocument.AnalyzeOptimization().Diagnostics.Info?.Properties.Title);
         Assert.NotEmpty(authorizedDocument.Debug().Objects);
     }
 

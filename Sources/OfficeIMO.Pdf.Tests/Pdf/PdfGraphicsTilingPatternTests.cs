@@ -66,9 +66,9 @@ public sealed class PdfGraphicsTilingPatternTests {
     [Fact]
     public void PatternAnnotationBudgetCountsEveryLinkInEachTile() {
         var tile = new OfficeDrawing(3D, 1D)
-            .AddLink("https://example.com/first", 0D, 0D, 1D, 1D)
-            .AddLink("https://example.com/second", 1D, 0D, 1D, 1D)
-            .AddLink("https://example.com/third", 2D, 0D, 1D, 1D);
+            .AddHyperlink("https://example.com/first", 0D, 0D, 1D, 1D)
+            .AddHyperlink("https://example.com/second", 1D, 0D, 1D, 1D)
+            .AddHyperlink("https://example.com/third", 2D, 0D, 1D, 1D);
         var drawing = new OfficeDrawing(6D, 1D).AddTilingPattern(tile,
             new OfficeImagePlacement(0D, 0D, 6D, 1D), 3D, 1D, maxTileCount: 4);
         var error = Assert.Throws<InvalidOperationException>(() => PdfDocument.Create(Options()).Drawing(drawing).ToBytes());
@@ -79,7 +79,7 @@ public sealed class PdfGraphicsTilingPatternTests {
     [InlineData(false)]
     [InlineData(true)]
     public void PatternAnnotationBudgetIsSharedAcrossPagesAndRunningContexts(bool header) {
-        var tile = new OfficeDrawing(1D, 1D).AddLink("https://example.com/", 0D, 0D, 1D, 1D);
+        var tile = new OfficeDrawing(1D, 1D).AddHyperlink("https://example.com/", 0D, 0D, 1D, 1D);
         var drawing = new OfficeDrawing(2D, 1D).AddTilingPattern(tile,
             new OfficeImagePlacement(0D, 0D, 2D, 1D), 1D, 1D, maxTileCount: 3);
         var document = PdfDocument.Create(Options());
@@ -91,7 +91,7 @@ public sealed class PdfGraphicsTilingPatternTests {
     }
 
     private static OfficeDrawing CreateNestedLinkedPattern(int maximumTileCount) {
-        var unit = new OfficeDrawing(1D, 1D).AddLink("https://example.com/", 0D, 0D, 1D, 1D);
+        var unit = new OfficeDrawing(1D, 1D).AddHyperlink("https://example.com/", 0D, 0D, 1D, 1D);
         var tile = new OfficeDrawing(2D, 2D).AddTilingPattern(unit,
             new OfficeImagePlacement(0D, 0D, 2D, 2D), 1D, 1D, maxTileCount: maximumTileCount);
         return new OfficeDrawing(4D, 4D).AddTilingPattern(tile,

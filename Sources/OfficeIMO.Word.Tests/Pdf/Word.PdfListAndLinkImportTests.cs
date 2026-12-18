@@ -92,9 +92,9 @@ public partial class Word {
         byte[] pdf = PdfCore.PdfDocument.Create()
             .Paragraph(paragraph => {
                 paragraph.AddText("See the ");
-                paragraph.AddLink("project page", "https://example.com/project");
+                paragraph.AddHyperlink("project page", "https://example.com/project");
                 paragraph.AddText(" and the ");
-                paragraph.AddLink("archive", "https://example.org/archive");
+                paragraph.AddHyperlink("archive", "https://example.org/archive");
                 paragraph.AddText(" for details.");
             })
             .ToBytes();
@@ -118,14 +118,14 @@ public partial class Word {
         byte[] pdf = PdfCore.PdfDocument.Create()
             .Paragraph(paragraph => {
                 paragraph.AddText("Read Open");
-                paragraph.AddLink("AI", "https://example.com/ai");
+                paragraph.AddHyperlink("AI", "https://example.com/ai");
                 paragraph.AddText(" notes and ");
-                paragraph.AddLink("Alpha", "https://example.com/alpha");
+                paragraph.AddHyperlink("Alpha", "https://example.com/alpha");
                 paragraph.AddText("/");
-                paragraph.AddLink("Beta", "https://example.com/beta");
+                paragraph.AddHyperlink("Beta", "https://example.com/beta");
                 paragraph.AddText(" and ");
-                paragraph.AddLink("Data", "https://example.com/data");
-                paragraph.AddLink("Base", "https://example.com/base");
+                paragraph.AddHyperlink("Data", "https://example.com/data");
+                paragraph.AddHyperlink("Base", "https://example.com/base");
                 paragraph.AddText(" today.");
             })
             .ToBytes();

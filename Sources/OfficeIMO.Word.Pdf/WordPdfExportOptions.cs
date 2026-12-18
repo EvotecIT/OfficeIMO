@@ -52,7 +52,7 @@ namespace OfficeIMO.Word.Pdf {
         /// document's own, and it also sets headers and footers unless their own font is set;
         /// <see cref="PdfCore.PdfCreateOptions.ResourcePolicy"/> decides whether installed fonts may be embedded, so a policy
         /// that forbids them also turns <see cref="PdfCore.PdfCreateOptions.EmbedDefaultFonts"/> off for the conversion;
-        /// <see cref="PdfCore.PdfCreateOptions.Metadata"/> replaces the Word document properties it sets. Page styling is
+        /// <see cref="PdfCore.PdfCreateOptions.Properties"/> replaces the Word document properties it sets. Page styling is
         /// neutral unless <see cref="PdfCore.PdfCreateOptions.Theme"/> is set. Set <see cref="OfficeOutputOptions.MaxOutputBytes"/>
         /// instead of <see cref="PdfCore.PdfCreateOptions.MaxGeneratedOutputBytes"/>. The options are copied before export.
         /// </summary>

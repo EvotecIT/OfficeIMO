@@ -39,7 +39,7 @@ public sealed class OfficeVbaFailureBoundaryTests {
         var attributes = Regex.Matches(module.Source, @"^\s*Attribute\s+(VB_\w+)\s*=", RegexOptions.Multiline | RegexOptions.IgnoreCase)
             .Cast<Match>().Select(match => match.Groups[1].Value).ToArray();
         Assert.Equal(attributes.Length, attributes.Distinct(StringComparer.OrdinalIgnoreCase).Count());
-        Assert.Equal(module.Source, OfficeVbaProject.Load(project.Write().GetBytes()).GetModule(module.Name).Source);
+        Assert.Equal(module.Source, OfficeVbaProject.Load(project.Write().ToBytes()).GetModule(module.Name).Source);
     }
 
     [Theory]
@@ -54,7 +54,7 @@ public sealed class OfficeVbaFailureBoundaryTests {
         string name = designer ? "FrmNested" : "ThisWorkbook";
         if (!designer) project.AddDocumentModule(name, "'original\r\n", new Guid("00020819-0000-0000-C000-000000000046"));
         project.AddModule("PendingEdit", "'before\r\n");
-        byte[] original = project.Write().GetBytes();
+        byte[] original = project.Write().ToBytes();
         project = OfficeVbaProject.Load(original);
         string source = project.GetModule(name).Source;
         Assert.NotNull(OfficeVbaText.GetBaseIdentity(source));
@@ -80,7 +80,7 @@ public sealed class OfficeVbaFailureBoundaryTests {
                 Assert.Equal(source, project.GetModule(name).Source);
                 Assert.Contains("'before", project.GetModule("PendingEdit").Source);
                 Assert.False(project.HasChanges);
-                Assert.Equal(original, project.Write().GetBytes());
+                Assert.Equal(original, project.Write().ToBytes());
             }
             string identity = OfficeVbaText.GetBaseIdentity(source)!;
             string valid = "  Attribute\tVB_Base = \"" + identity + "\"\r\n'valid replacement\r\n";
@@ -88,7 +88,7 @@ public sealed class OfficeVbaFailureBoundaryTests {
                 File.WriteAllText(Path.Combine(folder, targetFile!), valid);
                 project.ImportSources(folder);
             } else project.SetModuleSource(name, valid);
-            var written = OfficeVbaProject.Load(project.Write().GetBytes());
+            var written = OfficeVbaProject.Load(project.Write().ToBytes());
             Assert.Equal(identity, OfficeVbaText.GetBaseIdentity(written.GetModule(name).Source));
             Assert.Contains("'valid replacement", written.GetModule(name).Source);
         } finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }

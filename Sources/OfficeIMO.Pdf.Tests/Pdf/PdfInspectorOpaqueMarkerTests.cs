@@ -124,7 +124,7 @@ public partial class PdfInspectorTests {
         Assert.False(PdfInspector.Inspect(protectedPdf.Pdf, new PdfLoadOptions { Password = "owner" }).HasForms);
         Assert.False(PdfSyntax.HasSignatureMarkers(protectedPdf.Pdf, new PdfLoadOptions { Password = "owner" }));
         Assert.False(PdfInspector.Inspect(unlockedPdf.Pdf).HasForms);
-        Assert.Equal(title, PdfInspector.Inspect(unlockedPdf.Pdf).Metadata.Title);
+        Assert.Equal(title, PdfInspector.Inspect(unlockedPdf.Pdf).Properties.Title);
     }
 
     [Fact]

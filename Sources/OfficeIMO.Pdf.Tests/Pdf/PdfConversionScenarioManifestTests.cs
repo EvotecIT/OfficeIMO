@@ -296,7 +296,7 @@ public sealed class PdfConversionScenarioManifestTests {
     public void MarkdownInvoiceStatement_ProducesManifestedReviewProof() {
         byte[] pdf = (OfficeIMO.Markdown.MarkdownDocument.Parse(CreateInvoiceStatementMarkdown()).ToPdf(new MarkdownPdfExportOptions {
             Theme = MarkdownVisualTheme.Default(),
-            PdfOptions = { Metadata = { Title = "OfficeIMO invoice statement proof", Subject = "Invoice and statement conversion proof" } }
+            PdfOptions = { Properties = { Title = "OfficeIMO invoice statement proof", Subject = "Invoice and statement conversion proof" } }
         })).ToBytes();
 
         PdfCore.PdfDocumentReadResult logical = PdfCore.PdfDocumentReadResult.Load(pdf, new PdfCore.PdfTextLayoutOptions {
@@ -448,7 +448,7 @@ public sealed class PdfConversionScenarioManifestTests {
                 preserved.Rewritten.CatalogPageMode,
                 preserved.Rewritten.CatalogPageLayout,
                 preserved.Rewritten.CatalogLanguage,
-                preserved.Rewritten.Metadata.Title
+                preserved.Rewritten.Properties.Title
             },
             detectedIssues = detectedLoss.Issues.Select(issue => new {
                 issue.Feature,
@@ -1721,7 +1721,7 @@ public sealed class PdfConversionScenarioManifestTests {
 
         Assert.True(result.HasWarnings);
         Assert.True(processed.HasWarnings);
-        Assert.Equal("Processed HTML PDF", processed.Value.Inspect().Metadata.Title);
+        Assert.Equal("Processed HTML PDF", processed.Value.Inspect().Properties.Title);
         Assert.Contains(result.Warnings, warning => warning.Code == HtmlRenderDiagnosticCodes.ExternalStylesheetPending);
         Assert.Contains("HTML CSS Resource Policy Gate", result.Value.Reader.Text(), StringComparison.Ordinal);
         Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(result.ToBytes()), image => image.IsImageFile && image.ContentType == "image/png");

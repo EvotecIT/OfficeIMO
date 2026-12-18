@@ -14,7 +14,7 @@ public sealed class PdfStringRewritePreservationTests {
         const string text = "Chapter\u00A0note\u00AD";
         byte[] source = PdfDocument.Create().WithInfo(title: text)
             .Canvas(canvas => canvas.Outline(text, 1, global::OfficeIMO.OfficeLength.Points(10D)))
-            .Paragraph(paragraph => paragraph.AddLink("Link", "https://evotec.xyz/", contents: text))
+            .Paragraph(paragraph => paragraph.AddHyperlink("Link", "https://evotec.xyz/", contents: text))
             .ToBytes();
         AssertSemanticText(source, text);
 
@@ -44,7 +44,7 @@ public sealed class PdfStringRewritePreservationTests {
             ? PdfIncrementalUpdater.UpdateMetadata(source, title: text)
             : PdfMetadataEditor.SynchronizeMetadata(source, title: text);
 
-        Assert.Equal(text, PdfInspector.Inspect(output).Metadata.Title);
+        Assert.Equal(text, PdfInspector.Inspect(output).Properties.Title);
         using var independent = UglyToad.PdfPig.PdfDocument.Open(output);
         Assert.Equal(text, independent.Information.Title);
     }
@@ -98,7 +98,7 @@ public sealed class PdfStringRewritePreservationTests {
 
     private static void AssertSemanticText(byte[] bytes, string text) {
         PdfDocumentInfo info = PdfInspector.Inspect(bytes);
-        Assert.Equal(text, info.Metadata.Title);
+        Assert.Equal(text, info.Properties.Title);
         Assert.Equal(text, Assert.Single(info.Bookmarks).Title);
         Assert.Equal(text, Assert.Single(info.GetAnnotationsBySubtype("Link")).Contents);
         using var independent = UglyToad.PdfPig.PdfDocument.Open(bytes);

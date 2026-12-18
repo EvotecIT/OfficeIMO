@@ -22,7 +22,7 @@ public class PdfParagraphBuilderFeatureTests {
             builder.RunDefaults.FontFamily = family.FamilyName; builder.RunDefaults.StandardFont = null; builder.RunDefaults.FeatureSettings = OfficeTextFeatureSettings.Default.With("kern", 1);
             switch (kind) {
                 case "bold": builder.AddText("AB").Bold(); break;
-                case "link": builder.AddLink("AB", "https://example.com/"); break;
+                case "link": builder.AddHyperlink("AB", "https://example.com/"); break;
                 case "fallback": builder.AddFallbackText(fallback, "AB"); break;
                 default: builder.AddText("AB"); break;
             }

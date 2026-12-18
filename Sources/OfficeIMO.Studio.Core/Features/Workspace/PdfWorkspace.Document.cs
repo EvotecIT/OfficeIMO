@@ -13,7 +13,7 @@ internal sealed partial class PdfWorkspace {
 
     internal bool CanEditAttachments => CanPlan(PdfMutationOperation.ModifyAttachments);
 
-    internal PdfDocumentProperties? Metadata => DocumentInfo?.Metadata;
+    internal PdfDocumentProperties? Metadata => DocumentInfo?.Properties;
 
     internal IReadOnlyList<PdfAttachmentInfo> Attachments => DocumentInfo?.Attachments ?? [];
 

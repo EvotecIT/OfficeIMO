@@ -113,10 +113,10 @@ public sealed class NewOfficeMarkdownPdfOptionsCommand : PSCmdlet {
         if (PdfOptions != null) options.PdfOptions = PdfOptions.Clone();
         if (Theme != null) options.Theme = MarkdownVisualTheme.FromOfficeTheme(Theme.Resolve(OfficeTheme.FromDocument));
         if (Font != null) options.PdfOptions.FontFamily = Font;
-        if (Title != null) options.PdfOptions.Metadata.Title = Title;
-        if (Author != null) options.PdfOptions.Metadata.Author = Author;
-        if (Subject != null) options.PdfOptions.Metadata.Subject = Subject;
-        if (Keywords != null) options.PdfOptions.Metadata.Keywords = Keywords;
+        if (Title != null) options.PdfOptions.Properties.Title = Title;
+        if (Author != null) options.PdfOptions.Properties.Author = Author;
+        if (Subject != null) options.PdfOptions.Properties.Subject = Subject;
+        if (Keywords != null) options.PdfOptions.Properties.Keywords = Keywords;
         if (BaseDirectory != null) options.BaseDirectory = SessionState.Path.GetUnresolvedProviderPathFromPSPath(BaseDirectory);
         if (Theme == null && NoDefaultTheme.IsPresent) options.Theme = null;
         if (GetBoundSwitch(nameof(IncludeLocalImages), IncludeLocalImages) is bool local) options.PdfOptions.ResourcePolicy.AllowLocalFileAccess = local;

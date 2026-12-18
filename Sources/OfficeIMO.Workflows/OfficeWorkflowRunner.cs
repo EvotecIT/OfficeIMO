@@ -497,7 +497,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
             request.Limits.MaxOutputBytes,
             cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        byte[] output = removal.Result.ToArray();
+        byte[] output = removal.Result.ToBytes();
         PdfHealthSnapshot after = CreateHealthSnapshot(output, request.OutputPdfLoadOptions, cancellationToken);
         OfficeHiddenDataReport hiddenData = removal.Result.Report;
         int removed = removal.RemovedCount;

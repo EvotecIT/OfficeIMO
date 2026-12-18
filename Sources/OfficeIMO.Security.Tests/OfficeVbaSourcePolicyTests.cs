@@ -17,7 +17,7 @@ public sealed class OfficeVbaSourcePolicyTests {
         string? identity = OfficeVbaText.GetBaseIdentity(project.GetModule("FrmNested").Source);
         Assert.True(OfficeCompoundFileReader.TryRead(bytes, out OfficeCompoundFile? original, out _));
         project.SetModuleSource("FrmNested", "Public Function FormSentinel() As Long\r\nFormSentinel = 42\r\nEnd Function\r\n");
-        byte[] written = project.Write().GetBytes();
+        byte[] written = project.Write().ToBytes();
         Assert.True(OfficeCompoundFileReader.TryRead(written, out OfficeCompoundFile? edited, out _));
         var designerStreams = original!.Streams.Where(stream => stream.Key.StartsWith("FrmNested/", StringComparison.OrdinalIgnoreCase)).ToArray();
         Assert.Equal(17, designerStreams.Length);
@@ -42,7 +42,7 @@ public sealed class OfficeVbaSourcePolicyTests {
         var project = OfficeVbaProject.Create();
         project.AddModule("RawSource", "Public Function Value() As Long\r\nValue = 42\r\nEnd Function\r\n");
         project.AddModule("Helpers", "'original\r\n");
-        byte[] baseline = project.Write().GetBytes();
+        byte[] baseline = project.Write().ToBytes();
         project = OfficeVbaProject.Load(baseline);
         var rawModule = project.GetModule("RawSource");
         byte[] source = OfficeVbaText.Encode(rawModule.Source, 1252);
@@ -72,15 +72,15 @@ public sealed class OfficeVbaSourcePolicyTests {
         });
         project = OfficeVbaProject.Load(bytes);
         Assert.Equal(rawModule.Source, project.GetModule("RawSource").Source);
-        Assert.Equal(bytes, project.Write().GetBytes());
+        Assert.Equal(bytes, project.Write().ToBytes());
         project.SetModuleSource("Helpers", "'changed\r\n");
         OfficeVbaWriteResult result = project.Write();
         Assert.Contains("RawSource", result.ChangedModules);
         Assert.Contains("Helpers", result.ChangedModules);
-        var loaded = OfficeVbaProject.Load(result.GetBytes());
+        var loaded = OfficeVbaProject.Load(result.ToBytes());
         Assert.Equal(rawModule.Source, loaded.GetModule("RawSource").Source);
         Assert.Equal(64, loaded.GetModule("RawSource").Directory.TextOffset);
-        Assert.True(OfficeCompoundFileReader.TryRead(result.GetBytes(), out OfficeCompoundFile? changed, out _));
+        Assert.True(OfficeCompoundFileReader.TryRead(result.ToBytes(), out OfficeCompoundFile? changed, out _));
         Assert.Equal(prefix, changed!.Streams["VBA/RawSource"].Take(64));
         Assert.False(OfficeVbaCompression.ContainsRawChunk(changed.Streams["VBA/RawSource"], 64));
         Assert.Equal(prefix, changed.Streams["Opaque"]);
@@ -96,7 +96,7 @@ public sealed class OfficeVbaSourcePolicyTests {
         var project = OfficeVbaProject.Create();
         project.AddModule("Helpers", "'initial\r\n");
         project.AddModule("Counter", "Public Count As Long\r\n", OfficeVbaModuleKind.Class);
-        byte[] original = project.Write().GetBytes();
+        byte[] original = project.Write().ToBytes();
         Assert.True(OfficeCompoundFileReader.TryRead(original, out OfficeCompoundFile? compound, out _));
         byte[] opaque = { 4, 3, 2, 1 };
         byte[] withOpaque = OfficeCompoundFileWriter.Rewrite(compound!, new Dictionary<string, byte[]> {
@@ -104,7 +104,7 @@ public sealed class OfficeVbaSourcePolicyTests {
         });
         project = OfficeVbaProject.Load(withOpaque);
         project.SetModuleSource("Helpers", "'changed\r\n");
-        byte[] written = project.Write().GetBytes();
+        byte[] written = project.Write().ToBytes();
         Assert.True(OfficeCompoundFileReader.TryRead(written, out OfficeCompoundFile? changed, out _));
         Assert.Equal(opaque, changed!.Streams["VBA/SignatureNotes"]);
         Assert.Equal(opaque, changed.Streams["FormDesigner/o"]);
@@ -117,7 +117,7 @@ public sealed class OfficeVbaSourcePolicyTests {
     public void ProtectedProjectsAreReadableButEveryMutationIsRejected() {
         var project = OfficeVbaProject.Create();
         project.AddModule("Helpers", "'source\r\n");
-        Assert.True(OfficeCompoundFileReader.TryRead(project.Write().GetBytes(), out OfficeCompoundFile? compound, out _));
+        Assert.True(OfficeCompoundFileReader.TryRead(project.Write().ToBytes(), out OfficeCompoundFile? compound, out _));
         string text = OfficeVbaText.Decode(compound!.Streams["PROJECT"], 1252);
         int end = text.IndexOf('"', text.IndexOf("CMG=\"", StringComparison.Ordinal) + 5);
         byte last = byte.Parse(text.Substring(end - 2, 2), System.Globalization.NumberStyles.HexNumber);
@@ -126,7 +126,7 @@ public sealed class OfficeVbaSourcePolicyTests {
         project = OfficeVbaProject.Load(bytes);
         Assert.True(project.IsProtected);
         Assert.Contains("'source", project.GetModule("Helpers").Source);
-        Assert.Equal(bytes, project.Write().GetBytes());
+        Assert.Equal(bytes, project.Write().ToBytes());
         Assert.Throws<InvalidOperationException>(() => project.SetModuleSource("Helpers", "'changed"));
         Assert.Throws<InvalidOperationException>(() => project.AddModule("NewModule", ""));
         Assert.Throws<InvalidOperationException>(() => project.RenameModule("Helpers", "Tools"));
@@ -140,7 +140,7 @@ public sealed class OfficeVbaSourcePolicyTests {
         string folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-vba-import-" + Guid.NewGuid().ToString("N"));
         var project = OfficeVbaProject.Create();
         project.AddModule("Helpers", "'original\r\n");
-        project = OfficeVbaProject.Load(project.Write().GetBytes());
+        project = OfficeVbaProject.Load(project.Write().ToBytes());
         try {
             project.ExportSources(folder);
             File.WriteAllText(Path.Combine(folder, "module-0001.bas"), "'changed\r\n");
@@ -180,9 +180,9 @@ public sealed class OfficeVbaSourcePolicyTests {
                 }
             }
             switch (extension) {
-                case "docm": using (var doc = WordDocument.Load(path)) { var edit = doc.ReadVbaProject()!; doc.VbaProject(edit); edit.SetModuleSource("Helpers", "'changed\r\n"); Assert.Throws<InvalidOperationException>(() => doc.VbaProject(edit)); Assert.Contains("'original", doc.ReadVbaProject()!.GetModule("Helpers").Source); doc.VbaProject(edit, new OfficeVbaEditOptions { RemoveSignatures = true }); doc.Save(); } break;
-                case "xlsm": using (var doc = ExcelDocument.Load(path)) { var edit = doc.ReadVbaProject()!; doc.VbaProject(edit); edit.SetModuleSource("Helpers", "'changed\r\n"); Assert.Throws<InvalidOperationException>(() => doc.VbaProject(edit)); Assert.Contains("'original", doc.ReadVbaProject()!.GetModule("Helpers").Source); doc.VbaProject(edit, new OfficeVbaEditOptions { RemoveSignatures = true }); doc.Save(); } break;
-                case "pptm": using (var doc = PowerPointDocument.Load(path)) { var edit = doc.ReadVbaProject()!; doc.VbaProject(edit); edit.SetModuleSource("Helpers", "'changed\r\n"); Assert.Throws<InvalidOperationException>(() => doc.VbaProject(edit)); Assert.Contains("'original", doc.ReadVbaProject()!.GetModule("Helpers").Source); doc.VbaProject(edit, new OfficeVbaEditOptions { RemoveSignatures = true }); doc.Save(); } break;
+                case "docm": using (var doc = WordDocument.Load(path)) { var edit = doc.GetVbaProject()!; doc.VbaProject(edit); edit.SetModuleSource("Helpers", "'changed\r\n"); Assert.Throws<InvalidOperationException>(() => doc.VbaProject(edit)); Assert.Contains("'original", doc.GetVbaProject()!.GetModule("Helpers").Source); doc.VbaProject(edit, new OfficeVbaEditOptions { RemoveSignatures = true }); doc.Save(); } break;
+                case "xlsm": using (var doc = ExcelDocument.Load(path)) { var edit = doc.GetVbaProject()!; doc.VbaProject(edit); edit.SetModuleSource("Helpers", "'changed\r\n"); Assert.Throws<InvalidOperationException>(() => doc.VbaProject(edit)); Assert.Contains("'original", doc.GetVbaProject()!.GetModule("Helpers").Source); doc.VbaProject(edit, new OfficeVbaEditOptions { RemoveSignatures = true }); doc.Save(); } break;
+                case "pptm": using (var doc = PowerPointDocument.Load(path)) { var edit = doc.GetVbaProject()!; doc.VbaProject(edit); edit.SetModuleSource("Helpers", "'changed\r\n"); Assert.Throws<InvalidOperationException>(() => doc.VbaProject(edit)); Assert.Contains("'original", doc.GetVbaProject()!.GetModule("Helpers").Source); doc.VbaProject(edit, new OfficeVbaEditOptions { RemoveSignatures = true }); doc.Save(); } break;
             }
             using (OpenXmlPackage package = OpenPackage(path, extension)) {
                 VbaProjectPart part = GetProjectPart(package);

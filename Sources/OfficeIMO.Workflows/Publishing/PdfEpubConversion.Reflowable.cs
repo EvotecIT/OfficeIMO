@@ -64,8 +64,8 @@ internal static partial class PdfEpubConversion {
         if (!imported.Succeeded) imported.ThrowIfLoss();
 
         EpubPublication book = imported.Publication;
-        if (!string.IsNullOrWhiteSpace(snapshot.Metadata.Keywords))
-            book.AddDublinCoreMetadata("subject", snapshot.Metadata.Keywords!);
+        if (!string.IsNullOrWhiteSpace(snapshot.Properties.Keywords))
+            book.AddDublinCoreMetadata("subject", snapshot.Properties.Keywords!);
         FinishReflowNavigation(book, source, snapshot, options, unresolved, anchors, firstOccurrence, maxOutputBytes, diagnostics, token);
         return book;
 

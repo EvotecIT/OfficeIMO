@@ -56,7 +56,7 @@ public sealed partial class PdfProvenanceTests {
 
         Assert.False(Assert.Single(report.Evidence).IsStructurallyValid);
         Assert.False(result.WasChanged);
-        Assert.Equal(annotationCarrier, result.ToArray());
+        Assert.Equal(annotationCarrier, result.ToBytes());
     }
 
     [Fact]

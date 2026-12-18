@@ -363,7 +363,7 @@ public sealed class PdfPowerPointConversionReport : OfficeConversionReport {
             CountSelectedPageLabelRules(sourceInfo.PageLabels, visualPages),
             "page-label rules");
         AddDocumentOmissionWarning(warnings, "pdf-metadata-not-reconstructed", "Document metadata",
-            sourceInfo.Metadata.HasContent || sourceInfo.HasXmpMetadata ? 1 : 0,
+            sourceInfo.Properties.HasContent || sourceInfo.HasXmpMetadata ? 1 : 0,
             "document metadata");
         AddDocumentOmissionWarning(warnings, "pdf-optional-content-groups-flattened", "Optional content",
             optionalContentUsage.PagesWithUsage,

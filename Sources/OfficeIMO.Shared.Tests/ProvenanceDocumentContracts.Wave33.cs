@@ -19,7 +19,7 @@ public sealed partial class ProvenanceDocumentContracts {
 
         Assert.Empty(report.Evidence);
         Assert.False(result.WasChanged);
-        Assert.Equal(html, Encoding.UTF8.GetString(result.ToArray()));
+        Assert.Equal(html, Encoding.UTF8.GetString(result.ToBytes()));
     }
 
 
@@ -35,7 +35,7 @@ public sealed partial class ProvenanceDocumentContracts {
             };
 
             OfficeProvenanceRemovalResult result = ExcelDocument.RemoveProvenance(package, "workbook.xlsb", options);
-            using var archive = new ZipArchive(new MemoryStream(result.ToArray()), ZipArchiveMode.Read);
+            using var archive = new ZipArchive(new MemoryStream(result.ToBytes()), ZipArchiveMode.Read);
 
             Assert.Single(report.Evidence);
             Assert.Empty(result.After.Evidence);

@@ -59,7 +59,7 @@ internal sealed partial class VisioDrawingProjection {
             foreach ((double Left, double Top, double Right, double Bottom) area in areas) {
                 double left = Math.Max(0D, area.Left), top = Math.Max(0D, area.Top);
                 double right = Math.Min(drawing.Width, area.Right), bottom = Math.Min(drawing.Height, area.Bottom);
-                if (right - left > 0D && bottom - top > 0D) drawing.AddLink(safe, left, top, right - left, bottom - top, description);
+                if (right - left > 0D && bottom - top > 0D) drawing.AddHyperlink(safe, left, top, right - left, bottom - top, description);
             }
             if (hyperlinks.Count(item => !item.Invisible) > 1)
                 _report.Add("VISIO_DRAWING_LINKS", "Only the default hyperlink of a shape with several hyperlink rows is clickable.", OfficeConversionLossKind.Omission, location);

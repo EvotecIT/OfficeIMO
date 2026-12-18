@@ -191,8 +191,7 @@ internal static partial class OneNoteSemanticMapper {
             foreach (OfficeInkStroke stroke in ink.Strokes) {
                 if (!ink.StrokeObjectIds.TryGetValue(stroke, out OneNoteExtendedGuid? id) || !recognition.TryGetValue(id, out InkRecognitionValue? value)) continue;
                 stroke.RecognizedText = value.Alternatives.FirstOrDefault();
-                stroke.RecognitionAlternatives.Clear();
-                foreach (string alternative in value.Alternatives) stroke.RecognitionAlternatives.Add(alternative);
+                stroke.RecognitionAlternatives = value.Alternatives.ToArray();
                 if (value.LanguageId.HasValue) stroke.LanguageId = value.LanguageId.Value;
                 if (ink.PreservedNativeStrokeSnapshots.ContainsKey(stroke)) {
                     ink.PreservedNativeStrokeSnapshots[stroke] = stroke.Clone();

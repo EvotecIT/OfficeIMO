@@ -16,7 +16,7 @@ public sealed partial class ChmDocument {
             return Task.FromResult<HtmlResolvedResource?>(null);
         ChmEntry? entry = FindUriEntry(request.Uri);
         if (entry == null || entry.IsSystem || entry.IsDirectory) return Task.FromResult<HtmlResolvedResource?>(null);
-        return Task.FromResult<HtmlResolvedResource?>(new HtmlResolvedResource(entry.GetBytes(), GetMediaType(entry.Path)));
+        return Task.FromResult<HtmlResolvedResource?>(new HtmlResolvedResource(entry.ToBytes(), GetMediaType(entry.Path)));
     };
 
     private ChmEntry? FindUriEntry(Uri uri) {

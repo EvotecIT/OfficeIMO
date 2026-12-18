@@ -55,7 +55,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddCustomBulletList('*', "Arial", OfficeColor.Parse("000000"));
         WordListLevel level = list.Numbering.Levels[0];
-        level.LeftIndent = global::OfficeIMO.OfficeLength.Points(90D);
+        level.IndentStart = global::OfficeIMO.OfficeLength.Points(90D);
         level.HangingIndent= global::OfficeIMO.OfficeLength.Points(18D);
         WordNodeXml.Edit<Level>(document, level.Node, markup => markup.GetFirstChild<LevelSuffix>()?.Remove());
         WordParagraph item = document.AddParagraph("DefaultTabSuffix");
@@ -72,7 +72,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(9));
         WordListLevel level = list.Numbering.Levels[0];
-        level.LeftIndent = global::OfficeIMO.OfficeLength.Points(90D);
+        level.IndentStart = global::OfficeIMO.OfficeLength.Points(90D);
         level.HangingIndent= global::OfficeIMO.OfficeLength.Points(36D);
         level.Alignment = OfficeHorizontalAlignment.Right;
         level.LevelSuffix = WordListLevelSuffix.Nothing;
@@ -222,7 +222,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         document.PageSetup.Header.AddParagraph("PlainHeaderReference");
         WordList list = document.AddCustomBulletList('*', "Arial", OfficeColor.Parse("000000"));
         WordListLevel level = list.Numbering.Levels[0];
-        level.LeftIndent = global::OfficeIMO.OfficeLength.Points(108D);
+        level.IndentStart = global::OfficeIMO.OfficeLength.Points(108D);
         level.HangingIndent= global::OfficeIMO.OfficeLength.Points(18D);
         level.LevelSuffix = WordListLevelSuffix.Tab;
         WordParagraph header = document.PageSetup.Header.AddParagraph("IndentedHeaderItem");
@@ -249,7 +249,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(9));
         WordListLevel level = list.Numbering.Levels[0];
-        level.LeftIndent = global::OfficeIMO.OfficeLength.Points(90D);
+        level.IndentStart = global::OfficeIMO.OfficeLength.Points(90D);
         level.HangingIndent= global::OfficeIMO.OfficeLength.Points(36D);
         level.Alignment = alignment;
         level.LevelSuffix = WordListLevelSuffix.Nothing;
@@ -282,7 +282,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddCustomBulletList('*', "Arial", OfficeColor.Parse("000000"));
         WordListLevel level = list.Numbering.Levels[0];
-        level.LeftIndent = global::OfficeIMO.OfficeLength.Points((int.MaxValue) / 20D);
+        level.IndentStart = global::OfficeIMO.OfficeLength.Points((int.MaxValue) / 20D);
         level.HangingIndent= global::OfficeIMO.OfficeLength.Zero;
         level.LevelSuffix = WordListLevelSuffix.Tab;
         WordParagraph header = document.PageSetup.Header.AddParagraph("ExtremeIndentHeader");
@@ -342,7 +342,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(9));
         WordListLevel level = list.Numbering.Levels[0];
-        level.LeftIndent = global::OfficeIMO.OfficeLength.Points(90D);
+        level.IndentStart = global::OfficeIMO.OfficeLength.Points(90D);
         level.HangingIndent= global::OfficeIMO.OfficeLength.Points(36D);
         level.Alignment = alignment;
         level.LevelSuffix = WordListLevelSuffix.Nothing;
@@ -380,7 +380,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddCustomBulletList('*', "Arial", OfficeColor.Parse("000000"));
         WordListLevel level = list.Numbering.Levels[0];
-        level.LeftIndent = global::OfficeIMO.OfficeLength.Points(90D);
+        level.IndentStart = global::OfficeIMO.OfficeLength.Points(90D);
         level.HangingIndent= global::OfficeIMO.OfficeLength.Points(18D);
         level.LevelSuffix = suffix;
         list.AddItem("ImageSuffixBody");
@@ -411,7 +411,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         document.AddParagraph("PlainZeroReference");
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.None));
-        list.Numbering.Levels[0].LeftIndent = global::OfficeIMO.OfficeLength.Zero;
+        list.Numbering.Levels[0].IndentStart = global::OfficeIMO.OfficeLength.Zero;
         list.Numbering.Levels[0].HangingIndent= global::OfficeIMO.OfficeLength.Zero;
         WordParagraph item = document.AddParagraph("MarkerlessZero");
         AttachToList(item, list.NumberId);
@@ -477,11 +477,11 @@ public sealed partial class WordListMarkerSemanticsTests {
     public void TextBoxListIndentationIsKeptPerParagraphInPdfLayout() {
         using WordDocument document = WordDocument.Create();
         WordList bulletList = document.AddCustomBulletList('◆', "Arial", OfficeColor.Parse("000000"));
-        bulletList.Numbering.Levels[0].LeftIndent = global::OfficeIMO.OfficeLength.Points(90D);
+        bulletList.Numbering.Levels[0].IndentStart = global::OfficeIMO.OfficeLength.Points(90D);
         bulletList.Numbering.Levels[0].HangingIndent= global::OfficeIMO.OfficeLength.Points(18D);
         WordList markerlessList = document.AddCustomList();
         markerlessList.Numbering.AddLevel(new WordListLevel(WordListLevelKind.None));
-        markerlessList.Numbering.Levels[0].LeftIndent = global::OfficeIMO.OfficeLength.Points(108D);
+        markerlessList.Numbering.Levels[0].IndentStart = global::OfficeIMO.OfficeLength.Points(108D);
         WordTextBox box = document.AddTextBox("PlainBox");
         box.Width = OfficeLength.Centimeters(12D);
         box.RelativeWidthPercentage = 0;

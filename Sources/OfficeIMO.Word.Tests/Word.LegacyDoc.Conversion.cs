@@ -398,7 +398,7 @@ namespace OfficeIMO.Tests {
             string allowedPath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Macro carrier");
-                document.AddVbaProject(File.ReadAllBytes(Path.Combine(_directoryDocuments, "vbaProject.bin")));
+                document.SetVbaProjectBytes(File.ReadAllBytes(Path.Combine(_directoryDocuments, "vbaProject.bin")));
                 document.Save();
             }
 
@@ -578,7 +578,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Word.Docx", payload!.FormatId);
             Assert.Equal(Path.GetFileName(sourcePath), payload.FileName);
             Assert.Equal(OfficeCompatibilityMode.PreservationOnly, payload.Mode);
-            Assert.Equal(sourceBytes, payload.ToArray());
+            Assert.Equal(sourceBytes, payload.ToBytes());
             Assert.Equal(sourceBytes.Length, payload.Length);
         }
 
@@ -605,7 +605,7 @@ namespace OfficeIMO.Tests {
             using WordDocument legacy = WordDocument.Load(destinationPath);
             Assert.True(legacy.TryGetCompatibilitySourcePayload(out OfficeCompatibilitySourcePayload? payload, out string? error), error);
             Assert.NotNull(payload);
-            Assert.Equal(sourceBytes, payload!.ToArray());
+            Assert.Equal(sourceBytes, payload!.ToBytes());
         }
 
         [Theory]
@@ -706,7 +706,7 @@ namespace OfficeIMO.Tests {
             Assert.True(modern.TryGetCompatibilitySourcePayload(out OfficeCompatibilitySourcePayload? payload, out string? error), error);
             Assert.NotNull(payload);
             Assert.Equal("Word.Doc", payload!.FormatId);
-            Assert.Equal(legacyBytes, payload.ToArray());
+            Assert.Equal(legacyBytes, payload.ToBytes());
         }
 
         [Fact]

@@ -37,7 +37,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(LegacyPptOleUpdateMode.Manual,
                 linked.UpdateMode);
             Assert.Equal("Package", linked.ProgId);
-            Assert.Equal(storageBytes, linked.GetBytes());
+            Assert.Equal(storageBytes, linked.ToBytes());
             Assert.Equal(compressed, linked.WasCompressed);
             Assert.False(linked.HasMetafile);
             Assert.Equal(0, linked.MetafileByteCount);
@@ -112,7 +112,7 @@ namespace OfficeIMO.Tests {
             Assert.Empty(source.OleObjects);
             Assert.Empty(source.LinkedOleObjects);
             Assert.Equal("Package", control.ProgId);
-            Assert.Equal(storageBytes, control.GetBytes());
+            Assert.Equal(storageBytes, control.ToBytes());
             Assert.Equal(compressed, control.WasCompressed);
             Assert.False(control.HasMetafile);
             Assert.Equal(0, control.MetafileByteCount);
@@ -244,12 +244,12 @@ namespace OfficeIMO.Tests {
             if (kind == ExternalObjectFixtureKind.LinkedOle) {
                 LegacyPptLinkedOleObject linked = Assert.Single(
                     saved.LinkedOleObjects);
-                savedStorage = linked.GetBytes();
+                savedStorage = linked.ToBytes();
                 savedCompressed = linked.WasCompressed;
             } else {
                 LegacyPptActiveXControl control = Assert.Single(
                     saved.ActiveXControls);
-                savedStorage = control.GetBytes();
+                savedStorage = control.ToBytes();
                 savedCompressed = control.WasCompressed;
             }
             Assert.Equal(storageBytes, savedStorage);

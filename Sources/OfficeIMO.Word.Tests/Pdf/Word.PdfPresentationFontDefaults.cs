@@ -41,7 +41,7 @@ public partial class Word {
             case "footer-font": configured.PageSetup.Footer.StandardFont = PdfStandardFont.Courier; break;
             case "header-family": configured.PageSetup.Header.FontFamily = "Courier New"; break;
             case "footer-family": configured.PageSetup.Footer.FontFamily = "Courier New"; break;
-            case "metadata": configured.Metadata.Title = "Typography control"; break;
+            case "metadata": configured.Properties.Title = "Typography control"; break;
         }
         string source = WordPartXml.Document(document).OuterXml;
         using var baseline = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {

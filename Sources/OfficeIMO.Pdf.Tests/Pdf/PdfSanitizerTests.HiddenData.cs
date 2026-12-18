@@ -37,7 +37,7 @@ public partial class PdfSanitizerTests {
             Assert.NotNull(finding.Note);
         }
 
-        using PdfDocument cleaned = PdfDocument.Load(removal.ToArray());
+        using PdfDocument cleaned = PdfDocument.Load(removal.ToBytes());
         OfficeHiddenDataReport after = cleaned.InspectHiddenData();
         // The kept title is not reported as something left to remove, so a "nothing left" check passes on a cleaned PDF.
         Assert.Empty(after.GetFindings(OfficeHiddenDataKinds.DocumentProperties));
@@ -67,10 +67,10 @@ public partial class PdfSanitizerTests {
         Assert.Equal(OfficeHiddenDataOutcome.Removed, Assert.Single(removal.Report.Findings, static item => item.Location == "Catalog/Metadata").Outcome);
         Assert.Equal(OfficeHiddenDataOutcome.Removed, Assert.Single(removal.Report.Findings, static item => item.Location == "Info/Author").Outcome);
 
-        byte[] cleaned = removal.ToArray();
+        byte[] cleaned = removal.ToBytes();
         PdfDocumentInfo info = PdfDocument.Load(cleaned).Inspect();
         PdfXmpMetadataInfo xmp = Assert.IsType<PdfXmpMetadataInfo>(info.XmpMetadata);
-        Assert.Equal("Quarterly report", info.Metadata.Title);
+        Assert.Equal("Quarterly report", info.Properties.Title);
         Assert.Equal("Quarterly report", xmp.Title);
         Assert.Equal(2, xmp.PdfAPart);
         Assert.Equal("B", xmp.PdfAConformance);
@@ -94,9 +94,9 @@ public partial class PdfSanitizerTests {
             Assert.Equal(OfficeHiddenDataOutcome.Retained, finding.Outcome);
             Assert.Equal(OfficeHiddenDataReason.NeededByDocument, finding.Reason);
         }
-        PdfDocumentInfo info = PdfDocument.Load(removal.ToArray()).Inspect();
+        PdfDocumentInfo info = PdfDocument.Load(removal.ToBytes()).Inspect();
         PdfXmpMetadataInfo xmp = Assert.IsType<PdfXmpMetadataInfo>(info.XmpMetadata);
-        Assert.Equal("PDF/X-4", info.Metadata.PdfXVersion);
+        Assert.Equal("PDF/X-4", info.Properties.PdfXVersion);
         Assert.Equal("PDF/X-4", xmp.PdfXVersion);
         Assert.Equal("uuid:00000000-0000-0000-0000-000000000001", xmp.DocumentId);
         Assert.Equal("default", xmp.RenditionClass);
@@ -105,12 +105,12 @@ public partial class PdfSanitizerTests {
         Assert.Equal("factur-x.xml", xmp.ElectronicInvoiceDocumentFileName);
         Assert.Contains(PdfElectronicInvoiceMetadata.FacturXNamespaceUri, xmp.RawXml, StringComparison.Ordinal);
         Assert.Single(info.Attachments);
-        Assert.DoesNotContain("PRIVATE-", PdfEncoding.Latin1GetString(removal.ToArray()), StringComparison.Ordinal);
+        Assert.DoesNotContain("PRIVATE-", PdfEncoding.Latin1GetString(removal.ToBytes()), StringComparison.Ordinal);
 
         OfficeHiddenDataResult withAttachments = PdfDocument.Load(source).RemoveHiddenData(new OfficeHiddenDataOptions {
             Kinds = OfficeHiddenDataKinds.Default | OfficeHiddenDataKinds.Attachments
         });
-        PdfXmpMetadataInfo stripped = Assert.IsType<PdfXmpMetadataInfo>(PdfDocument.Load(withAttachments.ToArray()).Inspect().XmpMetadata);
+        PdfXmpMetadataInfo stripped = Assert.IsType<PdfXmpMetadataInfo>(PdfDocument.Load(withAttachments.ToBytes()).Inspect().XmpMetadata);
         Assert.Null(stripped.ElectronicInvoiceDocumentFileName);
         Assert.DoesNotContain(withAttachments.Report.Findings, static finding => finding.Location == "Catalog/Metadata/invoice");
         Assert.Equal("PDF/X-4", stripped.PdfXVersion);
@@ -124,7 +124,7 @@ public partial class PdfSanitizerTests {
 
         Assert.Equal(OfficeHiddenDataOutcome.Removed,
             Assert.Single(removal.Report.GetFindings(OfficeHiddenDataKinds.Comments)).Outcome);
-        PdfDocumentInfo info = PdfDocument.Load(removal.ToArray()).Inspect();
+        PdfDocumentInfo info = PdfDocument.Load(removal.ToBytes()).Inspect();
         PdfTaggedContentInfo tagged = Assert.IsType<PdfTaggedContentInfo>(info.TaggedContent);
         Assert.True(tagged.Marked);
         Assert.Equal("en-US", info.CatalogLanguage);
@@ -135,7 +135,7 @@ public partial class PdfSanitizerTests {
         Assert.Equal(new[] { 0 }, tagged.ParentTreeStructParentIndexes);
         Assert.Equal("Visible", tagged.RoleMap["Para"]);
         Assert.Empty(info.Annotations);
-        Assert.DoesNotContain("PRIVATE-", PdfEncoding.Latin1GetString(removal.ToArray()), StringComparison.Ordinal);
+        Assert.DoesNotContain("PRIVATE-", PdfEncoding.Latin1GetString(removal.ToBytes()), StringComparison.Ordinal);
     }
 
     private static bool IsKeptTitle(OfficeHiddenDataFinding finding) =>

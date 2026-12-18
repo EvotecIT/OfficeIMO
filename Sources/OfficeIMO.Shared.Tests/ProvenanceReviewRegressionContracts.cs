@@ -241,7 +241,7 @@ public sealed partial class ProvenanceReviewRegressionContracts {
 
         Assert.Equal(OfficeProvenanceAssetFormat.Html, report.Format);
         Assert.Empty(report.Evidence);
-        Assert.Equal(html, result.ToArray());
+        Assert.Equal(html, result.ToBytes());
         Assert.False(result.WasChanged);
     }
 
@@ -256,7 +256,7 @@ public sealed partial class ProvenanceReviewRegressionContracts {
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(text, "fixture.md");
 
         Assert.False(Assert.Single(report.Evidence).IsStructurallyValid);
-        Assert.Equal(text, result.ToArray());
+        Assert.Equal(text, result.ToBytes());
     }
 
     [Fact]
@@ -293,7 +293,7 @@ public sealed partial class ProvenanceReviewRegressionContracts {
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(jpeg, "fixture.jpg");
 
         Assert.Empty(report.Evidence);
-        Assert.Equal(jpeg, result.ToArray());
+        Assert.Equal(jpeg, result.ToBytes());
     }
 
     [Fact]
@@ -337,7 +337,7 @@ public sealed partial class ProvenanceReviewRegressionContracts {
 
         OfficeProvenanceReport before = OfficeProvenanceInspector.Inspect(jpeg, "fixture.jpg");
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(jpeg, "fixture.jpg");
-        OfficeProvenanceReport after = OfficeProvenanceInspector.Inspect(result.ToArray(), "fixture.jpg");
+        OfficeProvenanceReport after = OfficeProvenanceInspector.Inspect(result.ToBytes(), "fixture.jpg");
 
         Assert.Single(before.Evidence);
         Assert.True(result.WasChanged);
@@ -411,7 +411,7 @@ public sealed partial class ProvenanceReviewRegressionContracts {
 
         Assert.Equal(OfficeProvenanceAssetFormat.Html, report.Format);
         Assert.False(result.WasChanged);
-        Assert.Equal(data, result.ToArray());
+        Assert.Equal(data, result.ToBytes());
     }
 
     [Fact]
@@ -425,7 +425,7 @@ public sealed partial class ProvenanceReviewRegressionContracts {
 
         Assert.Empty(report.Evidence);
         Assert.False(result.WasChanged);
-        Assert.Equal(svg, result.ToArray());
+        Assert.Equal(svg, result.ToBytes());
     }
 
     [Fact]
@@ -472,16 +472,16 @@ public sealed partial class ProvenanceReviewRegressionContracts {
         Assert.Equal("keep-archive-comment", Encoding.UTF8.GetString(ReadArchiveComment(package)));
 
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(package, "fixture.zip");
-        using var rewritten = new ZipArchive(new MemoryStream(result.ToArray()), ZipArchiveMode.Read);
+        using var rewritten = new ZipArchive(new MemoryStream(result.ToBytes()), ZipArchiveMode.Read);
 
         Assert.Equal(unchecked((int)0x81ED0000), rewritten.GetEntry("bin/run.sh")!.ExternalAttributes);
-        int centralHeader = FindSignature(result.ToArray(), 0x02014B50u, "bin/run.sh");
-        Assert.Equal(3, result.ToArray()[centralHeader + 5]);
-        Assert.Equal(localExtraField, ReadLocalExtraField(result.ToArray(), centralHeader));
-        Assert.Equal(centralExtraField, ReadCentralExtraField(result.ToArray(), centralHeader));
-        Assert.Equal("keep-comment", Encoding.UTF8.GetString(ReadCentralDirectoryComment(result.ToArray(), centralHeader)));
-        Assert.Equal("keep-archive-comment", Encoding.UTF8.GetString(ReadArchiveComment(result.ToArray())));
-        Assert.Equal(1, BitConverter.ToUInt16(result.ToArray(), centralHeader + 36));
+        int centralHeader = FindSignature(result.ToBytes(), 0x02014B50u, "bin/run.sh");
+        Assert.Equal(3, result.ToBytes()[centralHeader + 5]);
+        Assert.Equal(localExtraField, ReadLocalExtraField(result.ToBytes(), centralHeader));
+        Assert.Equal(centralExtraField, ReadCentralExtraField(result.ToBytes(), centralHeader));
+        Assert.Equal("keep-comment", Encoding.UTF8.GetString(ReadCentralDirectoryComment(result.ToBytes(), centralHeader)));
+        Assert.Equal("keep-archive-comment", Encoding.UTF8.GetString(ReadArchiveComment(result.ToBytes())));
+        Assert.Equal(1, BitConverter.ToUInt16(result.ToBytes(), centralHeader + 36));
     }
 
     [Fact]
@@ -502,10 +502,10 @@ public sealed partial class ProvenanceReviewRegressionContracts {
             (ushort)(BitConverter.ToUInt16(package, checked((int)localHeaderOffset) + 6) & ~0x0800));
 
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(package, "fixture.zip");
-        int centralHeader = FindSignature(result.ToArray(), 0x02014B50u, "keep.txt");
+        int centralHeader = FindSignature(result.ToBytes(), 0x02014B50u, "keep.txt");
 
-        Assert.NotEqual(0, BitConverter.ToUInt16(result.ToArray(), centralHeader + 8) & 0x0800);
-        Assert.Equal("é", Encoding.UTF8.GetString(ReadCentralDirectoryComment(result.ToArray(), centralHeader)));
+        Assert.NotEqual(0, BitConverter.ToUInt16(result.ToBytes(), centralHeader + 8) & 0x0800);
+        Assert.Equal("é", Encoding.UTF8.GetString(ReadCentralDirectoryComment(result.ToBytes(), centralHeader)));
     }
 
     [Fact]
@@ -529,10 +529,10 @@ public sealed partial class ProvenanceReviewRegressionContracts {
         }
 
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(package, "fixture.zip");
-        int centralHeader = FindSignature(result.ToArray(), 0x02014B50u, "keep.txt");
+        int centralHeader = FindSignature(result.ToBytes(), 0x02014B50u, "keep.txt");
 
-        Assert.Equal(retainedExtraField, ReadLocalExtraField(result.ToArray(), centralHeader));
-        Assert.Equal(retainedExtraField, ReadCentralExtraField(result.ToArray(), centralHeader));
+        Assert.Equal(retainedExtraField, ReadLocalExtraField(result.ToBytes(), centralHeader));
+        Assert.Equal(retainedExtraField, ReadCentralExtraField(result.ToBytes(), centralHeader));
     }
 
     [Fact]
@@ -556,11 +556,11 @@ public sealed partial class ProvenanceReviewRegressionContracts {
         package = AddEntryExtraFields(package, "keep.txt", retainedExtraField, Join(retainedExtraField, unicodeCommentExtraField));
 
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(package, "fixture.zip");
-        int centralHeader = FindSignature(result.ToArray(), 0x02014B50u, "keep.txt");
+        int centralHeader = FindSignature(result.ToBytes(), 0x02014B50u, "keep.txt");
 
-        Assert.Equal(retainedExtraField, ReadLocalExtraField(result.ToArray(), centralHeader));
-        Assert.Equal(retainedExtraField, ReadCentralExtraField(result.ToArray(), centralHeader));
-        Assert.Equal("é", Encoding.UTF8.GetString(ReadCentralDirectoryComment(result.ToArray(), centralHeader)));
+        Assert.Equal(retainedExtraField, ReadLocalExtraField(result.ToBytes(), centralHeader));
+        Assert.Equal(retainedExtraField, ReadCentralExtraField(result.ToBytes(), centralHeader));
+        Assert.Equal("é", Encoding.UTF8.GetString(ReadCentralDirectoryComment(result.ToBytes(), centralHeader)));
     }
 
     [Fact]
@@ -622,7 +622,7 @@ public sealed partial class ProvenanceReviewRegressionContracts {
 
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(package, "fixture.zip");
 
-        Assert.Equal("keep", Encoding.UTF8.GetString(ReadZipEntry(result.ToArray(), "keep.txt")));
+        Assert.Equal("keep", Encoding.UTF8.GetString(ReadZipEntry(result.ToBytes(), "keep.txt")));
         Assert.Empty(result.After.Evidence);
     }
 
@@ -639,7 +639,7 @@ public sealed partial class ProvenanceReviewRegressionContracts {
 
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(package, "fixture.zip");
 
-        Assert.Equal("keep", Encoding.UTF8.GetString(ReadZipEntry(result.ToArray(), "keep.txt")));
+        Assert.Equal("keep", Encoding.UTF8.GetString(ReadZipEntry(result.ToBytes(), "keep.txt")));
         Assert.Empty(result.After.Evidence);
     }
 
@@ -848,7 +848,7 @@ public sealed partial class ProvenanceReviewRegressionContracts {
 
         Assert.False(result.WasChanged);
         Assert.True(result.After.HasGenerativeAiDeclaration);
-        Assert.Equal(tiff, result.ToArray());
+        Assert.Equal(tiff, result.ToBytes());
     }
 
     [Fact]
@@ -868,7 +868,7 @@ public sealed partial class ProvenanceReviewRegressionContracts {
         Assert.False(Assert.Single(before.Evidence).IsStructurallyValid);
         Assert.False(result.WasChanged);
         Assert.Single(result.After.Evidence);
-        Assert.Contains("preserve-non-xmp", Encoding.UTF8.GetString(result.ToArray()), StringComparison.Ordinal);
+        Assert.Contains("preserve-non-xmp", Encoding.UTF8.GetString(result.ToBytes()), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -902,7 +902,7 @@ public sealed partial class ProvenanceReviewRegressionContracts {
         Assert.True(result.WasChanged);
         Assert.True(result.WasReserialized);
         Assert.Empty(result.After.Evidence);
-        Assert.Equal((byte)0x3B, result.ToArray()[result.ToArray().Length - 1]);
+        Assert.Equal((byte)0x3B, result.ToBytes()[result.ToBytes().Length - 1]);
     }
 
     [Fact]
@@ -953,7 +953,7 @@ public sealed partial class ProvenanceReviewRegressionContracts {
         data[0] = 9;
         changes.Clear();
 
-        Assert.Equal(new byte[] { 1, 2, 3 }, result.ToArray());
+        Assert.Equal(new byte[] { 1, 2, 3 }, result.ToBytes());
         Assert.True(result.WasChanged);
         Assert.Single(result.Changes);
     }

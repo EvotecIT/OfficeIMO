@@ -222,7 +222,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         WordParagraph retained = document.AddParagraph("Pending edit");
         document.AddSection();
         document.EndnoteSettings.Position = WordEndnotePosition.SectionEnd;
-        document.DocumentVariables["Draft"] = "Pending";
+        document.SetDocumentVariable("Draft", "Pending");
         retained.Text = "Retained edit";
 
         byte[] saved = document.ToBytes();
@@ -375,7 +375,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
     public async Task CanceledEncryptedStreamSaveLeavesDocumentVariablesPending() {
         using MemoryStream fixture = CopyFixture("DocumentWithFootNotes.docx");
         using var document = WordDocument.Load(fixture);
-        document.DocumentVariables["PendingCancellation"] = "value";
+        document.SetDocumentVariable("PendingCancellation", "value");
         Assert.True(document.GetSettingsRoot().Child(W.NamespaceName, "docVars").IsNone);
         byte[] original = { 1, 2 };
         using var output = new MemoryStream(original);

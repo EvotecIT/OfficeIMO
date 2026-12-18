@@ -55,7 +55,7 @@ public sealed class WordPdfListMarkerKerningTests {
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         WordListLevel level = list.Numbering.Levels[0];
-        level.LeftIndent = global::OfficeIMO.OfficeLength.Points(72D);
+        level.IndentStart = global::OfficeIMO.OfficeLength.Points(72D);
         level.HangingIndent= global::OfficeIMO.OfficeLength.Points(36D);
         level.LevelText = "AV";
         level.Alignment = OfficeHorizontalAlignment.Right;

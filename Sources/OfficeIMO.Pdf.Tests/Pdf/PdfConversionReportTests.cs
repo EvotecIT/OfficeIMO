@@ -301,7 +301,7 @@ public sealed class PdfConversionReportTests {
         Assert.True(proof.IsSatisfied, proof.Summary);
         Assert.Empty(proof.Issues);
         Assert.NotNull(proof.DocumentInfo);
-        Assert.Equal("Proof metadata", proof.DocumentInfo!.Metadata.Title);
+        Assert.Equal("Proof metadata", proof.DocumentInfo!.Properties.Title);
         Assert.Contains("Conversion proof text", proof.ExtractedText, StringComparison.Ordinal);
         Assert.Equal(1, proof.WarningSummary.TotalCount);
         Assert.Equal(1, proof.WarningSummary.CodeCounts["AcceptedTableSimplification"]);
@@ -526,10 +526,10 @@ public sealed class PdfConversionReportTests {
             .RequireLogicalSignals("metadata", "document-metadata"));
 
         Assert.True(proof.IsSatisfied, proof.Summary);
-        Assert.Equal("Metadata proof title", proof.DocumentInfo!.Metadata.Title);
-        Assert.Equal("OfficeIMO", proof.DocumentInfo.Metadata.Author);
-        Assert.Equal("PDF proof contract", proof.DocumentInfo.Metadata.Subject);
-        Assert.Equal("pdf, metadata, proof", proof.DocumentInfo.Metadata.Keywords);
+        Assert.Equal("Metadata proof title", proof.DocumentInfo!.Properties.Title);
+        Assert.Equal("OfficeIMO", proof.DocumentInfo.Properties.Author);
+        Assert.Equal("PDF proof contract", proof.DocumentInfo.Properties.Subject);
+        Assert.Equal("pdf, metadata, proof", proof.DocumentInfo.Properties.Keywords);
         Assert.Contains("metadata", proof.LogicalSignals);
         Assert.Contains("document-metadata", proof.LogicalSignals);
     }
@@ -687,7 +687,7 @@ public sealed class PdfConversionReportTests {
             .H1("Logical proof heading")
             .Paragraph(paragraph => {
                 paragraph.AddText("Logical proof body with ");
-                paragraph.AddLink("support link", "https://evotec.xyz/support");
+                paragraph.AddHyperlink("support link", "https://evotec.xyz/support");
             })
             .TextField("Customer.Name", value: "Ada")
             .Table(new[] {

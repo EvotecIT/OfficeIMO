@@ -1603,7 +1603,7 @@ namespace OfficeIMO.Word.Pdf {
                     } else if (style.HasValue) {
                         builder.AddRuns(new[] { CreateNativeHyperlinkTextRun(value, linkUri, bookmarkName, contents, style.Value, retainLinkAppearance) });
                     } else if (linkUri != null) {
-                        builder.AddLink(value, linkUri, contents: contents);
+                        builder.AddHyperlink(value, linkUri, contents: contents);
                     } else if (bookmarkName != null) {
                         builder.AddBookmarkLink(value, bookmarkName, contents: contents);
                     } else {

@@ -468,7 +468,7 @@ public sealed partial class EpubDocument {
         }
 
         private byte[] ReadResource(EpubResource resource, CancellationToken cancellationToken) {
-            if (resource.LengthBytes > _maximumBytes || resource.LengthBytes > int.MaxValue) {
+            if (resource.Length > _maximumBytes || resource.Length > int.MaxValue) {
                 throw new InvalidDataException("EPUB resource exceeds the configured resource limit: " + resource.Path);
             }
             if (!_entriesByPath.TryGetValue(resource.Path, out ZipArchiveEntry? entry)) {

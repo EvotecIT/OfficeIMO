@@ -14,7 +14,7 @@ namespace OfficeIMO.Examples.Word {
                 table.Rows[0].Cells[0].Paragraphs[0].Text = "Cell";
 
                 // insert table after the first paragraph
-                document.InsertTableAfter(anchor, table);
+                anchor.AddTableAfter(table);
 
                 // export paragraph to xml and re-import
                 string xml = toClone.ToXml();

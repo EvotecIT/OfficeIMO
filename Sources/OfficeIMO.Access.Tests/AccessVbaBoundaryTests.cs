@@ -35,7 +35,7 @@ namespace OfficeIMO.Access.Tests {
             OfficeVbaProject next = saved.GetVbaProject(); next.SetModuleSource(name, "Public Const Inert As Long = 3\r\n"); saved.SetVbaProject(next);
             Assert.Equal(kind, saved.GetVbaProject().GetModule(name).Kind);
             Assert.Equal(name, Assert.Single(saved.Catalog, x => x.NativeType == -32761 && x.Name == name).Name);
-            Assert.All(saved.Forms.Concat(saved.Reports), x => Assert.Equal(0, x.Streams.Single(s => s.Path.EndsWith("PropData")).Payload.GetBytes()[9]));
+            Assert.All(saved.Forms.Concat(saved.Reports), x => Assert.Equal(0, x.Streams.Single(s => s.Path.EndsWith("PropData")).Payload.ToBytes()[9]));
         }
 
         [Theory]

@@ -36,7 +36,7 @@ namespace OfficeIMO.Pdf.Word {
         }
 
         private static void ReportDocumentReconstructionBoundaries(PdfCore.PdfDocumentReadResult source, PdfWordExportOptions options) {
-            ReportMetadataFidelity(source.Metadata, source.SourceFidelityFacts.HasXmpMetadata, options);
+            ReportMetadataFidelity(source.Properties, source.SourceFidelityFacts.HasXmpMetadata, options);
             bool importsText = options.ImportHeadings || options.ImportParagraphs || options.ImportLists;
             bool reconstructsEditableContent = source.Pages.Any(page =>
                 (importsText && page.TextBlocks.Count > 0) ||

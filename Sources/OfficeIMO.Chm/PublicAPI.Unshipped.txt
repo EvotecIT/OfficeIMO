@@ -42,7 +42,6 @@ OfficeIMO.Chm.ChmDocument.ToHtmlConversionDocument(OfficeIMO.Chm.ChmConversionOp
 OfficeIMO.Chm.ChmDocument.Topics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Chm.ChmTopic!>!
 OfficeIMO.Chm.ChmDocument.Version.get -> uint
 OfficeIMO.Chm.ChmEntry
-OfficeIMO.Chm.ChmEntry.GetBytes() -> byte[]!
 OfficeIMO.Chm.ChmEntry.IsDirectory.get -> bool
 OfficeIMO.Chm.ChmEntry.IsSystem.get -> bool
 OfficeIMO.Chm.ChmEntry.Length.get -> int
@@ -133,3 +132,4 @@ static OfficeIMO.Chm.ChmLoadOptionsFluent.MaxNavigationReferences(this OfficeIMO
 static OfficeIMO.Chm.ChmLoadOptionsFluent.MaxPathLength(this OfficeIMO.Chm.ChmLoadOptions! chmLoadOptions, int value) -> OfficeIMO.Chm.ChmLoadOptions!
 static OfficeIMO.Chm.ChmLoadOptionsFluent.ParserProvider(this OfficeIMO.Chm.ChmLoadOptions! chmLoadOptions, OfficeIMO.Html.Dom.IHtmlParserProvider! value) -> OfficeIMO.Chm.ChmLoadOptions!
 static OfficeIMO.Chm.ChmLoadOptionsFluent.TextEncoding(this OfficeIMO.Chm.ChmLoadOptions! chmLoadOptions, System.Text.Encoding? value) -> OfficeIMO.Chm.ChmLoadOptions!
+OfficeIMO.Chm.ChmEntry.ToBytes() -> byte[]!

@@ -22,7 +22,7 @@ internal sealed partial class PdfDocumentReader {
     /// Reads PDF document metadata from the Info dictionary.
     /// </summary>
     public PdfDocumentProperties Metadata(PdfLoadOptions? readOptions = null) {
-        return DocumentInfo(readOptions).Metadata;
+        return DocumentInfo(readOptions).Properties;
     }
 
     /// <summary>

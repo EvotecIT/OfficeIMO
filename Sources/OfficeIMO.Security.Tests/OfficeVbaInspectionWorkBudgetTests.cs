@@ -8,7 +8,7 @@ namespace OfficeIMO.Security.Tests {
         public void FailedExpansionConsumesTheBudgetBeforeInspectingAnotherModule(bool invalidCopy) {
             OfficeVbaProject project = OfficeVbaProject.Create();
             project.AddModule("First", "'original"); project.AddModule("Second", "'valid");
-            Assert.True(OfficeCompoundFileReader.TryRead(project.Write().GetBytes(), out OfficeCompoundFile? compound, out _));
+            Assert.True(OfficeCompoundFileReader.TryRead(project.Write().ToBytes(), out OfficeCompoundFile? compound, out _));
             Dictionary<string, byte[]> streams = compound!.Streams.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase);
             byte[] prefix = OfficeVbaCompression.Compress(Enumerable.Repeat((byte)'a', 4096).ToArray());
             streams["VBA/First"] = prefix.Concat(invalidCopy ? new byte[] { 2, 0xb0, 1, 0, 0 } : new byte[] { 0 }).ToArray();

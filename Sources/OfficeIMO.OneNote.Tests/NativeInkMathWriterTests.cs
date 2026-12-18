@@ -19,9 +19,7 @@ public sealed class NativeInkMathWriterTests {
             LanguageId = 1033,
             RecognizedText = "hello"
         };
-        stroke.RecognitionAlternatives.Add("hello");
-        stroke.RecognitionAlternatives.Add("hullo");
-        stroke.RecognitionAlternatives.Add("hello");
+        stroke.RecognitionAlternatives = new[] { "hello", "hullo", "hello" };
         stroke.AddPoint(0.1, 0.2, 0.25).AddPoint(0.4, 0.8, 1.0).AddPoint(1.1, 0.6, 0.5);
         ink.Ink.Add(stroke);
         page.AddDirectContent(ink);
@@ -237,8 +235,7 @@ public sealed class NativeInkMathWriterTests {
         var stroke = new OfficeInkStroke { RecognizedText = "hello", LanguageId = 1033 }
             .AddPoint(0.1, 0.2)
             .AddPoint(0.3, 0.4);
-        stroke.RecognitionAlternatives.Add("hello");
-        stroke.RecognitionAlternatives.Add("hullo");
+        stroke.RecognitionAlternatives = new[] { "hello", "hullo" };
         ink.Ink.Add(stroke);
         page.AddDirectContent(ink);
         section.AddPage(page);
@@ -385,9 +382,7 @@ public sealed class NativeInkMathWriterTests {
         byte[] sourceBounds = InkBounds(-1000, -1200, 2000, 2200);
         loadedInk.PreservedInkBoundingBox = sourceBounds;
         loadedStroke.RecognizedText = "updated";
-        loadedStroke.RecognitionAlternatives.Clear();
-        loadedStroke.RecognitionAlternatives.Add("updated");
-        loadedStroke.RecognitionAlternatives.Add("alternate");
+        loadedStroke.RecognitionAlternatives = new[] { "updated", "alternate" };
 
         OneNoteWriteObjectSpace pageSpace = new OneNoteWriteGraphBuilder().BuildSection(loaded).ObjectSpaces[1];
         OneNoteWriteObject retainedProperties = Assert.Single(pageSpace.Objects, item => item.Id.Equals(propertyId));

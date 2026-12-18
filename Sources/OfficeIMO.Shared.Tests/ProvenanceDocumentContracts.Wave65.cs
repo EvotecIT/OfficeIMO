@@ -69,7 +69,7 @@ public sealed partial class ProvenanceDocumentContracts {
             "<image xlink:href='" + ProvenanceDataUri() + "'/></svg>";
 
         OfficeProvenanceRemovalResult result = HtmlProvenance.Remove(html);
-        string rewritten = Encoding.UTF8.GetString(result.ToArray());
+        string rewritten = Encoding.UTF8.GetString(result.ToBytes());
 
         Assert.True(result.WasChanged);
         Assert.Contains(script, rewritten, StringComparison.Ordinal);

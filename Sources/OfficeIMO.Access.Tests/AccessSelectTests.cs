@@ -6,16 +6,16 @@ namespace OfficeIMO.Access.Tests {
         public void DaoParameterQueryCanBeRenamedReplacedAndRemovedWithoutRewritingItsSibling(string file) {
             using var db = AccessDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", file));
             var query = db.Queries["ContactsByGroup"];
-            var original = query.NativeRecords.Select(r => r.NativeBytes.GetBytes()).ToArray();
+            var original = query.NativeRecords.Select(r => r.NativeBytes.ToBytes()).ToArray();
             var fields = db.Tables["Contacts"].Columns;
             db.Queries.Add("AllContacts", AccessSelect.All(db.Tables["Contacts"]));
-            var sibling = db.Queries["AllContacts"].NativeRecords.Select(r => r.NativeBytes.GetBytes()).ToArray();
+            var sibling = db.Queries["AllContacts"].NativeRecords.Select(r => r.NativeBytes.ToBytes()).ToArray();
             query.Rename("Lookup");
             using var renamed = new MemoryStream();
             db.Save(renamed);
             renamed.Position = 0;
             using var copy = AccessDocument.Load(renamed);
-            Assert.Equal(original, copy.Queries["Lookup"].NativeRecords.Select(r => r.NativeBytes.GetBytes()).ToArray());
+            Assert.Equal(original, copy.Queries["Lookup"].NativeRecords.Select(r => r.NativeBytes.ToBytes()).ToArray());
             Assert.Equal("selectedGroup", Assert.Single(copy.Queries["Lookup"].Parameters).Name);
 
             query.Replace(new AccessSelect(fields["DisplayName"], fields["Id"])
@@ -34,7 +34,7 @@ namespace OfficeIMO.Access.Tests {
             removed.Position = 0;
             using var final = AccessDocument.Load(removed);
             Assert.Equal("AllContacts", Assert.Single(final.Queries).Name);
-            Assert.Equal(sibling, final.Queries["AllContacts"].NativeRecords.Select(r => r.NativeBytes.GetBytes()).ToArray());
+            Assert.Equal(sibling, final.Queries["AllContacts"].NativeRecords.Select(r => r.NativeBytes.ToBytes()).ToArray());
         }
 
         [Theory]
@@ -675,8 +675,8 @@ namespace OfficeIMO.Access.Tests {
             using var reopened = AccessDocument.Load(output);
             Assert.Equal(query.Sql, reopened.Queries["Revised"].Sql);
             Assert.Equal(new[] { "FilterName", "FilterId" }, reopened.Queries["Revised"].Parameters.Select(p => p.Name));
-            Assert.Equal(database.Queries["Sibling"].NativeRecords.Select(r => r.NativeBytes.GetBytes()).ToArray(),
-                reopened.Queries["Sibling"].NativeRecords.Select(r => r.NativeBytes.GetBytes()).ToArray());
+            Assert.Equal(database.Queries["Sibling"].NativeRecords.Select(r => r.NativeBytes.ToBytes()).ToArray(),
+                reopened.Queries["Sibling"].NativeRecords.Select(r => r.NativeBytes.ToBytes()).ToArray());
             reopened.Queries.Remove("Sibling");
             using var trimmed = new MemoryStream();
             reopened.Save(trimmed);
@@ -858,11 +858,11 @@ namespace OfficeIMO.Access.Tests {
             var fields = database.Tables["Customers"].Columns;
             Assert.Equal(new[] { "[MatchId]", bracketedValue ? "[NewName]" : "NewName" }, update.Parameters.Select(p => p.Name));
             Assert.Contains("SET [Last Name] = [NewName]", update.Sql);
-            var assignment = update.NativeRecords.Single(r => r.Attribute == 6).NativeBytes.GetBytes();
+            var assignment = update.NativeRecords.Single(r => r.Attribute == 6).NativeBytes.ToBytes();
             using (database.BeginUpdate()) {
                 update.Replace(AccessAction.UpdateWhereEqual(fields["CustomerId"], "LookupId", fields["Last Name"], "NewName"));
                 Assert.Equal("[LookupId]", update.Parameters[0].Name);
-                Assert.Equal(assignment, update.NativeRecords.Single(r => r.Attribute == 6).NativeBytes.GetBytes());
+                Assert.Equal(assignment, update.NativeRecords.Single(r => r.Attribute == 6).NativeBytes.ToBytes());
             }
             Assert.Equal("[MatchId]", update.Parameters[0].Name);
             update.Replace(AccessAction.UpdateWhereEqual(fields["Last Name"], "InputName", fields["Price"], "InputPrice"));
@@ -887,7 +887,7 @@ namespace OfficeIMO.Access.Tests {
             using var input = DesktopDatabase(fixture);
             using var database = AccessDocument.Load(input);
             var query = database.Queries["ByName"];
-            var original = query.NativeRecords.Select(r => r.NativeBytes.GetBytes()).ToArray();
+            var original = query.NativeRecords.Select(r => r.NativeBytes.ToBytes()).ToArray();
             var fields = database.Tables["Customers"].Columns;
             AccessDesign Layout() => new AccessDesign("Example", 5000, 450).Bind(query)
                 .TextBox("Person", fields["Last Name"], 0, 0, 1800, 360)
@@ -900,7 +900,7 @@ namespace OfficeIMO.Access.Tests {
             using var copy = AccessDocument.Load(output);
             var saved = copy.Queries["ByName"];
             Assert.Equal(new[] { "[PickId]", priceParameter }, saved.Parameters.Select(p => p.Name));
-            Assert.Equal(original, saved.NativeRecords.Select(r => r.NativeBytes.GetBytes()).ToArray());
+            Assert.Equal(original, saved.NativeRecords.Select(r => r.NativeBytes.ToBytes()).ToArray());
             var clock = new DateTime(2026, 1, 1);
             var culture = System.Globalization.CultureInfo.InvariantCulture;
             var rows = new[] { new AccessRowValues { ["ContactName"] = "Pear", ["Price"] = 4m, ["CustomerId"] = 100 } };
@@ -968,7 +968,7 @@ namespace OfficeIMO.Access.Tests {
             }
             Assert.Equal(document.Tables["Customers"].Id, Source());
             Assert.Equal(original, update.Sql);
-            Assert.Equal(predicate.NativeBytes.GetBytes(), update.NativeRecords.Single(r => r.Attribute == 8).NativeBytes.GetBytes());
+            Assert.Equal(predicate.NativeBytes.ToBytes(), update.NativeRecords.Single(r => r.Attribute == 8).NativeBytes.ToBytes());
             update.Replace(replacement);
             using var output = new MemoryStream();
             document.Save(output);
@@ -1046,9 +1046,9 @@ namespace OfficeIMO.Access.Tests {
             var fields = document.Tables["Customers"].Columns;
             var update = document.Queries["ChangeById"];
             var extra = update.NativeRecords.Single(r => r.Attribute == 8).Extra;
-            var assignment = update.NativeRecords.Single(r => r.Attribute == 6).NativeBytes.GetBytes();
+            var assignment = update.NativeRecords.Single(r => r.Attribute == 6).NativeBytes.ToBytes();
             update.Replace(AccessAction.UpdateWhereEqual(fields["CustomerId"], "AnotherKey", fields["Last Name"], "NewName"));
-            Assert.Equal(assignment, update.NativeRecords.Single(r => r.Attribute == 6).NativeBytes.GetBytes());
+            Assert.Equal(assignment, update.NativeRecords.Single(r => r.Attribute == 6).NativeBytes.ToBytes());
             Assert.Contains("[Customers].[CustomerId] = [AnotherKey]", update.Sql);
             update.Replace(AccessAction.UpdateWhereEqual(fields["Last Name"], "MatchName", fields["Price"], "NewPrice"));
             using var output = new MemoryStream();
@@ -1089,7 +1089,7 @@ namespace OfficeIMO.Access.Tests {
                 Assert.Contains("[Customers].[Last Name] = [MatchName]", update.Sql);
                 Assert.Equal(predicate.Extra, update.NativeRecords.Single(r => r.Attribute == 8).Extra);
             }
-            Assert.Equal(predicate.NativeBytes.GetBytes(), update.NativeRecords.Single(r => r.Attribute == 8).NativeBytes.GetBytes());
+            Assert.Equal(predicate.NativeBytes.ToBytes(), update.NativeRecords.Single(r => r.Attribute == 8).NativeBytes.ToBytes());
             Assert.Empty(document.ChangeJournal);
             using (document.BeginUpdate()) {
                 update.Replace(AccessAction.UpdateWhereEqual(id, "MatchId", fields["Last Name"], "UpdatedName"));
@@ -1107,13 +1107,13 @@ namespace OfficeIMO.Access.Tests {
             var changed = copy.Queries["ChangeById"];
             Assert.Contains("SET [Price] = [NewPrice]", changed.Sql);
             Assert.Equal(AccessDataType.Currency, changed.Parameters[1].DataType);
-            Assert.Equal(predicate.NativeBytes.GetBytes(), changed.NativeRecords.Single(r => r.Attribute == 8).NativeBytes.GetBytes());
+            Assert.Equal(predicate.NativeBytes.ToBytes(), changed.NativeRecords.Single(r => r.Attribute == 8).NativeBytes.ToBytes());
             var removed = copy.Queries["RemoveById"];
             Assert.Equal("RemoveId", Assert.Single(removed.Parameters).Name);
-            Assert.Equal(options.NativeBytes.GetBytes(), removed.NativeRecords.Single(r => r.Attribute == 3).NativeBytes.GetBytes());
+            Assert.Equal(options.NativeBytes.ToBytes(), removed.NativeRecords.Single(r => r.Attribute == 3).NativeBytes.ToBytes());
             foreach (string sibling in new[] { "LookupItem", "AddedLookup", "ByName" })
-                Assert.Equal(document.Queries[sibling].NativeRecords.Select(r => r.NativeBytes.GetBytes()).ToArray(),
-                    copy.Queries[sibling].NativeRecords.Select(r => r.NativeBytes.GetBytes()).ToArray());
+                Assert.Equal(document.Queries[sibling].NativeRecords.Select(r => r.NativeBytes.ToBytes()).ToArray(),
+                    copy.Queries[sibling].NativeRecords.Select(r => r.NativeBytes.ToBytes()).ToArray());
         }
 
         [Theory]

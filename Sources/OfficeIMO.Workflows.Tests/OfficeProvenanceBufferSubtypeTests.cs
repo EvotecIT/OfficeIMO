@@ -55,7 +55,7 @@ public sealed class OfficeProvenanceBufferSubtypeTests {
         var removal = new OfficeProvenanceRemovalOptions();
         if (workflowSupported) {
             Assert.Empty(OfficeProvenanceBufferWorkflow.Inspect(bytes, name, inspection).Evidence);
-            Assert.Equal(bytes, OfficeProvenanceBufferWorkflow.Remove(bytes, name, removal).ToArray());
+            Assert.Equal(bytes, OfficeProvenanceBufferWorkflow.Remove(bytes, name, removal).ToBytes());
         } else {
             Assert.Throws<InvalidDataException>(() => OfficeProvenanceBufferWorkflow.Inspect(bytes, name, inspection));
             Assert.Throws<InvalidDataException>(() => OfficeProvenanceBufferWorkflow.Remove(bytes, name, removal));

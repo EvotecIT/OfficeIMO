@@ -25,7 +25,7 @@ public sealed class ProjectionPolicyTests {
         using var stream = new MemoryStream(ChmFixture.Archive(new Dictionary<string, byte[]> {
             ["/guide/topic.html"] = ChmFixture.Html("<a href='next.html#anchor'>Next</a><img src='../pixel.png'><video src='clip.mp4'></video>"),
             ["/guide/next.html"] = ChmFixture.Html("<p id='anchor'>Next topic</p>"),
-            ["/pixel.png"] = ChmDocument.Load(ChmFixture.Book()).FindEntry("/pixel.png")!.GetBytes()
+            ["/pixel.png"] = ChmDocument.Load(ChmFixture.Book()).FindEntry("/pixel.png")!.ToBytes()
         }));
         var result = reader.ReadDocument(stream, "manual.chm");
         Assert.Contains(result.Links, link => link.Uri == "chm://archive/guide/next.html#anchor");

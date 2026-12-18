@@ -90,7 +90,7 @@ namespace OfficeIMO.Access {
             for (int i = 0; i < edges.Length; i++) {
                 var property = label.Properties[start + i];
                 if (property.NativeId != 282 + i || !KnownAddition(100, property) ||
-                    AccessNativeBinary.I32(new OfficeByteView(property.Payload.GetBytes()), 0) != edges[i])
+                    AccessNativeBinary.I32(new OfficeByteView(property.Payload.ToBytes()), 0) != edges[i])
                     throw new NotSupportedException("Cached desktop label bounds disagree with the control rectangle.");
             }
         }

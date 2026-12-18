@@ -26,7 +26,7 @@ namespace OfficeIMO.Access {
             Streams.Any(s => s.Path == StoragePath + "BlobDelta" && s.Payload.Length != 0) &&
             Streams.Any(s => s.Path == StoragePath + "TypeInfo" && s.Payload.Length != 0) &&
             Streams.Any(s => s.Path == StoragePath + "PropData" && s.Payload.Length == 22 &&
-                s.Payload.GetBytes().SequenceEqual(AccessNativeDesigner.EmptyProperties())) &&
+                s.Payload.ToBytes().SequenceEqual(AccessNativeDesigner.EmptyProperties())) &&
             root.DescendantsAndSelf().All(n => n.EventBindings.Count == 0);
 
         internal bool CanEditCompactProperties => CanEditCompactEvents && HasCompatibleBindings();
@@ -46,7 +46,7 @@ namespace OfficeIMO.Access {
             get {
                 var stream = Streams.FirstOrDefault(s => s.Path == StoragePath + "PropData");
                 if (stream == null || stream.Payload.Length != 13) return null;
-                var bytes = stream.Payload.GetBytes();
+                var bytes = stream.Payload.ToBytes();
                 try { return bytes[AccessNativeDatabase.HostModuleValueOffset(bytes)] == 1; }
                 catch (NotSupportedException) { return null; }
             }

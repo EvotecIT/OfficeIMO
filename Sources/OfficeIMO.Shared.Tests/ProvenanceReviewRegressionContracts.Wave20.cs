@@ -69,7 +69,7 @@ public sealed partial class ProvenanceReviewRegressionContracts {
 
         Assert.Empty(report.Evidence);
         Assert.False(result.WasChanged);
-        Assert.Equal(package, result.ToArray());
+        Assert.Equal(package, result.ToBytes());
     }
 
     private static int FindSequenceOffset(byte[] data, byte[] expected) {

@@ -38,7 +38,7 @@ namespace OfficeIMO.Access {
                 token.ThrowIfCancellationRequested();
                 if (!ids.Add(entry.NativeId) || entry.NativePayloads.Count != 0)
                     throw new NotSupportedException("Ambiguous native identifiers or opaque storage prevent this catalog operation.");
-                int owner = Principal(entry.Owner?.GetBytes());
+                int owner = Principal(entry.Owner?.ToBytes());
                 if (entry.NativeType == 1 && entry.Flags == 0 && owner == 0x103 && entry.NativeParentId == 0x0f000001 &&
                     modeledTables.TryGetValue(entry.Name, out int page) && page == entry.NativeId) tables.Add(page);
                 else if (entry.NativeType == 5 && queries.TryGetValue(entry.Name, out int flags) && entry.Flags == flags && owner == 0x103 && entry.NativeParentId == 0x0f000001 &&

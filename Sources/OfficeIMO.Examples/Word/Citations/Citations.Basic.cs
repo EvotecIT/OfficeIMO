@@ -14,7 +14,7 @@ namespace OfficeIMO.Examples.Word {
                 };
                 string sourceTag = Guard.NotNullOrWhiteSpace(source.Tag, "Bibliography source must define a tag.");
 
-                document.BibliographySources[sourceTag] = source;
+                document.AddBibliographySource(source);
 
                 document.AddParagraph("Referenced text: ").AddCitation(sourceTag);
                 document.Save();

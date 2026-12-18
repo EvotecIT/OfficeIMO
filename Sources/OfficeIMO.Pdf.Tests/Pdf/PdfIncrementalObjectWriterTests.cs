@@ -18,7 +18,7 @@ public class PdfIncrementalObjectWriterTests {
         PdfDocumentSecurityInfo security = PdfSyntax.ReadDocumentSecurityInfo(output);
         Assert.Equal((byte)'x', output[security.LastStartXrefOffset!.Value]);
         Assert.True(output.AsSpan(0, classic.Length).SequenceEqual(classic));
-        Assert.Equal("Automatic revision", PdfInspector.Inspect(output).Metadata.Title);
+        Assert.Equal("Automatic revision", PdfInspector.Inspect(output).Properties.Title);
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public class PdfIncrementalObjectWriterTests {
             format: PdfIncrementalXrefFormat.XrefStream);
 
         Assert.True(updated.AsSpan(0, source.Length).SequenceEqual(source));
-        Assert.Equal("Updated xref-stream title", PdfInspector.Inspect(updated).Metadata.Title);
+        Assert.Equal("Updated xref-stream title", PdfInspector.Inspect(updated).Properties.Title);
         PdfDocumentSecurityInfo after = PdfSyntax.ReadDocumentSecurityInfo(updated);
         Assert.True(after.HasXrefStreams);
         Assert.True(after.HasIncrementalUpdates);
@@ -84,7 +84,7 @@ public class PdfIncrementalObjectWriterTests {
         Assert.True(capability.CanAppendMetadata);
         Assert.False(sourceSecurity.BlocksOfficeIMOAppendOnlyMutation);
         Assert.True(updated.AsSpan(0, source.Length).SequenceEqual(source));
-        Assert.Equal("Xref stream public workflow", PdfInspector.Inspect(updated).Metadata.Title);
+        Assert.Equal("Xref stream public workflow", PdfInspector.Inspect(updated).Properties.Title);
         PdfDocumentSecurityInfo security = PdfSyntax.ReadDocumentSecurityInfo(updated);
         Assert.True(security.HasXrefStreams);
         Assert.True(security.HasIncrementalUpdates);

@@ -11,7 +11,7 @@ internal static partial class Paragraphs {
                 document.AddParagraph("Paragraph 3");
 
                 // Insert new paragraph at index 1
-                var inserted = document.InsertParagraphAt(1);
+                var inserted = document.AddParagraph(index: 1);
                 inserted.Text = "Paragraph 2";
 
                 document.Save();

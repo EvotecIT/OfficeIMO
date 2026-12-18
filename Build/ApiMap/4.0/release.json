@@ -10,6 +10,7 @@
     "core",
     "conversion",
     "printing",
+    "office-formats",
     "word",
     "signing",
     "excel",

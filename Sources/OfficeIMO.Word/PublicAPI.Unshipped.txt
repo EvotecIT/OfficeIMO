@@ -3174,3 +3174,4 @@ OfficeIMO.Word.WordListLevel.IndentStart.get -> OfficeIMO.OfficeLength
 OfficeIMO.Word.WordListLevel.IndentStart.set -> void
 OfficeIMO.Word.WordImage.Length.get -> long
 OfficeIMO.Word.WordParagraph.AddTableAfter(OfficeIMO.Word.WordTable! table) -> OfficeIMO.Word.WordTable!
+OfficeIMO.Word.WordDocument.RemoveVbaModule(string! name) -> bool

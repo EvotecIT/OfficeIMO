@@ -24,7 +24,7 @@ public sealed partial class ProvenanceCoreContracts {
         Assert.Single(report.Evidence);
         Assert.True(report.Evidence[0].IsStructurallyValid);
         Assert.Equal(manifest.Length, report.Evidence[0].PayloadLength);
-        Assert.Equal(CreateValidJpeg(unrelated), result.ToArray());
+        Assert.Equal(CreateValidJpeg(unrelated), result.ToBytes());
         Assert.Empty(result.After.Evidence);
         Assert.False(result.WasReserialized);
     }
@@ -40,7 +40,7 @@ public sealed partial class ProvenanceCoreContracts {
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(jpeg, "fixture.jpg");
 
         Assert.False(result.WasChanged);
-        Assert.Equal(jpeg, result.ToArray());
+        Assert.Equal(jpeg, result.ToBytes());
     }
 
     [Fact]
@@ -58,8 +58,8 @@ public sealed partial class ProvenanceCoreContracts {
 
         Assert.Single(report.Evidence);
         Assert.False(report.Evidence[0].IsStructurallyValid);
-        Assert.Equal(jpeg, preserved.ToArray());
-        Assert.Equal(new byte[] { 0xFF, 0xD8, 0xFF, 0xD9 }, removed.ToArray());
+        Assert.Equal(jpeg, preserved.ToBytes());
+        Assert.Equal(new byte[] { 0xFF, 0xD8, 0xFF, 0xD9 }, removed.ToBytes());
     }
 
     [Fact]
@@ -76,7 +76,7 @@ public sealed partial class ProvenanceCoreContracts {
 
         Assert.Empty(report.Evidence);
         Assert.False(result.WasChanged);
-        Assert.Equal(jpeg, result.ToArray());
+        Assert.Equal(jpeg, result.ToBytes());
     }
 
     [Fact]
@@ -110,7 +110,7 @@ public sealed partial class ProvenanceCoreContracts {
 
         Assert.False(Assert.Single(report.Evidence).IsStructurallyValid);
         Assert.False(result.WasChanged);
-        Assert.Equal(jpeg, result.ToArray());
+        Assert.Equal(jpeg, result.ToBytes());
     }
 
     [Fact]
@@ -126,7 +126,7 @@ public sealed partial class ProvenanceCoreContracts {
 
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(png, "fixture.png");
 
-        Assert.Equal(Join(header, ihdr, text, imageData, iend), result.ToArray());
+        Assert.Equal(Join(header, ihdr, text, imageData, iend), result.ToBytes());
         Assert.Single(result.Changes);
         Assert.Empty(result.After.Evidence);
     }
@@ -143,7 +143,7 @@ public sealed partial class ProvenanceCoreContracts {
         Assert.Single(result.Before.Evidence);
         Assert.False(result.Before.Evidence[0].IsStructurallyValid);
         Assert.False(result.WasChanged);
-        Assert.Equal(png, result.ToArray());
+        Assert.Equal(png, result.ToBytes());
     }
 
     [Fact]
@@ -156,7 +156,7 @@ public sealed partial class ProvenanceCoreContracts {
 
         Assert.Single(result.Before.Evidence);
         Assert.False(result.Before.Evidence[0].IsStructurallyValid);
-        Assert.Equal(png, result.ToArray());
+        Assert.Equal(png, result.ToBytes());
     }
 
     [Fact]
@@ -173,7 +173,7 @@ public sealed partial class ProvenanceCoreContracts {
 
         Assert.False(Assert.Single(result.Before.Evidence).IsStructurallyValid);
         Assert.False(result.WasChanged);
-        Assert.Equal(png, result.ToArray());
+        Assert.Equal(png, result.ToBytes());
     }
 
     [Fact]
@@ -186,7 +186,7 @@ public sealed partial class ProvenanceCoreContracts {
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(webp, "fixture.webp");
         byte[] expected = CreateWebp(extendedHeader, keep);
 
-        Assert.Equal(expected, result.ToArray());
+        Assert.Equal(expected, result.ToBytes());
         Assert.Equal(expected.Length - 8, BitConverter.ToInt32(expected, 4));
         Assert.True(result.WasReserialized);
     }
@@ -211,7 +211,7 @@ public sealed partial class ProvenanceCoreContracts {
 
         Assert.False(result.WasChanged);
         Assert.False(result.Before.Evidence[0].IsStructurallyValid);
-        Assert.Equal(webp, result.ToArray());
+        Assert.Equal(webp, result.ToBytes());
     }
 
     [Fact]
@@ -230,9 +230,9 @@ public sealed partial class ProvenanceCoreContracts {
         OfficeProvenanceRemovalResult tiffResult = OfficeProvenanceRemover.Remove(tiff, "fixture.tif", options);
         OfficeProvenanceRemovalResult svgResult = OfficeProvenanceRemover.Remove(svg, "fixture.svg", options);
 
-        Assert.Equal(webp, webpResult.ToArray());
-        Assert.Equal(tiff, tiffResult.ToArray());
-        Assert.Equal(svg, svgResult.ToArray());
+        Assert.Equal(webp, webpResult.ToBytes());
+        Assert.Equal(tiff, tiffResult.ToBytes());
+        Assert.Equal(svg, svgResult.ToBytes());
         Assert.False(webpResult.WasChanged);
         Assert.False(tiffResult.WasChanged);
         Assert.False(svgResult.WasChanged);
@@ -261,7 +261,7 @@ public sealed partial class ProvenanceCoreContracts {
 
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(jpeg, "fixture.jpg");
 
-        Assert.Equal(jpeg, result.ToArray());
+        Assert.Equal(jpeg, result.ToBytes());
         Assert.False(result.WasChanged);
     }
 
@@ -274,7 +274,7 @@ public sealed partial class ProvenanceCoreContracts {
 
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(gif, "fixture.gif");
 
-        Assert.Equal(Join(Encoding.ASCII.GetBytes("GIF89a"), new byte[] { 1, 0, 1, 0, 0, 0, 0 }, other, CreateMinimalGifImage(), new byte[] { 0x3B }), result.ToArray());
+        Assert.Equal(Join(Encoding.ASCII.GetBytes("GIF89a"), new byte[] { 1, 0, 1, 0, 0, 0, 0 }, other, CreateMinimalGifImage(), new byte[] { 0x3B }), result.ToBytes());
         Assert.Single(result.Changes);
     }
 
@@ -289,7 +289,7 @@ public sealed partial class ProvenanceCoreContracts {
 
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(gif, "fixture.gif", options);
 
-        Assert.Equal(Join(Encoding.ASCII.GetBytes("GIF89a"), new byte[] { 1, 0, 1, 0, 0, 0, 0 }, unrelated, CreateMinimalGifImage(), new byte[] { 0x3B }), result.ToArray());
+        Assert.Equal(Join(Encoding.ASCII.GetBytes("GIF89a"), new byte[] { 1, 0, 1, 0, 0, 0, 0 }, unrelated, CreateMinimalGifImage(), new byte[] { 0x3B }), result.ToBytes());
         Assert.Empty(result.After.Evidence);
     }
 
@@ -299,7 +299,7 @@ public sealed partial class ProvenanceCoreContracts {
         byte[] tiff = CreateLittleEndianTiff(manifest);
 
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(tiff, "fixture.tif");
-        byte[] output = result.ToArray();
+        byte[] output = result.ToBytes();
 
         Assert.Equal((byte)4, output[8]);
         Assert.Equal((byte)0, output[9]);
@@ -317,7 +317,7 @@ public sealed partial class ProvenanceCoreContracts {
             tiff,
             "fixture.tif",
             new OfficeProvenanceRemovalOptions { RequireStructurallyValidCarrier = false });
-        byte[] output = result.ToArray();
+        byte[] output = result.ToBytes();
 
         Assert.True(result.WasChanged);
         Assert.Equal((ushort)1, BitConverter.ToUInt16(output, 8));
@@ -338,7 +338,7 @@ public sealed partial class ProvenanceCoreContracts {
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(tiff, "fixture.tif");
 
         Assert.False(result.WasChanged);
-        Assert.Equal(tiff, result.ToArray());
+        Assert.Equal(tiff, result.ToBytes());
         Assert.True(result.After.HasGenerativeAiDeclaration);
     }
 
@@ -353,7 +353,7 @@ public sealed partial class ProvenanceCoreContracts {
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(tiff, "fixture.tif");
 
         Assert.False(result.WasChanged);
-        Assert.Equal(tiff, result.ToArray());
+        Assert.Equal(tiff, result.ToBytes());
         Assert.True(result.After.HasGenerativeAiDeclaration);
     }
 
@@ -363,7 +363,7 @@ public sealed partial class ProvenanceCoreContracts {
         string svg = $"<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:c2pa=\"http://c2pa.org/manifest\"><metadata><keep>yes</keep><c2pa:manifest>{encoded}</c2pa:manifest></metadata></svg>";
 
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(Encoding.UTF8.GetBytes(svg), "fixture.svg");
-        string output = Encoding.UTF8.GetString(result.ToArray());
+        string output = Encoding.UTF8.GetString(result.ToBytes());
 
         Assert.True(result.WasReserialized);
         Assert.DoesNotContain("c2pa:manifest", output, StringComparison.Ordinal);
@@ -385,7 +385,7 @@ public sealed partial class ProvenanceCoreContracts {
         Assert.True(result.Before.HasGenerativeAiDeclaration);
         Assert.False(result.After.HasGenerativeAiDeclaration);
         Assert.Contains(result.After.Evidence, item => item.DigitalSourceKind == OfficeProvenanceDigitalSourceKind.DigitalCapture);
-        Assert.Contains(new string('x', 256), Encoding.UTF8.GetString(result.ToArray()), StringComparison.Ordinal);
+        Assert.Contains(new string('x', 256), Encoding.UTF8.GetString(result.ToBytes()), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -396,7 +396,7 @@ public sealed partial class ProvenanceCoreContracts {
             "</rdf:Description></rdf:RDF></metadata></svg>";
 
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(Encoding.UTF8.GetBytes(svg), "fixture.svg");
-        string output = Encoding.UTF8.GetString(result.ToArray());
+        string output = Encoding.UTF8.GetString(result.ToBytes());
 
         Assert.True(result.WasChanged);
         Assert.DoesNotContain("trainedAlgorithmicMedia", output, StringComparison.Ordinal);
@@ -435,7 +435,7 @@ public sealed partial class ProvenanceCoreContracts {
             ("META-INF/content_credential.c2pa", CreateManifestStore()));
 
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(package, "fixture.docx");
-        using var archive = new ZipArchive(new MemoryStream(result.ToArray()), ZipArchiveMode.Read);
+        using var archive = new ZipArchive(new MemoryStream(result.ToBytes()), ZipArchiveMode.Read);
 
         Assert.Null(archive.GetEntry("META-INF/content_credential.c2pa"));
         Assert.NotNull(archive.GetEntry("META-INF/CONTENT_CREDENTIAL.C2PA"));
@@ -487,7 +487,7 @@ public sealed partial class ProvenanceCoreContracts {
 
         OfficeProvenanceReport report = OfficeProvenanceInspector.Inspect(package, "fixture.docx");
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(package, "fixture.docx");
-        byte[] cleanedImage = ReadZipEntry(result.ToArray(), "word/media/image1.png");
+        byte[] cleanedImage = ReadZipEntry(result.ToBytes(), "word/media/image1.png");
 
         Assert.Single(report.Evidence);
         Assert.StartsWith("ZIP/word/media/image1.png/PNG/caBX", report.Evidence[0].Location, StringComparison.Ordinal);
@@ -508,7 +508,7 @@ public sealed partial class ProvenanceCoreContracts {
 
         OfficeProvenanceReport report = OfficeProvenanceInspector.Inspect(package, "publication.epub");
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(package, "publication.epub");
-        byte[] cleanedImage = ReadZipEntry(result.ToArray(), "media/cover");
+        byte[] cleanedImage = ReadZipEntry(result.ToBytes(), "media/cover");
 
         Assert.Single(report.Evidence);
         Assert.StartsWith("ZIP/media/cover/PNG/caBX", report.Evidence[0].Location, StringComparison.Ordinal);
@@ -532,7 +532,7 @@ public sealed partial class ProvenanceCoreContracts {
 
         Assert.Single(result.Before.Evidence);
         Assert.Empty(result.After.Evidence);
-        Assert.Equal(image, ReadZipEntry(result.ToArray(), "word/media/image1.png"));
+        Assert.Equal(image, ReadZipEntry(result.ToBytes(), "word/media/image1.png"));
     }
 
     [Fact]
@@ -544,7 +544,7 @@ public sealed partial class ProvenanceCoreContracts {
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(package, "fixture.docx");
 
         Assert.Contains(report.Diagnostics, item => item.Contains("embedded asset was preserved", StringComparison.Ordinal));
-        Assert.Equal(package, result.ToArray());
+        Assert.Equal(package, result.ToBytes());
     }
 
     [Fact]
@@ -556,7 +556,7 @@ public sealed partial class ProvenanceCoreContracts {
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(signedClean, "clean-signed.docx");
 
         Assert.False(result.WasChanged);
-        Assert.Equal(signedClean, result.ToArray());
+        Assert.Equal(signedClean, result.ToBytes());
     }
 
     [Fact]
@@ -586,7 +586,7 @@ public sealed partial class ProvenanceCoreContracts {
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(package, "fixture.docx", options);
 
         Assert.Empty(result.After.Evidence);
-        Assert.Equal(unrelated, ReadZipEntry(result.ToArray(), "large-unrelated.bin"));
+        Assert.Equal(unrelated, ReadZipEntry(result.ToBytes(), "large-unrelated.bin"));
     }
 
     [Fact]
@@ -598,7 +598,7 @@ public sealed partial class ProvenanceCoreContracts {
 
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(text, "fixture.md");
 
-        Assert.Equal("before\nafter\n", Encoding.UTF8.GetString(result.ToArray()));
+        Assert.Equal("before\nafter\n", Encoding.UTF8.GetString(result.ToBytes()));
         Assert.Single(result.Changes);
     }
 
@@ -614,7 +614,7 @@ public sealed partial class ProvenanceCoreContracts {
 
         Assert.Equal(OfficeProvenanceAssetFormat.Pdf, report.Format);
         Assert.Empty(report.Evidence);
-        Assert.Equal(pdf, result.ToArray());
+        Assert.Equal(pdf, result.ToBytes());
         Assert.False(result.WasChanged);
     }
 
@@ -645,7 +645,7 @@ public sealed partial class ProvenanceCoreContracts {
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(text, "fixture.md");
 
         Assert.Equal(OfficeProvenanceAssetFormat.StructuredText, report.Format);
-        Assert.Equal("literal <svg example\rafter\r", Encoding.UTF8.GetString(result.ToArray()));
+        Assert.Equal("literal <svg example\rafter\r", Encoding.UTF8.GetString(result.ToBytes()));
     }
 
     [Fact]
@@ -658,7 +658,7 @@ public sealed partial class ProvenanceCoreContracts {
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(text, "fixture.md");
 
         Assert.False(result.WasChanged);
-        Assert.Equal(text, result.ToArray());
+        Assert.Equal(text, result.ToBytes());
     }
 
     [Fact]
@@ -674,7 +674,7 @@ public sealed partial class ProvenanceCoreContracts {
         Assert.Equal(2, report.Evidence.Count);
         Assert.All(report.Evidence, evidence => Assert.False(evidence.IsStructurallyValid));
         Assert.False(result.WasChanged);
-        Assert.Equal(text, result.ToArray());
+        Assert.Equal(text, result.ToBytes());
     }
 
     [Fact]
@@ -700,7 +700,7 @@ public sealed partial class ProvenanceCoreContracts {
 
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(text, "fixture.txt");
 
-        Assert.Equal(Join(normalVariationSelector, Encoding.UTF8.GetBytes("tail")), result.ToArray());
+        Assert.Equal(Join(normalVariationSelector, Encoding.UTF8.GetBytes("tail")), result.ToBytes());
         Assert.Single(result.Changes);
     }
 
@@ -769,7 +769,7 @@ public sealed partial class ProvenanceCoreContracts {
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(png, "fixture.png");
 
         Assert.Contains(result.Before.Evidence, item => !item.IsStructurallyValid);
-        Assert.Equal(png, result.ToArray());
+        Assert.Equal(png, result.ToBytes());
         Assert.False(result.WasChanged);
     }
 

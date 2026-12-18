@@ -130,7 +130,7 @@ public sealed class PdfAnchoredPictureWrappingTests {
         const string source = "ABCD\u200BEFGH\u200BIJKL\u200BMNOP\u200BQRST\u200BUVWX";
         const string expected = "ABCDEFGHIJKLMNOPQRSTUVWX";
         const string uri = "https://example.test/identifier";
-        byte[] bytes = PdfDocument.Create(Options()).Paragraph(p => p.AddLink(source, uri),
+        byte[] bytes = PdfDocument.Create(Options()).Paragraph(p => p.AddHyperlink(source, uri),
             style: PictureStyle(PdfImageTextWrapKind.Square)).ToBytes();
         using var pdf = ReadEvidence("fragment-identifier", bytes);
         Assert.Single(pdf.GetPage(1).GetImages());

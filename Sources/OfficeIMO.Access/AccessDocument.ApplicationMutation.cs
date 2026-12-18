@@ -34,7 +34,7 @@ namespace OfficeIMO.Access {
                 AccessStorageStream[] before = ApplicationStreams.Where(x => x.Path.StartsWith("VBA/", StringComparison.OrdinalIgnoreCase)).ToArray();
                 AccessStorageStream[] after = candidate.ApplicationStreams.Where(x => x.Path.StartsWith("VBA/", StringComparison.OrdinalIgnoreCase)).ToArray();
                 if (before.Length != after.Length || before.Any(x => !after.Any(y => x.Path.Equals(y.Path, StringComparison.OrdinalIgnoreCase)
-                    && x.Payload.GetBytes().SequenceEqual(y.Payload.GetBytes()))))
+                    && x.Payload.ToBytes().SequenceEqual(y.Payload.ToBytes()))))
                     throw new InvalidDataException("A designer-only edit changed its unrelated VBA storage.");
             }
             NativeMutation? previous = _mutation; AccessVbaProjectInfo previousInfo = VbaProject;

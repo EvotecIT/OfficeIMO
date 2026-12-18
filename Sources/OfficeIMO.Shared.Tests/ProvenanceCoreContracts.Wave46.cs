@@ -102,7 +102,7 @@ public sealed partial class ProvenanceCoreContracts {
 
         Assert.True(report.HasC2paManifest);
         Assert.True(result.WasChanged);
-        Assert.Empty(OfficeProvenanceInspector.Inspect(ReadZipEntry(result.ToArray(), "media/extensionless"), "image.png").Evidence);
+        Assert.Empty(OfficeProvenanceInspector.Inspect(ReadZipEntry(result.ToBytes(), "media/extensionless"), "image.png").Evidence);
     }
 
     [Fact]
@@ -132,7 +132,7 @@ public sealed partial class ProvenanceCoreContracts {
         Assert.NotEmpty(result.Before.Evidence);
         Assert.All(result.Before.Evidence, item => Assert.False(item.IsStructurallyValid));
         Assert.False(result.WasChanged);
-        Assert.Equal(webp, result.ToArray());
+        Assert.Equal(webp, result.ToBytes());
     }
 
     [Fact]
@@ -143,7 +143,7 @@ public sealed partial class ProvenanceCoreContracts {
 
         Assert.False(Assert.Single(result.Before.Evidence).IsStructurallyValid);
         Assert.False(result.WasChanged);
-        Assert.Equal(png, result.ToArray());
+        Assert.Equal(png, result.ToBytes());
     }
 
     [Fact]

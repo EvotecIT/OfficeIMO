@@ -34,7 +34,7 @@ public sealed class HtmlRenderRequestTests {
         changed.Compose(compose => compose.Page(page => page.Content(content => content.Paragraph(text => text.AddText("Added")))));
 
         OfficeIMO.Pdf.PdfDocument saved = OfficeIMO.Pdf.PdfDocument.Load(new MemoryStream(changed.ToBytes()));
-        Assert.Equal("Changed after conversion", saved.Inspect().Metadata.Title);
+        Assert.Equal("Changed after conversion", saved.Inspect().Properties.Title);
         Assert.Equal(originalPages + 1, saved.Pages.Count);
     }
 

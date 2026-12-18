@@ -12,7 +12,7 @@ namespace OfficeIMO.Access {
             internal void Capture(string key, AccessDesignerNode node) {
                 if (node.NativeKind == 103 && !node.Properties.Any(p => p.NativeId == 54))
                     ImplicitImageStyles.Add(key);
-                Identities.Add(key, node.Properties.Single(p => p.NativeCode == 376).Payload.GetBytes());
+                Identities.Add(key, node.Properties.Single(p => p.NativeCode == 376).Payload.ToBytes());
                 var events = node.Properties.Where(p => AccessNativeDesigner.IsEventCode(p.NativeCode)).ToArray();
                 if (events.Length != 0) Events.Add(key, events);
             }

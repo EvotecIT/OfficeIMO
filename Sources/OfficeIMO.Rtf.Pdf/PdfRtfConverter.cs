@@ -17,7 +17,7 @@ internal static class PdfRtfConverter {
         AddUnsupportedContentDiagnostics(source, readOptions);
 
         if (readOptions.IncludeMetadata) {
-            CopyMetadata(source.Metadata, document.Properties);
+            CopyMetadata(source.Properties, document.Properties);
         }
 
         if (source.Pages.Count > 0) {

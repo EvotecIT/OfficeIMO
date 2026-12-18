@@ -117,16 +117,18 @@ Text and tables share another set:
 
 | Concept | Members |
 | --- | --- |
-| Paragraph | `Alignment : OfficeAlignment?`, `SpacingBefore`, `SpacingAfter`, `IndentStart`, `IndentEnd`, `FirstLineIndent`, `LineSpacing : OfficeLineSpacing?`, `RightToLeft : bool?` |
+| Paragraph | `Alignment : OfficeAlignment?`, `SpacingBefore`, `SpacingAfter`, `IndentStart`, `IndentEnd`, `FirstLineIndent` (negative hangs the first line), `HangingIndent` where the format has one, `LineSpacing : OfficeLineSpacing?`, `RightToLeft : bool?` |
+| Font | `FontFamily`, `FontSize`, `Bold`, `Italic`, `Color : OfficeColor?` |
+| Page | `Margins` with `Top`, `Bottom`, `Left`, `Right` |
 | Run | `Underline : bool` with `UnderlineStyle : OfficeTextDecorationStyle?`, `Strikethrough` with `StrikethroughStyle`, `Baseline : OfficeTextBaseline?`, `Capitalization : OfficeCapitalization?`, `CharacterSpacing` |
 | Cell | `FillColor`, `PaddingTop`, `PaddingRight`, `PaddingBottom`, `PaddingLeft` |
-| Table | `FirstRow`, `LastRow`, `FirstColumn`, `LastColumn`, `BandedRows`, `BandedColumns`, `RepeatHeaderRow`, `AddRow(int? index = null)`, `AddColumn(int? index = null)`, `MergeCells(row, column, rowSpan, columnSpan, keepContent)` |
+| Table | `FirstRow`, `LastRow`, `FirstColumn`, `LastColumn`, `BandedRows`, `BandedColumns`, `RepeatHeaderRow`, `AddRow(int? index = null, values)`, `AddColumn(int? index = null, values)`, `MergeCells(row, column, rowSpan, columnSpan, keepContent)` |
 | Find and replace | `ReplaceAll(text, replacement, OfficeTextSearchOptions? options = null)` returns the number of replacements |
 
 ### Images
 
 - A live image returns its payload with `ToBytes()` (a copy) and `OpenRead()`. A read-only snapshot exposes `Bytes`. The media type is `ContentType`, the size `long Length`, and the format `OfficeImageFormat`.
-- Other binary payloads follow the same rule: an editable one, such as an RTF object or embedded font, has `ToBytes()`, `OpenRead()` and `ReplaceData(bytes)`; a read-only one, such as `ArchiveEntryData`, `EpubResource` or `OfficeFontFace`, has `Bytes`. A type that mirrors a record of a file format keeps the record's field names, as `TnefAttribute` does with `Level`, `Tag` and `Data`.
+- Other binary payloads follow the same rule: an editable one, such as an RTF object, OLE object or embedded font, has `ToBytes()`, `OpenRead()`, `Length` and `ReplaceData(bytes)`; images keep `ReplaceImage`. There are no `GetBytes()`, `ToArray()`, `GetData()`, `ReadBytes()` or `Content` byte members. A read-only one, such as `ArchiveEntryData`, `EpubResource` or `OfficeFontFace`, has `Bytes`. A type that mirrors a record of a file format keeps the record's field names, as `TnefAttribute` does with `Level`, `Tag` and `Data`.
 - Every image, chart and visual type and options carries the accessibility trio: `AltText` (the description), `AltTextTitle` (the accessible title, separate because a chart's `Title` is its visible title) and `bool Decorative`.
 - Crop has one model: `OfficeImageSourceCrop`, edge fractions of the source image, exposed as `Crop { get; set; }`. Its default value means no crop.
 
@@ -216,8 +218,12 @@ byte[] bytes = doc.ToBytes();
 There is one authoring model per format: the object model. Useful builder features are methods or options on it.
 
 - `Add*` methods return the created object: `ExcelSheet.AddTable` returns `ExcelTable`, `AddImage` returns the image, `AddChart` returns the chart.
-- One verb per concept: `AddImage` everywhere. A string link is a URL in every format; Word's internal link is `AddBookmarkLink(text, bookmarkName)`, as in PDF.
-- Child collections are `IReadOnlyList<T>`. Content is added and removed through `Add*` and `Remove*` on the parent, so a collection never bypasses validation.
+- One verb per concept: `AddImage` everywhere. A link is added with `AddHyperlink` and a link target is held by a `Hyperlink` property. A string link is a URL in every format; Word's internal link is `AddBookmarkLink(text, bookmarkName)`, as in PDF.
+- Content added at a position uses the same `Add*` method with an optional zero-based `int? index = null` (`AddParagraph(paragraph, index)`, `AddRow(index, values)`, `AddSlide(slide, index)`); there is no `Insert*` next to an `Add*`. Methods that shift existing content, such as Excel's `InsertRows`, keep `Insert`.
+- Child collections are `IReadOnlyList<T>`. Content is added and removed through `Add*` and `Remove*` on the parent, so a collection never bypasses validation. Keyed values are an `IReadOnlyDictionary<TKey, TValue>` changed through `Set*` and `Remove*`. A list of plain values (strings, numbers, days) is an `IReadOnlyList<T>` whose setter copies the list it is given.
+- Document properties live in one type per format, `{Format}DocumentProperties`, exposed as `Properties`. The same concept has the same name in every format: `Title`, `Author`, `Subject`, `Description`, `Keywords`, `Category`, `LastModifiedBy`, `Created`, `Modified` and `LastPrinted` (`DateTimeOffset?`). Format-only fields keep their own names.
+- Editable model types never end in `Info`, which marks read-only snapshots. Their values are typed: enums instead of strings, `OfficeColor` instead of ARGB or hex strings, `OfficeLength` instead of raw units.
+- Word, Excel and PowerPoint share one VBA surface: `HasVbaProject`, `GetVbaProject(options)` returning an editable `OfficeVbaProject`, `SetVbaProject(project, options)`, `GetVbaProjectBytes()`, `SetVbaProjectBytes(bytes or stream)`, `RemoveVbaProject()` and `InspectVbaProject()`. Reading never runs macro code.
 - Properties expose live model objects (`doc.Sections`, `presentation.Slides`). A parameterless `Get*()` method computes or parses something and returns an `*Info` snapshot or a new list.
 - Edits change the document in place in every format, PDF included. `pdf.Pages.Remove(OfficePageSelector.From(2)); pdf.Save();` removes the page from the saved file; a failed edit leaves the document unchanged. Operations that produce another document, such as `Pages.Extract`, splitting and imposition, return the new document.
 - PDF edit methods take one-based page numbers through `OfficePageSelector`, matching how readers number pages, while the `Pages` list and its indexer are zero-based like every .NET list.

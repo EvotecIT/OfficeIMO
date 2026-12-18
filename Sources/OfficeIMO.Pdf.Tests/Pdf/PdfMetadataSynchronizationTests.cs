@@ -15,8 +15,8 @@ public class PdfMetadataSynchronizationTests {
         PdfDocumentInfo info = PdfInspector.Inspect(pdf);
         string raw = PdfEncoding.Latin1GetString(pdf);
 
-        Assert.Equal(title, info.Metadata.Title);
-        Assert.Null(info.Metadata.Author);
+        Assert.Equal(title, info.Properties.Title);
+        Assert.Null(info.Properties.Author);
         Assert.DoesNotContain(") /Author (Injected", raw, StringComparison.Ordinal);
     }
 
@@ -48,10 +48,10 @@ public class PdfMetadataSynchronizationTests {
         Assert.Contains(PdfMutationStructure.InfoDictionary, plan.AffectedStructures);
         Assert.Contains(PdfMutationStructure.XmpMetadata, plan.AffectedStructures);
         Assert.Contains(PdfMutationProof.MetadataReadback, plan.RequiredProofs);
-        Assert.Equal("Synchronized title", info.Metadata.Title);
-        Assert.Null(info.Metadata.Author);
-        Assert.Equal("Preserved subject", info.Metadata.Subject);
-        Assert.Equal("third, fourth", info.Metadata.Keywords);
+        Assert.Equal("Synchronized title", info.Properties.Title);
+        Assert.Null(info.Properties.Author);
+        Assert.Equal("Preserved subject", info.Properties.Subject);
+        Assert.Equal("third, fourth", info.Properties.Keywords);
         Assert.Equal("Synchronized title", info.XmpMetadata!.Title);
         Assert.Null(info.XmpMetadata.Creator);
         Assert.Equal("Preserved subject", info.XmpMetadata.Description);
@@ -73,8 +73,8 @@ public class PdfMetadataSynchronizationTests {
         PdfDocument updated = PdfDocument.Load(source).Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "Created XMP", Keywords = "one; two" }, new PdfMetadataUpdateOptions { SynchronizeXmp = true }));
         PdfDocumentInfo info = updated.Inspect();
 
-        Assert.Equal("Created XMP", info.Metadata.Title);
-        Assert.Equal("Existing author", info.Metadata.Author);
+        Assert.Equal("Created XMP", info.Properties.Title);
+        Assert.Equal("Existing author", info.Properties.Author);
         Assert.Equal("Created XMP", info.XmpMetadata!.Title);
         Assert.Equal("Existing author", info.XmpMetadata.Creator);
         Assert.Equal(new[] { "one", "two" }, info.XmpMetadata.Subjects);
@@ -93,7 +93,7 @@ public class PdfMetadataSynchronizationTests {
             createXmpMetadata: false);
         PdfDocumentInfo info = PdfInspector.Inspect(updated);
 
-        Assert.Equal("Still Info only", info.Metadata.Title);
+        Assert.Equal("Still Info only", info.Properties.Title);
         Assert.Null(info.XmpMetadata);
     }
 
@@ -118,7 +118,7 @@ public class PdfMetadataSynchronizationTests {
 
         Assert.Equal(PdfMutationExecutionMode.AppendOnly, plan.ExecutionMode);
         Assert.True(updated.AsSpan(0, source.Length).SequenceEqual(source));
-        Assert.Equal("Incremental title", info.Metadata.Title);
+        Assert.Equal("Incremental title", info.Properties.Title);
         Assert.Equal("Incremental title", info.XmpMetadata!.Title);
         Assert.Equal("Existing author", info.XmpMetadata.Creator);
         Assert.Equal(new[] { "one", "two" }, info.XmpMetadata.Subjects);
@@ -143,7 +143,7 @@ public class PdfMetadataSynchronizationTests {
 
         Assert.Equal(PdfMutationExecutionMode.AppendOnly, result.MutationPlan!.ExecutionMode);
         Assert.True(updated.ToBytes().AsSpan(0, revised.Length).SequenceEqual(revised));
-        Assert.Equal("Second revision", info.Metadata.Title);
+        Assert.Equal("Second revision", info.Properties.Title);
         Assert.Equal("Second revision", info.XmpMetadata!.Title);
         Assert.Equal("First revision", info.XmpMetadata.Creator);
         Assert.Contains("Existing revision body", updated.Reader.Text(), StringComparison.Ordinal);

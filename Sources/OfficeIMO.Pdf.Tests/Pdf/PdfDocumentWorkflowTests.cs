@@ -375,8 +375,8 @@ public class PdfDocumentWorkflowTests {
         callerBuffer[20] ^= 0x10;
 
         Assert.Equal(3, document.Inspect().PageCount);
-        Assert.Equal("Workflow source", document.Inspect().Metadata.Title);
-        Assert.Equal("Workflow source", document.Reader.DocumentInfo().Metadata.Title);
+        Assert.Equal("Workflow source", document.Inspect().Properties.Title);
+        Assert.Equal("Workflow source", document.Reader.DocumentInfo().Properties.Title);
         Assert.Equal("Workflow source", document.Reader.Metadata().Title);
         Assert.Equal(3, document.Reader.Pages().Count);
         Assert.Equal(2, document.Reader.Page(2)?.PageNumber);
@@ -1191,8 +1191,8 @@ public class PdfDocumentWorkflowTests {
         Assert.Equal(
             PdfMetadataEditor.UpdateMetadata(merged.ToBytes(), title: "Workflow updated", author: "OfficeIMO Tests"),
             metadata.ToBytes());
-        Assert.Equal("Workflow updated", metadata.Inspect().Metadata.Title);
-        Assert.Equal("OfficeIMO Tests", metadata.Inspect().Metadata.Author);
+        Assert.Equal("Workflow updated", metadata.Inspect().Properties.Title);
+        Assert.Equal("OfficeIMO Tests", metadata.Inspect().Properties.Author);
 
         var stampOptions = new PdfTextStampOptions {
             X = global::OfficeIMO.OfficeLength.Points(72),
@@ -1213,13 +1213,13 @@ public class PdfDocumentWorkflowTests {
         Assert.Equal(
             PdfIncrementalUpdater.UpdateMetadata(source, title: "Append-only workflow"),
             metadata.ToBytes());
-        Assert.Equal("Append-only workflow", metadata.Inspect().Metadata.Title);
+        Assert.Equal("Append-only workflow", metadata.Inspect().Properties.Title);
         Assert.True(metadata.Inspect().Security.HasIncrementalUpdates);
 
         PdfOperationResult<PdfDocument> metadataResult = PdfDocument.Load(new System.IO.MemoryStream(source)).AppendMetadataRevisionResult(author: "OfficeIMO Incremental");
         Assert.True(metadataResult.Succeeded);
         Assert.Equal(PdfPreflightCapability.AppendMetadataRevision, metadataResult.Capability);
-        Assert.Equal("OfficeIMO Incremental", metadataResult.RequireValue().Inspect().Metadata.Author);
+        Assert.Equal("OfficeIMO Incremental", metadataResult.RequireValue().Inspect().Properties.Author);
 
         byte[] formSource = BuildSimpleFormPdf();
         var fieldValues = new Dictionary<string, string> {
@@ -1312,7 +1312,7 @@ public class PdfDocumentWorkflowTests {
         Assert.True(result.Succeeded);
         PdfDocument updated = result.RequireValue();
         PdfDocumentInfo updatedInfo = updated.Inspect();
-        Assert.Equal("Tagged append-only update", updatedInfo.Metadata.Title);
+        Assert.Equal("Tagged append-only update", updatedInfo.Properties.Title);
         Assert.True(updatedInfo.Security.HasIncrementalUpdates);
         Assert.True(updatedInfo.HasReadableTaggedContent);
         Assert.NotNull(updatedInfo.TaggedContent);
@@ -1341,7 +1341,7 @@ public class PdfDocumentWorkflowTests {
         PdfDocument updated = layered.Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "Layer-preserving update" }));
 
         PdfDocumentInfo updatedInfo = updated.Inspect();
-        Assert.Equal("Layer-preserving update", updatedInfo.Metadata.Title);
+        Assert.Equal("Layer-preserving update", updatedInfo.Properties.Title);
         Assert.True(updatedInfo.HasReadableOptionalContent);
         Assert.Equal(new[] { "Print layer", "Hidden layer" }, updatedInfo.OptionalContentGroupNames);
         PdfOptionalContentGroup hiddenLayer = Assert.Single(updatedInfo.GetOptionalContentGroupsByName("Hidden layer"));
