@@ -29,7 +29,7 @@ public class EpubToPdfBenchmarks {
             throw new InvalidDataException("The PDF did not retain the first and last chapters.");
         bool styled = profile == OfficeConversionProfile.Faithful &&
             OfficeConversionCapabilityCatalog.All.Single(route => route.Id == "epub-pdf").Fidelity == OfficeConversionFidelityKind.FixedLayout;
-        if (styled && (pdf.Images.GetPlacements().Count != chapters * imagesPerChapter || pdf.Outlines.Count != chapters))
+        if (styled && (pdf.Images.GetPlacements().Count != chapters * imagesPerChapter || pdf.Inspect().Bookmarks.Count != chapters))
             throw new InvalidDataException("The PDF did not retain the expected images and outline.");
     }
 

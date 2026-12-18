@@ -16,7 +16,7 @@ internal static class WordWorkloads {
         for (int index = 0; index < Content.ReportParagraphs; index++) {
             if (index % 20 == 0) {
                 WordParagraph heading = document.AddParagraph("Section " + (index / 20).ToString(CultureInfo.InvariantCulture));
-                heading.Style = WordParagraphStyle.Heading1;
+                SetHeading(heading);
             }
 
             string text = edited && index % 10 == 3 ? Content.Sentence(index) + " Revised." : Content.Sentence(index);
@@ -30,7 +30,7 @@ internal static class WordWorkloads {
             }
             if (index % 40 == 20) {
                 using var image = new MemoryStream(Content.Image, writable: false);
-                document.AddParagraph().AddImage(image, OfficeLength.Pixels(120), OfficeLength.Pixels(60), new OfficeIMO.Word.WordImageOptions { FileName = "logo.png" });
+                AddImage(document.AddParagraph(), image, "logo.png");
             }
         }
     }
@@ -50,7 +50,7 @@ internal static class WordWorkloads {
         int tableEvery = Content.LargeParagraphs / Content.LargeTables;
         for (int index = 0; index < Content.LargeParagraphs; index++) {
             if (index % 250 == 0) {
-                document.AddParagraph("Chapter " + (index / 250).ToString(CultureInfo.InvariantCulture)).Style = WordParagraphStyle.Heading1;
+                SetHeading(document.AddParagraph("Chapter " + (index / 250).ToString(CultureInfo.InvariantCulture)));
             }
             WordParagraph paragraph = document.AddParagraph(Content.Sentence(index));
             if (index % 4 == 0) paragraph.Bold = true;
@@ -91,7 +91,7 @@ internal static class WordWorkloads {
         for (int index = 0; index < Content.ImagesLaneImages; index++) {
             document.AddParagraph("Figure " + index.ToString(CultureInfo.InvariantCulture));
             using var image = new MemoryStream(Content.Image, writable: false);
-            document.AddParagraph().AddImage(image, OfficeLength.Pixels(120), OfficeLength.Pixels(60), new OfficeIMO.Word.WordImageOptions { FileName = "logo" + index.ToString(CultureInfo.InvariantCulture) + ".png" });
+            AddImage(document.AddParagraph(), image, "logo" + index.ToString(CultureInfo.InvariantCulture) + ".png");
         }
         return document.ToBytes();
     }
@@ -162,7 +162,7 @@ internal static class WordWorkloads {
 
     internal static byte[] CreateFillTemplate() {
         using WordDocument document = WordDocument.Create();
-        document.AddParagraph("Invoice {{Number}} for {{Customer}}").Style = WordParagraphStyle.Heading1;
+        SetHeading(document.AddParagraph("Invoice {{Number}} for {{Customer}}"));
         document.AddParagraph("Issued {{Date}} by {{Seller}}. Payment is due within {{Terms}} days.");
         WordTable table = document.AddTable(2, 4);
         string[] header = { "Item", "Quantity", "Price", "Total" };
@@ -190,6 +190,20 @@ internal static class WordWorkloads {
         }
         return document.ToBytes();
     }
+
+    // 3.6.2 names paragraph styles WordParagraphStyles and takes the image file name as an argument; 4.0 uses
+    // WordParagraphStyle and WordImageOptions.
+#if OFFICEIMO_RELEASE
+    private static void SetHeading(WordParagraph paragraph) => paragraph.Style = WordParagraphStyles.Heading1;
+
+    private static void AddImage(WordParagraph paragraph, Stream image, string fileName) =>
+        paragraph.AddImage(image, fileName, OfficeLength.Pixels(120), OfficeLength.Pixels(60));
+#else
+    private static void SetHeading(WordParagraph paragraph) => paragraph.Style = WordParagraphStyle.Heading1;
+
+    private static void AddImage(WordParagraph paragraph, Stream image, string fileName) =>
+        paragraph.AddImage(image, OfficeLength.Pixels(120), OfficeLength.Pixels(60), new WordImageOptions { FileName = fileName });
+#endif
 
     /// <summary>Writes a tracked-changes document of the differences between the report and its revision.</summary>
     internal static long Compare(string outputPath) {

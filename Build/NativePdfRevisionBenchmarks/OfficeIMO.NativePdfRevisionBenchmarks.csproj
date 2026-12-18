@@ -23,6 +23,7 @@
     <Compile Include="../../Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/PdfNativeOperationsBenchmarks.cs" />
     <Compile Include="../../Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/PdfBenchmarkScenarios.cs" />
     <Compile Include="../../Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/PdfBenchmarkValidation.cs" />
+    <Compile Include="../../Sources/Benchmarks/BenchmarkOutputValidationLog.cs" Link="Shared/BenchmarkOutputValidationLog.cs" />
     <Compile Include="../../Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/PdfManipulationValidation.cs" />
     <Compile Include="../../Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/ITextPdfGenerator.cs" />
     <Compile Include="../../Sources/OfficeIMO.Pdf.Benchmarks.Comparisons/MigraDocPdfGenerator.cs" />

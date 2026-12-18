@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../PdfQualityCorpus/MultilingualLayoutCorpus.cs" Link="MultilingualLayoutCorpus.cs" />
+    <Compile Include="../PdfQualityCorpus/CorpusPdfInput.cs" Link="CorpusPdfInput.cs" />
     <Compile Include="../PdfQualityCorpus/LayoutAcceptance.cs" Link="LayoutAcceptance.cs" />
     <Compile Include="../PdfQualityCorpus/ScanTextAccuracy.cs" Link="ScanTextAccuracy.cs" />
     <Reference Include="OfficeIMO.Core"><HintPath>$(PdfLayoutBaselineRoot)/Sources/OfficeIMO.Core/bin/Release/net10.0/OfficeIMO.Core.dll</HintPath></Reference>

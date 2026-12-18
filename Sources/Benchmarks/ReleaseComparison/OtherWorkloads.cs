@@ -59,7 +59,8 @@ internal static class PdfWorkloads {
 #if OFFICEIMO_RELEASE
         return PdfDocument.Merge(documents).ToBytes();
 #else
-        return documents[0].Append(documents.Skip(1)).RequireValue().ToBytes();
+        documents[0].Append(documents.Skip(1));
+        return documents[0].ToBytes();
 #endif
     }
 }
@@ -94,7 +95,7 @@ internal static class CsvWorkloads {
 #if OFFICEIMO_RELEASE
         document.WithHeader("Id", "Name", "Region", "Amount", "Date", "Active");
 #else
-        document.Header("Id", "Name", "Region", "Amount", "Date", "Active");
+        document.Headers("Id", "Name", "Region", "Amount", "Date", "Active");
 #endif
         for (int row = 0; row < Content.CsvRows; row++) {
             document.AddRow(row, "Customer " + row.ToString(CultureInfo.InvariantCulture),

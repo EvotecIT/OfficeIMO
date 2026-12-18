@@ -29,8 +29,8 @@ internal static class EvidenceFixtures {
         string directory = Path.Combine(repository, "Sources", "OfficeIMO.Xps.Tests", "Fixtures", "ImageDefaults");
         foreach (string file in File.ReadLines(Path.Combine(directory, "expected.csv")).Skip(1)
             .Select(line => line.Split(',')[0]).Distinct(StringComparer.Ordinal)) {
-            var document = XpsDocument.Create(XpsFormat.Xps);
-            document.AddPage(16, 8).AddImage(Path.Combine(directory, file), OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Pixels(16), OfficeLength.Pixels(8));
+            var document = XpsDocument.Create(new XpsCreateOptions { Format = XpsFormat.Xps });
+            document.AddPage(new OfficePageSize(OfficeLength.Pixels(16), OfficeLength.Pixels(8))).AddImage(Path.Combine(directory, file), OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Pixels(16), OfficeLength.Pixels(8));
             yield return new("image-" + file.Replace('.', '-'), document);
         }
         byte[] nativePackage = WpfFixtureProducer.Create(repository, output);
@@ -43,8 +43,8 @@ internal static class EvidenceFixtures {
 
     private static Fixture Stroke(string name, string geometry, string start, string end, string dash,
         string? dashes = null, double miter = 10, string color = "#FF0000FF") {
-        var document = XpsDocument.Create(XpsFormat.Xps);
-        var page = document.AddPage(200, 160).AddPath(geometry, stroke: OfficeColor.Black, strokeThickness: OfficeLength.Pixels(20));
+        var document = XpsDocument.Create(new XpsCreateOptions { Format = XpsFormat.Xps });
+        var page = document.AddPage(new OfficePageSize(OfficeLength.Pixels(200), OfficeLength.Pixels(160))).AddPath(geometry, stroke: OfficeColor.Black, strokeThickness: OfficeLength.Pixels(20));
         var xml = page.GetMarkup();
         var path = xml.Elements().Single();
         path.SetAttributeValue("Stroke", color);
@@ -58,8 +58,8 @@ internal static class EvidenceFixtures {
     }
 
     private static Fixture Radial(string name, int focus, string spread, string transform = "1,0,0,1,0,0") {
-        var document = XpsDocument.Create(XpsFormat.Xps);
-        var page = document.AddPage(200, 160);
+        var document = XpsDocument.Create(new XpsCreateOptions { Format = XpsFormat.Xps });
+        var page = document.AddPage(new OfficePageSize(OfficeLength.Pixels(200), OfficeLength.Pixels(160)));
         var xml = page.GetMarkup();
         XNamespace ns = xml.Name.Namespace;
         xml.Add(new XElement(ns + "Path", new XAttribute("Data", "M0,0H200V160H0Z"),
