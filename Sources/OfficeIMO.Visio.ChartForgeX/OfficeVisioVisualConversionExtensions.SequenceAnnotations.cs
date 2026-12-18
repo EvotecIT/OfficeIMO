@@ -172,7 +172,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
         VisualArtifactInterchangeAnnotation annotation,
         OfficeVisioVisualOptions options,
         OfficeVisioVisualConversionReport report) {
-        shape.Data["CFX.Id"] = annotation.Id;
+        shape.SetShapeData("CFX.Id", annotation.Id);
         if (!options.IncludeShapeData) return;
         var data = new Dictionary<string, string?>(StringComparer.Ordinal);
         AddValue(data, "CFX.Id", annotation.Id);
@@ -201,7 +201,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
         VisualArtifactInterchangeAnnotation first = projection.Annotations[0];
         ApplySequenceAnnotationShapeData(shape, first, options, report);
         string eventIds = string.Join(",", projection.Annotations.Select(annotation => annotation.Id));
-        shape.Data["CFX.ActivationEventIds"] = eventIds;
+        shape.SetShapeData("CFX.ActivationEventIds", eventIds);
         if (!options.IncludeShapeData) return;
         shape.SetShapeData("CFX.ActivationEventIds", eventIds);
         for (int index = 0; index < projection.Annotations.Count; index++) {

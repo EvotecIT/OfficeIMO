@@ -13,8 +13,8 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Styles");
             VisioShape first = page.AddStencilShapeAtPin(VisioStencils.BasicShapes.Get("rectangle"), "first", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), "First");
             VisioShape second = page.AddStencilShapeAtPin(VisioStencils.BasicShapes.Get("rectangle"), "second", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), "Second");
-            first.Data["Style"] = "Primary";
-            second.Data["Style"] = "Primary";
+            first.SetShapeData("Style", "Primary");
+            second.SetShapeData("Style", "Primary");
             VisioConnector connector = page.AddConnector(first, second, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left);
 
             first.ApplyStyle(theme.Decision);

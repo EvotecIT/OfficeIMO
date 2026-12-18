@@ -202,7 +202,8 @@ public class VisioFreeConnectorTests {
         var document = VisioDocument.Create(); var page = document.AddPage("Route");
         page.AddConnector("route", new OfficePoint(0, 0), new OfficePoint(4, 4)).RouteThrough(new VisioConnectorWaypoint(0, 4));
         document = RoundTrip(document, true); page = document.Pages[0];
-        page.Connectors[0].Waypoints[0] = new VisioConnectorWaypoint(2, 5);
+        page.Connectors[0].RemoveWaypoint(page.Connectors[0].Waypoints[0]);
+        page.Connectors[0].AddWaypoint(new VisioConnectorWaypoint(2, 5), 0);
         var duplicate = document.DuplicatePage(page, new VisioPageDuplicationOptions { Name = "Copy" });
         Assert.Equal(CurvePath(page, "route"), CurvePath(duplicate, duplicate.Connectors[0].Id));
         var loaded = RoundTrip(document, false);

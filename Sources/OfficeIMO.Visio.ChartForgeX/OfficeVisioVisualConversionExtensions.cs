@@ -504,7 +504,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
             OfficeIMO.OfficeColor? fillColor = MapNativeColor(participant.BackgroundColor, "Sequence participant background", participant.Id, report);
             if (lineColor.HasValue) shape.LineColor = lineColor.Value;
             if (fillColor.HasValue) shape.FillColor = fillColor.Value;
-            shape.Data["CFX.Id"] = participant.Id;
+            shape.SetShapeData("CFX.Id", participant.Id);
             var data = new Dictionary<string, string?>(StringComparer.Ordinal);
             if (options.IncludeShapeData) {
                 AddValue(data, "CFX.Id", participant.Id);
@@ -542,7 +542,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
             connector.LinePattern = OfficeStrokeDashStyleMapper.ToVisioLinePattern(MapSequenceLineStyle(message.Sequence!.LineStyle));
             OfficeIMO.OfficeColor? lineColor = MapNativeColor(message.Color, "Sequence message", message.Id, report);
             if (lineColor.HasValue) connector.LineColor = lineColor.Value;
-            connector.Data["CFX.Id"] = message.Id;
+            connector.SetShapeData("CFX.Id", message.Id);
             var data = new Dictionary<string, string?>(StringComparer.Ordinal);
             if (options.IncludeShapeData) {
                 AddValue(data, "CFX.Id", message.Id);

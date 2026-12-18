@@ -44,10 +44,10 @@ namespace OfficeIMO.Visio.Diagrams {
                 throw new InvalidOperationException("Graph routes require attached endpoints.");
             connector.FromConnectionPoint = AddRouteEndpoint(connector.From, first.X, first.Y);
             connector.ToConnectionPoint = AddRouteEndpoint(connector.To, last.X, last.Y);
-            connector.Waypoints.Clear();
+            connector.WaypointList.Clear();
             for (int i = 1; i < route.PointsInches.Count - 1; i++) {
                 var point = route.PointsInches[i];
-                connector.Waypoints.Add(new VisioConnectorWaypoint(point.X.ToInches(_unit), point.Y.ToInches(_unit)));
+                connector.WaypointList.Add(new VisioConnectorWaypoint(point.X.ToInches(_unit), point.Y.ToInches(_unit)));
             }
         }
 
@@ -72,7 +72,7 @@ namespace OfficeIMO.Visio.Diagrams {
                 }
             }
             var created = new VisioConnectionPoint(localX, localY, 0, 0);
-            shape.ConnectionPoints.Add(created);
+            shape.ConnectionPointList.Add(created);
             AddIndexedPoint(buckets, created);
             index.IndexedCount++;
             return created;

@@ -328,14 +328,14 @@ namespace OfficeIMO.Visio {
             }
 
             foreach (VisioConnectorWaypoint waypoint in source.Waypoints) {
-                clone.Waypoints.Add(new VisioConnectorWaypoint(waypoint.XInches + offsetX, waypoint.YInches + offsetY));
+                clone.WaypointList.Add(new VisioConnectorWaypoint(waypoint.XInches + offsetX, waypoint.YInches + offsetY));
             }
 
             CopyLayerNames(source.LayerNames, clone.LayerNames);
             clone.NativeLayerMembership = source.NativeLayerMembership?.Clone();
             CopyHyperlinks(source.HyperlinkList, clone.HyperlinkList, VisioHyperlinkRowNames.Inherited(source, sourceDocument));
             CopyDictionary(source.Data, clone.Data);
-            CopyShapeData(source.ShapeData, clone.ShapeData, clone.Data);
+            CopyShapeData(source.ShapeData, clone.ShapeDataList, clone.Data);
             CopyProtection(source.Protection, clone.Protection);
             CopyElements(source.PreservedGeometrySections, clone.PreservedGeometrySections);
             CopyElements(source.PreservedCellElements, clone.PreservedCellElements);
@@ -421,7 +421,7 @@ namespace OfficeIMO.Visio {
                 VisioConnectionPoint clonedPoint = new(point.XInches, point.YInches, point.DirX, point.DirY) {
                     SectionIndex = point.SectionIndex
                 };
-                clone.ConnectionPoints.Add(clonedPoint);
+                clone.ConnectionPointList.Add(clonedPoint);
                 connectionPointMap[point] = clonedPoint;
             }
         }

@@ -26,7 +26,7 @@ namespace OfficeIMO.Tests {
             source.Protection.Size().Text();
 
             VisioShape target = page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("decision"), "target", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), "Target?");
-            target.Data["Owner"] = "Operations";
+            target.SetShapeData("Owner", "Operations");
             VisioShape external = page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("process"), "external", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), "External");
 
             VisioConnector internalConnector = page.AddConnector(source, target, ConnectorKind.RightAngle, VisioSide.Right, VisioSide.Left);
@@ -42,12 +42,12 @@ namespace OfficeIMO.Tests {
             internalConnector.HorizontalJumpDirection = VisioHorizontalLineJumpDirection.Up;
             internalConnector.VerticalJumpDirection = VisioVerticalLineJumpDirection.Right;
             internalConnector.RerouteBehavior = VisioConnectorRerouteBehavior.OnCrossover;
-            internalConnector.Waypoints.Add(VisioConnectorWaypoint.At(OfficeLength.Inches(3.2), OfficeLength.Inches(6.7)));
+            internalConnector.AddWaypoint(VisioConnectorWaypoint.At(OfficeLength.Inches(3.2), OfficeLength.Inches(6.7)));
             internalConnector.LabelPlacement = VisioConnectorLabelPlacement.At(OfficeLength.Inches(3.5), OfficeLength.Inches(6.9));
             internalConnector.AddHyperlink("https://example.org/route", "Route docs");
             internalConnector.SetShapeData("Owner", "Operations", "Owner", VisioShapeDataType.String);
-            internalConnector.Data["Owner"] = "Platform";
-            internalConnector.Data["Protocol"] = "HTTPS";
+            internalConnector.SetShapeData("Owner", "Platform");
+            internalConnector.SetShapeData("Protocol", "HTTPS");
             internalConnector.Protection.Endpoints();
 
             VisioConnector externalConnector = page.AddConnector(source, external, ConnectorKind.Dynamic, VisioSide.Bottom, VisioSide.Left);

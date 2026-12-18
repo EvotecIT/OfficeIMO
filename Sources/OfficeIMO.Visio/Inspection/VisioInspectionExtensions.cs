@@ -143,7 +143,7 @@ namespace OfficeIMO.Visio {
                 shape.IsDiagramAdornment,
                 shape.CalloutTargetId,
                 SortStrings(shape.LayerNames),
-                CreateShapeDataSnapshot(shape.ShapeData, ref remainingShapeDataRows),
+                CreateShapeDataSnapshot(shape.ShapeDataList, ref remainingShapeDataRows),
                 CreateUserCellSnapshot(shape.UserCells),
                 CreateDataSnapshot(shape.Data, includeFullDataMirror),
                 CreateConnectionPointSnapshot(shape.ConnectionPoints),
@@ -186,7 +186,7 @@ namespace OfficeIMO.Visio {
                 connector.StartArrow?.ToString(),
                 connector.EndArrow?.ToString(),
                 SortStrings(connector.LayerNames),
-                CreateShapeDataSnapshot(connector.ShapeData, ref remainingShapeDataRows),
+                CreateShapeDataSnapshot(connector.ShapeDataList, ref remainingShapeDataRows),
                 CreateDataSnapshot(connector.Data, includeFullDataMirror));
         }
 

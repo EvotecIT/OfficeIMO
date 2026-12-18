@@ -22,7 +22,7 @@ public sealed class VisioReflectedDiagramCoordinateTests {
         VisioPage page = document.Pages[0];
         VisioShape shape = page.GetShape("1")!;
         var point = new VisioConnectionPoint(0, 0, 1, 0);
-        shape.ConnectionPoints.Add(point);
+        shape.AddConnectionPoint(point);
         VisioShape target = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(7, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(7, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Target");
         VisioConnector connector = page.AddConnector(shape, target, ConnectorKind.Straight);
         connector.FromConnectionPoint = point;

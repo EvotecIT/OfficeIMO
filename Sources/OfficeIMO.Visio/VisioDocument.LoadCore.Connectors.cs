@@ -129,7 +129,7 @@ namespace OfficeIMO.Visio {
             }
 
             for (int i = 1; i < points.Count - 1; i++) {
-                connector.Waypoints.Add(new VisioConnectorWaypoint(points[i].X, points[i].Y));
+                connector.WaypointList.Add(new VisioConnectorWaypoint(points[i].X, points[i].Y));
             }
         }
 

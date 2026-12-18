@@ -38,7 +38,7 @@ public sealed partial class VisioMasterReplacementTests {
         child.FillColor = OfficeColor.LightBlue;
         child.TextStyle = new VisioTextStyle { FontSize = OfficeLength.Points(12), TextWidth = OfficeLength.Inches(.5), TextPinX = OfficeLength.Inches(.6) };
         VisioTextStyle style = child.TextStyle;
-        var point = new VisioConnectionPoint(.8, .25, 1, 0); child.ConnectionPoints.Add(point);
+        var point = new VisioConnectionPoint(.8, .25, 1, 0); child.AddConnectionPoint(point);
         VisioShape target = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(10, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)));
         VisioConnector connector = page.AddConnector(child, target, ConnectorKind.Straight);
         connector.FromConnectionPoint = point;

@@ -206,7 +206,7 @@ public partial class VisioDocument {
             .FirstOrDefault(section => IsShapeDataSectionName(section.Attribute("N")?.Value));
         if (connectorPropSection != null) {
             connector.ShapeDataSectionName = connectorPropSection.Attribute("N")?.Value ?? "Prop";
-            ParseShapeDataRows(connectorPropSection, vNs, connector.ShapeData, connector.PreservedDataRows, connector.Data);
+            ParseShapeDataRows(connectorPropSection, vNs, connector.ShapeDataList, connector.PreservedDataRows, connector.Data);
         }
 
         connector.FromConnectionPoint = fromShape == null ? null : ResolveConnectionPoint(fromShape, fromCell);

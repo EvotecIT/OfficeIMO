@@ -16,7 +16,7 @@ namespace OfficeIMO.Tests {
             gateway.NameU = "Rectangle";
             gateway.SetShapeData("Owner", "Platform", "Owner", VisioShapeDataType.String);
             gateway.SetUserCell(VisioSemanticUserCells.Kind, "Gateway", "STR", prompt: "semantic kind");
-            gateway.Data["Tier"] = "Edge";
+            gateway.SetShapeData("Tier", "Edge");
             VisioShape service = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.7, page.DefaultUnit)), "Service");
             VisioConnector connector = page.AddConnector(gateway, service, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left)
                 .RouteOrthogonal()
@@ -111,7 +111,7 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Escapes", OfficeLength.Inches(6), OfficeLength.Inches(4));
             VisioShape node = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Line 1\nLine 2");
-            node.Data["owner=team\nprimary"] = "value=one\nvalue two";
+            node.SetShapeData("owner=team\nprimary", "value=one\nvalue two");
 
             VisioInspectionSnapshot before = document.Inspect();
             string text = before.ToText();
