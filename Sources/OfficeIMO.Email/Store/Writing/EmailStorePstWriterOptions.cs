@@ -6,8 +6,9 @@ namespace OfficeIMO.Email.Store;
 /// <summary>Settings for creating a Unicode PST file.</summary>
 /// <remarks>
 /// Under <see cref="OfficeLossPolicy.Fail"/> a fidelity warning prevents completion and leaves an existing destination untouched.
-/// <see cref="OfficeOutputOptions.MaxOutputBytes"/> covers the PST file and has no limit by default. Progress counts items and bytes
-/// and never carries message content.
+/// <see cref="OfficeOutputOptions.MaxOutputBytes"/> covers the completed PST file and has no limit by default. An item or folder that
+/// would take <see cref="EmailStorePstWriter.ProjectedLength"/> past it is refused without changing the file, so a caller can complete
+/// the PST and continue in a new one. Progress counts items and the projected file size and never carries message content.
 /// </remarks>
 [PowerForge.Fluent.Fluent]
 public sealed class EmailStorePstWriterOptions : OfficeOutputOptions {

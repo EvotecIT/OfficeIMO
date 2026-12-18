@@ -57,6 +57,33 @@ internal sealed class PstWriterItemJournal : IDisposable {
             payloadOffset, payloadLength));
     }
 
+    /// <summary>Drops the rows added after the first <paramref name="count"/>, whose payload ends at <paramref name="payloadLength"/>.</summary>
+    internal void Truncate(int count, long payloadLength) {
+        _indexWriter.Flush();
+        long length = checked(count * (long)RecordLength);
+        if (length > _index.Length || payloadLength > _payload.Length) {
+            throw new ArgumentOutOfRangeException(nameof(count));
+        }
+        _index.SetLength(length);
+        _payload.SetLength(payloadLength);
+    }
+
+    /// <summary>Reads every spooled row in the order it was added, with its folder and kind.</summary>
+    internal IEnumerable<(uint FolderNid, bool Associated, PstWriterTableRow Row)> ReadAll() {
+        Flush(durable: false);
+        using (var index = new FileStream(_indexPath, FileMode.Open, FileAccess.Read,
+            FileShare.ReadWrite, 64 * 1024, FileOptions.SequentialScan))
+        using (var reader = new BinaryReader(index, Encoding.UTF8, leaveOpen: false))
+        using (var payload = new FileStream(_payloadPath, FileMode.Open, FileAccess.Read,
+            FileShare.ReadWrite, 64 * 1024, FileOptions.SequentialScan)) {
+            long length = checked(Count * (long)RecordLength);
+            while (index.Position < length) {
+                ItemRecord record = ReadRecord(reader);
+                yield return (record.FolderNid, record.Associated, ReadRow(payload, record));
+            }
+        }
+    }
+
     internal PstWriterItemSortedReader OpenSorted(int maximumRecordsInMemory) {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumRecordsInMemory);
         Flush(durable: false);
@@ -223,6 +250,25 @@ internal sealed class PstWriterItemJournal : IDisposable {
         return new MapiProperty(id, type, decoded, flags);
     }
 
+    private static PstWriterTableRow ReadRow(FileStream payloadStream, ItemRecord record) {
+        payloadStream.Position = record.PayloadOffset;
+        var bytes = new byte[record.PayloadLength];
+        int total = 0;
+        while (total < bytes.Length) {
+            int read = payloadStream.Read(bytes, total, bytes.Length - total);
+            if (read == 0) throw new EndOfStreamException("A spooled PST table row is truncated.");
+            total += read;
+        }
+        using (var buffer = new MemoryStream(bytes, writable: false))
+        using (var reader = new BinaryReader(buffer, Encoding.UTF8, leaveOpen: false)) {
+            int count = reader.ReadInt32();
+            if (count < 0 || count > 512) throw new InvalidDataException("A spooled PST table row has an invalid property count.");
+            var properties = new MapiProperty[count];
+            for (int index = 0; index < count; index++) properties[index] = ReadProperty(reader);
+            return new PstWriterTableRow(record.Nid, properties);
+        }
+    }
+
     private static bool IsUnread(IEnumerable<MapiProperty> properties) {
         int? flags = properties.GetNullableMapiValue(MapiKnownProperties.PidTag.MessageFlags);
         return !flags.HasValue || (flags.Value & 1) == 0;
@@ -286,24 +332,7 @@ internal sealed class PstWriterItemJournal : IDisposable {
 
         internal bool IsExhausted => !_current.HasValue;
 
-        private PstWriterTableRow ReadRow(ItemRecord record) {
-            _payload.Position = record.PayloadOffset;
-            var bytes = new byte[record.PayloadLength];
-            int total = 0;
-            while (total < bytes.Length) {
-                int read = _payload.Read(bytes, total, bytes.Length - total);
-                if (read == 0) throw new EndOfStreamException("A spooled PST table row is truncated.");
-                total += read;
-            }
-            using (var buffer = new MemoryStream(bytes, writable: false))
-            using (var reader = new BinaryReader(buffer, Encoding.UTF8, leaveOpen: false)) {
-                int count = reader.ReadInt32();
-                if (count < 0 || count > 512) throw new InvalidDataException("A spooled PST table row has an invalid property count.");
-                var properties = new MapiProperty[count];
-                for (int index = 0; index < count; index++) properties[index] = ReadProperty(reader);
-                return new PstWriterTableRow(record.Nid, properties);
-            }
-        }
+        private PstWriterTableRow ReadRow(ItemRecord record) => PstWriterItemJournal.ReadRow(_payload, record);
 
         private void MoveNext() {
             if (_run == null || _reader == null || _run.Position >= _run.Length) {

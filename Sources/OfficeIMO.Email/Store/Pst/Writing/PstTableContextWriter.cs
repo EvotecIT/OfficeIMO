@@ -188,6 +188,32 @@ internal static class PstTableContextWriter {
         catch (UnauthorizedAccessException) { }
     }
 
+    /// <summary>Column count and row width of a table with these required columns, including the row ID and version.</summary>
+    internal static (int Columns, int RowSize) MeasureLayout(IEnumerable<MapiProperty> requiredColumns) {
+        Column[] columns = CreateColumns(requiredColumns);
+        AssignLayout(columns, out _, out _, out int oneByteEnd);
+        return (columns.Length, checked(oneByteEnd + (columns.Length + 7) / 8));
+    }
+
+    /// <summary>Whether a cell of this type is stored in the row itself rather than in the heap or a subnode.</summary>
+    internal static bool IsStoredInRow(MapiPropertyType type) {
+        switch (type) {
+            case MapiPropertyType.Integer16:
+            case MapiPropertyType.Integer32:
+            case MapiPropertyType.ErrorCode:
+            case MapiPropertyType.Floating32:
+            case MapiPropertyType.Boolean:
+            case MapiPropertyType.Currency:
+            case MapiPropertyType.Integer64:
+            case MapiPropertyType.Floating64:
+            case MapiPropertyType.FloatingTime:
+            case MapiPropertyType.Time:
+                return true;
+            default:
+                return false;
+        }
+    }
+
     /// <summary>The row version given to a row whose source has none.</summary>
     internal static MapiProperty CreateRowVersion() => new MapiProperty(
         MapiKnownProperties.PidTag.LtpRowVer.PropertyId!.Value, MapiKnownProperties.PidTag.LtpRowVer.PreferredType, 0);

@@ -137,7 +137,10 @@ internal sealed class EmailStorePstMerger {
             format = session.Format;
             folderCount = session.Folders.Count;
             ReportProgress(EmailStoreMergeStage.MappingFolders, sourceIndex);
+            // A writer limit while adding folders stops the merge; it is not a source that can be skipped.
+            destinationWriteInProgress = true;
             Dictionary<string, string> folderMap = CreateFolderMap(writer, session, source, sourceIndex);
+            destinationWriteInProgress = false;
             CollectFolderRoleCandidates(session, folderMap);
             ReportProgress(EmailStoreMergeStage.WritingItems, sourceIndex);
             int remaining = _options.MaxItems - _inspected;

@@ -37,6 +37,22 @@ internal sealed class PstWriterAllocationMap : IDisposable {
         }
     }
 
+    /// <summary>Marks everything from <paramref name="offset"/> on as free again. The offset is 64-byte aligned.</summary>
+    internal void ClearFrom(long offset) {
+        long firstIndex = Math.Max(0, (offset - FirstAmapOffset) / AmapInterval);
+        long pageCount = _stream.Length / PageDataLength;
+        for (long index = firstIndex; index < pageCount; index++) {
+            long coverageStart = FirstAmapOffset + index * AmapInterval;
+            int firstBit = offset <= coverageStart ? 0 : checked((int)((offset - coverageStart) / 64));
+            if (firstBit >= PageDataLength * 8) continue;
+            byte[] page = Read(index);
+            for (int bit = firstBit; bit < PageDataLength * 8; bit++) {
+                page[bit / 8] &= unchecked((byte)~(1 << (7 - bit % 8)));
+            }
+            Write(index, page);
+        }
+    }
+
     internal byte[] Read(long index) {
         var page = new byte[PageDataLength];
         long offset = checked(index * PageDataLength);

@@ -88,6 +88,7 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
         _items = new PstWriterItemJournal(_temporaryPath, resume: true,
             state.ItemJournalCount, state.ItemPayloadLength);
         _file = new PstWriterFile(_temporaryPath, state.File);
+        RebuildProjection();
         ReportProgress(OfficeProgressStage.Rendering);
     }
 
@@ -99,6 +100,8 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
 
     internal void SuppressWriterOwnedSpamSearchFolder() {
         ThrowIfUnavailable();
+        if (!_folders.TryGetValue(SpamSearchFolderNid, out FolderState? folder)) return;
+        UnregisterFolder(folder);
         _folders.Remove(SpamSearchFolderNid);
     }
 
@@ -110,7 +113,8 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
         ThrowIfUnavailable();
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         if (_userFolderCount >= _options.MaxFolders) {
-            throw new InvalidOperationException("The configured PST folder limit has been reached.");
+            throw EmailLimit.Exceeded(nameof(EmailStorePstWriterOptions.MaxFolders), _userFolderCount + 1L,
+                _options.MaxFolders);
         }
         if (specialFolderKind != EmailStoreSpecialFolderKind.Unknown) {
             if (!CanAssignUserSpecialFolder(specialFolderKind)) {
@@ -123,9 +127,19 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
             }
         }
         uint parentNid = parentFolderId == null ? IpmSubtreeNid : ParseFolderId(parentFolderId);
+        uint nextFolderIndex = _nextFolderIndex;
         uint nid = AllocateNid(ref _nextFolderIndex, 0x02);
-        _folders.Add(nid, new FolderState(nid, parentNid, name, containerClass, false,
-            specialFolderKind));
+        var folder = new FolderState(nid, parentNid, name, containerClass, false, specialFolderKind);
+        _folders.Add(nid, folder);
+        RegisterFolder(folder);
+        try {
+            ThrowIfProjectedOverLimit(pendingNodes: 0);
+        } catch (OfficeLimitExceededException) {
+            UnregisterFolder(folder);
+            _folders.Remove(nid);
+            _nextFolderIndex = nextFolderIndex;
+            throw;
+        }
         _userFolderCount++;
         ReportProgress(OfficeProgressStage.Rendering);
         return FormatId(nid);
@@ -135,8 +149,10 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
         ThrowIfUnavailable();
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         FolderState folder = _folders[ParseFolderId(folderId)];
+        UnregisterFolder(folder);
         folder.Name = name;
         folder.ContainerClass = containerClass;
+        RegisterFolder(folder);
     }
 
     internal bool TryConfigureFolderRole(string folderId, EmailStoreSpecialFolderKind role) {
@@ -167,18 +183,12 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
         ThrowIfUnavailable();
         cancellationToken.ThrowIfCancellationRequested();
         if (_itemCount >= _options.MaxItems) {
-            throw new InvalidOperationException("The configured PST item limit has been reached.");
+            throw EmailLimit.Exceeded(nameof(EmailStorePstWriterOptions.MaxItems), _itemCount + 1L, _options.MaxItems);
         }
         uint folderNid = ParseFolderId(folderId);
-        uint itemNid = AllocateNid(ref _nextMessageIndex, isAssociated ? 0x08U : 0x04U);
-        WrittenMessage message = writeMessage(itemNid);
-        _nodes.Add(new PstWriterNode(itemNid, folderNid, message.Context.DataBid,
-            message.Context.SubnodeBid));
-        EnsureOutputLimit();
-        IReadOnlyList<MapiProperty> tableProperties = SelectTableProperties(
-            message.TableProperties, isAssociated ? AssociatedColumns : ContentsColumns);
-        _items.Add(folderNid, itemNid, isAssociated, tableProperties);
         FolderState folder = _folders[folderNid];
+        uint itemNid = WriteItemWithinLimit(folder, isAssociated, writeMessage,
+            out IReadOnlyList<MapiProperty> tableProperties);
         if (isAssociated) folder.AssociatedItemCount++;
         else {
             folder.NormalItemCount++;
@@ -196,6 +206,8 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
     internal EmailStorePstWriteReport Complete(CancellationToken cancellationToken) {
         ThrowIfUnavailable();
         cancellationToken.ThrowIfCancellationRequested();
+        // Every accepted item and folder kept this within the limit; check before anything is written.
+        ThrowIfProjectedOverLimit(pendingNodes: 0);
         _finalizing = true;
         ReportProgress(OfficeProgressStage.Saving);
         using (PstWriterItemJournal.PstWriterItemSortedReader items =
@@ -278,9 +290,11 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
         kind != EmailStoreSpecialFolderKind.SearchRoot;
 
     private void AddSystemFolder(uint nid, uint parentNid, string name,
-        string? containerClass, bool search, EmailStoreSpecialFolderKind specialFolderKind) =>
-        _folders.Add(nid, new FolderState(nid, parentNid, name, containerClass, search,
-            specialFolderKind));
+        string? containerClass, bool search, EmailStoreSpecialFolderKind specialFolderKind) {
+        var folder = new FolderState(nid, parentNid, name, containerClass, search, specialFolderKind);
+        _folders.Add(nid, folder);
+        RegisterFolder(folder);
+    }
 
     private uint ParseFolderId(string value) {
         if (value == null || value.Length != 12 ||
@@ -312,18 +326,35 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
     }
 
     private void Report(EmailStoreDiagnostic diagnostic) {
+        // Diagnostics of an item count once the item is kept.
+        if (_pendingDiagnostics != null) {
+            // Held within the same bound and by the same rule: a full list gives up information, never a loss.
+            if (_pendingDiagnostics.Count < _options.MaxDiagnostics) {
+                _pendingDiagnostics.Add(diagnostic);
+                return;
+            }
+            _pendingInformationDropped = true;
+            if (!EmailStoreFidelityProjection.HasLoss(diagnostic)) return;
+            int index = _pendingDiagnostics.FindLastIndex(existing => !EmailStoreFidelityProjection.HasLoss(existing));
+            if (index >= 0) _pendingDiagnostics[index] = diagnostic;
+            else _pendingLossDropped = true;
+            return;
+        }
         if (_diagnostics.Count < _options.MaxDiagnostics) {
             _diagnostics.Add(diagnostic);
             return;
         }
-        // A full list gives up information, never a loss. One notice replaces the first entry that has to go.
-        if (!_informationOmitted) {
-            _informationOmitted = true;
-            ReplaceInformation(new EmailStoreDiagnostic(InformationOmittedCode,
-                "The report reached its diagnostic limit, so some informational entries were left out.",
-                OfficeDiagnosticSeverity.Information));
-        }
+        NoteInformationOmitted();
         if (EmailStoreFidelityProjection.HasLoss(diagnostic) && !ReplaceInformation(diagnostic)) _diagnosticsTruncated = true;
+    }
+
+    // A full list gives up information, never a loss. One notice replaces the first entry that has to go.
+    private void NoteInformationOmitted() {
+        if (_informationOmitted) return;
+        _informationOmitted = true;
+        ReplaceInformation(new EmailStoreDiagnostic(InformationOmittedCode,
+            "The report reached its diagnostic limit, so some informational entries were left out.",
+            OfficeDiagnosticSeverity.Information));
     }
 
     private bool ReplaceInformation(EmailStoreDiagnostic replacement) {
@@ -369,6 +400,13 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
         internal int NormalItemCount { get; set; }
         internal int AssociatedItemCount { get; set; }
         internal int UnreadItemCount { get; set; }
+        internal PstWriterTableSpace Hierarchy { get; } = new PstWriterTableSpace();
+        internal PstWriterTableSpace Contents { get; } = new PstWriterTableSpace();
+        internal PstWriterTableSpace Associated { get; } = new PstWriterTableSpace();
+        /// <summary>This folder's row in its parent's hierarchy table.</summary>
+        internal PstWriterValueSpace HierarchyRow { get; set; }
+        /// <summary>Bound of the folder's property context and tables, as counted in the projection.</summary>
+        internal PstWriterSpace Space { get; set; }
     }
 
     private readonly struct WrittenMessage {
