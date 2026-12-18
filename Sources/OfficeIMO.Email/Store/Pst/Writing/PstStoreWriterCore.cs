@@ -329,23 +329,33 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
     private void Report(EmailStoreDiagnostic diagnostic) {
         // Diagnostics of an item count once the item is kept.
         if (_pendingDiagnostics != null) {
-            // Held within the same bound; a loss that does not fit still marks the report as truncated.
-            if (_pendingDiagnostics.Count < _options.MaxDiagnostics) _pendingDiagnostics.Add(diagnostic);
-            else if (EmailStoreFidelityProjection.HasLoss(diagnostic)) _pendingLossDropped = true;
+            // Held within the same bound and by the same rule: a full list gives up information, never a loss.
+            if (_pendingDiagnostics.Count < _options.MaxDiagnostics) {
+                _pendingDiagnostics.Add(diagnostic);
+                return;
+            }
+            _pendingInformationDropped = true;
+            if (!EmailStoreFidelityProjection.HasLoss(diagnostic)) return;
+            int index = _pendingDiagnostics.FindLastIndex(existing => !EmailStoreFidelityProjection.HasLoss(existing));
+            if (index >= 0) _pendingDiagnostics[index] = diagnostic;
+            else _pendingLossDropped = true;
             return;
         }
         if (_diagnostics.Count < _options.MaxDiagnostics) {
             _diagnostics.Add(diagnostic);
             return;
         }
-        // A full list gives up information, never a loss. One notice replaces the first entry that has to go.
-        if (!_informationOmitted) {
-            _informationOmitted = true;
-            ReplaceInformation(new EmailStoreDiagnostic(InformationOmittedCode,
-                "The report reached its diagnostic limit, so some informational entries were left out.",
-                OfficeDiagnosticSeverity.Information));
-        }
+        NoteInformationOmitted();
         if (EmailStoreFidelityProjection.HasLoss(diagnostic) && !ReplaceInformation(diagnostic)) _diagnosticsTruncated = true;
+    }
+
+    // A full list gives up information, never a loss. One notice replaces the first entry that has to go.
+    private void NoteInformationOmitted() {
+        if (_informationOmitted) return;
+        _informationOmitted = true;
+        ReplaceInformation(new EmailStoreDiagnostic(InformationOmittedCode,
+            "The report reached its diagnostic limit, so some informational entries were left out.",
+            OfficeDiagnosticSeverity.Information));
     }
 
     private bool ReplaceInformation(EmailStoreDiagnostic replacement) {

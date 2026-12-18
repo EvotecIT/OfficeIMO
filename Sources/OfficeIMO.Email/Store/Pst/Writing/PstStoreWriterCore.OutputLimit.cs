@@ -29,6 +29,7 @@ internal sealed partial class PstStoreWriterCore {
     private PstWriterSpace _folderSpace;
     private List<EmailStoreDiagnostic>? _pendingDiagnostics;
     private bool _pendingLossDropped;
+    private bool _pendingInformationDropped;
 
     /// <summary>
     /// Upper bound of the file size <see cref="Complete"/> would produce now: the working file plus the folder tables,
@@ -66,6 +67,7 @@ internal sealed partial class PstStoreWriterCore {
         PstWriterRollbackPoint point = _file.CaptureRollbackPoint();
         _pendingDiagnostics = new List<EmailStoreDiagnostic>();
         _pendingLossDropped = false;
+        _pendingInformationDropped = false;
         PstWriterTableSpace table = isAssociated ? folder.Associated : folder.Contents;
         PstWriterValueSpace row = default;
         bool rowCounted = false;
@@ -83,8 +85,9 @@ internal sealed partial class PstStoreWriterCore {
             List<EmailStoreDiagnostic> diagnostics = _pendingDiagnostics;
             _pendingDiagnostics = null;
             foreach (EmailStoreDiagnostic diagnostic in diagnostics) Report(diagnostic);
+            // The pending list was full, so the report is full too once it is replayed.
+            if (_pendingInformationDropped) NoteInformationOmitted();
             if (_pendingLossDropped) _diagnosticsTruncated = true;
-            _pendingLossDropped = false;
             return itemNid;
         } catch {
             _pendingDiagnostics = null;
