@@ -576,9 +576,10 @@ internal static partial class PdfSyntax {
             cancellationToken.ThrowIfCancellationRequested();
             if (entry.Type == 0 &&
                 entry.ObjectNumber != 0 &&
-                !IsCrossReferenceStream(map, entry.ObjectNumber)) {
+                !IsSameStream(map, entry.ObjectNumber, xrefStream)) {
                 // Some producers mark the cross-reference stream's own row as free. The stream is
                 // structure, not content, and removing it would hide every compressed object it lists.
+                // Free rows for any other object, older cross-reference streams included, still apply.
                 map.Remove(entry.ObjectNumber);
                 parsedOffsets.Remove(entry.ObjectNumber);
             }
@@ -624,11 +625,10 @@ internal static partial class PdfSyntax {
         // decryption has replaced encrypted object streams in the active object map.
     }
 
-    private static bool IsCrossReferenceStream(Dictionary<int, PdfIndirectObject> map, int objectNumber) =>
+    private static bool IsSameStream(Dictionary<int, PdfIndirectObject> map, int objectNumber, PdfStream xrefStream) =>
         map.TryGetValue(objectNumber, out PdfIndirectObject? existing) &&
         !IsUnbuiltWithOtherType(existing, "XRef") &&
-        existing.Value is PdfStream stream &&
-        stream.Dictionary.Get<PdfName>("Type")?.Name == "XRef";
+        ReferenceEquals(existing.Value, xrefStream);
 
     private static List<(int Offset, (int ObjectNumber, int Offset, int Generation, bool InUse)[] Entries, int? XrefStreamOffset)> GetClassicPredecessorTablesForXrefStreamChain(
         PdfByteContentText text,
