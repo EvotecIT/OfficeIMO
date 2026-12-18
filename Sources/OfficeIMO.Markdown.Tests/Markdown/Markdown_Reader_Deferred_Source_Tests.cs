@@ -103,8 +103,8 @@ public sealed class Markdown_Reader_Deferred_Source_Tests {
         var removed = list.Items[0];
         var added = new ListItem(new InlineSequence().Text("added"));
 
-        list.Items.RemoveAt(0);
-        list.Items.Add(added);
+        list.RemoveItem(list.Items[0]);
+        list.AddItem(added);
         var parseInfo = Assert.IsType<MarkdownParseInfo>(list.Document!.ParseInfo);
 
         Assert.Equal(expectedList.SourceSpan, list.SourceSpan);

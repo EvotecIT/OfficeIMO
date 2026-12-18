@@ -34,7 +34,7 @@ public static class MarkdownPowerPointConverterExtensions {
                 new OfficeConversionReport("Markdown", "PowerPoint", diagnostics: findings));
         string root = OfficeTemporaryDirectory.Create("officeimo-markdown-deck-");
         try {
-            await MarkdownPowerPointProjection.PrepareImagesAsync(markup.Blocks, settings, root, new Dictionary<string, string>(), findings,
+            await MarkdownPowerPointProjection.PrepareImagesAsync(markup.BlockList, settings, root, new Dictionary<string, string>(), findings,
                 cancellationToken).ConfigureAwait(false);
             var projection = new OfficeConversionReport("Markdown", "PowerPoint", diagnostics: findings);
             if (settings.LossPolicy == OfficeLossPolicy.Fail) projection.ThrowIfLoss();

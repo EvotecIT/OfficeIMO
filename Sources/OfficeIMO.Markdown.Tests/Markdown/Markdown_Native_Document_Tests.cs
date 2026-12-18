@@ -2505,8 +2505,8 @@ beta
                 return document;
             }
 
-            definition.ChildBlocks.Clear();
-            definition.ChildBlocks.Add(new ParagraphBlock(new InlineSequence().Text(text)));
+            definition.ChildBlockList.Clear();
+            definition.AddChildBlock(new ParagraphBlock(new InlineSequence().Text(text)));
             return document;
         }
     }

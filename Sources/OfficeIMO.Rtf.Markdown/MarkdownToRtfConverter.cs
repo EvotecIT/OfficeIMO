@@ -48,10 +48,10 @@ internal static class MarkdownToRtfConverter {
                 ConvertHeading(document, heading, context, footnoteDefinitions);
                 break;
             case UnorderedListBlock unorderedList:
-                ConvertList(document, unorderedList.Items.AsReadOnlyList(), RtfListKind.Bullet, 1, context, footnoteDefinitions);
+                ConvertList(document, unorderedList.Items, RtfListKind.Bullet, 1, context, footnoteDefinitions);
                 break;
             case OrderedListBlock orderedList:
-                ConvertList(document, orderedList.Items.AsReadOnlyList(), RtfListKind.Decimal, Math.Max(1, orderedList.Start), context, footnoteDefinitions);
+                ConvertList(document, orderedList.Items, RtfListKind.Decimal, Math.Max(1, orderedList.Start), context, footnoteDefinitions);
                 break;
             case TableBlock table:
                 ConvertTable(document, table, context, footnoteDefinitions);
@@ -69,7 +69,7 @@ internal static class MarkdownToRtfConverter {
                 ConvertRawHtml(document, html.Html, context, "Markdown raw HTML block", footnoteDefinitions);
                 break;
             case QuoteBlock quote:
-                ConvertChildBlocks(document, quote.ChildBlocks.AsReadOnlyList(), context, "Markdown quote flattened to paragraphs.", footnoteDefinitions);
+                ConvertChildBlocks(document, quote.ChildBlocks, context, "Markdown quote flattened to paragraphs.", footnoteDefinitions);
                 break;
             case DefinitionListBlock definitionList:
                 ConvertDefinitionList(document, definitionList, context, footnoteDefinitions);
@@ -230,11 +230,11 @@ internal static class MarkdownToRtfConverter {
 
         switch (block) {
             case UnorderedListBlock unorderedList:
-                ConvertListItems(document, unorderedList.Items.AsReadOnlyList(), listId, RtfListKind.Bullet, 1, parentLevel + 1, context, footnoteDefinitions);
+                ConvertListItems(document, unorderedList.Items, listId, RtfListKind.Bullet, 1, parentLevel + 1, context, footnoteDefinitions);
                 break;
             case OrderedListBlock orderedList:
                 int childListId = CreateListDefinition(document, RtfListKind.Decimal, Math.Max(1, orderedList.Start));
-                ConvertListItems(document, orderedList.Items.AsReadOnlyList(), childListId, RtfListKind.Decimal, Math.Max(1, orderedList.Start), parentLevel + 1, context, footnoteDefinitions);
+                ConvertListItems(document, orderedList.Items, childListId, RtfListKind.Decimal, Math.Max(1, orderedList.Start), parentLevel + 1, context, footnoteDefinitions);
                 break;
             default:
                 ConvertNestedContinuationBlock(document, block, parentLevel, context, footnoteDefinitions);
@@ -288,8 +288,8 @@ internal static class MarkdownToRtfConverter {
 
     private static void PushListItems(IMarkdownBlock listBlock, Stack<object> pending) {
         IReadOnlyList<ListItem> items = listBlock is UnorderedListBlock unorderedList
-            ? unorderedList.Items.AsReadOnlyList()
-            : ((OrderedListBlock)listBlock).Items.AsReadOnlyList();
+            ? unorderedList.Items
+            : ((OrderedListBlock)listBlock).Items;
         for (int index = items.Count - 1; index >= 0; index--) {
             string? markerText = null;
             if (listBlock is OrderedListBlock orderedList) {
@@ -323,7 +323,7 @@ internal static class MarkdownToRtfConverter {
                 break;
             case QuoteBlock quote:
                 context.Report("MDRTF012", RtfMarkdownDiagnosticSeverity.Info, "Markdown quote inside list item flattened to continuation paragraphs.", action: RtfConversionAction.Flattened);
-                ConvertNestedContinuationBlocks(document, quote.ChildBlocks.AsReadOnlyList(), parentLevel, context, footnoteDefinitions);
+                ConvertNestedContinuationBlocks(document, quote.ChildBlocks, parentLevel, context, footnoteDefinitions);
                 break;
             case CodeBlock code:
                 ConvertNestedCodeBlock(document, code, parentLevel);

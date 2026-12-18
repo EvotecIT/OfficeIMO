@@ -28,10 +28,10 @@ namespace OfficeIMO.Word.Markdown {
                 LastItem = item;
                 switch (Block) {
                     case OrderedListBlock ordered:
-                        ordered.Items.Add(item);
+                        ordered.AddItem(item);
                         break;
                     case UnorderedListBlock unordered:
-                        unordered.Items.Add(item);
+                        unordered.AddItem(item);
                         break;
                 }
             }
@@ -188,7 +188,7 @@ namespace OfficeIMO.Word.Markdown {
                 }
                 PendingListFrame? parent = listStack.Count > 0 ? listStack[listStack.Count - 1] : null;
                 foreach (IMarkdownBlock block in paragraphBlocks) {
-                    if (parent?.LastItem != null) parent.LastItem.NestedBlocks.Add(block);
+                    if (parent?.LastItem != null) parent.LastItem.AddNestedBlock(block);
                     else addRootBlock(block);
                 }
                 return;
@@ -284,7 +284,7 @@ namespace OfficeIMO.Word.Markdown {
                         parentFrame.AddItem(placeholder);
                     }
 
-                    parentFrame.LastItem!.NestedBlocks.Add((IMarkdownBlock)block);
+                    parentFrame.LastItem!.AddNestedBlock((IMarkdownBlock)block);
                 }
 
                 listStack.Add(new PendingListFrame(listStack.Count, ordered, block));
@@ -317,9 +317,9 @@ namespace OfficeIMO.Word.Markdown {
                     .Any(block => block is not ParagraphBlock);
                 for (int i = 1; i < paragraphBlocks.Count; i++) {
                     if (!requiresOrderedChildBlocks && paragraphBlocks[i] is ParagraphBlock additionalParagraph) {
-                        item.AdditionalParagraphs.Add(additionalParagraph.Inlines);
+                        item.AddAdditionalParagraph(additionalParagraph.Inlines);
                     } else {
-                        item.NestedBlocks.Add(paragraphBlocks[i]);
+                        item.AddNestedBlock(paragraphBlocks[i]);
                     }
                 }
             } else {
@@ -328,7 +328,7 @@ namespace OfficeIMO.Word.Markdown {
                     : new OmdListItem(new InlineSequence());
 
                 for (int i = 0; i < paragraphBlocks.Count; i++) {
-                    item.NestedBlocks.Add(paragraphBlocks[i]);
+                    item.AddNestedBlock(paragraphBlocks[i]);
                 }
             }
 
@@ -1844,7 +1844,7 @@ namespace OfficeIMO.Word.Markdown {
             IMarkdownBlock current = block;
             for (int i = 0; i < depth; i++) {
                 var quote = new QuoteBlock();
-                quote.ChildBlocks.Add(current);
+                quote.AddChildBlock(current);
                 current = quote;
             }
 

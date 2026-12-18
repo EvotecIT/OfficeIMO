@@ -8,6 +8,17 @@ public sealed class UnorderedListBlock : MarkdownBlock, IMarkdownListBlock, ISyn
     public IReadOnlyList<ListItem> Items => ItemList;
     internal List<ListItem> ItemList { get; } = new List<ListItem>(4);
 
+    /// <summary>Creates a list, optionally with its items.</summary>
+    public UnorderedListBlock(IEnumerable<ListItem>? items = null) {
+        if (items == null) {
+            return;
+        }
+
+        foreach (ListItem item in items) {
+            AddItem(item);
+        }
+    }
+
     /// <summary>Adds an item to the end of the list, or inserts it at <paramref name="index"/>.</summary>
     /// <returns>The added item.</returns>
     public ListItem AddItem(ListItem item, int? index = null) => ItemList.AddChild(item, index);

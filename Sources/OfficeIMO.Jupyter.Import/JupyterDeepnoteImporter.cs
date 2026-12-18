@@ -184,12 +184,12 @@ internal static partial class JupyterDeepnoteImporter {
             case "text-cell-todo":
                 var list = new UnorderedListBlock();
                 bool isChecked = Get(metadata, "checked") is YamlScalar flag && flag.TryGetValue(out bool value) && value;
-                list.Items.Add(type == "text-cell-todo" ? ListItem.Task(source, isChecked) : ListItem.Text(source));
+                list.AddItem(type == "text-cell-todo" ? ListItem.Task(source, isChecked) : ListItem.Text(source));
                 markdown.Add(list);
                 break;
             case "text-cell-callout":
                 var quote = new QuoteBlock();
-                quote.ChildBlocks.Add(new ParagraphBlock(new InlineSequence().Text(source)));
+                quote.AddChildBlock(new ParagraphBlock(new InlineSequence().Text(source)));
                 markdown.Add(quote);
                 break;
             default:

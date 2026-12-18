@@ -82,7 +82,9 @@ public sealed class MermaidMarkupRegressionTests {
                 Profile = OfficeMarkupProfile.Presentation, MarkdownOptions = reader
             });
         var column = parsed.Document.DescendantsAndSelf().OfType<OfficeMarkupColumnBlock>().First();
-        if (!removeInTransform) column.Blocks.Clear();
+        if (!removeInTransform) {
+            foreach (var block in column.Blocks.ToArray()) column.RemoveBlock(block);
+        }
         Assert.Empty(column.Blocks);
         using var deck = parsed.Document.ToPowerPoint(new MarkupPowerPointExportOptions { MermaidDiagramsAsImages = false });
         Assert.Empty(deck.Slides.SelectMany(slide => slide.Shapes).OfType<PowerPointImage>());
@@ -93,9 +95,9 @@ public sealed class MermaidMarkupRegressionTests {
     [Fact]
     public void ManuallyAuthoredColumnBodiesKeepTheirDefaultParsingPath() {
         var document = new OfficeMarkupDocument(OfficeMarkupProfile.Presentation);
-        document.Blocks.Add(new OfficeMarkupColumnsBlock());
-        document.Blocks.Add(new OfficeMarkupColumnBlock("left", Fence));
-        document.Blocks.Add(new OfficeMarkupColumnBlock("right", "Summary"));
+        document.AddBlock(new OfficeMarkupColumnsBlock());
+        document.AddBlock(new OfficeMarkupColumnBlock("left", Fence));
+        document.AddBlock(new OfficeMarkupColumnBlock("right", "Summary"));
         using var deck = document.ToPowerPoint(new MarkupPowerPointExportOptions { MermaidDiagramsAsImages = false });
         Assert.Contains(deck.Slides.SelectMany(slide => slide.TextBoxes), box => box.Text.Contains("A --> B"));
     }

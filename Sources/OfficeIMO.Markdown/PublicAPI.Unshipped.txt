@@ -692,3 +692,7 @@ OfficeIMO.Markdown.TocBlock.AddEntry(OfficeIMO.Markdown.TocBlock.Entry! entry, i
 OfficeIMO.Markdown.TocBlock.RemoveEntry(OfficeIMO.Markdown.TocBlock.Entry! entry) -> bool
 OfficeIMO.Markdown.MarkdownNativeImageBlock.Hyperlink.get -> string?
 OfficeIMO.Markdown.MarkdownNativeImageBlock.HyperlinkSourceSpan.get -> OfficeIMO.Markdown.MarkdownSourceSpan?
+*REMOVED*OfficeIMO.Markdown.OrderedListBlock.OrderedListBlock() -> void
+*REMOVED*OfficeIMO.Markdown.UnorderedListBlock.UnorderedListBlock() -> void
+OfficeIMO.Markdown.OrderedListBlock.OrderedListBlock(System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.ListItem!>? items = null) -> void
+OfficeIMO.Markdown.UnorderedListBlock.UnorderedListBlock(System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.ListItem!>? items = null) -> void

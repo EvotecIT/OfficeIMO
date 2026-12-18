@@ -20,7 +20,7 @@ public sealed class MarkupEmitterCmdletTests {
             string path = Path.Combine(root, "generated" + extension);
             var document = new OfficeMarkupDocument(profile);
             if (profile == OfficeMarkupProfile.Presentation) {
-                document.Blocks.Add(new OfficeMarkupSlideBlock("Generated content"));
+                document.AddBlock(new OfficeMarkupSlideBlock("Generated content"));
             } else if (profile == OfficeMarkupProfile.Workbook) {
                 var parsed = OfficeMarkupParser.Parse("""
                     ::range address=Data!A1
@@ -35,7 +35,7 @@ public sealed class MarkupEmitterCmdletTests {
                 Assert.False(parsed.HasErrors);
                 document = parsed.Document;
             } else {
-                document.Blocks.Add(new OfficeMarkupParagraphBlock("Generated content"));
+                document.AddBlock(new OfficeMarkupParagraphBlock("Generated content"));
             }
             string script = new OfficeMarkupPowerShellEmitter().Emit(document);
             var state = InitialSessionState.CreateDefault();

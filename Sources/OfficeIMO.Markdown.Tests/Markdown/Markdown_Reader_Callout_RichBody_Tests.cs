@@ -138,7 +138,7 @@ Body
     public void Callout_Public_Structured_Constructor_Uses_ChildBlocks_As_Primary_Body() {
         var paragraph = new ParagraphBlock(OfficeIMO.Markdown.MarkdownReader.ParseInlineText("fresh body"));
         var list = new UnorderedListBlock();
-        list.Items.Add(new ListItem(OfficeIMO.Markdown.MarkdownReader.ParseInlineText("first")));
+        list.AddItem(new ListItem(OfficeIMO.Markdown.MarkdownReader.ParseInlineText("first")));
         var callout = new CalloutBlock("note", "Heads up", new IMarkdownBlock[] {
             paragraph,
             list

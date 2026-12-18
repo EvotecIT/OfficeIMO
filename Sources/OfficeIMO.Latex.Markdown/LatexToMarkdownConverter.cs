@@ -251,14 +251,14 @@ internal static partial class LatexToMarkdownConverter {
             var list = new OrderedListBlock();
             foreach (LatexListItem item in items) {
                 context.CheckCancellation();
-                list.Items.Add(ConvertStructuredListItem(context, item, options, diagnostics));
+                list.AddItem(ConvertStructuredListItem(context, item, options, diagnostics));
             }
             target.Add(list);
         } else {
             var list = new UnorderedListBlock();
             foreach (LatexListItem item in items) {
                 context.CheckCancellation();
-                list.Items.Add(ConvertStructuredListItem(context, item, options, diagnostics));
+                list.AddItem(ConvertStructuredListItem(context, item, options, diagnostics));
             }
             target.Add(list);
         }
@@ -349,7 +349,7 @@ internal static partial class LatexToMarkdownConverter {
         List<LatexMarkdownConversionDiagnostic> diagnostics) {
         if (string.Equals(source.Name, "quote", StringComparison.Ordinal) || string.Equals(source.Name, "quotation", StringComparison.Ordinal)) {
             var quote = new QuoteBlock();
-            quote.ChildBlocks.AddRange(ConvertContent(context, source.ContentSpan, options, diagnostics));
+            quote.ChildBlockList.AddRange(ConvertContent(context, source.ContentSpan, options, diagnostics));
             target.Add(quote);
             return;
         }

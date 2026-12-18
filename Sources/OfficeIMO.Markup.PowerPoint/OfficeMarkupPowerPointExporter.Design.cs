@@ -115,7 +115,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         blocks.Any(block => HasExplicitPlacement(block));
 
     private static bool TryCollectSemanticColumns(
-        IList<OfficeMarkupBlock> blocks,
+        IReadOnlyList<OfficeMarkupBlock> blocks,
         out string? subtitle,
         out OfficeMarkupBlock? columnsBlock,
         out List<List<OfficeMarkupBlock>> columns) {
@@ -160,7 +160,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         return columns.Count > 0;
     }
 
-    private static string? ExtractSingleSubtitle(IList<OfficeMarkupBlock> blocks) {
+    private static string? ExtractSingleSubtitle(IReadOnlyList<OfficeMarkupBlock> blocks) {
         if (blocks.Count == 0) {
             return null;
         }
@@ -320,7 +320,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         return HasExplicitPlacement(block);
     }
 
-    private static bool HasSemanticDesignerColumnPlacementOverride(OfficeMarkupPlacement? placement, IDictionary<string, string> attributes) =>
+    private static bool HasSemanticDesignerColumnPlacementOverride(OfficeMarkupPlacement? placement, IReadOnlyDictionary<string, string> attributes) =>
         placement?.HasValue == true
         || attributes.ContainsKey("x")
         || attributes.ContainsKey("y")

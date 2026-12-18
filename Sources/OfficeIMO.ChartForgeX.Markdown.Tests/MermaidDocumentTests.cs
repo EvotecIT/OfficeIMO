@@ -230,7 +230,7 @@ public sealed class MermaidDocumentTests {
         var rendered = MermaidMarkdownAdapter.Materialize(MarkdownDocument.Parse(Fence))
             .DescendantObjectsOfType<ImageBlock>().Single();
         var markup = new OfficeMarkupDocument(OfficeMarkupProfile.Presentation);
-        markup.Blocks.Add(new OfficeMarkupImageBlock(rendered.Path, rendered.PlainAltText) {
+        markup.AddBlock(new OfficeMarkupImageBlock(rendered.Path, rendered.PlainAltText) {
             Caption = "Request approval",
             Placement = new OfficeMarkupPlacement { X = "3", Y = "2", Width = "4", Height = "1" }
         });
@@ -249,7 +249,7 @@ public sealed class MermaidDocumentTests {
         var document = MermaidMarkdownAdapter.Materialize(MarkdownDocument.Parse(Fence));
         var rendered = document.DescendantObjectsOfType<ImageBlock>().Single();
         var markup = new OfficeMarkupDocument(OfficeMarkupProfile.Presentation);
-        markup.Blocks.Add(new OfficeMarkupImageBlock(mismatched
+        markup.AddBlock(new OfficeMarkupImageBlock(mismatched
             ? rendered.Path.Replace("image/svg+xml", "image/png") : rendered.Path, "Diagram"));
         using var presentation = markup.ToPowerPoint(new MarkupPowerPointExportOptions {
             IncludeDataUriImages = allowed,
@@ -280,7 +280,7 @@ public sealed class MermaidDocumentTests {
         Assert.False(OfficeImageReader.TryReadBase64DataUri(uri.Replace(mime, wrongMime), bytes.Length, out _, out _));
         Assert.False(OfficeImageReader.TryReadBase64DataUri("data:" + mime + ";base64," + Convert.ToBase64String(bytes.Take(24).ToArray()), bytes.Length, out _, out _));
         var markup = new OfficeMarkupDocument(OfficeMarkupProfile.Presentation);
-        markup.Blocks.Add(new OfficeMarkupImageBlock(uri, "Embedded image"));
+        markup.AddBlock(new OfficeMarkupImageBlock(uri, "Embedded image"));
         using var presentation = markup.ToPowerPoint();
         Assert.Equal(bytes, Assert.Single(presentation.Slides.SelectMany(slide => slide.Shapes).OfType<PowerPointImage>()).ToBytes());
         markup.Profile = OfficeMarkupProfile.Document;
@@ -298,7 +298,7 @@ public sealed class MermaidDocumentTests {
     [Fact]
     public void PowerPointSourceFallbackRetainsTheAuthoredDiagram() {
         var markup = new OfficeMarkupDocument(OfficeMarkupProfile.Presentation);
-        markup.Blocks.Add(new OfficeMarkupDiagramBlock("mermaid", "flowchart LR\nA --> B"));
+        markup.AddBlock(new OfficeMarkupDiagramBlock("mermaid", "flowchart LR\nA --> B"));
         using var presentation = markup.ToPowerPoint(new MarkupPowerPointExportOptions { MermaidDiagramsAsImages = false });
         using var stream = new MemoryStream();
         presentation.Save(stream);

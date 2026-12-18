@@ -165,7 +165,7 @@ _Caption_
             var image = Assert.IsType<ImageBlock>(doc.Blocks[0]);
             Assert.Equal("alt", image.AltText);
             Assert.Equal("https://example.com/a.png", image.Path);
-            Assert.Equal("https://example.com/docs", image.LinkUrl);
+            Assert.Equal("https://example.com/docs", image.Hyperlink);
             Assert.Equal("Documentation", image.LinkTitle);
             Assert.Equal("Caption", image.Caption);
         }
@@ -846,8 +846,8 @@ Quarterly Revenue {#quarterly-overview .wide .accent title="Quarterly Revenue" p
 
             var entry = defList.Entries[0];
             entry.Term = MarkdownReader.ParseInlineText("**Changed**");
-            entry.DefinitionBlocks.Clear();
-            entry.DefinitionBlocks.Add(new ParagraphBlock(MarkdownReader.ParseInlineText("[fresh](https://example.com)")));
+            foreach (var block in entry.DefinitionBlocks.ToArray()) entry.RemoveDefinitionBlock(block);
+            entry.AddDefinitionBlock(new ParagraphBlock(MarkdownReader.ParseInlineText("[fresh](https://example.com)")));
 
             var html = ((IMarkdownBlock)defList).RenderHtml();
 
@@ -864,8 +864,8 @@ Quarterly Revenue {#quarterly-overview .wide .accent title="Quarterly Revenue" p
 
             var entry = defList.Entries[0];
             entry.Term = MarkdownReader.ParseInlineText("**Changed**");
-            entry.DefinitionBlocks.Clear();
-            entry.DefinitionBlocks.Add(new ParagraphBlock(MarkdownReader.ParseInlineText("[fresh](https://example.com)")));
+            foreach (var block in entry.DefinitionBlocks.ToArray()) entry.RemoveDefinitionBlock(block);
+            entry.AddDefinitionBlock(new ParagraphBlock(MarkdownReader.ParseInlineText("[fresh](https://example.com)")));
 
             Assert.Single(defList.InlineItems);
             Assert.Equal("**Changed**", defList.InlineItems[0].Term.RenderMarkdown());

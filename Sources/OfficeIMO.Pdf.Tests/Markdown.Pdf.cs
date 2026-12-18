@@ -801,7 +801,7 @@ tags: [pdf, yaml]
         var toc = new TocBlock {
             Ordered = true
         };
-        toc.Entries.Add(new TocBlock.Entry {
+        toc.AddEntry(new TocBlock.Entry {
             Level = 1,
             Text = "PDF Playbook",
             Anchor = "pdf-playbook"

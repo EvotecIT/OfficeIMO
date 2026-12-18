@@ -98,7 +98,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         PowerPointSlide slide,
         string text,
         OfficeMarkupPlacement? placement,
-        IDictionary<string, string> attributes,
+        IReadOnlyDictionary<string, string> attributes,
         LayoutCursor cursor,
         SlideCanvasMetrics metrics,
         OfficeMarkupResolvedStyle? style) {
@@ -118,7 +118,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         string? title,
         string body,
         OfficeMarkupPlacement? placement,
-        IDictionary<string, string> attributes,
+        IReadOnlyDictionary<string, string> attributes,
         LayoutCursor cursor,
         SlideCanvasMetrics metrics,
         OfficeMarkupResolvedStyle? style) {
@@ -145,7 +145,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
             for (int index = 0; index < list.Items.Count; index++) {
                 var item = list.Items[index];
                 var lead = new OfficeMarkupListBlock(list.Ordered, list.Start + index);
-                lead.Items.Add(new OfficeMarkupListItem(item.Text, item.IsTask, item.IsChecked));
+                lead.AddItem(new OfficeMarkupListItem(item.Text, item.IsTask, item.IsChecked));
                 diagnostics.AddRange(AddList(slide, lead, cursor, options, metrics, styleResolver));
                 foreach (var child in OfficeMarkupListTraversal.ContentBlocks(item)) {
                     diagnostics.AddRange(ExportBlock(slide, child, options, metrics, cursor, styleResolver));
