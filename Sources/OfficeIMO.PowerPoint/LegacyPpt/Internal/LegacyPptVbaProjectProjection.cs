@@ -17,7 +17,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
 
         internal static LegacyPptVbaProjectProjection Create(
             LegacyPptVbaProject? source) => new(
-                source?.PersistId, source?.GetBytes());
+                source?.PersistId, source?.ToBytes());
 
         internal const int MaxProjectBytes = 64 * 1024 * 1024;
 

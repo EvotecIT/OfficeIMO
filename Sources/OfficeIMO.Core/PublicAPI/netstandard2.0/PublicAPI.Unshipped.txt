@@ -1,0 +1,5 @@
+#nullable enable
+*REMOVED*OfficeIMO.OfficeCompatibilitySourcePayload.ToArray() -> byte[]!
+*REMOVED*OfficeIMO.OfficeHiddenDataResult.ToArray() -> byte[]!
+*REMOVED*OfficeIMO.OfficeVbaWriteResult.GetBytes() -> byte[]!
+*REMOVED*OfficeIMO.Provenance.OfficeProvenanceRemovalResult.ToArray() -> byte[]!

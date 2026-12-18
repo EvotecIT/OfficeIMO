@@ -117,7 +117,7 @@ namespace OfficeIMO.PowerPoint {
             if (part.IsNone || part.Relationships.Any(edge => !edge.TargetPart.IsNone &&
                 !IsFeatureReferenceRelationship(OfficeXmlNamespaces.NormalizeRelationshipType(edge.Type)))) return false;
             try {
-                return LegacyPptVbaProjectCodec.IsValidProject(part.ReadBytes(DefaultMaxVbaProjectBytes), out _);
+                return LegacyPptVbaProjectCodec.IsValidProject(part.ReadBytes(OfficeVbaProjectInfo.DefaultMaxProjectBytes), out _);
             } catch (Exception error) when (error is IOException or InvalidDataException) {
                 return false;
             }

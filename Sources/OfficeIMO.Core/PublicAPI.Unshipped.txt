@@ -3058,7 +3058,6 @@ OfficeIMO.OfficeQuarantinedAttachment
 OfficeIMO.OfficeQuarantinedAttachment.ContentType.get -> string?
 OfficeIMO.OfficeQuarantinedAttachment.Length.get -> long
 OfficeIMO.OfficeQuarantinedAttachment.Name.get -> string!
-OfficeIMO.OfficeQuarantinedAttachment.ToArray() -> byte[]!
 OfficeIMO.OfficeRasterOverflowBehavior
 OfficeIMO.OfficeRasterOverflowBehavior.ReduceScale = 0 -> OfficeIMO.OfficeRasterOverflowBehavior
 OfficeIMO.OfficeRasterOverflowBehavior.Throw = 1 -> OfficeIMO.OfficeRasterOverflowBehavior
@@ -4316,3 +4315,12 @@ static OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptionsFluent.MaxResults(this
 OfficeIMO.Drawing.OfficeFontFace.Bytes.get -> byte[]!
 *REMOVED*OfficeIMO.Drawing.OfficeFontProgramLoadRequest.Data.get -> byte[]!
 OfficeIMO.Drawing.OfficeFontProgramLoadRequest.Bytes.get -> byte[]!
+*REMOVED*OfficeIMO.OfficeCompatibilitySourcePayload.ToArray() -> byte[]!
+*REMOVED*OfficeIMO.OfficeHiddenDataResult.ToArray() -> byte[]!
+*REMOVED*OfficeIMO.OfficeVbaWriteResult.GetBytes() -> byte[]!
+*REMOVED*OfficeIMO.Provenance.OfficeProvenanceRemovalResult.ToArray() -> byte[]!
+OfficeIMO.OfficeHiddenDataResult.ToBytes() -> byte[]!
+OfficeIMO.OfficeQuarantinedAttachment.ToBytes() -> byte[]!
+OfficeIMO.OfficeVbaWriteResult.ToBytes() -> byte[]!
+OfficeIMO.OfficeCompatibilitySourcePayload.ToBytes() -> byte[]!
+OfficeIMO.Provenance.OfficeProvenanceRemovalResult.ToBytes() -> byte[]!

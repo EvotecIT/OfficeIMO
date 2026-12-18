@@ -131,7 +131,7 @@ internal static class OfficeHiddenDataAssets {
         options.Limits.MaxExpandedContainerBytes = carriers.Limits.MaxExpandedContainerBytes;
         try {
             OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(data, location, options);
-            return result.WasChanged ? result.ToArray() : null;
+            return result.WasChanged ? result.ToBytes() : null;
         } catch (Exception exception) when (exception is InvalidDataException or System.Xml.XmlException or NotSupportedException or FormatException ||
             OfficeIMO.Core.Internal.OfficeOutputLimit.Is(exception)) {
             return null;

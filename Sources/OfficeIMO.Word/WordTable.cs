@@ -424,13 +424,17 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Adds an empty row that spans the table's columns, at the end or at a zero-based row index.
+        /// Adds a row that spans the table's columns, at the end or at a zero-based row index, including rows inside
+        /// content controls and custom XML. Inside a vertical merge the row joins the merged cell, and that column's
+        /// value is added to the merged cell.
         /// </summary>
         /// <param name="index">Zero-based position of the new row, or <c>null</c> to append it.</param>
+        /// <param name="values">Optional cell values in column order; there may be fewer values than columns.</param>
         /// <returns>The added row.</returns>
         [PowerForge.Fluent.FluentScope]
-        public WordTableRow AddRow(int? index = null) {
-            if (index is int position) return InsertRow(position);
+        public WordTableRow AddRow(int? index = null, IReadOnlyList<object?>? values = null) {
+            if (index is int position) return InsertRow(position, values ?? Array.Empty<object?>());
+            if (values is { Count: > 0 }) return InsertRow(WordTableXml.Rows(this.Node()).Count(), values);
             return AddRowWithCells(0);
         }
 
@@ -444,13 +448,15 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Adds an empty column at the end or at a zero-based grid column and returns its cells in row order.
+        /// Adds a column at the end or at a zero-based grid column and returns its cells in row order. Inside a merged
+        /// or spanned cell the column widens that cell, which is the cell returned for the row and receives its value.
         /// </summary>
         /// <param name="index">Zero-based grid column of the new column, or <c>null</c> to append it.</param>
+        /// <param name="values">Optional cell values in row order; there may be fewer values than rows.</param>
         /// <returns>The cells of the new column.</returns>
-        public IReadOnlyList<WordTableCell> AddColumn(int? index = null) {
+        public IReadOnlyList<WordTableCell> AddColumn(int? index = null, IReadOnlyList<object?>? values = null) {
             int position = index ?? Rows.Select(row => WordTableXml.GridColumnCount(row.Node())).DefaultIfEmpty(0).Max();
-            return InsertColumn(position);
+            return InsertColumn(position, values ?? Array.Empty<object?>());
         }
 
         /// <summary>

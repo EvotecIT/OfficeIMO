@@ -87,6 +87,6 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
         public int Length => _storageBytes.Length;
 
         /// <summary>Returns a defensive copy of the compound storage.</summary>
-        public byte[] GetBytes() => (byte[])_storageBytes.Clone();
+        public byte[] ToBytes() => (byte[])_storageBytes.Clone();
     }
 }

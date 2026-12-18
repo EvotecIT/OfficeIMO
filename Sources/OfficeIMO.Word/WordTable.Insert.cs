@@ -12,14 +12,14 @@ public partial class WordTable {
     /// The row spans the table's grid columns; inside a vertical merge it joins the merged cell, and that column's
     /// value is added to the merged cell.
     /// </summary>
-    public WordTableRow InsertRow(int index, params object?[] values) {
+    private WordTableRow InsertRow(int index, IReadOnlyList<object?> values) {
         ArgumentNullException.ThrowIfNull(values);
         OfficeXmlNode table = this.Node();
         var existing = WordTableXml.Rows(table).ToList();
         ArgumentOutOfRangeException.ThrowIfNegative(index);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(index, existing.Count);
-        int columns = existing.Count > 0 ? WordTableXml.GridColumnCount(existing[0]) : values.Length;
-        if (values.Length > columns) throw new ArgumentException("The inserted row has more values than the table has columns.", nameof(values));
+        int columns = existing.Count > 0 ? WordTableXml.GridColumnCount(existing[0]) : values.Count;
+        if (values.Count > columns) throw new ArgumentException("The inserted row has more values than the table has columns.", nameof(values));
 
         WordTableRow row = AddRowWithCells(columns);
         OfficeXmlNode rowNode = row.Node();
@@ -29,7 +29,7 @@ public partial class WordTable {
             anchor.Parent.InsertBefore(rowNode, anchor);
             ContinueVerticalMerges(rowNode, existing[index]);
         }
-        for (int column = 0; column < values.Length; column++) {
+        for (int column = 0; column < values.Count; column++) {
             string text = OfficeIMO.OfficeRoundTripNumberText.FormatObject(values[column], CultureInfo.CurrentCulture) ?? string.Empty;
             OfficeXmlNode merged = index < existing.Count ? FindVerticalMergeStart(existing, index, column) : default;
             if (merged.Exists) GetCell(merged).AddParagraph(text);
@@ -42,15 +42,15 @@ public partial class WordTable {
     /// Inserts a column at a zero-based grid column and returns its cells in row order. Inside a merged or spanned
     /// cell the column widens that cell, which is the cell returned for the row and receives its value.
     /// </summary>
-    public IReadOnlyList<WordTableCell> InsertColumn(int index, params object?[] values) {
+    private IReadOnlyList<WordTableCell> InsertColumn(int index, IReadOnlyList<object?> values) {
         ArgumentNullException.ThrowIfNull(values);
         var rows = Rows;
         if (index < 0 || rows.Any(row => index > WordTableXml.GridColumnCount(row.Node()))) throw new ArgumentOutOfRangeException(nameof(index));
-        if (values.Length > rows.Count) throw new ArgumentException("The inserted column has more values than the table has rows.", nameof(values));
+        if (values.Count > rows.Count) throw new ArgumentException("The inserted column has more values than the table has rows.", nameof(values));
         var added = new List<WordTableCell>(rows.Count);
         for (int row = 0; row < rows.Count; row++) {
             WordTableCell cell = InsertColumnCell(rows[row], index, out bool merged);
-            if (row < values.Length) cell.AddParagraph(OfficeIMO.OfficeRoundTripNumberText.FormatObject(values[row], CultureInfo.CurrentCulture) ?? string.Empty, !merged);
+            if (row < values.Count) cell.AddParagraph(OfficeIMO.OfficeRoundTripNumberText.FormatObject(values[row], CultureInfo.CurrentCulture) ?? string.Empty, !merged);
             added.Add(cell);
         }
         RefreshGrid();

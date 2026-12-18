@@ -10,17 +10,17 @@ namespace OfficeIMO.PowerPoint {
         public PowerPointParagraphStyle(
             OfficeAlignment? alignment = null,
             int? level = null,
-            global::OfficeIMO.OfficeLength? indent = null,
-            global::OfficeIMO.OfficeLength? leftMargin = null,
-            global::OfficeIMO.OfficeLength? hanging = null,
+            global::OfficeIMO.OfficeLength? firstLineIndent = null,
+            global::OfficeIMO.OfficeLength? indentStart = null,
+            global::OfficeIMO.OfficeLength? hangingIndent = null,
             OfficeLineSpacing? lineSpacing = null,
             global::OfficeIMO.OfficeLength? spacingBefore = null,
             global::OfficeIMO.OfficeLength? spacingAfter = null) {
             Alignment = alignment;
             Level = level;
-            Indent = indent;
-            LeftMargin = leftMargin;
-            Hanging = hanging;
+            FirstLineIndent = firstLineIndent;
+            IndentStart = indentStart;
+            HangingIndent = hangingIndent;
             LineSpacing = lineSpacing;
             SpacingBefore = spacingBefore;
             SpacingAfter = spacingAfter;
@@ -37,19 +37,19 @@ namespace OfficeIMO.PowerPoint {
         public int? Level { get; }
 
         /// <summary>
-        /// Indentation as a physical length.
+        /// First-line indent relative to <see cref="IndentStart"/>; a negative value hangs the first line.
         /// </summary>
-        public global::OfficeIMO.OfficeLength? Indent { get; }
+        public global::OfficeIMO.OfficeLength? FirstLineIndent { get; }
 
         /// <summary>
-        /// Left margin as a physical length.
+        /// Indent from the leading edge of the text box.
         /// </summary>
-        public global::OfficeIMO.OfficeLength? LeftMargin { get; }
+        public global::OfficeIMO.OfficeLength? IndentStart { get; }
 
         /// <summary>
-        /// Hanging indent as a physical length.
+        /// Hanging indent: sets <see cref="IndentStart"/> to this value and hangs the first line by the same amount.
         /// </summary>
-        public global::OfficeIMO.OfficeLength? Hanging { get; }
+        public global::OfficeIMO.OfficeLength? HangingIndent { get; }
         /// <summary>Line spacing: a multiple of the line height or an exact height.</summary>
         public OfficeLineSpacing? LineSpacing { get; }
 
@@ -90,14 +90,14 @@ namespace OfficeIMO.PowerPoint {
             if (Level != null) {
                 paragraph.Level = Level;
             }
-            if (Hanging != null) {
-                paragraph.SetHanging(Hanging.Value);
+            if (HangingIndent != null) {
+                paragraph.SetHangingIndent(HangingIndent.Value);
             } else {
-                if (LeftMargin != null) {
-                    paragraph.LeftMargin = LeftMargin;
+                if (IndentStart != null) {
+                    paragraph.IndentStart = IndentStart;
                 }
-                if (Indent != null) {
-                    paragraph.Indent = Indent;
+                if (FirstLineIndent != null) {
+                    paragraph.FirstLineIndent = FirstLineIndent;
                 }
             }
 
@@ -117,7 +117,7 @@ namespace OfficeIMO.PowerPoint {
         /// Returns a copy with a new alignment.
         /// </summary>
         public PowerPointParagraphStyle WithAlignment(OfficeAlignment alignment) {
-            return new PowerPointParagraphStyle(alignment, Level, Indent, LeftMargin, Hanging,
+            return new PowerPointParagraphStyle(alignment, Level, FirstLineIndent, IndentStart, HangingIndent,
                 LineSpacing, SpacingBefore, SpacingAfter);
         }
 
@@ -125,31 +125,31 @@ namespace OfficeIMO.PowerPoint {
         /// Returns a copy with a new list level.
         /// </summary>
         public PowerPointParagraphStyle WithLevel(int level) {
-            return new PowerPointParagraphStyle(Alignment, level, Indent, LeftMargin, Hanging,
+            return new PowerPointParagraphStyle(Alignment, level, FirstLineIndent, IndentStart, HangingIndent,
                 LineSpacing, SpacingBefore, SpacingAfter);
         }
 
         /// <summary>
-        /// Returns a copy with a new indentation physical length.
+        /// Returns a copy with a new first-line indent.
         /// </summary>
-        public PowerPointParagraphStyle WithIndent(global::OfficeIMO.OfficeLength? indent) {
-            return new PowerPointParagraphStyle(Alignment, Level, indent, LeftMargin, Hanging,
+        public PowerPointParagraphStyle WithFirstLineIndent(global::OfficeIMO.OfficeLength? firstLineIndent) {
+            return new PowerPointParagraphStyle(Alignment, Level, firstLineIndent, IndentStart, HangingIndent,
                 LineSpacing, SpacingBefore, SpacingAfter);
         }
 
         /// <summary>
-        /// Returns a copy with a new left margin physical length.
+        /// Returns a copy with a new start indent.
         /// </summary>
-        public PowerPointParagraphStyle WithLeftMargin(global::OfficeIMO.OfficeLength? leftMargin) {
-            return new PowerPointParagraphStyle(Alignment, Level, Indent, leftMargin, Hanging,
+        public PowerPointParagraphStyle WithIndentStart(global::OfficeIMO.OfficeLength? indentStart) {
+            return new PowerPointParagraphStyle(Alignment, Level, FirstLineIndent, indentStart, HangingIndent,
                 LineSpacing, SpacingBefore, SpacingAfter);
         }
 
         /// <summary>
-        /// Returns a copy with a new hanging indent physical length.
+        /// Returns a copy with a new hanging indent.
         /// </summary>
-        public PowerPointParagraphStyle WithHanging(global::OfficeIMO.OfficeLength? hanging) {
-            return new PowerPointParagraphStyle(Alignment, Level, Indent, LeftMargin, hanging,
+        public PowerPointParagraphStyle WithHangingIndent(global::OfficeIMO.OfficeLength? hangingIndent) {
+            return new PowerPointParagraphStyle(Alignment, Level, FirstLineIndent, IndentStart, hangingIndent,
                 LineSpacing, SpacingBefore, SpacingAfter);
         }
 
@@ -157,7 +157,7 @@ namespace OfficeIMO.PowerPoint {
         /// Returns a copy with a new line spacing physical length.
         /// </summary>
         public PowerPointParagraphStyle WithLineSpacing(OfficeLineSpacing? lineSpacing) {
-            return new PowerPointParagraphStyle(Alignment, Level, Indent, LeftMargin, Hanging,
+            return new PowerPointParagraphStyle(Alignment, Level, FirstLineIndent, IndentStart, HangingIndent,
                 lineSpacing, SpacingBefore, SpacingAfter);
         }
 
@@ -165,7 +165,7 @@ namespace OfficeIMO.PowerPoint {
         /// Returns a copy with a new space before physical length.
         /// </summary>
         public PowerPointParagraphStyle WithSpacingBefore(global::OfficeIMO.OfficeLength? spacingBefore) {
-            return new PowerPointParagraphStyle(Alignment, Level, Indent, LeftMargin, Hanging,
+            return new PowerPointParagraphStyle(Alignment, Level, FirstLineIndent, IndentStart, HangingIndent,
                 LineSpacing, spacingBefore, SpacingAfter);
         }
 
@@ -173,7 +173,7 @@ namespace OfficeIMO.PowerPoint {
         /// Returns a copy with a new space after physical length.
         /// </summary>
         public PowerPointParagraphStyle WithSpacingAfter(global::OfficeIMO.OfficeLength? spacingAfter) {
-            return new PowerPointParagraphStyle(Alignment, Level, Indent, LeftMargin, Hanging,
+            return new PowerPointParagraphStyle(Alignment, Level, FirstLineIndent, IndentStart, HangingIndent,
                 LineSpacing, SpacingBefore, spacingAfter);
         }
     }

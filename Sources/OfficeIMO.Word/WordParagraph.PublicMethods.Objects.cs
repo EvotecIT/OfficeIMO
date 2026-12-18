@@ -7,6 +7,13 @@ namespace OfficeIMO.Word {
     // Contains public methods for editing paragraphs.
     public partial class WordParagraph {
         /// <summary>
+        /// Adds an existing table, such as one from <see cref="WordDocument.CreateTable"/>, after this paragraph.
+        /// </summary>
+        /// <param name="table">Table to add. It must not already have a parent.</param>
+        /// <returns>The added <see cref="WordTable"/>.</returns>
+        public WordTable AddTableAfter(WordTable table) => _document.InsertTableAfter(this, table);
+
+        /// <summary>
         /// Add a table after this paragraph and return the table.
         /// </summary>
         /// <param name="rows">The number of rows in the table.</param>

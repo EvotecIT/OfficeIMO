@@ -300,7 +300,7 @@ namespace OfficeIMO.PowerPoint {
                 case LegacyPptShapeKind.OleObject:
                     if (shape.OleObject != null) {
                         using var storage = new MemoryStream(
-                            shape.OleObject.GetBytes(), writable: false);
+                            shape.OleObject.ToBytes(), writable: false);
                         PowerPointEmbeddedObject ole = slide.AddEmbeddedObject(storage,
                             shape.OleObject.ProgId ?? "Package", OfficeIMO.OfficeLength.Emus(left), OfficeIMO.OfficeLength.Emus(top),
                             OfficeIMO.OfficeLength.Emus(width), OfficeIMO.OfficeLength.Emus(height));

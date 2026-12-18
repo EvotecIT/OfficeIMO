@@ -36,5 +36,5 @@ public sealed class OfficeCompatibilitySourcePayload {
     public Stream OpenRead() => new MemoryStream(_bytes, writable: false);
 
     /// <summary>Returns an independent copy of the retained source bytes.</summary>
-    public byte[] ToArray() => (byte[])_bytes.Clone();
+    public byte[] ToBytes() => (byte[])_bytes.Clone();
 }

@@ -347,7 +347,7 @@ public sealed class OfficeProvenanceRemovalResult {
     internal byte[] ComputeDataSha256(CancellationToken cancellationToken = default) =>
         OfficeProvenanceBinary.ComputeSha256(_data, cancellationToken);
     /// <summary>Returns an owned copy of the resulting asset.</summary>
-    public byte[] ToArray() => (byte[])_data.Clone();
+    public byte[] ToBytes() => (byte[])_data.Clone();
 }
 
 /// <summary>Outcome assigned by an optional provenance-verification provider.</summary>

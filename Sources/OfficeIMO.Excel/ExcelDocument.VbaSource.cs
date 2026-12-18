@@ -5,8 +5,8 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.Excel;
 
 public partial class ExcelDocument {
-    /// <summary>Reads a detached, editable native VBA project; returns null when no project exists.</summary>
-    public OfficeVbaProject? ReadVbaProject(OfficeVbaReadOptions? options = null) {
+    /// <summary>Reads the VBA project as a detached, editable model; returns null when the workbook has none. Reading never executes macro code.</summary>
+    public OfficeVbaProject? GetVbaProject(OfficeVbaReadOptions? options = null) {
         options ??= new OfficeVbaReadOptions();
         OfficeVbaProject.ValidateLimits(options.MaxProjectBytes, options.MaxExpandedBytes);
         if (TryReadOwnedVbaPart((package, path) => OfficeVbaProject.Load(ReadOwnedVbaBytes(package, path, options.MaxProjectBytes), options),
@@ -17,12 +17,13 @@ public partial class ExcelDocument {
         });
     }
 
-    /// <summary>Applies a native source project, preserving unrelated payloads and requiring explicit VBA signature removal.</summary>
+    /// <summary>Adds or replaces the VBA project with an edited <see cref="OfficeVbaProject"/>, preserving unrelated payloads.
+    /// A signed project is changed only when <see cref="OfficeVbaEditOptions.RemoveSignatures"/> is set.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal void SetVbaProject(OfficeVbaProject project, OfficeVbaEditOptions? options = null) {
+    public void SetVbaProject(OfficeVbaProject project, OfficeVbaEditOptions? options = null) {
         ArgumentNullException.ThrowIfNull(project);
         options ??= new OfficeVbaEditOptions();
-        byte[] bytes = project.Write(options).GetBytes();
+        byte[] bytes = project.Write(options).ToBytes();
         Locking.ExecuteWrite(EnsureLock(), () => {
             const int spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
             OfficeXmlNode workbook = ExcelPartRef.Workbook(this).Root;
@@ -87,7 +88,6 @@ public partial class ExcelDocument {
                 // ChangeDocumentType can replace WorkbookPart and its attached part objects.
                 EnsureMacroEnabledDocumentType();
                 bool changed = ReplaceMaterializedVbaProject(bytes, options);
-                if (changed) _macroProjectIdentity = null;
                 if (changed || addedCodeName || originalType != ReadOpenDocumentType()) MarkPackageDirty();
             } catch (Exception failure) {
                 try {

@@ -198,11 +198,11 @@ namespace OfficeIMO.Word {
         public IReadOnlyList<WordPackageRelationship> Relationships => _parts.ReadRelationships(Uri);
 
         /// <summary>The part's bytes as the document would save them now.</summary>
-        public byte[] ReadBytes() => _parts.ReadBytes(Uri);
+        public byte[] ToBytes() => _parts.ReadBytes(Uri);
 
         /// <summary>The part's markup as the document would save it now.</summary>
         public string ReadXml() {
-            byte[] bytes = ReadBytes();
+            byte[] bytes = ToBytes();
             using var reader = new StreamReader(new MemoryStream(bytes, writable: false), DeclaredEncoding(bytes), detectEncodingFromByteOrderMarks: true);
             return reader.ReadToEnd();
         }

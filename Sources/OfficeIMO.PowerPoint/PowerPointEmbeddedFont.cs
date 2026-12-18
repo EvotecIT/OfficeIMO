@@ -37,7 +37,7 @@ namespace OfficeIMO.PowerPoint {
         /// The TrueType or OpenType data, or null when PowerPoint stored the face compressed or obfuscated, which this
         /// library doesn't decode.
         /// </summary>
-        public byte[]? GetFontData() => PowerPointFontData.ReadFont(_part.ReadBytes());
+        public byte[]? ToBytes() => PowerPointFontData.ReadFont(_part.ReadBytes());
 
         /// <inheritdoc />
         public override string ToString() => Typeface + " (" + Style + ")";

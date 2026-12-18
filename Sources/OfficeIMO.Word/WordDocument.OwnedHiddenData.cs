@@ -290,7 +290,7 @@ public partial class WordDocument {
             string name = variable.Attribute(W, "name") ?? string.Empty;
             collector.Add(OfficeHiddenDataKinds.DocumentVariables, location, "Document variable '" + name + "'", variable.Attribute(W, "val"), () => {
                 variable.Remove();
-                DocumentVariables.Remove(name);
+                DocumentVariableValues.Remove(name);
                 model.MarkChanged();
             });
         }

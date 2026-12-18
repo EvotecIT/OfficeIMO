@@ -20,19 +20,19 @@ namespace OfficeIMO.Word {
     /// <summary>Describes an embedded image supplied to a Word template placeholder.</summary>
     public sealed class WordTemplateImage {
         /// <summary>Creates an embedded image value from encoded image bytes.</summary>
-        /// <param name="content">Encoded image bytes, such as PNG or JPEG content.</param>
+        /// <param name="bytes">Encoded image bytes, such as PNG or JPEG content.</param>
         /// <param name="fileName">File name with an extension that identifies the image format.</param>
         /// <param name="width">Optional placed width; omitted dimensions use the image aspect ratio or intrinsic size at 96 DPI.</param>
         /// <param name="height">Optional placed height; omitted dimensions use the image aspect ratio or intrinsic size at 96 DPI.</param>
         /// <param name="altText">Alternative text stored with the image.</param>
-        public WordTemplateImage(byte[] content, string fileName, global::OfficeIMO.OfficeLength? width = null, global::OfficeIMO.OfficeLength? height = null, string altText = "") {
-            ArgumentNullException.ThrowIfNull(content);
-            if (content.Length == 0) throw new ArgumentException("Image content cannot be empty.", nameof(content));
+        public WordTemplateImage(byte[] bytes, string fileName, global::OfficeIMO.OfficeLength? width = null, global::OfficeIMO.OfficeLength? height = null, string altText = "") {
+            ArgumentNullException.ThrowIfNull(bytes);
+            if (bytes.Length == 0) throw new ArgumentException("Image bytes cannot be empty.", nameof(bytes));
             ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
             if (width <= global::OfficeIMO.OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(width), "Image width must be positive.");
             if (height <= global::OfficeIMO.OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(height), "Image height must be positive.");
 
-            _content = (byte[])content.Clone();
+            _content = (byte[])bytes.Clone();
             FileName = fileName;
             Width = width;
             Height = height;
@@ -40,7 +40,7 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Gets a copy of the encoded image bytes.</summary>
-        public byte[] Content => (byte[])_content.Clone();
+        public byte[] Bytes => (byte[])_content.Clone();
 
         private readonly byte[] _content;
 

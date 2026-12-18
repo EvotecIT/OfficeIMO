@@ -117,7 +117,7 @@ namespace OfficeIMO.PowerPoint {
             _legacyPptHadProjectedVbaContent = legacy.VbaProject != null;
             _legacyPptProjectedVbaDigest = legacy.VbaProject == null
                 ? null
-                : ComputeSha256(legacy.VbaProject.GetBytes());
+                : ComputeSha256(legacy.VbaProject.ToBytes());
             _legacyPptHasEmbeddedOleContent = legacy.HasEmbeddedOleContent;
             _legacyPptHasLinkedOleContent = legacy.HasLinkedOleContent;
             _legacyPptHasActiveXContent = legacy.HasActiveXContent;

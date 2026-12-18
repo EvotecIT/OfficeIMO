@@ -269,17 +269,17 @@ namespace OfficeIMO.PowerPoint {
         public int? NumberingStartAt => AutoNumber.Int32Attribute("startAt");
 
         /// <summary>
-        /// Gets or sets paragraph indentation as a physical length.
+        /// Gets or sets the first-line indent relative to <see cref="IndentStart"/>; a negative value hangs the first line.
         /// </summary>
-        public global::OfficeIMO.OfficeLength? Indent {
+        public global::OfficeIMO.OfficeLength? FirstLineIndent {
             get => FromTextCoordinate(Properties.Int32Attribute("indent"));
             set => SetProperty("indent", OfficeXmlViewValues.Format(ToTextCoordinate(value)));
         }
 
         /// <summary>
-        /// Gets or sets paragraph left margin as a physical length.
+        /// Gets or sets the indent from the leading edge of the text box.
         /// </summary>
-        public global::OfficeIMO.OfficeLength? LeftMargin {
+        public global::OfficeIMO.OfficeLength? IndentStart {
             get => FromTextCoordinate(Properties.Int32Attribute("marL"));
             set => SetProperty("marL", OfficeXmlViewValues.Format(ToTextCoordinate(value)));
         }
@@ -287,16 +287,16 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Sets indentation and returns the paragraph for chaining.
         /// </summary>
-        internal PowerPointParagraph SetIndent(global::OfficeIMO.OfficeLength value) {
-            Indent = value;
+        internal PowerPointParagraph SetFirstLineIndent(global::OfficeIMO.OfficeLength value) {
+            FirstLineIndent = value;
             return this;
         }
 
         /// <summary>
         /// Sets left margin and returns the paragraph for chaining.
         /// </summary>
-        internal PowerPointParagraph SetLeftMargin(global::OfficeIMO.OfficeLength value) {
-            LeftMargin = value;
+        internal PowerPointParagraph SetIndentStart(global::OfficeIMO.OfficeLength value) {
+            IndentStart = value;
             return this;
         }
 
@@ -304,7 +304,7 @@ namespace OfficeIMO.PowerPoint {
         /// Sets a hanging indent and returns the paragraph for chaining.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal PowerPointParagraph SetHanging(global::OfficeIMO.OfficeLength value) {
+        internal PowerPointParagraph SetHangingIndent(global::OfficeIMO.OfficeLength value) {
             int margin = checked((int)value.ToEmus());
             int indent = checked(-margin);
             OfficeXmlNode properties = EnsureProperties();

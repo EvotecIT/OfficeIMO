@@ -58,8 +58,9 @@ public sealed partial class OdgShape : OdfShape {
     public OfficeLength X2 { get => ReadEndpoint("x2"); set => SetEndpoint("x2", value); }
     /// <summary>Line end vertical coordinate.</summary>
     public OfficeLength Y2 { get => ReadEndpoint("y2"); set => SetEndpoint("y2", value); }
-    /// <summary>Returns embedded image bytes without resolving external image references.</summary>
-    public byte[]? GetImageBytes() {
+    /// <summary>Returns a copy of the embedded image of an image shape, or null when the shape has no embedded image.
+    /// External image references are not resolved.</summary>
+    public byte[]? ToBytes() {
         string? path = (string?)Element.Element(OdfNamespaces.Draw + "image")?.Attribute(OdfNamespaces.XLink + "href");
         if (path != null) path = OdfPackagePath.NormalizeHref(path);
         return path != null && Document.Package.ContainsEntry(path) ? Document.GetPackageEntryBytes(path) : null;

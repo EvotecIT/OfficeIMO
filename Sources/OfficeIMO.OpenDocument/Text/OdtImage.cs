@@ -48,6 +48,8 @@ public sealed class OdtImage {
     public byte[] ToBytes() => _document.GetPackageEntryBytes(Path);
     /// <summary>Opens a read-only stream over a copy of the embedded image bytes.</summary>
     public Stream OpenRead() => new MemoryStream(ToBytes(), writable: false);
+    /// <summary>Gets the size of the image payload in bytes.</summary>
+    public long Length => ToBytes().LongLength;
 
     internal XElement Element { get; private set; }
 

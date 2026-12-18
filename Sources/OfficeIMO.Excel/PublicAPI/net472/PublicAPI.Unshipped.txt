@@ -1,0 +1,6 @@
+#nullable enable
+*REMOVED*OfficeIMO.Excel.ExcelDocument.ReadVbaProject(OfficeIMO.OfficeVbaReadOptions? options = null) -> OfficeIMO.OfficeVbaProject?
+*REMOVED*OfficeIMO.Excel.ExcelMacroProject
+*REMOVED*OfficeIMO.Excel.ExcelMacroProject.Document.get -> OfficeIMO.Excel.ExcelDocument!
+*REMOVED*OfficeIMO.Excel.ExcelMacroProject.PartUri.get -> string!
+*REMOVED*OfficeIMO.Excel.ExcelMacroProject.Remove() -> void

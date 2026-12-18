@@ -13,8 +13,8 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static void ApplyDefaultIndent(PowerPointParagraph paragraph) {
-            if ((paragraph.LeftMargin.HasValue || paragraph.Indent.HasValue) &&
-                !IsDefaultListIndent(paragraph.LeftMargin?.ToPoints(), paragraph.Indent?.ToPoints())) {
+            if ((paragraph.IndentStart.HasValue || paragraph.FirstLineIndent.HasValue) &&
+                !IsDefaultListIndent(paragraph.IndentStart?.ToPoints(), paragraph.FirstLineIndent?.ToPoints())) {
                 return;
             }
 
@@ -27,8 +27,8 @@ namespace OfficeIMO.PowerPoint {
 
             // Match the automatic list layout's wider number gutter, including Roman markers.
             double hanging = paragraph.NumberingScheme.HasValue ? NumberHangingPoints : ListHangingPoints;
-            paragraph.LeftMargin = global::OfficeIMO.OfficeLength.Points(hanging + (level * ListLevelStepPoints));
-            paragraph.Indent = global::OfficeIMO.OfficeLength.Points(-hanging);
+            paragraph.IndentStart = global::OfficeIMO.OfficeLength.Points(hanging + (level * ListLevelStepPoints));
+            paragraph.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(-hanging);
         }
 
         private static bool IsDefaultListIndent(double? leftMarginPoints, double? indentPoints) {

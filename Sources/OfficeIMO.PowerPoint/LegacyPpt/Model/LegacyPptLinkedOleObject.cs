@@ -69,6 +69,6 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
             ? null
             : (byte[])_metafileRecordBytes.Clone();
         /// <summary>Returns a defensive copy of the cache storage.</summary>
-        public byte[] GetBytes() => (byte[])_storageBytes.Clone();
+        public byte[] ToBytes() => (byte[])_storageBytes.Clone();
     }
 }

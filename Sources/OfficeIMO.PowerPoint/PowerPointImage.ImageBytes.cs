@@ -14,6 +14,9 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Opens a read-only stream over a copy of the embedded image bytes.</summary>
         public Stream OpenRead() => new MemoryStream(ToBytes(), writable: false);
 
+        /// <summary>Gets the size of the image payload in bytes.</summary>
+        public long Length => ToBytes().LongLength;
+
         /// <summary>Returns the raster fallback of an SVG picture, for renderers that cannot draw its SVG.</summary>
         internal bool TryGetRasterFallback(int? maximumBytes, out byte[] bytes) {
             PowerPointPartRef fallback = GetSvgRelationshipId() == null ? default : GetFallbackImagePartRef();

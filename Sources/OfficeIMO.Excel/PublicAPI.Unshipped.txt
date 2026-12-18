@@ -1841,12 +1841,6 @@ OfficeIMO.Excel.ExcelDocument.AddSheet(string! name = "") -> OfficeIMO.Excel.Exc
 OfficeIMO.Excel.ExcelDocument.AddSheet(string! name, OfficeIMO.Excel.ExcelSheetNameValidationMode validationMode) -> OfficeIMO.Excel.ExcelSheet!
 OfficeIMO.Excel.ExcelDocument.AddSheet(string! name, OfficeIMO.Excel.ExcelSheetNameValidationMode validationMode, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Excel.ExcelSheet!
 OfficeIMO.Excel.ExcelDocument.AddSlicer(string! source, string! sourceField, string! worksheetName, OfficeIMO.Excel.ExcelSlicerViewOptions? options = null) -> OfficeIMO.Excel.ExcelPivotInteractionInfo!
-OfficeIMO.Excel.ExcelDocument.AddVbaProject(System.IO.Stream! stream) -> OfficeIMO.Excel.ExcelMacroProject!
-OfficeIMO.Excel.ExcelDocument.AddVbaProject(System.IO.Stream! stream, long maxBytes) -> OfficeIMO.Excel.ExcelMacroProject!
-OfficeIMO.Excel.ExcelDocument.AddVbaProject(byte[]! bytes) -> OfficeIMO.Excel.ExcelMacroProject!
-OfficeIMO.Excel.ExcelDocument.AddVbaProject(byte[]! bytes, long maxBytes) -> OfficeIMO.Excel.ExcelMacroProject!
-OfficeIMO.Excel.ExcelDocument.AddVbaProject(string! path) -> OfficeIMO.Excel.ExcelMacroProject!
-OfficeIMO.Excel.ExcelDocument.AddVbaProject(string! path, long maxBytes) -> OfficeIMO.Excel.ExcelMacroProject!
 OfficeIMO.Excel.ExcelDocument.ChartSheets.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelChartSheet!>!
 OfficeIMO.Excel.ExcelDocument.CompareSheets(OfficeIMO.Excel.ExcelSheet! leftSheet, OfficeIMO.Excel.ExcelSheet! rightSheet, OfficeIMO.Excel.ExcelRangeCompareOptions? options = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelRangeDifference!>!
 OfficeIMO.Excel.ExcelDocument.CreateDataReader(OfficeIMO.Excel.ExcelReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.ExcelWorkbookDataReader!
@@ -2100,8 +2094,6 @@ OfficeIMO.Excel.ExcelLoadOptions.PackageSecurity.get -> OfficeIMO.OfficePackageS
 OfficeIMO.Excel.ExcelLoadOptions.PackageSecurity.set -> void
 OfficeIMO.Excel.ExcelLoadOptions.Remote.get -> OfficeIMO.OfficeRemoteLoadOptions!
 OfficeIMO.Excel.ExcelLoadOptions.Remote.set -> void
-OfficeIMO.Excel.ExcelMacroProject.Save(string! path, long maxBytes = 67108864) -> void
-OfficeIMO.Excel.ExcelMacroProject.ToBytes(long maxBytes = 67108864) -> byte[]!
 OfficeIMO.Excel.ExcelMutationDiagnostic.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
 OfficeIMO.Excel.ExcelMutationPlanOptions.MaxAffectedCells.get -> int
 OfficeIMO.Excel.ExcelMutationPlanOptions.MaxAffectedCells.set -> void
@@ -3251,3 +3243,12 @@ static OfficeIMO.Excel.ExcelConnectorFluent.StrokeWidth(this OfficeIMO.Excel.Exc
 OfficeIMO.Excel.ExcelWorkbookWriter.WriteTableAsync<T>(string! name, System.Collections.Generic.IAsyncEnumerable<T>! rows, System.Collections.Generic.IReadOnlyList<string!>! headers, System.Action<OfficeIMO.Excel.ExcelDocument.ExcelTabularRowWriter!, T>! writeRow, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Excel.ExcelDataSetImportResult!>!
 *REMOVED*OfficeIMO.Excel.ExcelWorkbookWriter.WriteTable<T>(string! name, System.Collections.Generic.IAsyncEnumerable<T>! rows, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Excel.ExcelDataSetImportResult!>!
 OfficeIMO.Excel.ExcelWorkbookWriter.WriteTableAsync<T>(string! name, System.Collections.Generic.IAsyncEnumerable<T>! rows, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Excel.ExcelDataSetImportResult!>!
+*REMOVED*OfficeIMO.Excel.ExcelDocument.ReadVbaProject(OfficeIMO.OfficeVbaReadOptions? options = null) -> OfficeIMO.OfficeVbaProject?
+*REMOVED*OfficeIMO.Excel.ExcelMacroProject
+*REMOVED*OfficeIMO.Excel.ExcelMacroProject.Document.get -> OfficeIMO.Excel.ExcelDocument!
+*REMOVED*OfficeIMO.Excel.ExcelMacroProject.PartUri.get -> string!
+*REMOVED*OfficeIMO.Excel.ExcelMacroProject.Remove() -> void
+OfficeIMO.Excel.ExcelDocument.SetVbaProjectBytes(byte[]! bytes) -> void
+OfficeIMO.Excel.ExcelDocument.SetVbaProjectBytes(System.IO.Stream! stream, long maxBytes = 67108864) -> void
+OfficeIMO.Excel.ExcelDocument.GetVbaProject(OfficeIMO.OfficeVbaReadOptions? options = null) -> OfficeIMO.OfficeVbaProject?
+OfficeIMO.Excel.ExcelDocument.SetVbaProject(OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaEditOptions? options = null) -> void
