@@ -113,13 +113,13 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Creates equal columns inside the slide's content region.</summary>
-        public OfficeRect[] GetColumns(int columnCount, OfficeLength margin, OfficeLength gutter) {
+        public IReadOnlyList<OfficeRect> GetColumns(int columnCount, OfficeLength margin, OfficeLength gutter) {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(columnCount);
             return GetContentBox(margin).SplitColumns(columnCount, gutter);
         }
 
         /// <summary>Creates equal rows inside the slide's content region.</summary>
-        public OfficeRect[] GetRows(int rowCount, OfficeLength margin, OfficeLength gutter) {
+        public IReadOnlyList<OfficeRect> GetRows(int rowCount, OfficeLength margin, OfficeLength gutter) {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(rowCount);
             return GetContentBox(margin).SplitRows(rowCount, gutter);
         }

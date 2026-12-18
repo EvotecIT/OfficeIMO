@@ -18,7 +18,7 @@ public sealed class PdfSignatureSeedValueInfo {
         Reasons = reasons;
         Flags = flags;
         AddRevInfo = addRevInfo;
-        MDPPermissionLevel = mdpPermissionLevel;
+        MdpPermissionLevel = mdpPermissionLevel;
     }
 
     /// <summary>Preferred or required signature handler /Filter name, when readable.</summary>
@@ -40,5 +40,5 @@ public sealed class PdfSignatureSeedValueInfo {
     public bool? AddRevInfo { get; }
 
     /// <summary>Seed value /MDP /P permission level, when readable.</summary>
-    public int? MDPPermissionLevel { get; }
+    public int? MdpPermissionLevel { get; }
 }

@@ -26,7 +26,7 @@ public partial class Word {
         // The styles part alone exceeds this budget, so the limit trips while counting it, loaded or not.
         foreach (bool loadStylesFirst in new[] { false, true }) {
             using var input = new MemoryStream(package, writable: false);
-            using WordDocument document = WordDocument.Load(input, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            using WordDocument document = WordDocument.Load(input, new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
             if (loadStylesFirst) _ = WordPartXml.Styles(document);
             var exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 document.ToHtml(new WordHtmlExportOptions { MaxDocumentElements = styleElements - 1 }));

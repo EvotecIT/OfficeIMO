@@ -24,7 +24,7 @@ public sealed class DjVuPdfWorkflowTests {
             var pdf = PdfReadDocument.Open(File.ReadAllBytes(output));
             Assert.Equal(4, pdf.Pages.Count);
             Assert.Contains("Zażółć", pdf.ExtractText());
-            Assert.Equal((23.04D, 30.72D), pdf.Pages[1].GetPageSize());
+            Assert.Equal((23.04D, 30.72D), pdf.Pages[1].GetPageSizeInPoints());
             var evidence = Assert.IsType<OfficeWorkflowConversionEvidence>(result.ConversionEvidence);
             Assert.Equal("4", evidence.Facts["sourcePages"]);
             Assert.Contains(evidence.Diagnostics, d => d.Code == "djvu.pdf.stored-text-corrupt");

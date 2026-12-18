@@ -6,7 +6,7 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Automatically choose between sequential and parallel execution based on thresholds.
         /// </summary>
-        Automatic,
+        Auto,
 
         /// <summary>
         /// Prefer single-threaded compute. Specialized single-pass paths may be used when they are faster.

@@ -1464,7 +1464,7 @@ namespace OfficeIMO.Tests {
         }
 
         private void AssertValidRedline(string path) {
-            using WordDocument redline = WordDocument.Load(path, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument redline = WordDocument.Load(path, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             var errors = redline.ValidateDocument();
             Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }

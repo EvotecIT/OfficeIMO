@@ -340,7 +340,7 @@ public sealed partial class PdfReadPage {
                 // An image shows only inside its clip.
                 if (image.ClipPath is PdfPageClipPath clip) {
                     if (!IsFinite(clip.X) || !IsFinite(clip.Y) || !IsFinite(clip.Width) || !IsFinite(clip.Height)) continue;
-                    sourceHeight ??= context.Page.GetPageSize().Height;
+                    sourceHeight ??= context.Page.GetPageSizeInPoints().Height;
                     left = Math.Max(left, clip.X); right = Math.Min(right, clip.X + clip.Width);
                     low = Math.Max(low, sourceHeight.Value - (clip.Y + clip.Height)); high = Math.Min(high, sourceHeight.Value - clip.Y);
                     if (right <= left || high <= low) continue;

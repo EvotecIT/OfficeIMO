@@ -19,7 +19,7 @@ internal sealed class PlVatScheme : PrefixedVatScheme {
         while (start < outer.End && !EntityCharacters.IsDigit(context.Text[start])) start++;
         if (start >= outer.End) return;
 
-        var token = new EntityToken(EntityTokenShape.DigitRun, start, outer.End - start, 10, false);
+        var token = new EntityToken(EntityTokenShapes.DigitRun, start, outer.End - start, 10, false);
         EntityEvidence evidence = PolandRecognizers.MatchesNipGrouping(context.Text, token) ? EntityEvidence.IssuerFormatting : EntityEvidence.None;
         IdentifierReadings.Submit(context, PolandSchemes.Nip, start, outer.End, EntityCandidateStrength.DigitCheck, evidence);
     }

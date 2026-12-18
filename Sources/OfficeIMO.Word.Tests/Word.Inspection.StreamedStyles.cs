@@ -48,7 +48,7 @@ public partial class Word {
 
         string[] Describe() {
             using var input = new MemoryStream(package, writable: false);
-            using WordDocument document = WordDocument.Load(input, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument document = WordDocument.Load(input, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             string[] result = document.Inspect(includeImageBytes: false).Sections
                 .SelectMany(section => section.Elements.OfType<WordParagraphInfo>())
                 .SelectMany(paragraph => paragraph.Runs.Select(run =>
@@ -91,7 +91,7 @@ public partial class Word {
         string? StyleName(OfficeOpenXmlMarkupCompatibilityMode mode, bool loadStylesFirst) {
             using var input = new MemoryStream(package, writable: false);
             using WordDocument document = WordDocument.Load(input, new WordLoadOptions {
-                AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly,
+                AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly,
                 PackageOptions = new OfficeOpenXmlPackageOptions {
                     MarkupCompatibilityMode = mode,
                     MarkupCompatibilityTargetVersion = OfficeOpenXmlFileFormatVersion.Office2010

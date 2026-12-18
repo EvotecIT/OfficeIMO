@@ -56,7 +56,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal((byte)1, row4.OutlineLevel?.Value);
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 Assert.Empty(document.ValidateDocument());
             }
         }

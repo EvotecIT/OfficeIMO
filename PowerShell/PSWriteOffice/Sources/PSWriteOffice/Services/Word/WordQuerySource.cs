@@ -11,7 +11,7 @@ internal static class WordQuerySource {
         if (source == "Path" || source == "LiteralPath") {
             bool literal = source == "LiteralPath";
             foreach (var file in OfficePath.ResolveInputs(command, literal ? literalPath : path, literal)) {
-                using (var loaded = WordDocument.Load(file, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly, PersistenceMode = OfficeIMO.DocumentPersistenceMode.Explicit })) inspect(loaded);
+                using (var loaded = WordDocument.Load(file, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly, PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.Explicit })) inspect(loaded);
             }
             return;
         }

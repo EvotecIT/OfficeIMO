@@ -74,5 +74,5 @@ public sealed class PdfAnnotationCreateOptions : IPdfOperationCancellation {
     /// <summary>Generates a normal appearance for supported visual subtypes.</summary>
     public bool GenerateAppearance { get; set; } = true;
     /// <summary>Preferred full-rewrite or append-only mutation mode.</summary>
-    public PdfMutationExecutionPreference ExecutionPreference { get; set; } = PdfMutationExecutionPreference.Automatic;
+    public PdfMutationExecutionPreference ExecutionPreference { get; set; } = PdfMutationExecutionPreference.Auto;
 }

@@ -31,7 +31,7 @@ public sealed partial class DocumentAssistantTests {
             var prepared = model.Assistant.PreparedDocument;
             Assert.NotNull(prepared);
             Assert.Equal(selectedPage, Assert.Single(prepared.Pages));
-            Assert.All(prepared.Evidence, item => Assert.Equal(selectedPage, item.Page));
+            Assert.All(prepared.Evidence, item => Assert.Equal(selectedPage, item.PageNumber));
             Assert.Contains(prepared.Evidence, item => item.Text.Contains($"Source page {selectedPage}."));
             Assert.Equal(File.ReadAllBytes(path).LongLength, prepared.SourceLength);
             return true;

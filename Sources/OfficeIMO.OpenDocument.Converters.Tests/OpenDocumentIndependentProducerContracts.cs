@@ -134,7 +134,7 @@ public sealed class OpenDocumentIndependentProducerContracts {
 
         PdfDocument pdf = ExportPdf(source.ToPdf(null, out OfficeConversionReport report));
 
-        (double width, double height) = Assert.Single(pdf.Pages).GetPageSize();
+        OfficePageSize pageSize = Assert.Single(pdf.Pages).GetPageSize(); double width = pageSize.Width.ToPoints(), height = pageSize.Height.ToPoints();
         Assert.Equal(960, width, 0);
         Assert.Equal(540, height, 0);
         Assert.Equal(sourceLoss, OmittedLocations(report, sourceLoss));

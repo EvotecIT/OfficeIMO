@@ -65,7 +65,7 @@ namespace OfficeIMO.Excel {
 
         private void OpenDeferredPackageLocked(ExcelDeferredWorkbook deferred, string? reason) {
             byte[] bytes = _deferredPackageBytes!;
-            Stream stream = OfficePackageLoadSource.CreatePackageStream(bytes, DocumentAccessMode.ReadWrite);
+            Stream stream = OfficePackageLoadSource.CreatePackageStream(bytes, OfficeDocumentAccessMode.ReadWrite);
             ExcelPackage package;
             try {
                 package = ExcelPackage.Open(stream, _deferredReadOnly, _loadSettings, ownsSource: true);

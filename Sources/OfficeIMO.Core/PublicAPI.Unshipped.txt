@@ -10,12 +10,29 @@
 *REMOVED*OfficeIMO.Diff.OfficeTextToken.OfficeTextToken(string! text, int start, OfficeIMO.Diff.OfficeTextTokenKind kind) -> void
 *REMOVED*OfficeIMO.Diff.OfficeTextToken.Start.get -> int
 *REMOVED*OfficeIMO.Diff.OfficeTextToken.Text.get -> string!
+*REMOVED*OfficeIMO.DocumentAccessMode
+*REMOVED*OfficeIMO.DocumentAccessMode.ReadOnly = 0 -> OfficeIMO.DocumentAccessMode
+*REMOVED*OfficeIMO.DocumentAccessMode.ReadWrite = 1 -> OfficeIMO.DocumentAccessMode
+*REMOVED*OfficeIMO.DocumentCreateOptions
+*REMOVED*OfficeIMO.DocumentCreateOptions.DocumentCreateOptions() -> void
+*REMOVED*OfficeIMO.DocumentCreateOptions.PersistenceMode.get -> OfficeIMO.DocumentPersistenceMode
+*REMOVED*OfficeIMO.DocumentCreateOptions.PersistenceMode.set -> void
+*REMOVED*OfficeIMO.DocumentLoadOptions
+*REMOVED*OfficeIMO.DocumentLoadOptions.AccessMode.get -> OfficeIMO.DocumentAccessMode
+*REMOVED*OfficeIMO.DocumentLoadOptions.AccessMode.set -> void
 *REMOVED*OfficeIMO.DocumentLoadOptions.CaptureSourcePackageSecurity.get -> bool
 *REMOVED*OfficeIMO.DocumentLoadOptions.CaptureSourcePackageSecurity.set -> void
+*REMOVED*OfficeIMO.DocumentLoadOptions.DocumentLoadOptions() -> void
 *REMOVED*OfficeIMO.DocumentLoadOptions.PackageSecurity.get -> OfficeIMO.OfficePackageSecurityOptions?
 *REMOVED*OfficeIMO.DocumentLoadOptions.PackageSecurity.set -> void
+*REMOVED*OfficeIMO.DocumentPersistenceMode
+*REMOVED*OfficeIMO.DocumentPersistenceMode.Explicit = 0 -> OfficeIMO.DocumentPersistenceMode
+*REMOVED*OfficeIMO.DocumentPersistenceMode.SaveOnDispose = 1 -> OfficeIMO.DocumentPersistenceMode
 *REMOVED*OfficeIMO.Drawing.IOfficeBoundedFontProgram.GetShapedTextContoursBounded(string! text, OfficeIMO.Drawing.OfficeTextShapingResult! result, double x, double y, double fontSize, int maximumPointCount, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.List<System.Collections.Generic.List<OfficeIMO.Drawing.OfficePoint>!>!
 *REMOVED*OfficeIMO.Drawing.IOfficeBoundedFontProgram.GetTextContoursBounded(string! text, double x, double y, double fontSize, int maximumPointCount, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.List<System.Collections.Generic.List<OfficeIMO.Drawing.OfficePoint>!>!
+*REMOVED*OfficeIMO.Drawing.IOfficeFontProgram.GetShapedTextContours(string! text, OfficeIMO.Drawing.OfficeTextShapingResult! result, double x, double y, double fontSize) -> System.Collections.Generic.List<System.Collections.Generic.List<OfficeIMO.Drawing.OfficePoint>!>!
+*REMOVED*OfficeIMO.Drawing.IOfficeFontProgram.GetTextContours(string! text, double x, double y, double fontSize) -> System.Collections.Generic.List<System.Collections.Generic.List<OfficeIMO.Drawing.OfficePoint>!>!
+*REMOVED*OfficeIMO.Drawing.IOfficeFontProgramProvider.TryLoad(OfficeIMO.Drawing.OfficeFontProgramLoadRequest! request) -> OfficeIMO.Drawing.OfficeFontProgramLoadResult?
 *REMOVED*OfficeIMO.Drawing.OfficeBorderBox.Bottom.get -> OfficeIMO.Drawing.OfficeBorderSide?
 *REMOVED*OfficeIMO.Drawing.OfficeBorderBox.DiagonalDown.get -> OfficeIMO.Drawing.OfficeBorderSide?
 *REMOVED*OfficeIMO.Drawing.OfficeBorderBox.DiagonalUp.get -> OfficeIMO.Drawing.OfficeBorderSide?
@@ -938,6 +955,7 @@
 *REMOVED*OfficeIMO.Drawing.OfficeTiffEncodeOptions.DpiX.set -> void
 *REMOVED*OfficeIMO.Drawing.OfficeTiffEncodeOptions.DpiY.get -> double
 *REMOVED*OfficeIMO.Drawing.OfficeTiffEncodeOptions.DpiY.set -> void
+*REMOVED*OfficeIMO.Drawing.OfficeTrueTypeFont.GetTextContours(string! text, double x, double y, double fontSize) -> System.Collections.Generic.List<System.Collections.Generic.List<OfficeIMO.Drawing.OfficePoint>!>!
 *REMOVED*OfficeIMO.Drawing.OfficeTrueTypeFont.GetTextContoursBounded(string! text, double x, double y, double fontSize, int maximumPointCount, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.List<System.Collections.Generic.List<OfficeIMO.Drawing.OfficePoint>!>!
 *REMOVED*OfficeIMO.Drawing.OfficeVisualThemeKind
 *REMOVED*OfficeIMO.Drawing.OfficeVisualThemeKind.Compact = 4 -> OfficeIMO.Drawing.OfficeVisualThemeKind
@@ -954,15 +972,37 @@
 *REMOVED*OfficeIMO.Entities.EntityFinder.Find(System.Collections.Generic.IEnumerable<OfficeIMO.Entities.EntityTextSegment>! segments, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Entities.EntityFindResult!
 *REMOVED*OfficeIMO.Entities.EntityFinder.Find(string! text) -> OfficeIMO.Entities.EntityFindResult!
 *REMOVED*OfficeIMO.Entities.EntityFinder.Find(string! text, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Entities.EntityFindResult!
+*REMOVED*OfficeIMO.Entities.EntityRecognitionContext.GetTokens(OfficeIMO.Entities.EntityTokenShape shapes) -> System.Collections.Generic.IEnumerable<OfficeIMO.Entities.EntityToken>!
+*REMOVED*OfficeIMO.Entities.EntitySegmentLocation.Page.get -> int?
+*REMOVED*OfficeIMO.Entities.EntityToken.Shape.get -> OfficeIMO.Entities.EntityTokenShape
+*REMOVED*OfficeIMO.Entities.EntityTokenShape
+*REMOVED*OfficeIMO.Entities.EntityTokenShape.AlphaNumericRun = 2 -> OfficeIMO.Entities.EntityTokenShape
+*REMOVED*OfficeIMO.Entities.EntityTokenShape.At = 4 -> OfficeIMO.Entities.EntityTokenShape
+*REMOVED*OfficeIMO.Entities.EntityTokenShape.DigitRun = 1 -> OfficeIMO.Entities.EntityTokenShape
+*REMOVED*OfficeIMO.Entities.EntityTokenShape.None = 0 -> OfficeIMO.Entities.EntityTokenShape
+*REMOVED*OfficeIMO.Entities.EntityTokenShape.Scheme = 8 -> OfficeIMO.Entities.EntityTokenShape
+*REMOVED*OfficeIMO.Entities.IEntityRecognizer.Shapes.get -> OfficeIMO.Entities.EntityTokenShape
 *REMOVED*OfficeIMO.OfficeAccessibilityFinding.Severity.get -> OfficeIMO.OfficeAccessibilitySeverity
 *REMOVED*OfficeIMO.OfficeAccessibilitySeverity
 *REMOVED*OfficeIMO.OfficeAccessibilitySeverity.Error = 2 -> OfficeIMO.OfficeAccessibilitySeverity
 *REMOVED*OfficeIMO.OfficeAccessibilitySeverity.Info = 0 -> OfficeIMO.OfficeAccessibilitySeverity
 *REMOVED*OfficeIMO.OfficeAccessibilitySeverity.Warning = 1 -> OfficeIMO.OfficeAccessibilitySeverity
+*REMOVED*OfficeIMO.OfficeCapability.AffectedFidelity.get -> OfficeIMO.OfficeCompatibilityImpact
+*REMOVED*OfficeIMO.OfficeCapability.OfficeCapability(string! id, string! formatId, OfficeIMO.OfficeDocumentFamily family, string! category, string! description, OfficeIMO.OfficeCapabilityRepresentability representability, OfficeIMO.OfficeCapabilityCoverageState legacyImport, OfficeIMO.OfficeCapabilityCoverageState newLegacyWrite, OfficeIMO.OfficeCapabilityCoverageState legacyRoundTrip, OfficeIMO.OfficeCapabilityCoverageState modernToLegacy, OfficeIMO.OfficeCapabilityCoverageState legacyToModern, OfficeIMO.OfficeCompatibilityImpact affectedFidelity = OfficeIMO.OfficeCompatibilityImpact.None, string? note = null) -> void
 *REMOVED*OfficeIMO.OfficeChartType.Bar = 3 -> OfficeIMO.OfficeChartType
 *REMOVED*OfficeIMO.OfficeChartType.Column = 0 -> OfficeIMO.OfficeChartType
+*REMOVED*OfficeIMO.OfficeCompatibilityFinding.Impact.get -> OfficeIMO.OfficeCompatibilityImpact
 *REMOVED*OfficeIMO.OfficeCompatibilityFinding.OfficeCompatibilityFinding(string! code, string! category, string! message, OfficeIMO.OfficeCompatibilityState state, OfficeIMO.OfficeCompatibilitySeverity severity = OfficeIMO.OfficeCompatibilitySeverity.Information, OfficeIMO.OfficeCompatibilityImpact impact = OfficeIMO.OfficeCompatibilityImpact.None, bool representsLoss = false, string? sourceLocation = null, string? fallbackArtifact = null) -> void
 *REMOVED*OfficeIMO.OfficeCompatibilityFinding.Severity.get -> OfficeIMO.OfficeCompatibilitySeverity
+*REMOVED*OfficeIMO.OfficeCompatibilityImpact
+*REMOVED*OfficeIMO.OfficeCompatibilityImpact.Behavioral = 4 -> OfficeIMO.OfficeCompatibilityImpact
+*REMOVED*OfficeIMO.OfficeCompatibilityImpact.Carrier = 16 -> OfficeIMO.OfficeCompatibilityImpact
+*REMOVED*OfficeIMO.OfficeCompatibilityImpact.Editability = 8 -> OfficeIMO.OfficeCompatibilityImpact
+*REMOVED*OfficeIMO.OfficeCompatibilityImpact.None = 0 -> OfficeIMO.OfficeCompatibilityImpact
+*REMOVED*OfficeIMO.OfficeCompatibilityImpact.Security = 32 -> OfficeIMO.OfficeCompatibilityImpact
+*REMOVED*OfficeIMO.OfficeCompatibilityImpact.Semantic = 1 -> OfficeIMO.OfficeCompatibilityImpact
+*REMOVED*OfficeIMO.OfficeCompatibilityImpact.Visual = 2 -> OfficeIMO.OfficeCompatibilityImpact
+*REMOVED*OfficeIMO.OfficeCompatibilityReport.GetFindings(OfficeIMO.OfficeCompatibilityImpact impact) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeCompatibilityFinding!>!
 *REMOVED*OfficeIMO.OfficeCompatibilitySeverity
 *REMOVED*OfficeIMO.OfficeCompatibilitySeverity.Error = 2 -> OfficeIMO.OfficeCompatibilitySeverity
 *REMOVED*OfficeIMO.OfficeCompatibilitySeverity.Information = 0 -> OfficeIMO.OfficeCompatibilitySeverity
@@ -997,11 +1037,47 @@
 *REMOVED*OfficeIMO.OfficeConversionLossPolicy
 *REMOVED*OfficeIMO.OfficeConversionLossPolicy.Allow = 1 -> OfficeIMO.OfficeConversionLossPolicy
 *REMOVED*OfficeIMO.OfficeConversionLossPolicy.Block = 0 -> OfficeIMO.OfficeConversionLossPolicy
+*REMOVED*OfficeIMO.OfficeDocumentModelDiagnostic.Attributes.set -> void
+*REMOVED*OfficeIMO.OfficeDocumentModelDiagnostic.Category.set -> void
+*REMOVED*OfficeIMO.OfficeDocumentModelDiagnostic.Code.set -> void
+*REMOVED*OfficeIMO.OfficeDocumentModelDiagnostic.IsRecoverable.set -> void
+*REMOVED*OfficeIMO.OfficeDocumentModelDiagnostic.Location.set -> void
+*REMOVED*OfficeIMO.OfficeDocumentModelDiagnostic.Message.set -> void
 *REMOVED*OfficeIMO.OfficeDocumentModelDiagnostic.Severity.get -> OfficeIMO.OfficeDocumentModelDiagnosticSeverity
+*REMOVED*OfficeIMO.OfficeDocumentModelDiagnostic.Severity.set -> void
+*REMOVED*OfficeIMO.OfficeDocumentModelDiagnostic.Source.set -> void
 *REMOVED*OfficeIMO.OfficeDocumentModelDiagnosticSeverity
 *REMOVED*OfficeIMO.OfficeDocumentModelDiagnosticSeverity.Error = 2 -> OfficeIMO.OfficeDocumentModelDiagnosticSeverity
 *REMOVED*OfficeIMO.OfficeDocumentModelDiagnosticSeverity.Information = 0 -> OfficeIMO.OfficeDocumentModelDiagnosticSeverity
 *REMOVED*OfficeIMO.OfficeDocumentModelDiagnosticSeverity.Warning = 1 -> OfficeIMO.OfficeDocumentModelDiagnosticSeverity
+*REMOVED*OfficeIMO.OfficeDocumentModelLocation.Page.get -> int?
+*REMOVED*OfficeIMO.OfficeDocumentModelLocation.Page.set -> void
+*REMOVED*OfficeIMO.OfficeHiddenDataFinding.Kind.get -> OfficeIMO.OfficeHiddenDataKind
+*REMOVED*OfficeIMO.OfficeHiddenDataKind
+*REMOVED*OfficeIMO.OfficeHiddenDataKind.ActiveContent = 65536 -> OfficeIMO.OfficeHiddenDataKind
+*REMOVED*OfficeIMO.OfficeHiddenDataKind.All = OfficeIMO.OfficeHiddenDataKind.TrackedChanges | OfficeIMO.OfficeHiddenDataKind.HiddenContent | OfficeIMO.OfficeHiddenDataKind.Provenance | OfficeIMO.OfficeHiddenDataKind.Attachments | OfficeIMO.OfficeHiddenDataKind.Default | OfficeIMO.OfficeHiddenDataKind.Bookmarks -> OfficeIMO.OfficeHiddenDataKind
+*REMOVED*OfficeIMO.OfficeHiddenDataKind.Attachments = 32768 -> OfficeIMO.OfficeHiddenDataKind
+*REMOVED*OfficeIMO.OfficeHiddenDataKind.Bookmarks = 131072 -> OfficeIMO.OfficeHiddenDataKind
+*REMOVED*OfficeIMO.OfficeHiddenDataKind.Comments = 4 -> OfficeIMO.OfficeHiddenDataKind
+*REMOVED*OfficeIMO.OfficeHiddenDataKind.CustomProperties = 2 -> OfficeIMO.OfficeHiddenDataKind
+*REMOVED*OfficeIMO.OfficeHiddenDataKind.CustomXml = 256 -> OfficeIMO.OfficeHiddenDataKind
+*REMOVED*OfficeIMO.OfficeHiddenDataKind.Default = OfficeIMO.OfficeHiddenDataKind.DocumentProperties | OfficeIMO.OfficeHiddenDataKind.CustomProperties | OfficeIMO.OfficeHiddenDataKind.Comments | OfficeIMO.OfficeHiddenDataKind.PersonalIdentities | OfficeIMO.OfficeHiddenDataKind.SpeakerNotes | OfficeIMO.OfficeHiddenDataKind.Thumbnail | OfficeIMO.OfficeHiddenDataKind.CustomXml | OfficeIMO.OfficeHiddenDataKind.ImageMetadata | OfficeIMO.OfficeHiddenDataKind.PrinterSettings | OfficeIMO.OfficeHiddenDataKind.ExternalReferences | OfficeIMO.OfficeHiddenDataKind.DocumentVariables | OfficeIMO.OfficeHiddenDataKind.RevisionIdentifiers | OfficeIMO.OfficeHiddenDataKind.ActiveContent -> OfficeIMO.OfficeHiddenDataKind
+*REMOVED*OfficeIMO.OfficeHiddenDataKind.DocumentProperties = 1 -> OfficeIMO.OfficeHiddenDataKind
+*REMOVED*OfficeIMO.OfficeHiddenDataKind.DocumentVariables = 4096 -> OfficeIMO.OfficeHiddenDataKind
+*REMOVED*OfficeIMO.OfficeHiddenDataKind.ExternalReferences = 2048 -> OfficeIMO.OfficeHiddenDataKind
+*REMOVED*OfficeIMO.OfficeHiddenDataKind.HiddenContent = 32 -> OfficeIMO.OfficeHiddenDataKind
+*REMOVED*OfficeIMO.OfficeHiddenDataKind.ImageMetadata = 512 -> OfficeIMO.OfficeHiddenDataKind
+*REMOVED*OfficeIMO.OfficeHiddenDataKind.None = 0 -> OfficeIMO.OfficeHiddenDataKind
+*REMOVED*OfficeIMO.OfficeHiddenDataKind.PersonalIdentities = 16 -> OfficeIMO.OfficeHiddenDataKind
+*REMOVED*OfficeIMO.OfficeHiddenDataKind.PrinterSettings = 1024 -> OfficeIMO.OfficeHiddenDataKind
+*REMOVED*OfficeIMO.OfficeHiddenDataKind.Provenance = 16384 -> OfficeIMO.OfficeHiddenDataKind
+*REMOVED*OfficeIMO.OfficeHiddenDataKind.RevisionIdentifiers = 8192 -> OfficeIMO.OfficeHiddenDataKind
+*REMOVED*OfficeIMO.OfficeHiddenDataKind.SpeakerNotes = 64 -> OfficeIMO.OfficeHiddenDataKind
+*REMOVED*OfficeIMO.OfficeHiddenDataKind.Thumbnail = 128 -> OfficeIMO.OfficeHiddenDataKind
+*REMOVED*OfficeIMO.OfficeHiddenDataKind.TrackedChanges = 8 -> OfficeIMO.OfficeHiddenDataKind
+*REMOVED*OfficeIMO.OfficeHiddenDataOptions.Kinds.get -> OfficeIMO.OfficeHiddenDataKind
+*REMOVED*OfficeIMO.OfficeHiddenDataReport.GetFindings(OfficeIMO.OfficeHiddenDataKind kind) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeHiddenDataFinding!>!
+*REMOVED*OfficeIMO.OfficeHiddenDataReport.Kinds.get -> OfficeIMO.OfficeHiddenDataKind
 *REMOVED*OfficeIMO.OfficeInspectionResourceLimitException
 *REMOVED*OfficeIMO.OfficeInspectionResourceLimitException.LimitName.get -> string!
 *REMOVED*OfficeIMO.OfficeInspectionResourceLimitException.Maximum.get -> long
@@ -1213,6 +1289,13 @@
 *REMOVED*static OfficeIMO.Drawing.OfficeDrawingSvgExporter.ToSvgBytes(OfficeIMO.Drawing.OfficeDrawing! drawing, double scale, OfficeIMO.Drawing.OfficeSvgSizeUnit sizeUnit, OfficeIMO.Drawing.IOfficeRasterImageCodec? imageCodec) -> byte[]!
 *REMOVED*static OfficeIMO.Drawing.OfficeDrawingSvgExporter.ToSvgBytes(OfficeIMO.Drawing.OfficeDrawing! drawing, double scale, OfficeIMO.Drawing.OfficeSvgSizeUnit sizeUnit, OfficeIMO.Drawing.IOfficeRasterImageCodec? imageCodec, string? resourceIdPrefix) -> byte[]!
 *REMOVED*static OfficeIMO.Drawing.OfficeDrawingSvgExporter.ToSvgBytes(OfficeIMO.Drawing.OfficeDrawing! drawing, double scale, OfficeIMO.Drawing.OfficeSvgSizeUnit sizeUnit, OfficeIMO.Drawing.IOfficeRasterImageCodec? imageCodec, string? resourceIdPrefix, System.Threading.CancellationToken cancellationToken) -> byte[]!
+*REMOVED*static OfficeIMO.Drawing.OfficeHeifMetadataReader.HasExifItem(string! filePath, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> bool
+*REMOVED*static OfficeIMO.Drawing.OfficeHeifMetadataReader.HasXmpItem(string! filePath, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> bool
+*REMOVED*static OfficeIMO.Drawing.OfficeHeifMetadataReader.TryReadExifProfile(string! filePath, out OfficeIMO.Drawing.OfficeImageMetadata? profile, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> bool
+*REMOVED*static OfficeIMO.Drawing.OfficeHeifMetadataReader.TryReadInfo(string! filePath, out OfficeIMO.Drawing.OfficeHeifImageInfo? info, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> bool
+*REMOVED*static OfficeIMO.Drawing.OfficeHeifMetadataReader.TryReadXmp(string! filePath, out string? xmp, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> bool
+*REMOVED*static OfficeIMO.Drawing.OfficeHeifMetadataReader.TryWriteExifProfile(string! filePath, string! outputPath, OfficeIMO.Drawing.OfficeImageMetadata? profile, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> bool
+*REMOVED*static OfficeIMO.Drawing.OfficeHeifMetadataReader.TryWriteXmp(string! filePath, string! outputPath, string? xmp, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> bool
 *REMOVED*static OfficeIMO.Drawing.OfficeIccRasterConverter.TryConvertToSrgb(byte[]! deviceSamples, int width, int height, byte[]! profileBytes, OfficeIMO.Drawing.OfficeIccRasterConversionOptions? options, out OfficeIMO.Drawing.OfficeRasterImage? image) -> OfficeIMO.Drawing.OfficeIccRasterConversionStatus
 *REMOVED*static OfficeIMO.Drawing.OfficeImageExportFormatExtensions.GetContainerFormat(this OfficeIMO.Drawing.OfficeImageExportFormat format) -> OfficeIMO.Drawing.OfficeImageFormat
 *REMOVED*static OfficeIMO.Drawing.OfficeImageExportFormatExtensions.GetFileExtension(this OfficeIMO.Drawing.OfficeImageExportFormat format) -> string!
@@ -1463,14 +1546,20 @@
 *REMOVED*static OfficeIMO.Drawing.OfficeTrueTypeFont.TryLoad(string? path) -> OfficeIMO.Drawing.OfficeTrueTypeFont?
 *REMOVED*static OfficeIMO.Drawing.OfficeTrueTypeFont.TryLoad(string? path, int? collectionIndex) -> OfficeIMO.Drawing.OfficeTrueTypeFont?
 *REMOVED*static OfficeIMO.Drawing.OfficeTrueTypeFont.TryLoad(string? path, int? collectionIndex, string? faceName) -> OfficeIMO.Drawing.OfficeTrueTypeFont?
+*REMOVED*static OfficeIMO.Drawing.OfficeTrueTypeFont.TryLoadDefault() -> OfficeIMO.Drawing.OfficeTrueTypeFont?
 *REMOVED*static OfficeIMO.Drawing.OfficeTrueTypeFont.TryLoadDefault(out string? resolvedPath) -> OfficeIMO.Drawing.OfficeTrueTypeFont?
+*REMOVED*static OfficeIMO.Drawing.OfficeTrueTypeFont.TryLoadFontFamily(string? fontFamily) -> OfficeIMO.Drawing.OfficeTrueTypeFont?
 *REMOVED*static OfficeIMO.Drawing.OfficeTrueTypeFont.TryLoadFontFamily(string? fontFamily, out string? resolvedPath) -> OfficeIMO.Drawing.OfficeTrueTypeFont?
+*REMOVED*static OfficeIMO.Drawing.OfficeTrueTypeFont.TryLoadFontFamilyForText(string? families, OfficeIMO.Drawing.OfficeFontFaceDescriptor descriptor, string? text, out OfficeIMO.Drawing.OfficeFontStyle resolvedStyle) -> OfficeIMO.Drawing.OfficeTrueTypeFont?
 *REMOVED*static OfficeIMO.Json.JsonSchema.Load(OfficeIMO.Json.JsonData! schema, OfficeIMO.Json.JsonSchemaOptions? options = null) -> OfficeIMO.Json.JsonSchema!
 *REMOVED*static OfficeIMO.Json.JsonSchema.Parse(string! json, OfficeIMO.Json.JsonSchemaOptions? options = null) -> OfficeIMO.Json.JsonSchema!
 *REMOVED*static OfficeIMO.OfficeColor.Aqua.get -> OfficeIMO.OfficeColor
 *REMOVED*static OfficeIMO.OfficeColor.DimGrey.get -> OfficeIMO.OfficeColor
 *REMOVED*static OfficeIMO.OfficeSeries.From<T, TValue>(System.Collections.Generic.IEnumerable<T>! data, System.Linq.Expressions.Expression<System.Func<T, TValue>!>! value, string? name = null) -> OfficeIMO.OfficeSeries!
 *REMOVED*static OfficeIMO.OfficeVbaProject.Load(byte[]! projectBytes, OfficeIMO.OfficeVbaReadOptions? options = null) -> OfficeIMO.OfficeVbaProject!
+*REMOVED*static OfficeIMO.Provenance.OfficeProvenanceAssessment.AssessFile(string! filePath, OfficeIMO.Provenance.OfficeProvenanceReport! structural, OfficeIMO.Provenance.OfficeProvenanceAssessmentOptions? options = null, OfficeIMO.Provenance.IOfficeProvenanceVerifier? verifier = null, System.Collections.Generic.IEnumerable<OfficeIMO.Provenance.IOfficeProvenanceSignalDetector!>? signalDetectors = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Provenance.OfficeProvenanceAssessmentReport!
+*REMOVED*static OfficeIMO.Provenance.OfficeProvenanceAssessment.InspectFile(string! filePath, OfficeIMO.Provenance.OfficeProvenanceAssessmentOptions? options = null, OfficeIMO.Provenance.IOfficeProvenanceVerifier? verifier = null, System.Collections.Generic.IEnumerable<OfficeIMO.Provenance.IOfficeProvenanceSignalDetector!>? signalDetectors = null) -> OfficeIMO.Provenance.OfficeProvenanceAssessmentReport!
+*REMOVED*static OfficeIMO.Provenance.OfficeProvenanceInspector.InspectFile(string! filePath, OfficeIMO.Provenance.OfficeProvenanceOptions? options = null) -> OfficeIMO.Provenance.OfficeProvenanceReport!
 *REMOVED*static OfficeIMO.Provenance.OfficeProvenanceLifecycle.FinalizeFile(string! sourcePath, string! candidatePath, string! outputPath, OfficeIMO.Provenance.OfficeProvenanceTransformationOptions? options = null, OfficeIMO.Provenance.IOfficeProvenanceSigner? signer = null) -> OfficeIMO.Provenance.OfficeProvenanceTransformationResult!
 *REMOVED*virtual OfficeIMO.Drawing.OfficeImageExportAsyncConsumer.Invoke(OfficeIMO.Drawing.OfficeImageExportResult! result, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 *REMOVED*virtual OfficeIMO.Drawing.OfficeImageExportConsumer.Invoke(OfficeIMO.Drawing.OfficeImageExportResult! result) -> void
@@ -1486,10 +1575,11 @@ OfficeIMO.Diff.OfficeDiffToken.OfficeDiffToken() -> void
 OfficeIMO.Diff.OfficeDiffToken.OfficeDiffToken(string! text, int start, OfficeIMO.Diff.OfficeTextTokenKind kind) -> void
 OfficeIMO.Diff.OfficeDiffToken.Start.get -> int
 OfficeIMO.Diff.OfficeDiffToken.Text.get -> string!
-OfficeIMO.DocumentLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
-OfficeIMO.DocumentLoadOptions.OnReport.set -> void
-OfficeIMO.Drawing.IOfficeBoundedFontProgram.GetShapedTextContoursBounded(string! text, OfficeIMO.Drawing.OfficeTextShapingResult! result, double x, double y, double fontSize, int maxPointCount, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.List<System.Collections.Generic.List<OfficeIMO.Drawing.OfficePoint>!>!
-OfficeIMO.Drawing.IOfficeBoundedFontProgram.GetTextContoursBounded(string! text, double x, double y, double fontSize, int maxPointCount, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.List<System.Collections.Generic.List<OfficeIMO.Drawing.OfficePoint>!>!
+OfficeIMO.Drawing.IOfficeBoundedFontProgram.GetShapedTextContoursBounded(string! text, OfficeIMO.Drawing.OfficeTextShapingResult! result, double x, double y, double fontSize, int maxPointCount, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficePoint>!>!
+OfficeIMO.Drawing.IOfficeBoundedFontProgram.GetTextContoursBounded(string! text, double x, double y, double fontSize, int maxPointCount, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficePoint>!>!
+OfficeIMO.Drawing.IOfficeFontProgram.GetShapedTextContours(string! text, OfficeIMO.Drawing.OfficeTextShapingResult! result, double x, double y, double fontSize) -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficePoint>!>!
+OfficeIMO.Drawing.IOfficeFontProgram.GetTextContours(string! text, double x, double y, double fontSize) -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficePoint>!>!
+OfficeIMO.Drawing.IOfficeFontProgramProvider.TryLoad(OfficeIMO.Drawing.OfficeFontProgramLoadRequest! request, out OfficeIMO.Drawing.OfficeFontProgramLoadResult? result) -> bool
 OfficeIMO.Drawing.OfficeBorderBox.Bottom.get -> OfficeIMO.OfficeBorderSide?
 OfficeIMO.Drawing.OfficeBorderBox.DiagonalDown.get -> OfficeIMO.OfficeBorderSide?
 OfficeIMO.Drawing.OfficeBorderBox.DiagonalUp.get -> OfficeIMO.OfficeBorderSide?
@@ -1760,7 +1850,7 @@ OfficeIMO.Drawing.OfficeRasterImage.Skew(double degreesX, double degreesY, Offic
 OfficeIMO.Drawing.OfficeRasterImage.ToBytes(OfficeIMO.OfficeImageExportFormat format, OfficeIMO.Drawing.OfficeRasterEncodingOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
 OfficeIMO.Drawing.OfficeRasterImage.Transform(OfficeIMO.Drawing.OfficeTransform sourceToDestination, int width, int height, OfficeIMO.OfficeColor? background = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
 OfficeIMO.Drawing.OfficeRasterResizeOptions.Fit.get -> OfficeIMO.OfficeImageFit
-OfficeIMO.Drawing.OfficeRasterTextOptions.DiagnosticSink.get -> System.Collections.Generic.ICollection<OfficeIMO.OfficeDiagnostic!>?
+OfficeIMO.Drawing.OfficeRasterTextOptions.DiagnosticSink.get -> System.Action<OfficeIMO.OfficeDiagnostic!>?
 OfficeIMO.Drawing.OfficeRasterTextOptions.HorizontalAlignment.get -> OfficeIMO.OfficeAlignment
 OfficeIMO.Drawing.OfficeRasterTextOptions.VerticalAlignment.get -> OfficeIMO.OfficeTextVerticalAlignment
 OfficeIMO.Drawing.OfficeRenderingProfile.OfficeRenderingProfile(string! name, OfficeIMO.Drawing.OfficeFontFaceCollection? fonts = null, OfficeIMO.Drawing.IOfficeTextShapingProvider? textShapingProvider = null, string? textShapingLanguage = null, OfficeIMO.Drawing.IOfficeRasterImageCodec? imageCodec = null) -> void
@@ -1836,10 +1926,27 @@ OfficeIMO.Drawing.OfficeTextTabLeaderStyle.Baseline.get -> OfficeIMO.OfficeTextB
 OfficeIMO.Drawing.OfficeTextTabLeaderStyle.OfficeTextTabLeaderStyle(OfficeIMO.OfficeLength? fontSize = null, double fontSizeFactor = 1, OfficeIMO.OfficeColor? color = null, string? fontFamily = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeTextDecorationStyle? underlineStyle = null, OfficeIMO.OfficeTextDecorationStyle? strikethroughStyle = null, OfficeIMO.OfficeTextBaseline? baseline = null, OfficeIMO.OfficeColor? backgroundColor = null, bool inheritOpacity = false, double? opacity = null) -> void
 OfficeIMO.Drawing.OfficeTextTabLeaderStyle.StrikethroughStyle.get -> OfficeIMO.OfficeTextDecorationStyle?
 OfficeIMO.Drawing.OfficeTextTabLeaderStyle.UnderlineStyle.get -> OfficeIMO.OfficeTextDecorationStyle?
-OfficeIMO.Drawing.OfficeTrueTypeFont.GetTextContoursBounded(string! text, double x, double y, double fontSize, int maxPointCount, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.List<System.Collections.Generic.List<OfficeIMO.Drawing.OfficePoint>!>!
+OfficeIMO.Drawing.OfficeTrueTypeFont.GetTextContours(string! text, double x, double y, double fontSize) -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficePoint>!>!
+OfficeIMO.Drawing.OfficeTrueTypeFont.GetTextContoursBounded(string! text, double x, double y, double fontSize, int maxPointCount, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficePoint>!>!
 OfficeIMO.Drawing.OfficeTrueTypeFont.SourcePath.get -> string?
 OfficeIMO.Entities.EntityFinder.Find(System.Collections.Generic.IEnumerable<OfficeIMO.Entities.EntityTextSegment>! segments, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Entities.EntityFindResult!
 OfficeIMO.Entities.EntityFinder.Find(string! text, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Entities.EntityFindResult!
+OfficeIMO.Entities.EntityRecognitionContext.GetTokens(OfficeIMO.Entities.EntityTokenShapes shapes) -> System.Collections.Generic.IEnumerable<OfficeIMO.Entities.EntityToken>!
+OfficeIMO.Entities.EntitySegmentLocation.PageNumber.get -> int?
+OfficeIMO.Entities.EntityToken.Shape.get -> OfficeIMO.Entities.EntityTokenShapes
+OfficeIMO.Entities.EntityTokenShapes
+OfficeIMO.Entities.EntityTokenShapes.AlphaNumericRun = 2 -> OfficeIMO.Entities.EntityTokenShapes
+OfficeIMO.Entities.EntityTokenShapes.At = 4 -> OfficeIMO.Entities.EntityTokenShapes
+OfficeIMO.Entities.EntityTokenShapes.DigitRun = 1 -> OfficeIMO.Entities.EntityTokenShapes
+OfficeIMO.Entities.EntityTokenShapes.None = 0 -> OfficeIMO.Entities.EntityTokenShapes
+OfficeIMO.Entities.EntityTokenShapes.Scheme = 8 -> OfficeIMO.Entities.EntityTokenShapes
+OfficeIMO.Entities.IEntityRecognizer.Shapes.get -> OfficeIMO.Entities.EntityTokenShapes
+OfficeIMO.IOfficeDiagnostic
+OfficeIMO.IOfficeDiagnostic.Code.get -> string!
+OfficeIMO.IOfficeDiagnostic.Message.get -> string!
+OfficeIMO.IOfficeDiagnostic.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
+OfficeIMO.IOfficeDocument
+OfficeIMO.IOfficeDocument.Format.get -> OfficeIMO.OfficeDocumentFormat
 OfficeIMO.Legacy.LegacyImportLimits
 OfficeIMO.Legacy.LegacyImportLimits.Clone() -> OfficeIMO.Legacy.LegacyImportLimits!
 OfficeIMO.Legacy.LegacyImportLimits.LegacyImportLimits() -> void
@@ -1862,17 +1969,17 @@ OfficeIMO.Legacy.LegacyImportQuality.Structured = 0 -> OfficeIMO.Legacy.LegacyIm
 OfficeIMO.Legacy.LegacyImportReport
 OfficeIMO.Legacy.LegacyImportReport.Findings.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeCompatibilityFinding!>!
 OfficeIMO.Legacy.LegacyImportReport.HasInertContent.get -> bool
-OfficeIMO.Legacy.LegacyImportReport.InertContent.get -> OfficeIMO.Legacy.LegacyInertContentKind
-OfficeIMO.Legacy.LegacyImportReport.LegacyImportReport(string! sourceFormatId, OfficeIMO.Legacy.LegacyImportQuality quality, System.Collections.Generic.IEnumerable<OfficeIMO.OfficeCompatibilityFinding!>? findings = null, OfficeIMO.Legacy.LegacyInertContentKind inertContent = OfficeIMO.Legacy.LegacyInertContentKind.None, int recoveredItemCount = 0) -> void
+OfficeIMO.Legacy.LegacyImportReport.InertContent.get -> OfficeIMO.Legacy.LegacyInertContentKinds
+OfficeIMO.Legacy.LegacyImportReport.LegacyImportReport(string! sourceFormatId, OfficeIMO.Legacy.LegacyImportQuality quality, System.Collections.Generic.IEnumerable<OfficeIMO.OfficeCompatibilityFinding!>? findings = null, OfficeIMO.Legacy.LegacyInertContentKinds inertContent = OfficeIMO.Legacy.LegacyInertContentKinds.None, int recoveredItemCount = 0) -> void
 OfficeIMO.Legacy.LegacyImportReport.Quality.get -> OfficeIMO.Legacy.LegacyImportQuality
 OfficeIMO.Legacy.LegacyImportReport.RecoveredItemCount.get -> int
 OfficeIMO.Legacy.LegacyImportReport.SourceFormatId.get -> string!
-OfficeIMO.Legacy.LegacyInertContentKind
-OfficeIMO.Legacy.LegacyInertContentKind.EmbeddedCode = 2 -> OfficeIMO.Legacy.LegacyInertContentKind
-OfficeIMO.Legacy.LegacyInertContentKind.EmbeddedObjects = 8 -> OfficeIMO.Legacy.LegacyInertContentKind
-OfficeIMO.Legacy.LegacyInertContentKind.ExternalLinks = 4 -> OfficeIMO.Legacy.LegacyInertContentKind
-OfficeIMO.Legacy.LegacyInertContentKind.Macros = 1 -> OfficeIMO.Legacy.LegacyInertContentKind
-OfficeIMO.Legacy.LegacyInertContentKind.None = 0 -> OfficeIMO.Legacy.LegacyInertContentKind
+OfficeIMO.Legacy.LegacyInertContentKinds
+OfficeIMO.Legacy.LegacyInertContentKinds.EmbeddedCode = 2 -> OfficeIMO.Legacy.LegacyInertContentKinds
+OfficeIMO.Legacy.LegacyInertContentKinds.EmbeddedObjects = 8 -> OfficeIMO.Legacy.LegacyInertContentKinds
+OfficeIMO.Legacy.LegacyInertContentKinds.ExternalLinks = 4 -> OfficeIMO.Legacy.LegacyInertContentKinds
+OfficeIMO.Legacy.LegacyInertContentKinds.Macros = 1 -> OfficeIMO.Legacy.LegacyInertContentKinds
+OfficeIMO.Legacy.LegacyInertContentKinds.None = 0 -> OfficeIMO.Legacy.LegacyInertContentKinds
 OfficeIMO.OfficeAccessibilityFinding.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
 OfficeIMO.OfficeAlignment.Distribute = 6 -> OfficeIMO.OfficeAlignment
 OfficeIMO.OfficeBorderLineKind
@@ -1888,6 +1995,8 @@ OfficeIMO.OfficeBorderSide.LineKind.get -> OfficeIMO.OfficeBorderLineKind
 OfficeIMO.OfficeBorderSide.OfficeBorderSide() -> void
 OfficeIMO.OfficeBorderSide.OfficeBorderSide(OfficeIMO.OfficeColor color, OfficeIMO.OfficeLength width, OfficeIMO.Drawing.OfficeStrokeDashStyle dashStyle = OfficeIMO.Drawing.OfficeStrokeDashStyle.Solid, OfficeIMO.OfficeBorderLineKind lineKind = OfficeIMO.OfficeBorderLineKind.Single, OfficeIMO.OfficeLength doubleLineSeparation = default(OfficeIMO.OfficeLength)) -> void
 OfficeIMO.OfficeBorderSide.Width.get -> OfficeIMO.OfficeLength
+OfficeIMO.OfficeCapability.AffectedFidelity.get -> OfficeIMO.OfficeCompatibilityImpacts
+OfficeIMO.OfficeCapability.OfficeCapability(string! id, string! formatId, OfficeIMO.OfficeDocumentFamily family, string! category, string! description, OfficeIMO.OfficeCapabilityRepresentability representability, OfficeIMO.OfficeCapabilityCoverageState legacyImport, OfficeIMO.OfficeCapabilityCoverageState newLegacyWrite, OfficeIMO.OfficeCapabilityCoverageState legacyRoundTrip, OfficeIMO.OfficeCapabilityCoverageState modernToLegacy, OfficeIMO.OfficeCapabilityCoverageState legacyToModern, OfficeIMO.OfficeCompatibilityImpacts affectedFidelity = OfficeIMO.OfficeCompatibilityImpacts.None, string? note = null) -> void
 OfficeIMO.OfficeCapitalization
 OfficeIMO.OfficeCapitalization.AllCaps = 1 -> OfficeIMO.OfficeCapitalization
 OfficeIMO.OfficeCapitalization.None = 0 -> OfficeIMO.OfficeCapitalization
@@ -2483,10 +2592,25 @@ OfficeIMO.OfficeChartValueAxisLayout.WithTitle(string? title) -> OfficeIMO.Offic
 OfficeIMO.OfficeColorRole.Background2 = 13 -> OfficeIMO.OfficeColorRole
 OfficeIMO.OfficeColorRole.FollowedHyperlink = 15 -> OfficeIMO.OfficeColorRole
 OfficeIMO.OfficeColorRole.Hyperlink = 14 -> OfficeIMO.OfficeColorRole
-OfficeIMO.OfficeCompatibilityFinding.OfficeCompatibilityFinding(string! code, string! category, string! message, OfficeIMO.OfficeCompatibilityState state, OfficeIMO.OfficeDiagnosticSeverity severity = OfficeIMO.OfficeDiagnosticSeverity.Information, OfficeIMO.OfficeCompatibilityImpact impact = OfficeIMO.OfficeCompatibilityImpact.None, bool representsLoss = false, string? sourceLocation = null, string? fallbackArtifact = null) -> void
+OfficeIMO.OfficeCompatibilityFinding.Impact.get -> OfficeIMO.OfficeCompatibilityImpacts
+OfficeIMO.OfficeCompatibilityFinding.OfficeCompatibilityFinding(string! code, string! category, string! message, OfficeIMO.OfficeCompatibilityState state, OfficeIMO.OfficeDiagnosticSeverity severity = OfficeIMO.OfficeDiagnosticSeverity.Information, OfficeIMO.OfficeCompatibilityImpacts impact = OfficeIMO.OfficeCompatibilityImpacts.None, bool representsLoss = false, string? sourceLocation = null, string? fallbackArtifact = null) -> void
 OfficeIMO.OfficeCompatibilityFinding.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
+OfficeIMO.OfficeCompatibilityImpacts
+OfficeIMO.OfficeCompatibilityImpacts.Behavioral = 4 -> OfficeIMO.OfficeCompatibilityImpacts
+OfficeIMO.OfficeCompatibilityImpacts.Carrier = 16 -> OfficeIMO.OfficeCompatibilityImpacts
+OfficeIMO.OfficeCompatibilityImpacts.Editability = 8 -> OfficeIMO.OfficeCompatibilityImpacts
+OfficeIMO.OfficeCompatibilityImpacts.None = 0 -> OfficeIMO.OfficeCompatibilityImpacts
+OfficeIMO.OfficeCompatibilityImpacts.Security = 32 -> OfficeIMO.OfficeCompatibilityImpacts
+OfficeIMO.OfficeCompatibilityImpacts.Semantic = 1 -> OfficeIMO.OfficeCompatibilityImpacts
+OfficeIMO.OfficeCompatibilityImpacts.Visual = 2 -> OfficeIMO.OfficeCompatibilityImpacts
+OfficeIMO.OfficeCompatibilityReport.GetFindings(OfficeIMO.OfficeCompatibilityImpacts impact) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeCompatibilityFinding!>!
 OfficeIMO.OfficeConversionReport.OutputFiles.get -> System.Collections.Generic.IReadOnlyList<string!>!
 OfficeIMO.OfficeConversionTextFormattingKind.GeneratedReport = 9 -> OfficeIMO.OfficeConversionTextFormattingKind
+OfficeIMO.OfficeCreateOptions
+OfficeIMO.OfficeCreateOptions.OfficeCreateOptions() -> void
+OfficeIMO.OfficeCreateOptions.PersistenceMode.get -> OfficeIMO.OfficeDocumentPersistenceMode
+OfficeIMO.OfficeCreateOptions.PersistenceMode.set -> void
+OfficeIMO.OfficeCreateOptionsFluent
 OfficeIMO.OfficeCustomProperty
 OfficeIMO.OfficeCustomProperty.Binary.get -> byte[]?
 OfficeIMO.OfficeCustomProperty.Bool.get -> bool?
@@ -2519,7 +2643,23 @@ OfficeIMO.OfficeCustomPropertyType.NumberDouble = 2 -> OfficeIMO.OfficeCustomPro
 OfficeIMO.OfficeCustomPropertyType.NumberInteger = 1 -> OfficeIMO.OfficeCustomPropertyType
 OfficeIMO.OfficeCustomPropertyType.Text = 0 -> OfficeIMO.OfficeCustomPropertyType
 OfficeIMO.OfficeCustomPropertyType.YesNo = 3 -> OfficeIMO.OfficeCustomPropertyType
+OfficeIMO.OfficeDocumentAccessMode
+OfficeIMO.OfficeDocumentAccessMode.ReadOnly = 0 -> OfficeIMO.OfficeDocumentAccessMode
+OfficeIMO.OfficeDocumentAccessMode.ReadWrite = 1 -> OfficeIMO.OfficeDocumentAccessMode
+OfficeIMO.OfficeDocumentModelDiagnostic.Attributes.init -> void
+OfficeIMO.OfficeDocumentModelDiagnostic.Category.init -> void
+OfficeIMO.OfficeDocumentModelDiagnostic.Code.init -> void
+OfficeIMO.OfficeDocumentModelDiagnostic.IsRecoverable.init -> void
+OfficeIMO.OfficeDocumentModelDiagnostic.Location.init -> void
+OfficeIMO.OfficeDocumentModelDiagnostic.Message.init -> void
 OfficeIMO.OfficeDocumentModelDiagnostic.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
+OfficeIMO.OfficeDocumentModelDiagnostic.Severity.init -> void
+OfficeIMO.OfficeDocumentModelDiagnostic.Source.init -> void
+OfficeIMO.OfficeDocumentModelLocation.PageNumber.get -> int?
+OfficeIMO.OfficeDocumentModelLocation.PageNumber.set -> void
+OfficeIMO.OfficeDocumentPersistenceMode
+OfficeIMO.OfficeDocumentPersistenceMode.Explicit = 0 -> OfficeIMO.OfficeDocumentPersistenceMode
+OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose = 1 -> OfficeIMO.OfficeDocumentPersistenceMode
 OfficeIMO.OfficeDocumentProperties
 OfficeIMO.OfficeDocumentProperties.Author.get -> string?
 OfficeIMO.OfficeDocumentProperties.Author.set -> void
@@ -2557,8 +2697,34 @@ OfficeIMO.OfficeHeaderFooterKind.First = 1 -> OfficeIMO.OfficeHeaderFooterKind
 OfficeIMO.OfficeHeadingMode
 OfficeIMO.OfficeHeadingMode.Include = 0 -> OfficeIMO.OfficeHeadingMode
 OfficeIMO.OfficeHeadingMode.Omit = 1 -> OfficeIMO.OfficeHeadingMode
+OfficeIMO.OfficeHiddenDataFinding.Kind.get -> OfficeIMO.OfficeHiddenDataKinds
+OfficeIMO.OfficeHiddenDataKinds
+OfficeIMO.OfficeHiddenDataKinds.ActiveContent = 65536 -> OfficeIMO.OfficeHiddenDataKinds
+OfficeIMO.OfficeHiddenDataKinds.All = OfficeIMO.OfficeHiddenDataKinds.TrackedChanges | OfficeIMO.OfficeHiddenDataKinds.HiddenContent | OfficeIMO.OfficeHiddenDataKinds.Provenance | OfficeIMO.OfficeHiddenDataKinds.Attachments | OfficeIMO.OfficeHiddenDataKinds.Default | OfficeIMO.OfficeHiddenDataKinds.Bookmarks -> OfficeIMO.OfficeHiddenDataKinds
+OfficeIMO.OfficeHiddenDataKinds.Attachments = 32768 -> OfficeIMO.OfficeHiddenDataKinds
+OfficeIMO.OfficeHiddenDataKinds.Bookmarks = 131072 -> OfficeIMO.OfficeHiddenDataKinds
+OfficeIMO.OfficeHiddenDataKinds.Comments = 4 -> OfficeIMO.OfficeHiddenDataKinds
+OfficeIMO.OfficeHiddenDataKinds.CustomProperties = 2 -> OfficeIMO.OfficeHiddenDataKinds
+OfficeIMO.OfficeHiddenDataKinds.CustomXml = 256 -> OfficeIMO.OfficeHiddenDataKinds
+OfficeIMO.OfficeHiddenDataKinds.Default = OfficeIMO.OfficeHiddenDataKinds.DocumentProperties | OfficeIMO.OfficeHiddenDataKinds.CustomProperties | OfficeIMO.OfficeHiddenDataKinds.Comments | OfficeIMO.OfficeHiddenDataKinds.PersonalIdentities | OfficeIMO.OfficeHiddenDataKinds.SpeakerNotes | OfficeIMO.OfficeHiddenDataKinds.Thumbnail | OfficeIMO.OfficeHiddenDataKinds.CustomXml | OfficeIMO.OfficeHiddenDataKinds.ImageMetadata | OfficeIMO.OfficeHiddenDataKinds.PrinterSettings | OfficeIMO.OfficeHiddenDataKinds.ExternalReferences | OfficeIMO.OfficeHiddenDataKinds.DocumentVariables | OfficeIMO.OfficeHiddenDataKinds.RevisionIdentifiers | OfficeIMO.OfficeHiddenDataKinds.ActiveContent -> OfficeIMO.OfficeHiddenDataKinds
+OfficeIMO.OfficeHiddenDataKinds.DocumentProperties = 1 -> OfficeIMO.OfficeHiddenDataKinds
+OfficeIMO.OfficeHiddenDataKinds.DocumentVariables = 4096 -> OfficeIMO.OfficeHiddenDataKinds
+OfficeIMO.OfficeHiddenDataKinds.ExternalReferences = 2048 -> OfficeIMO.OfficeHiddenDataKinds
+OfficeIMO.OfficeHiddenDataKinds.HiddenContent = 32 -> OfficeIMO.OfficeHiddenDataKinds
+OfficeIMO.OfficeHiddenDataKinds.ImageMetadata = 512 -> OfficeIMO.OfficeHiddenDataKinds
+OfficeIMO.OfficeHiddenDataKinds.None = 0 -> OfficeIMO.OfficeHiddenDataKinds
+OfficeIMO.OfficeHiddenDataKinds.PersonalIdentities = 16 -> OfficeIMO.OfficeHiddenDataKinds
+OfficeIMO.OfficeHiddenDataKinds.PrinterSettings = 1024 -> OfficeIMO.OfficeHiddenDataKinds
+OfficeIMO.OfficeHiddenDataKinds.Provenance = 16384 -> OfficeIMO.OfficeHiddenDataKinds
+OfficeIMO.OfficeHiddenDataKinds.RevisionIdentifiers = 8192 -> OfficeIMO.OfficeHiddenDataKinds
+OfficeIMO.OfficeHiddenDataKinds.SpeakerNotes = 64 -> OfficeIMO.OfficeHiddenDataKinds
+OfficeIMO.OfficeHiddenDataKinds.Thumbnail = 128 -> OfficeIMO.OfficeHiddenDataKinds
+OfficeIMO.OfficeHiddenDataKinds.TrackedChanges = 8 -> OfficeIMO.OfficeHiddenDataKinds
+OfficeIMO.OfficeHiddenDataOptions.Kinds.get -> OfficeIMO.OfficeHiddenDataKinds
 OfficeIMO.OfficeHiddenDataOptions.QuarantineAttachments.get -> bool
 OfficeIMO.OfficeHiddenDataOptions.QuarantineAttachments.set -> void
+OfficeIMO.OfficeHiddenDataReport.GetFindings(OfficeIMO.OfficeHiddenDataKinds kind) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeHiddenDataFinding!>!
+OfficeIMO.OfficeHiddenDataReport.Kinds.get -> OfficeIMO.OfficeHiddenDataKinds
 OfficeIMO.OfficeHiddenDataResult.Quarantined.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeQuarantinedAttachment!>!
 OfficeIMO.OfficeHorizontalAlignment
 OfficeIMO.OfficeHorizontalAlignment.Center = 1 -> OfficeIMO.OfficeHorizontalAlignment
@@ -2805,6 +2971,13 @@ OfficeIMO.OfficeLineSpacingRule
 OfficeIMO.OfficeLineSpacingRule.AtLeast = 2 -> OfficeIMO.OfficeLineSpacingRule
 OfficeIMO.OfficeLineSpacingRule.Exact = 1 -> OfficeIMO.OfficeLineSpacingRule
 OfficeIMO.OfficeLineSpacingRule.Multiple = 0 -> OfficeIMO.OfficeLineSpacingRule
+OfficeIMO.OfficeLoadOptions
+OfficeIMO.OfficeLoadOptions.AccessMode.get -> OfficeIMO.OfficeDocumentAccessMode
+OfficeIMO.OfficeLoadOptions.AccessMode.set -> void
+OfficeIMO.OfficeLoadOptions.OfficeLoadOptions() -> void
+OfficeIMO.OfficeLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
+OfficeIMO.OfficeLoadOptions.OnReport.set -> void
+OfficeIMO.OfficeLoadOptionsFluent
 OfficeIMO.OfficeLossPolicy
 OfficeIMO.OfficeLossPolicy.Fail = 1 -> OfficeIMO.OfficeLossPolicy
 OfficeIMO.OfficeLossPolicy.Report = 0 -> OfficeIMO.OfficeLossPolicy
@@ -2858,11 +3031,15 @@ OfficeIMO.OfficePageSize.Width.get -> OfficeIMO.OfficeLength
 OfficeIMO.OfficePageSize.WithOrientation(OfficeIMO.OfficePageOrientation orientation) -> OfficeIMO.OfficePageSize
 OfficeIMO.OfficePageSizes
 OfficeIMO.OfficePasswordException
+OfficeIMO.OfficePasswordException.IsPasswordFailure.get -> bool
 OfficeIMO.OfficePasswordException.Item.get -> string?
 OfficeIMO.OfficePasswordException.OfficePasswordException(string! owner, OfficeIMO.OfficePasswordFailureReason reason, string? message = null, System.Exception? innerException = null, string? item = null) -> void
 OfficeIMO.OfficePasswordException.Owner.get -> string!
 OfficeIMO.OfficePasswordException.Reason.get -> OfficeIMO.OfficePasswordFailureReason
 OfficeIMO.OfficePasswordFailureReason
+OfficeIMO.OfficePasswordFailureReason.CertificateNotRecipient = 3 -> OfficeIMO.OfficePasswordFailureReason
+OfficeIMO.OfficePasswordFailureReason.CertificateRejected = 4 -> OfficeIMO.OfficePasswordFailureReason
+OfficeIMO.OfficePasswordFailureReason.CertificateRequired = 2 -> OfficeIMO.OfficePasswordFailureReason
 OfficeIMO.OfficePasswordFailureReason.Incorrect = 1 -> OfficeIMO.OfficePasswordFailureReason
 OfficeIMO.OfficePasswordFailureReason.Required = 0 -> OfficeIMO.OfficePasswordFailureReason
 OfficeIMO.OfficeProgress
@@ -3011,9 +3188,9 @@ OfficeIMO.OfficeVbaReadOptions.MaxExpandedBytes.get -> int
 OfficeIMO.OfficeVbaReadOptions.MaxExpandedBytes.set -> void
 OfficeIMO.OfficeVbaReadOptions.MaxProjectBytes.get -> long
 OfficeIMO.OfficeVbaReadOptions.MaxProjectBytes.set -> void
-OfficeIMO.Provenance.IOfficeProvenanceSignalDetector.Detect(string! filePath, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Provenance.OfficeProvenanceSignalResult!
+OfficeIMO.Provenance.IOfficeProvenanceSignalDetector.Detect(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Provenance.OfficeProvenanceSignalResult!
 OfficeIMO.Provenance.IOfficeProvenanceSigner.Sign(OfficeIMO.Provenance.OfficeProvenanceSigningRequest! request, OfficeIMO.Provenance.OfficeProvenanceSigningOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Provenance.OfficeProvenanceSigningResult!
-OfficeIMO.Provenance.IOfficeProvenanceVerifier.Verify(string! filePath, OfficeIMO.Provenance.OfficeProvenanceVerificationOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Provenance.OfficeProvenanceVerificationResult!
+OfficeIMO.Provenance.IOfficeProvenanceVerifier.Verify(string! path, OfficeIMO.Provenance.OfficeProvenanceVerificationOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Provenance.OfficeProvenanceVerificationResult!
 OfficeIMO.Provenance.OfficeProvenanceSigningOptions.FileConflict.get -> OfficeIMO.OfficeFileConflictPolicy
 OfficeIMO.Provenance.OfficeProvenanceSigningOptions.FileConflict.set -> void
 OfficeIMO.Security.CmsVerificationOptions.CertificateValidation.set -> void
@@ -3148,6 +3325,13 @@ static OfficeIMO.Diff.OfficeTextTokenizer.Words(string? text) -> System.Collecti
 static OfficeIMO.Diff.OfficeUnifiedDiff.Format(OfficeIMO.Diff.OfficeDiffResult<OfficeIMO.Diff.OfficeDiffToken>! lineDiff, string! oldName = "a", string! newName = "b", int contextLines = 3) -> string!
 static OfficeIMO.Drawing.OfficeBorderBox.Uniform(OfficeIMO.OfficeBorderSide side) -> OfficeIMO.Drawing.OfficeBorderBox
 static OfficeIMO.Drawing.OfficeChartDrawingRenderer.Render(OfficeIMO.OfficeChartSnapshot! snapshot, OfficeIMO.OfficeChartRenderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeDrawing!
+static OfficeIMO.Drawing.OfficeHeifMetadataReader.HasExifItem(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> bool
+static OfficeIMO.Drawing.OfficeHeifMetadataReader.HasXmpItem(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> bool
+static OfficeIMO.Drawing.OfficeHeifMetadataReader.TryReadExifProfile(string! path, out OfficeIMO.Drawing.OfficeImageMetadata? profile, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> bool
+static OfficeIMO.Drawing.OfficeHeifMetadataReader.TryReadInfo(string! path, out OfficeIMO.Drawing.OfficeHeifImageInfo? info, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> bool
+static OfficeIMO.Drawing.OfficeHeifMetadataReader.TryReadXmp(string! path, out string? xmp, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> bool
+static OfficeIMO.Drawing.OfficeHeifMetadataReader.TryWriteExifProfile(string! path, string! outputPath, OfficeIMO.Drawing.OfficeImageMetadata? profile, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> bool
+static OfficeIMO.Drawing.OfficeHeifMetadataReader.TryWriteXmp(string! path, string! outputPath, string? xmp, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> bool
 static OfficeIMO.Drawing.OfficeIccRasterConversionOptions.MaxProfileBytesCeiling.get -> int
 static OfficeIMO.Drawing.OfficeIccRasterConverter.TryConvertToSrgb(byte[]! deviceSamples, int width, int height, byte[]! profileBytes, OfficeIMO.Drawing.OfficeIccRasterConversionOptions? options, out OfficeIMO.Drawing.OfficeRasterImage? image, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeIccRasterConversionStatus
 static OfficeIMO.Drawing.OfficeImageMetadata.ParseExifProfile(byte[]! profile, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeImageMetadata!
@@ -3202,6 +3386,7 @@ static OfficeIMO.Drawing.OfficeRasterImage.MeasureText(string? text, OfficeIMO.D
 static OfficeIMO.Drawing.OfficeRasterImage.TryInspect(System.ReadOnlyMemory<byte> bytes, out OfficeIMO.Drawing.OfficeRasterContainerInfo? container, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> bool
 static OfficeIMO.Drawing.OfficeRasterImage.TryLoad(System.ReadOnlyMemory<byte> bytes, out OfficeIMO.Drawing.OfficeRasterImage? image, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> bool
 static OfficeIMO.Drawing.OfficeRasterImageFormats.GetCapabilities(OfficeIMO.OfficeImageFormat format) -> OfficeIMO.Drawing.OfficeRasterFormatCapabilities!
+static OfficeIMO.Drawing.OfficeRasterTextOptionsFluent.Configure(this OfficeIMO.Drawing.OfficeRasterTextOptions! officeRasterTextOptions, System.Action<OfficeIMO.Drawing.OfficeRasterTextOptions!>! configure) -> OfficeIMO.Drawing.OfficeRasterTextOptions!
 static OfficeIMO.Drawing.OfficeShapeFill.LinearGradient(double angleDegrees, System.Collections.Generic.IEnumerable<OfficeIMO.Drawing.OfficeGradientStop>! stops, bool rotateWithShape = true) -> OfficeIMO.Drawing.OfficeShapeFill!
 static OfficeIMO.Drawing.OfficeShapeFill.LinearGradient(double angleDegrees, params OfficeIMO.OfficeColor[]! colors) -> OfficeIMO.Drawing.OfficeShapeFill!
 static OfficeIMO.Drawing.OfficeShapeFill.None.get -> OfficeIMO.Drawing.OfficeShapeFill!
@@ -3211,7 +3396,7 @@ static OfficeIMO.Drawing.OfficeShapeFill.Picture(byte[]! imageBytes, string? con
 static OfficeIMO.Drawing.OfficeShapeFill.Solid(OfficeIMO.OfficeColor color) -> OfficeIMO.Drawing.OfficeShapeFill!
 static OfficeIMO.Drawing.OfficeShapeFill.implicit operator OfficeIMO.Drawing.OfficeShapeFill!(OfficeIMO.OfficeColor color) -> OfficeIMO.Drawing.OfficeShapeFill!
 static OfficeIMO.Drawing.OfficeSvgDrawingReader.InspectContentSafety(byte[]! svgBytes, OfficeIMO.ContentSafety.OfficeContentSafetyOptions? options = null, OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions? readerOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.ContentSafety.OfficeContentSafetyReport!
-static OfficeIMO.Drawing.OfficeSvgDrawingReader.InspectContentSafety(string! filePath, OfficeIMO.ContentSafety.OfficeContentSafetyOptions? options = null, OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions? readerOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.ContentSafety.OfficeContentSafetyReport!
+static OfficeIMO.Drawing.OfficeSvgDrawingReader.InspectContentSafety(string! path, OfficeIMO.ContentSafety.OfficeContentSafetyOptions? options = null, OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions? readerOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.ContentSafety.OfficeContentSafetyReport!
 static OfficeIMO.Drawing.OfficeSvgDrawingReader.IsWithinSafetyLimits(byte[]? bytes, OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> bool
 static OfficeIMO.Drawing.OfficeSvgDrawingReader.RemoveSelectedContent(byte[]! svgBytes, OfficeIMO.ContentSafety.OfficeContentCleanupSelection! selection, OfficeIMO.ContentSafety.OfficeContentCleanupOptions? options = null, OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions? readerOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.ContentSafety.OfficeContentCleanupResult!
 static OfficeIMO.Drawing.OfficeSvgDrawingReader.RemoveSelectedContent(string! inputPath, string! outputPath, OfficeIMO.ContentSafety.OfficeContentCleanupSelection! selection, OfficeIMO.ContentSafety.OfficeContentCleanupOptions? options = null, OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions? readerOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.ContentSafety.OfficeContentCleanupResult!
@@ -3228,8 +3413,11 @@ static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaxAllowedViewportDimensi
 static OfficeIMO.Drawing.OfficeSvgDrawingReaderOptions.MaxAllowedViewportPixels.get -> double
 static OfficeIMO.Drawing.OfficeTextParagraphLabel.AtPosition(OfficeIMO.Drawing.OfficeRichTextRun! run, double position, OfficeIMO.OfficeAlignment alignment = OfficeIMO.OfficeAlignment.Left, OfficeIMO.Drawing.OfficeTextParagraphLabelFollowedBy followedBy = OfficeIMO.Drawing.OfficeTextParagraphLabelFollowedBy.Position, double? textPosition = null) -> OfficeIMO.Drawing.OfficeTextParagraphLabel!
 static OfficeIMO.Drawing.OfficeTextParagraphLabel.InBox(OfficeIMO.Drawing.OfficeRichTextRun! run, double position, double minimumWidth, OfficeIMO.OfficeAlignment alignment = OfficeIMO.OfficeAlignment.Left, double minimumDistance = 0) -> OfficeIMO.Drawing.OfficeTextParagraphLabel!
-static OfficeIMO.Drawing.OfficeTrueTypeFont.TryLoad(byte[]! data, int? collectionIndex = null, string? faceName = null) -> OfficeIMO.Drawing.OfficeTrueTypeFont?
-static OfficeIMO.Drawing.OfficeTrueTypeFont.TryLoad(string? path, int? collectionIndex = null, string? faceName = null) -> OfficeIMO.Drawing.OfficeTrueTypeFont?
+static OfficeIMO.Drawing.OfficeTrueTypeFont.TryLoad(byte[]! data, out OfficeIMO.Drawing.OfficeTrueTypeFont? font, int? collectionIndex = null, string? faceName = null) -> bool
+static OfficeIMO.Drawing.OfficeTrueTypeFont.TryLoad(string? path, out OfficeIMO.Drawing.OfficeTrueTypeFont? font, int? collectionIndex = null, string? faceName = null) -> bool
+static OfficeIMO.Drawing.OfficeTrueTypeFont.TryLoadDefault(out OfficeIMO.Drawing.OfficeTrueTypeFont? font) -> bool
+static OfficeIMO.Drawing.OfficeTrueTypeFont.TryLoadFontFamily(string? fontFamily, out OfficeIMO.Drawing.OfficeTrueTypeFont? font) -> bool
+static OfficeIMO.Drawing.OfficeTrueTypeFont.TryLoadFontFamilyForText(string? families, OfficeIMO.Drawing.OfficeFontFaceDescriptor descriptor, string? text, out OfficeIMO.Drawing.OfficeTrueTypeFont? font, out OfficeIMO.Drawing.OfficeFontStyle resolvedStyle) -> bool
 static OfficeIMO.Json.JsonSchema.From(OfficeIMO.Json.JsonData! schema, OfficeIMO.Json.JsonSchemaOptions? options = null) -> OfficeIMO.Json.JsonSchema!
 static OfficeIMO.Json.JsonSchema.Parse(string! text, OfficeIMO.Json.JsonSchemaOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Json.JsonSchema!
 static OfficeIMO.OfficeBorderSide.operator !=(OfficeIMO.OfficeBorderSide left, OfficeIMO.OfficeBorderSide right) -> bool
@@ -3272,6 +3460,7 @@ static OfficeIMO.OfficeChartStyle.operator ==(OfficeIMO.OfficeChartStyle? left, 
 static OfficeIMO.OfficeColor.Background2.get -> OfficeIMO.OfficeColor
 static OfficeIMO.OfficeColor.FollowedHyperlink.get -> OfficeIMO.OfficeColor
 static OfficeIMO.OfficeColor.Hyperlink.get -> OfficeIMO.OfficeColor
+static OfficeIMO.OfficeCreateOptionsFluent.PersistenceMode<TSelf>(this TSelf! officeCreateOptions, OfficeIMO.OfficeDocumentPersistenceMode value) -> TSelf!
 static OfficeIMO.OfficeCustomProperty.FromValue(object! value) -> OfficeIMO.OfficeCustomProperty!
 static OfficeIMO.OfficeDocumentPropertiesFluent.Author(this OfficeIMO.OfficeDocumentProperties! officeDocumentProperties, string? value) -> OfficeIMO.OfficeDocumentProperties!
 static OfficeIMO.OfficeDocumentPropertiesFluent.Category(this OfficeIMO.OfficeDocumentProperties! officeDocumentProperties, string? value) -> OfficeIMO.OfficeDocumentProperties!
@@ -3285,6 +3474,7 @@ static OfficeIMO.OfficeDocumentPropertiesFluent.Revision(this OfficeIMO.OfficeDo
 static OfficeIMO.OfficeDocumentPropertiesFluent.Subject(this OfficeIMO.OfficeDocumentProperties! officeDocumentProperties, string? value) -> OfficeIMO.OfficeDocumentProperties!
 static OfficeIMO.OfficeDocumentPropertiesFluent.Title(this OfficeIMO.OfficeDocumentProperties! officeDocumentProperties, string? value) -> OfficeIMO.OfficeDocumentProperties!
 static OfficeIMO.OfficeDocumentPropertiesFluent.Version(this OfficeIMO.OfficeDocumentProperties! officeDocumentProperties, string? value) -> OfficeIMO.OfficeDocumentProperties!
+static OfficeIMO.OfficeHiddenDataOptionsFluent.Kinds(this OfficeIMO.OfficeHiddenDataOptions! officeHiddenDataOptions, OfficeIMO.OfficeHiddenDataKinds value) -> OfficeIMO.OfficeHiddenDataOptions!
 static OfficeIMO.OfficeHtmlDocumentOptionsFluent.BodyClass(this OfficeIMO.OfficeHtmlDocumentOptions! officeHtmlDocumentOptions, string! value) -> OfficeIMO.OfficeHtmlDocumentOptions!
 static OfficeIMO.OfficeHtmlDocumentOptionsFluent.DefaultStyles(this OfficeIMO.OfficeHtmlDocumentOptions! officeHtmlDocumentOptions, OfficeIMO.OfficeHtmlStyleDelivery value) -> OfficeIMO.OfficeHtmlDocumentOptions!
 static OfficeIMO.OfficeHtmlDocumentOptionsFluent.Language(this OfficeIMO.OfficeHtmlDocumentOptions! officeHtmlDocumentOptions, string? value) -> OfficeIMO.OfficeHtmlDocumentOptions!
@@ -3314,7 +3504,7 @@ static OfficeIMO.OfficeImageInfo.NormalizeContentType(string? contentType) -> st
 static OfficeIMO.OfficeImageInfo.TryNormalizeImageContentType(string? contentType, out string! normalizedContentType) -> bool
 static OfficeIMO.OfficeImageReader.FromExtension(string? fileName) -> OfficeIMO.OfficeImageFormat
 static OfficeIMO.OfficeImageReader.Identify(byte[]! data, string? fileName = null) -> OfficeIMO.OfficeImageInfo!
-static OfficeIMO.OfficeImageReader.Identify(string! filePath) -> OfficeIMO.OfficeImageInfo!
+static OfficeIMO.OfficeImageReader.Identify(string! path) -> OfficeIMO.OfficeImageInfo!
 static OfficeIMO.OfficeImageReader.IsKnownImageExtension(string? fileName) -> bool
 static OfficeIMO.OfficeImageReader.NormalizeForEmbedding(byte[]! encodedBytes, OfficeIMO.Drawing.OfficeRasterDecodeOptions? options, out OfficeIMO.OfficeImageInfo! info, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
 static OfficeIMO.OfficeImageReader.TryIdentify(System.IO.Stream! stream, string? fileName, out OfficeIMO.OfficeImageInfo! info) -> bool
@@ -3337,6 +3527,8 @@ static OfficeIMO.OfficeLineSpacing.Exact(OfficeIMO.OfficeLength height) -> Offic
 static OfficeIMO.OfficeLineSpacing.Multiple(double value) -> OfficeIMO.OfficeLineSpacing
 static OfficeIMO.OfficeLineSpacing.operator !=(OfficeIMO.OfficeLineSpacing left, OfficeIMO.OfficeLineSpacing right) -> bool
 static OfficeIMO.OfficeLineSpacing.operator ==(OfficeIMO.OfficeLineSpacing left, OfficeIMO.OfficeLineSpacing right) -> bool
+static OfficeIMO.OfficeLoadOptionsFluent.AccessMode<TSelf>(this TSelf! officeLoadOptions, OfficeIMO.OfficeDocumentAccessMode value) -> TSelf!
+static OfficeIMO.OfficeLoadOptionsFluent.Configure<TSelf>(this TSelf! officeLoadOptions, System.Action<TSelf!>! configure) -> TSelf!
 static OfficeIMO.OfficeOutputOptions.DefaultMaxOutputBytes.get -> long
 static OfficeIMO.OfficeOutputOptionsExtensions.Culture<T>(this T! options, System.Globalization.CultureInfo? value) -> T!
 static OfficeIMO.OfficePageSelector.From(params int[]! pageNumbers) -> OfficeIMO.OfficePageSelector!
@@ -3394,6 +3586,9 @@ static OfficeIMO.OfficeSeries.From<T, TValue>(System.Collections.Generic.IEnumer
 static OfficeIMO.OfficeSeries.operator !=(OfficeIMO.OfficeSeries? left, OfficeIMO.OfficeSeries? right) -> bool
 static OfficeIMO.OfficeSeries.operator ==(OfficeIMO.OfficeSeries? left, OfficeIMO.OfficeSeries? right) -> bool
 static OfficeIMO.OfficeVbaProject.Load(System.ReadOnlyMemory<byte> bytes, OfficeIMO.OfficeVbaReadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeVbaProject!
+static OfficeIMO.Provenance.OfficeProvenanceAssessment.AssessFile(string! path, OfficeIMO.Provenance.OfficeProvenanceReport! structural, OfficeIMO.Provenance.OfficeProvenanceAssessmentOptions? options = null, OfficeIMO.Provenance.IOfficeProvenanceVerifier? verifier = null, System.Collections.Generic.IEnumerable<OfficeIMO.Provenance.IOfficeProvenanceSignalDetector!>? signalDetectors = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Provenance.OfficeProvenanceAssessmentReport!
+static OfficeIMO.Provenance.OfficeProvenanceAssessment.InspectFile(string! path, OfficeIMO.Provenance.OfficeProvenanceAssessmentOptions? options = null, OfficeIMO.Provenance.IOfficeProvenanceVerifier? verifier = null, System.Collections.Generic.IEnumerable<OfficeIMO.Provenance.IOfficeProvenanceSignalDetector!>? signalDetectors = null) -> OfficeIMO.Provenance.OfficeProvenanceAssessmentReport!
+static OfficeIMO.Provenance.OfficeProvenanceInspector.InspectFile(string! path, OfficeIMO.Provenance.OfficeProvenanceOptions? options = null) -> OfficeIMO.Provenance.OfficeProvenanceReport!
 static OfficeIMO.Provenance.OfficeProvenanceLifecycle.FinalizeFile(string! sourcePath, string! candidatePath, string! outputPath, OfficeIMO.Provenance.OfficeProvenanceTransformationOptions? options = null, OfficeIMO.Provenance.IOfficeProvenanceSigner? signer = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Provenance.OfficeProvenanceTransformationResult!
 virtual OfficeIMO.OfficeImageExportOptions.LogicalUnitsPerInch.get -> double
 OfficeIMO.OfficeHtmlStyle.ChatAuto = 11 -> OfficeIMO.OfficeHtmlStyle
@@ -3483,8 +3678,6 @@ OfficeIMO.Data.RowMappingColumnOptionsFluent
 OfficeIMO.Diff.OfficeChangeSetOptionsFluent
 OfficeIMO.Diff.OfficeDiffHtmlOptionsFluent
 OfficeIMO.Diff.OfficeDiffOptionsFluent
-OfficeIMO.DocumentCreateOptionsFluent
-OfficeIMO.DocumentLoadOptionsFluent
 OfficeIMO.Drawing.OfficeDrawingImageOptionsFluent
 OfficeIMO.Drawing.OfficeDrawingPortableOptionsFluent
 OfficeIMO.Drawing.OfficeDrawingQualityOptionsFluent
@@ -3618,9 +3811,6 @@ static OfficeIMO.Diff.OfficeDiffOptionsFluent.IgnoreWhitespace(this OfficeIMO.Di
 static OfficeIMO.Diff.OfficeDiffOptionsFluent.MaxWorkUnits(this OfficeIMO.Diff.OfficeDiffOptions! officeDiffOptions, long value) -> OfficeIMO.Diff.OfficeDiffOptions!
 static OfficeIMO.Diff.OfficeDiffOptionsFluent.SemanticCleanup(this OfficeIMO.Diff.OfficeDiffOptions! officeDiffOptions, bool value = true) -> OfficeIMO.Diff.OfficeDiffOptions!
 static OfficeIMO.Diff.OfficeDiffOptionsFluent.Timeout(this OfficeIMO.Diff.OfficeDiffOptions! officeDiffOptions, System.TimeSpan? value) -> OfficeIMO.Diff.OfficeDiffOptions!
-static OfficeIMO.DocumentCreateOptionsFluent.PersistenceMode<TSelf>(this TSelf! documentCreateOptions, OfficeIMO.DocumentPersistenceMode value) -> TSelf!
-static OfficeIMO.DocumentLoadOptionsFluent.AccessMode<TSelf>(this TSelf! documentLoadOptions, OfficeIMO.DocumentAccessMode value) -> TSelf!
-static OfficeIMO.DocumentLoadOptionsFluent.Configure<TSelf>(this TSelf! documentLoadOptions, System.Action<TSelf!>! configure) -> TSelf!
 static OfficeIMO.Drawing.OfficeDrawingImageOptionsFluent.AltText(this OfficeIMO.Drawing.OfficeDrawingImageOptions! officeDrawingImageOptions, string? value) -> OfficeIMO.Drawing.OfficeDrawingImageOptions!
 static OfficeIMO.Drawing.OfficeDrawingImageOptionsFluent.AltTextTitle(this OfficeIMO.Drawing.OfficeDrawingImageOptions! officeDrawingImageOptions, string? value) -> OfficeIMO.Drawing.OfficeDrawingImageOptions!
 static OfficeIMO.Drawing.OfficeDrawingImageOptionsFluent.BehindContent(this OfficeIMO.Drawing.OfficeDrawingImageOptions! officeDrawingImageOptions, bool value = true) -> OfficeIMO.Drawing.OfficeDrawingImageOptions!
@@ -3751,8 +3941,6 @@ static OfficeIMO.Drawing.OfficeRasterResizeOptionsFluent.ColorSpace(this OfficeI
 static OfficeIMO.Drawing.OfficeRasterResizeOptionsFluent.Fit(this OfficeIMO.Drawing.OfficeRasterResizeOptions! officeRasterResizeOptions, OfficeIMO.OfficeImageFit value) -> OfficeIMO.Drawing.OfficeRasterResizeOptions!
 static OfficeIMO.Drawing.OfficeRasterResizeOptionsFluent.ResamplingMode(this OfficeIMO.Drawing.OfficeRasterResizeOptions! officeRasterResizeOptions, OfficeIMO.Drawing.OfficeRasterResamplingMode value) -> OfficeIMO.Drawing.OfficeRasterResizeOptions!
 static OfficeIMO.Drawing.OfficeRasterTextOptionsFluent.Clip(this OfficeIMO.Drawing.OfficeRasterTextOptions! officeRasterTextOptions, bool value = true) -> OfficeIMO.Drawing.OfficeRasterTextOptions!
-static OfficeIMO.Drawing.OfficeRasterTextOptionsFluent.DiagnosticSink(this OfficeIMO.Drawing.OfficeRasterTextOptions! officeRasterTextOptions, OfficeIMO.OfficeDiagnostic! item) -> OfficeIMO.Drawing.OfficeRasterTextOptions!
-static OfficeIMO.Drawing.OfficeRasterTextOptionsFluent.DiagnosticSink(this OfficeIMO.Drawing.OfficeRasterTextOptions! officeRasterTextOptions, System.Collections.Generic.IEnumerable<OfficeIMO.OfficeDiagnostic!>! items) -> OfficeIMO.Drawing.OfficeRasterTextOptions!
 static OfficeIMO.Drawing.OfficeRasterTextOptionsFluent.DiagnosticSource(this OfficeIMO.Drawing.OfficeRasterTextOptions! officeRasterTextOptions, string? value) -> OfficeIMO.Drawing.OfficeRasterTextOptions!
 static OfficeIMO.Drawing.OfficeRasterTextOptionsFluent.Font(this OfficeIMO.Drawing.OfficeRasterTextOptions! officeRasterTextOptions, OfficeIMO.Drawing.OfficeTrueTypeFont? value) -> OfficeIMO.Drawing.OfficeRasterTextOptions!
 static OfficeIMO.Drawing.OfficeRasterTextOptionsFluent.FontFamily(this OfficeIMO.Drawing.OfficeRasterTextOptions! officeRasterTextOptions, string? value) -> OfficeIMO.Drawing.OfficeRasterTextOptions!
@@ -3866,7 +4054,6 @@ static OfficeIMO.OfficeEmbeddedPayloadInspectionOptionsFluent.MaxPayloads(this O
 static OfficeIMO.OfficeEmbeddedPayloadInspectionOptionsFluent.MaxReadBytes(this OfficeIMO.OfficeEmbeddedPayloadInspectionOptions! officeEmbeddedPayloadInspectionOptions, long value) -> OfficeIMO.OfficeEmbeddedPayloadInspectionOptions!
 static OfficeIMO.OfficeEmbeddedPayloadInspectionOptionsFluent.MaxTotalPayloadBytes(this OfficeIMO.OfficeEmbeddedPayloadInspectionOptions! officeEmbeddedPayloadInspectionOptions, long value) -> OfficeIMO.OfficeEmbeddedPayloadInspectionOptions!
 static OfficeIMO.OfficeHiddenDataOptionsFluent.AnonymousAuthor(this OfficeIMO.OfficeHiddenDataOptions! officeHiddenDataOptions, string! value) -> OfficeIMO.OfficeHiddenDataOptions!
-static OfficeIMO.OfficeHiddenDataOptionsFluent.Kinds(this OfficeIMO.OfficeHiddenDataOptions! officeHiddenDataOptions, OfficeIMO.OfficeHiddenDataKind value) -> OfficeIMO.OfficeHiddenDataOptions!
 static OfficeIMO.OfficeHiddenDataOptionsFluent.Provenance(this OfficeIMO.OfficeHiddenDataOptions! officeHiddenDataOptions, System.Action<OfficeIMO.Provenance.OfficeProvenanceRemovalOptions!>! configure) -> OfficeIMO.OfficeHiddenDataOptions!
 static OfficeIMO.OfficeHiddenDataOptionsFluent.QuarantineAttachments(this OfficeIMO.OfficeHiddenDataOptions! officeHiddenDataOptions, bool value = true) -> OfficeIMO.OfficeHiddenDataOptions!
 static OfficeIMO.OfficeHiddenDataOptionsFluent.TrackedChanges(this OfficeIMO.OfficeHiddenDataOptions! officeHiddenDataOptions, OfficeIMO.OfficeTrackedChangesAction value) -> OfficeIMO.OfficeHiddenDataOptions!

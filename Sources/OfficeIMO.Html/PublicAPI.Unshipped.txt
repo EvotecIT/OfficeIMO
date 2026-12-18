@@ -157,15 +157,15 @@ OfficeIMO.Html.HtmlCapabilitySpecificationPin.Revision.get -> string!
 OfficeIMO.Html.HtmlCapabilitySpecificationPin.Scope.get -> string!
 OfficeIMO.Html.HtmlCapabilitySpecificationPin.Title.get -> string!
 OfficeIMO.Html.HtmlCapabilitySpecificationPin.Uri.get -> string!
-OfficeIMO.Html.HtmlCapabilityStage
-OfficeIMO.Html.HtmlCapabilityStage.CascadeAndCompute = 8 -> OfficeIMO.Html.HtmlCapabilityStage
-OfficeIMO.Html.HtmlCapabilityStage.DomAndQuery = 4 -> OfficeIMO.Html.HtmlCapabilityStage
-OfficeIMO.Html.HtmlCapabilityStage.Layout = 16 -> OfficeIMO.Html.HtmlCapabilityStage
-OfficeIMO.Html.HtmlCapabilityStage.None = 0 -> OfficeIMO.Html.HtmlCapabilityStage
-OfficeIMO.Html.HtmlCapabilityStage.PaintAndOutput = 32 -> OfficeIMO.Html.HtmlCapabilityStage
-OfficeIMO.Html.HtmlCapabilityStage.ParseAndPreserve = 2 -> OfficeIMO.Html.HtmlCapabilityStage
-OfficeIMO.Html.HtmlCapabilityStage.RuntimeAndInteraction = 64 -> OfficeIMO.Html.HtmlCapabilityStage
-OfficeIMO.Html.HtmlCapabilityStage.SourceAndDecoding = 1 -> OfficeIMO.Html.HtmlCapabilityStage
+OfficeIMO.Html.HtmlCapabilityStages
+OfficeIMO.Html.HtmlCapabilityStages.CascadeAndCompute = 8 -> OfficeIMO.Html.HtmlCapabilityStages
+OfficeIMO.Html.HtmlCapabilityStages.DomAndQuery = 4 -> OfficeIMO.Html.HtmlCapabilityStages
+OfficeIMO.Html.HtmlCapabilityStages.Layout = 16 -> OfficeIMO.Html.HtmlCapabilityStages
+OfficeIMO.Html.HtmlCapabilityStages.None = 0 -> OfficeIMO.Html.HtmlCapabilityStages
+OfficeIMO.Html.HtmlCapabilityStages.PaintAndOutput = 32 -> OfficeIMO.Html.HtmlCapabilityStages
+OfficeIMO.Html.HtmlCapabilityStages.ParseAndPreserve = 2 -> OfficeIMO.Html.HtmlCapabilityStages
+OfficeIMO.Html.HtmlCapabilityStages.RuntimeAndInteraction = 64 -> OfficeIMO.Html.HtmlCapabilityStages
+OfficeIMO.Html.HtmlCapabilityStages.SourceAndDecoding = 1 -> OfficeIMO.Html.HtmlCapabilityStages
 OfficeIMO.Html.HtmlCapabilitySupportLevel
 OfficeIMO.Html.HtmlCapabilitySupportLevel.Approximated = 1 -> OfficeIMO.Html.HtmlCapabilitySupportLevel
 OfficeIMO.Html.HtmlCapabilitySupportLevel.Supported = 0 -> OfficeIMO.Html.HtmlCapabilitySupportLevel
@@ -618,12 +618,12 @@ OfficeIMO.Html.HtmlRenderCapability.Behavior.get -> string!
 OfficeIMO.Html.HtmlRenderCapability.DiagnosticCodes.get -> System.Collections.Generic.IReadOnlyList<string!>!
 OfficeIMO.Html.HtmlRenderCapability.Features.get -> System.Collections.Generic.IReadOnlyList<string!>!
 OfficeIMO.Html.HtmlRenderCapability.GetProfileBinding(string! profileId) -> OfficeIMO.Html.HtmlCapabilityProfileBinding!
-OfficeIMO.Html.HtmlRenderCapability.HtmlRenderCapability(string! id, string! area, OfficeIMO.Html.HtmlRenderCapabilityKind kind, OfficeIMO.Html.HtmlCapabilityStage stages, System.Collections.Generic.IEnumerable<OfficeIMO.Html.HtmlCapabilityProfileBinding!>! profileBindings, System.Collections.Generic.IEnumerable<string!>! features, string! behavior, System.Collections.Generic.IEnumerable<string!>? limitations = null, System.Collections.Generic.IEnumerable<string!>? diagnosticCodes = null) -> void
+OfficeIMO.Html.HtmlRenderCapability.HtmlRenderCapability(string! id, string! area, OfficeIMO.Html.HtmlRenderCapabilityKind kind, OfficeIMO.Html.HtmlCapabilityStages stages, System.Collections.Generic.IEnumerable<OfficeIMO.Html.HtmlCapabilityProfileBinding!>! profileBindings, System.Collections.Generic.IEnumerable<string!>! features, string! behavior, System.Collections.Generic.IEnumerable<string!>? limitations = null, System.Collections.Generic.IEnumerable<string!>? diagnosticCodes = null) -> void
 OfficeIMO.Html.HtmlRenderCapability.Id.get -> string!
 OfficeIMO.Html.HtmlRenderCapability.Kind.get -> OfficeIMO.Html.HtmlRenderCapabilityKind
 OfficeIMO.Html.HtmlRenderCapability.Limitations.get -> System.Collections.Generic.IReadOnlyList<string!>!
 OfficeIMO.Html.HtmlRenderCapability.ProfileBindings.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Html.HtmlCapabilityProfileBinding!>!
-OfficeIMO.Html.HtmlRenderCapability.Stages.get -> OfficeIMO.Html.HtmlCapabilityStage
+OfficeIMO.Html.HtmlRenderCapability.Stages.get -> OfficeIMO.Html.HtmlCapabilityStages
 OfficeIMO.Html.HtmlRenderCapability.TryGetProfileBinding(string? profileId, out OfficeIMO.Html.HtmlCapabilityProfileBinding! binding) -> bool
 OfficeIMO.Html.HtmlRenderCapabilityCatalog
 OfficeIMO.Html.HtmlRenderCapabilityKind
@@ -1834,7 +1834,7 @@ static OfficeIMO.Html.HtmlComputedStyleEngine.Summarize(System.Collections.Gener
 static OfficeIMO.Html.HtmlComputedStyleOptionsFluent.IncludeCascadeTraces(this OfficeIMO.Html.HtmlComputedStyleOptions! htmlComputedStyleOptions, bool value = true) -> OfficeIMO.Html.HtmlComputedStyleOptions!
 static OfficeIMO.Html.HtmlComputedStyleOptionsFluent.MediaContext(this OfficeIMO.Html.HtmlComputedStyleOptions! htmlComputedStyleOptions, OfficeIMO.Html.HtmlCssMediaContext value) -> OfficeIMO.Html.HtmlComputedStyleOptions!
 static OfficeIMO.Html.HtmlContentSafety.Inspect(string! html, OfficeIMO.ContentSafety.OfficeContentSafetyOptions? options = null) -> OfficeIMO.ContentSafety.OfficeContentSafetyReport!
-static OfficeIMO.Html.HtmlContentSafety.InspectFile(string! filePath, OfficeIMO.ContentSafety.OfficeContentSafetyOptions? options = null) -> OfficeIMO.ContentSafety.OfficeContentSafetyReport!
+static OfficeIMO.Html.HtmlContentSafety.InspectFile(string! path, OfficeIMO.ContentSafety.OfficeContentSafetyOptions? options = null) -> OfficeIMO.ContentSafety.OfficeContentSafetyReport!
 static OfficeIMO.Html.HtmlContentSafety.RemoveSelected(string! html, OfficeIMO.ContentSafety.OfficeContentCleanupSelection! selection, OfficeIMO.ContentSafety.OfficeContentSafetyOptions? options = null) -> OfficeIMO.ContentSafety.OfficeContentCleanupResult!
 static OfficeIMO.Html.HtmlContentSafety.RemoveSelectedFile(string! inputPath, string! outputPath, OfficeIMO.ContentSafety.OfficeContentCleanupSelection! selection, OfficeIMO.ContentSafety.OfficeContentSafetyOptions? options = null) -> OfficeIMO.ContentSafety.OfficeContentCleanupResult!
 static OfficeIMO.Html.HtmlConversionDiagnosticCodes.All.get -> System.Collections.Generic.IReadOnlyList<string!>!
@@ -1937,7 +1937,7 @@ static OfficeIMO.Html.HtmlNormalizationOptionsFluent.ResourceUrlPolicy(this Offi
 static OfficeIMO.Html.HtmlNormalizationOptionsFluent.UrlPolicy(this OfficeIMO.Html.HtmlNormalizationOptions! htmlNormalizationOptions, OfficeIMO.Html.HtmlUrlPolicy! value) -> OfficeIMO.Html.HtmlNormalizationOptions!
 static OfficeIMO.Html.HtmlNormalizationOptionsFluent.UrlPolicy(this OfficeIMO.Html.HtmlNormalizationOptions! htmlNormalizationOptions, System.Action<OfficeIMO.Html.HtmlUrlPolicy!>! configure) -> OfficeIMO.Html.HtmlNormalizationOptions!
 static OfficeIMO.Html.HtmlProvenance.Inspect(string! html, OfficeIMO.Provenance.OfficeProvenanceOptions? options = null) -> OfficeIMO.Provenance.OfficeProvenanceReport!
-static OfficeIMO.Html.HtmlProvenance.InspectFile(string! filePath, OfficeIMO.Provenance.OfficeProvenanceOptions? options = null) -> OfficeIMO.Provenance.OfficeProvenanceReport!
+static OfficeIMO.Html.HtmlProvenance.InspectFile(string! path, OfficeIMO.Provenance.OfficeProvenanceOptions? options = null) -> OfficeIMO.Provenance.OfficeProvenanceReport!
 static OfficeIMO.Html.HtmlProvenance.Remove(string! html, OfficeIMO.Provenance.OfficeProvenanceRemovalOptions? options = null) -> OfficeIMO.Provenance.OfficeProvenanceRemovalResult!
 static OfficeIMO.Html.HtmlProvenance.RemoveFile(string! inputPath, string! outputPath, OfficeIMO.Provenance.OfficeProvenanceRemovalOptions? options = null) -> OfficeIMO.Provenance.OfficeProvenanceRemovalResult!
 static OfficeIMO.Html.HtmlRenderArchiveOptions.DefaultMaxArchiveBytes.get -> long

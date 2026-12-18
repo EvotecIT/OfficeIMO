@@ -200,7 +200,7 @@ public sealed class PowerPointPackageValidationTests {
             SpTree(slide).Add(Alternate(Model3D, "am3d", "Model")));
 
         using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(bytes, writable: false), new PowerPointLoadOptions {
-            AccessMode = DocumentAccessMode.ReadWrite,
+            AccessMode = OfficeDocumentAccessMode.ReadWrite,
             PackageOptions = new OfficeOpenXmlPackageOptions {
                 MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts,
                 MarkupCompatibilityTargetVersion = OfficeOpenXmlFileFormatVersion.Office2019
@@ -220,7 +220,7 @@ public sealed class PowerPointPackageValidationTests {
             SpTree(slide).Add(Alternate(Drawing2010, "a14", "Compatible")));
 
         using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(bytes, writable: false), new PowerPointLoadOptions {
-            AccessMode = DocumentAccessMode.ReadWrite,
+            AccessMode = OfficeDocumentAccessMode.ReadWrite,
             PackageOptions = new OfficeOpenXmlPackageOptions {
                 MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessLoadedPartsOnly,
                 MarkupCompatibilityTargetVersion = OfficeOpenXmlFileFormatVersion.Microsoft365

@@ -91,7 +91,7 @@ Console.WriteLine($"Extracted {extracted.Files.Count} files");
 #region RemoveHiddenData
 // The default categories keep tracked changes, hidden content, attachments and provenance; select them explicitly.
 var hiddenDataOptions = new OfficeHiddenDataOptions {
-    Kinds = OfficeHiddenDataKind.All,
+    Kinds = OfficeHiddenDataKinds.All,
     TrackedChanges = OfficeTrackedChangesAction.AcceptAll
 };
 OfficeHiddenDataReport cleaned = OfficeDocument.RemoveHiddenData("Offer-Northwind.docx", "Offer-Northwind-clean.docx", hiddenDataOptions);

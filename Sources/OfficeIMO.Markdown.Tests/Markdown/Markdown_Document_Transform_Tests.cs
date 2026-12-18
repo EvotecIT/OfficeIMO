@@ -41,7 +41,7 @@ second
                 MarkdownDocumentTransformSource.MarkdownReader,
                 MarkdownLoadOptions.CreateOfficeIMOProfile(),
                 sourceOptions: null,
-                diagnostics));
+                diagnostics.Add));
 
         Assert.Equal(2, diagnostics.Count);
         Assert.All(diagnostics, diagnostic => Assert.Equal(MarkdownDocumentTransformSource.MarkdownReader, diagnostic.Source));
@@ -70,7 +70,7 @@ second
                 MarkdownDocumentTransformSource.MarkdownReader,
                 MarkdownLoadOptions.CreateOfficeIMOProfile(),
                 sourceOptions: null,
-                diagnostics));
+                diagnostics.Add));
 
         var diagnostic = Assert.Single(diagnostics);
         Assert.Same(document, transformed);
@@ -97,7 +97,7 @@ second
                 MarkdownDocumentTransformSource.MarkdownReader,
                 options,
                 sourceOptions: null,
-                diagnostics,
+                diagnostics.Add,
                 parseResult.SyntaxTree));
 
         var diagnostic = Assert.Single(diagnostics);
@@ -132,7 +132,7 @@ beta
                 MarkdownDocumentTransformSource.MarkdownReader,
                 options,
                 sourceOptions: null,
-                diagnostics,
+                diagnostics.Add,
                 parseResult.SyntaxTree));
 
         var diagnostic = Assert.Single(diagnostics);

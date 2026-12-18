@@ -34,7 +34,7 @@ public sealed class ReaderNativeInspectionEvidenceTests {
         Assert.Contains(restored.ExtractStructured().Records, item => item.Value == "Tracked source" && item.Location?.SourceBlockKind == "revision");
         // Inspection must leave authored review markup intact for a subsequent read.
         using var input = new MemoryStream(bytes, writable: false);
-        using WordDocument original = WordDocument.Load(input, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        using WordDocument original = WordDocument.Load(input, new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         Assert.Single(original.InspectReview().Revisions);
     }
 
@@ -163,7 +163,7 @@ public sealed class ReaderNativeInspectionEvidenceTests {
         byte[] bytes = WordPackageXml.EditSaved(stream.ToArray(),
             package => package.MainDocumentPart!.AddHyperlinkRelationship(new Uri("https://example.invalid/passive"), true));
         using var input = new MemoryStream(bytes, writable: false);
-        using WordDocument owner = WordDocument.Load(input, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly, CaptureSourcePackageSecurity = true });
+        using WordDocument owner = WordDocument.Load(input, new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly, CaptureSourcePackageSecurity = true });
         Assert.NotNull(owner.SourcePackageSecurityReport);
         Assert.Equal(bytes.LongLength, owner.SourcePackageSecurityReport!.PackageBytes);
         Assert.Equal(1, owner.SourcePackageSecurityReport.ExternalRelationshipCount);

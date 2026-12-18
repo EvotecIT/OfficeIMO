@@ -66,7 +66,7 @@ public static partial class HtmlRenderCapabilityCatalog {
         }
 
         foreach (HtmlRenderCapability capability in All) {
-            if (capability.Stages == HtmlCapabilityStage.None) {
+            if (capability.Stages == HtmlCapabilityStages.None) {
                 errors.Add($"Capability '{capability.Id}' does not declare a processing stage.");
             }
             if (capability.ProfileBindings.Count == 0) {

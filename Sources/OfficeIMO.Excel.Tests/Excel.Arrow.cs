@@ -16,7 +16,7 @@ public partial class Excel {
         using var memory = new MemoryStream();
         using (var document = ExcelDocument.Create(
                    memory,
-                   new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+                   new ExcelCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).Value("Name");
             sheet.Cell(1, 2).Value("Id");
@@ -53,7 +53,7 @@ public partial class Excel {
         using var memory = new MemoryStream();
         using (var document = ExcelDocument.Create(
                    memory,
-                   new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+                   new ExcelCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).Value("Text");
             sheet.Cell(2, 1).Value("Placeholder");

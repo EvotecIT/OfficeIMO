@@ -567,8 +567,8 @@ claim conformance without passing external validator evidence.
                 writer.WriteString("id", capability.Id);
                 writer.WriteString("area", capability.Area);
                 writer.WriteString("kind", capability.Kind.ToString());
-                WriteStringArray(writer, "stages", Enum.GetValues<HtmlCapabilityStage>()
-                    .Where(stage => stage != HtmlCapabilityStage.None && capability.Stages.HasFlag(stage))
+                WriteStringArray(writer, "stages", Enum.GetValues<HtmlCapabilityStages>()
+                    .Where(stage => stage != HtmlCapabilityStages.None && capability.Stages.HasFlag(stage))
                     .Select(stage => stage.ToString()));
                 writer.WriteString("behavior", capability.Behavior);
                 WriteStringArray(writer, "features", capability.Features);

@@ -56,7 +56,7 @@ public sealed class BookPublishingBatchTests {
         var request = scope.Request with { ResumeFrom = Path.Combine(scope.Checkpoint, "plan.json") };
         var runner = new OfficeWorkflowRunner();
         var interrupted = await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), request, cancellationToken: cancellation.Token, publicationGuard: new CancelPublication(scope.Output, cancellation));
-        Assert.True(interrupted.Cancelled); Assert.False(File.Exists(scope.Output));
+        Assert.True(interrupted.Canceled); Assert.False(File.Exists(scope.Output));
         Assert.Single(Directory.GetFiles(Path.GetDirectoryName(scope.Output)!, "*.conversion.epub"));
         var resumed = await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), request);
         Assert.Equal(1, resumed.Completed); Assert.Equal(0, resumed.Failed);

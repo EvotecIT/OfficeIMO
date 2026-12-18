@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests {
             original.Settings.FontSize = OfficeLength.Points(26);
             original.Settings.Language = "pl-PL";
             using var source = new MemoryStream(original.ToBytes());
-            using WordDocument document = WordDocument.Load(source, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            using WordDocument document = WordDocument.Load(source, new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
 
             Assert.Equal(26, document.Settings.FontSize?.ToPoints());
             Assert.Equal("pl-PL", document.Settings.Language);

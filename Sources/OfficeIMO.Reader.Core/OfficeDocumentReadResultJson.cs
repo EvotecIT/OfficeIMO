@@ -747,7 +747,7 @@ public static partial class OfficeDocumentReadResultJson {
             sheet = location.Sheet,
             a1Range = location.A1Range,
             slide = location.Slide,
-            page = location.Page,
+            page = location.PageNumber,
             tableIndex = location.TableIndex
         };
     }

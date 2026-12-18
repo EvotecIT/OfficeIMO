@@ -68,7 +68,7 @@ public partial class Word {
     [Fact]
     public void ReadOnlyDocumentWithoutSettingsReturnsCompatibilityModeAndRejectsPassword() {
         string path = Path.Combine(_directoryDocuments, "BasicDocument.docx");
-        using WordDocument document = WordDocument.Load(path, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        using WordDocument document = WordDocument.Load(path, new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
 
         Assert.Equal(WordCompatibilityMode.None, document.CompatibilitySettings.CompatibilityMode);
         Assert.Throws<IOException>(() => document.Settings.Protect(new WordProtectionOptions { Password = "password" }));

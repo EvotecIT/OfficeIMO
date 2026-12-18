@@ -76,7 +76,7 @@ public sealed partial class PowerPointContentWorkflowTests {
     }
 
     private static PowerPointDocument CreateValidationDeck() {
-        var document = PowerPointDocument.Create(new PowerPointCreateOptions { PersistenceMode = DocumentPersistenceMode.Explicit });
+        var document = PowerPointDocument.Create(new PowerPointCreateOptions { PersistenceMode = OfficeDocumentPersistenceMode.Explicit });
         document.AddSlide().AddTitle("Saved review");
         return document;
     }

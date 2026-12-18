@@ -271,7 +271,7 @@ namespace OfficeIMO.Tests {
                 doc.Save();
             }
 
-            using (var verify = ExcelDocument.Load(path, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var verify = ExcelDocument.Load(path, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 Assert.Empty(verify.ValidateDocument());
             }
             File.Delete(path);

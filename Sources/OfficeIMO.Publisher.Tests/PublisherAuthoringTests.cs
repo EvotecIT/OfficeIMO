@@ -76,7 +76,7 @@ public sealed class PublisherAuthoringTests {
         Assert.Contains(Convert.ToBase64String(expectedPicture), document.ToSvg()); Assert.Contains(Convert.ToBase64String(jpeg), document.ToSvg(1));
         using PdfDocument pdf = PublisherNativeTests.ExportAndReloadPdf(document);
         Assert.Equal(2, pdf.Pages.Count);
-        Assert.All(pdf.Pages, page => { Assert.Equal(792, page.GetPageSize().Width); Assert.Equal(612, page.GetPageSize().Height); Assert.Contains("Weekly publication", page.ExtractText()); });
+        Assert.All(pdf.Pages, page => { Assert.Equal(792, page.GetPageSize().Width.ToPoints()); Assert.Equal(612, page.GetPageSize().Height.ToPoints()); Assert.Contains("Weekly publication", page.ExtractText()); });
         Assert.Contains("Continued body content", pdf.Pages[1].ExtractText()); Assert.Contains("Table left", pdf.Pages[1].ExtractText());
         Assert.Equal(new[] { 2, 1 }, pdf.Pages.Select(page => page.GetImagePlacements().Count));
         PdfImagePlacement physicalPicture = Assert.Single(pdf.Pages[0].GetImagePlacements(), image => Math.Abs(image.X - 360) < .01);

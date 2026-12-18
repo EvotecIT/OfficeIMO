@@ -899,10 +899,10 @@
         "OfficeAiDocument.SourceByteLength"
       ],
       "new": [
-        "OfficeAiImage.ContentType",
-        "OfficeAiImage.Length",
-        "OfficeAiImage.ToBytes",
-        "OfficeAiDocument.SourceLength"
+        "OfficeAIImage.ContentType",
+        "OfficeAIImage.Length",
+        "OfficeAIImage.ToBytes",
+        "OfficeAIDocument.SourceLength"
       ],
       "replacement": "AI payloads use the binary payload names of the rest of the library; the lengths are `long`. Report and snapshot JSON keep their field names, so stored hashes and citations stay valid.",
       "renames": [
@@ -1679,23 +1679,34 @@
         "OfficeTrueTypeFont.TryLoadFontFamily"
       ],
       "new": [
+        "OfficeTrueTypeFont.TryLoad",
+        "OfficeTrueTypeFont.TryLoadDefault",
+        "OfficeTrueTypeFont.TryLoadFontFamily",
         "OfficeTrueTypeFont.SourcePath"
       ],
-      "replacement": "`TryLoad(path, collectionIndex = null, faceName = null)` and `TryLoad(bytes, collectionIndex = null, faceName = null)` replace the overload ladders. The overloads with `out string? resolvedPath` are gone; the loaded font's `SourcePath` names the file it came from, and is null for fonts decoded from bytes.",
+      "replacement": "`TryLoad(path, out font, collectionIndex = null, faceName = null)` and `TryLoad(bytes, out font, collectionIndex = null, faceName = null)` replace the overload ladders. Like every `Try*` method in 4.0 they return `bool` and hand the font through `out`, instead of returning `null`. The overloads with `out string? resolvedPath` are gone; the loaded font's `SourcePath` names the file it came from, and is null for fonts decoded from bytes.",
       "renames": [
         {
+          "old": "OfficeTrueTypeFont.TryLoad(path)",
+          "new": "OfficeTrueTypeFont.TryLoad(path, out OfficeTrueTypeFont? font)"
+        },
+        {
           "old": "OfficeTrueTypeFont.TryLoadDefault(out string? path)",
-          "new": "OfficeTrueTypeFont.TryLoadDefault()?.SourcePath"
+          "new": "OfficeTrueTypeFont.TryLoadDefault(out OfficeTrueTypeFont? font) and font.SourcePath"
         },
         {
           "old": "OfficeTrueTypeFont.TryLoadFontFamily(family, out string? path)",
-          "new": "OfficeTrueTypeFont.TryLoadFontFamily(family)?.SourcePath"
+          "new": "OfficeTrueTypeFont.TryLoadFontFamily(family, out OfficeTrueTypeFont? font) and font.SourcePath"
+        },
+        {
+          "old": "OfficeTrueTypeFont.TryLoadFontFamilyForText(families, descriptor, text, out style)",
+          "new": "OfficeTrueTypeFont.TryLoadFontFamilyForText(families, descriptor, text, out OfficeTrueTypeFont? font, out style)"
         }
       ],
       "example": {
         "language": "csharp",
         "before": "OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault(out string? path);",
-        "after": "OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault();\nstring? path = font?.SourcePath;"
+        "after": "if (OfficeTrueTypeFont.TryLoadDefault(out OfficeTrueTypeFont? font)) {\n    string? path = font.SourcePath;\n}"
       }
     },
     {
@@ -2136,6 +2147,7 @@
         "LatexDiagnosticSeverity",
         "MarkdownNativeDiagnosticSeverity",
         "OdfDiagnosticSeverity",
+        "OcrDiagnosticSeverity",
         "OfficeAccessibilitySeverity",
         "OfficeCompatibilitySeverity",
         "OfficeDocumentDiagnosticSeverity",
@@ -2163,7 +2175,7 @@
       "new": [
         "OfficeDiagnosticSeverity"
       ],
-      "replacement": "Every diagnostic, finding and issue type reports its severity as `OfficeDiagnosticSeverity` (`Information`, `Warning`, `Error`). The per-format severity enums are gone; the diagnostic, finding and issue types themselves stay. Where the old enum had `Info`, use `OfficeDiagnosticSeverity.Information`. `OcrDiagnosticSeverity` stays, because the OCR contracts package does not depend on `OfficeIMO.Core`.",
+      "replacement": "Every diagnostic, finding and issue type reports its severity as `OfficeDiagnosticSeverity` (`Information`, `Warning`, `Error`). The per-format severity enums are gone; the diagnostic, finding and issue types themselves stay. Where the old enum had `Info`, use `OfficeDiagnosticSeverity.Information`. The OCR contracts package now builds on `OfficeIMO.Core`, so `OcrDiagnosticSeverity` is gone too.",
       "renames": [
         {
           "old": "AsciiDocDiagnosticSeverity.Info",
@@ -2203,6 +2215,10 @@
         },
         {
           "old": "MarkdownNativeDiagnosticSeverity.Info",
+          "new": "OfficeDiagnosticSeverity.Information"
+        },
+        {
+          "old": "OcrDiagnosticSeverity.Info",
           "new": "OfficeDiagnosticSeverity.Information"
         },
         {
@@ -2280,7 +2296,7 @@
         "PowerPointLoadOptions.OnReport"
       ],
       "new": [
-        "DocumentLoadOptions.OnReport",
+        "OfficeLoadOptions.OnReport",
         "WordLoadOptions.PackageSecurity",
         "ExcelLoadOptions.PackageSecurity",
         "PowerPointLoadOptions.PackageSecurity",
@@ -2288,7 +2304,7 @@
         "ExcelLoadOptions.CaptureSourcePackageSecurity",
         "PowerPointLoadOptions.CaptureSourcePackageSecurity"
       ],
-      "replacement": "`OnReport` is declared once on `DocumentLoadOptions`, so Word, Excel, PowerPoint, Access and Project load options all have it; code that sets `options.OnReport` on Word, Excel or PowerPoint compiles unchanged. `PackageSecurity` and `CaptureSourcePackageSecurity` moved from `DocumentLoadOptions` to the Word, Excel and PowerPoint load options (Visio already has its own). Access and Project load options no longer have them, so code that set them there (which threw `NotSupportedException`) no longer compiles. Code that set these members through a `DocumentLoadOptions` variable must use the format's own options type.",
+      "replacement": "`OnReport` is declared once on `OfficeLoadOptions`, so Word, Excel, PowerPoint, Access and Project load options all have it; code that sets `options.OnReport` on Word, Excel or PowerPoint compiles unchanged. `PackageSecurity` and `CaptureSourcePackageSecurity` moved from `OfficeLoadOptions` to the Word, Excel and PowerPoint load options (Visio already has its own). Access and Project load options no longer have them, so code that set them there (which threw `NotSupportedException`) no longer compiles. Code that set these members through a `OfficeLoadOptions` variable must use the format's own options type.",
       "example": {
         "language": "csharp",
         "before": "DocumentLoadOptions options = new WordLoadOptions { PackageSecurity = OfficePackageSecurityOptions.UntrustedDefaults };",
@@ -2308,7 +2324,7 @@
         "ProjectDocument.CreateFromTemplate"
       ],
       "new": [
-        "DocumentLoadOptions.OnReport"
+        "OfficeLoadOptions.OnReport"
       ],
       "replacement": "`AccessLoadOptions.OnReport` and `ProjectLoadOptions.OnReport` receive one report per load with the database's or project's read diagnostics, the same way Word, Excel, PowerPoint and Visio loads report."
     },
@@ -2491,10 +2507,10 @@
         "OfficeAiLimits.MaxInputBytes (int)"
       ],
       "new": [
-        "OfficeAiLimits { set; }",
-        "OfficeAiLimits.MaxInputBytes (long)"
+        "OfficeAILimits { set; }",
+        "OfficeAILimits.MaxInputBytes (long)"
       ],
-      "replacement": "Like every other options type, `OfficeAiLimits` has settable properties; the engine copies the limits when an operation starts, so later changes don't affect it. `MaxInputBytes` is a `long`, like the other input limits. Object initializers and `with` expressions keep working."
+      "replacement": "Like every other options type, `OfficeAILimits` has settable properties; the engine copies the limits when an operation starts, so later changes don't affect it. `MaxInputBytes` is a `long`, like the other input limits. Object initializers and `with` expressions keep working."
     },
     {
       "id": "physical-and-tab-alignment",
@@ -2552,6 +2568,129 @@
           "new": "OfficeFontProgramLoadRequest.Bytes"
         }
       ]
+    },
+    {
+      "id": "office-lifecycle-type-names",
+      "title": "Lifecycle base types carry the `Office` prefix",
+      "action": "rename",
+      "old": [
+        "DocumentLoadOptions",
+        "DocumentCreateOptions",
+        "DocumentAccessMode",
+        "DocumentPersistenceMode"
+      ],
+      "new": [
+        "OfficeLoadOptions",
+        "OfficeCreateOptions",
+        "OfficeDocumentAccessMode",
+        "OfficeDocumentPersistenceMode"
+      ],
+      "replacement": "The shared lifecycle types in the `OfficeIMO` namespace follow the rule that Core concepts start with `Office`. Members and values are unchanged.",
+      "renames": [
+        {
+          "old": "DocumentLoadOptions",
+          "new": "OfficeLoadOptions"
+        },
+        {
+          "old": "DocumentCreateOptions",
+          "new": "OfficeCreateOptions"
+        },
+        {
+          "old": "DocumentAccessMode",
+          "new": "OfficeDocumentAccessMode"
+        },
+        {
+          "old": "DocumentPersistenceMode",
+          "new": "OfficeDocumentPersistenceMode"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "var options = new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly };",
+        "after": "var options = new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly };"
+      }
+    },
+    {
+      "id": "office-diagnostic-interface",
+      "title": "Diagnostics share `IOfficeDiagnostic`",
+      "action": "change",
+      "old": [
+        "OcrDiagnostic.Severity (OcrDiagnosticSeverity)",
+        "OfficeDocumentModelDiagnostic",
+        "OfficeDocumentDiagnostic"
+      ],
+      "new": [
+        "IOfficeDiagnostic",
+        "OfficeDiagnosticSeverity"
+      ],
+      "replacement": "Every public diagnostic type implements `IOfficeDiagnostic` with `Code`, `Severity` and `Message`, so one handler can log or filter diagnostics from any format. `OcrDiagnostic.Severity` is now `OfficeDiagnosticSeverity`. The reader's `OfficeDocumentDiagnostic` and the model's `OfficeDocumentModelDiagnostic` stay separate types, because their locations differ."
+    },
+    {
+      "id": "office-document-interface",
+      "title": "Cross-format helpers take `IOfficeDocument` instead of `object`",
+      "action": "change",
+      "old": [
+        "OfficeDocument.Inspect(object, OfficeInspectOptions?, CancellationToken)",
+        "OfficeDocument.InspectAccessibility(object, OfficeAccessibilityOptions?, CancellationToken)",
+        "EmailDataOpenResult.Artifact"
+      ],
+      "new": [
+        "IOfficeDocument",
+        "OfficeDocument.Inspect(IOfficeDocument, ...)",
+        "OfficeDocument.Inspect(OfficeDocumentReadResult, ...)",
+        "OfficeDocument.InspectAccessibility(string, ...)",
+        "OfficeDocument.InspectAccessibility(IOfficeDocument, ...)"
+      ],
+      "replacement": "Every document type implements `IOfficeDocument`, which exposes `Format` and `IDisposable`. `OfficeDocument.Inspect` and `InspectAccessibility` take it, so passing something that is not a document fails at compile time; `Inspect` keeps an overload for a reader result and `InspectAccessibility` one for a path. `EmailDataOpenResult.Artifact` is gone; use the typed property that matches `Kind` (`EmailDocument`, `Calendar`, `Contact`, `Store` or `AddressBook`).",
+      "renames": [
+        {
+          "old": "OfficeDocument.Inspect((object)document, options)",
+          "new": "OfficeDocument.Inspect(document, options)"
+        },
+        {
+          "old": "result.Artifact",
+          "new": "result.EmailDocument, result.Calendar, result.Contact, result.Store or result.AddressBook"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "OfficeDocumentInfo info = OfficeDocument.Inspect((object)workbook, options);",
+        "after": "OfficeDocumentInfo info = OfficeDocument.Inspect(workbook, options);"
+      }
+    },
+    {
+      "id": "raster-text-diagnostic-callback",
+      "title": "Raster text and Markdown transform diagnostics go to a callback",
+      "action": "change",
+      "old": [
+        "OfficeRasterTextOptions.DiagnosticSink (ICollection<OfficeDiagnostic>)",
+        "MarkdownDocumentTransformContext.Diagnostics",
+        "MarkdownDocumentTransformContext(..., ICollection<MarkdownDocumentTransformDiagnostic>? diagnostics, ...)"
+      ],
+      "new": [
+        "OfficeRasterTextOptions.DiagnosticSink (Action<OfficeDiagnostic>)",
+        "MarkdownDocumentTransformContext(..., Action<MarkdownDocumentTransformDiagnostic>? diagnosticSink, ...)"
+      ],
+      "replacement": "Options and contexts no longer hold a collection for output. Pass a callback, such as a list's `Add` method, and it receives each diagnostic as it is raised. `MarkdownDocumentTransformContext` now has one constructor with optional parameters in place of its six overloads; pass HTML import options as `sourceOptions:`.",
+      "renames": [
+        {
+          "old": "DiagnosticSink = diagnostics",
+          "new": "DiagnosticSink = diagnostics.Add"
+        },
+        {
+          "old": "new MarkdownDocumentTransformContext(source, options, null, diagnostics)",
+          "new": "new MarkdownDocumentTransformContext(source, options, null, diagnostics.Add)"
+        },
+        {
+          "old": "new MarkdownDocumentTransformContext(MarkdownDocumentTransformSource.HtmlToMarkdown, htmlOptions)",
+          "new": "new MarkdownDocumentTransformContext(MarkdownDocumentTransformSource.HtmlToMarkdown, sourceOptions: htmlOptions)"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "var options = new OfficeRasterTextOptions { DiagnosticSink = diagnostics };",
+        "after": "var options = new OfficeRasterTextOptions { DiagnosticSink = diagnostics.Add };"
+      }
     }
   ]
 }

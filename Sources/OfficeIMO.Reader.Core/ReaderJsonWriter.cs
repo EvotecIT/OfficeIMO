@@ -41,7 +41,7 @@ internal static class ReaderJsonWriter {
         WriteNullableString(writer, "sheet", location.Sheet);
         WriteNullableString(writer, "a1Range", location.A1Range);
         WriteNullableNumber(writer, "slide", location.Slide);
-        WriteNullableNumber(writer, "page", location.Page);
+        WriteNullableNumber(writer, "page", location.PageNumber);
         WriteNullableNumber(writer, "tableIndex", location.TableIndex);
         writer.WriteEndObject();
     }

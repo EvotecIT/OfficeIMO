@@ -65,7 +65,7 @@ public sealed partial class ProjectDocument {
     public ProjectDocument Clone(ProjectSaveOptions? options = null, ProjectLoadOptions? loadOptions = null, CancellationToken cancellationToken = default) {
         EnsureNotDisposed(); options = PrepareSave(options);
         loadOptions ??= new ProjectLoadOptions(); loadOptions.ValidateLimits();
-        if (loadOptions.PersistenceMode == DocumentPersistenceMode.SaveOnDispose) throw new ArgumentException("A clone has no associated destination.", nameof(loadOptions));
+        if (loadOptions.PersistenceMode == OfficeDocumentPersistenceMode.SaveOnDispose) throw new ArgumentException("A clone has no associated destination.", nameof(loadOptions));
         var prepared = Serialize(options, cancellationToken);
         if (prepared.Bytes.Length > loadOptions.MaxInputBytes)
             throw new OfficeLimitExceededException(OfficeLimitOwners.Project, nameof(ProjectLoadOptions.MaxInputBytes), loadOptions.MaxInputBytes,

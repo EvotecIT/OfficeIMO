@@ -138,10 +138,10 @@ public partial class WordDocument {
 
     private void CollectOwnedComments(WordPackageModel model, OfficeHiddenDataCollector collector) {
         foreach (WordComment comment in WordComment.GetAllComments(this)) {
-            collector.Add(OfficeHiddenDataKind.Comments, "Comment " + comment.Id,
+            collector.Add(OfficeHiddenDataKinds.Comments, "Comment " + comment.Id,
                 "Comment by " + (comment.Author ?? "unknown author"), comment.Text, comment.Remove);
         }
-        if (!collector.Removes(OfficeHiddenDataKind.Comments)) return;
+        if (!collector.Removes(OfficeHiddenDataKinds.Comments)) return;
 
         string? commentsPart = WordOwnedSave.RelatedParts(model, CommentPartRelationshipTypes[0]).FirstOrDefault();
         if (commentsPart != null && model.Package.PartExists(commentsPart)) {
@@ -172,7 +172,7 @@ public partial class WordDocument {
                 foreach (OfficeXmlNode run in hidden) {
                     foreach (OfficeXmlNode item in run.Children(W, "t")) text.Append(item.InnerText);
                 }
-                collector.Add(OfficeHiddenDataKind.HiddenContent,
+                collector.Add(OfficeHiddenDataKinds.HiddenContent,
                     story + " paragraph " + paragraphIndex.ToString(CultureInfo.InvariantCulture), "Hidden text", text.ToString(),
                     () => EditOwnedTree(model, root, () => hidden.ForEach(run => run.Remove())));
             }
@@ -188,7 +188,7 @@ public partial class WordDocument {
                 if (person.NamespaceUri != Word2012Namespace || person.LocalName != "person") continue;
                 if (AttributeValue(person, Word2012Namespace, "author") is { Length: > 0 } name) names.Add(name);
             }
-            collector.Add(OfficeHiddenDataKind.PersonalIdentities, model.Package.GetPartName(people) ?? people,
+            collector.Add(OfficeHiddenDataKinds.PersonalIdentities, model.Package.GetPartName(people) ?? people,
                 "People part with reviewer identities", string.Join(", ", names), () => {
                     WordPartView.RemoveOwnedPartRelationships(model.Package, model.MainPartName,
                         link => OfficeXmlNamespaces.NormalizeRelationshipType(link.Attribute("Type") ?? string.Empty) == WordPackageView.PeopleRelationshipType);
@@ -212,7 +212,7 @@ public partial class WordDocument {
             string anonymous = collector.Removal?.AnonymousAuthor ?? string.Empty;
             if (collector.Removal != null && group.Key == anonymous) continue;
             string locations = string.Join(", ", group.Value.Select(item => item.Story).Distinct());
-            collector.Add(OfficeHiddenDataKind.PersonalIdentities, locations,
+            collector.Add(OfficeHiddenDataKinds.PersonalIdentities, locations,
                 "Author name on " + group.Value.Count.ToString(CultureInfo.InvariantCulture) + " comment or revision marks", group.Key,
                 () => {
                     string initials = collector.Removal!.AnonymousInitials;
@@ -227,7 +227,7 @@ public partial class WordDocument {
     }
 
     private void CollectOwnedDocumentProperties(WordPackageModel model, OfficeHiddenDataCollector collector) {
-        const OfficeHiddenDataKind kind = OfficeHiddenDataKind.DocumentProperties;
+        const OfficeHiddenDataKinds kind = OfficeHiddenDataKinds.DocumentProperties;
         const string core = "/docProps/core.xml";
         OfficeDocumentProperties properties = Properties;
         if (!string.IsNullOrEmpty(properties.Author)) collector.Add(kind, core, "Author", properties.Author, () => properties.Author = null);
@@ -260,7 +260,7 @@ public partial class WordDocument {
         foreach (OfficeXmlNode property in root.Children().ToList()) {
             if (property.NamespaceUri != CustomPropertiesNamespace || property.LocalName != "property") continue;
             string name = property.Attribute("name") ?? string.Empty;
-            collector.Add(OfficeHiddenDataKind.CustomProperties, "/docProps/custom.xml", "Custom property '" + name + "'",
+            collector.Add(OfficeHiddenDataKinds.CustomProperties, "/docProps/custom.xml", "Custom property '" + name + "'",
                 property.InnerText, () => {
                     property.Remove();
                     CustomPropertyValues.Remove(name);
@@ -268,7 +268,7 @@ public partial class WordDocument {
                 });
         }
 
-        if (!collector.Removes(OfficeHiddenDataKind.CustomProperties)) return;
+        if (!collector.Removes(OfficeHiddenDataKinds.CustomProperties)) return;
         foreach (OfficeXmlNode child in root.Children()) {
             if (child.NamespaceUri == CustomPropertiesNamespace && child.LocalName == "property") return;
         }
@@ -288,13 +288,13 @@ public partial class WordDocument {
         OfficeXmlNode variables = settings.Child(W, "docVars");
         foreach (OfficeXmlNode variable in variables.Children(W, "docVar").ToList()) {
             string name = variable.Attribute(W, "name") ?? string.Empty;
-            collector.Add(OfficeHiddenDataKind.DocumentVariables, location, "Document variable '" + name + "'", variable.Attribute(W, "val"), () => {
+            collector.Add(OfficeHiddenDataKinds.DocumentVariables, location, "Document variable '" + name + "'", variable.Attribute(W, "val"), () => {
                 variable.Remove();
                 DocumentVariables.Remove(name);
                 model.MarkChanged();
             });
         }
-        if (variables.Exists && collector.Removes(OfficeHiddenDataKind.DocumentVariables) && !HasChildElement(variables)) {
+        if (variables.Exists && collector.Removes(OfficeHiddenDataKinds.DocumentVariables) && !HasChildElement(variables)) {
             variables.Remove();
             model.MarkChanged();
         }
@@ -308,7 +308,7 @@ public partial class WordDocument {
                 if (link.External && link.Owner == settingsPart && link.Id == templateId) { path = link.Target; break; }
             }
         }
-        collector.Add(OfficeHiddenDataKind.ExternalReferences, location, "Attached template", path, () => {
+        collector.Add(OfficeHiddenDataKinds.ExternalReferences, location, "Attached template", path, () => {
             template.Remove();
             if (templateId != null) {
                 WordPartView.RemoveOwnedPartRelationships(model.Package, settingsPart, link => link.Attribute("Id") == templateId &&
@@ -338,7 +338,7 @@ public partial class WordDocument {
                 }
             }
             if (attributes.Count == 0 && elements.Count == 0) continue;
-            collector.Add(OfficeHiddenDataKind.RevisionIdentifiers, story,
+            collector.Add(OfficeHiddenDataKinds.RevisionIdentifiers, story,
                 (attributes.Count + elements.Count).ToString(CultureInfo.InvariantCulture) + " revision save identifiers", null,
                 () => EditOwnedTree(model, root, () => {
                     foreach ((OfficeXmlNode element, string localName) in attributes) element.RemoveAttribute(W, localName);
@@ -361,7 +361,7 @@ public partial class WordDocument {
                 if (!link.External || !string.Equals(link.Owner, part, StringComparison.OrdinalIgnoreCase)) continue;
                 if (link.Type == WordPackageView.HyperlinkRelationshipType) continue;
                 if (settingsPart != null && string.Equals(part, settingsPart, StringComparison.OrdinalIgnoreCase) && link.Id == templateId) continue;
-                collector.Add(OfficeHiddenDataKind.ExternalReferences, part,
+                collector.Add(OfficeHiddenDataKinds.ExternalReferences, part,
                     "Linked external content (" + link.Type.Substring(link.Type.LastIndexOf('/') + 1) + ")",
                     link.Target, null, "Removing linked content would remove it from the document.");
             }
@@ -374,7 +374,7 @@ public partial class WordDocument {
             if (link.External || link.Type != customXml || link.Part is not { } part ||
                 !string.Equals(link.Owner, model.MainPartName, StringComparison.OrdinalIgnoreCase)) continue;
             string? reason = OwnedCustomXmlRetainedReason(model, part);
-            collector.Add(OfficeHiddenDataKind.CustomXml, part, "Custom XML data part", ReadOwnedRootNamespace(model, part),
+            collector.Add(OfficeHiddenDataKinds.CustomXml, part, "Custom XML data part", ReadOwnedRootNamespace(model, part),
                 reason == null ? () => {
                     WordPartView.RemoveOwnedPartRelationships(model.Package, model.MainPartName, candidate => candidate.Attribute("Id") == link.Id);
                     model.MarkChanged();
@@ -415,7 +415,7 @@ public partial class WordDocument {
     private static void CollectOwnedThumbnail(WordPackageModel model, List<OwnedPackageLink> links, OfficeHiddenDataCollector collector) {
         foreach (OwnedPackageLink link in links) {
             if (link.Owner != null || link.External || link.Type != OfficeOpcRelationshipTypes.Thumbnail || link.Part is not { } part) continue;
-            collector.Add(OfficeHiddenDataKind.Thumbnail, part, "Document thumbnail image", null, () => {
+            collector.Add(OfficeHiddenDataKinds.Thumbnail, part, "Document thumbnail image", null, () => {
                 WordPartView.RemoveOwnedPartRelationships(model.Package, null, candidate => candidate.Attribute("Id") == link.Id);
                 model.MarkChanged();
             });
@@ -466,7 +466,7 @@ public partial class WordDocument {
         foreach (OwnedPackageLink link in OwnedPackageLinks(model.Package)) {
             if (link.External || link.Part is not { } part ||
                 model.Package.GetContentType(part)?.EndsWith(".printerSettings", StringComparison.OrdinalIgnoreCase) != true) continue;
-            collector.Add(OfficeHiddenDataKind.PrinterSettings, part, "Printer settings", null, () => {
+            collector.Add(OfficeHiddenDataKinds.PrinterSettings, part, "Printer settings", null, () => {
                 if (link.Owner is { } owner && IsXmlPart(model.Package.GetContentType(owner))) {
                     OfficeXmlTree tree = model.Package.GetXml(owner);
                     OfficeXmlNode root = new(tree, tree.Root);

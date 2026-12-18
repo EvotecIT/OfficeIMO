@@ -113,7 +113,7 @@ public sealed partial class OfficeTrueTypeFont {
         return CreateShapedTextRun(text, result, workBudget, CancellationToken.None).Measure(fontSize);
     }
 
-    List<List<OfficePoint>> IOfficeFontProgram.GetShapedTextContours(
+    IReadOnlyList<IReadOnlyList<OfficePoint>> IOfficeFontProgram.GetShapedTextContours(
         string text,
         OfficeTextShapingResult result,
         double x,
@@ -127,7 +127,7 @@ public sealed partial class OfficeTrueTypeFont {
             variationWorkBudget: workBudget);
     }
 
-    List<List<OfficePoint>> IOfficeBoundedFontProgram.GetShapedTextContoursBounded(
+    IReadOnlyList<IReadOnlyList<OfficePoint>> IOfficeBoundedFontProgram.GetShapedTextContoursBounded(
         string text,
         OfficeTextShapingResult result,
         double x,

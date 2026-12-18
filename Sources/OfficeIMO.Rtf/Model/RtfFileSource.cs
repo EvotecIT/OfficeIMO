@@ -4,7 +4,7 @@ namespace OfficeIMO.Rtf;
 /// File-system source flags used by RTF file table entries.
 /// </summary>
 [Flags]
-public enum RtfFileSource {
+public enum RtfFileSources {
     /// <summary>No file-system source flag is specified.</summary>
     None = 0,
 

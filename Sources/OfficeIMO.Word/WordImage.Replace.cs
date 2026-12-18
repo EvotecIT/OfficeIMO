@@ -88,13 +88,13 @@ namespace OfficeIMO.Word {
             }
         }
 
-        /// <summary>Replaces the picture's image with the image file at <paramref name="filePath"/>; see <see cref="ReplaceImage(Stream)"/>.</summary>
-        /// <param name="filePath">Path of the new image; its extension identifies SVG images.</param>
+        /// <summary>Replaces the picture's image with the image file at <paramref name="path"/>; see <see cref="ReplaceImage(Stream)"/>.</summary>
+        /// <param name="path">Path of the new image; its extension identifies SVG images.</param>
         /// <returns>This image.</returns>
-        public WordImage ReplaceImage(string filePath) {
-            ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-            using FileStream stream = File.OpenRead(filePath);
-            ReplaceImageCore(stream, Path.GetFileName(filePath));
+        public WordImage ReplaceImage(string path) {
+            ArgumentException.ThrowIfNullOrWhiteSpace(path);
+            using FileStream stream = File.OpenRead(path);
+            ReplaceImageCore(stream, Path.GetFileName(path));
             return this;
         }
     }

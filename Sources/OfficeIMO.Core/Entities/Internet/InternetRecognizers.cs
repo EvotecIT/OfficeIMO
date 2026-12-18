@@ -5,9 +5,9 @@ namespace OfficeIMO.Entities;
 
 internal static class InternetRecognizers {
     internal static void Recognize(EntityRecognitionContext context, EntityToken token) {
-        if (token.Shape == EntityTokenShape.At && context.IsEnabled(InternetSchemes.Email))
+        if (token.Shape == EntityTokenShapes.At && context.IsEnabled(InternetSchemes.Email))
             FindEmail(context, token.Start);
-        if (token.Shape != EntityTokenShape.Scheme) return;
+        if (token.Shape != EntityTokenShapes.Scheme) return;
         bool mailto = EntityTokenizer.StartsWith(context.Text, token.Start, "mailto:");
         if (context.IsEnabled(InternetSchemes.Url) || mailto && context.IsEnabled(InternetSchemes.Email))
             FindUrl(context, token.Start, mailto);

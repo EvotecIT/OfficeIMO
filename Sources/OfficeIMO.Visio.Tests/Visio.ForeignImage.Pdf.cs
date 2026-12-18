@@ -75,7 +75,7 @@ public partial class VisioForeignImageRenderingTests {
         conversion.ToBytes();
 
         Assert.Equal("opaque.vdx", diagnostic.Location!.Path);
-        Assert.Equal(1, diagnostic.Location.Page);
+        Assert.Equal(1, diagnostic.Location.PageNumber);
         Assert.Equal(svg ? "preview-svg" : "preview-png", diagnostic.Location.SourceBlockKind);
         Assert.Equal("Omission", diagnostic.Attributes["lossKind"]);
         Assert.Equal("Omission", readerDiagnostic.Attributes["lossKind"]);

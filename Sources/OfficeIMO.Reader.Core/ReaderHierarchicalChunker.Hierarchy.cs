@@ -163,9 +163,9 @@ internal static partial class ReaderHierarchicalChunker {
             title = LimitHierarchyValue("Slide " + location.Slide.Value.ToString(CultureInfo.InvariantCulture), state);
             return "slide:" + location.Slide.Value.ToString(CultureInfo.InvariantCulture);
         }
-        if (location.Page.HasValue) {
-            title = LimitHierarchyValue("Page " + location.Page.Value.ToString(CultureInfo.InvariantCulture), state);
-            return "page:" + location.Page.Value.ToString(CultureInfo.InvariantCulture);
+        if (location.PageNumber.HasValue) {
+            title = LimitHierarchyValue("Page " + location.PageNumber.Value.ToString(CultureInfo.InvariantCulture), state);
+            return "page:" + location.PageNumber.Value.ToString(CultureInfo.InvariantCulture);
         }
         title = null;
         return null;

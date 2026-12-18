@@ -1,7 +1,7 @@
 namespace OfficeIMO.Adf;
 
 /// <summary>A conversion decision recorded for fidelity review.</summary>
-public sealed class AdfConversionDiagnostic {
+public sealed class AdfConversionDiagnostic : IOfficeDiagnostic {
     /// <summary>Creates a diagnostic to include in a conversion report.</summary>
     /// <param name="code">Non-empty identifier for the conversion decision.</param>
     /// <param name="path">Location associated with the decision; use <c>$</c> for the document root.</param>

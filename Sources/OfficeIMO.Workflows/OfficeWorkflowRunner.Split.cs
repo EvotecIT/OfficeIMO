@@ -104,8 +104,8 @@ public sealed partial class OfficeWorkflowRunner {
                 staged.Select(file => file with { Path = Path.Combine(published, Path.GetFileName(file.Path)) }), diagnostics);
         } catch (Exception error) when (error is not OutOfMemoryException and not StackOverflowException) {
             var status = error is OperationCanceledException && cancellationToken.IsCancellationRequested
-                ? OfficeWorkflowStatus.Cancelled : OfficeWorkflowStatus.Failed;
-            diagnostics.Add(WorkflowDiagnostics.Create("PdfSplitFailed", error.Message, status == OfficeWorkflowStatus.Cancelled
+                ? OfficeWorkflowStatus.Canceled : OfficeWorkflowStatus.Failed;
+            diagnostics.Add(WorkflowDiagnostics.Create("PdfSplitFailed", error.Message, status == OfficeWorkflowStatus.Canceled
                 ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Error,
                 details: CreateFailureDetails(error)));
             return new(id, status, error.Message, [], diagnostics);

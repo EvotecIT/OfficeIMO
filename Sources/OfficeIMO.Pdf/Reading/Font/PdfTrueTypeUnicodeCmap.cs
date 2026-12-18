@@ -390,7 +390,7 @@ internal static partial class PdfTrueTypeUnicodeCmap {
         // A zero-length glyf outline can still be painted by COLR layers. Use the same validated
         // color-glyph reader as raster/vector drawing, so ordinary empty spaces stay empty.
         bool hasColorTable = tables.Exists(static table => string.Equals(table.Tag, "COLR", StringComparison.Ordinal));
-        IOfficeColorFontProgram? colorFont = hasColorTable ? OfficeTrueTypeFont.TryLoad(data) : null;
+        IOfficeColorFontProgram? colorFont = hasColorTable ? OfficeTrueTypeFont.LoadOrNull(data) : null;
         // CID programs can lack a source cmap until Rebuild adds one; preserve potential color ink.
         bool unknownColorGlyphs = hasColorTable && colorFont is null;
         var head = tables.Find(static table => string.Equals(table.Tag, "head", StringComparison.Ordinal));

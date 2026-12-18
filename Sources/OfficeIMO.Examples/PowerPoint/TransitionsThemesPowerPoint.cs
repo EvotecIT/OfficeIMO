@@ -54,7 +54,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                 title.Color = OfficeColor.Parse("1F4E79");
 
                 OfficeRect body = new OfficeIMO.OfficeRect(OfficeIMO.OfficeLength.Centimeters(content.Left.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(bodyTopCm),OfficeIMO.OfficeLength.Centimeters(content.Width.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(bodyHeightCm));
-                OfficeRect[] columns = body.SplitColumns(2,OfficeIMO.OfficeLength.Centimeters(1.0));
+                IReadOnlyList<OfficeRect> columns = body.SplitColumns(2,OfficeIMO.OfficeLength.Centimeters(1.0));
 
                 PowerPointAutoShape leftPanel = slide.AddRectangle(columns[0].Left, columns[0].Top, columns[0].Width,
                     columns[0].Height, "Left Panel");

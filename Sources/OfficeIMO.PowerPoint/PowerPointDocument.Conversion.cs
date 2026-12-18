@@ -135,7 +135,7 @@ public sealed partial class PowerPointDocument {
                     OfficeConversionDiagnosticSeverity.Error,
                     exception.Message,
                     OfficeCompatibilityState.Blocked,
-                    OfficeCompatibilityImpact.Semantic,
+                    OfficeCompatibilityImpacts.Semantic,
                     representsDataLoss: false));
                 throw new PowerPointDocumentConversionException(
                     OfficeConversionFailureReason.DestinationFeatureUnsupported,
@@ -212,7 +212,7 @@ public sealed partial class PowerPointDocument {
                 OfficeConversionDiagnosticSeverity.Warning,
                 $"The source extension declares {declaredSource.Id}, but its package declares {sourceDescriptor.Id}. Package content was used.",
                 OfficeCompatibilityState.Equivalent,
-                OfficeCompatibilityImpact.None,
+                OfficeCompatibilityImpacts.None,
                 representsDataLoss: false));
         }
 
@@ -247,9 +247,9 @@ public sealed partial class PowerPointDocument {
                     state,
                     representsLoss
                         ? encryptionRemoved
-                            ? OfficeCompatibilityImpact.Security | OfficeCompatibilityImpact.Carrier
-                            : OfficeCompatibilityImpact.Semantic | OfficeCompatibilityImpact.Carrier | OfficeCompatibilityImpact.Editability
-                        : OfficeCompatibilityImpact.None,
+                            ? OfficeCompatibilityImpacts.Security | OfficeCompatibilityImpacts.Carrier
+                            : OfficeCompatibilityImpacts.Semantic | OfficeCompatibilityImpacts.Carrier | OfficeCompatibilityImpacts.Editability
+                        : OfficeCompatibilityImpacts.None,
                     representsLoss,
                     diagnostic.StreamOffset.HasValue ? $"PowerPoint Document@0x{diagnostic.StreamOffset.Value:X}" : null));
             }
@@ -290,7 +290,7 @@ public sealed partial class PowerPointDocument {
                     : OfficeConversionDiagnosticSeverity.Warning,
                 $"The source contains VBA, but {destinationDescriptor.Extension} cannot carry a VBA project.",
                 macroState,
-                OfficeCompatibilityImpact.Behavioral | OfficeCompatibilityImpact.Carrier | OfficeCompatibilityImpact.Security,
+                OfficeCompatibilityImpacts.Behavioral | OfficeCompatibilityImpacts.Carrier | OfficeCompatibilityImpacts.Security,
                 representsDataLoss: true,
                 sourceLocation: "ppt/vbaProject.bin"));
         }
@@ -314,7 +314,7 @@ public sealed partial class PowerPointDocument {
                     ? "Rewriting the presentation invalidates its existing digital signature. Preserved signature markup must no longer be trusted."
                     : "The source carries digital-signature metadata and the configured mutation policy blocks conversion because rewriting the presentation can invalidate the signature.",
                 signatureState,
-                OfficeCompatibilityImpact.Security | OfficeCompatibilityImpact.Carrier,
+                OfficeCompatibilityImpacts.Security | OfficeCompatibilityImpacts.Carrier,
                 representsDataLoss: true,
                 sourceLocation: "_xmlsignatures"));
         }
@@ -328,7 +328,7 @@ public sealed partial class PowerPointDocument {
                 OfficeConversionDiagnosticSeverity.Error,
                 ".ppa is classified for import and reporting, but native binary add-in authoring is not yet a supported write target.",
                 OfficeCompatibilityState.Blocked,
-                OfficeCompatibilityImpact.Behavioral | OfficeCompatibilityImpact.Carrier,
+                OfficeCompatibilityImpacts.Behavioral | OfficeCompatibilityImpacts.Carrier,
                 representsDataLoss: false));
         }
 
@@ -384,17 +384,17 @@ public sealed partial class PowerPointDocument {
             _ => OfficeCompatibilityState.Blocked
         };
 
-    private static OfficeCompatibilityImpact GetLegacyPptFindingImpact(
+    private static OfficeCompatibilityImpacts GetLegacyPptFindingImpact(
         PptWriteFinding finding,
         OfficeCompatibilityState state) {
-        OfficeCompatibilityImpact impact = OfficeCompatibilityImpact.Semantic | OfficeCompatibilityImpact.Editability;
-        if (state == OfficeCompatibilityState.Rasterized) impact |= OfficeCompatibilityImpact.Behavioral;
-        if (state == OfficeCompatibilityState.Dropped) impact |= OfficeCompatibilityImpact.Visual | OfficeCompatibilityImpact.Carrier;
+        OfficeCompatibilityImpacts impact = OfficeCompatibilityImpacts.Semantic | OfficeCompatibilityImpacts.Editability;
+        if (state == OfficeCompatibilityState.Rasterized) impact |= OfficeCompatibilityImpacts.Behavioral;
+        if (state == OfficeCompatibilityState.Dropped) impact |= OfficeCompatibilityImpacts.Visual | OfficeCompatibilityImpacts.Carrier;
         if (finding.Feature == PptFeature.VbaProjects
             || finding.Feature == PptFeature.ActiveX
             || finding.Feature == PptFeature.EmbeddedOle
             || finding.Feature == PptFeature.LinkedOle) {
-            impact |= OfficeCompatibilityImpact.Behavioral | OfficeCompatibilityImpact.Security;
+            impact |= OfficeCompatibilityImpacts.Behavioral | OfficeCompatibilityImpacts.Security;
         }
         return impact;
     }
@@ -409,8 +409,8 @@ public sealed partial class PowerPointDocument {
     private static PowerPointLoadOptions CreateConversionLoadOptions(PowerPointLoadOptions? source) {
         LegacyPptImportOptions? legacy = source?.LegacyPptImportOptions;
         return new PowerPointLoadOptions {
-            AccessMode = DocumentAccessMode.ReadWrite,
-            PersistenceMode = DocumentPersistenceMode.Explicit,
+            AccessMode = OfficeDocumentAccessMode.ReadWrite,
+            PersistenceMode = OfficeDocumentPersistenceMode.Explicit,
             PackageSecurity = source?.PackageSecurity,
             CaptureSourcePackageSecurity = source?.CaptureSourcePackageSecurity == true,
             PackageOptions = source?.PackageOptions,
@@ -488,10 +488,10 @@ public sealed partial class PowerPointDocument {
                 ? "The complete original source is retained in an inert, hash-verified OfficeIMO compatibility carrier. It is not executable or editable through the converted presentation model."
                 : "The complete original source is not retained. Set EmbedSourceWhenLossy when deliberate byte-level recovery is required.",
             embedded ? OfficeCompatibilityState.EmbeddedSource : OfficeCompatibilityState.Dropped,
-            OfficeCompatibilityImpact.Carrier | OfficeCompatibilityImpact.Editability
+            OfficeCompatibilityImpacts.Carrier | OfficeCompatibilityImpacts.Editability
                 | (hasVba
-                    ? OfficeCompatibilityImpact.Security | OfficeCompatibilityImpact.Behavioral
-                    : OfficeCompatibilityImpact.None),
+                    ? OfficeCompatibilityImpacts.Security | OfficeCompatibilityImpacts.Behavioral
+                    : OfficeCompatibilityImpacts.None),
             representsDataLoss: !embedded,
             fallbackArtifact: embedded ? OfficeCompatibilitySourceCarrier.PayloadPath : null));
     }

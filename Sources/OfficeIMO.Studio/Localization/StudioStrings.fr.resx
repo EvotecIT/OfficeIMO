@@ -3677,7 +3677,7 @@ Défauts récupérés : {7:N0} · Seulement détectés : {8:N0}</value>
   <data name="Redaction.DrawnArea" xml:space="preserve">
     <value>Zone tracée</value>
   </data>
-  <data name="Workflow.Status.Cancelled" xml:space="preserve">
+  <data name="Workflow.Status.Canceled" xml:space="preserve">
     <value>Annulé</value>
   </data>
   <data name="Connections.PreferencesFailed" xml:space="preserve">

@@ -105,8 +105,8 @@ namespace OfficeIMO.Word {
 
             destination.Position = 0;
             return WordDocument.Load(destination, new WordLoadOptions {
-                AccessMode = DocumentAccessMode.ReadWrite,
-                PersistenceMode = DocumentPersistenceMode.Explicit
+                AccessMode = OfficeDocumentAccessMode.ReadWrite,
+                PersistenceMode = OfficeDocumentPersistenceMode.Explicit
             });
         }
 

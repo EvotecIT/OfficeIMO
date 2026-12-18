@@ -31,7 +31,7 @@ namespace OfficeIMO.Tests {
             MakeSharedFormula(sourcePath, "A", "C1", "C2");
 
             using (var target = ExcelDocument.Create(targetPath))
-            using (var source = ExcelDocument.Load(sourcePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var source = ExcelDocument.Load(sourcePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 ExcelWorkbookMergeResult result = target.MergeWorkbookFrom(source, new ExcelWorkbookMergeOptions {
                     TargetSheetNames = new Dictionary<string, string> {
                         ["A"] = "X - A",
@@ -91,7 +91,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var target = ExcelDocument.Create(targetPath))
-            using (var source = ExcelDocument.Load(sourcePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var source = ExcelDocument.Load(sourcePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 target.MergeWorkbookFrom(source, new ExcelWorkbookMergeOptions {
                     TargetSheetNames = new Dictionary<string, string> {
                         ["Data's Sheet"] = "Bob's Data",
@@ -134,7 +134,7 @@ namespace OfficeIMO.Tests {
             AddTableCalculatedColumnFormula(sourcePath, "Orders", "Tax", "OrderLines[[#This Row],[Amount]]*Rates!$A$1");
 
             using (var target = ExcelDocument.Create(targetPath))
-            using (var source = ExcelDocument.Load(sourcePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var source = ExcelDocument.Load(sourcePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 target.MergeWorkbookFrom(source, new ExcelWorkbookMergeOptions {
                     TargetSheetNames = new Dictionary<string, string> {
                         ["Rates"] = "Brief - Rates",
@@ -168,7 +168,7 @@ namespace OfficeIMO.Tests {
             }
 
             sourceStream.Position = 0;
-            using var loaded = ExcelDocument.Load(sourceStream, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var loaded = ExcelDocument.Load(sourceStream, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             using var mappedStream = new MemoryStream();
             using (var target = ExcelDocument.Create(mappedStream)) {
                 ExcelWorkbookMergeResult result = target.MergeWorkbookFrom(loaded, new ExcelWorkbookMergeOptions {
@@ -214,7 +214,7 @@ namespace OfficeIMO.Tests {
             }
 
             sourceStream.Position = 0;
-            using var loaded = ExcelDocument.Load(sourceStream, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var loaded = ExcelDocument.Load(sourceStream, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             using var targetStream = new MemoryStream();
             using var target = ExcelDocument.Create(targetStream);
             target.AddSheet("Summary");
@@ -260,7 +260,7 @@ namespace OfficeIMO.Tests {
             string longName = new string('L', 40);
             using var targetStream = new MemoryStream();
             using var target = ExcelDocument.Create(targetStream);
-            using var loaded = ExcelDocument.Load(sourcePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var loaded = ExcelDocument.Load(sourcePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             target.AddSheet("Summary");
 
             ExcelWorkbookMergeResult result = target.MergeWorkbookFrom(loaded, new ExcelWorkbookMergeOptions {
@@ -296,7 +296,7 @@ namespace OfficeIMO.Tests {
             SelectTab(sourcePath, "Two");
 
             using (var target = ExcelDocument.Create(targetPath))
-            using (var source = ExcelDocument.Load(sourcePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var source = ExcelDocument.Load(sourcePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 target.AddSheet("Summary");
                 target.ActiveSheet(target.GetSheet("Summary"));
                 target.MergeWorkbookFrom(source, new ExcelWorkbookMergeOptions { CopyMode = ExcelWorksheetCopyMode.Package });
@@ -306,7 +306,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(new[] { "Summary" }, GetTabSelectedSheetNames(targetPath));
 
             using (var target = ExcelDocument.Create(targetPath))
-            using (var source = ExcelDocument.Load(sourcePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var source = ExcelDocument.Load(sourcePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 target.MergeWorkbookFrom(source, new ExcelWorkbookMergeOptions { CopyMode = ExcelWorksheetCopyMode.Package });
                 target.Save();
             }

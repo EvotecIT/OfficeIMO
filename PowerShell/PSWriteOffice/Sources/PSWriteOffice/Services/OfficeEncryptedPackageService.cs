@@ -38,8 +38,8 @@ internal static class OfficeEncryptedPackageService
         return ExcelDocument.Load(path, new ExcelLoadOptions
         {
             Password = password,
-            AccessMode = readOnly ? DocumentAccessMode.ReadOnly : DocumentAccessMode.ReadWrite,
-            PersistenceMode = DocumentPersistenceMode.Explicit,
+            AccessMode = readOnly ? OfficeDocumentAccessMode.ReadOnly : OfficeDocumentAccessMode.ReadWrite,
+            PersistenceMode = OfficeDocumentPersistenceMode.Explicit,
             PackageSecurity = OfficePackageSecurityOptions.SecureDefaults
         });
     }
@@ -54,8 +54,8 @@ internal static class OfficeEncryptedPackageService
         return WordDocument.Load(path, new WordLoadOptions
         {
             Password = password,
-            AccessMode = readOnly ? DocumentAccessMode.ReadOnly : DocumentAccessMode.ReadWrite,
-            PersistenceMode = DocumentPersistenceMode.Explicit
+            AccessMode = readOnly ? OfficeDocumentAccessMode.ReadOnly : OfficeDocumentAccessMode.ReadWrite,
+            PersistenceMode = OfficeDocumentPersistenceMode.Explicit
         });
     }
 
@@ -73,8 +73,8 @@ internal static class OfficeEncryptedPackageService
         return PowerPointDocument.Load(path, new PowerPointLoadOptions
         {
             Password = password,
-            AccessMode = readOnly ? DocumentAccessMode.ReadOnly : DocumentAccessMode.ReadWrite,
-            PersistenceMode = DocumentPersistenceMode.Explicit
+            AccessMode = readOnly ? OfficeDocumentAccessMode.ReadOnly : OfficeDocumentAccessMode.ReadWrite,
+            PersistenceMode = OfficeDocumentPersistenceMode.Explicit
         });
     }
 

@@ -21,7 +21,7 @@ public sealed class StudioJobHistoryTests {
         Assert.Same(active, Assert.Single(history.Entries));
         active.CancelCommand.Execute(null);
         Assert.Equal(1, cancelled);
-        active.Complete(OfficeWorkflowStatus.Cancelled, null, "Cancelled");
+        active.Complete(OfficeWorkflowStatus.Canceled, null, "Cancelled");
         active.CancelCommand.Execute(null);
         Assert.Equal(1, cancelled);
         history.ClearFinished();

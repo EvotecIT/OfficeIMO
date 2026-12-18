@@ -106,7 +106,7 @@ namespace OfficeIMO.Tests {
                     document.Save();
                 }
 
-                using (ExcelDocument document = ExcelDocument.Load(openXmlPath, new OfficeIMO.Excel.ExcelLoadOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+                using (ExcelDocument document = ExcelDocument.Load(openXmlPath, new OfficeIMO.Excel.ExcelLoadOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
                     ExcelSheet sheet = document.Sheets.Single();
                     sheet.Cell(1, 1).Value("Native XLS target");
                     document.Save(xlsOutputPath);
@@ -117,7 +117,7 @@ namespace OfficeIMO.Tests {
                 LegacyXlsCell cell = Assert.Single(Assert.Single(result.Workbook.Worksheets).Cells, item => item.Row == 1 && item.Column == 1);
                 Assert.Equal("Native XLS target", Assert.IsType<string>(cell.Value));
 
-                using ExcelDocument sourceDocument = ExcelDocument.Load(openXmlPath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+                using ExcelDocument sourceDocument = ExcelDocument.Load(openXmlPath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
                 ExcelSheet sourceSheet = Assert.Single(sourceDocument.Sheets);
                 Assert.True(sourceSheet.TryGetCellValueSnapshot(1, 1, out ExcelNativeCellValueInfo? sourceValue));
                 Assert.Equal("OpenXML source", sourceValue!.Text);
@@ -131,7 +131,7 @@ namespace OfficeIMO.Tests {
         public void LegacyXls_NativeStreamSave_DisablesAutoSaveCopyBackOnDispose() {
             using var stream = new MemoryStream();
 
-            using (ExcelDocument document = ExcelDocument.Create(stream, new OfficeIMO.Excel.ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+            using (ExcelDocument document = ExcelDocument.Create(stream, new OfficeIMO.Excel.ExcelCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
                 ExcelSheet sheet = document.AddSheet("StreamXls");
                 sheet.Cell(1, 1).Value("Native stream XLS");
 

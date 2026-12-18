@@ -177,7 +177,7 @@ namespace OfficeIMO.Tests {
             }
 
             if (readOnly) {
-                return ExcelDocument.Load(new MemoryStream(bytes), new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+                return ExcelDocument.Load(new MemoryStream(bytes), new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             }
 
             var stream = new MemoryStream();

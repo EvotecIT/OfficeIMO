@@ -17,7 +17,7 @@ internal static class EntityDigitGroups {
             int end = firstEnd;
             while (count <= maximumDigits) {
                 if (start != run.Start || end != runEnd) {
-                    yield return new EntityToken(EntityTokenShape.DigitRun, start, end - start, count,
+                    yield return new EntityToken(EntityTokenShapes.DigitRun, start, end - start, count,
                         EntityTokenizer.TouchesWord(text, start, end));
                 }
 

@@ -18,11 +18,11 @@ public sealed partial class EngineContractTests {
     [InlineData("Value:  true  .", " true ", true)]
     [InlineData("untrue / true", "true", true)]
     public async Task BooleanFieldsRequireACompleteObservedToken(string source, string raw, bool accepted) {
-        var result = await new OfficeAiEngine(new Executor(Field(raw, "e1"))).RunAsync(Document(source), Request() with {
-            Operation = OfficeAiOperation.ExtractFields, Fields = new[] { new OfficeAiFieldDefinition("flag", OfficeAiFieldType.Boolean) }
+        var result = await new OfficeAIEngine(new Executor(Field(raw, "e1"))).RunAsync(Document(source), Request() with {
+            Operation = OfficeAIOperation.ExtractFields, Fields = new[] { new OfficeAIFieldDefinition("flag", OfficeAIFieldType.Boolean) }
         });
         var field = Assert.Single(result.Fields);
-        Assert.Equal(accepted ? OfficeAiFieldStatus.Present : OfficeAiFieldStatus.Invalid, field.Status);
+        Assert.Equal(accepted ? OfficeAIFieldStatus.Present : OfficeAIFieldStatus.Invalid, field.Status);
         Assert.Equal(accepted ? raw.Trim().ToLowerInvariant() : null, field.NormalizedValue);
         if (accepted) Assert.Equal(source.LastIndexOf(raw, StringComparison.Ordinal), Assert.Single(field.Citations).QuoteStart);
     }
@@ -39,13 +39,13 @@ public sealed partial class EngineContractTests {
                 : JsonSerializer.Serialize(new { claims = Array.Empty<object>(),
                     fields = new { field1 = new { status = "missing", rawValue = (string?)null, evidence = Array.Empty<object>() } },
                     blocks = Array.Empty<object>(), tables = Array.Empty<object>() });
-            return Task.FromResult(new OfficeAiExecutionResponse(response));
+            return Task.FromResult(new OfficeAIExecutionResponse(response));
         });
-        var result = await new OfficeAiEngine(executor).RunAsync(Document(source), Request() with {
-            Operation = OfficeAiOperation.ExtractFields, Fields = new[] { new OfficeAiFieldDefinition("flag", OfficeAiFieldType.Boolean) },
+        var result = await new OfficeAIEngine(executor).RunAsync(Document(source), Request() with {
+            Operation = OfficeAIOperation.ExtractFields, Fields = new[] { new OfficeAIFieldDefinition("flag", OfficeAIFieldType.Boolean) },
             Limits = new() { MaxRequestCharacters = 48000 }
         });
         Assert.True(executor.Requests.Count > 1);
-        Assert.Equal(OfficeAiFieldStatus.Invalid, Assert.Single(result.Fields).Status);
+        Assert.Equal(OfficeAIFieldStatus.Invalid, Assert.Single(result.Fields).Status);
     }
 }

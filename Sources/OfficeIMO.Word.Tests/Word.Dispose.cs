@@ -26,7 +26,7 @@ namespace OfficeIMO.Tests {
             File.Delete(filePath);
 
             var document = WordDocument.Create(filePath, new WordCreateOptions {
-                PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose
+                PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose
             });
             document.AddParagraph("This is my test");
 

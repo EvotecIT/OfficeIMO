@@ -1080,7 +1080,7 @@ foreach (OfficeHiddenDataFinding finding in report.Findings) Console.WriteLine($
 document.Save("Report-shared.odt");
 ```
 
-`RemoveHiddenData()` works on ODT, ODS, ODP and ODG documents. It removes identity metadata, user-defined metadata, annotations, speaker notes, the thumbnail, printer settings and image metadata, anonymizes the authors of annotations and tracked changes you keep, and reports each item. Tracked text changes are accepted or rejected only through `TrackedChanges`. Hidden sections, text, sheets, slides, shapes and shapes on hidden drawing layers are removed only when `OfficeHiddenDataKind.HiddenContent` is selected. Provenance, such as an image's AI-generated declaration, is kept unless `OfficeHiddenDataKind.Provenance` is selected. See the [hidden data matrix](../Docs/officeimo.hidden-data-support-matrix.md).
+`RemoveHiddenData()` works on ODT, ODS, ODP and ODG documents. It removes identity metadata, user-defined metadata, annotations, speaker notes, the thumbnail, printer settings and image metadata, anonymizes the authors of annotations and tracked changes you keep, and reports each item. Tracked text changes are accepted or rejected only through `TrackedChanges`. Hidden sections, text, sheets, slides, shapes and shapes on hidden drawing layers are removed only when `OfficeHiddenDataKinds.HiddenContent` is selected. Provenance, such as an image's AI-generated declaration, is kept unless `OfficeHiddenDataKinds.Provenance` is selected. See the [hidden data matrix](../Docs/officeimo.hidden-data-support-matrix.md).
 
 ## Content provenance
 

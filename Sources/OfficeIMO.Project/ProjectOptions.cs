@@ -1,15 +1,15 @@
 namespace OfficeIMO.Project;
 
 /// <summary>Controls creation and persistence of a Project document associated with a path or stream.</summary>
-public sealed class ProjectCreateOptions : DocumentCreateOptions {
+public sealed class ProjectCreateOptions : OfficeCreateOptions {
 }
 
 /// <summary>Bounded XML, native and MPX input and common document lifecycle policy.</summary>
 [PowerForge.Fluent.Fluent]
-public sealed class ProjectLoadOptions : DocumentLoadOptions {
+public sealed class ProjectLoadOptions : OfficeLoadOptions {
     /// <summary>Creates independent, read-only options with tighter budgets for external files.</summary>
     public static ProjectLoadOptions UntrustedDefaults => new ProjectLoadOptions {
-        AccessMode = DocumentAccessMode.ReadOnly,
+        AccessMode = OfficeDocumentAccessMode.ReadOnly,
         MaxInputBytes = 16L * 1024 * 1024,
         MaxXmlCharacters = 16L * 1024 * 1024,
         MaxCompoundEntries = 2048,
@@ -67,7 +67,7 @@ public sealed class ProjectLoadOptions : DocumentLoadOptions {
         if (MaxInputBytes < 1 || MaxInputBytes > int.MaxValue || MaxCompoundEntries < 1 || MaxCompoundStreams < 1 || MaxXmlCharacters < 1 || MaxDepth < 1 || MaxOutlineDepth < 1 ||
             MaxElements < 1 || MaxAttributes < 1 || MaxTasks < 1 || MaxEntities < 1 || MaxNativeValues < 1 ||
             MaxTimephasedValues < 1 || MaxDiagnostics < 1) throw new ArgumentOutOfRangeException(nameof(ProjectLoadOptions), "All limits must be positive and in-memory input must fit an Int32 byte array.");
-        if (!Enum.IsDefined(typeof(DocumentAccessMode), AccessMode) || !Enum.IsDefined(typeof(DocumentPersistenceMode), PersistenceMode))
+        if (!Enum.IsDefined(typeof(OfficeDocumentAccessMode), AccessMode) || !Enum.IsDefined(typeof(OfficeDocumentPersistenceMode), PersistenceMode))
             throw new ArgumentOutOfRangeException(nameof(ProjectLoadOptions), "Unknown lifecycle policy.");
     }
 }
@@ -75,7 +75,7 @@ public sealed class ProjectLoadOptions : DocumentLoadOptions {
 /// <summary>A qualified Project serialization format.</summary>
 public enum ProjectFileFormat {
     /// <summary>Use the destination extension, or retain the source format for stream saves. New streams use XML.</summary>
-    Automatic,
+    Auto,
     /// <summary>Microsoft Project XML (MSPDI).</summary>
     Xml,
     /// <summary>Modern MPP14 project document.</summary>
@@ -130,7 +130,7 @@ public sealed class ProjectSaveOptions : OfficeOutputOptions {
     }
 
     /// <summary>Target format. Explicit values must agree with a path's extension.</summary>
-    public ProjectFileFormat Format { get; set; } = ProjectFileFormat.Automatic;
+    public ProjectFileFormat Format { get; set; } = ProjectFileFormat.Auto;
     /// <summary>MPX character mapping. Null retains an MPX source declaration; new MPX output uses Windows 1252. Unrepresentable characters are rejected.</summary>
     public ProjectMpxEncoding? MpxEncoding { get; set; }
     /// <summary>MPX field separator. Null retains the source separator or uses a comma for new output. Rewrites reject +, -, ., % and ? because these conflict with dependency syntax.</summary>

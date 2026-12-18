@@ -52,7 +52,7 @@ namespace OfficeIMO.PowerPoint {
         private static PowerPointDocument LoadLegacyPptFromNormalFlow(byte[] bytes, string? sourcePath,
             Stream? sourceStream, PowerPointLoadOptions options,
             CancellationToken cancellationToken = default) {
-            if (options.PersistenceMode == DocumentPersistenceMode.SaveOnDispose && sourceStream == null
+            if (options.PersistenceMode == OfficeDocumentPersistenceMode.SaveOnDispose && sourceStream == null
                 && string.IsNullOrEmpty(sourcePath)) {
                 throw new NotSupportedException("SaveOnDispose requires an associated destination for binary PowerPoint sources.");
             }
@@ -171,7 +171,7 @@ namespace OfficeIMO.PowerPoint {
 
             cancellationToken.ThrowIfCancellationRequested();
             bool readOnlyProjection = loadOptions.AccessMode ==
-                DocumentAccessMode.ReadOnly;
+                OfficeDocumentAccessMode.ReadOnly;
             LegacyPptPackage? pendingProperties = legacy.Package;
             if (readOnlyProjection && projected.EditablePackage is { } editable) {
                 LegacyPptPropertySetCodec.Apply(editable, pendingProperties);

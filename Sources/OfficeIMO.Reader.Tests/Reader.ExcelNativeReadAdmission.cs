@@ -45,7 +45,7 @@ public sealed class ReaderExcelNativeReadAdmissionTests {
         try {
             OfficeLimitExceededException error = await Assert.ThrowsAsync<OfficeLimitExceededException>(async () => {
                 if (route == "loaded" || route == "loaded-editable") {
-                    using ExcelDocument document = ExcelDocument.Load(new MemoryStream(bytes), new ExcelLoadOptions { AccessMode = route == "loaded" ? DocumentAccessMode.ReadOnly : DocumentAccessMode.ReadWrite });
+                    using ExcelDocument document = ExcelDocument.Load(new MemoryStream(bytes), new ExcelLoadOptions { AccessMode = route == "loaded" ? OfficeDocumentAccessMode.ReadOnly : OfficeDocumentAccessMode.ReadWrite });
                     document.ReadDocument("source.xlsx", options, format);
                 } else if (route == "direct") reader.ReadDocument(bytes, "source.xlsx", options);
                 else if (route == "zip") reader.ReadDocument(Wrap(bytes), "source.zip", options);

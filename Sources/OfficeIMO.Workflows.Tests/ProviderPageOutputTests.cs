@@ -37,7 +37,7 @@ public sealed class ProviderPageOutputTests {
             }, cancellationToken: cancellation.Token);
             Assert.Equal(opened, closed);
             Assert.Equal(failureMode == 0 ? OfficeWorkflowStatus.Completed : failureMode == 3
-                ? OfficeWorkflowStatus.Cancelled : OfficeWorkflowStatus.Failed, result.Status);
+                ? OfficeWorkflowStatus.Canceled : OfficeWorkflowStatus.Failed, result.Status);
             if (failureMode == 0) {
                 Assert.False(File.Exists(marker));
                 Assert.Equal(2, result.Files.Count);

@@ -97,7 +97,7 @@ namespace OfficeIMO.Tests {
             }
 
             using WordDocument readOnly = WordDocument.Load(path, new WordLoadOptions {
-                AccessMode = DocumentAccessMode.ReadOnly
+                AccessMode = OfficeDocumentAccessMode.ReadOnly
             });
 
             DocWriteAssessment assessment = readOnly.AssessLegacyDocWrite();
@@ -409,7 +409,7 @@ namespace OfficeIMO.Tests {
             OfficeConversionDiagnostic finding = Assert.Single(blocked.Result.Report.NativeDiagnostics,
                 diagnostic => diagnostic.Code == "word-vba-project-removed");
             Assert.Equal(OfficeCompatibilityState.Blocked, finding.CompatibilityState);
-            Assert.True(finding.CompatibilityImpact.HasFlag(OfficeCompatibilityImpact.Security));
+            Assert.True(finding.CompatibilityImpact.HasFlag(OfficeCompatibilityImpacts.Security));
             Assert.False(File.Exists(blockedPath));
 
             WordDocumentConversionResult allowed = WordDocument.Convert(sourcePath, allowedPath,
@@ -735,7 +735,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(analysis.Compatibility.Findings,
                     finding => finding.State == OfficeCompatibilityState.Blocked
                         && finding.RepresentsLoss
-                        && (finding.Impact & OfficeCompatibilityImpact.Security) != 0);
+                        && (finding.Impact & OfficeCompatibilityImpacts.Security) != 0);
                 WordDocumentConversionException blocked = Assert.Throws<WordDocumentConversionException>(() =>
                     WordDocument.Convert(sourcePath, destinationPath, options));
                 Assert.Equal(OfficeConversionFailureReason.DataLossBlocked, blocked.Reason);

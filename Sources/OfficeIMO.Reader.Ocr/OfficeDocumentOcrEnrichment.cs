@@ -7,37 +7,37 @@ namespace OfficeIMO.Reader;
 /// </summary>
 public sealed class OfficeDocumentOcrTextResult {
     /// <summary>Optional detailed recognition checks. Provider identity fields below remain authoritative.</summary>
-    public OfficeDocumentRecognitionEvidence? Recognition { get; set; }
+    public OfficeDocumentRecognitionEvidence? Recognition { get; init; }
 
     /// <summary>
     /// Identifier of the <see cref="OfficeDocumentOcrCandidate"/> this OCR result enriches.
     /// </summary>
-    public string CandidateId { get; set; } = string.Empty;
+    public string CandidateId { get; init; } = string.Empty;
 
     /// <summary>
     /// Plain recognized text for the candidate.
     /// </summary>
-    public string Text { get; set; } = string.Empty;
+    public string Text { get; init; } = string.Empty;
 
     /// <summary>
     /// Optional confidence reported by the external OCR provider.
     /// </summary>
-    public double? Confidence { get; set; }
+    public double? Confidence { get; init; }
 
     /// <summary>
     /// Optional BCP-47 language tag for the recognized text.
     /// </summary>
-    public string? Language { get; set; }
+    public string? Language { get; init; }
 
     /// <summary>
     /// Optional provider or service name that produced the recognized text.
     /// </summary>
-    public string? Provider { get; set; }
+    public string? Provider { get; init; }
 
     /// <summary>
     /// Optional provider model or engine version.
     /// </summary>
-    public string? Model { get; set; }
+    public string? Model { get; init; }
 }
 
 /// <summary>
@@ -73,12 +73,12 @@ public sealed class OfficeDocumentOcrEnrichmentResult {
     /// <summary>
     /// Enriched document read result.
     /// </summary>
-    public OfficeDocumentReadResult Document { get; set; } = new OfficeDocumentReadResult();
+    public OfficeDocumentReadResult Document { get; init; } = new OfficeDocumentReadResult();
 
     /// <summary>
     /// Observable counters describing the OCR merge operation.
     /// </summary>
-    public OfficeDocumentOcrEnrichmentReport Report { get; set; } = new OfficeDocumentOcrEnrichmentReport();
+    public OfficeDocumentOcrEnrichmentReport Report { get; init; } = new OfficeDocumentOcrEnrichmentReport();
 }
 
 /// <summary>
@@ -86,31 +86,31 @@ public sealed class OfficeDocumentOcrEnrichmentResult {
 /// </summary>
 public sealed class OfficeDocumentOcrEnrichmentReport {
     /// <summary>Total number of OCR candidates in the source read result.</summary>
-    public int CandidateCount { get; set; }
+    public int CandidateCount { get; init; }
 
     /// <summary>Number of external OCR results supplied by the caller.</summary>
-    public int ResultCount { get; set; }
+    public int ResultCount { get; init; }
 
     /// <summary>Number of OCR results applied to matching candidates.</summary>
-    public int AppliedResultCount { get; set; }
+    public int AppliedResultCount { get; init; }
 
     /// <summary>Number of OCR candidates that still do not have recognized text.</summary>
-    public int UnresolvedCandidateCount { get; set; }
+    public int UnresolvedCandidateCount { get; init; }
 
     /// <summary>Number of supplied OCR results that did not match a candidate.</summary>
-    public int UnmatchedResultCount { get; set; }
+    public int UnmatchedResultCount { get; init; }
 
     /// <summary>Number of OCR text blocks added to the enriched result.</summary>
-    public int EnrichedBlockCount { get; set; }
+    public int EnrichedBlockCount { get; init; }
 
     /// <summary>Number of OCR text chunks added to the enriched result.</summary>
-    public int EnrichedChunkCount { get; set; }
+    public int EnrichedChunkCount { get; init; }
 
     /// <summary>Candidate identifiers that were enriched.</summary>
-    public IReadOnlyList<string> AppliedCandidateIds { get; set; } = Array.Empty<string>();
+    public IReadOnlyList<string> AppliedCandidateIds { get; init; } = Array.Empty<string>();
 
     /// <summary>Supplied OCR result candidate identifiers that did not match a pending candidate.</summary>
-    public IReadOnlyList<string> UnmatchedCandidateIds { get; set; } = Array.Empty<string>();
+    public IReadOnlyList<string> UnmatchedCandidateIds { get; init; } = Array.Empty<string>();
 }
 
 /// <summary>
@@ -422,8 +422,8 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
             return false;
         }
 
-        if (left.Page.HasValue || right.Page.HasValue) {
-            return left.Page == right.Page;
+        if (left.PageNumber.HasValue || right.PageNumber.HasValue) {
+            return left.PageNumber == right.PageNumber;
         }
 
         if (left.Slide.HasValue || right.Slide.HasValue) {
@@ -464,7 +464,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
             Sheet = location.Sheet,
             A1Range = location.A1Range,
             Slide = location.Slide,
-            Page = location.Page,
+            PageNumber = location.PageNumber,
             TableIndex = location.TableIndex
         };
     }

@@ -396,8 +396,8 @@ public sealed class ExtractionMappingTests {
         };
         OfficeDocumentReadResult result = Result(ReaderInputKind.Pdf);
         result.Tables = new[] {
-            Copy(new ReaderLocation { Page = 1, BlockIndex = 0, BlockAnchor = "page-1-table-0" }),
-            Copy(new ReaderLocation { Page = 2, BlockIndex = 0 })
+            Copy(new ReaderLocation { PageNumber = 1, BlockIndex = 0, BlockAnchor = "page-1-table-0" }),
+            Copy(new ReaderLocation { PageNumber = 2, BlockIndex = 0 })
         };
 
         ExtractionDocument document = result.ToExtractionDocument("doc");
@@ -504,14 +504,14 @@ public sealed class ExtractionMappingTests {
     public void ImageAnchorsOnlyMatchWithinTheSamePage() {
         OfficeDocumentBlock first = Block("image", "First");
         first.Location.BlockAnchor = "x";
-        first.Location.Page = 1;
+        first.Location.PageNumber = 1;
         OfficeDocumentBlock second = Block("image", "Second");
         second.Location.BlockAnchor = "x";
-        second.Location.Page = 2;
+        second.Location.PageNumber = 2;
         OfficeDocumentReadResult result = Result(ReaderInputKind.Pdf, first, second);
         result.Assets = new[] {
-            new OfficeDocumentAsset { Id = "page-1", Kind = "image", MediaType = "image/png", Location = new ReaderLocation { Page = 1 } },
-            new OfficeDocumentAsset { Id = "page-2", Kind = "image", MediaType = "image/png", Location = new ReaderLocation { Page = 2, BlockAnchor = "x" } }
+            new OfficeDocumentAsset { Id = "page-1", Kind = "image", MediaType = "image/png", Location = new ReaderLocation { PageNumber = 1 } },
+            new OfficeDocumentAsset { Id = "page-2", Kind = "image", MediaType = "image/png", Location = new ReaderLocation { PageNumber = 2, BlockAnchor = "x" } }
         };
 
         ExtractionDocument document = result.ToExtractionDocument("doc");
@@ -526,10 +526,10 @@ public sealed class ExtractionMappingTests {
     public void ImagesOnAnotherPageAreNotPairedByOrder() {
         OfficeDocumentBlock block = Block("image", "Page one figure");
         block.Location.BlockAnchor = "x";
-        block.Location.Page = 1;
+        block.Location.PageNumber = 1;
         OfficeDocumentReadResult result = Result(ReaderInputKind.Pdf, block);
         result.Assets = new[] {
-            new OfficeDocumentAsset { Id = "page-2", Kind = "image", MediaType = "image/png", Location = new ReaderLocation { Page = 2, BlockAnchor = "x" } }
+            new OfficeDocumentAsset { Id = "page-2", Kind = "image", MediaType = "image/png", Location = new ReaderLocation { PageNumber = 2, BlockAnchor = "x" } }
         };
 
         ExtractionDocument document = result.ToExtractionDocument("doc");
@@ -554,10 +554,10 @@ public sealed class ExtractionMappingTests {
     [Fact]
     public void PdfPagesBecomeFramesAndRegionsBecomeBottomLeftPolygons() {
         OfficeDocumentBlock heading = Block("heading", "Title", level: 1);
-        heading.Location.Page = 1;
+        heading.Location.PageNumber = 1;
         heading.Region = new OfficeDocumentRegion { X = 10, Y = 700, Width = 200, Height = 0 };
         OfficeDocumentBlock figure = Block("paragraph", "Boxed");
-        figure.Location.Page = 1;
+        figure.Location.PageNumber = 1;
         figure.Region = new OfficeDocumentRegion { X = 10, Y = 600, Width = 100, Height = 50 };
         OfficeDocumentReadResult result = Result(ReaderInputKind.Pdf, heading, figure);
         result.Pages = new[] {
@@ -586,7 +586,7 @@ public sealed class ExtractionMappingTests {
     [Fact]
     public void PdfFramesReportTheirCoordinateSystemWithoutKnownDimensions() {
         OfficeDocumentBlock block = Block("paragraph", "Boxed");
-        block.Location.Page = 3;
+        block.Location.PageNumber = 3;
         block.Region = new OfficeDocumentRegion { X = 0, Y = 0, Width = 10, Height = 10 };
 
         ExtractionDocument document = Result(ReaderInputKind.Pdf, block).ToExtractionDocument("doc");

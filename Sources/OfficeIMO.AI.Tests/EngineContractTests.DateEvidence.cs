@@ -32,12 +32,12 @@ public sealed partial class EngineContractTests {
     [InlineData("Date: 2030※04※03.", "2030※04※03", "yyyy'※'MM'※'dd", "en-US", true)]
     [InlineData("1|2030|04|03 / 2030|04|03", "2030|04|03", "yyyy|MM|dd", "en-US", true)]
     public async Task DateFieldsRequireACompleteObservedValue(string source, string raw, string format, string culture, bool accepted) {
-        var result = await new OfficeAiEngine(new Executor(Field(raw, "e1"))).RunAsync(Document(source), Request() with {
-            Operation = OfficeAiOperation.ExtractFields, Culture = culture,
-            Fields = new[] { new OfficeAiFieldDefinition("date", OfficeAiFieldType.Date, format) }
+        var result = await new OfficeAIEngine(new Executor(Field(raw, "e1"))).RunAsync(Document(source), Request() with {
+            Operation = OfficeAIOperation.ExtractFields, Culture = culture,
+            Fields = new[] { new OfficeAIFieldDefinition("date", OfficeAIFieldType.Date, format) }
         });
         var field = Assert.Single(result.Fields);
-        Assert.Equal(accepted ? OfficeAiFieldStatus.Present : OfficeAiFieldStatus.Invalid, field.Status);
+        Assert.Equal(accepted ? OfficeAIFieldStatus.Present : OfficeAIFieldStatus.Invalid, field.Status);
         Assert.Equal(accepted ? "2030-04-03" : null, field.NormalizedValue);
         if (accepted) Assert.Equal(source.LastIndexOf(raw, StringComparison.Ordinal), Assert.Single(field.Citations).QuoteStart);
     }
@@ -54,13 +54,13 @@ public sealed partial class EngineContractTests {
                 : JsonSerializer.Serialize(new { claims = Array.Empty<object>(),
                     fields = new { field1 = new { status = "missing", rawValue = (string?)null, evidence = Array.Empty<object>() } },
                     blocks = Array.Empty<object>(), tables = Array.Empty<object>() });
-            return Task.FromResult(new OfficeAiExecutionResponse(response));
+            return Task.FromResult(new OfficeAIExecutionResponse(response));
         });
-        var result = await new OfficeAiEngine(executor).RunAsync(Document(source), Request() with {
-            Operation = OfficeAiOperation.ExtractFields, Fields = new[] { new OfficeAiFieldDefinition("date", OfficeAiFieldType.Date, "yyyy-MM-dd") },
+        var result = await new OfficeAIEngine(executor).RunAsync(Document(source), Request() with {
+            Operation = OfficeAIOperation.ExtractFields, Fields = new[] { new OfficeAIFieldDefinition("date", OfficeAIFieldType.Date, "yyyy-MM-dd") },
             Limits = new() { MaxRequestCharacters = 48000 }
         });
         Assert.True(executor.Requests.Count > 1);
-        Assert.Equal(OfficeAiFieldStatus.Invalid, Assert.Single(result.Fields).Status);
+        Assert.Equal(OfficeAIFieldStatus.Invalid, Assert.Single(result.Fields).Status);
     }
 }

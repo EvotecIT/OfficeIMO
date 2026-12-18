@@ -3,7 +3,7 @@ namespace OfficeIMO.Html;
 /// <summary>
 /// Describes skipped, degraded, or otherwise notable content observed during HTML/RTF conversion.
 /// </summary>
-public sealed class HtmlRtfConversionDiagnostic {
+public sealed class HtmlRtfConversionDiagnostic : IOfficeDiagnostic {
     /// <summary>
     /// Creates a conversion diagnostic.
     /// </summary>

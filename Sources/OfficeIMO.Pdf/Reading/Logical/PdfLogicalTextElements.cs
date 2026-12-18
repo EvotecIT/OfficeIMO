@@ -239,10 +239,10 @@ public sealed class PdfLogicalTextRun {
     public OfficeIMO.OfficeColor? Color => SourceSpan?.Color;
 
     /// <summary>Bold classification from declared weight, with a legacy font-name fallback.</summary>
-    public bool IsBold => SourceSpan?.IsBold == true;
+    public bool Bold => SourceSpan?.Bold == true;
 
     /// <summary>Italic classification from descriptor flags, with a legacy font-name fallback.</summary>
-    public bool IsItalic => SourceSpan?.IsItalic == true;
+    public bool Italic => SourceSpan?.Italic == true;
 }
 
 /// <summary>

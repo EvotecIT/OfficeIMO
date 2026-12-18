@@ -99,7 +99,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         Assert.Throws<ObjectDisposedException>(() => held.Borders.LeftStyle = WordBorderStyle.Double);
         Assert.False(document.Styles.Remove("Normal"));
 
-        using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes), new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes), new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         WordStyle readOnly = reopened.Styles["Normal"];
         Assert.Equal(WordBorderStyle.Single, readOnly.Borders.LeftStyle);
         Assert.Throws<InvalidOperationException>(() => readOnly.Borders.LeftStyle = null);

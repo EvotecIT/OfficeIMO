@@ -2,7 +2,9 @@ using OfficeIMO.Core.Internal;
 using OfficeIMO.Email.Store;
 namespace OfficeIMO.Email;
 
-public sealed partial class EmailDocument : IDisposable {
+public sealed partial class EmailDocument : IOfficeDocument {
+    OfficeDocumentFormat IOfficeDocument.Format => OfficeDocumentFormat.Email;
+
     private System.IO.Stream? _destinationStream;
 
     internal EmailDocument() { }

@@ -72,7 +72,7 @@ internal static class IWorkConvertCommand {
             }, cancellationToken: token).ConfigureAwait(false);
             await JsonSerializer.SerializeAsync(output, result, IWorkConvertReportJson.Type, token).ConfigureAwait(false);
             if (!result.Succeeded) await error.WriteLineAsync(result.Summary).ConfigureAwait(false);
-            return result.Status == OfficeWorkflowStatus.Cancelled ? (int)OfficeImoToolExitCode.Cancelled : result.FailureKind switch {
+            return result.Status == OfficeWorkflowStatus.Canceled ? (int)OfficeImoToolExitCode.Cancelled : result.FailureKind switch {
                 OfficeWorkflowFailureKind.None => (int)OfficeImoToolExitCode.Success,
                 OfficeWorkflowFailureKind.ValidationFailed => (int)OfficeImoToolExitCode.Usage,
                 OfficeWorkflowFailureKind.InputNotFound => (int)OfficeImoToolExitCode.InputNotFound,

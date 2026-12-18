@@ -135,8 +135,8 @@ internal static partial class PdfWriter {
             if (font.UnitsPerEm != unitsPerEm) return false;
             List<List<OfficePoint>> contours;
             try {
-                contours = font.GetShapedTextContoursBounded(text, result, 0D, 0D, size,
-                    maxPointCount: 100_000, cancellationToken);
+                contours = OfficeFontContours.Mutable(font.GetShapedTextContoursBounded(text, result, 0D, 0D, size,
+                    maxPointCount: 100_000, cancellationToken));
             } catch (OperationCanceledException) {
                 throw;
             } catch (ArgumentException) {

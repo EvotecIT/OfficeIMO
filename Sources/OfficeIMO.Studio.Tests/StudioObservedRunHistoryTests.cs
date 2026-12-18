@@ -212,7 +212,7 @@ public sealed class StudioObservedRunHistoryTests {
                 Assert.True(File.Exists(laterReportPath));
             } finally {
                 lease.Dispose();
-                if (local?.IsActive == true) local.Complete(OfficeWorkflowStatus.Cancelled, null, "Test run ended");
+                if (local?.IsActive == true) local.Complete(OfficeWorkflowStatus.Canceled, null, "Test run ended");
             }
             return true;
         }, CancellationToken.None);

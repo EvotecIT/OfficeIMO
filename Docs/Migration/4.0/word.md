@@ -20,7 +20,7 @@ Configuration methods drop the `Set` prefix and keep the same arguments and retu
 
 ## Composing a Word document in one block
 
-Code that used `WordFluentDocument` before 3.6 can move to `WordDocument.Create(path, d => ...)`: `d.Header(h => h.Paragraph("Status")).Heading("Summary").Paragraph(p => p.Text("Total: ").Text("12", t => t.Bold())).Table(t => t.Header("Phase", "Owner").Row("Pilot", "Operations"))`. Each keyword is the `Add...` method without the prefix and returns the scope, so siblings chain; inside a lambda, `scope.Model` is the Word object itself. A keyword replaces a model verb of the same name: on a paragraph scope, `Text("...")` adds a run, so set `p.Model.Text` to replace the paragraph's text. Saving stays explicit: call `Save()`, or create the document with `PersistenceMode = DocumentPersistenceMode.SaveOnDispose` to save it on `Dispose()`. If `compose` throws, the document is released without being saved.
+Code that used `WordFluentDocument` before 3.6 can move to `WordDocument.Create(path, d => ...)`: `d.Header(h => h.Paragraph("Status")).Heading("Summary").Paragraph(p => p.Text("Total: ").Text("12", t => t.Bold())).Table(t => t.Header("Phase", "Owner").Row("Pilot", "Operations"))`. Each keyword is the `Add...` method without the prefix and returns the scope, so siblings chain; inside a lambda, `scope.Model` is the Word object itself. A keyword replaces a model verb of the same name: on a paragraph scope, `Text("...")` adds a run, so set `p.Model.Text` to replace the paragraph's text. Saving stays explicit: call `Save()`, or create the document with `PersistenceMode = OfficeDocumentPersistenceMode.SaveOnDispose` to save it on `Dispose()`. If `compose` throws, the document is released without being saved.
 
 ## `WordDocument.Create(path, null)`
 
@@ -180,7 +180,7 @@ document.SaveAsPdf("Report.pdf", new WordPdfExportOptions { Markup = WordPdfMark
 
 ## Read-only Word and PowerPoint documents read seekable streams in place
 
-`WordDocument.Load(Stream)` and `PowerPointDocument.Load(Stream)` with `AccessMode = DocumentAccessMode.ReadOnly`
+`WordDocument.Load(Stream)` and `PowerPointDocument.Load(Stream)` with `AccessMode = OfficeDocumentAccessMode.ReadOnly`
 can read a seekable Open XML stream directly. Their `LoadAsync(Stream)` overloads read standard `MemoryStream`
 and `FileStream` sources directly and read custom streams into memory. The in-place document
 reads parts from your stream as it needs them, so keep the stream open and leave its contents unchanged until you
@@ -189,7 +189,7 @@ loading, and a read-only document still cannot be saved, to that stream or anywh
 
 Code that disposes or reuses the stream while a read-only document is still in use must keep the stream alive
 longer, or copy it first: load from `new MemoryStream(bytes, writable: false)` over an array you keep, or load with
-`AccessMode = DocumentAccessMode.ReadWrite`. This lifetime requirement also applies with `PackageSecurity` or
+`AccessMode = OfficeDocumentAccessMode.ReadWrite`. This lifetime requirement also applies with `PackageSecurity` or
 `CaptureSourcePackageSecurity`. The loader inspects the same bounded stream it opens. Non-seekable streams,
 encrypted and binary (`.doc`, `.ppt`) sources, and Word XML are buffered. Editable loads, Excel workbooks and
 Visio diagrams finish reading the source before loading returns.

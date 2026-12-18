@@ -77,7 +77,7 @@ public sealed class DrawPdfWorkflowTests {
             Assert.Equal("odg-pdf", OfficeWorkflowCatalog.Find(extension, ".pdf")?.Id);
             var read = PdfReadDocument.Open(File.ReadAllBytes(output));
             Assert.Equal(2, read.Pages.Count);
-            Assert.Equal((180D, 120D), read.Pages[1].GetPageSize());
+            Assert.Equal((180D, 120D), read.Pages[1].GetPageSizeInPoints());
             Assert.Contains("WorkflowCaption", read.ExtractText());
             Assert.Contains("ImageCaption", read.ExtractText());
             OfficeWorkflowConversionEvidence evidence = Assert.IsType<OfficeWorkflowConversionEvidence>(result.ConversionEvidence);

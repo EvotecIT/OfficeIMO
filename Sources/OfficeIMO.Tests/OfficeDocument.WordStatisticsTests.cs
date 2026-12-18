@@ -23,7 +23,7 @@ public sealed class OfficeDocumentWordStatisticsTests {
                 source.Save(path);
             }
             int[] expected;
-            using (var source = WordDocument.Load(path, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly }))
+            using (var source = WordDocument.Load(path, new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly }))
                 expected = Values(source.Statistics);
             Assert.All(expected, value => Assert.True(value > 0));
             byte[] original = File.ReadAllBytes(path);
@@ -36,14 +36,14 @@ public sealed class OfficeDocumentWordStatisticsTests {
             File.Move(path, moved);
             WordDocumentStatisticsInfo liveStatistics;
             int[] liveExpected;
-            using (var live = WordDocument.Load(moved, new WordLoadOptions { PersistenceMode = DocumentPersistenceMode.Explicit })) {
+            using (var live = WordDocument.Load(moved, new WordLoadOptions { PersistenceMode = OfficeDocumentPersistenceMode.Explicit })) {
                 live.AddParagraph("Unsaved statistics remain visible");
                 live.AddTable(1, 1);
                 liveExpected = Values(live.Statistics);
                 Assert.True(liveExpected[1] > expected[1]);
                 Assert.True(liveExpected[4] > expected[4]);
                 File.Delete(moved);
-                var liveResult = OfficeDocument.Inspect((object)live, settings);
+                var liveResult = OfficeDocument.Inspect(live, settings);
                 liveStatistics = Assert.IsType<WordDocumentInfo>(liveResult.Details).Statistics;
                 Assert.Equal(liveExpected, Values(liveStatistics));
                 Assert.Equal(liveExpected, Values(live.Statistics));

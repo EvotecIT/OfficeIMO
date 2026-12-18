@@ -45,7 +45,7 @@ public class PdfHeadingHierarchyTests {
 
         byte[] bytes = document.ToBytes();
         var spans = PdfReadDocument.Open(bytes).Pages.SelectMany(page => page.GetTextSpans()).ToArray();
-        Assert.Contains(spans, span => span.Text.Contains("ItalicMarker") && span.IsItalic);
+        Assert.Contains(spans, span => span.Text.Contains("ItalicMarker") && span.Italic);
         Assert.DoesNotContain(spans, span => span.Text.Contains("Late mutation"));
         var logical = PdfDocumentReadResult.Load(bytes);
         Assert.Single(logical.GetLinksByUri(uri));

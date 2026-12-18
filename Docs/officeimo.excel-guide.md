@@ -245,13 +245,13 @@ using OfficeIMO.Excel;
 
 using var document = ExcelDocument.Load("Budget.xlsx");
 OfficeHiddenDataReport report = document.RemoveHiddenData(new OfficeHiddenDataOptions {
-    Kinds = OfficeHiddenDataKind.Default | OfficeHiddenDataKind.HiddenContent
+    Kinds = OfficeHiddenDataKinds.Default | OfficeHiddenDataKinds.HiddenContent
 });
 foreach (OfficeHiddenDataFinding finding in report.Findings) Console.WriteLine($"{finding.Outcome} {finding.Kind} at {finding.Location}");
 document.Save("Budget-shared.xlsx");
 ```
 
-`InspectHiddenData()` reports properties, notes, threaded comments and their authors, hidden sheets, rows, columns and names, external links, pivot source paths, custom XML, image metadata and printer settings without changing anything. Hidden content is removed only when selected, because deleting hidden rows or sheets changes formulas that use them. Provenance, such as Content Credentials and an image's AI-generated declaration, is reported and kept unless `OfficeHiddenDataKind.Provenance` is selected; `ExcelDocument.RemoveProvenance(inputPath, outputPath)` removes only provenance from a file. See the [hidden data matrix](../Docs/officeimo.hidden-data-support-matrix.md).
+`InspectHiddenData()` reports properties, notes, threaded comments and their authors, hidden sheets, rows, columns and names, external links, pivot source paths, custom XML, image metadata and printer settings without changing anything. Hidden content is removed only when selected, because deleting hidden rows or sheets changes formulas that use them. Provenance, such as Content Credentials and an image's AI-generated declaration, is reported and kept unless `OfficeHiddenDataKinds.Provenance` is selected; `ExcelDocument.RemoveProvenance(inputPath, outputPath)` removes only provenance from a file. See the [hidden data matrix](../Docs/officeimo.hidden-data-support-matrix.md).
 
 ## Returned authoring objects
 
@@ -469,7 +469,7 @@ using OfficeIMO;
 using OfficeIMO.Excel;
 
 using var workbook = ExcelDocument.Load("review.xlsx", new ExcelLoadOptions {
-    AccessMode = DocumentAccessMode.ReadOnly,
+    AccessMode = OfficeDocumentAccessMode.ReadOnly,
     PackageSecurity = new OfficePackageSecurityOptions { MaxPackageBytes = 64L * 1024 * 1024 },
     CaptureSourcePackageSecurity = true
 });
@@ -2307,7 +2307,7 @@ The [native Excel reference](../Sources/OfficeIMO.TestAssets/Documents/IWorkCorp
 ```csharp
 using var document = ExcelDocument.Load(
     "incoming.xlsx",
-    new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+    new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
 
 ExcelFeatureReport report = document.InspectFeatures();
 
@@ -2524,7 +2524,7 @@ Pass `wrapText: false` to clear wrapping for the selected cells.
 
 ```csharp
 using var document = ExcelDocument.Create("large-report.xlsx");
-document.Execution.Mode = ExcelExecutionMode.Automatic;
+document.Execution.Mode = ExcelExecutionMode.Auto;
 document.Execution.MaxDegreeOfParallelism = Environment.ProcessorCount;
 document.Execution.SaveWorksheetAfterAutoFit = false;
 ```

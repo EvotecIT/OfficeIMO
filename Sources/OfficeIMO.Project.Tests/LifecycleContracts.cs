@@ -28,7 +28,7 @@ public class LifecycleContracts {
         }
         Assert.True(stream.CanRead);
         using var destination = new MemoryStream();
-        var document = ProjectDocument.Create(destination, new ProjectCreateOptions { PersistenceMode = DocumentPersistenceMode.SaveOnDispose });
+        var document = ProjectDocument.Create(destination, new ProjectCreateOptions { PersistenceMode = OfficeDocumentPersistenceMode.SaveOnDispose });
         var task = document.Tasks.Add("Persisted");
         Assert.Equal(0, destination.Length);
         document.Dispose();
@@ -110,7 +110,7 @@ public class LifecycleContracts {
         string path = Path.Combine(directory, "project.xml");
         try {
             File.WriteAllText(path, XmlContracts.Wrap(XmlContracts.TaskXml()));
-            var document = ProjectDocument.Load(path, new ProjectLoadOptions { PersistenceMode = DocumentPersistenceMode.SaveOnDispose });
+            var document = ProjectDocument.Load(path, new ProjectLoadOptions { PersistenceMode = OfficeDocumentPersistenceMode.SaveOnDispose });
             document.Tasks[0].Name = "Persist on dispose";
             using var copy = new MemoryStream(); document.Save(copy);
             Assert.True(document.IsModified);

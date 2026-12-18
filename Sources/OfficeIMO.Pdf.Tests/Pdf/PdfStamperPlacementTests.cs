@@ -68,7 +68,7 @@ public partial class PdfStamperTests {
         Assert.DoesNotContain("<56495355414C> Tj", string.Join("\n", GetPageContentStreams(physical, 2)));
         PdfReadPage physicalPage = PdfReadDocument.Open(physical).Pages[0];
         Assert.Equal(2D, physicalPage.GetGeometry().UserUnit);
-        Assert.Equal((400D, 600D), physicalPage.GetPageSize());
+        Assert.Equal((400D, 600D), physicalPage.GetPageSizeInPoints());
         Assert.Equal(90, physicalPage.RotationDegrees);
 
         byte[] defaults = PdfStamper.StampText(BuildUserUnitStampPdf(), "DEFAULT");
@@ -120,7 +120,7 @@ public partial class PdfStamperTests {
         Assert.DoesNotContain("/OIMOStampIm1 Do", string.Join("\n", GetPageContentStreams(physical, 2)));
         PdfReadPage physicalPage = PdfReadDocument.Open(physical).Pages[0];
         Assert.Equal(2D, physicalPage.GetGeometry().UserUnit);
-        Assert.Equal((400D, 600D), physicalPage.GetPageSize());
+        Assert.Equal((400D, 600D), physicalPage.GetPageSizeInPoints());
         Assert.Equal(90, physicalPage.RotationDegrees);
 
         byte[] intrinsic = PdfStamper.StampImage(BuildUserUnitStampPdf(), CreateMinimalRgbPng());

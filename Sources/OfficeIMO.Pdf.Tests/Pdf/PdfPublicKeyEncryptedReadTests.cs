@@ -84,15 +84,15 @@ public sealed class PdfPublicKeyEncryptedReadTests {
     public void MissingDecryptionOptionsRequireARecipientCertificate() {
         byte[] pdf = Fixture.Create(new Fixture.Settings(), _recipient);
 
-        Assert.Throws<PdfRecipientCertificateRequiredException>(() => PdfReadDocument.Open(pdf));
-        Assert.Throws<PdfRecipientCertificateRequiredException>(() => PdfReadDocument.Open(pdf, new PdfLoadOptions { Password = "anything" }));
+        Assert.Equal(OfficePasswordFailureReason.CertificateRequired, Assert.Throws<OfficePasswordException>(() => PdfReadDocument.Open(pdf)).Reason);
+        Assert.Equal(OfficePasswordFailureReason.CertificateRequired, Assert.Throws<OfficePasswordException>(() => PdfReadDocument.Open(pdf, new PdfLoadOptions { Password = "anything" })).Reason);
     }
 
     [Fact]
     public void CertificateThatIsNotARecipientIsRejected() {
         byte[] pdf = Fixture.Create(new Fixture.Settings(), _recipient);
 
-        Assert.Throws<PdfRecipientNotFoundException>(() => PdfReadDocument.Open(pdf, OptionsFor(_otherRecipient)));
+        Assert.Equal(OfficePasswordFailureReason.CertificateNotRecipient, Assert.Throws<OfficePasswordException>(() => PdfReadDocument.Open(pdf, OptionsFor(_otherRecipient))).Reason);
     }
 
     [Fact]
@@ -102,8 +102,9 @@ public sealed class PdfPublicKeyEncryptedReadTests {
         using var publicOnly = new X509Certificate2(_recipient.Export(X509ContentType.Cert));
 #pragma warning restore SYSLIB0057
 
-        PdfRecipientDecryptionException exception = Assert.Throws<PdfRecipientDecryptionException>(() =>
+        OfficePasswordException exception = Assert.Throws<OfficePasswordException>(() =>
             PdfReadDocument.Open(pdf, OptionsFor(publicOnly)));
+        Assert.Equal(OfficePasswordFailureReason.CertificateRejected, exception.Reason);
         Assert.Contains("EnvelopePrivateKeyMissing", exception.Message, StringComparison.Ordinal);
     }
 
@@ -227,7 +228,7 @@ public sealed class PdfPublicKeyEncryptedReadTests {
         Assert.Equal(subFilter, info.Security.EncryptionSubFilter);
         Assert.Equal(PdfPasswordAuthenticationRole.PublicKeyRecipient, info.Security.PasswordAuthenticationRole);
         Assert.Equal(allowsPrinting, info.Security.AllowsPrinting);
-        Assert.Throws<PdfRecipientNotFoundException>(() => PdfReadDocument.Open(pdf, OptionsFor(_recipient)));
+        Assert.Equal(OfficePasswordFailureReason.CertificateNotRecipient, Assert.Throws<OfficePasswordException>(() => PdfReadDocument.Open(pdf, OptionsFor(_recipient))).Reason);
     }
 
     [Fact]

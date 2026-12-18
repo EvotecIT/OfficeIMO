@@ -123,7 +123,7 @@ public class PowerPointTablesWithoutSdkTests {
             source = deck.ToBytes();
         }
 
-        using var presentation = PowerPointDocument.Load(new MemoryStream(source), new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        using var presentation = PowerPointDocument.Load(new MemoryStream(source), new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         presentation.Slides[0].Tables.Single().GetCell(0, 0).Text = "Plain";
 
         using var snapshot = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
@@ -138,7 +138,7 @@ public class PowerPointTablesWithoutSdkTests {
             + "<mc:Fallback><p:sp><p:nvSpPr><p:cNvPr id=\"91\" name=\"Fallback\"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr/></p:sp></mc:Fallback>"
             + "</mc:AlternateContent></p:spTree>"));
 
-        using var presentation = PowerPointDocument.Load(new MemoryStream(source), new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        using var presentation = PowerPointDocument.Load(new MemoryStream(source), new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         _ = presentation.Slides[0].Shapes.Count;
         byte[] snapshot = presentation.ToBytes();
 
@@ -153,7 +153,7 @@ public class PowerPointTablesWithoutSdkTests {
             deck.Slides[0].Notes.Text = "Notes";
             source = deck.ToBytes();
         }
-        using var presentation = PowerPointDocument.Load(new MemoryStream(source), new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        using var presentation = PowerPointDocument.Load(new MemoryStream(source), new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         presentation.Slides[0].Tables.Single().GetCell(0, 0).Text = "Edited cell";
         presentation.Slides[0].Notes.Text = "Edited notes";
 

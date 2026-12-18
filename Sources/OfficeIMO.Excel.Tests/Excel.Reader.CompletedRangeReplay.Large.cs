@@ -47,7 +47,7 @@ public partial class Excel {
                 }
                 case "ObjectsAutomatic":
                 case "ObjectsParallel": {
-                    var mode = api == "ObjectsParallel" ? ExcelExecutionMode.Parallel : ExcelExecutionMode.Automatic;
+                    var mode = api == "ObjectsParallel" ? ExcelExecutionMode.Parallel : ExcelExecutionMode.Auto;
                     actual = sheet.ReadObjects<CompletedRangeReplayRow>("A1:A5000", mode, token).Select(row => (object?)row.Value).ToArray();
                     break;
                 }

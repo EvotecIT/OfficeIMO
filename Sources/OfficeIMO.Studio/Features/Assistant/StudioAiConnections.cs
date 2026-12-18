@@ -90,13 +90,13 @@ internal sealed partial class StudioAiConnections : ObservableObject {
         OnPropertyChanged(nameof(Summary));
     }
 
-    internal OfficeAiExecutionProfile Profile() => new() {
+    internal OfficeAIExecutionProfile Profile() => new() {
         Id = "studio-document", Provider = Providers[ProviderIndex], Model = Model.Trim(), IsLocal = IsLocal,
         SupportsImages = false, EnforcesJsonSchema = false
     };
 
-    internal OfficeAiIntelligenceXOptions Options(bool importCodex = false) => new() {
-        Transport = ProviderIndex switch { 0 => OfficeAiIntelligenceXTransport.ChatGpt, 2 => OfficeAiIntelligenceXTransport.CopilotNative, _ => OfficeAiIntelligenceXTransport.CompatibleHttp },
+    internal OfficeAIIntelligenceXOptions Options(bool importCodex = false) => new() {
+        Transport = ProviderIndex switch { 0 => OfficeAIIntelligenceXTransport.ChatGpt, 2 => OfficeAIIntelligenceXTransport.CopilotNative, _ => OfficeAIIntelligenceXTransport.CompatibleHttp },
         Endpoint = UsesEndpoint ? new Uri(Endpoint.Trim(), UriKind.Absolute) : null,
         ApiKey = UsesEndpoint && !string.IsNullOrWhiteSpace(ApiKey) ? ApiKey : null,
         AuthStore = _chatGptStore, AccountId = importCodex || string.IsNullOrWhiteSpace(AccountId) ? null : AccountId.Trim(),
@@ -157,8 +157,8 @@ internal sealed partial class StudioAiConnections : ObservableObject {
                 await _chatGptStore.SaveAsync(bundle, cancellation.Token);
             }
             // The SDK requires an identifier before discovery; this placeholder is never used for inference.
-            OfficeAiExecutionProfile profile = Profile() with { Model = string.IsNullOrWhiteSpace(Model) ? "model-discovery" : Model.Trim() };
-            using var client = await IntelligenceXOfficeAiExecutor.ConnectAsync(profile, Options(importCodex), cancellation.Token);
+            OfficeAIExecutionProfile profile = Profile() with { Model = string.IsNullOrWhiteSpace(Model) ? "model-discovery" : Model.Trim() };
+            using var client = await IntelligenceXOfficeAIExecutor.ConnectAsync(profile, Options(importCodex), cancellation.Token);
             if (signOut) {
                 await client.LogoutAsync(cancellation.Token);
                 if (revision != _revision) return;

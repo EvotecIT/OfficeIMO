@@ -90,7 +90,7 @@ public sealed partial class PdfDocument {
         bool optionalContentInspectionInconclusive = false;
         for (int pageIndex = 0; pageIndex < document.Pages.Count; pageIndex++) {
             PdfReadPage page = document.Pages[pageIndex];
-            (double pageWidth, double pageHeight) = page.GetPageSize();
+            (double pageWidth, double pageHeight) = page.GetPageSizeInPoints();
             IReadOnlyList<PdfTextSpan> spans = page.GetTextSpans(includeArtifactText: true);
             for (int spanIndex = 0; spanIndex < spans.Count; spanIndex++) {
                 PdfTextSpan span = spans[spanIndex];
@@ -387,7 +387,7 @@ public sealed partial class PdfDocument {
         if (!widget.PageNumber.HasValue || widget.PageNumber.Value < 1 || widget.PageNumber.Value > document.Pages.Count) return true;
         PdfReadPage page = document.Pages[widget.PageNumber.Value - 1];
         (double originX, double originY) = page.GetPageBoundaryOrigin();
-        (double width, double height) = page.GetPageSize();
+        (double width, double height) = page.GetPageSizeInPoints();
         double left = Math.Min(widget.X1, widget.X2);
         double right = Math.Max(widget.X1, widget.X2);
         double bottom = Math.Min(widget.Y1, widget.Y2);
@@ -398,7 +398,7 @@ public sealed partial class PdfDocument {
 
     private static bool IsAnnotationOutsidePage(PdfReadPage page, PdfAnnotation annotation) {
         (double originX, double originY) = page.GetPageBoundaryOrigin();
-        (double width, double height) = page.GetPageSize();
+        (double width, double height) = page.GetPageSizeInPoints();
         double left = Math.Min(annotation.X1, annotation.X2);
         double right = Math.Max(annotation.X1, annotation.X2);
         double bottom = Math.Min(annotation.Y1, annotation.Y2);

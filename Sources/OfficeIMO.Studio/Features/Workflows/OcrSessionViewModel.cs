@@ -16,7 +16,7 @@ namespace OfficeIMO.Studio.Features.Workflows;
 public sealed partial class OcrSessionViewModel : ObservableObject, IDisposable {
     private readonly Func<CancellationToken, Task<IReadOnlyList<string>>> _pickFiles;
     private readonly Func<CancellationToken, Task<string?>> _pickOutputFolder;
-    private readonly Func<TesseractOcrLanguage, bool, CancellationToken, Task<IOcrEngine>> _createEngine;
+    private readonly Func<TesseractOcrLanguages, bool, CancellationToken, Task<IOcrEngine>> _createEngine;
     private readonly IStudioLocalizer _localizer;
     private readonly StudioStorageAccess? _storage;
     private readonly StudioJobHistory? _jobs;
@@ -29,7 +29,7 @@ public sealed partial class OcrSessionViewModel : ObservableObject, IDisposable 
         Func<CancellationToken, Task<string?>> pickOutputFolder, IStudioLocalizer localizer,
         StudioStorageAccess? storage = null, StudioJobHistory? jobs = null,
         IOfficePublicationGuard? guard = null,
-        Func<TesseractOcrLanguage, bool, CancellationToken, Task<IOcrEngine>>? createEngine = null,
+        Func<TesseractOcrLanguages, bool, CancellationToken, Task<IOcrEngine>>? createEngine = null,
         Func<string, CancellationToken, Task>? openOutput = null) {
         _pickFiles = pickFiles; _pickOutputFolder = pickOutputFolder; _localizer = localizer;
         _storage = storage; _jobs = jobs; _guard = guard;
@@ -159,7 +159,7 @@ public sealed partial class OcrSessionViewModel : ObservableObject, IDisposable 
         bool dispatched = false;
         foreach (var item in candidates) item.ResetAttempt();
         try {
-            var languages = Languages.Where(item => item.IsSelected).Aggregate((TesseractOcrLanguage)0, (value, item) => value | item.Value);
+            var languages = Languages.Where(item => item.IsSelected).Aggregate((TesseractOcrLanguages)0, (value, item) => value | item.Value);
             bool provision = ProvisionMissingLanguageData;
             bool replace = ReplaceExisting;
             string folder = StudioStorageAccess.RequireLocalOutputFolder(OutputFolder, _localizer);
@@ -206,9 +206,9 @@ public sealed partial class OcrSessionViewModel : ObservableObject, IDisposable 
             foreach (var result in results) Apply(result);
             Status = _localizer.FormatOrDefault("OcrSession.Outcomes", "Last run: {0} saved · {1} failed · {2} cancelled · {3} need checking. Saved outputs were retained.",
                 candidates.Count(item => item.Status == OfficeWorkflowStatus.Completed), candidates.Count(item => item.Status == OfficeWorkflowStatus.Failed),
-                candidates.Count(item => item.Status == OfficeWorkflowStatus.Cancelled), candidates.Count(item => item.Status == OfficeWorkflowStatus.Unconfirmed));
+                candidates.Count(item => item.Status == OfficeWorkflowStatus.Canceled), candidates.Count(item => item.Status == OfficeWorkflowStatus.Unconfirmed));
         } catch (Exception error) {
-            var state = dispatched ? OfficeWorkflowStatus.Unconfirmed : error is OperationCanceledException ? OfficeWorkflowStatus.Cancelled : OfficeWorkflowStatus.Failed;
+            var state = dispatched ? OfficeWorkflowStatus.Unconfirmed : error is OperationCanceledException ? OfficeWorkflowStatus.Canceled : OfficeWorkflowStatus.Failed;
             foreach (var item in candidates.Where(item => item.Status is null)) {
                 item.IsRunning = false; item.Status = state; item.Summary = error.Message;
                 if (history.TryGetValue(item.Id, out var record)) record.Complete(state, null, error.Message);
@@ -220,7 +220,7 @@ public sealed partial class OcrSessionViewModel : ObservableObject, IDisposable 
             IsBusy = false; NotifyCommands();
         }
     }
-    private static async Task<IOcrEngine> CreateEngineAsync(TesseractOcrLanguage languages, bool provision, CancellationToken token) =>
+    private static async Task<IOcrEngine> CreateEngineAsync(TesseractOcrLanguages languages, bool provision, CancellationToken token) =>
         (await StudioOcrProvider.CreateSessionAsync(new() { Languages = languages, ProvisionMissingLanguageData = provision }, token).ConfigureAwait(false)).Engine;
     private void NotifyCommands() {
         OnPropertyChanged(nameof(HasItems)); OnPropertyChanged(nameof(SetupHint));

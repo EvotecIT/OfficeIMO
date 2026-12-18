@@ -74,7 +74,7 @@ public class PowerPointMastersWithoutSdkTests {
 
     [Fact]
     public void ChangingASlideLayoutOnAReadOnlyPresentationIsRefusedAndTheCopyKeepsTheOldLayout() {
-        using var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeck()), new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        using var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeck()), new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         PowerPointSlide slide = presentation.Slides[0];
         int before = slide.LayoutIndex;
 

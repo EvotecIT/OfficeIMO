@@ -34,7 +34,7 @@ internal sealed partial class OfficeImoAgentService {
             (attachmentColumn != null && string.IsNullOrWhiteSpace(attachmentColumn)))
             throw new AgentUsageException("Select a local table, a nonempty optional attachment column and 1 to 100,000 rows.");
         var options = new AccessLoadOptions {
-            AccessMode = DocumentAccessMode.ReadOnly, DecodeApplicationObjects = false, TableNames = [table]
+            AccessMode = OfficeDocumentAccessMode.ReadOnly, DecodeApplicationObjects = false, TableNames = [table]
         };
         var notes = new List<string>();
         return AccessOutputAsync<AgentAccessExport>(path, outputPath, attachmentColumn != null, options, (document, destination) => {
@@ -69,7 +69,7 @@ internal sealed partial class OfficeImoAgentService {
                 if (!await guard.CanPublishAsync(destination, false, token).ConfigureAwait(false))
                     throw new UnauthorizedAccessException("The Access source or output permission changed.");
                 document.ValidateSourceIdentity(token);
-                if (options.AccessMode == DocumentAccessMode.ReadWrite) {
+                if (options.AccessMode == OfficeDocumentAccessMode.ReadWrite) {
                     EnsureNotLocked(source);
                     EnsureNotLocked(destination);
                 }

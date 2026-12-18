@@ -52,14 +52,14 @@ public class PdfParagraphAuthoringTests {
         var spans = PdfReadDocument.Open(document.ToBytes()).Pages.SelectMany(page => page.GetTextSpans()).ToArray();
 
         var bold = Assert.Single(spans, span => span.Text.Contains("BoldRun"));
-        Assert.True(bold.IsBold);
-        Assert.False(bold.IsItalic);
+        Assert.True(bold.Bold);
+        Assert.False(bold.Italic);
         var plain = Assert.Single(spans, span => span.Text.Contains("PlainRun"));
-        Assert.False(plain.IsBold);
-        Assert.False(plain.IsItalic);
+        Assert.False(plain.Bold);
+        Assert.False(plain.Italic);
         var italic = Assert.Single(spans, span => span.Text.Contains("ItalicRun"));
-        Assert.True(italic.IsItalic);
-        Assert.False(italic.IsBold);
+        Assert.True(italic.Italic);
+        Assert.False(italic.Bold);
     }
 
     [Fact]
@@ -72,9 +72,9 @@ public class PdfParagraphAuthoringTests {
 
         var spans = PdfReadDocument.Open(document.ToBytes()).Pages.SelectMany(page => page.GetTextSpans()).ToArray();
 
-        Assert.True(Assert.Single(spans, span => span.Text.Contains("FirstRun")).IsItalic);
+        Assert.True(Assert.Single(spans, span => span.Text.Contains("FirstRun")).Italic);
         var late = Assert.Single(spans, span => span.Text.Contains("LateRun"));
-        Assert.True(late.IsBold);
+        Assert.True(late.Bold);
         Assert.True(late.Y > Assert.Single(spans, span => span.Text.Contains("NextParagraph")).Y);
     }
 }

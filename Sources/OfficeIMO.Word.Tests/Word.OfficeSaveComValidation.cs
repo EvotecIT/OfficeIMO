@@ -569,7 +569,7 @@ namespace OfficeIMO.Tests {
 
             if (outcome.Status == OfficeSavePass) {
                 try {
-                    using WordDocument reloaded = WordDocument.Load(savedPath, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+                    using WordDocument reloaded = WordDocument.Load(savedPath, new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
                     outcome.OfficeImoReloaded = reloaded.Paragraphs.Count > 0 || reloaded.Tables.Count > 0;
                     if (!outcome.OfficeImoReloaded) {
                         outcome.Status = OfficeSaveFail;

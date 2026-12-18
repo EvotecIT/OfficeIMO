@@ -346,7 +346,7 @@ internal static partial class ReaderHierarchicalChunker {
         var builder = new StringBuilder();
         if (!string.IsNullOrWhiteSpace(location.Sheet)) AppendContext(builder, "Sheet: " + location.Sheet!.Trim());
         else if (location.Slide.HasValue) AppendContext(builder, "Slide " + location.Slide.Value.ToString(CultureInfo.InvariantCulture));
-        else if (location.Page.HasValue) AppendContext(builder, "Page " + location.Page.Value.ToString(CultureInfo.InvariantCulture));
+        else if (location.PageNumber.HasValue) AppendContext(builder, "Page " + location.PageNumber.Value.ToString(CultureInfo.InvariantCulture));
         string? hierarchyPath = ReaderHeadingPath.GetValidatedHierarchyPath(location);
         string? headingDisplay = hierarchyPath == null
             ? location.HeadingPath
@@ -387,7 +387,7 @@ internal static partial class ReaderHierarchicalChunker {
             Sheet = source.Sheet,
             A1Range = source.A1Range,
             Slide = source.Slide,
-            Page = source.Page,
+            PageNumber = source.PageNumber,
             TableIndex = source.TableIndex
         };
     }

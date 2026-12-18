@@ -113,7 +113,7 @@ namespace OfficeIMO.Tests {
                 appOverride.SetAttributeValue("ContentType", "application/xml");
             }, LoadOptions.PreserveWhitespace);
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
                 document.Sheets[0].Cell(1, 1).Value("Normalized");
             }
 
@@ -136,7 +136,7 @@ namespace OfficeIMO.Tests {
                     document.Save();
                 }
 
-                using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+                using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
                     document.Sheets[0].Cell(1, 1).Value("Updated");
                 }
 
@@ -193,13 +193,13 @@ namespace OfficeIMO.Tests {
             using var fileLock = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
 
             using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions {
-                PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose
+                PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose
             })) {
                 document.Sheets[0].Cell(1, 1).Value("Updated");
             }
 
             using var reloaded = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions {
-                AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly
+                AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly
             });
             Assert.True(reloaded.Sheets[0].TryGetCellText(1, 1, out string? value));
             Assert.Equal("Updated", value);

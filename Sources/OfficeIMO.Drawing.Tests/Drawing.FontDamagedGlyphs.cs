@@ -16,7 +16,7 @@ public partial class DrawingTests {
         WriteUInt16(loca, 4, glyph.Length / 2);
         byte[] data = CreateMinimalTrueTypeFont(CreateFormat4Cmap(1, useRangeOffset: false), glyph, loca);
 
-        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(data));
+        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(data));
 
         Assert.Empty(font.GetTextContours("A", 0, 0, 12));
     }

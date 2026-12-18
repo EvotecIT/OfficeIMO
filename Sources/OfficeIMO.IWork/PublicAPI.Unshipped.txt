@@ -153,6 +153,7 @@ OfficeIMO.IWork.IWorkDurationUnit.Day = 2 -> OfficeIMO.IWork.IWorkDurationUnit
 OfficeIMO.IWork.IWorkDurationUnit.Hour = 4 -> OfficeIMO.IWork.IWorkDurationUnit
 OfficeIMO.IWork.IWorkDurationUnit.Millisecond = 32 -> OfficeIMO.IWork.IWorkDurationUnit
 OfficeIMO.IWork.IWorkDurationUnit.Minute = 8 -> OfficeIMO.IWork.IWorkDurationUnit
+OfficeIMO.IWork.IWorkDurationUnit.None = 0 -> OfficeIMO.IWork.IWorkDurationUnit
 OfficeIMO.IWork.IWorkDurationUnit.Second = 16 -> OfficeIMO.IWork.IWorkDurationUnit
 OfficeIMO.IWork.IWorkFormulaCacheStatus
 OfficeIMO.IWork.IWorkFormulaCacheStatus.Approximate = 3 -> OfficeIMO.IWork.IWorkFormulaCacheStatus

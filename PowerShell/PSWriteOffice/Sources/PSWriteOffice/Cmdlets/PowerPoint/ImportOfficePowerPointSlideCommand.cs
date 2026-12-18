@@ -59,8 +59,8 @@ public sealed class ImportOfficePowerPointSlideCommand : OfficeCmdlet {
         foreach (string path in OfficePath.ResolveInput(SessionState, literal ? LiteralPath : Path, literal)) {
             try {
                 using var source = PowerPointDocument.Load(path, new PowerPointLoadOptions {
-                    AccessMode = DocumentAccessMode.ReadOnly,
-                    PersistenceMode = DocumentPersistenceMode.Explicit
+                    AccessMode = OfficeDocumentAccessMode.ReadOnly,
+                    PersistenceMode = OfficeDocumentPersistenceMode.Explicit
                 });
                 int before = target.Slides.Count;
                 Import(target, source, insertion);

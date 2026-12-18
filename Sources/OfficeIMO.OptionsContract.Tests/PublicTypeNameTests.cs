@@ -64,6 +64,49 @@ public sealed class PublicTypeNameTests {
         static bool IsBinary(Type? type) => type == typeof(byte[]) || type == typeof(ReadOnlyMemory<byte>) || type == typeof(Memory<byte>);
     }
 
+    [Fact]
+    public void FlagsEnumsHavePluralNames() {
+        // A flags value is a set. Names that copy a file-format value or already read as a set or mass noun are exempt.
+        string[] offenders = PublicTypes()
+            .Where(static type => type.IsEnum && type.IsDefined(typeof(FlagsAttribute), inherit: false))
+            .Where(static type => !type.Name.EndsWith("s", StringComparison.Ordinal) && !type.Name.EndsWith("Content", StringComparison.Ordinal)
+                && !type.Name.EndsWith("Evidence", StringComparison.Ordinal) && !SingularFlagsEnums.Contains(type.FullName!))
+            .Select(static type => type.FullName!).Order(StringComparer.Ordinal).ToArray();
+
+        Assert.True(offenders.Length == 0, "Flags enums with singular names:" + Environment.NewLine + string.Join(Environment.NewLine, offenders));
+    }
+
+    [Fact]
+    public void ResultsReportsAndDiagnosticsCannotBeChangedByCallers() {
+        // The reader envelope and OCR engine output stay editable, because the pipeline edits them after a provider returns them.
+        string[] offenders = PublicTypes()
+            .Where(static type => type.IsClass && Regex.IsMatch(type.Name, "(Result|Report|Diagnostic|Summary)(`\\d+)?$", RegexOptions.CultureInvariant)
+                && !EditableResults.Contains(type.FullName!))
+            .SelectMany(static type => type.GetProperties(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+                .Where(static property => property.SetMethod is { IsPublic: true } setter && !IsInitOnly(setter))
+                .Select(property => type.FullName + "." + property.Name))
+            .Order(StringComparer.Ordinal).ToArray();
+
+        Assert.True(offenders.Length == 0, "Public setters on results, reports or diagnostics:" + Environment.NewLine + string.Join(Environment.NewLine, offenders));
+
+        static bool IsInitOnly(MethodInfo setter) => setter.ReturnParameter.GetRequiredCustomModifiers()
+            .Any(static modifier => modifier.FullName == "System.Runtime.CompilerServices.IsExternalInit");
+    }
+
+    private static readonly HashSet<string> SingularFlagsEnums = new(StringComparer.Ordinal) {
+        "OfficeIMO.Drawing.OfficeFontStyle",
+        "OfficeIMO.OpenDocument.OdfImageMirror",
+        "OfficeIMO.Visio.VisioPlacementFlip",
+        "OfficeIMO.Pdf.PdfImpositionSourceFeatureLoss",
+        "OfficeIMO.Pdf.PdfRedactionCleanupScope"
+    };
+
+    private static readonly HashSet<string> EditableResults = new(StringComparer.Ordinal) {
+        "OfficeIMO.Reader.OfficeDocumentReadResult",
+        "OfficeIMO.Reader.OfficeDocumentNestedResult",
+        "OfficeIMO.Ocr.OcrResult"
+    };
+
     private static IEnumerable<Type> PublicTypes() =>
         Directory.EnumerateFiles(AppContext.BaseDirectory, "OfficeIMO.*.dll")
             .Where(static path => !Path.GetFileNameWithoutExtension(path).EndsWith(".Tests", StringComparison.Ordinal))

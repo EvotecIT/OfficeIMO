@@ -42,6 +42,6 @@
     <InternalsVisibleTo Include="OfficeIMO.OneNote.Markdown" />
     <InternalsVisibleTo Include="OfficeIMO.OneNote.Pdf" />
     <InternalsVisibleTo Include="OfficeIMO.OneNote.Html" />
-    <InternalsVisibleTo Include="OfficeIMO.Reader.OneNote" />
+    <InternalsVisibleTo Include="OfficeIMO.Reader.OneNote" />    <InternalsVisibleTo Include="OfficeIMO.Workflows" />
   </ItemGroup>
 </Project>

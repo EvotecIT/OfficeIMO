@@ -80,7 +80,7 @@ internal static partial class TableDetector {
         double[] baselines = table.SourceRuns.Select(static run => run.Y).Distinct().OrderBy(static value => value).ToArray();
         double fontSize = table.SourceRuns.Select(static span => span.FontSize).DefaultIfEmpty(1D).Max();
         if (table.SourceRuns.Where(run => Math.Abs(run.Y - baselines[baselines.Length - 1]) <= 2D)
-            .Where(static run => !string.IsNullOrWhiteSpace(run.Text)).All(static run => run.IsBold)) return false;
+            .Where(static run => !string.IsNullOrWhiteSpace(run.Text)).All(static run => run.Bold)) return false;
         bool widelySpaced = baselines.Length >= 2 && baselines.Zip(baselines.Skip(1), static (lower, upper) => upper - lower)
             .All(gap => gap > fontSize * 2.2D);
         // Aligned prose columns can have normal paragraph spacing. Width provides
@@ -343,7 +343,7 @@ internal static partial class TableDetector {
             .SelectMany(static line => line.Spans)
             .Where(static span => !string.IsNullOrWhiteSpace(span.Text))
             .ToArray();
-        return headerSpans.Length >= 2 && headerSpans.All(static span => span.IsBold);
+        return headerSpans.Length >= 2 && headerSpans.All(static span => span.Bold);
     }
 
     internal static bool HasDistinctEmphasizedHeader(IReadOnlyList<PdfUnderstandingLine> sourceLines) {
@@ -370,10 +370,10 @@ internal static partial class TableDetector {
                     if (header) {
                         if (firstHeaderSpan is null) firstHeaderSpan = span;
                         else if (!ReferenceEquals(firstHeaderSpan, span)) hasSecondHeaderSpan = true;
-                        if (!span.IsBold) headerAllBold = false;
+                        if (!span.Bold) headerAllBold = false;
                     } else {
                         hasBodySpan = true;
-                        if (!span.IsBold) bodyHasRegularSpan = true;
+                        if (!span.Bold) bodyHasRegularSpan = true;
                     }
                 }
             }

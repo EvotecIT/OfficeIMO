@@ -26,7 +26,7 @@ namespace PSWriteOffice.Cmdlets.Ocr;
 public sealed class NewOfficeOcrOptionsCommand : PSCmdlet {
     /// <summary>Friendly languages for the local Tesseract provider.</summary>
     [Parameter(ParameterSetName = "Tesseract"), ValidateNotNullOrEmpty]
-    public TesseractOcrLanguage[]? Language { get; set; }
+    public TesseractOcrLanguages[]? Language { get; set; }
 
     /// <summary>Raw Tesseract language expression for caller-installed trained data.</summary>
     [Parameter(ParameterSetName = "Tesseract"), ValidateNotNullOrEmpty]
@@ -91,7 +91,7 @@ public sealed class NewOfficeOcrOptionsCommand : PSCmdlet {
         else {
             var session = effective.SessionOptions;
             if (Language != null) {
-                TesseractOcrLanguage combined = 0;
+                TesseractOcrLanguages combined = 0;
                 foreach (var language in Language) combined |= language;
                 _ = combined.ToTesseractExpression();
                 session.Languages = combined;

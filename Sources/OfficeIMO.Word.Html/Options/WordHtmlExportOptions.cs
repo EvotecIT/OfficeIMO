@@ -230,16 +230,14 @@ namespace OfficeIMO.Word.Html {
         public string? ImageDirectory { get; set; }
 
         /// <summary>
-        /// Additional meta tags to include in the HTML head. Each tuple represents
-        /// the <c>name</c> and <c>content</c> attributes of a meta element.
+        /// Additional meta elements to include in the HTML head.
         /// </summary>
-        public IList<(string Name, string Content)> AdditionalMetaTags { get; } = new List<(string Name, string Content)>();
+        public IList<WordHtmlMetaTag> AdditionalMetaTags { get; } = new List<WordHtmlMetaTag>();
 
         /// <summary>
-        /// Additional link tags to include in the HTML head. Each tuple represents
-        /// the <c>rel</c> and <c>href</c> attributes of a link element.
+        /// Additional link elements to include in the HTML head.
         /// </summary>
-        public IList<(string Rel, string Href)> AdditionalLinkTags { get; } = new List<(string Rel, string Href)>();
+        public IList<WordHtmlLinkTag> AdditionalLinkTags { get; } = new List<WordHtmlLinkTag>();
 
         internal OfficeIMO.Html.HtmlDiagnosticReport ConversionReport { get; } = new OfficeIMO.Html.HtmlDiagnosticReport();
 

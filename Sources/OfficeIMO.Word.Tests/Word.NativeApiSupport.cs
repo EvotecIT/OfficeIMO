@@ -107,8 +107,8 @@ public sealed class NativeWordApiSupportTests {
                 created.Save(targetPath, new WordSaveOptions { Password = "target-software-fixture" });
             }
             byte[] sourceBytes = File.ReadAllBytes(sourcePath), targetBytes = File.ReadAllBytes(targetPath);
-            using var source = WordDocument.Load(sourcePath, new WordLoadOptions { Password = "source-software-fixture", PersistenceMode = DocumentPersistenceMode.Explicit });
-            using var target = WordDocument.Load(targetPath, new WordLoadOptions { Password = "target-software-fixture", PersistenceMode = DocumentPersistenceMode.Explicit });
+            using var source = WordDocument.Load(sourcePath, new WordLoadOptions { Password = "source-software-fixture", PersistenceMode = OfficeDocumentPersistenceMode.Explicit });
+            using var target = WordDocument.Load(targetPath, new WordLoadOptions { Password = "target-software-fixture", PersistenceMode = OfficeDocumentPersistenceMode.Explicit });
             source.Paragraphs[0].Text = "source LIVE";
             target.Paragraphs[0].Text = "target LIVE";
             string sourceXml = WordPartXml.Document(source).OuterXml;
@@ -117,7 +117,7 @@ public sealed class NativeWordApiSupportTests {
             var result = WordDocumentComparer.Compare(source, target, output, options);
             Assert.Contains(result.Findings, finding => (finding.SourceText ?? string.Empty).Contains("source LIVE"));
             Assert.DoesNotContain(result.Findings, finding => finding.SourceText == "UNCHANGED CASE" || finding.TargetText == "unchanged case");
-            using (var redline = WordDocument.Load(output, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly })) {
+            using (var redline = WordDocument.Load(output, new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly })) {
                 var body = WordPartXml.Body(redline);
                 // A tracked-changes document marks only the changed word; a report lists the whole paragraph.
                 bool wordLevel = mode == WordComparisonOutputMode.TrackedChanges;

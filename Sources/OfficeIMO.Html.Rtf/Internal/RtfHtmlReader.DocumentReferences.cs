@@ -17,7 +17,7 @@ internal static partial class RtfHtmlReader {
                 var file = new RtfFileReference(id.Value, path!) {
                     RelativePathStart = ReadInt(values, prefix + ".relativePathStart"),
                     OperatingSystemNumber = ReadInt(values, prefix + ".operatingSystemNumber"),
-                    Sources = ReadEnum(values, prefix + ".sources", RtfFileSource.None)
+                    Sources = ReadEnum(values, prefix + ".sources", RtfFileSources.None)
                 };
                 files.Add(file);
             }

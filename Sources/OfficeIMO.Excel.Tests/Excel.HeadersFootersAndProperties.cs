@@ -42,7 +42,7 @@ namespace OfficeIMO.Tests
             }
 
             // Reopen read-only and verify
-            using (var verify = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var verify = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             {
                 Assert.Equal("Roundtrip Title", verify.Properties.Title);
                 Assert.Equal("Roundtrip Author", verify.Properties.Author);
@@ -83,7 +83,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal("image/png", imagePart.ContentType);
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 Assert.Empty(document.ValidateDocument());
             }
         }
@@ -112,7 +112,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal(OfficeImageInfo.GetContentType(OfficeImageFormat.Jpeg), imagePart.ContentType);
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 Assert.Empty(document.ValidateDocument());
             }
         }
@@ -141,7 +141,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal("image/jpeg", imagePart.ContentType);
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 Assert.Empty(document.ValidateDocument());
             }
         }
@@ -169,7 +169,7 @@ namespace OfficeIMO.Tests
                 Assert.Null(sheetPart.Worksheet.Elements<DocumentFormat.OpenXml.Spreadsheet.LegacyDrawingHeaderFooter>().FirstOrDefault());
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 var sheet = document.Sheets.First();
                 var hf = sheet.PageSetup;
                 Assert.Null(hf.Header.Center.Image);

@@ -96,7 +96,7 @@ public partial class HtmlOfficeAdapters {
         HtmlOfficeAdaptersPowerPointTables.RemoveFixtureTableStyles(document);
         using var source = new MemoryStream(document.ToBytes(), writable: false);
         using var readOnly = PowerPointDocument.Load(source,
-            new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         byte[] sourceTable = readOnly.Slides[0].Tables.Single().TableNode.OuterXml();
 
         var html = new HtmlParser().ParseDocument(readOnly.ToHtml());

@@ -20,7 +20,7 @@ public sealed class OfficeCloudFontDiscoveryTests {
             string key = string.Concat(alias.Where(char.IsLetterOrDigit)).ToLowerInvariant();
             Assert.Equal(new[] { path }, OfficeCloudFontFiles.EnumerateFamilyFiles(cloud, key));
             Assert.Empty(OfficeCloudFontFiles.EnumerateFamilyFiles(cloud, "unrelated"));
-            Assert.True(OfficeTrueTypeFont.TryLoad(path)!.MatchesFamilyName(alias));
+            Assert.True(OfficeTrueTypeFont.LoadOrNull(path)!.MatchesFamilyName(alias));
         } finally {
             if (Directory.Exists(cloud)) Directory.Delete(cloud, recursive: true);
         }

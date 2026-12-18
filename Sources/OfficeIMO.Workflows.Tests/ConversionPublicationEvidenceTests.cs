@@ -27,7 +27,7 @@ public sealed class ConversionPublicationEvidenceTests {
                 PublicationGuard = failure == "guard" ? new DenyGuard() : null
             }, progress: failure == "cancel" ? new CancelAtPublication(cancellation) : null, cancellationToken: cancellation.Token);
             Assert.False(result.Succeeded);
-            Assert.Equal(failure == "cancel" ? OfficeWorkflowStatus.Cancelled : OfficeWorkflowStatus.Failed, result.Status);
+            Assert.Equal(failure == "cancel" ? OfficeWorkflowStatus.Canceled : OfficeWorkflowStatus.Failed, result.Status);
             Assert.True(result.FailureKind == (failure == "cancel" ? OfficeWorkflowFailureKind.None : OfficeWorkflowFailureKind.OutputFailed), result.Summary);
             Assert.Equal(sentinel, File.ReadAllBytes(output)); Assert.Empty(Directory.GetFiles(root, ".*.tmp"));
             OfficeWorkflowConversionEvidence evidence = Assert.IsType<OfficeWorkflowConversionEvidence>(result.ConversionEvidence);

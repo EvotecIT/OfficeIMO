@@ -145,7 +145,7 @@ public sealed class ReaderStructuredExtractionTests {
             Chunks = new[] {
                 new ReaderChunk {
                     Id = "chunk-1",
-                    Location = new ReaderLocation { Path = "form.pdf", Page = 2 },
+                    Location = new ReaderLocation { Path = "form.pdf", PageNumber = 2 },
                     FormFields = new[] {
                         new ReaderFormField {
                             Name = "Contact.Email",
@@ -165,7 +165,7 @@ public sealed class ReaderStructuredExtractionTests {
         Assert.Equal("Contact.Email", form.Id);
         Assert.Equal("Tx", form.Kind);
         Assert.Equal("person@example.test", form.Value);
-        Assert.Equal(2, form.Location.Page);
+        Assert.Equal(2, form.Location.PageNumber);
         Assert.Contains(result.Records, record =>
             record.Category == "form" &&
             record.SourceObjectId == "Contact.Email" &&
@@ -217,13 +217,13 @@ public sealed class ReaderStructuredExtractionTests {
                     Id = "heading-1",
                     Kind = "heading",
                     Text = "Page One",
-                    Location = new ReaderLocation { Page = 1, SourceBlockIndex = 0 }
+                    Location = new ReaderLocation { PageNumber = 1, SourceBlockIndex = 0 }
                 },
                 new OfficeDocumentBlock {
                     Id = "heading-2",
                     Kind = "heading",
                     Text = "Page Two",
-                    Location = new ReaderLocation { Page = 2, SourceBlockIndex = 0 }
+                    Location = new ReaderLocation { PageNumber = 2, SourceBlockIndex = 0 }
                 }
             },
             Pages = new[] {
@@ -234,7 +234,7 @@ public sealed class ReaderStructuredExtractionTests {
                             Id = "body-1",
                             Kind = "paragraph",
                             Text = "First page body",
-                            Location = new ReaderLocation { Page = 1, SourceBlockIndex = 1 }
+                            Location = new ReaderLocation { PageNumber = 1, SourceBlockIndex = 1 }
                         }
                     }
                 },
@@ -245,7 +245,7 @@ public sealed class ReaderStructuredExtractionTests {
                             Id = "body-2",
                             Kind = "paragraph",
                             Text = "Second page body",
-                            Location = new ReaderLocation { Page = 2, SourceBlockIndex = 1 }
+                            Location = new ReaderLocation { PageNumber = 2, SourceBlockIndex = 1 }
                         }
                     }
                 }
@@ -260,7 +260,7 @@ public sealed class ReaderStructuredExtractionTests {
 
     [Fact]
     public void Extract_DeduplicatesChunkTablesAndVisualsPromotedWithFallbackLocations() {
-        var chunkLocation = new ReaderLocation { Path = "report.md", Page = 1, BlockAnchor = "chunk-1" };
+        var chunkLocation = new ReaderLocation { Path = "report.md", PageNumber = 1, BlockAnchor = "chunk-1" };
         var chunkTable = new ReaderTable {
             Title = "Settings",
             Columns = new[] { "Key", "Value" },
@@ -270,7 +270,7 @@ public sealed class ReaderStructuredExtractionTests {
         };
         var promotedTable = new ReaderTable {
             Title = chunkTable.Title,
-            Location = new ReaderLocation { Path = "report.md", Page = 1, BlockAnchor = "chunk-1", TableIndex = 0 },
+            Location = new ReaderLocation { Path = "report.md", PageNumber = 1, BlockAnchor = "chunk-1", TableIndex = 0 },
             Columns = chunkTable.Columns,
             Rows = chunkTable.Rows,
             TotalRowCount = chunkTable.TotalRowCount,
@@ -289,7 +289,7 @@ public sealed class ReaderStructuredExtractionTests {
             Content = chunkVisual.Content,
             PayloadHash = chunkVisual.PayloadHash,
             SourceName = chunkVisual.SourceName,
-            Location = new ReaderLocation { Path = "report.md", Page = 1, BlockAnchor = "chunk-1" }
+            Location = new ReaderLocation { Path = "report.md", PageNumber = 1, BlockAnchor = "chunk-1" }
         };
         var document = new OfficeDocumentReadResult {
             Tables = new[] { promotedTable },

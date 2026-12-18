@@ -40,7 +40,7 @@ public sealed class PdfTrueTypeUnicodeCmapTests {
         var drawing = new PdfDrawingFontProgram(source, new SortedDictionary<int, int> { ['A'] = 1 },
             _ => 1, _ => false);
         byte[] rebuilt = Assert.IsType<byte[]>(PdfTrueTypeUnicodeCmap.TryAddMappings(drawing, mappings));
-        Assert.True(OfficeIMO.Drawing.OfficeTrueTypeFont.TryLoad(rebuilt)?.HasGlyphs(
+        Assert.True(OfficeIMO.Drawing.OfficeTrueTypeFont.LoadOrNull(rebuilt)?.HasGlyphs(
             char.ConvertFromUtf32(0x1000 + 8999 * 2)));
     }
 
@@ -67,7 +67,7 @@ public sealed class PdfTrueTypeUnicodeCmapTests {
         Assert.Equal(2, drawing.GlyphForCode(65));
         Assert.Equal(2, drawing.UnicodeGlyphs['Q']);
         Assert.Equal(2, drawing.UnicodeGlyphs['B']);
-        Assert.True(OfficeIMO.Drawing.OfficeTrueTypeFont.TryLoad(drawing.Program)?.HasGlyphs("Q"));
+        Assert.True(OfficeIMO.Drawing.OfficeTrueTypeFont.LoadOrNull(drawing.Program)?.HasGlyphs("Q"));
     }
 
     [Theory]

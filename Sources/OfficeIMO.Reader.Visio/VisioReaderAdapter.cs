@@ -302,7 +302,7 @@ internal static partial class VisioReaderAdapter {
     internal static ReaderLocation BuildLocation(SourceMetadata source, int pageIndex, string sourceBlockKind, string blockAnchor) {
         return new ReaderLocation {
             Path = source.Path,
-            Page = pageIndex + 1,
+            PageNumber = pageIndex + 1,
             SourceBlockIndex = pageIndex,
             SourceBlockKind = sourceBlockKind,
             BlockAnchor = blockAnchor

@@ -40,7 +40,7 @@ internal static class OneNotePageGeometry {
     }
 
     internal static void NormalizeForWrite(OneNotePage page) {
-        if (!page.PageSize.HasValue || page.PageSize == OneNotePageSize.Automatic) return;
+        if (!page.PageSize.HasValue || page.PageSize == OneNotePageSize.Auto) return;
         if (page.PageSize == OneNotePageSize.Custom) {
             if (!page.Width.HasValue || !page.Height.HasValue) {
                 throw new OneNoteFormatException(

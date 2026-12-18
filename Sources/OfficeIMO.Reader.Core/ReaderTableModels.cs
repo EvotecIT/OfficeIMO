@@ -48,49 +48,49 @@ public sealed class ReaderTableColumnProfile {
 /// </summary>
 public sealed class ReaderTableDiagnostics {
     /// <summary>Overall confidence score between 0 and 1 based on source-specific table signals.</summary>
-    public double Confidence { get; set; }
+    public double Confidence { get; init; }
 
     /// <summary>Confidence score between 0 and 1 for the inferred table schema.</summary>
-    public double SchemaConfidence { get; set; }
+    public double SchemaConfidence { get; init; }
 
     /// <summary>Ratio between 0 and 1 of non-empty cells to expected cells in the source table.</summary>
-    public double CellCompleteness { get; set; }
+    public double CellCompleteness { get; init; }
 
     /// <summary>Confidence score between 0 and 1 for source column geometry.</summary>
-    public double ColumnGeometryConfidence { get; set; }
+    public double ColumnGeometryConfidence { get; init; }
 
     /// <summary>Number of source rows detected before reader row truncation.</summary>
-    public int SourceRowCount { get; set; }
+    public int SourceRowCount { get; init; }
 
     /// <summary>Expected source cell count from source rows multiplied by inferred columns.</summary>
-    public int ExpectedCellCount { get; set; }
+    public int ExpectedCellCount { get; init; }
 
     /// <summary>Number of non-empty source cells detected.</summary>
-    public int FilledCellCount { get; set; }
+    public int FilledCellCount { get; init; }
 
     /// <summary>Number of expected source cells that were empty or unavailable.</summary>
-    public int MissingCellCount { get; set; }
+    public int MissingCellCount { get; init; }
 
     /// <summary>Left edge of the source table geometry in source units, when available.</summary>
-    public double XStart { get; set; }
+    public double XStart { get; init; }
 
     /// <summary>Right edge of the source table geometry in source units, when available.</summary>
-    public double XEnd { get; set; }
+    public double XEnd { get; init; }
 
     /// <summary>Top coordinate of the source table geometry in source units, when available.</summary>
-    public double YTop { get; set; }
+    public double YTop { get; init; }
 
     /// <summary>Bottom coordinate of the source table geometry in source units, when available.</summary>
-    public double YBottom { get; set; }
+    public double YBottom { get; init; }
 
     /// <summary>Source table width in source units.</summary>
-    public double Width { get; set; }
+    public double Width { get; init; }
 
     /// <summary>Source table height in source units.</summary>
-    public double Height { get; set; }
+    public double Height { get; init; }
 
     /// <summary>True when source table geometry was available.</summary>
-    public bool HasGeometry { get; set; }
+    public bool HasGeometry { get; init; }
 }
 
 /// <summary>

@@ -7,7 +7,7 @@ namespace OfficeIMO.Access {
         /// <summary>Creates an in-memory model without writing a file.</summary>
         public static AccessDocument Create(AccessCreateOptions? options = null) {
             options ??= new AccessCreateOptions(); options.Validate();
-            AccessDocument document = new AccessDocument(options.Format, DocumentAccessMode.ReadWrite, null);
+            AccessDocument document = new AccessDocument(options.Format, OfficeDocumentAccessMode.ReadWrite, null);
             if (options.CreatedAt.HasValue) document.CreatedAt = options.CreatedAt.Value;
             Dictionary<string, object?> properties = new Dictionary<string, object?>();
             if (options.DatabaseTitle != null) properties.Add("AppTitle", options.DatabaseTitle);
@@ -99,7 +99,7 @@ namespace OfficeIMO.Access {
         public void ValidateSourceIdentity(CancellationToken cancellationToken = default) {
             EnsureNotDisposed(); cancellationToken.ThrowIfCancellationRequested();
             if (Inspection == null || _path == null) return;
-            AccessInspection current = Inspect(_path, new AccessLoadOptions { AccessMode = DocumentAccessMode.ReadOnly, MaxInputBytes = _inputLimit, MaxPages = _pageLimit }, cancellationToken);
+            AccessInspection current = Inspect(_path, new AccessLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly, MaxInputBytes = _inputLimit, MaxPages = _pageLimit }, cancellationToken);
             if (current.Sha256 != (_savedSourceIdentity ?? Inspection.Sha256)) throw new IOException("The Access source changed after loading. Reload before assessing native edits.");
         }
         private AccessFileFormat ResolveTarget(string? path, AccessSaveOptions options) {
@@ -135,7 +135,7 @@ namespace OfficeIMO.Access {
                 limit = OfficeOutputLimit.Create("Native Access output exceeds MaxOutputBytes.", options.MaxOutputBytes, length);
                 return new AccessOperationReport(Id, Revision, target, profile, Array.AsReadOnly(new[] { OutputLimitBlocker(limit) }));
             }
-            OfficeDiagnostic? readOnlyDiagnostic = AccessMode == DocumentAccessMode.ReadOnly
+            OfficeDiagnostic? readOnlyDiagnostic = AccessMode == OfficeDocumentAccessMode.ReadOnly
                 ? AccessDiagnostics.Blocker("access.save.read-only", "This Access document is read-only and cannot be saved.", Id)
                 : null;
             if (sameProfile && readOnlyDiagnostic != null) {
@@ -210,7 +210,7 @@ namespace OfficeIMO.Access {
         }
         private void EnsureSaveAllowed() {
             EnsureNotDisposed();
-            if (AccessMode == DocumentAccessMode.ReadOnly) throw new InvalidOperationException("This Access document is read-only and cannot be saved.");
+            if (AccessMode == OfficeDocumentAccessMode.ReadOnly) throw new InvalidOperationException("This Access document is read-only and cannot be saved.");
         }
 #pragma warning disable RS0026 // Keep the established in-memory, path and stream signatures with matching save and load options.
         /// <summary>Saves to the path or stream this document was created with or loaded from. Nothing is written when the target is unsupported.</summary>

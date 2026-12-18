@@ -332,7 +332,7 @@ public sealed partial class PdfReadPage {
     }
 
     private static (string Family, OfficeFontStyle Style) PaintedFontKey(PdfTextSpan span) =>
-        (span.DrawingFontFamily!, ToOfficeFontInfo(span.BaseFont, span.FontSize, span.DrawingFontFamily, span.IsBold, span.IsItalic).Style);
+        (span.DrawingFontFamily!, ToOfficeFontInfo(span.BaseFont, span.FontSize, span.DrawingFontFamily, span.Bold, span.Italic).Style);
 
     // A placeholder for an undecoded glyph that no embedded program could name must not be drawn.
     private static void RemoveUnresolvedPlaceholders(List<PdfPageDrawingElement> elements) {

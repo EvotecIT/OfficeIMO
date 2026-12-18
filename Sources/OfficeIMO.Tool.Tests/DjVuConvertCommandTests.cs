@@ -19,7 +19,7 @@ public sealed class DjVuConvertCommandTests {
             Assert.Equal((int)OfficeImoToolExitCode.Success, run.Code);
             Assert.Contains(destination, run.Output, StringComparison.Ordinal);
             var pdf = PdfReadDocument.Open(File.ReadAllBytes(destination));
-            Assert.Equal((23.04D, 30.72D), Assert.Single(pdf.Pages).GetPageSize());
+            Assert.Equal(new OfficePageSize(OfficeLength.Points(23.04D), OfficeLength.Points(30.72D)), Assert.Single(pdf.Pages).GetPageSize());
             Assert.Contains("Zażółć 😀", pdf.ExtractText(), StringComparison.Ordinal);
             Assert.Equal(original, File.ReadAllBytes(source));
         } finally { Directory.Delete(root, true); }

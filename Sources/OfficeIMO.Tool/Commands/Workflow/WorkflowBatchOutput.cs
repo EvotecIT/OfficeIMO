@@ -29,7 +29,7 @@ internal sealed class WorkflowBatchOutput(TextWriter output, TextWriter error, s
             if (_skipped.Count > 0) error.WriteLine("The report lists each skipped file; add --verbose to print them here.");
             if (recordingError != null) error.WriteLine("The conversions finished, but their run report could not be finalized: " + recordingError);
             if (result.FailureSummary != null) error.WriteLine("Batch stopped: " + result.FailureSummary);
-            if (result.Selected == 0 && !allowEmpty && !result.Cancelled && result.FailureSummary == null)
+            if (result.Selected == 0 && !allowEmpty && !result.Canceled && result.FailureSummary == null)
                 error.WriteLine("No files were selected for conversion. Check the inputs and executable route, or use --allow-empty for an intentionally empty job.");
             output.WriteLine(format == "ndjson" ? OfficeBatchReport.ToSummaryEventJson(result, succeeded)
                 : (report with { Succeeded = succeeded }).ToJson());

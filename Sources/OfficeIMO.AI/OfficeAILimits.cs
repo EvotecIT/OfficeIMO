@@ -2,7 +2,7 @@ namespace OfficeIMO.AI;
 
 /// <summary>Hard bounds for a document operation. All batches share the request and duration budgets. The engine copies them when an operation starts.</summary>
 [PowerForge.Fluent.Fluent]
-public sealed record OfficeAiLimits {
+public sealed record OfficeAILimits {
     /// <summary>Maximum source bytes copied from a file or caller stream.</summary>
     public long MaxInputBytes { get; set; } = 32 * 1024 * 1024;
     /// <summary>Maximum extracted text retained in a snapshot.</summary>
@@ -49,6 +49,6 @@ public sealed record OfficeAiLimits {
             || MaxSynthesisPasses is < 1 or > 8 || MaxRequests is < 1 or > 256 || ReservedSynthesisRequests is < 0 or > 255 || MaxResultItems is < 1 or > 200
             || MaxTableCells is < 1 or > 100_000 || MaxTableColumns is < 1 or > 100 || MaxImageBytes is < 1 or > 67_108_864
             || MaxImagePixels is < 1 or > 100_000_000 || Timeout <= TimeSpan.Zero || Timeout > TimeSpan.FromHours(1))
-            throw new ArgumentOutOfRangeException(nameof(OfficeAiLimits), "Document AI limits are outside the supported bounds.");
+            throw new ArgumentOutOfRangeException(nameof(OfficeAILimits), "Document AI limits are outside the supported bounds.");
     }
 }

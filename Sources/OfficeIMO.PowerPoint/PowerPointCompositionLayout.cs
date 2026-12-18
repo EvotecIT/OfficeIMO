@@ -124,7 +124,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeRect main = Box(content.Left.ToCentimeters(),
                 evidenceLead ? metrics.Bottom.ToCentimeters() + gutter : content.Top.ToCentimeters(),
                 content.Width.ToCentimeters(), content.Height.ToCentimeters() - metricsHeight - gutter);
-            OfficeRect[] columns = main.SplitColumns(2,OfficeIMO.OfficeLength.Centimeters(gutter));
+            IReadOnlyList<OfficeRect> columns = main.SplitColumns(2,OfficeIMO.OfficeLength.Centimeters(gutter));
             bool mirrored = IsMirrored(variant);
             OfficeRect primary = mirrored ? columns[1] : columns[0];
             OfficeRect secondary = mirrored ? columns[0] : columns[1];

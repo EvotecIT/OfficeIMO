@@ -194,7 +194,7 @@ public sealed partial class OneNoteRenderingTests {
 
     [Fact]
     public void AutomaticCanvasExpandsPastStoredDimensionsToIncludeAbsoluteInk() {
-        var page = new OneNotePage { WidthHalfInches = 8D, HeightHalfInches = 8D, PageSize = OneNotePageSize.Automatic };
+        var page = new OneNotePage { WidthHalfInches = 8D, HeightHalfInches = 8D, PageSize = OneNotePageSize.Auto };
         var ink = new OneNoteInk { Layout = new OneNoteLayout { XHalfInches = 0D, YHalfInches = 0D } };
         ink.Ink.Add(new OfficeInkStroke().AddPoint(1D, 12D).AddPoint(2D, 13D));
         page.DirectContent.Add(ink);
@@ -457,7 +457,7 @@ public sealed partial class OneNoteRenderingTests {
 
     [Fact]
     public void AutomaticCanvasIncludesPositionedOutlineChildren() {
-        var page = new OneNotePage { PageSize = OneNotePageSize.Automatic, WidthHalfInches = 1D, HeightHalfInches = 1D };
+        var page = new OneNotePage { PageSize = OneNotePageSize.Auto, WidthHalfInches = 1D, HeightHalfInches = 1D };
         var outline = new OneNoteOutline { Layout = new OneNoteLayout { XHalfInches = 0D, YHalfInches = 0D, WidthHalfInches = 2D } };
         var paragraph = new OneNoteParagraph { Layout = new OneNoteLayout { XHalfInches = 8D, YHalfInches = 10D, WidthHalfInches = 2D } };
         paragraph.Runs.Add(new OneNoteTextRun { Text = "Positioned child" });
@@ -479,7 +479,7 @@ public sealed partial class OneNoteRenderingTests {
 
     [Fact]
     public void AutomaticCanvasIncludesPositionedParagraphChildren() {
-        var page = new OneNotePage { PageSize = OneNotePageSize.Automatic, WidthHalfInches = 1D, HeightHalfInches = 1D };
+        var page = new OneNotePage { PageSize = OneNotePageSize.Auto, WidthHalfInches = 1D, HeightHalfInches = 1D };
         var parent = new OneNoteParagraph { Layout = new OneNoteLayout { WidthHalfInches = 2D } };
         parent.Runs.Add(new OneNoteTextRun { Text = "Parent" });
         var positioned = new OneNoteParagraph { Layout = new OneNoteLayout { XHalfInches = 8D, YHalfInches = 1D, WidthHalfInches = 2D } };
@@ -768,7 +768,7 @@ public sealed partial class OneNoteRenderingTests {
 
     [Fact]
     public void AutomaticCanvasExpandsForSoftWrappedParagraphsAndMeasuredTables() {
-        var page = new OneNotePage { PageSize = OneNotePageSize.Automatic };
+        var page = new OneNotePage { PageSize = OneNotePageSize.Auto };
         var paragraph = new OneNoteParagraph();
         paragraph.Runs.Add(new OneNoteTextRun { Text = string.Join(" ", Enumerable.Repeat("automatic wrapping", 600)) });
         page.DirectContent.Add(paragraph);
@@ -787,7 +787,7 @@ public sealed partial class OneNoteRenderingTests {
 
     [Fact]
     public void AutomaticCanvasUsesIntrinsicHeightForTallImagesWithoutStoredDimensions() {
-        var page = new OneNotePage { PageSize = OneNotePageSize.Automatic };
+        var page = new OneNotePage { PageSize = OneNotePageSize.Auto };
         page.DirectContent.Add(new OneNoteImage {
             FileName = "tall.png",
             MediaType = "image/png",
@@ -810,7 +810,7 @@ public sealed partial class OneNoteRenderingTests {
 
     [Fact]
     public void AutomaticCanvasCapsUntrustedImageLayoutDimensions() {
-        var page = new OneNotePage { PageSize = OneNotePageSize.Automatic };
+        var page = new OneNotePage { PageSize = OneNotePageSize.Auto };
         page.DirectContent.Add(new OneNoteImage {
             FileName = "oversized.png",
             Layout = new OneNoteLayout { WidthHalfInches = double.MaxValue, HeightHalfInches = double.MaxValue },
@@ -834,7 +834,7 @@ public sealed partial class OneNoteRenderingTests {
 
     [Fact]
     public void AutomaticCanvasCapsUntrustedImageDimensionsInsideOutlines() {
-        var page = new OneNotePage { PageSize = OneNotePageSize.Automatic };
+        var page = new OneNotePage { PageSize = OneNotePageSize.Auto };
         var outline = new OneNoteOutline {
             Layout = new OneNoteLayout { WidthHalfInches = 2D }
         };
@@ -862,7 +862,7 @@ public sealed partial class OneNoteRenderingTests {
 
     [Fact]
     public void AutomaticCanvasCapsUntrustedImageDimensionsInsideParagraphs() {
-        var page = new OneNotePage { PageSize = OneNotePageSize.Automatic };
+        var page = new OneNotePage { PageSize = OneNotePageSize.Auto };
         var paragraph = new OneNoteParagraph();
         paragraph.Children.Add(new OneNoteImage {
             FileName = "paragraph-oversized.png",
@@ -894,7 +894,7 @@ public sealed partial class OneNoteRenderingTests {
     public void AutomaticCanvasDoesNotRematerializeImagesBetweenMeasurementPasses() {
         byte[] payload = OfficePngWriter.Encode(new OfficeRasterImage(10, 1600, OfficeColor.CornflowerBlue));
         int opens = 0;
-        var page = new OneNotePage { PageSize = OneNotePageSize.Automatic };
+        var page = new OneNotePage { PageSize = OneNotePageSize.Auto };
         page.DirectContent.Add(new OneNoteImage {
             FileName = "lazy-tall.png",
             Bytes = OneNoteBinaryPayload.FromStreamFactory(() => {
@@ -912,7 +912,7 @@ public sealed partial class OneNoteRenderingTests {
     [Fact]
     public void ExcludedImagesDoNotOpenLazyPayloadsDuringAutomaticMeasurement() {
         int opens = 0;
-        var page = new OneNotePage { PageSize = OneNotePageSize.Automatic };
+        var page = new OneNotePage { PageSize = OneNotePageSize.Auto };
         page.DirectContent.Add(new OneNoteImage {
             FileName = "excluded.png",
             Bytes = OneNoteBinaryPayload.FromStreamFactory(() => {

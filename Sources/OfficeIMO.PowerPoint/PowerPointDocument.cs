@@ -4,8 +4,10 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Represents a PowerPoint presentation providing create, load, and save operations.
     /// </summary>
-    public sealed partial class PowerPointDocument : IDisposable, IAsyncDisposable {
-        private DocumentAccessMode _accessMode;
+    public sealed partial class PowerPointDocument : IOfficeDocument, IAsyncDisposable {
+        OfficeDocumentFormat IOfficeDocument.Format => OfficeDocumentFormat.PowerPoint;
+
+        private OfficeDocumentAccessMode _accessMode;
         private OfficeDocumentProperties? _properties;
         private PowerPointCorePropertyStore? _corePropertyStore;
         private PowerPointApplicationProperties? _applicationProperties;
@@ -13,7 +15,7 @@ namespace OfficeIMO.PowerPoint {
         private string _filePath;
         private Stream? _packageStream;
         private Stream? _sourceStream;
-        private DocumentPersistenceMode _persistenceMode = DocumentPersistenceMode.Explicit;
+        private OfficeDocumentPersistenceMode _persistenceMode = OfficeDocumentPersistenceMode.Explicit;
         private long _maximumSlideXmlCharacters = PowerPointXmlReader.MaximumPackageXmlCharacters;
         private bool _discardChangesOnDispose;
         private PowerPointSlideSize? _slideSize;
@@ -23,7 +25,7 @@ namespace OfficeIMO.PowerPoint {
         private const string TableStylesResourceName = "OfficeIMO.PowerPoint.Resources.tableStyles.xml";
         private PowerPointPackageType? _loadedDocumentType;
 
-        private PowerPointDocument(string filePath, DocumentAccessMode accessMode) {
+        private PowerPointDocument(string filePath, OfficeDocumentAccessMode accessMode) {
             _filePath = filePath;
             _accessMode = accessMode;
             _loadedDocumentType = PowerPointPackageType.Presentation;
@@ -49,10 +51,10 @@ namespace OfficeIMO.PowerPoint {
         public string? FilePath => string.IsNullOrEmpty(_filePath) ? null : _filePath;
 
         /// <summary>Gets the configured persistence behavior.</summary>
-        public DocumentPersistenceMode PersistenceMode => _persistenceMode;
+        public OfficeDocumentPersistenceMode PersistenceMode => _persistenceMode;
 
         /// <summary>Gets whether the presentation is editable or read-only.</summary>
-        public DocumentAccessMode AccessMode {
+        public OfficeDocumentAccessMode AccessMode {
             get {
                 ThrowIfDisposed();
                 return _accessMode;

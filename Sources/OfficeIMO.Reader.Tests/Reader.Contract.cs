@@ -130,7 +130,7 @@ public sealed class ReaderContractTests {
     public void OfficeDocumentReadResultJson_RoundTripsCurrentTransportShape() {
         var chunkLocation = new ReaderLocation {
             Path = "report.pdf",
-            Page = 1,
+            PageNumber = 1,
             HeadingPath = "Q1 > Q2"
         };
         ReaderHeadingPath.SetHierarchyPath(chunkLocation, ReaderHeadingPath.Combine(new[] { "Q1 > Q2" }));
@@ -560,9 +560,9 @@ public sealed class ReaderContractTests {
     [InlineData("message")]
     [InlineData("attributes")]
     public void OfficeDocumentReadResultJson_RejectsNullDiagnosticMembersDuringSerialization(string propertyName) {
-        var diagnostic = new OfficeDocumentDiagnostic { Code = "fixture", Message = "Fixture" };
-        if (propertyName == "message") diagnostic.Message = null!;
-        if (propertyName == "attributes") diagnostic.Attributes = null!;
+        var diagnostic = propertyName == "message"
+            ? new OfficeDocumentDiagnostic { Code = "fixture", Message = null! }
+            : new OfficeDocumentDiagnostic { Code = "fixture", Message = "Fixture", Attributes = null! };
         var result = new OfficeDocumentReadResult { Diagnostics = new[] { diagnostic } };
 
         JsonException exception = Assert.Throws<JsonException>(() => OfficeDocumentReadResultJson.ToJson(result));

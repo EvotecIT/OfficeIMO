@@ -26,7 +26,7 @@ internal static class StudioOutcomes {
     internal static StudioOutcome From(OfficeWorkflowStatus? status, bool hasNotes = false) => status switch {
         null => StudioOutcome.None,
         OfficeWorkflowStatus.Completed => hasNotes ? StudioOutcome.CompletedWithNotes : StudioOutcome.Succeeded,
-        OfficeWorkflowStatus.Cancelled => StudioOutcome.Cancelled,
+        OfficeWorkflowStatus.Canceled => StudioOutcome.Cancelled,
         OfficeWorkflowStatus.Unconfirmed => StudioOutcome.NeedsChecking,
         _ => StudioOutcome.Failed
     };

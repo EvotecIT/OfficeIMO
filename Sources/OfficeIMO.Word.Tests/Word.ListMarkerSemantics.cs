@@ -194,7 +194,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         var spans = PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }))).Pages[0].GetTextSpans();
         PdfTextSpan marker = Assert.Single(spans, span => span.Text.Contains("*", StringComparison.Ordinal));
         Assert.InRange(marker.FontSize, 17.5D, 18.5D);
-        Assert.True(marker.IsBold);
+        Assert.True(marker.Bold);
         Assert.Equal(OfficeColor.FromRgb(255, 0, 0), marker.Color);
     }
 
@@ -302,7 +302,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         PdfTextSpan plain = Assert.Single(spans, span => span.Text == "PlainCell");
         Assert.True(marker.X > plain.X + 45D);
         Assert.InRange(marker.FontSize, 17.5D, 18.5D);
-        Assert.True(marker.IsBold);
+        Assert.True(marker.Bold);
         Assert.Equal(OfficeColor.FromRgb(255, 0, 0), marker.Color);
     }
 

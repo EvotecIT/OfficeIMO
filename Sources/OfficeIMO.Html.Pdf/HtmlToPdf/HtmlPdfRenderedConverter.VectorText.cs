@@ -222,7 +222,7 @@ internal static partial class HtmlPdfRenderedConverter {
             } else {
                 List<List<OfficePoint>> contours;
                 if (bounded is IOfficeCffBoundedFontProgram cff) {
-                    contours = run.ShapingResult == null
+                    contours = OfficeFontContours.Mutable(run.ShapingResult == null
                         ? cff.GetTextContoursBounded(
                             run.Text,
                             cursor,
@@ -239,9 +239,9 @@ internal static partial class HtmlPdfRenderedConverter {
                             visual.Font.Size,
                             availablePoints,
                             cancellationToken,
-                            webFonts.OutlineBudget.CffOperationBudget);
+                            webFonts.OutlineBudget.CffOperationBudget));
                 } else {
-                    contours = run.ShapingResult == null
+                    contours = OfficeFontContours.Mutable(run.ShapingResult == null
                         ? bounded.GetTextContoursBounded(
                             run.Text,
                             cursor,
@@ -256,7 +256,7 @@ internal static partial class HtmlPdfRenderedConverter {
                             runTop,
                             visual.Font.Size,
                             availablePoints,
-                            cancellationToken);
+                            cancellationToken));
                 }
                 sourcePaintGroups.Add(new OutlinedPaintContours(visual.Color, contours));
             }

@@ -30,16 +30,23 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
             try {
                 OfficeDocumentOcrExecutionResult own = await ApplyOcrDocumentAsync(input, execution, effective,
                     budget, timedOut, id, path, cancellationToken).ConfigureAwait(false);
-                foreach (OfficeDocumentDiagnostic diagnostic in own.Diagnostics) {
-                    diagnostic.Location = ProjectLocation(diagnostic.Location, input.Source?.Path, originalVirtualPath,
-                        path, diagnostic.Location?.BlockAnchor ?? string.Empty);
-                    var attributes = diagnostic.Attributes.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
-                    attributes["documentId"] = id;
-                    diagnostic.Attributes = attributes;
-                }
                 AddReport(report, own.Report);
                 recognitions.AddRange(own.Recognitions);
-                diagnostics.AddRange(own.Diagnostics);
+                foreach (OfficeDocumentDiagnostic diagnostic in own.Diagnostics) {
+                    var attributes = diagnostic.Attributes.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+                    attributes["documentId"] = id;
+                    diagnostics.Add(new OfficeDocumentDiagnostic {
+                        Severity = diagnostic.Severity,
+                        Category = diagnostic.Category,
+                        Code = diagnostic.Code,
+                        Message = diagnostic.Message,
+                        Source = diagnostic.Source,
+                        IsRecoverable = diagnostic.IsRecoverable,
+                        Location = ProjectLocation(diagnostic.Location, input.Source?.Path, originalVirtualPath,
+                            path, diagnostic.Location?.BlockAnchor ?? string.Empty),
+                        Attributes = attributes
+                    });
+                }
                 OfficeDocumentReadResult output = own.Document;
                 var nestedResults = new List<OfficeDocumentNestedResult>();
                 IReadOnlyList<OfficeDocumentNestedResult> nested = input.NestedDocuments ?? Array.Empty<OfficeDocumentNestedResult>();

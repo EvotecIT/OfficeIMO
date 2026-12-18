@@ -1098,7 +1098,7 @@ namespace OfficeIMO.Access.Tests {
         public void EventCapabilityRequiresMutableDecodedApplication() {
             const string operation = "application.events.write";
             using AccessDocument modeled = AccessDocument.Create();
-            using AccessDocument readOnly = AccessDocument.Load(Fixture("designer-ace12.accdb"), new AccessLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using AccessDocument readOnly = AccessDocument.Load(Fixture("designer-ace12.accdb"), new AccessLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             using AccessDocument undecoded = AccessDocument.Load(Fixture("designer-ace12.accdb"), new AccessLoadOptions { DecodeApplicationObjects = false });
             using AccessDocument headerOnly = AccessDocument.Load(Fixture("designer-ace12.accdb"), new AccessLoadOptions { DecodeCatalog = false });
             using AccessDocument jet = AccessDocument.Load(Fixture("designer-jet4.mdb"));

@@ -1,12 +1,12 @@
 using OfficeIMO.AI;
 
 // Gold values are declared before inference, independently of prompts and model responses.
-internal sealed record EvaluationFieldGold(string Name, OfficeAiFieldStatus Status, string? Value = null);
+internal sealed record EvaluationFieldGold(string Name, OfficeAIFieldStatus Status, string? Value = null);
 internal sealed record EvaluationTableGold(IReadOnlyList<string> Columns, IReadOnlyList<IReadOnlyList<string>> Rows);
 internal sealed record EvaluationGold(IReadOnlyList<EvaluationFieldGold>? Fields = null,
     EvaluationTableGold? Table = null, IReadOnlyList<string>? FactMarkers = null,
-    OfficeAiResultStatus? Status = OfficeAiResultStatus.Completed, bool RequireSynthesis = false) {
-    public EvaluationScore Score(OfficeAiResult result) {
+    OfficeAIResultStatus? Status = OfficeAIResultStatus.Completed, bool RequireSynthesis = false) {
+    public EvaluationScore Score(OfficeAIResult result) {
         int fieldMatches = Fields?.Count(expected => result.Fields.Any(actual => actual.Name == expected.Name
             && actual.Status == expected.Status && actual.NormalizedValue == expected.Value)) ?? 0;
         string[] expectedCells = Table is null ? Array.Empty<string>() : Cells(Table.Columns, Table.Rows);
@@ -21,10 +21,10 @@ internal sealed record EvaluationGold(IReadOnlyList<EvaluationFieldGold>? Fields
         bool tableCorrect = Table is null || cellMatches == expectedCells.Length && cellMatches == actualCells.Length;
         bool markersCorrect = FactMarkers is null || factMatches == FactMarkers.Count;
         bool stateCorrect = !Status.HasValue || result.Status == Status;
-        bool synthesisCorrect = !RequireSynthesis || result.SynthesisStatus == OfficeAiSynthesisStatus.Completed;
+        bool synthesisCorrect = !RequireSynthesis || result.SynthesisStatus == OfficeAISynthesisStatus.Completed;
         var citationGroups = result.Claims.Select(item => item.Citations).Concat(result.Tables.Select(item => item.Citations))
             .Concat(result.Blocks.Select(item => item.Citations))
-            .Concat(result.Fields.Where(item => item.Status == OfficeAiFieldStatus.Present).Select(item => item.Citations));
+            .Concat(result.Fields.Where(item => item.Status == OfficeAIFieldStatus.Present).Select(item => item.Citations));
         bool citationsCorrect = citationGroups.All(group => group.Count > 0 && group.All(citation =>
             !string.IsNullOrWhiteSpace(citation.EvidenceId) && (citation.QuoteMatched || citation.Quote is null)));
         return new(fieldsCorrect && tableCorrect && markersCorrect && stateCorrect && synthesisCorrect && citationsCorrect,

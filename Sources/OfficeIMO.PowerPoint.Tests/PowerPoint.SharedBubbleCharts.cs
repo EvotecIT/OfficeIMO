@@ -118,7 +118,7 @@ namespace OfficeIMO.Tests {
 
                 using (PowerPointDocument reopened = PowerPointDocument.Load(output,
                            new PowerPointLoadOptions {
-                               AccessMode = DocumentAccessMode.ReadOnly
+                               AccessMode = OfficeDocumentAccessMode.ReadOnly
                            })) {
                     PowerPointChart chart = Assert.Single(reopened.Slides[0].Charts);
                     Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));

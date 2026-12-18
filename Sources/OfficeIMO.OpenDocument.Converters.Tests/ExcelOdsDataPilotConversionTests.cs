@@ -28,9 +28,9 @@ public sealed class ExcelOdsDataPilotConversionTests {
     }
 
     [Theory]
-    [InlineData(OfficeIMO.DocumentAccessMode.ReadOnly)]
-    [InlineData(OfficeIMO.DocumentAccessMode.ReadWrite)]
-    public void WideSharedStringPivotHeadersPreserveNativeBindings(OfficeIMO.DocumentAccessMode accessMode) {
+    [InlineData(OfficeIMO.OfficeDocumentAccessMode.ReadOnly)]
+    [InlineData(OfficeIMO.OfficeDocumentAccessMode.ReadWrite)]
+    public void WideSharedStringPivotHeadersPreserveNativeBindings(OfficeIMO.OfficeDocumentAccessMode accessMode) {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Data");
         const int columns = 128;
@@ -62,7 +62,7 @@ public sealed class ExcelOdsDataPilotConversionTests {
         Assert.Equal("Field-1", pivot.Fields[0].SourceFieldName);
         Assert.Equal("Field-128", pivot.Fields[1].SourceFieldName);
         Assert.True(OdsDocument.Load(new MemoryStream(conversion.Value.ToBytes())).Validate().IsValid);
-        if (accessMode == OfficeIMO.DocumentAccessMode.ReadWrite) {
+        if (accessMode == OfficeIMO.OfficeDocumentAccessMode.ReadWrite) {
             imported.Sheets.Single().Cell(1, 1).Value("Changed");
             Assert.Empty(imported.ConvertToOdsWithEvidence().Value.DataPilotTables);
         }

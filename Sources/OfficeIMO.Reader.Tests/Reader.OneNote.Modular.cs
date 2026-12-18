@@ -197,7 +197,7 @@ public sealed class ReaderOneNoteModularTests {
         Assert.Contains("officeimo.onenote.native", result.CapabilitiesUsed);
         Assert.Contains("officeimo.reader.onenote.offline", result.CapabilitiesUsed);
         ReaderChunk chunk = Assert.Single(result.Chunks);
-        Assert.Equal(1, chunk.Location.Page);
+        Assert.Equal(1, chunk.Location.PageNumber);
         Assert.Equal("testOneNote2016 > So good", chunk.Location.HeadingPath);
         Assert.Contains("This is one note 2016", chunk.Text, StringComparison.Ordinal);
         Assert.Contains("# So good", chunk.Markdown, StringComparison.Ordinal);
@@ -501,12 +501,12 @@ public sealed class ReaderOneNoteModularTests {
             link => {
                 Assert.Equal("https://example.test/a path", link.Uri);
                 Assert.Equal("Example", link.Text);
-                Assert.Equal(1, link.Location.Page);
+                Assert.Equal(1, link.Location.PageNumber);
             },
             link => {
                 Assert.Equal("https://example.test/image target", link.Uri);
                 Assert.Equal("Preview", link.Text);
-                Assert.Equal(1, link.Location.Page);
+                Assert.Equal(1, link.Location.PageNumber);
             });
         Assert.Equal(
             new[] { "onenote-page-0001-asset-0001", "onenote-page-0001-asset-0002" },

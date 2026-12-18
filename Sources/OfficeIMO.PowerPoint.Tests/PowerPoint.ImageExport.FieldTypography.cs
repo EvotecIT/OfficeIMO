@@ -48,12 +48,12 @@ namespace OfficeIMO.Tests {
             Assert.NotEmpty(textBoxSpans);
             Assert.NotEmpty(tableSpans);
             Assert.All(textBoxSpans, span => {
-                Assert.True(span.IsBold);
-                Assert.True(span.IsItalic);
+                Assert.True(span.Bold);
+                Assert.True(span.Italic);
                 Assert.Equal(15D, span.FontSize, 3);
             });
             Assert.All(tableSpans, span => {
-                Assert.True(span.IsBold);
+                Assert.True(span.Bold);
                 Assert.Equal(13D, span.FontSize, 3);
             });
             Assert.Single(svg.Diagnostics, diagnostic => diagnostic.Code == PowerPointImageExportDiagnosticCodes.SmallCapsApproximated);

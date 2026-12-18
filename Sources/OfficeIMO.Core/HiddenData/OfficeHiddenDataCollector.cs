@@ -30,12 +30,12 @@ internal sealed class OfficeHiddenDataCollector {
     /// <summary>Removal options, or null when only inspecting.</summary>
     internal OfficeHiddenDataOptions? Removal { get; }
 
-    internal bool Removes(OfficeHiddenDataKind kind) => Removal?.Removes(kind) == true;
+    internal bool Removes(OfficeHiddenDataKinds kind) => Removal?.Removes(kind) == true;
 
     internal OfficeTrackedChangesAction TrackedChanges => Removal?.TrackedChanges ?? OfficeTrackedChangesAction.Keep;
 
     /// <summary>Records a finding. When its category is selected, runs <paramref name="remove"/> and records <paramref name="removedOutcome"/>; a null action retains it with <paramref name="retainedNote"/>.</summary>
-    internal void Add(OfficeHiddenDataKind kind, string location, string description, string? value = null,
+    internal void Add(OfficeHiddenDataKinds kind, string location, string description, string? value = null,
         Action? remove = null, string? retainedNote = null, OfficeHiddenDataOutcome removedOutcome = OfficeHiddenDataOutcome.Removed) {
         if (Removal == null) {
             Record(kind, location, description, value, OfficeHiddenDataOutcome.Found, null);
@@ -51,7 +51,7 @@ internal sealed class OfficeHiddenDataCollector {
 
     /// <summary>Records a finding whose outcome the format decided itself.</summary>
     /// <remarks>A null <paramref name="note"/> takes the standard sentence for <paramref name="reason"/>; a retained finding without a reason is <see cref="OfficeHiddenDataReason.NeededByDocument"/>.</remarks>
-    internal void Record(OfficeHiddenDataKind kind, string location, string description, string? value,
+    internal void Record(OfficeHiddenDataKinds kind, string location, string description, string? value,
         OfficeHiddenDataOutcome outcome, string? note, OfficeProvenanceEvidence? provenance = null,
         OfficeHiddenDataScope scope = OfficeHiddenDataScope.Document, OfficeHiddenDataReason reason = OfficeHiddenDataReason.None,
         string? part = null) {
@@ -68,7 +68,7 @@ internal sealed class OfficeHiddenDataCollector {
     internal static readonly string NotSelectedText = NoteFor(OfficeHiddenDataReason.NotSelected)!;
 
     /// <summary>The outcome for a finding the format removes itself: found when inspecting, retained when its category is not selected, otherwise <paramref name="removed"/>.</summary>
-    internal OfficeHiddenDataOutcome Resolve(OfficeHiddenDataKind kind, bool removed, OfficeHiddenDataReason retainedReason, out OfficeHiddenDataReason reason) {
+    internal OfficeHiddenDataOutcome Resolve(OfficeHiddenDataKinds kind, bool removed, OfficeHiddenDataReason retainedReason, out OfficeHiddenDataReason reason) {
         reason = OfficeHiddenDataReason.None;
         if (Removal == null) return OfficeHiddenDataOutcome.Found;
         if (!Removal.Removes(kind)) {

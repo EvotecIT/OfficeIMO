@@ -66,8 +66,8 @@ public sealed class OpenOfficeProjectCommand : OfficeLifecycleCmdlet<ProjectDocu
     }
     private ProjectLoadOptions BuildLoadOptions() {
         ProjectLoadOptions options = Untrusted.IsPresent ? ProjectLoadOptions.UntrustedDefaults : LoadOptions?.Clone() ?? new ProjectLoadOptions();
-        if (ReadOnly.IsPresent) options.AccessMode = DocumentAccessMode.ReadOnly;
-        options.PersistenceMode = DocumentPersistenceMode.Explicit;
+        if (ReadOnly.IsPresent) options.AccessMode = OfficeDocumentAccessMode.ReadOnly;
+        options.PersistenceMode = OfficeDocumentPersistenceMode.Explicit;
         return options;
     }
 

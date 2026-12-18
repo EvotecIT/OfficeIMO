@@ -42,7 +42,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
             string source = Path.Combine(root, "deck[1].pptx"), outputPath = Path.Combine(root, "selected.svg");
             byte[] saved = document.ToBytes(new PowerPointSaveOptions { Password = password });
             File.WriteAllBytes(source, saved);
-            using var readOnly = PowerPointDocument.Load(source, new PowerPointLoadOptions { Password = password, AccessMode = DocumentAccessMode.ReadOnly });
+            using var readOnly = PowerPointDocument.Load(source, new PowerPointLoadOptions { Password = password, AccessMode = OfficeDocumentAccessMode.ReadOnly });
             var retainedSlide = document.Slides[1];
             retainedSlide.BackgroundColor = OfficeColor.Parse("AABBCC");
             var options = new PowerPointImageExportOptions { PageSelector = OfficePageSelector.Parse("2"), Scale = 1.5D };
@@ -72,7 +72,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
             Assert.Equal(1.5D, options.Scale);
             Assert.Equal(saved, File.ReadAllBytes(source));
             Assert.Same(retainedSlide, document.Slides[1]);
-            Assert.Equal(DocumentAccessMode.ReadOnly, readOnly.AccessMode);
+            Assert.Equal(OfficeDocumentAccessMode.ReadOnly, readOnly.AccessMode);
         } finally { Directory.Delete(root, true); }
     }
 

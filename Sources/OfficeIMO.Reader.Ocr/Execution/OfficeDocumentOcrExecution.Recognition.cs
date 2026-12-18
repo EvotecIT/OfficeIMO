@@ -7,7 +7,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
         OcrReviewEvidence? review = result.Review;
         OcrQualityAssessment quality = review?.Quality ?? new OcrReviewPolicy().Assess(result);
         bool incomplete = normalizedWithLoss || result.OmittedSpanCount > 0 || result.OmittedDiagnosticCount > 0
-            || result.Diagnostics.Any(item => item.OmittedAttributeCount > 0 || (item.Severity != OcrDiagnosticSeverity.Info && !item.Code.StartsWith("adaptive-ocr-", StringComparison.Ordinal)));
+            || result.Diagnostics.Any(item => item.OmittedAttributeCount > 0 || (item.Severity != OfficeDiagnosticSeverity.Information && !item.Code.StartsWith("adaptive-ocr-", StringComparison.Ordinal)));
         return new OfficeDocumentRecognitionEvidence(OfficeDocumentOcrEnrichmentExtensions.RecognitionIdentity(result.Provider),
             OfficeDocumentOcrEnrichmentExtensions.RecognitionIdentity(result.Model),
             OfficeDocumentOcrEnrichmentExtensions.RecognitionIdentity(result.Language), result.Confidence,

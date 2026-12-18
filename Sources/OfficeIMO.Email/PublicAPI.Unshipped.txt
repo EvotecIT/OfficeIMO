@@ -468,7 +468,6 @@ OfficeIMO.Email.Data.EmailDataOpenOptions.UseStreamingEmailReader.set -> void
 OfficeIMO.Email.Data.EmailDataOpenOptionsFluent
 OfficeIMO.Email.Data.EmailDataOpenResult
 OfficeIMO.Email.Data.EmailDataOpenResult.AddressBook.get -> OfficeIMO.Email.AddressBook.OfflineAddressBookSession?
-OfficeIMO.Email.Data.EmailDataOpenResult.Artifact.get -> object!
 OfficeIMO.Email.Data.EmailDataOpenResult.Calendar.get -> OfficeIMO.Email.IcsDocument?
 OfficeIMO.Email.Data.EmailDataOpenResult.Contact.get -> OfficeIMO.Email.VCardDocument?
 OfficeIMO.Email.Data.EmailDataOpenResult.Dispose() -> void
@@ -1049,7 +1048,7 @@ OfficeIMO.Email.EmailMailboxReader.EmailMailboxReader() -> void
 OfficeIMO.Email.EmailMailboxReader.EmailMailboxReader(OfficeIMO.Email.EmailMailboxLoadOptions! options) -> void
 OfficeIMO.Email.EmailMailboxReader.Options.get -> OfficeIMO.Email.EmailMailboxLoadOptions!
 OfficeIMO.Email.EmailMailboxReader.ReadEntries(System.IO.Stream! stream, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<OfficeIMO.Email.EmailMailboxEntryReadResult!>!
-OfficeIMO.Email.EmailMailboxReader.ReadEntries(string! filePath, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<OfficeIMO.Email.EmailMailboxEntryReadResult!>!
+OfficeIMO.Email.EmailMailboxReader.ReadEntries(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<OfficeIMO.Email.EmailMailboxEntryReadResult!>!
 OfficeIMO.Email.EmailMailboxSaveOptions
 OfficeIMO.Email.EmailMailboxSaveOptions.Clone() -> OfficeIMO.Email.EmailMailboxSaveOptions!
 OfficeIMO.Email.EmailMailboxSaveOptions.EmailMailboxSaveOptions() -> void
@@ -1183,7 +1182,6 @@ OfficeIMO.Email.EmailProcessingBudgetSnapshot.PartCount.get -> int
 OfficeIMO.Email.EmailProcessingBudgetSnapshot.PropertyCount.get -> int
 OfficeIMO.Email.EmailProcessingBudgetSnapshot.TnefAttributeCount.get -> int
 OfficeIMO.Email.EmailProtectionInfo
-OfficeIMO.Email.EmailProtectionInfo.EmailProtectionInfo() -> void
 OfficeIMO.Email.EmailProtectionInfo.InlinePgp.get -> OfficeIMO.Email.EmailInlinePgpKind
 OfficeIMO.Email.EmailProtectionInfo.IsProtected.get -> bool
 OfficeIMO.Email.EmailProtectionInfo.Kind.get -> OfficeIMO.Email.EmailProtectionKind
@@ -1955,7 +1953,7 @@ OfficeIMO.Email.OutlookMeetingCommunication.ReplyAt.get -> System.DateTimeOffset
 OfficeIMO.Email.OutlookMeetingCommunication.ReplyAt.set -> void
 OfficeIMO.Email.OutlookMeetingCommunication.ReplyName.get -> string?
 OfficeIMO.Email.OutlookMeetingCommunication.ReplyName.set -> void
-OfficeIMO.Email.OutlookMeetingCommunication.RequestType.get -> OfficeIMO.Email.OutlookMeetingRequestType?
+OfficeIMO.Email.OutlookMeetingCommunication.RequestType.get -> OfficeIMO.Email.OutlookMeetingRequestTypes?
 OfficeIMO.Email.OutlookMeetingCommunication.RequestType.set -> void
 OfficeIMO.Email.OutlookMeetingCommunication.RequestTypeValue.get -> int?
 OfficeIMO.Email.OutlookMeetingCommunication.RequestTypeValue.set -> void
@@ -1968,13 +1966,13 @@ OfficeIMO.Email.OutlookMeetingCommunicationKind.RequestOrUpdate = 1 -> OfficeIMO
 OfficeIMO.Email.OutlookMeetingCommunicationKind.ResponseAccepted = 3 -> OfficeIMO.Email.OutlookMeetingCommunicationKind
 OfficeIMO.Email.OutlookMeetingCommunicationKind.ResponseDeclined = 5 -> OfficeIMO.Email.OutlookMeetingCommunicationKind
 OfficeIMO.Email.OutlookMeetingCommunicationKind.ResponseTentative = 4 -> OfficeIMO.Email.OutlookMeetingCommunicationKind
-OfficeIMO.Email.OutlookMeetingRequestType
-OfficeIMO.Email.OutlookMeetingRequestType.DelegatorCopy = 1048576 -> OfficeIMO.Email.OutlookMeetingRequestType
-OfficeIMO.Email.OutlookMeetingRequestType.FullUpdate = 65536 -> OfficeIMO.Email.OutlookMeetingRequestType
-OfficeIMO.Email.OutlookMeetingRequestType.InformationalUpdate = 131072 -> OfficeIMO.Email.OutlookMeetingRequestType
-OfficeIMO.Email.OutlookMeetingRequestType.InitialRequest = 1 -> OfficeIMO.Email.OutlookMeetingRequestType
-OfficeIMO.Email.OutlookMeetingRequestType.None = 0 -> OfficeIMO.Email.OutlookMeetingRequestType
-OfficeIMO.Email.OutlookMeetingRequestType.OutOfDate = 524288 -> OfficeIMO.Email.OutlookMeetingRequestType
+OfficeIMO.Email.OutlookMeetingRequestTypes
+OfficeIMO.Email.OutlookMeetingRequestTypes.DelegatorCopy = 1048576 -> OfficeIMO.Email.OutlookMeetingRequestTypes
+OfficeIMO.Email.OutlookMeetingRequestTypes.FullUpdate = 65536 -> OfficeIMO.Email.OutlookMeetingRequestTypes
+OfficeIMO.Email.OutlookMeetingRequestTypes.InformationalUpdate = 131072 -> OfficeIMO.Email.OutlookMeetingRequestTypes
+OfficeIMO.Email.OutlookMeetingRequestTypes.InitialRequest = 1 -> OfficeIMO.Email.OutlookMeetingRequestTypes
+OfficeIMO.Email.OutlookMeetingRequestTypes.None = 0 -> OfficeIMO.Email.OutlookMeetingRequestTypes
+OfficeIMO.Email.OutlookMeetingRequestTypes.OutOfDate = 524288 -> OfficeIMO.Email.OutlookMeetingRequestTypes
 OfficeIMO.Email.OutlookNote
 OfficeIMO.Email.OutlookNote.Color.get -> int?
 OfficeIMO.Email.OutlookNote.Color.set -> void
@@ -2475,7 +2473,7 @@ OfficeIMO.Email.OutlookVoteOption.UseUsReplyHeaders.get -> bool
 OfficeIMO.Email.OutlookVoteOption.UseUsReplyHeaders.set -> void
 OfficeIMO.Email.OutlookVoteOptionFluent
 OfficeIMO.Email.OutlookVoteSendBehavior
-OfficeIMO.Email.OutlookVoteSendBehavior.Automatic = 1 -> OfficeIMO.Email.OutlookVoteSendBehavior
+OfficeIMO.Email.OutlookVoteSendBehavior.Auto = 1 -> OfficeIMO.Email.OutlookVoteSendBehavior
 OfficeIMO.Email.OutlookVoteSendBehavior.Prompt = 2 -> OfficeIMO.Email.OutlookVoteSendBehavior
 OfficeIMO.Email.OutlookVoting
 OfficeIMO.Email.OutlookVoting.ClearOptions() -> void
@@ -2635,7 +2633,6 @@ OfficeIMO.Email.Store.EmailConversationOrphanReply.ParentMessageId.get -> string
 OfficeIMO.Email.Store.EmailConversationOrphanReply.Reason.get -> OfficeIMO.Email.Store.EmailConversationOrphanReason
 OfficeIMO.Email.Store.EmailStore
 OfficeIMO.Email.Store.EmailStore.DisplayName.get -> string?
-OfficeIMO.Email.Store.EmailStore.EmailStore() -> void
 OfficeIMO.Email.Store.EmailStore.Folders.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.Store.EmailStoreFolder!>!
 OfficeIMO.Email.Store.EmailStore.Format.get -> OfficeIMO.Email.Store.EmailStoreFormat
 OfficeIMO.Email.Store.EmailStore.ItemCount.get -> int
@@ -4878,7 +4875,7 @@ static OfficeIMO.Email.OutlookMeetingCommunicationFluent.ProposedEnd(this Office
 static OfficeIMO.Email.OutlookMeetingCommunicationFluent.ProposedStart(this OfficeIMO.Email.OutlookMeetingCommunication! outlookMeetingCommunication, System.DateTimeOffset? value) -> OfficeIMO.Email.OutlookMeetingCommunication!
 static OfficeIMO.Email.OutlookMeetingCommunicationFluent.ReplyAt(this OfficeIMO.Email.OutlookMeetingCommunication! outlookMeetingCommunication, System.DateTimeOffset? value) -> OfficeIMO.Email.OutlookMeetingCommunication!
 static OfficeIMO.Email.OutlookMeetingCommunicationFluent.ReplyName(this OfficeIMO.Email.OutlookMeetingCommunication! outlookMeetingCommunication, string? value) -> OfficeIMO.Email.OutlookMeetingCommunication!
-static OfficeIMO.Email.OutlookMeetingCommunicationFluent.RequestType(this OfficeIMO.Email.OutlookMeetingCommunication! outlookMeetingCommunication, OfficeIMO.Email.OutlookMeetingRequestType? value) -> OfficeIMO.Email.OutlookMeetingCommunication!
+static OfficeIMO.Email.OutlookMeetingCommunicationFluent.RequestType(this OfficeIMO.Email.OutlookMeetingCommunication! outlookMeetingCommunication, OfficeIMO.Email.OutlookMeetingRequestTypes? value) -> OfficeIMO.Email.OutlookMeetingCommunication!
 static OfficeIMO.Email.OutlookMeetingCommunicationFluent.RequestTypeValue(this OfficeIMO.Email.OutlookMeetingCommunication! outlookMeetingCommunication, int? value) -> OfficeIMO.Email.OutlookMeetingCommunication!
 static OfficeIMO.Email.OutlookMeetingCommunicationFluent.Silent(this OfficeIMO.Email.OutlookMeetingCommunication! outlookMeetingCommunication, bool? value = true) -> OfficeIMO.Email.OutlookMeetingCommunication!
 static OfficeIMO.Email.OutlookNoteFluent.Color(this OfficeIMO.Email.OutlookNote! outlookNote, int? value) -> OfficeIMO.Email.OutlookNote!

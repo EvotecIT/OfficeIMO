@@ -17,7 +17,7 @@ internal static partial class OfficeDocumentModelTraversal {
         internal void Add(OfficeDocumentBlock block, OfficeDocumentPage page) {
             ReaderLocation fallback = BuildPageLocation(page);
             // Explicit block container coordinates remain authoritative.
-            if (block.Location?.Slide.HasValue == true || !string.IsNullOrWhiteSpace(block.Location?.Sheet)) fallback.Page = null;
+            if (block.Location?.Slide.HasValue == true || !string.IsNullOrWhiteSpace(block.Location?.Sheet)) fallback.PageNumber = null;
             ReaderLocation location = MergeLocation(block.Location, fallback, null);
             _regions.Add(location, block.Region);
             if (!_locations.ContainsKey(block)) _locations.Add(block, location);

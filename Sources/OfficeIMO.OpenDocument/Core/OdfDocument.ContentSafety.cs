@@ -20,12 +20,12 @@ public abstract partial class OdfDocument {
 
     /// <summary>Inspects an OpenDocument package without treating concealment as evidence of AI authorship.</summary>
     public static OfficeContentSafetyReport InspectContentSafety(
-        string filePath,
+        string path,
         OfficeContentSafetyOptions? options = null,
         OdfLoadOptions? loadOptions = null) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
         OfficeContentSafetyOptions effective = options ?? new OfficeContentSafetyOptions();
-        return InspectContentSafety(OfficeContentSafetyInputGuard.ReadAllBytes(filePath, effective, inspectZipPackage: true), effective, loadOptions);
+        return InspectContentSafety(OfficeContentSafetyInputGuard.ReadAllBytes(path, effective, inspectZipPackage: true), effective, loadOptions);
     }
 
     /// <summary>Removes exact selected OpenDocument text nodes and verifies the preservation-aware rewritten package.</summary>

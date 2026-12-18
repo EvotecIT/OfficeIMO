@@ -521,14 +521,14 @@ public sealed class ReaderHierarchicalChunkingTests {
             Kind = "heading",
             Level = 1,
             Text = "Page one",
-            Location = new ReaderLocation { Page = 1, SourceBlockIndex = 0 }
+            Location = new ReaderLocation { PageNumber = 1, SourceBlockIndex = 0 }
         };
         var pageTwoHeading = new OfficeDocumentBlock {
             Id = "p2-heading",
             Kind = "heading",
             Level = 1,
             Text = "Page two",
-            Location = new ReaderLocation { Page = 2, SourceBlockIndex = 0 }
+            Location = new ReaderLocation { PageNumber = 2, SourceBlockIndex = 0 }
         };
         var pageOneBody = new OfficeDocumentBlock {
             Id = "p1-body",
@@ -546,12 +546,12 @@ public sealed class ReaderHierarchicalChunkingTests {
             Pages = new[] {
                 new OfficeDocumentPage {
                     Number = 1,
-                    Location = new ReaderLocation { Page = 1 },
+                    Location = new ReaderLocation { PageNumber = 1 },
                     Blocks = new[] { pageOneBody }
                 },
                 new OfficeDocumentPage {
                     Number = 2,
-                    Location = new ReaderLocation { Page = 2 },
+                    Location = new ReaderLocation { PageNumber = 2 },
                     Blocks = new[] { pageTwoBody }
                 }
             }
@@ -613,7 +613,7 @@ public sealed class ReaderHierarchicalChunkingTests {
             });
 
         ReaderChunk chunk = Assert.Single(result.Chunks);
-        Assert.Equal(2, chunk.Location.Page);
+        Assert.Equal(2, chunk.Location.PageNumber);
         Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "hierarchical-input-chunk-limit");
     }
 
@@ -640,8 +640,8 @@ public sealed class ReaderHierarchicalChunkingTests {
             });
 
         Assert.Equal(new[] { "other", "body" }, result.Chunks.Select(chunk => chunk.Text));
-        Assert.Equal(1, result.Chunks[0].Location.Page);
-        Assert.Equal(2, result.Chunks[1].Location.Page);
+        Assert.Equal(1, result.Chunks[0].Location.PageNumber);
+        Assert.Equal(2, result.Chunks[1].Location.PageNumber);
     }
 
     [Fact]
@@ -667,7 +667,7 @@ public sealed class ReaderHierarchicalChunkingTests {
             });
 
         ReaderChunk chunk = Assert.Single(result.Chunks);
-        Assert.Equal(7, chunk.Location.Page);
+        Assert.Equal(7, chunk.Location.PageNumber);
     }
 
     [Fact]
@@ -690,7 +690,7 @@ public sealed class ReaderHierarchicalChunkingTests {
             });
 
         ReaderChunk chunk = Assert.Single(result.Chunks);
-        Assert.Equal(7, chunk.Location.Page);
+        Assert.Equal(7, chunk.Location.PageNumber);
         Assert.DoesNotContain(
             result.Diagnostics,
             diagnostic => diagnostic.Code == "hierarchical-input-chunk-limit");
@@ -782,7 +782,7 @@ public sealed class ReaderHierarchicalChunkingTests {
     [Fact]
     public void Chunk_BoundsLeafTitlesAndPathsWithoutChangingLeafIdentity() {
         ReaderChunk source = CreateChunk("stable-id", "body");
-        source.Location.Page = null;
+        source.Location.PageNumber = null;
         source.Location.BlockAnchor = new string('a', 50);
         var options = new ReaderHierarchicalChunkingOptions {
             MaxTokens = 10,
@@ -905,7 +905,7 @@ public sealed class ReaderHierarchicalChunkingTests {
 
         ReaderChunkHierarchyResult result = ReaderHierarchicalChunker.Chunk(document);
 
-        Assert.Equal(4, Assert.Single(result.Chunks).Location.Page);
+        Assert.Equal(4, Assert.Single(result.Chunks).Location.PageNumber);
         ReaderChunkHierarchyNode page = Assert.Single(result.Nodes, node => node.Kind == ReaderChunkHierarchyNodeKind.Container);
         Assert.Equal("Page 4", page.Title);
     }
@@ -924,7 +924,7 @@ public sealed class ReaderHierarchicalChunkingTests {
 
         ReaderChunkHierarchyResult result = ReaderHierarchicalChunker.Chunk(document);
 
-        Assert.Equal(7, Assert.Single(result.Chunks).Location.Page);
+        Assert.Equal(7, Assert.Single(result.Chunks).Location.PageNumber);
         Assert.Equal("Page 7", Assert.Single(result.Nodes, node => node.Kind == ReaderChunkHierarchyNodeKind.Container).Title);
     }
 
@@ -946,7 +946,7 @@ public sealed class ReaderHierarchicalChunkingTests {
 
         ReaderLocation location = Assert.Single(result.Chunks).Location;
         Assert.Equal("Inventory", location.Sheet);
-        Assert.Null(location.Page);
+        Assert.Null(location.PageNumber);
         Assert.Equal("Sheet: Inventory", Assert.Single(result.Nodes, node => node.Kind == ReaderChunkHierarchyNodeKind.Container).Title);
     }
 
@@ -975,7 +975,7 @@ public sealed class ReaderHierarchicalChunkingTests {
 
         ReaderLocation location = Assert.Single(result.Chunks).Location;
         Assert.Equal("Inventory", location.Sheet);
-        Assert.Null(location.Page);
+        Assert.Null(location.PageNumber);
     }
 
     [Fact]
@@ -1047,7 +1047,7 @@ public sealed class ReaderHierarchicalChunkingTests {
 
         ReaderLocation location = Assert.Single(result.Chunks).Location;
         Assert.Equal(3, location.Slide);
-        Assert.Null(location.Page);
+        Assert.Null(location.PageNumber);
         Assert.Equal("Slide 3", Assert.Single(result.Nodes, node => node.Kind == ReaderChunkHierarchyNodeKind.Container).Title);
     }
 
@@ -1428,7 +1428,7 @@ public sealed class ReaderHierarchicalChunkingTests {
             Text = text,
             Location = new ReaderLocation {
                 Path = "source.txt",
-                Page = page,
+                PageNumber = page,
                 HeadingPath = headingPath,
                 HeadingSlug = headingSlug,
                 BlockAnchor = id

@@ -43,7 +43,7 @@ internal sealed record StudioProjectSnapshot(byte[] Bytes, string FileName, Proj
         name = name.Trim();
         var limits = ProjectLoadOptions.UntrustedDefaults;
         limits.SourceName = FileName;
-        limits.AccessMode = DocumentAccessMode.ReadWrite;
+        limits.AccessMode = OfficeDocumentAccessMode.ReadWrite;
         using var input = new MemoryStream(Bytes, false);
         using var plan = ProjectDocument.Load(input, limits, token);
         plan.Tasks.GetByUid(uid).Name = name;

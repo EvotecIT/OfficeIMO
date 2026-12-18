@@ -162,7 +162,7 @@ public sealed class DrawingManagedControlCompositionTests {
         ManagedTextShapingTestAssets.CreateTrackingTable(new[] { 10D, 20D }, new[] { -1D, 1D },
             new[] { new short[] { -120, -40 }, new short[] { -80, 40 } }));
 
-    private static void EqualContours(List<List<OfficePoint>> expected, List<List<OfficePoint>> actual) {
+    private static void EqualContours(IReadOnlyList<IReadOnlyList<OfficePoint>> expected, IReadOnlyList<IReadOnlyList<OfficePoint>> actual) {
         Assert.Equal(expected.Count, actual.Count);
         for (int contour = 0; contour < expected.Count; contour++) Assert.Equal(expected[contour].ToArray(), actual[contour].ToArray());
     }

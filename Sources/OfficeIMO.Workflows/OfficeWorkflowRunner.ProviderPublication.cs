@@ -44,13 +44,13 @@ public sealed partial class OfficeWorkflowRunner {
             }
             bool uncertain = preparationStarted || OfficeStreamPublication.MayHaveChangedDestination(error);
             status = uncertain ? OfficeWorkflowStatus.Unconfirmed
-                : error is OperationCanceledException && token.IsCancellationRequested ? OfficeWorkflowStatus.Cancelled : OfficeWorkflowStatus.Failed;
+                : error is OperationCanceledException && token.IsCancellationRequested ? OfficeWorkflowStatus.Canceled : OfficeWorkflowStatus.Failed;
             if (uncertain) recovery = lease?.Recovery;
             summary = uncertain
                 ? "The provider output could not be verified. Check the destination and open the recovery copy before trying again."
-                : status == OfficeWorkflowStatus.Cancelled ? "Cancelled before the provider write began." : "Provider publication failed: " + error.Message;
+                : status == OfficeWorkflowStatus.Canceled ? "Cancelled before the provider write began." : "Provider publication failed: " + error.Message;
             diagnostics.Add(WorkflowDiagnostics.Create(uncertain ? "ProviderPublicationUnconfirmed" : "ProviderPublicationFailed",
-                summary, status == OfficeWorkflowStatus.Cancelled ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Error,
+                summary, status == OfficeWorkflowStatus.Canceled ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Error,
                 "publish"));
         } finally {
             lease?.Dispose();

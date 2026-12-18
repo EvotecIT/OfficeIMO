@@ -27,21 +27,21 @@ The project reference brings in the AI engine and Reader Core; add format reader
 using OfficeIMO.AI;
 using OfficeIMO.AI.IntelligenceX;
 
-using var executor = await IntelligenceXOfficeAiExecutor.ConnectAsync(
-    new OfficeAiExecutionProfile {
+using var executor = await IntelligenceXOfficeAIExecutor.ConnectAsync(
+    new OfficeAIExecutionProfile {
         Id = "chatgpt-documents",
         Provider = "ChatGPT",
         Model = "gpt-5.5",
         SupportsImages = true,
         EnforcesJsonSchema = true
-    }, new OfficeAiIntelligenceXOptions {
+    }, new OfficeAIIntelligenceXOptions {
         PreferCurrentCodexSession = true
     });
 
-var engine = new OfficeAiEngine(executor);
+var engine = new OfficeAIEngine(executor);
 ```
 
-The native route uses IX's authentication support. `PreferCurrentCodexSession` explicitly chooses the existing local Codex login over an older IX credential when available. The adapter does not redirect the native endpoint or overwrite Codex's authentication file. A hosted operation still requires `OfficeAiRequest.AllowRemoteProcessing = true`.
+The native route uses IX's authentication support. `PreferCurrentCodexSession` explicitly chooses the existing local Codex login over an older IX credential when available. The adapter does not redirect the native endpoint or overwrite Codex's authentication file. A hosted operation still requires `OfficeAIRequest.AllowRemoteProcessing = true`.
 
 The example model is an explicit profile setting. If it is unavailable for an account, select an available model and qualify it; the adapter does not silently choose a replacement.
 
@@ -50,16 +50,16 @@ For application-specific accounts, set `AuthStore` to a host-owned IX store, set
 ## Compatible HTTP
 
 ```csharp
-using var executor = await IntelligenceXOfficeAiExecutor.ConnectAsync(
-    new OfficeAiExecutionProfile {
+using var executor = await IntelligenceXOfficeAIExecutor.ConnectAsync(
+    new OfficeAIExecutionProfile {
         Id = "local-documents",
         Provider = "Local runtime",
         Model = "your-installed-model",
         IsLocal = true,
         SupportsImages = false,
         EnforcesJsonSchema = false
-    }, new OfficeAiIntelligenceXOptions {
-        Transport = OfficeAiIntelligenceXTransport.CompatibleHttp,
+    }, new OfficeAIIntelligenceXOptions {
+        Transport = OfficeAIIntelligenceXTransport.CompatibleHttp,
         Endpoint = new Uri("http://127.0.0.1:11434/v1"),
         Streaming = false
     });
@@ -71,18 +71,18 @@ Local profiles require a loopback endpoint. HTTP redirects are disabled; local c
 
 ## Copilot
 
-Select `OfficeAiIntelligenceXTransport.CopilotNative` with an explicit model available to the authenticated account. The SDK sends HTTPS requests directly and selects Responses or Chat Completions using the Copilot model catalog. The profile must use `IsLocal = false`; set `SupportsImages` and `EnforcesJsonSchema` for the selected model's qualified capabilities.
+Select `OfficeAIIntelligenceXTransport.CopilotNative` with an explicit model available to the authenticated account. The SDK sends HTTPS requests directly and selects Responses or Chat Completions using the Copilot model catalog. The profile must use `IsLocal = false`; set `SupportsImages` and `EnforcesJsonSchema` for the selected model's qualified capabilities.
 
 ```csharp
-using var executor = await IntelligenceXOfficeAiExecutor.ConnectAsync(
-    new OfficeAiExecutionProfile {
+using var executor = await IntelligenceXOfficeAIExecutor.ConnectAsync(
+    new OfficeAIExecutionProfile {
         Id = "copilot-documents",
         Provider = "GitHub Copilot",
         Model = "your-available-model",
         SupportsImages = false,
         EnforcesJsonSchema = true
-    }, new OfficeAiIntelligenceXOptions {
-        Transport = OfficeAiIntelligenceXTransport.CopilotNative
+    }, new OfficeAIIntelligenceXOptions {
+        Transport = OfficeAIIntelligenceXTransport.CopilotNative
     });
 ```
 

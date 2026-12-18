@@ -663,7 +663,7 @@ namespace OfficeIMO.Tests {
         public void ANewWorkbookSavedOnDisposeWritesItsDestinationWithoutTheSdk(bool toFile) {
             string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xlsx");
             using var destination = new MemoryStream();
-            var options = new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose };
+            var options = new ExcelCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose };
             IReadOnlyList<string> fallbacks;
             using (ExcelDocument document = toFile ? ExcelDocument.Create(path, options) : ExcelDocument.Create(destination, options)) {
                 document.AddSheet("Data").Cell(1, 1).Value("Saved on dispose");

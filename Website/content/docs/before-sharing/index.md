@@ -48,9 +48,9 @@ Remove hidden data first and fix accessibility second: the scrub removes the aut
 `RemoveHiddenData()` with no options removes the categories that never change what readers see, including scripts and other actions that run when the file is opened. These stay until you select them, because removing them changes the content or what the file discloses:
 
 - **Tracked changes.** Accepting or rejecting them changes the text. Set `TrackedChanges` to `OfficeTrackedChangesAction.AcceptAll` or `RejectAll`.
-- **Hidden text, sheets, rows, columns, slides and shapes.** Readers would get different content, and deleting hidden rows or sheets can break formulas. Add `OfficeHiddenDataKind.HiddenContent`.
-- **Attached files and PDF bookmarks.** The reader may need them. Add `OfficeHiddenDataKind.Attachments` or `Bookmarks`.
-- **Content Credentials and AI labels.** They tell the reader how content was made, for example that a picture is AI-generated. Add `OfficeHiddenDataKind.Provenance`, and use `options.Provenance` to keep some kinds of record.
+- **Hidden text, sheets, rows, columns, slides and shapes.** Readers would get different content, and deleting hidden rows or sheets can break formulas. Add `OfficeHiddenDataKinds.HiddenContent`.
+- **Attached files and PDF bookmarks.** The reader may need them. Add `OfficeHiddenDataKinds.Attachments` or `Bookmarks`.
+- **Content Credentials and AI labels.** They tell the reader how content was made, for example that a picture is AI-generated. Add `OfficeHiddenDataKinds.Provenance`, and use `options.Provenance` to keep some kinds of record.
 - **Power Query data in a workbook.** The workbook's queries live there. Delete the queries in Excel.
 
 Two items are reported but always kept, because removing them would break the file: links that formulas or pivot refreshes depend on, and linked images and OLE links in Word. One item is always removed: Content Credentials that cover the whole file, such as `META-INF/content_credential.c2pa` in a package or a credential embedded in a PDF. They cover every byte, so any change invalidates them; the finding's `Reason` is `WholeFileCredentialsCannotSurvive`. To remove provenance and leave every other byte alone, use `RemoveProvenance` instead of `RemoveHiddenData`.

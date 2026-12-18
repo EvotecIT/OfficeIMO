@@ -52,7 +52,7 @@ public sealed class XpsAccessibilityTests {
         var model = doc.ToOfficeDocumentModel();
         var asset = Assert.Single(model.Assets);
         Assert.Equal(Short, asset.Title); Assert.Equal(Alternative, asset.AltText);
-        Assert.Equal(1, asset.Location.Page); Assert.Null(asset.PayloadBytes);
+        Assert.Equal(1, asset.Location.PageNumber); Assert.Null(asset.PayloadBytes);
         var result = doc.ReadDocument();
         var restored = OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(result));
         Assert.Equal(Short, Assert.Single(restored.Assets).Title);

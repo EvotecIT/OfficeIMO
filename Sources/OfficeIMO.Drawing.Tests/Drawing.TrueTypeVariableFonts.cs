@@ -353,9 +353,9 @@ public sealed partial class DrawingTrueTypeVariableFontTests {
         OfficeOpenTypeReader reader = Assert.IsType<OfficeOpenTypeReader>(OfficeOpenTypeReader.TryCreate(original));
         OfficeFontVariationModel model = OfficeFontVariationModel.Create(reader, requestedValues: null);
         byte[] withMvar = ReplaceHvarWithMvar(original, CreateHorizontalMetricsMvar(model));
-        OfficeTrueTypeFont baseline = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(original));
+        OfficeTrueTypeFont baseline = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(original));
 
-        OfficeTrueTypeFont defaultInstance = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(withMvar));
+        OfficeTrueTypeFont defaultInstance = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(withMvar));
 
         Assert.Equal(baseline.LineHeight(24D), defaultInstance.LineHeight(24D), 6);
         Assert.Equal(baseline.LineSpacingRatio, defaultInstance.LineSpacingRatio, 6);
@@ -591,9 +591,14 @@ public sealed partial class DrawingTrueTypeVariableFontTests {
     private sealed class CapturingFontProgramProvider : IOfficeFontProgramProvider {
         internal OfficeFontProgramLoadRequest? LastRequest { get; private set; }
 
-        public OfficeFontProgramLoadResult? TryLoad(OfficeFontProgramLoadRequest request) {
+        public bool TryLoad(OfficeFontProgramLoadRequest request,
+#if NETCOREAPP3_0_OR_GREATER
+            [System.Diagnostics.CodeAnalysis.NotNullWhen(true)]
+#endif
+            out OfficeFontProgramLoadResult? result) {
             LastRequest = request;
-            return null;
+            result = null;
+            return false;
         }
     }
 
@@ -716,7 +721,7 @@ public sealed partial class DrawingTrueTypeVariableFontTests {
 
     private static void WriteInt16(byte[] data, int offset, int value) => WriteUInt16(data, offset, unchecked((ushort)value));
 
-    private static string Serialize(IReadOnlyList<List<OfficePoint>> contours) {
+    private static string Serialize(IReadOnlyList<IReadOnlyList<OfficePoint>> contours) {
         var text = new StringBuilder();
         foreach (List<OfficePoint> contour in contours) {
             foreach (OfficePoint point in contour) text.Append(point.X.ToString("R", CultureInfo.InvariantCulture)).Append(',').Append(point.Y.ToString("R", CultureInfo.InvariantCulture)).Append(';');

@@ -4,7 +4,9 @@ using OfficeIMO.Publisher.Internal;
 namespace OfficeIMO.Publisher;
 
 /// <summary>A managed editable publication, loaded from Publisher or created in memory, with bounded native source saving and SVG export.</summary>
-public sealed partial class PublisherDocument : IDisposable {
+public sealed partial class PublisherDocument : IOfficeDocument {
+    OfficeDocumentFormat IOfficeDocument.Format => OfficeDocumentFormat.Publisher;
+
     private PublisherModelState? _model;
     internal PublisherDocument(IReadOnlyList<PublisherPage> pages, IReadOnlyList<PublisherPage> masters,
         IReadOnlyList<PublisherTextStory> stories, IReadOnlyList<PublisherImage> images, PublisherReadReport report, bool hasNativeSource = false) {

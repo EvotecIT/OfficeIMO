@@ -39,7 +39,7 @@ public sealed class StudioWorkflowJobIntegrationTests {
             Assert.Equal(2, checks);
             Assert.Empty(provenance.ReportPath);
             Assert.Empty(Directory.GetFiles(output));
-            Assert.Equal(cancel ? OfficeWorkflowStatus.Cancelled : OfficeWorkflowStatus.Failed, services.Jobs.Entries[0].Outcome);
+            Assert.Equal(cancel ? OfficeWorkflowStatus.Canceled : OfficeWorkflowStatus.Failed, services.Jobs.Entries[0].Outcome);
             Assert.Equal(original, await File.ReadAllTextAsync(source));
             Assert.False(services.Jobs.HasActive);
             return true;
@@ -98,7 +98,7 @@ public sealed class StudioWorkflowJobIntegrationTests {
             Assert.Empty(Directory.GetFiles(output));
             queued.CancelCommand.Execute(null);
             await pending.WaitAsync(TimeSpan.FromSeconds(30));
-            Assert.Equal(OfficeWorkflowStatus.Cancelled, queued.Outcome);
+            Assert.Equal(OfficeWorkflowStatus.Canceled, queued.Outcome);
             Assert.False(queued.IsActive);
             Assert.Empty(Directory.GetFiles(output));
             Assert.True(provenance.CanExportReport);
@@ -147,7 +147,7 @@ public sealed class StudioWorkflowJobIntegrationTests {
             Assert.Empty(provenance.Findings);
             queued.CancelCommand.Execute(null);
             await pending.WaitAsync(TimeSpan.FromSeconds(30));
-            Assert.Equal(OfficeWorkflowStatus.Cancelled, queued.Outcome);
+            Assert.Equal(OfficeWorkflowStatus.Canceled, queued.Outcome);
             Assert.False(queued.IsActive);
             Assert.Empty(Directory.GetFiles(output));
 

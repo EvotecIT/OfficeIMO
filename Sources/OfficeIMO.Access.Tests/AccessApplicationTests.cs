@@ -545,15 +545,15 @@ namespace OfficeIMO.Access.Tests {
             Assert.True(Assert.IsType<AccessHourglassAction>(actions[0]).Enabled);
             Assert.Same(AccessMacroAction.ShowAllRecords, actions[1]);
             var first = Assert.IsType<AccessGoToPageAction>(actions[2]);
-            Assert.Equal(1, first.Page);
+            Assert.Equal(1, first.PageNumber);
             Assert.Null(first.Right);
             Assert.Null(first.Down);
             var second = Assert.IsType<AccessGoToPageAction>(actions[3]);
-            Assert.Equal(2, second.Page);
+            Assert.Equal(2, second.PageNumber);
             Assert.Equal(0, second.RightTwips);
             Assert.Null(second.Down);
             var third = Assert.IsType<AccessGoToPageAction>(actions[4]);
-            Assert.Equal(3, third.Page);
+            Assert.Equal(3, third.PageNumber);
             Assert.Equal(120, third.RightTwips);
             Assert.Equal(240, third.DownTwips);
             Assert.Same(AccessMacroAction.FindNext, actions[5]);
@@ -860,7 +860,7 @@ namespace OfficeIMO.Access.Tests {
                 },
                 action => {
                     var page = Assert.IsType<AccessGoToPageAction>(action);
-                    Assert.Equal(2, page.Page);
+                    Assert.Equal(2, page.PageNumber);
                     Assert.Equal(120, page.RightTwips);
                     Assert.Equal(240, page.DownTwips);
                 },

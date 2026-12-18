@@ -121,7 +121,7 @@ namespace OfficeIMO.PowerPoint {
                 _pendingEdits = true;
                 // These presentations used rooted targets after their first save moved legacy visibility to the slides.
                 _rootedAuthoringTargets |= values.HasLegacySlideVisibility;
-                if (_accessMode == DocumentAccessMode.ReadWrite && (_properties != null || _applicationProperties != null)) {
+                if (_accessMode == OfficeDocumentAccessMode.ReadWrite && (_properties != null || _applicationProperties != null)) {
                     RememberAssignedPackageDate("modified", modified);
                 }
             } finally {

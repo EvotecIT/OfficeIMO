@@ -133,60 +133,60 @@ public sealed class OfficeDocumentOcrExecutionOptions {
 /// <summary>Observable counters from one bounded OCR execution.</summary>
 public sealed class OfficeDocumentOcrExecutionReport {
     /// <summary>Documents visited, including documents without candidates.</summary>
-    public int DocumentCount { get; set; }
+    public int DocumentCount { get; internal set; }
     /// <summary>Nested entry points skipped by document or depth limits; their contents remain pending.</summary>
-    public int SkippedDocumentCount { get; set; }
+    public int SkippedDocumentCount { get; internal set; }
     /// <summary>Configured engine identifier.</summary>
-    public string EngineId { get; set; } = string.Empty;
+    public string EngineId { get; internal set; } = string.Empty;
 
     /// <summary>Total candidates in the source read result.</summary>
-    public int CandidateCount { get; set; }
+    public int CandidateCount { get; internal set; }
 
     /// <summary>Candidates selected before asset and payload validation.</summary>
-    public int SelectedCandidateCount { get; set; }
+    public int SelectedCandidateCount { get; internal set; }
 
     /// <summary>Candidates whose payloads were passed to the engine.</summary>
-    public int AttemptedCandidateCount { get; set; }
+    public int AttemptedCandidateCount { get; internal set; }
 
     /// <summary>Engine calls that returned non-empty recognized text.</summary>
-    public int RecognizedCandidateCount { get; set; }
+    public int RecognizedCandidateCount { get; internal set; }
 
     /// <summary>Successful engine calls that returned no recognized text.</summary>
-    public int EmptyCandidateCount { get; set; }
+    public int EmptyCandidateCount { get; internal set; }
 
     /// <summary>Candidates skipped by configured limits, validation checks, or engine capacity held by a timed-out call.</summary>
-    public int SkippedCandidateCount { get; set; }
+    public int SkippedCandidateCount { get; internal set; }
 
     /// <summary>Engine calls that failed and were converted to diagnostics.</summary>
-    public int FailedCandidateCount { get; set; }
+    public int FailedCandidateCount { get; internal set; }
 
     /// <summary>Detailed line spans returned by successful engine calls.</summary>
-    public int LineSpanCount { get; set; }
+    public int LineSpanCount { get; internal set; }
 
     /// <summary>Detailed word spans returned by successful engine calls.</summary>
-    public int WordSpanCount { get; set; }
+    public int WordSpanCount { get; internal set; }
 
     /// <summary>Detailed character spans returned by successful engine calls.</summary>
-    public int CharacterSpanCount { get; set; }
+    public int CharacterSpanCount { get; internal set; }
 
     /// <summary>Total validated payload bytes passed to the engine.</summary>
-    public long InputBytes { get; set; }
+    public long InputBytes { get; internal set; }
 
     /// <summary>Maximum concurrency actually used for this engine instance.</summary>
-    public int EffectiveDegreeOfParallelism { get; set; }
+    public int EffectiveDegreeOfParallelism { get; internal set; }
 }
 
 /// <summary>Document, detailed recognition output, diagnostics, and counters from optional OCR execution.</summary>
 public sealed class OfficeDocumentOcrExecutionResult {
     /// <summary>Document enriched with successfully recognized text.</summary>
-    public OfficeDocumentReadResult Document { get; set; } = new OfficeDocumentReadResult();
+    public OfficeDocumentReadResult Document { get; init; } = new OfficeDocumentReadResult();
 
     /// <summary>Successful engine responses in source candidate order, including empty-text responses.</summary>
-    public IReadOnlyList<OfficeDocumentOcrRecognition> Recognitions { get; set; } = Array.Empty<OfficeDocumentOcrRecognition>();
+    public IReadOnlyList<OfficeDocumentOcrRecognition> Recognitions { get; init; } = Array.Empty<OfficeDocumentOcrRecognition>();
 
     /// <summary>Execution, provider, validation, and limit diagnostics emitted during this run.</summary>
-    public IReadOnlyList<OfficeDocumentDiagnostic> Diagnostics { get; set; } = Array.Empty<OfficeDocumentDiagnostic>();
+    public IReadOnlyList<OfficeDocumentDiagnostic> Diagnostics { get; init; } = Array.Empty<OfficeDocumentDiagnostic>();
 
     /// <summary>Observable execution counters.</summary>
-    public OfficeDocumentOcrExecutionReport Report { get; set; } = new OfficeDocumentOcrExecutionReport();
+    public OfficeDocumentOcrExecutionReport Report { get; init; } = new OfficeDocumentOcrExecutionReport();
 }

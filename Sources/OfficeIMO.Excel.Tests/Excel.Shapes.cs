@@ -93,7 +93,7 @@ public sealed class ExcelShapeTests {
     public void ExcelAuthoredShapes_ReadAndEditThroughTheTypedModel() {
         string fixture = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents",
             "ExcelPreservationCorpus", "excel-mac-shapes.xlsx");
-        using var document = ExcelDocument.Load(fixture, new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        using var document = ExcelDocument.Load(fixture, new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         ExcelSheet sheet = document.Sheets[0];
         Assert.Equal(new[] { "Status", "Marker", "Notes", "Caption" }, sheet.Shapes.Select(shape => shape.Name));
 

@@ -12,26 +12,26 @@ internal static class OfficeLegacyCompoundInspector {
         return TryInspectDirectory(data, limits, cancellationToken, out _);
     }
 
-    internal static LegacyInertContentKind Inspect(byte[] data, LegacyImportLimits limits, out bool inspectionIncomplete, CancellationToken cancellationToken = default) {
+    internal static LegacyInertContentKinds Inspect(byte[] data, LegacyImportLimits limits, out bool inspectionIncomplete, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(data);
         inspectionIncomplete = HasCompoundSignature(data);
         if (!TryInspectDirectory(data, limits, cancellationToken, out var entries)) {
-            return LegacyInertContentKind.None;
+            return LegacyInertContentKinds.None;
         }
         inspectionIncomplete = false;
 
-        LegacyInertContentKind result = LegacyInertContentKind.None;
+        LegacyInertContentKinds result = LegacyInertContentKinds.None;
         foreach (OfficeCompoundFileEntry entry in entries) {
             cancellationToken.ThrowIfCancellationRequested();
             string path = entry.Path;
             if (Contains(path, "VBA") || Contains(path, "MACRO") || Contains(path, "SCRIPT")) {
-                result |= LegacyInertContentKind.Macros | LegacyInertContentKind.EmbeddedCode;
+                result |= LegacyInertContentKinds.Macros | LegacyInertContentKinds.EmbeddedCode;
             }
             if (Contains(path, "OBJECTPOOL") || Contains(path, "EMBEDDING") || Contains(path, "OLE10NATIVE")) {
-                result |= LegacyInertContentKind.EmbeddedObjects;
+                result |= LegacyInertContentKinds.EmbeddedObjects;
             }
             if (Contains(path, "EXTERNALLINK") || Contains(path, "CONNECTION") || Contains(path, "LINKINFO") || Contains(path, "DDE")) {
-                result |= LegacyInertContentKind.ExternalLinks;
+                result |= LegacyInertContentKinds.ExternalLinks;
             }
         }
         return result;

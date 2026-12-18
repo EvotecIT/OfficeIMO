@@ -118,7 +118,7 @@ public sealed class ConvertDocumentOcrWorkflowTests : IDisposable {
         Assert.Equal(2, page.PageNumber);
         var request = Assert.Single(requests);
         Assert.Equal(2, request.PageNumber);
-        Assert.Equal((int)Math.Ceiling(result.Review.GetPageSize(2).Width * 96D / 72D), request.PixelWidth);
+        Assert.Equal((int)Math.Ceiling(result.Review.GetPageSize(2).Width.ToPoints() * 96D / 72D), request.PixelWidth);
         Assert.Equal("1", recognition.RecognitionOptions.ReadOptions.PageSelector.ToString());
         Assert.Equal(150D, recognition.RecognitionOptions.Dpi);
         Assert.Contains("Service", File.ReadAllText(output));
@@ -204,7 +204,7 @@ public sealed class ConvertDocumentOcrWorkflowTests : IDisposable {
         return path;
     }
     private static OcrResult Table() => new() {
-        Diagnostics = new[] { new OcrDiagnostic { Code = "provider-evidence", Message = "Recognized with synthetic provider.", Severity = OcrDiagnosticSeverity.Info } },
+        Diagnostics = new[] { new OcrDiagnostic { Code = "provider-evidence", Message = "Recognized with synthetic provider.", Severity = OfficeDiagnosticSeverity.Information } },
         Spans = new[] { Word("Description", 20, 20, 75), Word("Amount", 200, 20, 45), Word("Service", 20, 40, 45), Word("119.88", 200, 40, 40),
             Word("Credit", 20, 60, 40), Word("-13.50", 200, 60, 40), Word("Plan", 20, 80, 30), Word("89.00", 200, 80, 40) }
     };

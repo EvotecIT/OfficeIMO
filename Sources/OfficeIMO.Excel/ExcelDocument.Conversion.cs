@@ -213,8 +213,8 @@ namespace OfficeIMO.Excel {
             CancellationToken cancellationToken) {
             if (options.LoadOptions != null) {
                 var captured = options.LoadOptions.Snapshot();
-                captured.AccessMode = DocumentAccessMode.ReadWrite;
-                captured.PersistenceMode = DocumentPersistenceMode.Explicit;
+                captured.AccessMode = OfficeDocumentAccessMode.ReadWrite;
+                captured.PersistenceMode = OfficeDocumentPersistenceMode.Explicit;
                 captured.ReportUnsupportedContent = true;
                 return await LoadAsync(sourcePath, captured, cancellationToken).ConfigureAwait(false);
             }
@@ -322,8 +322,8 @@ namespace OfficeIMO.Excel {
                     $"Legacy sheet '{sheet.Name}' ({sheet.Kind}) was not projected as a normal worksheet.",
                     compatibilityMode,
                     preserveLossySource,
-                    OfficeCompatibilityImpact.Semantic | OfficeCompatibilityImpact.Carrier
-                        | OfficeCompatibilityImpact.Editability,
+                    OfficeCompatibilityImpacts.Semantic | OfficeCompatibilityImpacts.Carrier
+                        | OfficeCompatibilityImpacts.Editability,
                     sheet.Name));
             }
             foreach (XlsCompoundFeatureRecord feature in document.LegacyXlsCompoundFeatures.Where(IsLossyExcelCompoundFeature)) {
@@ -352,8 +352,8 @@ namespace OfficeIMO.Excel {
                         ? GetExcelGenericLossState(compatibilityMode, preserveLossySource)
                         : OfficeCompatibilityState.PreservedOpaque,
                     representsLoss
-                        ? OfficeCompatibilityImpact.Semantic | OfficeCompatibilityImpact.Carrier | OfficeCompatibilityImpact.Editability
-                        : OfficeCompatibilityImpact.None,
+                        ? OfficeCompatibilityImpacts.Semantic | OfficeCompatibilityImpacts.Carrier | OfficeCompatibilityImpacts.Editability
+                        : OfficeCompatibilityImpacts.None,
                     CreateXlsbSourceLocation(diagnostic.PartName, diagnostic.RecordOffset)));
             }
             foreach (XlsbPreservedRecordInfo record in document.XlsbPreservedRecords.Where(static record => record.CarriesContent)) {
@@ -364,7 +364,7 @@ namespace OfficeIMO.Excel {
                     $"BIFF12 record 0x{record.RecordType:X} in '{record.PartName}' at offset {record.Offset} is retained in the XLSB source but is not projected into the editable workbook model or the converted target.",
                     representsDataLoss: true,
                     GetExcelGenericLossState(compatibilityMode, preserveLossySource),
-                    OfficeCompatibilityImpact.Semantic | OfficeCompatibilityImpact.Carrier | OfficeCompatibilityImpact.Editability,
+                    OfficeCompatibilityImpacts.Semantic | OfficeCompatibilityImpacts.Carrier | OfficeCompatibilityImpacts.Editability,
                     CreateXlsbSourceLocation(record.PartName, record.Offset)));
             }
 
@@ -381,7 +381,7 @@ namespace OfficeIMO.Excel {
                     $"The source contains VBA, but {destinationFormat.Extension} cannot carry a VBA project.",
                     representsDataLoss: true,
                     macroState,
-                    OfficeCompatibilityImpact.Behavioral | OfficeCompatibilityImpact.Carrier | OfficeCompatibilityImpact.Security,
+                    OfficeCompatibilityImpacts.Behavioral | OfficeCompatibilityImpacts.Carrier | OfficeCompatibilityImpacts.Security,
                     sourceLocation: "xl/vbaProject.bin"));
             }
 
@@ -405,7 +405,7 @@ namespace OfficeIMO.Excel {
                             : "The source carries digital-signature metadata and the configured save policy blocks conversion because rewriting the package can invalidate the signature.",
                         representsDataLoss: true,
                         signatureState,
-                        OfficeCompatibilityImpact.Security | OfficeCompatibilityImpact.Carrier,
+                        OfficeCompatibilityImpacts.Security | OfficeCompatibilityImpacts.Carrier,
                         sourceLocation: "_xmlsignatures"));
                 }
             }
@@ -424,7 +424,7 @@ namespace OfficeIMO.Excel {
                     "The legacy workbook was decrypted for import, but the requested modern destination is not password-encrypted. Save the converted artifact with an explicit encryption API if confidentiality must continue.",
                     representsDataLoss: true,
                     encryptionState,
-                    OfficeCompatibilityImpact.Security | OfficeCompatibilityImpact.Carrier,
+                    OfficeCompatibilityImpacts.Security | OfficeCompatibilityImpacts.Carrier,
                     sourceLocation: "Workbook/FilePass"));
             }
 
@@ -437,7 +437,7 @@ namespace OfficeIMO.Excel {
                     $"{destinationFormat.Extension} is classified for import and reporting, but native output is currently limited to .xls among legacy Excel formats.",
                     representsDataLoss: false,
                     OfficeCompatibilityState.Blocked,
-                    OfficeCompatibilityImpact.None));
+                    OfficeCompatibilityImpacts.None));
             }
 
             visualFallback = PlanExcelVisualFallback(
@@ -484,7 +484,7 @@ namespace OfficeIMO.Excel {
             string message,
             OfficeCompatibilityMode mode,
             bool embedSource,
-            OfficeCompatibilityImpact impact,
+            OfficeCompatibilityImpacts impact,
             string? sourceLocation = null) {
             OfficeCompatibilityState state = GetExcelGenericLossState(mode, embedSource);
             return new OfficeConversionDiagnostic(
@@ -510,38 +510,38 @@ namespace OfficeIMO.Excel {
                 _ => OfficeCompatibilityState.Blocked
             };
 
-        private static OfficeCompatibilityImpact GetLegacyXlsUnsupportedImpact(
+        private static OfficeCompatibilityImpacts GetLegacyXlsUnsupportedImpact(
             XlsUnsupportedFeatureKind kind) {
-            OfficeCompatibilityImpact impact = OfficeCompatibilityImpact.Semantic
-                | OfficeCompatibilityImpact.Carrier
-                | OfficeCompatibilityImpact.Editability;
+            OfficeCompatibilityImpacts impact = OfficeCompatibilityImpacts.Semantic
+                | OfficeCompatibilityImpacts.Carrier
+                | OfficeCompatibilityImpacts.Editability;
             if (kind is XlsUnsupportedFeatureKind.VbaProject
                 or XlsUnsupportedFeatureKind.OleObject
                 or XlsUnsupportedFeatureKind.DrawingObject) {
-                impact |= OfficeCompatibilityImpact.Behavioral;
+                impact |= OfficeCompatibilityImpacts.Behavioral;
             }
             if (kind is XlsUnsupportedFeatureKind.VbaProject
                 or XlsUnsupportedFeatureKind.OleObject
                 or XlsUnsupportedFeatureKind.DigitalSignature
                 or XlsUnsupportedFeatureKind.EncryptedWorkbook) {
-                impact |= OfficeCompatibilityImpact.Security;
+                impact |= OfficeCompatibilityImpacts.Security;
             }
             return impact;
         }
 
-        private static OfficeCompatibilityImpact GetLegacyXlsCompoundImpact(
+        private static OfficeCompatibilityImpacts GetLegacyXlsCompoundImpact(
             XlsCompoundFeatureRecordKind kind) {
-            OfficeCompatibilityImpact impact = OfficeCompatibilityImpact.Semantic
-                | OfficeCompatibilityImpact.Carrier
-                | OfficeCompatibilityImpact.Editability;
+            OfficeCompatibilityImpacts impact = OfficeCompatibilityImpacts.Semantic
+                | OfficeCompatibilityImpacts.Carrier
+                | OfficeCompatibilityImpacts.Editability;
             if (kind is XlsCompoundFeatureRecordKind.VbaProject
                 or XlsCompoundFeatureRecordKind.OleObject) {
-                impact |= OfficeCompatibilityImpact.Behavioral;
+                impact |= OfficeCompatibilityImpacts.Behavioral;
             }
             if (kind is XlsCompoundFeatureRecordKind.VbaProject
                 or XlsCompoundFeatureRecordKind.OleObject
                 or XlsCompoundFeatureRecordKind.DigitalSignature) {
-                impact |= OfficeCompatibilityImpact.Security;
+                impact |= OfficeCompatibilityImpacts.Security;
             }
             return impact;
         }

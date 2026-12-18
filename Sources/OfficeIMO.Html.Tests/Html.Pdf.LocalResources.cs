@@ -35,7 +35,7 @@ public sealed class HtmlPdfLocalResourceTests : IDisposable {
         byte[] pdf = HtmlConversionDocument.Load(_page).ToPdf(options, out OfficeConversionReport report).ToBytes();
 
         PdfCore.PdfReadDocument read = PdfCore.PdfReadDocument.Open(pdf);
-        (double width, double height) = read.Pages[0].GetPageSize();
+        (double width, double height) = read.Pages[0].GetPageSizeInPoints();
         Assert.Equal(288D, width, 2);
         Assert.Equal(216D, height, 2);
         Assert.DoesNotContain(report.Diagnostics, diagnostic => diagnostic.Code == "stylesheet-resource-rejected-by-policy");

@@ -8,7 +8,7 @@ public sealed class ReaderTableProjectionIdentityTests {
     [InlineData(false)]
     [InlineData(true)]
     public void PromotedTablesAndVisualsPreserveHierarchyWithoutDuplicates(bool roundTrip) {
-        var location = new ReaderLocation { Path = "doc.md", Page = 1, BlockAnchor = "section", HeadingPath = "A > B" };
+        var location = new ReaderLocation { Path = "doc.md", PageNumber = 1, BlockAnchor = "section", HeadingPath = "A > B" };
         ReaderHeadingPath.SetHierarchyPath(location, ReaderHeadingPath.Combine(new[] { "A > B" }));
         var chunks = new[] { new ReaderChunk {
             Location = location,
@@ -43,7 +43,7 @@ public sealed class ReaderTableProjectionIdentityTests {
     [InlineData("TableIndex")]
     public void EqualPayloadsWithConflictingSourcePositionsRemainSeparate(string locationField) {
         var first = new ReaderLocation { Path = "doc" };
-        var second = new ReaderLocation { Path = "doc", Page = 1 };
+        var second = new ReaderLocation { Path = "doc", PageNumber = 1 };
         var property = typeof(ReaderLocation).GetProperty(locationField)!;
         property.SetValue(first, property.PropertyType == typeof(string) ? "second-position" : 2);
         property.SetValue(second, property.PropertyType == typeof(string) ? "first-position" : 1);
@@ -54,11 +54,11 @@ public sealed class ReaderTableProjectionIdentityTests {
         foreach (var document in new[] { source, OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source)) }) {
             ReaderTable[] tables = document.EnumerateTables().ToArray();
             Assert.Equal(2, tables.Length);
-            Assert.Null(tables[0].Location!.Page);
-            Assert.Equal(1, tables[1].Location!.Page);
+            Assert.Null(tables[0].Location!.PageNumber);
+            Assert.Equal(1, tables[1].Location!.PageNumber);
             Assert.Equal(property.GetValue(first), property.GetValue(tables[0].Location));
             Assert.Equal(property.GetValue(second), property.GetValue(tables[1].Location));
         }
-        Assert.Null(first.Page);
+        Assert.Null(first.PageNumber);
     }
 }

@@ -28,7 +28,7 @@ internal static partial class MarkdownReader {
                 MarkdownDocumentTransformSource.MarkdownReader,
                 options,
                 sourceOptions: null,
-                diagnostics,
+                diagnostics == null ? null : diagnostics.Add,
                 syntaxTree,
                 topLevelBlockSourceSpans,
                 sourceMarkdown,

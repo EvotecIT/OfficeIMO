@@ -21,17 +21,15 @@ OfficeIMO.OneNote.OneNoteBinaryPayload.OpenRead() -> System.IO.Stream!
 OfficeIMO.OneNote.OneNoteBinaryPayload.ToArray(long maxBytes) -> byte[]!
 OfficeIMO.OneNote.OneNoteDiagnostic
 OfficeIMO.OneNote.OneNoteDiagnostic.Code.get -> string!
-OfficeIMO.OneNote.OneNoteDiagnostic.Code.set -> void
+OfficeIMO.OneNote.OneNoteDiagnostic.Code.init -> void
 OfficeIMO.OneNote.OneNoteDiagnostic.Message.get -> string!
-OfficeIMO.OneNote.OneNoteDiagnostic.Message.set -> void
+OfficeIMO.OneNote.OneNoteDiagnostic.Message.init -> void
 OfficeIMO.OneNote.OneNoteDiagnostic.Offset.get -> long?
-OfficeIMO.OneNote.OneNoteDiagnostic.Offset.set -> void
+OfficeIMO.OneNote.OneNoteDiagnostic.Offset.init -> void
 OfficeIMO.OneNote.OneNoteDiagnostic.OneNoteDiagnostic() -> void
 OfficeIMO.OneNote.OneNoteDiagnostic.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
-OfficeIMO.OneNote.OneNoteDiagnostic.Severity.set -> void
+OfficeIMO.OneNote.OneNoteDiagnostic.Severity.init -> void
 OfficeIMO.OneNote.OneNoteDiagnostic.SourcePath.get -> string?
-OfficeIMO.OneNote.OneNoteDiagnostic.SourcePath.set -> void
-OfficeIMO.OneNote.OneNoteDiagnosticFluent
 OfficeIMO.OneNote.OneNoteElement
 OfficeIMO.OneNote.OneNoteElement.Author.get -> OfficeIMO.OneNote.OneNoteAuthor?
 OfficeIMO.OneNote.OneNoteElement.Author.set -> void
@@ -70,7 +68,6 @@ OfficeIMO.OneNote.OneNoteExtractedFile.FileName.get -> string?
 OfficeIMO.OneNote.OneNoteExtractedFile.Kind.get -> string!
 OfficeIMO.OneNote.OneNoteExtractedFile.Length.get -> long?
 OfficeIMO.OneNote.OneNoteExtractedFile.MediaType.get -> string?
-OfficeIMO.OneNote.OneNoteExtractedFile.OneNoteExtractedFile() -> void
 OfficeIMO.OneNote.OneNoteExtractedFile.OutputName.get -> string?
 OfficeIMO.OneNote.OneNoteExtractedFile.PageTitle.get -> string!
 OfficeIMO.OneNote.OneNoteExtractedFile.SectionPath.get -> string!
@@ -114,7 +111,6 @@ OfficeIMO.OneNote.OneNoteFileHeader.FileVersionId.get -> System.Guid?
 OfficeIMO.OneNote.OneNoteFileHeader.FreeChunkList.get -> OfficeIMO.OneNote.OneNoteFileChunkReference?
 OfficeIMO.OneNote.OneNoteFileHeader.HashedChunkList.get -> OfficeIMO.OneNote.OneNoteFileChunkReference?
 OfficeIMO.OneNote.OneNoteFileHeader.LegacyFileVersionId.get -> System.Guid
-OfficeIMO.OneNote.OneNoteFileHeader.OneNoteFileHeader() -> void
 OfficeIMO.OneNote.OneNoteFileHeader.RootFileNodeList.get -> OfficeIMO.OneNote.OneNoteFileChunkReference?
 OfficeIMO.OneNote.OneNoteFileHeader.StorageFormat.get -> OfficeIMO.OneNote.OneNoteStorageFormat
 OfficeIMO.OneNote.OneNoteFileHeader.StorageIndexId.get -> OfficeIMO.OneNote.OneNoteExtendedGuid?
@@ -550,7 +546,7 @@ OfficeIMO.OneNote.OneNotePageSize.A3 = 5 -> OfficeIMO.OneNote.OneNotePageSize
 OfficeIMO.OneNote.OneNotePageSize.A4 = 6 -> OfficeIMO.OneNote.OneNotePageSize
 OfficeIMO.OneNote.OneNotePageSize.A5 = 7 -> OfficeIMO.OneNote.OneNotePageSize
 OfficeIMO.OneNote.OneNotePageSize.A6 = 8 -> OfficeIMO.OneNote.OneNotePageSize
-OfficeIMO.OneNote.OneNotePageSize.Automatic = 0 -> OfficeIMO.OneNote.OneNotePageSize
+OfficeIMO.OneNote.OneNotePageSize.Auto = 0 -> OfficeIMO.OneNote.OneNotePageSize
 OfficeIMO.OneNote.OneNotePageSize.B4 = 9 -> OfficeIMO.OneNote.OneNotePageSize
 OfficeIMO.OneNote.OneNotePageSize.B5 = 10 -> OfficeIMO.OneNote.OneNotePageSize
 OfficeIMO.OneNote.OneNotePageSize.B6 = 11 -> OfficeIMO.OneNote.OneNotePageSize
@@ -929,11 +925,6 @@ static OfficeIMO.OneNote.OneNoteBinaryElementFluent.FileName<TSelf>(this TSelf! 
 static OfficeIMO.OneNote.OneNoteBinaryElementFluent.MediaType<TSelf>(this TSelf! oneNoteBinaryElement, string? value) -> TSelf!
 static OfficeIMO.OneNote.OneNoteBinaryPayload.FromBytes(byte[]! bytes) -> OfficeIMO.OneNote.OneNoteBinaryPayload!
 static OfficeIMO.OneNote.OneNoteBinaryPayload.FromStreamFactory(System.Func<System.IO.Stream!>! streamFactory, long? length = null) -> OfficeIMO.OneNote.OneNoteBinaryPayload!
-static OfficeIMO.OneNote.OneNoteDiagnosticFluent.Code(this OfficeIMO.OneNote.OneNoteDiagnostic! oneNoteDiagnostic, string! value) -> OfficeIMO.OneNote.OneNoteDiagnostic!
-static OfficeIMO.OneNote.OneNoteDiagnosticFluent.Message(this OfficeIMO.OneNote.OneNoteDiagnostic! oneNoteDiagnostic, string! value) -> OfficeIMO.OneNote.OneNoteDiagnostic!
-static OfficeIMO.OneNote.OneNoteDiagnosticFluent.Offset(this OfficeIMO.OneNote.OneNoteDiagnostic! oneNoteDiagnostic, long? value) -> OfficeIMO.OneNote.OneNoteDiagnostic!
-static OfficeIMO.OneNote.OneNoteDiagnosticFluent.Severity(this OfficeIMO.OneNote.OneNoteDiagnostic! oneNoteDiagnostic, OfficeIMO.OfficeDiagnosticSeverity value) -> OfficeIMO.OneNote.OneNoteDiagnostic!
-static OfficeIMO.OneNote.OneNoteDiagnosticFluent.SourcePath(this OfficeIMO.OneNote.OneNoteDiagnostic! oneNoteDiagnostic, string? value) -> OfficeIMO.OneNote.OneNoteDiagnostic!
 static OfficeIMO.OneNote.OneNoteElementFluent.Author<TSelf>(this TSelf! oneNoteElement, OfficeIMO.OneNote.OneNoteAuthor? value) -> TSelf!
 static OfficeIMO.OneNote.OneNoteElementFluent.Author<TSelf>(this TSelf! oneNoteElement, System.Action<OfficeIMO.OneNote.OneNoteAuthor!>! configure) -> TSelf!
 static OfficeIMO.OneNote.OneNoteElementFluent.Id<TSelf>(this TSelf! oneNoteElement, OfficeIMO.OneNote.OneNoteExtendedGuid? value) -> TSelf!

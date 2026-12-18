@@ -9,7 +9,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void InspectionSnapshot_AbsentCellTypesUseTheSameRawTokenForStoredAndCommentOnlyCells() {
             using MemoryStream stream = CreateWorkbook();
-            using ExcelDocument document = ExcelDocument.Load(stream, new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            using ExcelDocument document = ExcelDocument.Load(stream, new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
             ExcelWorksheetInfo sheet = document.Inspect().Worksheets[0];
             ExcelCellInfo numeric = Assert.Single(sheet.Cells, cell => cell.Row == 1 && cell.Column == 1);
             ExcelCellInfo commentOnly = Assert.Single(sheet.Cells, cell => cell.Row == 1 && cell.Column == 2);
@@ -35,7 +35,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void InspectionSnapshot_VisibilityDefaultMatchesRawWorksheetStateTokens() {
             using MemoryStream stream = CreateWorkbook();
-            using ExcelDocument document = ExcelDocument.Load(stream, new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            using ExcelDocument document = ExcelDocument.Load(stream, new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
             ExcelWorkbookInfo snapshot = document.Inspect();
 
             Assert.Equal("visible", snapshot.Worksheets[0].VisibilityState);
@@ -47,7 +47,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void InspectionSnapshot_FormulaKindRequiresAFormulaAndPreservesRawFormulaTypeTokens() {
             using MemoryStream stream = CreateWorkbook();
-            using ExcelDocument document = ExcelDocument.Load(stream, new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            using ExcelDocument document = ExcelDocument.Load(stream, new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
             ExcelWorksheetInfo sheet = document.Inspect().Worksheets[0];
 
             Assert.All(sheet.Cells.Where(cell => cell.Column is 1 or 2 or 6), cell => Assert.Null(cell.FormulaKind));

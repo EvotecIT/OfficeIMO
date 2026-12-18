@@ -40,7 +40,7 @@ namespace OfficeIMO.Excel {
         private List<CachedSheetElement> _cachedSheetElements = new List<CachedSheetElement>();
         private readonly object _sheetCacheRebuildGate = new();
         private bool _customDocumentPropertiesDirty;
-        private DocumentPersistenceMode _persistenceMode = DocumentPersistenceMode.Explicit;
+        private OfficeDocumentPersistenceMode _persistenceMode = OfficeDocumentPersistenceMode.Explicit;
 
         /// <summary>
         /// Enables caching of <see cref="ExcelSheet"/> wrappers for faster repeat access at the cost of higher memory usage.

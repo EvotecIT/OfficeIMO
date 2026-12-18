@@ -32,7 +32,7 @@ public sealed class LatexMacroDefinition {
 }
 
 /// <summary>Diagnostic from explicit simple macro expansion.</summary>
-public sealed class LatexMacroExpansionDiagnostic {
+public sealed class LatexMacroExpansionDiagnostic : IOfficeDiagnostic {
     internal LatexMacroExpansionDiagnostic(string code, OfficeDiagnosticSeverity severity, string message, int offset) {
         Code = code;
         Severity = severity;

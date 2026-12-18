@@ -48,7 +48,7 @@ namespace OfficeIMO.Reader {
                 Sheet = location?.Sheet,
                 A1Range = location?.A1Range,
                 Slide = location?.Slide,
-                Page = location?.Page,
+                PageNumber = location?.PageNumber,
                 TableIndex = location?.TableIndex
             };
     }

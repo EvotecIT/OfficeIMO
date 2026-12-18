@@ -465,7 +465,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
             cancellation.Cancel();
             OfficeProvenanceWorkflowResult result = await operation.WaitAsync(TimeSpan.FromSeconds(30));
 
-            Assert.Equal(OfficeWorkflowStatus.Cancelled, result.Status);
+            Assert.Equal(OfficeWorkflowStatus.Canceled, result.Status);
             Assert.True(detector.CancellationObserved);
         } finally {
             // Release the blocking provider even when startup or an assertion fails.
@@ -491,7 +491,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
             cancellation.Cancel();
             OfficeProvenanceWorkflowResult result = await operation.WaitAsync(TimeSpan.FromSeconds(30));
 
-            Assert.Equal(OfficeWorkflowStatus.Cancelled, result.Status);
+            Assert.Equal(OfficeWorkflowStatus.Canceled, result.Status);
             Assert.True(verifier.CancellationObserved);
         } finally {
             cancellation.Cancel();
@@ -787,7 +787,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
             progress,
             cancellation.Token);
 
-        Assert.Equal(OfficeWorkflowStatus.Cancelled, result.Status);
+        Assert.Equal(OfficeWorkflowStatus.Canceled, result.Status);
         OfficeDiagnostic cleanup = Assert.Single(
             result.Diagnostics,
             diagnostic => diagnostic.Code == "ProvenanceStagingCleanupFailed");
@@ -873,7 +873,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
             progress,
             cancellation.Token);
 
-        Assert.Equal(OfficeWorkflowStatus.Cancelled, result.Status);
+        Assert.Equal(OfficeWorkflowStatus.Canceled, result.Status);
         Assert.True(cancellation.IsCancellationRequested);
         Assert.Equal("existing destination", File.ReadAllText(output));
         Assert.Contains("finalize", progress.Stages);
@@ -1004,10 +1004,10 @@ public sealed partial class OfficeProvenanceWorkflowTests {
         public OfficeProvenanceSignalKind SignalKind => OfficeProvenanceSignalKind.DeterministicArtifact;
         internal string? ObservedPath { get; private set; }
 
-        public OfficeProvenanceSignalResult Detect(string filePath, CancellationToken cancellationToken = default) {
-            ObservedPath = Path.GetFullPath(filePath);
+        public OfficeProvenanceSignalResult Detect(string path, CancellationToken cancellationToken = default) {
+            ObservedPath = Path.GetFullPath(path);
             File.WriteAllText(_originalPath, "<!doctype html><html><body>replacement</body></html>");
-            bool detected = File.ReadAllText(filePath).Contains("c2pa-manifest", StringComparison.OrdinalIgnoreCase);
+            bool detected = File.ReadAllText(path).Contains("c2pa-manifest", StringComparison.OrdinalIgnoreCase);
             return new OfficeProvenanceSignalResult(
                 Name,
                 SignalKind,
@@ -1022,7 +1022,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
         internal bool CancellationObserved { get; private set; }
 
 
-        public OfficeProvenanceSignalResult Detect(string filePath, CancellationToken cancellationToken = default) {
+        public OfficeProvenanceSignalResult Detect(string path, CancellationToken cancellationToken = default) {
             Started.TrySetResult(true);
             cancellationToken.WaitHandle.WaitOne();
             CancellationObserved = cancellationToken.IsCancellationRequested;
@@ -1038,7 +1038,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
 
 
         public OfficeProvenanceVerificationResult Verify(
-            string filePath,
+            string path,
             OfficeProvenanceVerificationOptions? options = null,
             CancellationToken cancellationToken = default) {
             Started.TrySetResult(true);
@@ -1055,9 +1055,9 @@ public sealed partial class OfficeProvenanceWorkflowTests {
         internal string? ObservedDirectory { get; private set; }
 
         public OfficeProvenanceVerificationResult Verify(
-            string filePath,
+            string path,
             OfficeProvenanceVerificationOptions? options = null, CancellationToken cancellationToken = default) {
-            ObservedDirectory = Path.GetDirectoryName(Path.GetFullPath(filePath));
+            ObservedDirectory = Path.GetDirectoryName(Path.GetFullPath(path));
             string manifestPath = Path.Combine(ObservedDirectory!, "claim.c2pa");
             SawRelativeManifest = File.Exists(manifestPath) && File.ReadAllText(manifestPath) == "immutable claim";
             return new OfficeProvenanceVerificationResult(
@@ -1074,9 +1074,9 @@ public sealed partial class OfficeProvenanceWorkflowTests {
         internal string? ObservedDirectory { get; private set; }
 
         public OfficeProvenanceVerificationResult Verify(
-            string filePath,
+            string path,
             OfficeProvenanceVerificationOptions? options = null, CancellationToken cancellationToken = default) {
-            ObservedDirectory = Path.GetDirectoryName(Path.GetFullPath(filePath));
+            ObservedDirectory = Path.GetDirectoryName(Path.GetFullPath(path));
             string manifestPath = Path.Combine(ObservedDirectory!, "claim.c2pa");
             string replacementPath = manifestPath + ".replacement";
             try {
@@ -1100,9 +1100,9 @@ public sealed partial class OfficeProvenanceWorkflowTests {
         internal string? ObservedDirectory { get; private set; }
 
         public OfficeProvenanceVerificationResult Verify(
-            string filePath,
+            string path,
             OfficeProvenanceVerificationOptions? options = null, CancellationToken cancellationToken = default) {
-            ObservedDirectory = Path.GetDirectoryName(Path.GetFullPath(filePath));
+            ObservedDirectory = Path.GetDirectoryName(Path.GetFullPath(path));
             string manifestPath = Path.Combine(ObservedDirectory!, "sub", "claim.c2pa");
             SawRelativeManifest = File.Exists(manifestPath) &&
                                   File.ReadAllText(manifestPath) == "base-relative claim";
@@ -1127,9 +1127,9 @@ public sealed partial class OfficeProvenanceWorkflowTests {
         internal string? ObservedDirectory { get; private set; }
 
         public OfficeProvenanceVerificationResult Verify(
-            string filePath,
+            string path,
             OfficeProvenanceVerificationOptions? options = null, CancellationToken cancellationToken = default) {
-            ObservedDirectory = Path.GetDirectoryName(Path.GetFullPath(filePath));
+            ObservedDirectory = Path.GetDirectoryName(Path.GetFullPath(path));
             string manifestPath = Path.Combine(ObservedDirectory!, _relativePath);
             SawRelativeManifest = File.Exists(manifestPath) &&
                                   File.ReadAllText(manifestPath) == _expectedContents;
@@ -1172,14 +1172,14 @@ public sealed partial class OfficeProvenanceWorkflowTests {
         public OfficeProvenanceSignalKind SignalKind => OfficeProvenanceSignalKind.DeterministicArtifact;
         internal bool Replaced { get; private set; }
 
-        public OfficeProvenanceSignalResult Detect(string filePath, CancellationToken cancellationToken = default) {
+        public OfficeProvenanceSignalResult Detect(string path, CancellationToken cancellationToken = default) {
             // A hostile in-process provider can change permissions on its owner-owned directory.
             // Exercise the identity/content guard after that bypass, not merely the read-only seal.
             if (!OperatingSystem.IsWindows())
-                File.SetUnixFileMode(Path.GetDirectoryName(filePath)!, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-            string replacementPath = filePath + ".replacement";
+                File.SetUnixFileMode(Path.GetDirectoryName(path)!, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            string replacementPath = path + ".replacement";
             File.WriteAllText(replacementPath, "replacement");
-            File.Move(replacementPath, filePath, overwrite: true);
+            File.Move(replacementPath, path, overwrite: true);
             Replaced = true;
             return new OfficeProvenanceSignalResult(
                 Name,

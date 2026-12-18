@@ -54,7 +54,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (ExcelDocument document = ExcelDocument.OpenFileBacked(path, new ExcelLoadOptions {
-                PersistenceMode = DocumentPersistenceMode.SaveOnDispose
+                PersistenceMode = OfficeDocumentPersistenceMode.SaveOnDispose
             })) {
                 document.Sheets[0].Cell(1, 1).Value(2);
             }

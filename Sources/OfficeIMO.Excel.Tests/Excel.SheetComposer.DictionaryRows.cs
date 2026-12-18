@@ -142,7 +142,7 @@ namespace OfficeIMO.Tests
                     document.Save();
                 }
 
-                using (var document = ExcelDocument.Load(filePath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+                using (var document = ExcelDocument.Load(filePath, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
                 {
                     var sheet = document["Report"];
                     Assert.True(sheet.TryGetCellText(2, 1, out string? nameHeader));
@@ -191,7 +191,7 @@ namespace OfficeIMO.Tests
                     }
                 }
 
-                using (var document = ExcelDocument.Load(filePath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+                using (var document = ExcelDocument.Load(filePath, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
                 {
                     var sheet = document["Report"];
                     Assert.True(sheet.TryGetCellText(1, 1, out string? rankHeader));

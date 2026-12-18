@@ -51,17 +51,17 @@ internal static class WordCompatibilityCatalog {
             VisualFallback("Drawing.SmartArt", "Drawing", "SmartArt diagrams and their visible drawing fallback.",
                 "DOC has no SmartArt model. Strict conversion blocks; visual modes render the diagram into static page images, and PreservationOnly can also retain the source carrier."),
             Opaque("Embedded.Ole", "Embedded", "Embedded OLE packages and their preview images.",
-                OfficeCompatibilityImpact.Behavioral | OfficeCompatibilityImpact.Editability | OfficeCompatibilityImpact.Carrier),
+                OfficeCompatibilityImpacts.Behavioral | OfficeCompatibilityImpacts.Editability | OfficeCompatibilityImpacts.Carrier),
             Opaque("Embedded.ActiveX", "Embedded", "ActiveX controls and control storages.",
-                OfficeCompatibilityImpact.Behavioral | OfficeCompatibilityImpact.Security | OfficeCompatibilityImpact.Carrier),
+                OfficeCompatibilityImpacts.Behavioral | OfficeCompatibilityImpacts.Security | OfficeCompatibilityImpacts.Carrier),
             Opaque("Embedded.Vba", "Embedded", "VBA project storage and related macro state.",
-                OfficeCompatibilityImpact.Behavioral | OfficeCompatibilityImpact.Security | OfficeCompatibilityImpact.Carrier),
+                OfficeCompatibilityImpacts.Behavioral | OfficeCompatibilityImpacts.Security | OfficeCompatibilityImpacts.Carrier),
             Native("Metadata.BuiltIn", "Metadata", "Built-in SummaryInformation and DocumentSummaryInformation properties."),
             Native("Metadata.Custom", "Metadata", "Supported scalar custom document properties."),
             ModernOnly("Metadata.CustomXml", "Metadata", "Open XML custom XML parts.",
                 "Classic DOC has no package-part equivalent; strict conversion blocks and permissive conversion must report the carrier loss."),
             Opaque("Security.DigitalSignatures", "Security", "Legacy digital-signature streams and storages.",
-                OfficeCompatibilityImpact.Security | OfficeCompatibilityImpact.Carrier),
+                OfficeCompatibilityImpacts.Security | OfficeCompatibilityImpacts.Carrier),
             new OfficeCapability(
                 "Word.Security.Encryption", FormatId, OfficeDocumentFamily.Word, "Security",
                 "Legacy DOC password-to-open encryption.", OfficeCapabilityRepresentability.Native,
@@ -70,10 +70,10 @@ internal static class WordCompatibilityCatalog {
                 OfficeCapabilityCoverageState.PreservedOpaque,
                 OfficeCapabilityCoverageState.Blocked,
                 OfficeCapabilityCoverageState.Blocked,
-                OfficeCompatibilityImpact.Security | OfficeCompatibilityImpact.Carrier,
+                OfficeCompatibilityImpacts.Security | OfficeCompatibilityImpacts.Carrier,
                 "Encrypted DOC detection is safe, but first-party decryption and encryption are not yet complete."),
             Opaque("Preservation.UnknownRecords", "Preservation", "Unknown records, table-stream ranges, compound streams, and storages.",
-                OfficeCompatibilityImpact.Semantic | OfficeCompatibilityImpact.Carrier | OfficeCompatibilityImpact.Editability),
+                OfficeCompatibilityImpacts.Semantic | OfficeCompatibilityImpacts.Carrier | OfficeCompatibilityImpacts.Editability),
             new OfficeCapability(
                 "Word.Preservation.SourceCarrier", FormatId, OfficeDocumentFamily.Word, "Preservation",
                 "Hash-verified original source retained beside an allowed lossy conversion or visual fallback.", OfficeCapabilityRepresentability.Opaque,
@@ -82,7 +82,7 @@ internal static class WordCompatibilityCatalog {
                 OfficeCapabilityCoverageState.PreservedOpaque,
                 OfficeCapabilityCoverageState.EmbeddedSource,
                 OfficeCapabilityCoverageState.EmbeddedSource,
-                OfficeCompatibilityImpact.Carrier | OfficeCompatibilityImpact.Editability | OfficeCompatibilityImpact.Security,
+                OfficeCompatibilityImpacts.Carrier | OfficeCompatibilityImpacts.Editability | OfficeCompatibilityImpacts.Security,
                 "Embedding is explicit because the original bytes may contain macros or hidden content. PreservationOnly enables it automatically; callers can recover the verified payload through TryGetCompatibilitySourcePayload.")
         });
 
@@ -99,7 +99,7 @@ internal static class WordCompatibilityCatalog {
         OfficeCapabilityCoverageState.Native, OfficeCapabilityCoverageState.Approximated,
         OfficeCapabilityCoverageState.PreservedOpaque, OfficeCapabilityCoverageState.Approximated,
         OfficeCapabilityCoverageState.Native,
-        OfficeCompatibilityImpact.Visual | OfficeCompatibilityImpact.Editability, note);
+        OfficeCompatibilityImpacts.Visual | OfficeCompatibilityImpacts.Editability, note);
 
     private static OfficeCapability NativeWithVisualFallback(string id, string category, string description, string note) => new(
         "Word." + id, FormatId, OfficeDocumentFamily.Word, category, description,
@@ -107,7 +107,7 @@ internal static class WordCompatibilityCatalog {
         OfficeCapabilityCoverageState.Native, OfficeCapabilityCoverageState.Native,
         OfficeCapabilityCoverageState.Native, OfficeCapabilityCoverageState.Rasterized,
         OfficeCapabilityCoverageState.Native,
-        OfficeCompatibilityImpact.Visual | OfficeCompatibilityImpact.Editability | OfficeCompatibilityImpact.Carrier, note);
+        OfficeCompatibilityImpacts.Visual | OfficeCompatibilityImpacts.Editability | OfficeCompatibilityImpacts.Carrier, note);
 
     private static OfficeCapability VisualFallback(string id, string category, string description, string note) => new(
         "Word." + id, FormatId, OfficeDocumentFamily.Word, category, description,
@@ -115,13 +115,13 @@ internal static class WordCompatibilityCatalog {
         OfficeCapabilityCoverageState.PreservedOpaque, OfficeCapabilityCoverageState.Blocked,
         OfficeCapabilityCoverageState.PreservedOpaque, OfficeCapabilityCoverageState.Rasterized,
         OfficeCapabilityCoverageState.Dropped,
-        OfficeCompatibilityImpact.Visual | OfficeCompatibilityImpact.Editability | OfficeCompatibilityImpact.Carrier, note);
+        OfficeCompatibilityImpacts.Visual | OfficeCompatibilityImpacts.Editability | OfficeCompatibilityImpacts.Carrier, note);
 
     private static OfficeCapability Opaque(
         string id,
         string category,
         string description,
-        OfficeCompatibilityImpact impact) => new(
+        OfficeCompatibilityImpacts impact) => new(
         "Word." + id, FormatId, OfficeDocumentFamily.Word, category, description,
         OfficeCapabilityRepresentability.Opaque,
         OfficeCapabilityCoverageState.PreservedOpaque, OfficeCapabilityCoverageState.Blocked,
@@ -135,5 +135,5 @@ internal static class WordCompatibilityCatalog {
         OfficeCapabilityCoverageState.NotApplicable, OfficeCapabilityCoverageState.NotApplicable,
         OfficeCapabilityCoverageState.NotApplicable, OfficeCapabilityCoverageState.Blocked,
         OfficeCapabilityCoverageState.NotApplicable,
-        OfficeCompatibilityImpact.Carrier | OfficeCompatibilityImpact.Editability, note);
+        OfficeCompatibilityImpacts.Carrier | OfficeCompatibilityImpacts.Editability, note);
 }

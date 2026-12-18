@@ -24,13 +24,13 @@ public sealed partial class MhtmlDocument {
 
     /// <summary>Inspects concealed machine-readable HTML in a bounded MHTML file.</summary>
     public static OfficeContentSafetyReport InspectContentSafety(
-        string filePath,
+        string path,
         OfficeContentSafetyOptions? options = null,
         EmailLoadOptions? mimeOptions = null,
         CancellationToken cancellationToken = default) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
         OfficeContentSafetyOptions effective = options ?? new OfficeContentSafetyOptions();
-        return InspectContentSafety(OfficeContentSafetyInputGuard.ReadAllBytes(filePath, effective), effective, mimeOptions, cancellationToken);
+        return InspectContentSafety(OfficeContentSafetyInputGuard.ReadAllBytes(path, effective), effective, mimeOptions, cancellationToken);
     }
 
     /// <summary>Removes exact selected concealed HTML findings, then reopens and reinspects the MHTML archive.</summary>

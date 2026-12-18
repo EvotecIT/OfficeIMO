@@ -5,7 +5,7 @@ using System.Xml;
 namespace OfficeIMO.Excel {
     /// <summary>Excel error indicators that may be ignored for one or more cell regions.</summary>
     [Flags]
-    public enum ExcelIgnoredErrorKind {
+    public enum ExcelIgnoredErrorKinds {
         /// <summary>No ignored error indicators.</summary>
         None = 0,
         /// <summary>Evaluated formula errors.</summary>
@@ -52,7 +52,7 @@ namespace OfficeIMO.Excel {
 
     /// <summary>Format-neutral description of ignored-error metadata.</summary>
     public sealed class ExcelIgnoredErrorRegionInfo {
-        internal ExcelIgnoredErrorRegionInfo(IReadOnlyList<string> ranges, ExcelIgnoredErrorKind errors) {
+        internal ExcelIgnoredErrorRegionInfo(IReadOnlyList<string> ranges, ExcelIgnoredErrorKinds errors) {
             Ranges = ranges;
             Errors = errors;
         }
@@ -61,22 +61,22 @@ namespace OfficeIMO.Excel {
         public IReadOnlyList<string> Ranges { get; }
 
         /// <summary>Error indicators ignored in the regions.</summary>
-        public ExcelIgnoredErrorKind Errors { get; }
+        public ExcelIgnoredErrorKinds Errors { get; }
     }
 
     public partial class ExcelSheet {
         private const int RegionNamespace = OfficeXmlNamespaces.SpreadsheetML;
 
-        private const ExcelIgnoredErrorKind AllIgnoredErrorKinds =
-            ExcelIgnoredErrorKind.EvaluationError
-            | ExcelIgnoredErrorKind.EmptyCellReference
-            | ExcelIgnoredErrorKind.NumberStoredAsText
-            | ExcelIgnoredErrorKind.FormulaRange
-            | ExcelIgnoredErrorKind.Formula
-            | ExcelIgnoredErrorKind.TwoDigitTextYear
-            | ExcelIgnoredErrorKind.UnlockedFormula
-            | ExcelIgnoredErrorKind.ListDataValidation
-            | ExcelIgnoredErrorKind.CalculatedColumn;
+        private const ExcelIgnoredErrorKinds AllIgnoredErrorKinds =
+            ExcelIgnoredErrorKinds.EvaluationError
+            | ExcelIgnoredErrorKinds.EmptyCellReference
+            | ExcelIgnoredErrorKinds.NumberStoredAsText
+            | ExcelIgnoredErrorKinds.FormulaRange
+            | ExcelIgnoredErrorKinds.Formula
+            | ExcelIgnoredErrorKinds.TwoDigitTextYear
+            | ExcelIgnoredErrorKinds.UnlockedFormula
+            | ExcelIgnoredErrorKinds.ListDataValidation
+            | ExcelIgnoredErrorKinds.CalculatedColumn;
 
         /// <summary>Lists allowed-edit regions without exposing Open XML types.</summary>
         public IReadOnlyList<ExcelAllowedEditRangeInfo> GetAllowedEditRanges() {
@@ -182,9 +182,9 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Adds ignored-error metadata for one or more regions.</summary>
-        public ExcelIgnoredErrorRegionInfo AddIgnoredErrorRegion(IEnumerable<string> ranges, ExcelIgnoredErrorKind errors) {
+        public ExcelIgnoredErrorRegionInfo AddIgnoredErrorRegion(IEnumerable<string> ranges, ExcelIgnoredErrorKinds errors) {
             IReadOnlyList<string> normalized = NormalizeRegionReferences(ranges);
-            if (errors == ExcelIgnoredErrorKind.None || (errors & ~AllIgnoredErrorKinds) != 0) {
+            if (errors == ExcelIgnoredErrorKinds.None || (errors & ~AllIgnoredErrorKinds) != 0) {
                 throw new ArgumentOutOfRangeException(nameof(errors));
             }
             WriteLock(() => {
@@ -276,30 +276,30 @@ namespace OfficeIMO.Excel {
             return new ReadOnlyCollection<string>(result);
         }
 
-        private static ExcelIgnoredErrorKind ReadIgnoredErrorKind(OfficeXmlNode error) {
-            ExcelIgnoredErrorKind result = ExcelIgnoredErrorKind.None;
-            if (ReadLayoutBoolean(error, "evalError")) result |= ExcelIgnoredErrorKind.EvaluationError;
-            if (ReadLayoutBoolean(error, "emptyCellReference")) result |= ExcelIgnoredErrorKind.EmptyCellReference;
-            if (ReadLayoutBoolean(error, "numberStoredAsText")) result |= ExcelIgnoredErrorKind.NumberStoredAsText;
-            if (ReadLayoutBoolean(error, "formulaRange")) result |= ExcelIgnoredErrorKind.FormulaRange;
-            if (ReadLayoutBoolean(error, "formula")) result |= ExcelIgnoredErrorKind.Formula;
-            if (ReadLayoutBoolean(error, "twoDigitTextYear")) result |= ExcelIgnoredErrorKind.TwoDigitTextYear;
-            if (ReadLayoutBoolean(error, "unlockedFormula")) result |= ExcelIgnoredErrorKind.UnlockedFormula;
-            if (ReadLayoutBoolean(error, "listDataValidation")) result |= ExcelIgnoredErrorKind.ListDataValidation;
-            if (ReadLayoutBoolean(error, "calculatedColumn")) result |= ExcelIgnoredErrorKind.CalculatedColumn;
+        private static ExcelIgnoredErrorKinds ReadIgnoredErrorKind(OfficeXmlNode error) {
+            ExcelIgnoredErrorKinds result = ExcelIgnoredErrorKinds.None;
+            if (ReadLayoutBoolean(error, "evalError")) result |= ExcelIgnoredErrorKinds.EvaluationError;
+            if (ReadLayoutBoolean(error, "emptyCellReference")) result |= ExcelIgnoredErrorKinds.EmptyCellReference;
+            if (ReadLayoutBoolean(error, "numberStoredAsText")) result |= ExcelIgnoredErrorKinds.NumberStoredAsText;
+            if (ReadLayoutBoolean(error, "formulaRange")) result |= ExcelIgnoredErrorKinds.FormulaRange;
+            if (ReadLayoutBoolean(error, "formula")) result |= ExcelIgnoredErrorKinds.Formula;
+            if (ReadLayoutBoolean(error, "twoDigitTextYear")) result |= ExcelIgnoredErrorKinds.TwoDigitTextYear;
+            if (ReadLayoutBoolean(error, "unlockedFormula")) result |= ExcelIgnoredErrorKinds.UnlockedFormula;
+            if (ReadLayoutBoolean(error, "listDataValidation")) result |= ExcelIgnoredErrorKinds.ListDataValidation;
+            if (ReadLayoutBoolean(error, "calculatedColumn")) result |= ExcelIgnoredErrorKinds.CalculatedColumn;
             return result;
         }
 
-        private static void ApplyIgnoredErrorKind(OfficeXmlNode error, ExcelIgnoredErrorKind value) {
-            error.SetBooleanAttribute("evalError", value.HasFlag(ExcelIgnoredErrorKind.EvaluationError));
-            error.SetBooleanAttribute("emptyCellReference", value.HasFlag(ExcelIgnoredErrorKind.EmptyCellReference));
-            error.SetBooleanAttribute("numberStoredAsText", value.HasFlag(ExcelIgnoredErrorKind.NumberStoredAsText));
-            error.SetBooleanAttribute("formulaRange", value.HasFlag(ExcelIgnoredErrorKind.FormulaRange));
-            error.SetBooleanAttribute("formula", value.HasFlag(ExcelIgnoredErrorKind.Formula));
-            error.SetBooleanAttribute("twoDigitTextYear", value.HasFlag(ExcelIgnoredErrorKind.TwoDigitTextYear));
-            error.SetBooleanAttribute("unlockedFormula", value.HasFlag(ExcelIgnoredErrorKind.UnlockedFormula));
-            error.SetBooleanAttribute("listDataValidation", value.HasFlag(ExcelIgnoredErrorKind.ListDataValidation));
-            error.SetBooleanAttribute("calculatedColumn", value.HasFlag(ExcelIgnoredErrorKind.CalculatedColumn));
+        private static void ApplyIgnoredErrorKind(OfficeXmlNode error, ExcelIgnoredErrorKinds value) {
+            error.SetBooleanAttribute("evalError", value.HasFlag(ExcelIgnoredErrorKinds.EvaluationError));
+            error.SetBooleanAttribute("emptyCellReference", value.HasFlag(ExcelIgnoredErrorKinds.EmptyCellReference));
+            error.SetBooleanAttribute("numberStoredAsText", value.HasFlag(ExcelIgnoredErrorKinds.NumberStoredAsText));
+            error.SetBooleanAttribute("formulaRange", value.HasFlag(ExcelIgnoredErrorKinds.FormulaRange));
+            error.SetBooleanAttribute("formula", value.HasFlag(ExcelIgnoredErrorKinds.Formula));
+            error.SetBooleanAttribute("twoDigitTextYear", value.HasFlag(ExcelIgnoredErrorKinds.TwoDigitTextYear));
+            error.SetBooleanAttribute("unlockedFormula", value.HasFlag(ExcelIgnoredErrorKinds.UnlockedFormula));
+            error.SetBooleanAttribute("listDataValidation", value.HasFlag(ExcelIgnoredErrorKinds.ListDataValidation));
+            error.SetBooleanAttribute("calculatedColumn", value.HasFlag(ExcelIgnoredErrorKinds.CalculatedColumn));
         }
     }
 }

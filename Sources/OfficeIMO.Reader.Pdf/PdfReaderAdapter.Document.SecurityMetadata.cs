@@ -158,7 +158,7 @@ internal static partial class PdfReaderAdapter {
             AddAttribute(attributes, "seedValueReasons", FormatPdfStringComponents(signature.SeedValue.Reasons));
             AddAttribute(attributes, "seedValueFlags", signature.SeedValue.Flags);
             AddAttribute(attributes, "seedValueAddRevInfo", ToMetadataText(signature.SeedValue.AddRevInfo));
-            AddAttribute(attributes, "seedValueMdpPermissionLevel", signature.SeedValue.MDPPermissionLevel);
+            AddAttribute(attributes, "seedValueMdpPermissionLevel", signature.SeedValue.MdpPermissionLevel);
         }
 
         return new OfficeDocumentMetadataEntry {

@@ -3677,7 +3677,7 @@ Behobene Defekte: {7:N0} · Nur erkannt: {8:N0}</value>
   <data name="Redaction.DrawnArea" xml:space="preserve">
     <value>Gezeichneter Bereich</value>
   </data>
-  <data name="Workflow.Status.Cancelled" xml:space="preserve">
+  <data name="Workflow.Status.Canceled" xml:space="preserve">
     <value>Abgebrochen</value>
   </data>
   <data name="Connections.PreferencesFailed" xml:space="preserve">

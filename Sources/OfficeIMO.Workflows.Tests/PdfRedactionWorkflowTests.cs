@@ -234,7 +234,7 @@ public sealed partial class PdfRedactionWorkflowTests {
             result = await running.WaitAsync(TimeSpan.FromSeconds(30));
         }
 
-        Assert.Equal(OfficeWorkflowStatus.Cancelled, result.Status);
+        Assert.Equal(OfficeWorkflowStatus.Canceled, result.Status);
         Assert.False(File.Exists(output));
     }
 

@@ -157,8 +157,8 @@ public static partial class HtmlProvenance {
     }
 
     /// <summary>Inspects a bounded HTML file without resolving external resources.</summary>
-    public static OfficeProvenanceReport InspectFile(string filePath, OfficeProvenanceOptions? options = null) {
-        return InspectFile(filePath, filePath, options);
+    public static OfficeProvenanceReport InspectFile(string path, OfficeProvenanceOptions? options = null) {
+        return InspectFile(path, path, options);
     }
 
     internal static OfficeProvenanceReport InspectFile(

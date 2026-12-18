@@ -145,7 +145,7 @@ public sealed class OpmlConversionOptions : OfficeOutputOptions {
 }
 
 /// <summary>A stable OPML validation or conversion diagnostic.</summary>
-public sealed class OpmlDiagnostic {
+public sealed class OpmlDiagnostic : IOfficeDiagnostic {
     /// <summary>Machine-readable code.</summary>
     public string Code { get; }
     /// <summary>Severity.</summary>

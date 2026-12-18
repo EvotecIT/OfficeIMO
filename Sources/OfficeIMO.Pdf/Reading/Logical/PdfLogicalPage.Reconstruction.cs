@@ -18,7 +18,7 @@ public sealed partial class PdfLogicalPage {
         // Table styling, optional-content and visual-count passes each read the page content.
         // Decode it once for this page; every pass is still charged for what it reads.
         using PdfReadPage.DecodedContentReuseScope contentReuse = page.ReuseDecodedContent();
-        var size = page.GetPageSize();
+        var size = page.GetPageSizeInPoints();
         PdfPageGeometry geometry = page.GetGeometry();
         IReadOnlyList<PdfUnderstandingLine>? retainedLines = analysis?.LogicalProjectionLines;
         IReadOnlyList<PdfTextSpan>? retainedRuns = analysis is null

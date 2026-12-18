@@ -36,7 +36,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                 slide.Notes.Text = "Concrete objects can be edited immediately or after reopening the deck.";
 
                 using (PowerPointDocument source = PowerPointDocument.Load(sourcePath,
-                           new PowerPointLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+                           new PowerPointLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                     PowerPointSlide imported = presentation.ImportSlide(source, 0);
                     imported.AddTextBox("Imported through the same presentation model.",global::OfficeIMO.OfficeLength.Centimeters(1.5),global::OfficeIMO.OfficeLength.Centimeters(5.0),global::OfficeIMO.OfficeLength.Centimeters(22.0),global::OfficeIMO.OfficeLength.Centimeters(0.8));
                 }

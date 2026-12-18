@@ -25,7 +25,7 @@ public sealed class OcrSessionWorkflowTests {
             var results = await new OfficeWorkflowRunner().RunOcrSessionAsync([Request(0), Request(1), Request(2)], Engine());
             Assert.Equal(OfficeWorkflowStatus.Completed, results[0].Status);
             Assert.Equal(OfficeWorkflowStatus.Unconfirmed, results[1].Status);
-            Assert.Equal(OfficeWorkflowStatus.Cancelled, results[2].Status);
+            Assert.Equal(OfficeWorkflowStatus.Canceled, results[2].Status);
             Assert.Equal(1, writes);
             Assert.Equal("Reviewed 0", System.Text.Encoding.UTF8.GetString(stored));
             var retained = Assert.Single(recovery.GetRecoveries());
@@ -60,7 +60,7 @@ public sealed class OcrSessionWorkflowTests {
                 }
             })).ToArray();
             var results = await new OfficeWorkflowRunner().RunOcrSessionAsync(requests, Engine(), cancellationToken: cancellation.Token);
-            Assert.Equal(new[] { OfficeWorkflowStatus.Completed, OfficeWorkflowStatus.Cancelled, OfficeWorkflowStatus.Cancelled }, results.Select(item => item.Status));
+            Assert.Equal(new[] { OfficeWorkflowStatus.Completed, OfficeWorkflowStatus.Canceled, OfficeWorkflowStatus.Canceled }, results.Select(item => item.Status));
             Assert.Equal("Reviewed 0", File.ReadAllText(Path.Combine(root, "0.txt")));
             Assert.False(File.Exists(Path.Combine(root, "1.txt")));
             Assert.False(File.Exists(Path.Combine(root, "2.txt")));

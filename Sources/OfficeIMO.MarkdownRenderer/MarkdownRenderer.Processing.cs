@@ -82,7 +82,7 @@ public static partial class MarkdownRenderer {
                 MarkdownDocumentTransformSource.MarkdownRenderer,
                 readerOptions,
                 options,
-                diagnostics,
+                diagnostics == null ? null : diagnostics.Add,
                 syntaxTree,
                 topLevelBlockSourceSpans,
                 sourceMarkdown,

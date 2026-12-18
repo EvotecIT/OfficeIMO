@@ -120,7 +120,7 @@ public sealed partial class HtmlRenderingTests {
     private sealed class PreparedArabicContextProvider : IOfficeTextShapingProvider {
         private readonly bool _mergeFirstCluster;
         internal PreparedArabicContextProvider(byte[] fontData, bool mergeFirstCluster = false) {
-            Program = OfficeTrueTypeFont.TryLoad(fontData)!;
+            Program = OfficeTrueTypeFont.LoadOrNull(fontData)!;
             _mergeFirstCluster = mergeFirstCluster;
         }
         internal IOfficeFontProgram Program { get; }

@@ -6,16 +6,16 @@ namespace OfficeIMO.Visio;
 public partial class VisioDocument {
     /// <summary>Inspects a saved VSDX package through the shared dependency-light OPC signature engine.</summary>
     public static OfficePackageSignatureInfo InspectSignatures(
-        string filePath,
+        string path,
         OfficePackageSignatureInspectionOptions? options = null) =>
-        OfficePackageSignatureService.Inspect(filePath, options);
+        OfficePackageSignatureService.Inspect(path, options);
 
     /// <summary>Validates a saved VSDX package through an explicitly supplied security provider.</summary>
     public static OfficePackageSignatureValidationReport ValidateSignatures(
-        string filePath,
+        string path,
         IOfficeSecurityProvider securityProvider,
         OfficePackageSignatureValidationOptions? options = null) =>
-        OfficePackageSignatureService.Validate(filePath, securityProvider, options);
+        OfficePackageSignatureService.Validate(path, securityProvider, options);
 
     /// <summary>
     /// Creates and validates an OPC signature in a saved VSDX package.
@@ -23,9 +23,9 @@ public partial class VisioDocument {
     /// every other failure is reported in the result and leaves the file unchanged.
     /// </summary>
     public static OfficePackageSigningResult SignPackage(
-        string filePath,
+        string path,
         IOfficeSecurityProvider securityProvider,
         X509Certificate2 signingCertificate,
         OfficePackageSigningOptions? options = null) =>
-        OfficePackageSignatureService.Sign(filePath, securityProvider, signingCertificate, options);
+        OfficePackageSignatureService.Sign(path, securityProvider, signingCertificate, options);
 }

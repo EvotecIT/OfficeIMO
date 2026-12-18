@@ -71,7 +71,7 @@ public sealed partial class MainWindowViewModel {
                         : await workspace.SaveProtectedCopyAsync(destination, encryption, currentOwnerPassword, token, progress, output, _publicationGuard).ConfigureAwait(true);
                     job.Complete(result.Status, result.OutputPath, result.Summary, result.Recovery);
                 } catch (OperationCanceledException) when (token.IsCancellationRequested) {
-                    job?.Complete(OfficeWorkflowStatus.Cancelled, null, UiText("Workspace.OperationCancelled")); throw;
+                    job?.Complete(OfficeWorkflowStatus.Canceled, null, UiText("Workspace.OperationCancelled")); throw;
                 } catch (Exception error) {
                     job?.Complete(OfficeWorkflowStatus.Failed, null, error.Message); throw;
                 }

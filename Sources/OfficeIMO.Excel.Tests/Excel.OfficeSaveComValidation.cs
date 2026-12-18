@@ -37,7 +37,7 @@ public sealed class ExcelOfficeSaveComValidationTests {
     private static OfficeSaveComCase Case(string name, string path) => new(name, path, SheetCount(path));
 
     private static int SheetCount(string path) {
-        using ExcelDocument document = ExcelDocument.Load(path, new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        using ExcelDocument document = ExcelDocument.Load(path, new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         return document.Sheets.Count;
     }
 

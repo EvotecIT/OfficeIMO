@@ -24,26 +24,26 @@ public sealed partial class EpubPublication {
             oldItems.TryGetValue(id, out EpubManifestItem? before); newItems.TryGetValue(id, out EpubManifestItem? after);
             string? oldPath = before?.Reference.ContainerPath, newPath = after?.Reference.ContainerPath;
             if (oldPath != null) coveredOld.Add(oldPath); if (newPath != null) coveredNew.Add(newPath);
-            EpubEditionChangeKind kind = before == null ? EpubEditionChangeKind.Added : after == null ? EpubEditionChangeKind.Removed : EpubEditionChangeKind.None;
+            EpubEditionChangeKinds kind = before == null ? EpubEditionChangeKinds.Added : after == null ? EpubEditionChangeKinds.Removed : EpubEditionChangeKinds.None;
             if (before != null && after != null) {
-                if (before.Reference.ResolvedValue != after.Reference.ResolvedValue) kind |= EpubEditionChangeKind.Location;
+                if (before.Reference.ResolvedValue != after.Reference.ResolvedValue) kind |= EpubEditionChangeKinds.Location;
                 XElement oldDeclaration = oldDeclarations[id];
                 XElement newDeclaration = newDeclarations[id];
-                if (!XNode.DeepEquals(oldDeclaration, newDeclaration)) kind |= EpubEditionChangeKind.Declaration;
+                if (!XNode.DeepEquals(oldDeclaration, newDeclaration)) kind |= EpubEditionChangeKinds.Declaration;
                 if (oldPath != null && newPath != null) {
                     byte[] left = _entries[oldPath], right = revised._entries[newPath];
                     if (!left.SequenceEqual(right)) kind |= CompareEditionPayload(before, after, left, right, revised, textChanges, cancellationToken);
                 }
             }
-            if (kind != EpubEditionChangeKind.None) changes.Add(new EpubEditionResourceChange(id, before?.Reference.ResolvedValue, after?.Reference.ResolvedValue, kind));
+            if (kind != EpubEditionChangeKinds.None) changes.Add(new EpubEditionResourceChange(id, before?.Reference.ResolvedValue, after?.Reference.ResolvedValue, kind));
         }
         foreach (string path in _entries.Keys.Where(path => !coveredOld.Contains(path)).Union(revised._entries.Keys.Where(path => !coveredNew.Contains(path)), StringComparer.Ordinal).OrderBy(value => value, StringComparer.Ordinal)) {
             cancellationToken.ThrowIfCancellationRequested();
             bool oldExists = !coveredOld.Contains(path) && _entries.TryGetValue(path, out _);
             bool newExists = !coveredNew.Contains(path) && revised._entries.TryGetValue(path, out _);
-            EpubEditionChangeKind kind = !oldExists ? EpubEditionChangeKind.Added : !newExists ? EpubEditionChangeKind.Removed :
-                _entries[path].SequenceEqual(revised._entries[path]) ? EpubEditionChangeKind.None : EpubEditionChangeKind.Binary;
-            if (kind != EpubEditionChangeKind.None) changes.Add(new EpubEditionResourceChange(null, oldExists ? path : null, newExists ? path : null, kind));
+            EpubEditionChangeKinds kind = !oldExists ? EpubEditionChangeKinds.Added : !newExists ? EpubEditionChangeKinds.Removed :
+                _entries[path].SequenceEqual(revised._entries[path]) ? EpubEditionChangeKinds.None : EpubEditionChangeKinds.Binary;
+            if (kind != EpubEditionChangeKinds.None) changes.Add(new EpubEditionResourceChange(null, oldExists ? path : null, newExists ? path : null, kind));
         }
         cancellationToken.ThrowIfCancellationRequested();
         return new EpubEditionComparison(!XNode.DeepEquals(EditionMetadata(oldPackage), EditionMetadata(newPackage)),
@@ -51,17 +51,17 @@ public sealed partial class EpubPublication {
             PackagePath != revised.PackagePath || !XNode.DeepEquals(EditionPackageStructure(oldPackage), EditionPackageStructure(newPackage)), changes, textChanges);
     }
 
-    private EpubEditionChangeKind CompareEditionPayload(EpubManifestItem before, EpubManifestItem after, byte[] left, byte[] right, EpubPublication revised, List<EpubEditionTextChange> textChanges, CancellationToken token) {
+    private EpubEditionChangeKinds CompareEditionPayload(EpubManifestItem before, EpubManifestItem after, byte[] left, byte[] right, EpubPublication revised, List<EpubEditionTextChange> textChanges, CancellationToken token) {
         string type = before.MediaType.ToLowerInvariant();
         bool xml = type is "application/xhtml+xml" or "image/svg+xml" or "application/x-dtbncx+xml" or "application/smil+xml";
         if (!xml || !string.Equals(before.MediaType, after.MediaType, StringComparison.OrdinalIgnoreCase) ||
-            _encryption.Any(item => item.Path == before.Reference.ContainerPath) || revised._encryption.Any(item => item.Path == after.Reference.ContainerPath)) return EpubEditionChangeKind.Binary;
+            _encryption.Any(item => item.Path == before.Reference.ContainerPath) || revised._encryption.Any(item => item.Path == after.Reference.ContainerPath)) return EpubEditionChangeKinds.Binary;
         XDocument oldXml = ParseXml(left, _maximumEntryBytes), newXml = ParseXml(right, revised._maximumEntryBytes);
-        if (XNode.DeepEquals(oldXml, newXml)) return EpubEditionChangeKind.Serialization;
+        if (XNode.DeepEquals(oldXml, newXml)) return EpubEditionChangeKinds.Serialization;
         if (type == "application/xhtml+xml") CompareEditionText(before.Id, oldXml, newXml, textChanges, token);
         string oldText = type == "application/xhtml+xml" ? oldXml.Root?.Element(Html + "body")?.Value ?? string.Empty : oldXml.Root?.Value ?? string.Empty;
         string newText = type == "application/xhtml+xml" ? newXml.Root?.Element(Html + "body")?.Value ?? string.Empty : newXml.Root?.Value ?? string.Empty;
-        return EpubEditionChangeKind.Xml | (oldText == newText ? EpubEditionChangeKind.None : EpubEditionChangeKind.Text);
+        return EpubEditionChangeKinds.Xml | (oldText == newText ? EpubEditionChangeKinds.None : EpubEditionChangeKinds.Text);
     }
 
     private static XElement? EditionMetadata(XDocument package) {

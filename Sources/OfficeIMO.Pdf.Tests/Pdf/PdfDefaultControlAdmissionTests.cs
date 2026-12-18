@@ -304,7 +304,7 @@ public class PdfDefaultControlAdmissionTests {
             : Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.Drawing.Tests", "TestAssets", "OpenSans-Bold.ttf");
         Assert.NotNull(path);
         byte[] source = File.ReadAllBytes(path!);
-        IOfficeFontProgram? program = cff ? OfficeOpenTypeCffFont.TryLoad(source, null, out _) : OfficeTrueTypeFont.TryLoad(source);
+        IOfficeFontProgram? program = cff ? OfficeOpenTypeCffFont.TryLoad(source, null, out _) : OfficeTrueTypeFont.LoadOrNull(source);
         Assert.NotNull(program);
         Assert.True(program!.TryGetGlyphMetrics('A', out int ink, out _));
         Assert.True(program.TryGetGlyphMetrics(' ', out int blank, out _));

@@ -50,19 +50,19 @@ internal static partial class RtfSemanticReader {
                     entry.OperatingSystemNumber = control.Parameter;
                     break;
                 case "fvalidmac":
-                    entry.Sources |= RtfFileSource.Mac;
+                    entry.Sources |= RtfFileSources.Mac;
                     break;
                 case "fvaliddos":
-                    entry.Sources |= RtfFileSource.Dos;
+                    entry.Sources |= RtfFileSources.Dos;
                     break;
                 case "fvalidntfs":
-                    entry.Sources |= RtfFileSource.Ntfs;
+                    entry.Sources |= RtfFileSources.Ntfs;
                     break;
                 case "fvalidhpfs":
-                    entry.Sources |= RtfFileSource.Hpfs;
+                    entry.Sources |= RtfFileSources.Hpfs;
                     break;
                 case "fnetwork":
-                    entry.Sources |= RtfFileSource.Network;
+                    entry.Sources |= RtfFileSources.Network;
                     break;
             }
         }
@@ -72,7 +72,7 @@ internal static partial class RtfSemanticReader {
             public string Path { get; set; } = string.Empty;
             public int? RelativePathStart { get; set; }
             public int? OperatingSystemNumber { get; set; }
-            public RtfFileSource Sources { get; set; }
+            public RtfFileSources Sources { get; set; }
         }
     }
 }

@@ -90,8 +90,8 @@ public partial class ExcelDocument {
 
     private static ExcelDocument LoadContentSafetyWorkbook(byte[] bytes, string fileName, bool readOnly) =>
         LoadFromByteArray(bytes, new ExcelLoadOptions {
-            AccessMode = readOnly ? DocumentAccessMode.ReadOnly : DocumentAccessMode.ReadWrite,
-            PersistenceMode = DocumentPersistenceMode.Explicit
+            AccessMode = readOnly ? OfficeDocumentAccessMode.ReadOnly : OfficeDocumentAccessMode.ReadWrite,
+            PersistenceMode = OfficeDocumentPersistenceMode.Explicit
         }, fileName);
 
     private static OfficeContentSafetyReport InspectContentSafetyDocument(

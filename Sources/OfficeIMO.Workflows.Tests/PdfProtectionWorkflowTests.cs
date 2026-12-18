@@ -141,7 +141,7 @@ public sealed class PdfProtectionWorkflowTests {
             using var cts = new CancellationTokenSource(); if (cancelled) cts.Cancel();
             var result = await OfficeWorkflow.ProtectPdf(source, new("reader")).To(output)
                 .Limits(1000000, 10).OnConflict(OfficeFileConflictPolicy.Replace).RunAsync(cancellationToken: cts.Token);
-            Assert.Equal(cancelled ? OfficeWorkflowStatus.Cancelled : OfficeWorkflowStatus.Failed, result.Status);
+            Assert.Equal(cancelled ? OfficeWorkflowStatus.Canceled : OfficeWorkflowStatus.Failed, result.Status);
             Assert.Equal("keep", File.ReadAllText(output)); Assert.Equal(2, Directory.GetFiles(root).Length);
         });
     }

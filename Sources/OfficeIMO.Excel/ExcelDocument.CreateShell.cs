@@ -24,7 +24,7 @@ namespace OfficeIMO.Excel {
         public static ExcelDocument Create(ExcelCreateOptions? options = null) {
             ExcelCreateOptions resolved = options ?? new ExcelCreateOptions();
             if (resolved.Template != null || resolved.TemplateStream != null) return CreateFromUnifiedOptions(null, null, resolved);
-            if (resolved.PersistenceMode == DocumentPersistenceMode.SaveOnDispose) {
+            if (resolved.PersistenceMode == OfficeDocumentPersistenceMode.SaveOnDispose) {
                 throw new ArgumentException("SaveOnDispose requires an associated file path or writable stream.", nameof(options));
             }
             return CreateOwnedDocument(resolved, resolved.DocumentType, filePath: null, sourceStream: null);

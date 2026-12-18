@@ -18,9 +18,9 @@ public sealed class PdfStructuredPage {
     /// <summary>Plain text lines in natural reading order.</summary>
     public IReadOnlyList<string> Lines => MutableLines;
     internal List<string> MutableLines { get; } = new List<string>();
-    /// <summary>TOC entries: title + page number.</summary>
-    public IReadOnlyList<(string Title, int Page)> Toc => MutableToc;
-    internal List<(string Title, int Page)> MutableToc { get; } = new List<(string Title, int Page)>();
+    /// <summary>Table-of-contents rows detected through dotted leaders.</summary>
+    public IReadOnlyList<PdfTocEntry> Toc => MutableToc;
+    internal List<PdfTocEntry> MutableToc { get; } = new List<PdfTocEntry>();
     /// <summary>Bullet/numbered list items.</summary>
     public IReadOnlyList<string> ListItems => MutableListItems;
     internal List<string> MutableListItems { get; } = new List<string>();
@@ -58,6 +58,11 @@ public sealed class PdfStructuredPage {
     public IReadOnlyList<PdfStructuredTable> TablesDetailed => MutableTablesDetailed;
     internal List<PdfStructuredTable> MutableTablesDetailed { get; } = new List<PdfStructuredTable>();
 }
+
+/// <summary>A table-of-contents row detected on a page through a dotted leader.</summary>
+/// <param name="Title">The entry text before the leader.</param>
+/// <param name="PageNumber">The page number printed after the leader.</param>
+public sealed record PdfTocEntry(string Title, int PageNumber);
 
 /// <summary>Represents a horizontal band grouping multiple lines.</summary>
 /// <remarks>Native page coordinates use default user-space units: one unit is /UserUnit physical points (1/72 inch each), defaulting to 1. Local text/font and matrix values retain their native coordinate spaces. Explicit visual projections use their documented coordinates.</remarks>
@@ -475,7 +480,7 @@ internal static class ContentStructureExtractor {
             page.MutableLines.Add(t);
             if (TryParseTocRow(t, out string tocLabel, out int num)) {
                 var label = NormalizeShattered(tocLabel.TrimEnd('.').Trim());
-                page.MutableToc.Add((label, num));
+                page.MutableToc.Add(new PdfTocEntry(label, num));
                 AddLeaderRow(page, label, num.ToString(System.Globalization.CultureInfo.InvariantCulture));
                 continue;
             }

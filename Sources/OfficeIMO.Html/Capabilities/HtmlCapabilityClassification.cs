@@ -52,7 +52,7 @@ public enum HtmlCapabilityPromotionState {
 
 /// <summary>Identifies the processing stages to which a capability claim applies.</summary>
 [Flags]
-public enum HtmlCapabilityStage {
+public enum HtmlCapabilityStages {
     /// <summary>No processing stage has been declared.</summary>
     None = 0,
     /// <summary>Byte decoding, encoding selection, URL input, and source retention.</summary>

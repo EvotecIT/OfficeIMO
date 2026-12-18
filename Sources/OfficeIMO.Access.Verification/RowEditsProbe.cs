@@ -26,7 +26,7 @@ namespace OfficeIMO.Access.Verification {
                 string input = Path.Combine(inputRoot, file);
                 string output = Path.Combine(outputRoot, file);
                 string inputHash = Hash(input);
-                using AccessDocument document = AccessDocument.Load(input, new AccessLoadOptions { AccessMode = DocumentAccessMode.ReadWrite });
+                using AccessDocument document = AccessDocument.Load(input, new AccessLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadWrite });
                 int insertedId = document.Profile == AccessFormatProfile.Ace12 ? 400 : 40;
                 using (var scope = document.BeginUpdate()) {
                     document.Tables["A06Orders"].Columns.Add("Region", AccessDataType.ShortText, 40);
@@ -71,7 +71,7 @@ namespace OfficeIMO.Access.Verification {
 
         internal static void SaveIndexedCopy(string input, string output) {
             string inputHash = Hash(input);
-            using AccessDocument document = AccessDocument.Load(input, new AccessLoadOptions { AccessMode = DocumentAccessMode.ReadWrite });
+            using AccessDocument document = AccessDocument.Load(input, new AccessLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadWrite });
             document.Tables["LegacyItems"].EditRows(new[] {
                 AccessRowEdit.Update(1, new AccessRowValues { ["Label"] = "Edited" })
             });
@@ -111,7 +111,7 @@ namespace OfficeIMO.Access.Verification {
         }
 
         internal static void VerifyActiveWriterRejection(string source, string destination) {
-            using AccessDocument document = AccessDocument.Load(source, new AccessLoadOptions { AccessMode = DocumentAccessMode.ReadWrite });
+            using AccessDocument document = AccessDocument.Load(source, new AccessLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadWrite });
             Console.WriteLine("source-loaded");
             Console.Out.Flush();
             if (Console.ReadLine() != "check-lock") {

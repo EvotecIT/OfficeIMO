@@ -56,7 +56,7 @@ public sealed partial class StudioJobRecord {
         } else {
             OfficeWorkflowStatus outcome = report.State switch {
                 OfficeBatchRunState.Completed => OfficeWorkflowStatus.Completed,
-                OfficeBatchRunState.Cancelled => OfficeWorkflowStatus.Cancelled,
+                OfficeBatchRunState.Canceled => OfficeWorkflowStatus.Canceled,
                 OfficeBatchRunState.Failed when report.Items.Any(item => item.Status == OfficeBatchItemStatus.Unconfirmed) => OfficeWorkflowStatus.Unconfirmed,
                 _ => OfficeWorkflowStatus.Failed
             };

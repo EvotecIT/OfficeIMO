@@ -33,7 +33,7 @@ namespace OfficeIMO.Tests {
                     sheet.SetAllowedEditRange("Inputs", new[] { "A1:B1" });
                     break;
                 case "ignored-error":
-                    sheet.AddIgnoredErrorRegion(new[] { "A1:B1" }, ExcelIgnoredErrorKind.NumberStoredAsText);
+                    sheet.AddIgnoredErrorRegion(new[] { "A1:B1" }, ExcelIgnoredErrorKinds.NumberStoredAsText);
                     break;
             }
 
@@ -163,9 +163,9 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
-        [InlineData((ExcelIgnoredErrorKind)512)]
-        [InlineData(ExcelIgnoredErrorKind.NumberStoredAsText | (ExcelIgnoredErrorKind)512)]
-        public void Test_IgnoredErrors_RejectUndefinedFlags(ExcelIgnoredErrorKind errors) {
+        [InlineData((ExcelIgnoredErrorKinds)512)]
+        [InlineData(ExcelIgnoredErrorKinds.NumberStoredAsText | (ExcelIgnoredErrorKinds)512)]
+        public void Test_IgnoredErrors_RejectUndefinedFlags(ExcelIgnoredErrorKinds errors) {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
 

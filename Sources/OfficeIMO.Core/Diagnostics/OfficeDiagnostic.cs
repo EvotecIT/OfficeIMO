@@ -13,7 +13,7 @@ public enum OfficeDiagnosticSeverity {
 }
 
 /// <summary>An immutable finding with a stable code and optional source location and format.</summary>
-public sealed class OfficeDiagnostic {
+public sealed class OfficeDiagnostic : IOfficeDiagnostic {
     private static readonly IReadOnlyDictionary<string, string> NoDetails = new ReadOnlyDictionary<string, string>(new Dictionary<string, string>());
 
     /// <summary>Creates a finding. Set lossKind explicitly for approximation, omission or unassessed content; warnings alone do not imply loss.</summary>

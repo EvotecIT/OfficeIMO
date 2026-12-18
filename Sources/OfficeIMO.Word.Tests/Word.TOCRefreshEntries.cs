@@ -148,7 +148,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertGeneratedEntries(toc, "Outline root", "Outline child");
@@ -228,7 +228,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertGeneratedEntries(toc, "Word-generated TOC Overview", "Word-generated TOC Detail");
@@ -333,7 +333,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertGeneratedEntries(toc, "Word-generated TOC Overview", "Word-generated TOC Detail");
@@ -386,7 +386,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertGeneratedEntries(toc, "Word-generated TOC Overview", "Word-generated TOC Detail");
@@ -425,7 +425,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertGeneratedEntries(toc, "Text-box TOC overview", "Text-box TOC detail");
@@ -523,7 +523,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertGeneratedEntries(toc, "Word-generated text-box TOC overview", "Word-generated text-box TOC detail");
@@ -577,7 +577,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertGeneratedEntries(toc, "Word-generated table text-box TOC overview", "Word-generated table text-box TOC detail");
@@ -624,7 +624,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertGeneratedEntries(toc, "Word-generated outline root", "Word-generated outline child");
@@ -674,7 +674,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertGeneratedEntries(toc, "Word-generated TC root", "Word-generated TC child", "Word-generated TC appendix");
@@ -746,7 +746,7 @@ namespace OfficeIMO.Tests {
             }
 
             using WordDocument loaded = WordDocument.Load(filePath, new WordLoadOptions {
-                AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly
+                AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly
             });
             WordTableOfContents savedToc = Assert.IsType<WordTableOfContents>(loaded.TableOfContents);
             AssertGeneratedEntries(savedToc, "Custom style entry", "Included style entry");
@@ -820,7 +820,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertGeneratedEntries(toc, "Word-generated custom style root", "Word-generated custom style child", "Word-generated custom style appendix");
@@ -873,7 +873,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 string tocText = TocText(toc);
 
@@ -928,7 +928,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertGeneratedEntries(toc, "Word-generated scoped TOC root", "Word-generated scoped TOC child");
@@ -966,7 +966,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertTocEntryPageNumberState(toc, "Visible page root", expectedStyleId: "TOC1", shouldContainPageNumber: true);
@@ -1000,7 +1000,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertTocEntryPageNumberState(toc, "All suppressed root", expectedStyleId: "TOC1", shouldContainPageNumber: false);
@@ -1046,7 +1046,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertTocEntryPageNumberState(toc, "Word-generated no-page root", expectedStyleId: "TOC1", shouldContainPageNumber: true);
@@ -1093,7 +1093,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertTocEntryPageNumberSeparator(toc, "Word-generated no-page root", expectedStyleId: "TOC1", expectedSeparator: " -> ", expectedPageNumber: "1");
@@ -1127,7 +1127,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents toc = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertTocEntryPageNumberSeparator(toc, "Separator root", expectedStyleId: "TOC1", expectedSeparator: " -> ", expectedPageNumber: "1");
@@ -1254,7 +1254,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertTocEntryPageNumberSeparator(list, "Figure 1 Separator network diagram", expectedStyleId: "TOC1", expectedSeparator: " :: ", expectedPageNumber: "1");
@@ -1292,7 +1292,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertTocEntryPageNumberState(list, "Figure 1 No-page network diagram", expectedStyleId: "TOC1", shouldContainPageNumber: false);
@@ -1340,7 +1340,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains("List of Figures", TocText(list));
@@ -1394,7 +1394,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains("List of Figures", TocText(list));
@@ -1446,7 +1446,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains("List of Figures", TocText(list));
@@ -1492,7 +1492,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains("List of Figures", TocText(list));
@@ -1538,7 +1538,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains("List of Figures", TocText(list));
@@ -1584,7 +1584,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains("List of Figures", TocText(list));
@@ -1631,7 +1631,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains("List of Figures", TocText(list));
@@ -1674,7 +1674,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains("List of Figures", TocText(list));
@@ -1724,7 +1724,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertTocEntryPageNumberSeparator(list, "Figure 1 Word-authored network diagram", expectedStyleId: "TOC1", expectedSeparator: " :: ", expectedPageNumber: "1");
@@ -1773,7 +1773,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 AssertTocEntryPageNumberState(list, "Figure 1 Word-authored no-page network diagram", expectedStyleId: "TOC1", shouldContainPageNumber: false);
@@ -1858,7 +1858,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains("List of Tables", TocText(list));
@@ -1907,7 +1907,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains("List of Equations", TocText(list));
@@ -1983,7 +1983,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 string indexText = TocText(index);
 
@@ -2161,7 +2161,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 string indexText = TocText(index);
 
@@ -2211,7 +2211,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 string indexText = TocText(index);
 
@@ -2269,7 +2269,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 string indexText = TocText(index);
 
@@ -2326,7 +2326,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 string indexText = TocText(index);
 
@@ -2377,7 +2377,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 string indexText = TocText(index);
 
@@ -2428,7 +2428,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 string indexText = TocText(index);
 
@@ -2478,7 +2478,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 string indexText = TocText(index);
 
@@ -2535,7 +2535,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 string indexText = TocText(index);
 
@@ -2590,7 +2590,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 string indexText = TocText(index);
 
@@ -2648,7 +2648,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 string indexText = TocText(index);
 
@@ -2699,7 +2699,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 string indexText = TocText(index);
 
@@ -2742,7 +2742,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 WordIndexRefreshReport report = index.RefreshIndex();
 
@@ -2799,7 +2799,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 string indexText = TocText(index);
 
@@ -2851,7 +2851,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Equal(new[] { "--A--", "--B--", "--M--" }, GetIndexHeadingTexts(index));
@@ -2890,7 +2890,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains(index.Xml().Descendants<FieldCode>(), field =>
@@ -2984,7 +2984,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains("Concordance Index", TocText(index));
@@ -3027,7 +3027,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordTableOfContents index = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 string indexText = TocText(index);
 

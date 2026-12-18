@@ -391,7 +391,7 @@ namespace OfficeIMO.Excel {
             }
 
             var policy = _opt.Execution;
-            bool automaticDecision = (mode ?? policy.Mode) == OfficeIMO.Excel.ExcelExecutionMode.Automatic;
+            bool automaticDecision = (mode ?? policy.Mode) == OfficeIMO.Excel.ExcelExecutionMode.Auto;
             int workload = rows * cols;
             bool decisionReported = false;
             void ReportActual(OfficeIMO.Excel.ExcelExecutionMode actual) {

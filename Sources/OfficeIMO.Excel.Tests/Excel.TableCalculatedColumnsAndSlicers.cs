@@ -113,7 +113,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void ExcelMadeCalculatedColumnIsReadAndMatchesTheAuthoredForm() {
             string source = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "ExcelFormulaCorpus", "table-calculated-column-native.xlsx");
-            using ExcelDocument document = ExcelDocument.Load(source, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using ExcelDocument document = ExcelDocument.Load(source, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             ExcelTableColumnInfo total = Assert.Single(document.GetTables()).Columns.Single(column => column.Name == "Total");
             // Excel saved the formula typed as =[@Qty]*[@Price]; OfficeIMO writes the same text for that input.
             Assert.Equal(ExcelSheet.NormalizeCalculatedColumnFormula("Sales", "=[@Qty]*[@Price]"), total.CalculatedColumnFormula);

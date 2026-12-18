@@ -210,7 +210,7 @@ namespace OfficeIMO.Excel {
             if (TryProjectPlainLegacyXls(workbook, cancellationToken, out byte[]? ownedProjection,
                 out ExcelDeferredWorkbook? deferred, out bool nativeRecordsAreComplete)) {
                 document = CreateDeferredDocument(deferred!, ownedProjection!, loadSettings: null, readOnly,
-                    filePath: null, sourceStream: null, leaveSourceStreamOpen: true, DocumentPersistenceMode.Explicit);
+                    filePath: null, sourceStream: null, leaveSourceStreamOpen: true, OfficeDocumentPersistenceMode.Explicit);
                 document._deferredCreated = true;
                 document._deferredPackageWrittenHere = true;
                 document._deferredHasCellMetadata = false;

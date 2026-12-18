@@ -74,7 +74,7 @@ for non-secret scalar configuration; provider secrets should be referenced throu
                 foreach (PdfRedactionWorkflowResult item in batchResult.Items) {
                     foreach (OfficeDiagnostic diagnostic in item.Diagnostics) await error.WriteLineAsync(diagnostic.Code + ": " + diagnostic.Message).ConfigureAwait(false);
                 }
-                return batchResult.Status == OfficeWorkflowStatus.Cancelled ? (int)OfficeImoToolExitCode.Cancelled : (int)OfficeImoToolExitCode.OperationFailed;
+                return batchResult.Status == OfficeWorkflowStatus.Canceled ? (int)OfficeImoToolExitCode.Cancelled : (int)OfficeImoToolExitCode.OperationFailed;
             }
             PdfRedactionRecipe recipe = await ReadJsonAsync(parsed.RecipePath!, PdfRedactionCliJsonContext.Default.PdfRedactionRecipe, cancellationToken).ConfigureAwait(false);
             PdfRedactionDecisionManifest? decisions = parsed.DecisionsPath is null ? null : await ReadJsonAsync(parsed.DecisionsPath, PdfRedactionCliJsonContext.Default.PdfRedactionDecisionManifest, cancellationToken).ConfigureAwait(false);
@@ -99,7 +99,7 @@ for non-secret scalar configuration; provider secrets should be referenced throu
             await output.WriteLineAsync(JsonSerializer.Serialize(result, PdfRedactionCliJsonContext.Default.PdfRedactionWorkflowResult)).ConfigureAwait(false);
             if (result.Succeeded) return (int)OfficeImoToolExitCode.Success;
             foreach (OfficeDiagnostic diagnostic in result.Diagnostics) await error.WriteLineAsync(diagnostic.Code + ": " + diagnostic.Message).ConfigureAwait(false);
-            return result.Status == OfficeWorkflowStatus.Cancelled ? (int)OfficeImoToolExitCode.Cancelled : (int)OfficeImoToolExitCode.OperationFailed;
+            return result.Status == OfficeWorkflowStatus.Canceled ? (int)OfficeImoToolExitCode.Cancelled : (int)OfficeImoToolExitCode.OperationFailed;
         } catch (PdfUsageException exception) {
             await error.WriteLineAsync(exception.Message).ConfigureAwait(false);
             await error.WriteLineAsync(Usage).ConfigureAwait(false);

@@ -32,7 +32,7 @@ internal sealed partial class XpsSvgConverter {
             byte[] bytes = _page.Document.GetPartBytes(name);
             if (type == "application/vnd.ms-package.obfuscated-opentype") XpsFontEncoding.Toggle(bytes, name);
             else if (type != "application/vnd.ms-opentype") throw new InvalidDataException("Invalid XPS font content type.");
-            font = OfficeTrueTypeFont.TryLoad(bytes, faceIndex);
+            font = OfficeTrueTypeFont.LoadOrNull(bytes, faceIndex);
             if (font == null) { Loss("Unsupported embedded font program: " + name); return null; }
             _fonts.Add(fontKey, font);
         }

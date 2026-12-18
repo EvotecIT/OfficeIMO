@@ -21,7 +21,7 @@ namespace OfficeIMO.Tests {
         public void RichValueErrors_NativeCachesAgreeAcrossObjectModelAndReaders(string sheetName, string anchor, string expected) {
             string path = Path.Combine(_directoryDocuments, "ExcelFormulaCorpus", "dynamic-spills.xlsx");
             var (row, column) = ExcelA1.ParseCellRef(anchor);
-            using (var document = ExcelDocument.Load(path, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(path, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 var sheet = document[sheetName];
                 Assert.Equal(expected, sheet.Cell(row, column).GetValue().Value);
                 Assert.True(sheet.TryGetCellText(row, column, out string text));
@@ -183,7 +183,7 @@ namespace OfficeIMO.Tests {
                 for (int index = 0; index < 16 * 1024 + 1; index++) writer.Write(padding);
                 writer.Write(xml.Substring(rootStart));
             }
-            using var document = ExcelDocument.Load(path, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var document = ExcelDocument.Load(path, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             OfficeIMO.Excel.OpenXml.ExcelPartRef workbook = OfficeIMO.Excel.OpenXml.ExcelPartRef.Workbook(document);
             var parts = new[] {
                 workbook.FirstPartOfKind(OfficeIMO.Excel.OpenXml.ExcelPartKind.CellMetadata),

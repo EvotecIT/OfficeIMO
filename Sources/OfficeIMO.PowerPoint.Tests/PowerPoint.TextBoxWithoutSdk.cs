@@ -46,7 +46,7 @@ public class PowerPointTextBoxWithoutSdkTests {
 
     [Fact]
     public void AReadOnlySnapshotKeepsEditsMadeWithoutTheSdk() {
-        using var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeck()), new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        using var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeck()), new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         presentation.Slides[0].TextBoxes.Single().Name = "Renamed";
 
         using var snapshot = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));

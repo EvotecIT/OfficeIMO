@@ -5,6 +5,8 @@ namespace OfficeIMO.Excel {
     /// Worksheet page physical margins.
     /// </summary>
     public sealed class ExcelSheetPageMargins {
+        internal ExcelSheetPageMargins() { }
+
         /// <summary>Left physical margin.</summary>
         public OfficeLength Left { get; internal set; }
         /// <summary>Right physical margin.</summary>
@@ -40,6 +42,8 @@ namespace OfficeIMO.Excel {
     /// Worksheet print title rows and columns.
     /// </summary>
     public sealed class ExcelPrintTitles {
+        internal ExcelPrintTitles() { }
+
         /// <summary>First repeated row, one-based.</summary>
         public int? FirstRow { get; internal set; }
         /// <summary>Last repeated row, one-based.</summary>

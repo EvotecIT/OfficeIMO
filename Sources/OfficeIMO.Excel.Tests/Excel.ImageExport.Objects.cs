@@ -22,7 +22,7 @@ namespace OfficeIMO.Tests {
             AppendAbsoluteDrawingShape(filePath, "Malformed shape", "Safe shape text", xPixels: 4, yPixels: 4, widthPixels: 96, heightPixels: 34);
             CorruptAbsoluteDrawingShapeAttributes(filePath);
 
-            using ExcelDocument loaded = ExcelDocument.Load(filePath, new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            using ExcelDocument loaded = ExcelDocument.Load(filePath, new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
             OfficeImageExportResult result = loaded["MalformedShape"].ToImage(new ExcelImageExportOptions {
                 Format = OfficeImageExportFormat.Svg,
                 Scope = ExcelImageExportScope.Range, Range = "A1:C3",
@@ -49,7 +49,7 @@ namespace OfficeIMO.Tests {
             AppendAbsoluteDrawingShape(filePath, "Invisible shape", string.Empty, xPixels: 2, yPixels: 2, widthPixels: 150, heightPixels: 28);
             MakeFirstAbsoluteDrawingShapeInvisible(filePath);
 
-            using ExcelDocument loaded = ExcelDocument.Load(filePath, new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            using ExcelDocument loaded = ExcelDocument.Load(filePath, new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
             OfficeImageExportResult result = loaded["InvisibleShape"].ToImage(new ExcelImageExportOptions {
                 Format = OfficeImageExportFormat.Svg,
                 Scope = ExcelImageExportScope.Range, Range = "A1:B1",

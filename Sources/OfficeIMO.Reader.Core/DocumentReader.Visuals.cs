@@ -94,7 +94,7 @@ internal static partial class DocumentReaderEngine {
             Sheet = visualLocation?.Sheet ?? chunkLocation.Sheet,
             A1Range = visualLocation?.A1Range ?? chunkLocation.A1Range,
             Slide = visualLocation?.Slide ?? chunkLocation.Slide,
-            Page = visualLocation?.Page ?? chunkLocation.Page,
+            PageNumber = visualLocation?.PageNumber ?? chunkLocation.PageNumber,
             TableIndex = visualLocation?.TableIndex ?? chunkLocation.TableIndex
         };
     }
@@ -133,8 +133,8 @@ internal static partial class DocumentReaderEngine {
             return "-sheet-" + location.Sheet;
         }
 
-        if (location.Page.HasValue) {
-            return "-page-" + location.Page.Value.ToString("D4", CultureInfo.InvariantCulture);
+        if (location.PageNumber.HasValue) {
+            return "-page-" + location.PageNumber.Value.ToString("D4", CultureInfo.InvariantCulture);
         }
 
         if (location.Slide.HasValue) {

@@ -12,7 +12,9 @@ namespace OfficeIMO.Yaml;
 /// "billion laughs" inputs, and resolves every alias to its anchor. Malformed input throws <see cref="YamlException"/>.</para>
 /// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed partial class YamlDocument : IDisposable {
+public sealed partial class YamlDocument : IOfficeDocument {
+    OfficeDocumentFormat IOfficeDocument.Format => OfficeDocumentFormat.Yaml;
+
     internal readonly string _source;
     internal readonly YamlTextEncoding _encoding;
     internal readonly bool _byteOrderMark;

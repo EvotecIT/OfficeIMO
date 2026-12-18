@@ -15,7 +15,7 @@ internal static class PdfHiddenData {
     internal static OfficeHiddenDataReport Inspect(byte[] pdf, PdfLoadOptions? readOptions, CancellationToken cancellationToken) {
         Guard.NotNull(pdf, nameof(pdf));
         var collector = new OfficeHiddenDataCollector(FormatName, null);
-        PdfSanitizationReport inventory = InspectInventory(pdf, readOptions, OfficeHiddenDataKind.Default, cancellationToken);
+        PdfSanitizationReport inventory = InspectInventory(pdf, readOptions, OfficeHiddenDataKinds.Default, cancellationToken);
         IReadOnlyList<OfficeProvenanceEvidence> provenance = InspectProvenance(pdf, readOptions, cancellationToken);
         // What removal always keeps (the title and conformance identification) is not hidden data to act on, so inspection leaves
         // it out, as the Office formats do for their titles; a removal report still lists it as retained with the reason.
@@ -40,7 +40,7 @@ internal static class PdfHiddenData {
         // Content Credentials attached to the file sign its bytes, so the rewrite below would leave them stale. They are removed first
         // through the provenance engine, which keeps malformed carriers when RequireStructurallyValidCarrier is set. AI declarations and
         // credentials inside images go only when provenance is selected.
-        bool provenanceSelected = collector.Removes(OfficeHiddenDataKind.Provenance);
+        bool provenanceSelected = collector.Removes(OfficeHiddenDataKinds.Provenance);
         byte[] current = pdf;
         PdfLoadOptions? currentReadOptions = readOptions;
         IReadOnlyList<PdfExtractedAttachment> quarantinedCredentials = Array.Empty<PdfExtractedAttachment>();
@@ -61,7 +61,7 @@ internal static class PdfHiddenData {
         }
 
         // The sanitizer rewrites the catalog's metadata stream, so an image that shares it would lose its own declarations with it.
-        if (Selects(options.Kinds, OfficeHiddenDataKind.DocumentProperties) &&
+        if (Selects(options.Kinds, OfficeHiddenDataKinds.DocumentProperties) &&
             PdfProvenance.SplitSharedCatalogMetadata(current, ProvenanceReadOptions(currentReadOptions), cancellationToken) is byte[] split) {
             current = split;
             currentReadOptions = PdfLoadOptions.WithMinimumInputBytes(readOptions, current.LongLength);
@@ -90,7 +90,7 @@ internal static class PdfHiddenData {
                     // Document-level declarations live in the XMP packet and the Info dictionary, which DocumentProperties also cleans.
                     reason = OfficeHiddenDataReason.None;
                 } else {
-                    collector.Resolve(OfficeHiddenDataKind.Provenance, removed: false, OfficeHiddenDataReason.KeptByProvenanceChoices, out reason);
+                    collector.Resolve(OfficeHiddenDataKinds.Provenance, removed: false, OfficeHiddenDataReason.KeptByProvenanceChoices, out reason);
                 }
                 RecordProvenance(collector, evidence, removed ? OfficeHiddenDataOutcome.Removed : OfficeHiddenDataOutcome.Retained, reason);
             }
@@ -105,14 +105,14 @@ internal static class PdfHiddenData {
     }
 
     /// <summary>The engine policy for a hidden-data selection. Comments exclude rich media, which is active content, and file attachment annotations, which are attachments.</summary>
-    internal static PdfSanitizationOptions CreatePolicy(OfficeHiddenDataKind kinds) {
+    internal static PdfSanitizationOptions CreatePolicy(OfficeHiddenDataKinds kinds) {
         PdfSanitizationContentKind content = PdfSanitizationContentKind.None;
-        if (Selects(kinds, OfficeHiddenDataKind.DocumentProperties)) content |= PdfSanitizationContentKind.UserMetadata;
-        if (Selects(kinds, OfficeHiddenDataKind.Comments)) content |= PdfSanitizationContentKind.CommentsAndMarkup;
-        if (Selects(kinds, OfficeHiddenDataKind.HiddenContent)) content |= PdfSanitizationContentKind.OptionalContent;
-        if (Selects(kinds, OfficeHiddenDataKind.Attachments)) content |= PdfSanitizationContentKind.EmbeddedFiles;
-        if (Selects(kinds, OfficeHiddenDataKind.ActiveContent)) content |= PdfSanitizationContentKind.Actions;
-        if (Selects(kinds, OfficeHiddenDataKind.Bookmarks)) content |= PdfSanitizationContentKind.Bookmarks;
+        if (Selects(kinds, OfficeHiddenDataKinds.DocumentProperties)) content |= PdfSanitizationContentKind.UserMetadata;
+        if (Selects(kinds, OfficeHiddenDataKinds.Comments)) content |= PdfSanitizationContentKind.CommentsAndMarkup;
+        if (Selects(kinds, OfficeHiddenDataKinds.HiddenContent)) content |= PdfSanitizationContentKind.OptionalContent;
+        if (Selects(kinds, OfficeHiddenDataKinds.Attachments)) content |= PdfSanitizationContentKind.EmbeddedFiles;
+        if (Selects(kinds, OfficeHiddenDataKinds.ActiveContent)) content |= PdfSanitizationContentKind.Actions;
+        if (Selects(kinds, OfficeHiddenDataKinds.Bookmarks)) content |= PdfSanitizationContentKind.Bookmarks;
         return new PdfSanitizationOptions {
             ContentKindsToRemove = content,
             SeparateRichMediaFromComments = true,
@@ -136,30 +136,30 @@ internal static class PdfHiddenData {
         return removed;
     }
 
-    private static bool Selects(OfficeHiddenDataKind kinds, OfficeHiddenDataKind kind) => (kinds & kind) == kind;
+    private static bool Selects(OfficeHiddenDataKinds kinds, OfficeHiddenDataKinds kind) => (kinds & kind) == kind;
 
     /// <summary>Lists every category; what metadata it reports as kept follows <paramref name="removal"/>, the selection being applied or previewed.</summary>
-    private static PdfSanitizationReport InspectInventory(byte[] pdf, PdfLoadOptions? readOptions, OfficeHiddenDataKind removal, CancellationToken cancellationToken) {
-        PdfSanitizationOptions everything = CreatePolicy(OfficeHiddenDataKind.All);
-        everything.KeepsElectronicInvoiceMetadata = !Selects(removal, OfficeHiddenDataKind.Attachments);
+    private static PdfSanitizationReport InspectInventory(byte[] pdf, PdfLoadOptions? readOptions, OfficeHiddenDataKinds removal, CancellationToken cancellationToken) {
+        PdfSanitizationOptions everything = CreatePolicy(OfficeHiddenDataKinds.All);
+        everything.KeepsElectronicInvoiceMetadata = !Selects(removal, OfficeHiddenDataKinds.Attachments);
         everything.CancellationToken = cancellationToken;
         return PdfSanitizer.Inspect(pdf, everything, readOptions);
     }
 
     private static void Record(OfficeHiddenDataCollector collector, PdfSanitizationReport inventory, bool includeAlwaysKept) {
-        Record(collector, inventory, PdfSanitizationContentKind.UserMetadata, OfficeHiddenDataKind.DocumentProperties, includeAlwaysKept);
-        Record(collector, inventory, PdfSanitizationContentKind.CommentsAndMarkup, OfficeHiddenDataKind.Comments, includeAlwaysKept);
-        Record(collector, inventory, PdfSanitizationContentKind.OptionalContent, OfficeHiddenDataKind.HiddenContent, includeAlwaysKept);
-        Record(collector, inventory, PdfSanitizationContentKind.EmbeddedFiles, OfficeHiddenDataKind.Attachments, includeAlwaysKept);
-        Record(collector, inventory, PdfSanitizationContentKind.Bookmarks, OfficeHiddenDataKind.Bookmarks, includeAlwaysKept);
+        Record(collector, inventory, PdfSanitizationContentKind.UserMetadata, OfficeHiddenDataKinds.DocumentProperties, includeAlwaysKept);
+        Record(collector, inventory, PdfSanitizationContentKind.CommentsAndMarkup, OfficeHiddenDataKinds.Comments, includeAlwaysKept);
+        Record(collector, inventory, PdfSanitizationContentKind.OptionalContent, OfficeHiddenDataKinds.HiddenContent, includeAlwaysKept);
+        Record(collector, inventory, PdfSanitizationContentKind.EmbeddedFiles, OfficeHiddenDataKinds.Attachments, includeAlwaysKept);
+        Record(collector, inventory, PdfSanitizationContentKind.Bookmarks, OfficeHiddenDataKinds.Bookmarks, includeAlwaysKept);
         foreach (PdfSanitizationFinding finding in inventory.Findings) {
             if (finding.Kind == PdfSanitizationFindingKind.EmbeddedFile) continue;
-            RecordEngineItem(collector, OfficeHiddenDataKind.ActiveContent, finding.Path, DescribeActiveContent(finding),
+            RecordEngineItem(collector, OfficeHiddenDataKinds.ActiveContent, finding.Path, DescribeActiveContent(finding),
                 finding.Kind == PdfSanitizationFindingKind.UnsafeUri ? finding.Detail : null);
         }
     }
 
-    private static void Record(OfficeHiddenDataCollector collector, PdfSanitizationReport inventory, PdfSanitizationContentKind source, OfficeHiddenDataKind kind, bool includeAlwaysKept) {
+    private static void Record(OfficeHiddenDataCollector collector, PdfSanitizationReport inventory, PdfSanitizationContentKind source, OfficeHiddenDataKinds kind, bool includeAlwaysKept) {
         foreach (PdfSanitizationItem item in inventory.Items) {
             // Content Credentials stored as an attachment are reported once, as provenance.
             if (item.Kind != source || item.IsProvenanceCarrier) continue;
@@ -175,7 +175,7 @@ internal static class PdfHiddenData {
     }
 
     /// <summary>Records an engine-owned item. A selected item is reported removed because the engine refuses to return output that still contains one.</summary>
-    private static void RecordEngineItem(OfficeHiddenDataCollector collector, OfficeHiddenDataKind kind, string location, string description, string? value) {
+    private static void RecordEngineItem(OfficeHiddenDataCollector collector, OfficeHiddenDataKinds kind, string location, string description, string? value) {
         OfficeHiddenDataOutcome outcome = collector.Resolve(kind, removed: true, OfficeHiddenDataReason.None, out OfficeHiddenDataReason reason);
         collector.Record(kind, location, description, value, outcome, null, reason: reason);
     }
@@ -196,7 +196,7 @@ internal static class PdfHiddenData {
 
     private static void RecordProvenance(OfficeHiddenDataCollector collector, OfficeProvenanceEvidence evidence, OfficeHiddenDataOutcome outcome,
         OfficeHiddenDataReason reason = OfficeHiddenDataReason.None) =>
-        collector.Record(OfficeHiddenDataKind.Provenance, evidence.Location, OfficeHiddenDataAssets.DescribeProvenance(evidence),
+        collector.Record(OfficeHiddenDataKinds.Provenance, evidence.Location, OfficeHiddenDataAssets.DescribeProvenance(evidence),
             OfficeHiddenDataAssets.ProvenanceValue(evidence), outcome, null, evidence, OfficeHiddenDataScope.Package, reason);
 
     private static IReadOnlyList<OfficeProvenanceEvidence> InspectProvenance(byte[] pdf, PdfLoadOptions? readOptions, CancellationToken cancellationToken) {

@@ -157,7 +157,7 @@ public sealed class PdfEditCancellationTests {
             () => target.Annotations.Ungroup(new[] { number }, token),
             () => target.Annotations.Arrange(new[] { number }, PdfAnnotationOrderChange.Raise, token),
             () => target.Annotations.RemoveMany(new[] { number }, false, token),
-            () => target.Annotations.SetReviewState(number, PdfAnnotationReviewState.Accepted, PdfMutationExecutionPreference.Automatic, false, token),
+            () => target.Annotations.SetReviewState(number, PdfAnnotationReviewState.Accepted, PdfMutationExecutionPreference.Auto, false, token),
             () => target.Annotations.GetForEditing(token),
             () => target.Annotations.GetEditingInteractions(1, token),
             () => target.Annotations.GetReviewCatalog(token),

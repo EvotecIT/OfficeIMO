@@ -171,12 +171,12 @@ public sealed class ReaderRegularExpressionSearchTests {
         Kind = ReaderInputKind.Word,
         Blocks = new[] { Block(source, null) },
         Pages = fragments.Select((text, index) => new OfficeDocumentPage {
-            Number = index + 1, Location = new ReaderLocation { Page = index + 1 }, Blocks = new[] { Block(text, index + 1) }
+            Number = index + 1, Location = new ReaderLocation { PageNumber = index + 1 }, Blocks = new[] { Block(text, index + 1) }
         }).ToArray()
     };
 
     private static OfficeDocumentBlock Block(string text, int? page) => new() {
         Id = "source", Kind = "paragraph", Text = text,
-        Location = new ReaderLocation { BlockAnchor = "source", Page = page }
+        Location = new ReaderLocation { BlockAnchor = "source", PageNumber = page }
     };
 }

@@ -49,7 +49,7 @@ public class OfficeMarkupPowerPointChartParityTests {
                 });
 
             using PowerPointDocument presentation = PowerPointDocument.Load(
-                outputPath, new PowerPointLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+                outputPath, new PowerPointLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             PowerPointChart chart = Assert.Single(presentation.Slides.SelectMany(slide => slide.Charts));
             Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
             Assert.Equal(expectedKind, snapshot.ChartType);

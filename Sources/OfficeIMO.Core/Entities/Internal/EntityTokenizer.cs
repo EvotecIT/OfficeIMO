@@ -5,25 +5,25 @@ using System.Threading;
 namespace OfficeIMO.Entities.Internal;
 
 internal static class EntityTokenizer {
-    internal static List<EntityToken> Tokenize(string text, EntityTokenShape shapes, CancellationToken cancellationToken) {
+    internal static List<EntityToken> Tokenize(string text, EntityTokenShapes shapes, CancellationToken cancellationToken) {
         var tokens = new List<EntityToken>();
-        if (shapes == EntityTokenShape.None) return tokens;
+        if (shapes == EntityTokenShapes.None) return tokens;
 
         int digitEnd = 0;
         int nextCheck = 0;
         for (int start = 0; start < text.Length;) {
             CheckCancellation(start, ref nextCheck, cancellationToken);
             char first = text[start];
-            if ((shapes & EntityTokenShape.DigitRun) != 0 && start >= digitEnd && EntityCharacters.IsDigit(first)) {
+            if ((shapes & EntityTokenShapes.DigitRun) != 0 && start >= digitEnd && EntityCharacters.IsDigit(first)) {
                 digitEnd = ReadDigits(text, start, ref nextCheck, cancellationToken, out int digitCount);
-                tokens.Add(new EntityToken(EntityTokenShape.DigitRun, start, digitEnd - start, digitCount, TouchesWord(text, start, digitEnd)));
+                tokens.Add(new EntityToken(EntityTokenShapes.DigitRun, start, digitEnd - start, digitCount, TouchesWord(text, start, digitEnd)));
             }
 
-            if ((shapes & EntityTokenShape.At) != 0 && first == '@')
-                tokens.Add(new EntityToken(EntityTokenShape.At, start, 1, 1, TouchesWord(text, start, start + 1)));
-            if ((shapes & EntityTokenShape.Scheme) != 0 &&
+            if ((shapes & EntityTokenShapes.At) != 0 && first == '@')
+                tokens.Add(new EntityToken(EntityTokenShapes.At, start, 1, 1, TouchesWord(text, start, start + 1)));
+            if ((shapes & EntityTokenShapes.Scheme) != 0 &&
                 (start == 0 || !EntityContextMatcher.IsWord(text[start - 1]) && text[start - 1] != '.') && UrlPrefixLength(text, start) > 0) {
-                tokens.Add(new EntityToken(EntityTokenShape.Scheme, start, 1, 1, false));
+                tokens.Add(new EntityToken(EntityTokenShapes.Scheme, start, 1, 1, false));
             }
 
             if (!EntityCharacters.IsAlphaNumeric(first)) {
@@ -36,8 +36,8 @@ internal static class EntityTokenizer {
                 CheckCancellation(end, ref nextCheck, cancellationToken);
                 end++;
             }
-            if ((shapes & EntityTokenShape.AlphaNumericRun) != 0)
-                tokens.Add(new EntityToken(EntityTokenShape.AlphaNumericRun, start, end - start, end - start, TouchesWord(text, start, end)));
+            if ((shapes & EntityTokenShapes.AlphaNumericRun) != 0)
+                tokens.Add(new EntityToken(EntityTokenShapes.AlphaNumericRun, start, end - start, end - start, TouchesWord(text, start, end)));
             start = end;
         }
         cancellationToken.ThrowIfCancellationRequested();

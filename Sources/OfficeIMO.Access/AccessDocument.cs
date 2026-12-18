@@ -18,7 +18,7 @@ namespace OfficeIMO.Access {
         private long _creationPlanLimit;
         internal DateTime CreatedAt { get; private set; } = DateTime.Now;
 
-        private AccessDocument(AccessFileFormat format, DocumentAccessMode accessMode, AccessInspection? inspection) {
+        private AccessDocument(AccessFileFormat format, OfficeDocumentAccessMode accessMode, AccessInspection? inspection) {
             Format = format; AccessMode = accessMode; Inspection = NativeHeader = inspection;
             Profile = inspection?.Profile ?? (format == AccessFileFormat.Mdb ? AccessFormatProfile.Jet4 : AccessFormatProfile.Ace12);
             CatalogStatus = inspection == null ? AccessCatalogStatus.Modeled : AccessCatalogStatus.NotDecoded;
@@ -50,9 +50,9 @@ namespace OfficeIMO.Access {
         /// <summary>Selected or detected physical generation.</summary>
         public AccessFormatProfile Profile { get; }
         /// <summary>Document mutation policy.</summary>
-        public DocumentAccessMode AccessMode { get; }
+        public OfficeDocumentAccessMode AccessMode { get; }
         /// <summary>Native creation and unchanged snapshot preservation require an explicit Save.</summary>
-        public DocumentPersistenceMode PersistenceMode => DocumentPersistenceMode.Explicit;
+        public OfficeDocumentPersistenceMode PersistenceMode => OfficeDocumentPersistenceMode.Explicit;
         /// <summary>Bounded native header evidence; null for a newly created model.</summary>
         public AccessInspection? Inspection { get; }
         /// <summary>Modeled tables; native catalog decoding is a separate capability.</summary>
@@ -100,51 +100,51 @@ namespace OfficeIMO.Access {
                 bool? reportAvailable = null;
                 return Array.AsReadOnly(AccessCapabilities.Operations.Select(operation => {
                     bool enabled = operation.IsSupported;
-                    if (operation.Operation == "model.edit") enabled &= CatalogStatus == AccessCatalogStatus.Modeled && AccessMode == DocumentAccessMode.ReadWrite;
+                    if (operation.Operation == "model.edit") enabled &= CatalogStatus == AccessCatalogStatus.Modeled && AccessMode == OfficeDocumentAccessMode.ReadWrite;
                     if (operation.Operation == "model.rows.read") enabled &= CatalogStatus != AccessCatalogStatus.NotDecoded;
                     if (operation.Operation == "native.catalog.read" || operation.Operation == "native.rows.read" || operation.Operation == "native.query.records.read") enabled &= CatalogStatus == AccessCatalogStatus.Decoded;
-                    if (operation.Operation == "application.create") enabled &= AccessMode == DocumentAccessMode.ReadWrite &&
+                    if (operation.Operation == "application.create") enabled &= AccessMode == OfficeDocumentAccessMode.ReadWrite &&
                         (NativeDatabase == null ? !HasActiveUpdate && Queries.All(query => query.Model != null) : CanInitializeApplication);
                     if (operation.Operation == "native.create") enabled &= CatalogStatus == AccessCatalogStatus.Modeled;
-                    if (operation.Operation is "native.convert" or "native.tables.edit") enabled &= AccessMode == DocumentAccessMode.ReadWrite
+                    if (operation.Operation is "native.convert" or "native.tables.edit") enabled &= AccessMode == OfficeDocumentAccessMode.ReadWrite
                         && Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12
                         && (CatalogStatus == AccessCatalogStatus.Modeled ||
                             (CatalogStatus == AccessCatalogStatus.Decoded && NativeDatabase is { SelectedTables: null, DecodeApplicationObjects: true }
                                 && CodePage == 1252 && SortOrder == 1033 && !Tables.Any(t => t.IsLinked)))
                         && Queries.Count == 0 && Forms.Count == 0 && Reports.Count == 0 && Macros.Count == 0
                         && VbaProject.Modules.Count == 0 && ApplicationStreams.Count == 0 && DataMacros.Count == 0;
-                    if (operation.Operation == "native.query.edit") enabled &= AccessMode == DocumentAccessMode.ReadWrite &&
+                    if (operation.Operation == "native.query.edit") enabled &= AccessMode == OfficeDocumentAccessMode.ReadWrite &&
                         SupportsSavedQueryEdits();
                     if (operation.Operation == "native.tables.edit") enabled &= CatalogStatus == AccessCatalogStatus.Decoded;
-                    if (operation.Operation == "native.rows.edit") enabled &= AccessMode == DocumentAccessMode.ReadWrite && CatalogStatus == AccessCatalogStatus.Decoded
+                    if (operation.Operation == "native.rows.edit") enabled &= AccessMode == OfficeDocumentAccessMode.ReadWrite && CatalogStatus == AccessCatalogStatus.Decoded
                         && NativeDatabase?.SelectedTables == null
                         && (Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12
                             || AccessNativeWriter.SupportsUserScalarUpdateProfile(NativeHeader));
-                    if (operation.Operation is "native.columns.add" or "native.columns.rules" or "native.indexes.edit") enabled &= AccessMode == DocumentAccessMode.ReadWrite
+                    if (operation.Operation is "native.columns.add" or "native.columns.rules" or "native.indexes.edit") enabled &= AccessMode == OfficeDocumentAccessMode.ReadWrite
                         && CatalogStatus == AccessCatalogStatus.Decoded && NativeDatabase is { SelectedTables: null, DecodeApplicationObjects: true }
                         && Profile is AccessFormatProfile.Jet4 or AccessFormatProfile.Ace12;
-                    if (operation.Operation == "native.preserve") enabled &= Inspection != null && !IsModified && !HasActiveUpdate && AccessMode == DocumentAccessMode.ReadWrite;
+                    if (operation.Operation == "native.preserve") enabled &= Inspection != null && !IsModified && !HasActiveUpdate && AccessMode == OfficeDocumentAccessMode.ReadWrite;
                     if (operation.Operation == "application.objects.read") enabled &= Forms.CatalogStatus == AccessCatalogStatus.Decoded;
                     if (operation.Operation == "application.resource.png.create") enabled &= Profile is AccessFormatProfile.Ace12 or AccessFormatProfile.Ace14
-                        && AccessMode == DocumentAccessMode.ReadWrite && NativeDatabase is { DecodeApplicationObjects: true, SelectedTables: null }
+                        && AccessMode == OfficeDocumentAccessMode.ReadWrite && NativeDatabase is { DecodeApplicationObjects: true, SelectedTables: null }
                         && !HasUnqualifiedVbaStorage() && NativeDatabase.ResourceDefinition?.Kind == AccessComplexKind.Attachment;
                     if (operation.Operation == "application.resource.png.replace") enabled &= Profile is AccessFormatProfile.Ace12 or AccessFormatProfile.Ace14
-                        && AccessMode == DocumentAccessMode.ReadWrite && NativeDatabase is { DecodeApplicationObjects: true, SelectedTables: null }
+                        && AccessMode == OfficeDocumentAccessMode.ReadWrite && NativeDatabase is { DecodeApplicationObjects: true, SelectedTables: null }
                         && !HasUnqualifiedVbaStorage() && Resources.Any(r => r.Type == "img" && r.Extension == "png"
                             && r.Data?.Definition.Kind == AccessComplexKind.Attachment);
                     if (operation.Operation == "application.data-macro.write") enabled &= Profile == AccessFormatProfile.Ace14
-                        && AccessMode == DocumentAccessMode.ReadWrite && NativeDatabase is { DecodeApplicationObjects: true, SelectedTables: null };
-                    if (operation.Operation == "application.macro.remove") enabled &= AccessMode == DocumentAccessMode.ReadWrite && HasUnboundMacro();
-                    if (operation.Operation == "application.designer.remove") enabled &= AccessMode == DocumentAccessMode.ReadWrite && HasRemovableDesigner(withClass: false);
-                    if (operation.Operation == "application.designer.remove-with-code-behind") enabled &= AccessMode == DocumentAccessMode.ReadWrite && HasRemovableDesigner(withClass: true);
-                    if (operation.Operation is "application.macro.edit" or "application.macro.create") enabled &= NativeDatabase != null && AccessMode == DocumentAccessMode.ReadWrite
+                        && AccessMode == OfficeDocumentAccessMode.ReadWrite && NativeDatabase is { DecodeApplicationObjects: true, SelectedTables: null };
+                    if (operation.Operation == "application.macro.remove") enabled &= AccessMode == OfficeDocumentAccessMode.ReadWrite && HasUnboundMacro();
+                    if (operation.Operation == "application.designer.remove") enabled &= AccessMode == OfficeDocumentAccessMode.ReadWrite && HasRemovableDesigner(withClass: false);
+                    if (operation.Operation == "application.designer.remove-with-code-behind") enabled &= AccessMode == OfficeDocumentAccessMode.ReadWrite && HasRemovableDesigner(withClass: true);
+                    if (operation.Operation is "application.macro.edit" or "application.macro.create") enabled &= NativeDatabase != null && AccessMode == OfficeDocumentAccessMode.ReadWrite
                         && CatalogStatus == AccessCatalogStatus.Decoded && !HasUnqualifiedVbaStorage()
                         && (operation.Operation == "application.macro.create" ? SupportsMacroCreation() : Macros.Any(SupportsMacroEdit));
-                    if (operation.Operation == "application.designer.create") enabled &= NativeDatabase != null && AccessMode == DocumentAccessMode.ReadWrite
+                    if (operation.Operation == "application.designer.create") enabled &= NativeDatabase != null && AccessMode == OfficeDocumentAccessMode.ReadWrite
                         && CatalogStatus == AccessCatalogStatus.Decoded && Forms.CatalogStatus == AccessCatalogStatus.Decoded
                         && (Profile == AccessFormatProfile.Jet4 || Profile == AccessFormatProfile.Ace12);
                     if (operation.Operation is "application.designer.edit" or "application.events.write")
-                        enabled &= NativeDatabase != null && AccessMode == DocumentAccessMode.ReadWrite
+                        enabled &= NativeDatabase != null && AccessMode == OfficeDocumentAccessMode.ReadWrite
                             && CatalogStatus == AccessCatalogStatus.Decoded && Forms.CatalogStatus == AccessCatalogStatus.Decoded
                             && (Profile == AccessFormatProfile.Jet4 || Profile == AccessFormatProfile.Ace12 || Profile == AccessFormatProfile.Ace14)
                             && Forms.Concat(Reports).Any(host =>
@@ -160,7 +160,7 @@ namespace OfficeIMO.Access {
                             Reports.Any(r => r.HasUnboundReportLayout()));
                     }
                     if (operation.Operation == "vba.inspect") enabled &= VbaProject.CatalogStatus == AccessCatalogStatus.Decoded;
-                    if (operation.Operation == "vba.edit") enabled &= NativeDatabase != null && AccessMode == DocumentAccessMode.ReadWrite
+                    if (operation.Operation == "vba.edit") enabled &= NativeDatabase != null && AccessMode == OfficeDocumentAccessMode.ReadWrite
                         && CatalogStatus == AccessCatalogStatus.Decoded && VbaProject.CatalogStatus == AccessCatalogStatus.Decoded
                         && (Profile == AccessFormatProfile.Jet4 || Profile == AccessFormatProfile.Ace12 || Profile == AccessFormatProfile.Ace14);
                     return new AccessOperationCapability(operation.Operation, enabled, operation.Boundary);
@@ -174,7 +174,7 @@ namespace OfficeIMO.Access {
         private void EnsureMutationAllowed(bool modeledOnly = false) {
             EnsureNotDisposed();
             EnsureNotReadingEdits();
-            if (AccessMode == DocumentAccessMode.ReadOnly) throw new InvalidOperationException("This Access document is read-only.");
+            if (AccessMode == OfficeDocumentAccessMode.ReadOnly) throw new InvalidOperationException("This Access document is read-only.");
             if (modeledOnly && CatalogStatus != AccessCatalogStatus.Modeled) throw new NotSupportedException("This change only applies to a new model. In a loaded database, or after the first form, report or macro was added, use EditRows for rows and BeginUpdate for tables.");
             if (_readers != 0) throw new InvalidOperationException("Close Access data readers before modifying the document.");
             if (Revision == long.MaxValue) throw new InvalidOperationException("The model revision limit was reached.");

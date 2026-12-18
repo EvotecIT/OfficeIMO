@@ -108,17 +108,17 @@ internal static class RouteConvertCommand {
             MaxOutputBytes = arguments.MaxOutputBytes,
             MaxXmlCharactersInPart = arguments.MaxCharactersInPart,
             WordLoad = new WordLoadOptions {
-                AccessMode = DocumentAccessMode.ReadOnly, MaxInputBytes = arguments.MaxInputBytes,
+                AccessMode = OfficeDocumentAccessMode.ReadOnly, MaxInputBytes = arguments.MaxInputBytes,
                 PackageSecurity = packageSecurity, PackageOptions = openSettings,
                 LossPolicy = Path.GetExtension(arguments.InputPath!).Equals(".doc", StringComparison.OrdinalIgnoreCase) && !arguments.AllowLegacyLoss
                     ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report
             },
             ExcelLoad = new ExcelLoadOptions {
-                AccessMode = DocumentAccessMode.ReadOnly, MaxInputBytes = arguments.MaxInputBytes,
+                AccessMode = OfficeDocumentAccessMode.ReadOnly, MaxInputBytes = arguments.MaxInputBytes,
                 PackageSecurity = packageSecurity, PackageOptions = openSettings
             },
             PowerPointLoad = new PowerPointLoadOptions {
-                AccessMode = DocumentAccessMode.ReadOnly, MaxInputBytes = arguments.MaxInputBytes,
+                AccessMode = OfficeDocumentAccessMode.ReadOnly, MaxInputBytes = arguments.MaxInputBytes,
                 PackageSecurity = packageSecurity, PackageOptions = openSettings
             },
             Data = arguments.IsDataRoute ? CreateDataOptions(arguments) : null,

@@ -12,8 +12,8 @@ internal static partial class PdfOcr {
         cancellationToken.ThrowIfCancellationRequested();
         PdfOcrMergeOptions effective = options?.Clone() ?? new PdfOcrMergeOptions { ReconstructLayout = true };
         effective.Validate();
-        int[] selected = effective.GetSelectedPages(1);
-        if (selected.Length != 1 || selected[0] != 1)
+        IReadOnlyList<int> selected = effective.GetSelectedPages(1);
+        if (selected.Count != 1 || selected[0] != 1)
             throw new ArgumentException("Standalone image recognition requires page 1 exactly once.", nameof(options));
         if (image.EncodedByteLength > effective.MaxRenderedBytesPerPage)
             throw PdfReadLimit.Exceeded(PdfReadLimitKind.OcrArtifacts, effective.MaxRenderedBytesPerPage, image.EncodedByteLength);

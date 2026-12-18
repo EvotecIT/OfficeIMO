@@ -108,7 +108,7 @@ public static partial class OfficeConverter {
 
     internal static WordLoadOptions WordInputOptions(OfficeConversionOptions settings) {
         WordLoadOptions options = settings.WordLoad?.Snapshot() ?? new();
-        options.PersistenceMode = DocumentPersistenceMode.Explicit;
+        options.PersistenceMode = OfficeDocumentPersistenceMode.Explicit;
         options.Password ??= settings.SourcePassword;
         options.MaxInputBytes = Math.Min(options.MaxInputBytes, settings.MaxInputBytes);
         options.PackageSecurity = LimitPackage(options.PackageSecurity, settings);
@@ -119,7 +119,7 @@ public static partial class OfficeConverter {
 
     internal static ExcelLoadOptions ExcelInputOptions(OfficeConversionOptions settings) {
         ExcelLoadOptions options = settings.ExcelLoad?.Snapshot() ?? new();
-        options.PersistenceMode = DocumentPersistenceMode.Explicit;
+        options.PersistenceMode = OfficeDocumentPersistenceMode.Explicit;
         options.Password ??= settings.SourcePassword;
         options.MaxInputBytes = Math.Min(options.MaxInputBytes, settings.MaxInputBytes);
         options.PackageSecurity = LimitPackage(options.PackageSecurity, settings);
@@ -130,7 +130,7 @@ public static partial class OfficeConverter {
 
     internal static PowerPointLoadOptions PowerPointInputOptions(OfficeConversionOptions settings) {
         PowerPointLoadOptions options = settings.PowerPointLoad?.Snapshot() ?? new();
-        options.PersistenceMode = DocumentPersistenceMode.Explicit;
+        options.PersistenceMode = OfficeDocumentPersistenceMode.Explicit;
         options.Password ??= settings.SourcePassword;
         options.MaxInputBytes = Math.Min(options.MaxInputBytes ?? long.MaxValue, settings.MaxInputBytes);
         options.PackageSecurity = LimitPackage(options.PackageSecurity, settings);

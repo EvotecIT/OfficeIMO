@@ -21,7 +21,7 @@ namespace OfficeIMO.Excel {
 
             return LoadFromByteArray(
                 packageBytes,
-                new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly },
+                new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly },
                 filePath: null);
         }
     }

@@ -1,7 +1,9 @@
 namespace OfficeIMO.Epub;
 
 /// <summary>Describes a deterministic EPUB package or extraction diagnostic.</summary>
-public sealed class EpubDiagnostic {
+public sealed class EpubDiagnostic : IOfficeDiagnostic {
+    internal EpubDiagnostic() { }
+
     /// <summary>Stable machine-readable diagnostic code.</summary>
     public string Code { get; internal set; } = string.Empty;
 

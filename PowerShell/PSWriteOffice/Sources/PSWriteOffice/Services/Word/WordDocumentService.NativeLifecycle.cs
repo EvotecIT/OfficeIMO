@@ -7,8 +7,8 @@ namespace PSWriteOffice.Services.Word;
 public static partial class WordDocumentService {
     /// <summary>Rejects implicit file writes when a lifecycle command saves or disposes a live document.</summary>
     internal static void EnsureExplicitPersistence(WordDocument document) {
-        if (document.PersistenceMode != OfficeIMO.DocumentPersistenceMode.Explicit)
-            throw new InvalidOperationException("Use DocumentPersistenceMode.Explicit before saving or closing a Word document through PSWriteOffice.");
+        if (document.PersistenceMode != OfficeIMO.OfficeDocumentPersistenceMode.Explicit)
+            throw new InvalidOperationException("Use OfficeDocumentPersistenceMode.Explicit before saving or closing a Word document through PSWriteOffice.");
     }
 
     /// <summary>

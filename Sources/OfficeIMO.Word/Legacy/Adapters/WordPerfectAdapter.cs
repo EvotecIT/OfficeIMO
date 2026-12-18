@@ -33,7 +33,7 @@ internal sealed class WordPerfectAdapter : LegacyWordAdapterBase {
             "WordPerfect document-area text was recovered conservatively; unsupported prefix packets, formatting codes, notes, tables, graphics, and layout are reported as loss.", cancellationToken);
         model.Metadata["DocumentAreaOffset"] = offset.ToString(System.Globalization.CultureInfo.InvariantCulture);
         if (ContainsAscii(data, "MACRO", cancellationToken) || ContainsAscii(data, "PerfectScript", cancellationToken)) {
-            model.InertContent |= LegacyInertContentKind.Macros | LegacyInertContentKind.EmbeddedCode;
+            model.InertContent |= LegacyInertContentKinds.Macros | LegacyInertContentKinds.EmbeddedCode;
             model.Findings.Add(Inert("WORDPERFECT_ACTIVE_CONTENT_INERT", "Security", "WordPerfect macro or script markers were detected and kept inert."));
         }
         return model;

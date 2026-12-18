@@ -53,7 +53,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Warning or error found while validating a planned designer slide.
     /// </summary>
-    public sealed class PowerPointDeckPlanDiagnostic {
+    public sealed class PowerPointDeckPlanDiagnostic : IOfficeDiagnostic {
         internal PowerPointDeckPlanDiagnostic(int index, PowerPointDeckPlanSlideKind kind, string title,
             OfficeDiagnosticSeverity severity, string code, string message) {
             Index = index;

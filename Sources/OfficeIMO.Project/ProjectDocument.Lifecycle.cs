@@ -9,7 +9,7 @@ public sealed partial class ProjectDocument {
     /// <summary>Creates an empty project in memory with 8-hour days, 40-hour weeks and USD. Set the start date and calendar yourself.</summary>
     /// <param name="options">Lifecycle settings. SaveOnDispose needs a path or stream to save to.</param>
     public static ProjectDocument Create(ProjectCreateOptions? options = null) {
-        if (options?.PersistenceMode == DocumentPersistenceMode.SaveOnDispose)
+        if (options?.PersistenceMode == OfficeDocumentPersistenceMode.SaveOnDispose)
             throw new ArgumentException("SaveOnDispose requires a path or stream.", nameof(options));
         var document = new ProjectDocument { _savedRevision = -1 };
         document.SetCreateOptions(options);
@@ -35,8 +35,8 @@ public sealed partial class ProjectDocument {
     }
 
     private void SetCreateOptions(ProjectCreateOptions? options) {
-        _persistenceMode = options?.PersistenceMode ?? DocumentPersistenceMode.Explicit;
-        if (!Enum.IsDefined(typeof(DocumentPersistenceMode), _persistenceMode)) throw new ArgumentOutOfRangeException(nameof(options));
+        _persistenceMode = options?.PersistenceMode ?? OfficeDocumentPersistenceMode.Explicit;
+        if (!Enum.IsDefined(typeof(OfficeDocumentPersistenceMode), _persistenceMode)) throw new ArgumentOutOfRangeException(nameof(options));
     }
 
     /// <summary>Parses a Project XML string with bounded, DTD-disabled parsing.</summary>
@@ -47,7 +47,7 @@ public sealed partial class ProjectDocument {
     private static ProjectDocument ParseCore(string text, ProjectLoadOptions? options, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(text);
         options ??= new ProjectLoadOptions(); options.ValidateLimits();
-        if (options.PersistenceMode == DocumentPersistenceMode.SaveOnDispose) throw new ArgumentException("Text input has no associated destination for SaveOnDispose.", nameof(options));
+        if (options.PersistenceMode == OfficeDocumentPersistenceMode.SaveOnDispose) throw new ArgumentException("Text input has no associated destination for SaveOnDispose.", nameof(options));
         if (text.Length > options.MaxXmlCharacters)
             throw new OfficeLimitExceededException(OfficeLimitOwners.Project, nameof(ProjectLoadOptions.MaxXmlCharacters), options.MaxXmlCharacters, text.Length, "Project text exceeds the input limits.");
         if (Encoding.UTF8.GetByteCount(text) > options.MaxInputBytes)
@@ -95,7 +95,7 @@ public sealed partial class ProjectDocument {
         new OfficeConversionReport(source, "Project", itemsWritten: AllTasks.Count(), elapsed: elapsed, diagnostics: ReadDiagnostics);
 
     private static void DiscardLoaded(ProjectDocument document) {
-        document._persistenceMode = DocumentPersistenceMode.Explicit;
+        document._persistenceMode = OfficeDocumentPersistenceMode.Explicit;
         document.Dispose();
     }
 
@@ -122,7 +122,7 @@ public sealed partial class ProjectDocument {
     public ProjectReport AssessSave(ProjectSaveOptions? options = null, CancellationToken cancellationToken = default) {
         EnsureNotDisposed();
         cancellationToken.ThrowIfCancellationRequested();
-        return AssessFormat(PrepareSave(options, options == null || options.Format == ProjectFileFormat.Automatic ? _path : null), cancellationToken);
+        return AssessFormat(PrepareSave(options, options == null || options.Format == ProjectFileFormat.Auto ? _path : null), cancellationToken);
     }
 
     /// <summary>Assesses a destination's format, including conversion loss, against the current model revision.</summary>
@@ -348,12 +348,23 @@ public sealed partial class ProjectDocument {
         OfficeDocumentLifecycle.Validate(options.AccessMode, options.PersistenceMode, "Project document");
         _accessMode = options.AccessMode; _persistenceMode = options.PersistenceMode; Loading = false; _savedRevision = Revision;
     }
-    internal void DisposeFailedRead() { Loading = false; _persistenceMode = DocumentPersistenceMode.Explicit; _disposed = true; }
+    internal void DisposeFailedRead() { Loading = false; _persistenceMode = OfficeDocumentPersistenceMode.Explicit; _disposed = true; }
 
     /// <summary>Disposes the document. Caller-owned streams remain open. Explicit persistence is the default.</summary>
     public void Dispose() {
         if (_disposed) return;
-        if (_persistenceMode == DocumentPersistenceMode.SaveOnDispose && IsModified) Save();
+        if (_persistenceMode == OfficeDocumentPersistenceMode.SaveOnDispose && IsModified) Save();
+        ReleaseSources();
+    }
+
+    /// <summary>Disposes the document, saving asynchronously first when it was opened with save-on-dispose and has changes. Caller-owned streams remain open.</summary>
+    public async ValueTask DisposeAsync() {
+        if (_disposed) return;
+        if (_persistenceMode == OfficeDocumentPersistenceMode.SaveOnDispose && IsModified) await SaveAsync().ConfigureAwait(false);
+        ReleaseSources();
+    }
+
+    private void ReleaseSources() {
         Source = null; NativeSource = null; MpxSource = null; LastSavedBytes = null;
         _disposed = true;
     }

@@ -41,7 +41,7 @@ namespace OfficeIMO.Access.Tests {
             using var output = new MemoryStream();
             model.Save(output, new AccessSaveOptions { RequireResolvedDesignerEvents = true });
             output.Position = 0;
-            using var saved = AccessDocument.Load(output, new AccessLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            using var saved = AccessDocument.Load(output, new AccessLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
             Assert.Empty(saved.ValidateDesignerEvents());
         }
 

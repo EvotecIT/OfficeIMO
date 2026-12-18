@@ -142,7 +142,7 @@ public sealed partial class PrintPreviewViewModel {
             job?.Complete(OfficeWorkflowStatus.Unconfirmed, null, Status);
         } catch (OperationCanceledException) when (operation.IsCancellationRequested) {
             Status = T("DeliveryCancelled");
-            job?.Complete(OfficeWorkflowStatus.Cancelled, null, Status);
+            job?.Complete(OfficeWorkflowStatus.Canceled, null, Status);
         } catch (Exception error) {
             Status = Infrastructure.StudioMessages.Describe(error);
             job?.Complete(OfficeWorkflowStatus.Failed, null, Status);

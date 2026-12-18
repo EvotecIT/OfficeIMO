@@ -1,7 +1,7 @@
 namespace OfficeIMO.Bibliography;
 
 /// <summary>A stable source-located parser or writer diagnostic.</summary>
-public sealed class BibliographyDiagnostic {
+public sealed class BibliographyDiagnostic : IOfficeDiagnostic {
     /// <summary>Initializes a diagnostic.</summary>
     public BibliographyDiagnostic(string code, OfficeDiagnosticSeverity severity, string message, int offset = -1, int line = -1, int column = -1, string? itemKey = null, string? field = null) {
         Code = code ?? throw new ArgumentNullException(nameof(code));

@@ -17,7 +17,7 @@ public partial class ExcelDocument {
     internal static ExcelDocument? TryLoadOwnedReadOnlyZipSnapshot(
         byte[] bytes, ExcelLoadOptions options, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        if (options.AccessMode != DocumentAccessMode.ReadOnly || options.Password != null
+        if (options.AccessMode != OfficeDocumentAccessMode.ReadOnly || options.Password != null
             || !ExcelDocumentLoadRouting.HasZipSignature(bytes) || bytes.LongLength > ResolveInputLimit(options)) {
             return null;
         }
@@ -50,7 +50,7 @@ public partial class ExcelDocument {
 
     // A load the caller doesn't receive must not save the workbook during disposal.
     private static void DiscardLoaded(ExcelDocument document) {
-        document._persistenceMode = DocumentPersistenceMode.Explicit;
+        document._persistenceMode = OfficeDocumentPersistenceMode.Explicit;
         document._copyPackageToSourceOnDispose = false;
         document._copyPackageToFilePathOnDispose = false;
         document.Dispose();
@@ -61,19 +61,19 @@ public partial class ExcelDocument {
     private static ExcelDocument AssociateEncryptedWorkbook(ExcelDocument document, string? path, string password, Stream? source = null, ExcelLoadOptions? options = null) {
         try {
             if (source != null) OfficeIMO.Core.Internal.OfficeDocumentLifecycle.EnsureSaveOnDisposeDestination(source,
-                options?.PersistenceMode ?? DocumentPersistenceMode.Explicit, nameof(source));
+                options?.PersistenceMode ?? OfficeDocumentPersistenceMode.Explicit, nameof(source));
         } catch { document.Dispose(); throw; }
         document.FilePath = path;
         document._loadedPassword = password;
-        document._persistenceMode = options?.PersistenceMode ?? DocumentPersistenceMode.Explicit;
-        if (source != null) document._sourceStream = OfficeDocumentLifecycle.ResolveAssociatedDestination(source, DocumentAccessMode.ReadWrite);
+        document._persistenceMode = options?.PersistenceMode ?? OfficeDocumentPersistenceMode.Explicit;
+        if (source != null) document._sourceStream = OfficeDocumentLifecycle.ResolveAssociatedDestination(source, OfficeDocumentAccessMode.ReadWrite);
         return document;
     }
 
     private static ExcelDocument CreateFromUnifiedOptions(string? path, Stream? destination, ExcelCreateOptions options) {
         if (options.Template != null && options.TemplateStream != null)
             throw new ArgumentException("Choose a template path or a template stream.", nameof(options));
-        if (options.PersistenceMode == DocumentPersistenceMode.SaveOnDispose && path == null && destination == null)
+        if (options.PersistenceMode == OfficeDocumentPersistenceMode.SaveOnDispose && path == null && destination == null)
             throw new ArgumentException("SaveOnDispose requires an associated destination.", nameof(options));
         if (options.FileConflict == OfficeFileConflictPolicy.Rename)
             throw new ArgumentException("A created workbook keeps its path, so FileConflict cannot be Rename.", nameof(options));
@@ -81,8 +81,8 @@ public partial class ExcelDocument {
             throw new IOException($"The destination '{path}' already exists.");
         ExcelDocument document;
         var loadOptions = new ExcelLoadOptions {
-            AccessMode = DocumentAccessMode.ReadWrite,
-            PersistenceMode = DocumentPersistenceMode.Explicit,
+            AccessMode = OfficeDocumentAccessMode.ReadWrite,
+            PersistenceMode = OfficeDocumentPersistenceMode.Explicit,
             PackageOptions = options.PackageOptions
         };
         if (options.Template != null) {
@@ -98,7 +98,7 @@ public partial class ExcelDocument {
             document.FilePath = path;
             document._sourceStream = destination;
             document._persistenceMode = options.PersistenceMode;
-            bool saveOnDispose = options.PersistenceMode == DocumentPersistenceMode.SaveOnDispose;
+            bool saveOnDispose = options.PersistenceMode == OfficeDocumentPersistenceMode.SaveOnDispose;
             document._copyPackageToSourceOnDispose = saveOnDispose && destination != null;
             document._copyPackageToFilePathOnDispose = saveOnDispose && path != null;
             return document;

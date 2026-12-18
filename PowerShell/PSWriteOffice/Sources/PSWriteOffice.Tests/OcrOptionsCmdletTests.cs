@@ -27,13 +27,13 @@ public sealed class OcrOptionsCmdletTests : IDisposable {
         shell.Runspace = runspace;
         shell.AddCommand("New-OfficeOcrOptions").AddParameter("SessionOptions", source)
             .AddParameter("RecognitionOptions", recognition).AddParameter("MinimumConfidence", 0.8)
-            .AddParameter("Language", new[] { TesseractOcrLanguage.English, TesseractOcrLanguage.Polish })
+            .AddParameter("Language", new[] { TesseractOcrLanguages.English, TesseractOcrLanguages.Polish })
             .AddParameter("TesseractPath", "tools/tesseract").AddParameter("DataDirectory", "trained-data")
             .AddParameter("Dpi", 300).AddParameter("TimeoutSeconds", 12).AddParameter("NoLanguageDownload");
         var result = Assert.IsType<OfficeOcrOptions>(Assert.Single(shell.Invoke()).BaseObject);
         Assert.False(shell.HadErrors, Errors(shell));
         Assert.Null(result.Provider);
-        Assert.Equal(TesseractOcrLanguage.English | TesseractOcrLanguage.Polish, result.SessionOptions.Languages);
+        Assert.Equal(TesseractOcrLanguages.English | TesseractOcrLanguages.Polish, result.SessionOptions.Languages);
         Assert.Null(result.SessionOptions.CustomLanguageExpression);
         Assert.Equal(Path.Combine(_root, "tools", "tesseract"), result.SessionOptions.Engine.ExecutablePath);
         Assert.Equal(Path.Combine(_root, "trained-data"), result.SessionOptions.Engine.TessdataDirectory);

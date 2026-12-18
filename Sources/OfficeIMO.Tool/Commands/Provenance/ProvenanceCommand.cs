@@ -184,7 +184,7 @@ and blocks invalidating package signatures unless --remove-invalidated-signature
     }
 
     private static int MapBatch(IReadOnlyList<OfficeProvenanceWorkflowResult> results) {
-        if (results.Any(result => result.Status == OfficeWorkflowStatus.Cancelled)) {
+        if (results.Any(result => result.Status == OfficeWorkflowStatus.Canceled)) {
             return (int)OfficeImoToolExitCode.Cancelled;
         }
         if (results.Any(result => result.Assessment?.VerificationStatus == OfficeProvenanceCheckStatus.Failed ||
@@ -198,7 +198,7 @@ and blocks invalidating package signatures unless --remove-invalidated-signature
 
     private static int MapStatus(OfficeWorkflowStatus status, OfficeWorkflowFailureKind failureKind) => status switch {
         OfficeWorkflowStatus.Completed => (int)OfficeImoToolExitCode.Success,
-        OfficeWorkflowStatus.Cancelled => (int)OfficeImoToolExitCode.Cancelled,
+        OfficeWorkflowStatus.Canceled => (int)OfficeImoToolExitCode.Cancelled,
         OfficeWorkflowStatus.Failed => failureKind switch {
             OfficeWorkflowFailureKind.ValidationFailed => (int)OfficeImoToolExitCode.Usage,
             OfficeWorkflowFailureKind.InputNotFound => (int)OfficeImoToolExitCode.InputNotFound,

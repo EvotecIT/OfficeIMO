@@ -11,7 +11,7 @@ public sealed class ExcelSelectiveWorkbookProtectionTests {
         using var original = ExcelDocument.Create();
         original.AddSheet("Data");
         using var input = new MemoryStream(original.ToBytes());
-        using var workbook = ExcelDocument.Load(input, new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        using var workbook = ExcelDocument.Load(input, new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         Assert.True(workbook.IsPackageDeferred);
 
         workbook.UnprotectWorkbook();

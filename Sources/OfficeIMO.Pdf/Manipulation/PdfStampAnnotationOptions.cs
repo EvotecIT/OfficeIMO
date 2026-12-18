@@ -63,5 +63,5 @@ public sealed class PdfStampAnnotationOptions : IPdfOperationCancellation {
     internal byte[]? GetImageBytes() => _imageBytes;
 
     /// <summary>Preferred mutation mode. Automatic uses append-only when signature policy requires it.</summary>
-    public PdfMutationExecutionPreference ExecutionPreference { get; set; } = PdfMutationExecutionPreference.Automatic;
+    public PdfMutationExecutionPreference ExecutionPreference { get; set; } = PdfMutationExecutionPreference.Auto;
 }

@@ -693,7 +693,7 @@ foreach (OfficeHiddenDataFinding finding in report.Findings) Console.WriteLine($
 drawing.Save("Network-shared.vsdx");
 ```
 
-`RemoveHiddenData()` removes the author, comments and image metadata, anonymizes the authors of comments you keep, and reports each item. Hyperlinks to files, hidden pages and hidden layers are reported and kept. Saving writes a new package from the drawing, so other package properties, thumbnails and package-level Content Credentials of a loaded file are not saved. Provenance, such as an image's AI-generated declaration, is kept unless `OfficeHiddenDataKind.Provenance` is selected. See the [hidden data matrix](../Docs/officeimo.hidden-data-support-matrix.md).
+`RemoveHiddenData()` removes the author, comments and image metadata, anonymizes the authors of comments you keep, and reports each item. Hyperlinks to files, hidden pages and hidden layers are reported and kept. Saving writes a new package from the drawing, so other package properties, thumbnails and package-level Content Credentials of a loaded file are not saved. Provenance, such as an image's AI-generated declaration, is kept unless `OfficeHiddenDataKinds.Provenance` is selected. See the [hidden data matrix](../Docs/officeimo.hidden-data-support-matrix.md).
 
 ## Content provenance
 

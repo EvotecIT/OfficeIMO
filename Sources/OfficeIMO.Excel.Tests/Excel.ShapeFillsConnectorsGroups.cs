@@ -91,7 +91,7 @@ public sealed class ExcelShapeFillConnectorGroupTests {
     public void ExcelForMacFillsConnectorsAndGroup_ReadThroughTheTypedModel() {
         string fixture = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents",
             "ExcelPreservationCorpus", "excel-mac-shape-fills-connectors.xlsx");
-        using var document = ExcelDocument.Load(fixture, new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        using var document = ExcelDocument.Load(fixture, new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         ExcelSheet sheet = document.Sheets[0];
         Assert.Equal(new[] { "Gradient", "Radial", "Pattern", "PictureFill" }, sheet.Shapes.Select(shape => shape.Name));
 

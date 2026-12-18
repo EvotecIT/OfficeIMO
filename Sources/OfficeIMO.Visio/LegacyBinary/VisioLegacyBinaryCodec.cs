@@ -49,28 +49,28 @@ namespace OfficeIMO.Visio {
             _findings.Add(new OfficeCompatibilityFinding("VSD_CACHED_RECONSTRUCTION", "ShapeSheet",
                 "Version 11 cached transforms, supported geometry, styles and text are reconstructed. Native formulas, recalculation, page/master/shape names, advanced styling, custom data and binary carriers are not preserved; this is an editable conversion rather than binary round-trip support.",
                 OfficeCompatibilityState.Approximated, OfficeDiagnosticSeverity.Warning,
-                OfficeCompatibilityImpact.Editability | OfficeCompatibilityImpact.Behavioral | OfficeCompatibilityImpact.Visual, representsLoss: true));
+                OfficeCompatibilityImpacts.Editability | OfficeCompatibilityImpacts.Behavioral | OfficeCompatibilityImpacts.Visual, representsLoss: true));
             foreach (var entry in _unmapped.OrderBy(pair => pair.Key))
                 _findings.Add(new OfficeCompatibilityFinding("VSD_RECORD_OMITTED", "BinaryRecord",
                     $"Record type 0x{entry.Key:X} is outside the cached import profile ({entry.Value} records).",
                     OfficeCompatibilityState.Dropped, OfficeDiagnosticSeverity.Warning,
-                    OfficeCompatibilityImpact.Semantic | OfficeCompatibilityImpact.Visual, representsLoss: true,
+                    OfficeCompatibilityImpacts.Semantic | OfficeCompatibilityImpacts.Visual, representsLoss: true,
                     sourceLocation: "record:0x" + entry.Key.ToString("X", CultureInfo.InvariantCulture)));
             foreach (var diagnostic in normalization.Diagnostics)
                 _findings.Add(new OfficeCompatibilityFinding(diagnostic.Code, "ModelProjection", diagnostic.Message,
                     diagnostic.LossKind == OfficeConversionLossKind.Omission ? OfficeCompatibilityState.Dropped : OfficeCompatibilityState.Approximated,
-                    OfficeDiagnosticSeverity.Warning, OfficeCompatibilityImpact.Visual | OfficeCompatibilityImpact.Editability,
+                    OfficeDiagnosticSeverity.Warning, OfficeCompatibilityImpacts.Visual | OfficeCompatibilityImpacts.Editability,
                     representsLoss: diagnostic.LossKind != OfficeConversionLossKind.None, sourceLocation: diagnostic.Location));
-            LegacyInertContentKind inert = LegacyInertContentKind.None;
+            LegacyInertContentKinds inert = LegacyInertContentKinds.None;
             foreach (var entry in _container.DirectoryEntries) {
                 string name = entry.Name;
                 if (name.IndexOf("VBA", StringComparison.OrdinalIgnoreCase) >= 0 || name.Equals("_VBA_PROJECT", StringComparison.OrdinalIgnoreCase))
-                    inert |= LegacyInertContentKind.Macros;
+                    inert |= LegacyInertContentKinds.Macros;
                 if (name.IndexOf("ObjectPool", StringComparison.OrdinalIgnoreCase) >= 0)
-                    inert |= LegacyInertContentKind.EmbeddedObjects;
+                    inert |= LegacyInertContentKinds.EmbeddedObjects;
             }
-            if (_unmapped.ContainsKey(0x1f) || _unmapped.ContainsKey(0x0c)) inert |= LegacyInertContentKind.EmbeddedObjects;
-            if (_unmapped.ContainsKey(0xc4)) inert |= LegacyInertContentKind.ExternalLinks;
+            if (_unmapped.ContainsKey(0x1f) || _unmapped.ContainsKey(0x0c)) inert |= LegacyInertContentKinds.EmbeddedObjects;
+            if (_unmapped.ContainsKey(0xc4)) inert |= LegacyInertContentKinds.ExternalLinks;
             return new LegacyImportReport("visio-binary-v11", LegacyImportQuality.Structured, _findings, inert, _items);
         }
 

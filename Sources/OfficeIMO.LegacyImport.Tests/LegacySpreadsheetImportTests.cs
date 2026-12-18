@@ -70,7 +70,7 @@ public sealed class LegacySpreadsheetImportTests {
             new SpreadsheetImportOptions { SourceName = "archive.wk1" });
 
         Assert.Equal(label, Assert.Single(imported.Cells, cell => cell.Row == 1 && cell.Column == 1).CachedValue);
-        Assert.Equal(LegacyInertContentKind.None, imported.Report.InertContent);
+        Assert.Equal(LegacyInertContentKinds.None, imported.Report.InertContent);
         Assert.DoesNotContain(imported.Report.Findings, finding =>
             finding.Code == "LEGACY_EXTERNAL_LINK_INERT" || finding.Code == "LEGACY_MACRO_INERT");
     }

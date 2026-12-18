@@ -38,17 +38,17 @@ public sealed class ReaderPdfInteroperabilityCorpusTests {
             Assert.All(result.Chunks, chunk => {
                 Assert.Equal(ReaderInputKind.Pdf, chunk.Kind);
                 Assert.Equal(fileName, chunk.Location.Path);
-                Assert.InRange(chunk.Location.Page ?? 0, 1, result.Pages.Count);
+                Assert.InRange(chunk.Location.PageNumber ?? 0, 1, result.Pages.Count);
                 Assert.Equal(result.Source.SourceHash, chunk.SourceHash);
                 Assert.False(string.IsNullOrWhiteSpace(chunk.ChunkHash));
                 Assert.NotNull(chunk.Diagnostics);
                 Assert.Equal("pdf", chunk.Diagnostics!.SourceKind);
                 Assert.Equal(result.Pages.Count, chunk.Diagnostics.PageCount);
             });
-            Assert.True(result.Chunks.Select(chunk => chunk.Location.Page).SequenceEqual(
-                result.Chunks.Select(chunk => chunk.Location.Page).OrderBy(page => page)),
+            Assert.True(result.Chunks.Select(chunk => chunk.Location.PageNumber).SequenceEqual(
+                result.Chunks.Select(chunk => chunk.Location.PageNumber).OrderBy(page => page)),
                 id + " emitted chunks outside source page order.");
-            Assert.All(result.Blocks, block => Assert.InRange(block.Location.Page ?? 0, 1, result.Pages.Count));
+            Assert.All(result.Blocks, block => Assert.InRange(block.Location.PageNumber ?? 0, 1, result.Pages.Count));
             Assert.All(result.Assets, asset => Assert.Equal(fileName, asset.Location.Path));
             Assert.Equal(result.Assets.Count, result.Pages.Sum(page => page.Assets.Count));
 
@@ -111,12 +111,12 @@ public sealed class ReaderPdfInteroperabilityCorpusTests {
             Assert.InRange(table.Diagnostics.SchemaConfidence, 0D, 1D);
             Assert.InRange(table.Diagnostics.ColumnGeometryConfidence, 0D, 1D);
             Assert.NotNull(table.Location);
-            Assert.InRange(table.Location!.Page ?? 0, 1, expectedPages);
+            Assert.InRange(table.Location!.PageNumber ?? 0, 1, expectedPages);
         });
         Assert.All(result.Assets, asset => {
             Assert.Equal(result.Source.Path, asset.Location.Path);
             Assert.EndsWith(fileName, asset.Location.Path, StringComparison.OrdinalIgnoreCase);
-            Assert.InRange(asset.Location.Page ?? 0, 1, expectedPages);
+            Assert.InRange(asset.Location.PageNumber ?? 0, 1, expectedPages);
         });
     }
 

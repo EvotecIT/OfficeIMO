@@ -146,7 +146,7 @@ public sealed class PdfAutomationCommandTests {
         await Assert.ThrowsAsync<AgentUsageException>(() => service.PdfAsync(source, source, "extract", new() { Pages = "1", Overwrite = true }));
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         var cancelled = await service.PdfAsync(source, Path.Combine(allowed, "cancelled.pdf"), "extract", new() { Pages = "1" }, cancellationToken: cancellation.Token);
-        Assert.Equal("Cancelled", cancelled.Status); Assert.False(File.Exists(Path.Combine(allowed, "cancelled.pdf")));
+        Assert.Equal("Canceled", cancelled.Status); Assert.False(File.Exists(Path.Combine(allowed, "cancelled.pdf")));
     }
 
     [Fact]

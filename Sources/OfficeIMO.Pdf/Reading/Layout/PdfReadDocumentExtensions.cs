@@ -101,10 +101,10 @@ internal static class PdfReadDocumentExtensions {
     /// </summary>
     /// <param name="doc">Source document.</param>
     /// <param name="options">Optional layout options.</param>
-    internal static (List<string> Lines, List<(string Label, int Page)> Toc, List<string> Lists, List<string[]> LeaderRows)
+    internal static (List<string> Lines, List<PdfTocEntry> Toc, List<string> Lists, List<string[]> LeaderRows)
         ExtractStructured(this PdfReadDocument doc, PdfTextLayoutOptions? options = null) {
         var lines = new List<string>();
-        var toc = new List<(string, int)>();
+        var toc = new List<PdfTocEntry>();
         var lists = new List<string>();
         var leaders = new List<string[]>();
         foreach (PdfStructuredPage s in ReadStructuredPages(doc, options)) {

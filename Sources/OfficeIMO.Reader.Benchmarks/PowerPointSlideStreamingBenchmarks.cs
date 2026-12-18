@@ -98,7 +98,7 @@ internal static class PowerPointStreamingDeck {
     // Both extraction lanes must return the same chunks, and both Reader lanes the same text.
     internal static void Validate(string path) {
         string[] loaded;
-        using (PowerPointDocument presentation = PowerPointDocument.Load(path, new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly })) {
+        using (PowerPointDocument presentation = PowerPointDocument.Load(path, new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly })) {
             loaded = presentation.ExtractMarkdownChunks(PlainText).Select(chunk => chunk.Text).ToArray();
         }
         string[] streamed;
@@ -109,7 +109,7 @@ internal static class PowerPointStreamingDeck {
             throw new InvalidOperationException("Streamed extraction does not match the loaded presentation.");
         }
         string modelText;
-        using (PowerPointDocument presentation = PowerPointDocument.Load(path, new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly })) {
+        using (PowerPointDocument presentation = PowerPointDocument.Load(path, new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly })) {
             modelText = presentation.ReadDocument(path, TextProjection).GetText();
         }
         OfficeDocumentReadResult streamedResult = Reader.ReadDocument(path, TextProjection);
@@ -122,7 +122,7 @@ internal static class PowerPointStreamingDeck {
     internal static long Run(string lane, string path) {
         switch (lane) {
             case "loaded-extraction": {
-                using PowerPointDocument presentation = PowerPointDocument.Load(path, new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+                using PowerPointDocument presentation = PowerPointDocument.Load(path, new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
                 return presentation.ExtractMarkdownChunks(PlainText).Sum(chunk => (long)chunk.Text.Length);
             }
             case "streamed-extraction": {
@@ -130,7 +130,7 @@ internal static class PowerPointStreamingDeck {
                 return reader.ExtractMarkdownChunks(PlainText).Sum(chunk => (long)chunk.Text.Length);
             }
             case "loaded-first-slide": {
-                using PowerPointDocument presentation = PowerPointDocument.Load(path, new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+                using PowerPointDocument presentation = PowerPointDocument.Load(path, new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
                 return presentation.ExtractMarkdownChunks(PlainText).First().Text.Length;
             }
             case "streamed-first-slide": {
@@ -138,7 +138,7 @@ internal static class PowerPointStreamingDeck {
                 return reader.ExtractMarkdownChunks(PlainText).First().Text.Length;
             }
             case "reader-text-loaded": {
-                using PowerPointDocument presentation = PowerPointDocument.Load(path, new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+                using PowerPointDocument presentation = PowerPointDocument.Load(path, new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
                 return presentation.ReadDocument(path, TextProjection).Chunks.Count;
             }
             case "reader-text-streamed":

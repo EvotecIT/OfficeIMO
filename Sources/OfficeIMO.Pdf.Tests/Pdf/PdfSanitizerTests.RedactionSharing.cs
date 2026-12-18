@@ -17,7 +17,7 @@ public partial class PdfSanitizerTests {
             RequireCompleteStreamInspection = true, CheckManagedRendering = true
         }.RequireRemovedText("VISIBLE-PAGE-CONTENT").RequireRetainedText("VISIBLE-AFTER-LAYER-FLATTEN");
         PdfRedactionSharingResult result = source.Redactions.ApplyForSharing(plan,
-            new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKind.All }, verificationOptions: verification);
+            new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKinds.All }, verificationOptions: verification);
 
         Assert.True(result.Summary.IsVerified);
         Assert.True(result.Summary.RemovedHiddenDataCount > 0);

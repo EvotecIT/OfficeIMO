@@ -6,9 +6,9 @@ namespace OfficeIMO.Provenance;
 /// <summary>Inspects standards-defined provenance carriers without performing cryptographic validation.</summary>
 public static class OfficeProvenanceInspector {
     /// <summary>Inspects an asset file using bounded structural parsers.</summary>
-    public static OfficeProvenanceReport InspectFile(string filePath, OfficeProvenanceOptions? options = null) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-        string fullPath = Path.GetFullPath(filePath);
+    public static OfficeProvenanceReport InspectFile(string path, OfficeProvenanceOptions? options = null) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        string fullPath = Path.GetFullPath(path);
         using var stream = File.OpenRead(fullPath);
         return Inspect(stream, fullPath, options);
     }

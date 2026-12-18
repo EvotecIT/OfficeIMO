@@ -41,7 +41,7 @@ if (plan.CanRun) {
     var result = await OfficeConverter.ConvertBatchAsync(saved);
     Console.WriteLine($"Completed {result.Summary.Completed}; failed {result.Summary.Failed}; skipped {result.Summary.Skipped}");
     if (result.Summary.FailureSummary is { } failure) Console.WriteLine($"Incomplete: {failure}"); // completed files remain
-    else if (result.Summary.Cancelled) Console.WriteLine("Cancelled before every input finished.");
+    else if (result.Summary.Canceled) Console.WriteLine("Cancelled before every input finished.");
 }
 ```
 
@@ -53,7 +53,7 @@ verify visual fidelity or establish reusable checkpoint hashes. Execution checks
 current sources and destinations again. Rename destinations are tentative.
 
 A terminal discovery or file-budget error returns retained per-file counts and
-`FailureSummary`. Check that field as well as `Cancelled` and `Failed`: an aborted
+`FailureSummary`. Check that field as well as `Canceled` and `Failed`: an aborted
 run can retain a completed PDF without having an individually failed conversion.
 Hosts report the terminal failure while keeping the completed artifacts available.
 
@@ -1987,7 +1987,7 @@ or unverified provider publication returns `Unconfirmed` with retained recovery;
 it cannot promise atomic replacement or rollback. Read `Workflow` for invoice
 evidence and `Status`, `Diagnostics` and `Recovery` for storage outcomes. The
 default retained output limit is 64 MiB. Cancellation before publication returns
-`Cancelled` and removes temporary staging.
+`Canceled` and removes temporary staging.
 
 ## Project reports and table exchange
 

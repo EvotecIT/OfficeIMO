@@ -914,7 +914,7 @@ public sealed class ReaderDocumentReadResultTests {
             Kind = "sample",
             Location = new ReaderLocation {
                 Path = "inventory.md",
-                Page = 2,
+                PageNumber = 2,
                 TableIndex = 1
             },
             Columns = new[] { "Name" },

@@ -52,12 +52,12 @@ public sealed partial class C2paToolProvenanceVerifier : IOfficeProvenanceVerifi
 
     /// <inheritdoc />
     public OfficeProvenanceVerificationResult Verify(
-        string filePath,
+        string path,
         OfficeProvenanceVerificationOptions? options = null,
         CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
-        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-        string fullPath = Path.GetFullPath(filePath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        string fullPath = Path.GetFullPath(path);
         if (!File.Exists(fullPath)) throw new FileNotFoundException("The asset to verify was not found.", fullPath);
         options ??= new OfficeProvenanceVerificationOptions();
         Validate(options);

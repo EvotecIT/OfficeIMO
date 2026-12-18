@@ -3,19 +3,19 @@ namespace OfficeIMO.Tool.Commands.HiddenData;
 /// <summary>Parses the hidden-data option values shared by the CLI and the MCP tools.</summary>
 internal static class HiddenDataArgumentParser {
     /// <summary>Parses kind names such as <c>default</c>, <c>all</c>, <c>provenance</c> or <c>hidden-content</c>.</summary>
-    internal static OfficeHiddenDataKind ParseKinds(IEnumerable<string> values) {
-        OfficeHiddenDataKind kinds = OfficeHiddenDataKind.None;
+    internal static OfficeHiddenDataKinds ParseKinds(IEnumerable<string> values) {
+        OfficeHiddenDataKinds kinds = OfficeHiddenDataKinds.None;
         foreach (string value in values) {
             string name = value.Trim();
             if (name.Length == 0) continue;
             string normalized = name.Replace("-", string.Empty, StringComparison.Ordinal);
             if (normalized.Any(char.IsDigit) ||
-                !Enum.TryParse(normalized, ignoreCase: true, out OfficeHiddenDataKind kind) || kind == OfficeHiddenDataKind.None) {
+                !Enum.TryParse(normalized, ignoreCase: true, out OfficeHiddenDataKinds kind) || kind == OfficeHiddenDataKinds.None) {
                 throw new ArgumentException("Unknown hidden-data kind '" + name + "'.");
             }
             kinds |= kind;
         }
-        if (kinds == OfficeHiddenDataKind.None) throw new ArgumentException("At least one hidden-data kind is required.");
+        if (kinds == OfficeHiddenDataKinds.None) throw new ArgumentException("At least one hidden-data kind is required.");
         return kinds;
     }
 

@@ -49,7 +49,7 @@ public sealed class PdfSigningWorkflowTests {
             byte[] original = CreatePdf(); File.WriteAllBytes(source, original); File.WriteAllText(output, "keep");
             var result = await OfficeWorkflow.SignPdf(source, cancelling, new(), new PdfCmsSignatureCryptographyProvider(OfficeSecurityProvider.Default))
                 .To(output).OnConflict(OfficeFileConflictPolicy.Replace).RunAsync(cancellationToken: cancellation.Token);
-            Assert.Equal(OfficeWorkflowStatus.Cancelled, result.Status); Assert.Equal(1, cancelling.Calls);
+            Assert.Equal(OfficeWorkflowStatus.Canceled, result.Status); Assert.Equal(1, cancelling.Calls);
             Assert.Equal(original, File.ReadAllBytes(source)); Assert.Equal("keep", File.ReadAllText(output));
             Assert.NotEmpty(PdfDocument.Load(original).Security.SignExternal(signer, new()).Pdf);
         });

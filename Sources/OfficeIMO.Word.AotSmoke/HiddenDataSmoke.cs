@@ -8,7 +8,7 @@ internal static class HiddenDataSmoke {
         document.AddParagraph("Reviewed").AddComment("Check", "NativeAOT Reviewer", "NR");
         document.AddTable(3, 2);
         OfficeHiddenDataReport report = document.RemoveHiddenData();
-        if (!report.Changed || document.InspectHiddenData().GetFindings(OfficeHiddenDataKind.Comments).Count != 0) {
+        if (!report.Changed || document.InspectHiddenData().GetFindings(OfficeHiddenDataKinds.Comments).Count != 0) {
             throw new InvalidOperationException("Word hidden-data removal did not remove the comment.");
         }
         OfficeAccessibilityReport accessibility = document.FixAccessibility(new WordAccessibilityFixOptions { Title = "Smoke", Language = "en-US", MarkTableHeaderRows = true });

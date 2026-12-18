@@ -13,7 +13,7 @@ public sealed partial class OfficeFontFaceCollection {
         cancellationToken.ThrowIfCancellationRequested();
         if (OfficeSystemFontFamilyAliases.IsMath(familyName)) return TryAddInstalledMathematicalFamily(
             requested, maximumDecodedBytes, maximumSourceBytes, cancellationToken, out decodedBytes, out error);
-        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadFontFamilyForText(familyName, requested, null, out _, cancellationToken);
+        OfficeTrueTypeFont? font = OfficeTrueTypeFont.LoadFontFamilyForTextOrNull(familyName, requested, null, out _, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         if (font == null) {
             foreach (string family in OfficeSystemFontFamilyAliases.Expand(familyName)) {

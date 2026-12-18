@@ -35,45 +35,45 @@ internal static class ShareTool {
 
     /// <summary>One checkbox on the page: which findings it covers, its title, group, and what selecting it does. Default categories start selected.</summary>
     private sealed record Category(string Id, string Title, string Explanation, bool Preselected, Func<OfficeHiddenDataFinding, bool> Covers,
-        string Group = PersonalGroup, bool Selectable = true, OfficeHiddenDataKind Kind = OfficeHiddenDataKind.None);
+        string Group = PersonalGroup, bool Selectable = true, OfficeHiddenDataKinds Kind = OfficeHiddenDataKinds.None);
 
-    private static Category Kind(OfficeHiddenDataKind kind, string id, string title, string explanation, bool preselected) =>
+    private static Category Kind(OfficeHiddenDataKinds kind, string id, string title, string explanation, bool preselected) =>
         new(id, title, explanation, preselected, finding => finding.Kind == kind, Kind: kind);
 
     private static readonly Category[] HiddenData = [
-        Kind(OfficeHiddenDataKind.DocumentProperties, "properties", "Document properties",
+        Kind(OfficeHiddenDataKinds.DocumentProperties, "properties", "Document properties",
             "Author, last saved by, company, manager, template and editing time.", true),
-        Kind(OfficeHiddenDataKind.CustomProperties, "custom-properties", "Custom properties",
+        Kind(OfficeHiddenDataKinds.CustomProperties, "custom-properties", "Custom properties",
             "Extra name and value pairs added by people or other apps.", true),
-        Kind(OfficeHiddenDataKind.Comments, "comments", "Comments and notes",
+        Kind(OfficeHiddenDataKinds.Comments, "comments", "Comments and notes",
             "Comments, replies and notes, with the text they point to left in place.", true),
-        Kind(OfficeHiddenDataKind.PersonalIdentities, "people", "Names of people",
+        Kind(OfficeHiddenDataKinds.PersonalIdentities, "people", "Names of people",
             "Names on comments and changes that stay in the file are replaced with \"Author\".", true),
-        Kind(OfficeHiddenDataKind.TrackedChanges, "tracked-changes", "Tracked changes",
+        Kind(OfficeHiddenDataKinds.TrackedChanges, "tracked-changes", "Tracked changes",
             "Selecting this accepts every change, as Accept All does in Word. Left unselected, changes stay for the reader to see.", false),
-        Kind(OfficeHiddenDataKind.HiddenContent, "hidden-content", "Hidden content",
+        Kind(OfficeHiddenDataKinds.HiddenContent, "hidden-content", "Hidden content",
             "Hidden text, sheets, rows, columns, slides, shapes and PDF layers. Removing it changes what readers get, and deleting hidden rows or sheets can break formulas that use them.", false),
-        Kind(OfficeHiddenDataKind.SpeakerNotes, "speaker-notes", "Speaker notes",
+        Kind(OfficeHiddenDataKinds.SpeakerNotes, "speaker-notes", "Speaker notes",
             "Notes under each slide.", true),
-        Kind(OfficeHiddenDataKind.Thumbnail, "thumbnail", "Preview picture",
+        Kind(OfficeHiddenDataKinds.Thumbnail, "thumbnail", "Preview picture",
             "A small picture of the first page that file browsers show.", true),
-        Kind(OfficeHiddenDataKind.CustomXml, "custom-xml", "Custom XML data",
+        Kind(OfficeHiddenDataKinds.CustomXml, "custom-xml", "Custom XML data",
             "Data stored by add-ins and document management systems. Bibliography sources and data bound to content controls stay.", true),
-        Kind(OfficeHiddenDataKind.ImageMetadata, "image-metadata", "Photo details",
+        Kind(OfficeHiddenDataKinds.ImageMetadata, "image-metadata", "Photo details",
             "Camera, location (GPS) and editing details inside pictures. The pictures themselves don't change.", true),
-        Kind(OfficeHiddenDataKind.PrinterSettings, "printer-settings", "Printer settings",
+        Kind(OfficeHiddenDataKinds.PrinterSettings, "printer-settings", "Printer settings",
             "Printer names and setup saved with the file.", true),
-        Kind(OfficeHiddenDataKind.ExternalReferences, "external-references", "Links to other files",
+        Kind(OfficeHiddenDataKinds.ExternalReferences, "external-references", "Links to other files",
             "Paths to templates and linked workbooks. Links that formulas or refreshes need are reported and kept.", true),
-        Kind(OfficeHiddenDataKind.DocumentVariables, "document-variables", "Document variables",
+        Kind(OfficeHiddenDataKinds.DocumentVariables, "document-variables", "Document variables",
             "Values stored by macros and templates.", true),
-        Kind(OfficeHiddenDataKind.RevisionIdentifiers, "revision-ids", "Editing session IDs",
+        Kind(OfficeHiddenDataKinds.RevisionIdentifiers, "revision-ids", "Editing session IDs",
             "Codes Word adds for each editing session, which can link copies of a file.", true),
-        Kind(OfficeHiddenDataKind.ActiveContent, "active-content", "Scripts and actions",
+        Kind(OfficeHiddenDataKinds.ActiveContent, "active-content", "Scripts and actions",
             "JavaScript and actions that run or open something when the file is opened or clicked.", true),
-        Kind(OfficeHiddenDataKind.Attachments, "attachments", "Attached files",
+        Kind(OfficeHiddenDataKinds.Attachments, "attachments", "Attached files",
             "Files carried inside the document. Selecting this removes them; the reader may need them.", false),
-        Kind(OfficeHiddenDataKind.Bookmarks, "bookmarks", "Bookmarks",
+        Kind(OfficeHiddenDataKinds.Bookmarks, "bookmarks", "Bookmarks",
             "The bookmark list beside the pages. Their titles can show draft headings or internal names.", false)
     ];
 
@@ -101,7 +101,7 @@ internal static class ShareTool {
     private static readonly Category[] Categories = [.. HiddenData, .. Provenance];
 
     private static OfficeProvenanceCarrierKind? Carrier(OfficeHiddenDataFinding finding) =>
-        finding.Kind == OfficeHiddenDataKind.Provenance ? finding.Provenance?.Carrier : null;
+        finding.Kind == OfficeHiddenDataKinds.Provenance ? finding.Provenance?.Carrier : null;
 
     private static bool DeclaresAi(OfficeHiddenDataFinding finding) => finding.Provenance?.DigitalSourceKind is
         OfficeProvenanceDigitalSourceKind.TrainedAlgorithmicMedia or OfficeProvenanceDigitalSourceKind.CompositeWithTrainedAlgorithmicMedia;
@@ -121,7 +121,7 @@ internal static class ShareTool {
             items.Add(new ToolItem(category.Id, Title(category, findings.Length), detail, ToolState.Found, category.Group,
                 Selectable: category.Selectable, Selected: category.Selectable && category.Preselected));
         }
-        if (report.Findings.Any(static finding => finding.Kind == OfficeHiddenDataKind.Provenance && finding.Scope == OfficeHiddenDataScope.Package)) {
+        if (report.Findings.Any(static finding => finding.Kind == OfficeHiddenDataKinds.Provenance && finding.Scope == OfficeHiddenDataScope.Package)) {
             items.Add(new ToolItem("package-credential", "Content Credentials for the whole file",
                 "These cover every byte of the file, so any change breaks them. Saving a cleaned copy always removes them, even if you keep the other origin records.",
                 ToolState.Warning, ProvenanceText.Group));
@@ -135,15 +135,15 @@ internal static class ShareTool {
         if (accessibility != null) items.AddRange(AccessibilityItems(file.Extension, accessibility));
 
         var facts = new List<ToolFact> { new("Format", FormatName(file.Extension)) };
-        string? author = report.GetFindings(OfficeHiddenDataKind.DocumentProperties)
+        string? author = report.GetFindings(OfficeHiddenDataKinds.DocumentProperties)
             .Where(static finding => finding.Description.Contains("Author", StringComparison.OrdinalIgnoreCase) || finding.Description.Contains("modified by", StringComparison.OrdinalIgnoreCase))
-            .Concat(report.GetFindings(OfficeHiddenDataKind.PersonalIdentities))
+            .Concat(report.GetFindings(OfficeHiddenDataKinds.PersonalIdentities))
             .Select(static finding => finding.Value).FirstOrDefault(static value => !string.IsNullOrWhiteSpace(value));
         if (author != null) facts.Add(new ToolFact("Name in the file", Clip(author)!, ToolTone.Warn));
-        if (report.GetFindings(OfficeHiddenDataKind.ImageMetadata).Any(static finding => finding.Description.Contains("GPS", StringComparison.OrdinalIgnoreCase))) {
+        if (report.GetFindings(OfficeHiddenDataKinds.ImageMetadata).Any(static finding => finding.Description.Contains("GPS", StringComparison.OrdinalIgnoreCase))) {
             facts.Add(new ToolFact("Photo location", file.Extension is ".pdf" || IsWordProcessingPackage(file.Extension) ? "Stored in a picture" : "Stored in the photo", ToolTone.Warn));
         }
-        if (report.GetFindings(OfficeHiddenDataKind.TrackedChanges).Count is int changes and > 0) {
+        if (report.GetFindings(OfficeHiddenDataKinds.TrackedChanges).Count is int changes and > 0) {
             facts.Add(new ToolFact("Tracked changes", changes.ToString(CultureInfo.InvariantCulture), ToolTone.Warn));
         }
         if (manifests.Length > 0) {
@@ -213,7 +213,7 @@ internal static class ShareTool {
         IReadOnlySet<string> selected = options.List("remove");
         if (selected.Count == 0) throw new InvalidOperationException("Select at least one item to remove or fix.");
         var removal = new OfficeHiddenDataOptions();
-        OfficeHiddenDataKind kinds = OfficeHiddenDataKind.None;
+        OfficeHiddenDataKinds kinds = OfficeHiddenDataKinds.None;
         foreach (Category category in HiddenData) {
             if (selected.Contains(category.Id)) kinds |= category.Kind;
         }
@@ -221,10 +221,10 @@ internal static class ShareTool {
         removal.Provenance.RemoveExternalC2paReferences = selected.Contains(ProvenanceText.References);
         removal.Provenance.RemoveAiSourceMetadata = selected.Contains(ProvenanceText.Declarations);
         if (removal.Provenance.RemoveC2paManifests || removal.Provenance.RemoveExternalC2paReferences || removal.Provenance.RemoveAiSourceMetadata) {
-            kinds |= OfficeHiddenDataKind.Provenance;
+            kinds |= OfficeHiddenDataKinds.Provenance;
         }
         removal.Kinds = kinds;
-        removal.TrackedChanges = (kinds & OfficeHiddenDataKind.TrackedChanges) != 0 ? OfficeTrackedChangesAction.AcceptAll : OfficeTrackedChangesAction.Keep;
+        removal.TrackedChanges = (kinds & OfficeHiddenDataKinds.TrackedChanges) != 0 ? OfficeTrackedChangesAction.AcceptAll : OfficeTrackedChangesAction.Keep;
         bool fixHeaders = selected.Contains(TableHeaders) && IsWordProcessingPackage(file.Extension);
 
         OfficeHiddenDataResult result = OfficeDocument.RemoveHiddenData(file.Bytes, file.Name, removal);
@@ -267,13 +267,13 @@ internal static class ShareTool {
                 : "No table needed a header row, or every remaining one looks like a layout table.", headersMarked > 0 ? ToolState.Good : ToolState.Info, AccessibilityGroup));
         }
         bool watermark = removal.Provenance.RemoveC2paManifests && report.Findings
-            .Where(static finding => finding.Kind == OfficeHiddenDataKind.Provenance && finding.Outcome == OfficeHiddenDataOutcome.Removed)
+            .Where(static finding => finding.Kind == OfficeHiddenDataKinds.Provenance && finding.Outcome == OfficeHiddenDataOutcome.Removed)
             .Select(static finding => finding.Provenance?.Manifest).OfType<OfficeC2paManifestSummary>()
             .Any(static manifest => manifest.Actions.Any(static action => ProvenanceText.Watermarked(action.Action)));
         if (watermark) items.Add(new ToolItem("watermark", "Watermark in the content", ProvenanceText.WatermarkNote, ToolState.Warning, ProvenanceText.Group));
         bool image = IsImage(file.Extension);
         items.Add(new ToolItem("content", image ? "Image pixels" : "Visible content",
-            (kinds & (OfficeHiddenDataKind.HiddenContent | OfficeHiddenDataKind.TrackedChanges | OfficeHiddenDataKind.Attachments)) == 0
+            (kinds & (OfficeHiddenDataKinds.HiddenContent | OfficeHiddenDataKinds.TrackedChanges | OfficeHiddenDataKinds.Attachments)) == 0
                 ? "Not changed. Only the items you ticked were touched."
                 : "Changed only where you chose to remove hidden content or attachments, or accept tracked changes.", ToolState.Kept));
 
@@ -281,9 +281,9 @@ internal static class ShareTool {
         // anything else in a selected category that the re-check still finds is reported as not removed.
         Category[] chosen = Categories.Where(category => selected.Contains(category.Id)
             && !report.Findings.Any(finding => category.Covers(finding) && finding.Outcome == OfficeHiddenDataOutcome.Retained)).ToArray();
-        int stillThere = after.Findings.Count(finding => finding.Kind != OfficeHiddenDataKind.TrackedChanges
+        int stillThere = after.Findings.Count(finding => finding.Kind != OfficeHiddenDataKinds.TrackedChanges
             && chosen.Any(category => category.Covers(finding))
-            && !(finding.Kind == OfficeHiddenDataKind.PersonalIdentities && finding.Value == removal.AnonymousAuthor)
+            && !(finding.Kind == OfficeHiddenDataKinds.PersonalIdentities && finding.Value == removal.AnonymousAuthor)
             && finding.Reason != OfficeHiddenDataReason.SourceTypeKept);
         string title = changed == 0 && !fixHeaders ? "Nothing was removed" : "Clean copy ready" + (changed > 0 ? " · " + ToolFormat.Count(changed, "item") + " removed or anonymized" : string.Empty);
         string detailText = stillThere > 0
@@ -326,12 +326,12 @@ internal static class ShareTool {
 
     /// <summary>The hidden-data report's provenance findings, viewed as the provenance report the origin explanations read.</summary>
     private static OfficeProvenanceReport ProvenanceView(OfficeHiddenDataReport report) => new(OfficeProvenanceAssetFormat.Unknown,
-        report.GetFindings(OfficeHiddenDataKind.Provenance).Select(static finding => finding.Provenance).OfType<OfficeProvenanceEvidence>().ToList());
+        report.GetFindings(OfficeHiddenDataKinds.Provenance).Select(static finding => finding.Provenance).OfType<OfficeProvenanceEvidence>().ToList());
 
     /// <summary>Names the picture each record belongs to, from the finding's part, so the explanations can say which one it is.</summary>
     private static Func<OfficeProvenanceEvidence, string?> AssetResolver(OfficeHiddenDataReport report) {
         var assets = new Dictionary<OfficeProvenanceEvidence, string>(ReferenceEqualityComparer.Instance);
-        foreach (OfficeHiddenDataFinding finding in report.GetFindings(OfficeHiddenDataKind.Provenance)) {
+        foreach (OfficeHiddenDataFinding finding in report.GetFindings(OfficeHiddenDataKinds.Provenance)) {
             if (finding.Provenance is { } evidence && finding.Scope == OfficeHiddenDataScope.EmbeddedImage && finding.Part is { Length: > 0 } part) {
                 assets[evidence] = part.TrimStart('/');
             }
@@ -396,11 +396,11 @@ internal static class ShareTool {
     private static OfficeAccessibilityReport? InspectAccessibility(string extension, byte[] bytes) {
         using var stream = new MemoryStream(bytes, writable: false);
         if (IsWordProcessingPackage(extension)) {
-            using WordDocument document = WordDocument.Load(stream, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly, PackageSecurity = BrowserConversionService.CreateBrowserPackageSecurity() });
+            using WordDocument document = WordDocument.Load(stream, new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly, PackageSecurity = BrowserConversionService.CreateBrowserPackageSecurity() });
             return document.InspectAccessibility();
         }
         if (extension == ".pptx") {
-            using PowerPointDocument document = PowerPointDocument.Load(stream, new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly, PackageSecurity = BrowserConversionService.CreateBrowserPackageSecurity() });
+            using PowerPointDocument document = PowerPointDocument.Load(stream, new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly, PackageSecurity = BrowserConversionService.CreateBrowserPackageSecurity() });
             return document.InspectAccessibility();
         }
         return null;
@@ -411,7 +411,7 @@ internal static class ShareTool {
         using var stream = new MemoryStream();
         stream.Write(cleaned, 0, cleaned.Length);
         stream.Position = 0;
-        using WordDocument document = WordDocument.Load(stream, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadWrite, PackageSecurity = BrowserConversionService.CreateBrowserPackageSecurity() });
+        using WordDocument document = WordDocument.Load(stream, new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadWrite, PackageSecurity = BrowserConversionService.CreateBrowserPackageSecurity() });
         int before = document.InspectAccessibility().Findings.Count(static finding => finding.Code == MissingTableHeader);
         int after = document.FixAccessibility(new WordAccessibilityFixOptions { MarkTableHeaderRows = true }).Findings.Count(static finding => finding.Code == MissingTableHeader);
         using var output = new MemoryStream();

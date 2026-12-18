@@ -5,27 +5,27 @@ namespace OfficeIMO.Tests;
 
 public sealed class TesseractOcrFacadeTests {
     [Theory]
-    [InlineData(TesseractOcrLanguage.English, "eng")]
-    [InlineData(TesseractOcrLanguage.Polish, "pol")]
-    [InlineData(TesseractOcrLanguage.English | TesseractOcrLanguage.Polish, "eng+pol")]
-    [InlineData(TesseractOcrLanguage.French | TesseractOcrLanguage.German | TesseractOcrLanguage.Spanish, "fra+deu+spa")]
-    [InlineData(TesseractOcrLanguage.Arabic | TesseractOcrLanguage.Hebrew | TesseractOcrLanguage.Hindi, "ara+heb+hin")]
-    [InlineData(TesseractOcrLanguage.ChineseSimplified | TesseractOcrLanguage.Japanese | TesseractOcrLanguage.Korean, "chi_sim+jpn+kor")]
-    public void Languages_MapDiscoverableValuesToStableProviderExpressions(TesseractOcrLanguage languages, string expected) {
+    [InlineData(TesseractOcrLanguages.English, "eng")]
+    [InlineData(TesseractOcrLanguages.Polish, "pol")]
+    [InlineData(TesseractOcrLanguages.English | TesseractOcrLanguages.Polish, "eng+pol")]
+    [InlineData(TesseractOcrLanguages.French | TesseractOcrLanguages.German | TesseractOcrLanguages.Spanish, "fra+deu+spa")]
+    [InlineData(TesseractOcrLanguages.Arabic | TesseractOcrLanguages.Hebrew | TesseractOcrLanguages.Hindi, "ara+heb+hin")]
+    [InlineData(TesseractOcrLanguages.ChineseSimplified | TesseractOcrLanguages.Japanese | TesseractOcrLanguages.Korean, "chi_sim+jpn+kor")]
+    public void Languages_MapDiscoverableValuesToStableProviderExpressions(TesseractOcrLanguages languages, string expected) {
         Assert.Equal(expected, languages.ToTesseractExpression());
     }
 
     [Fact]
     public void Languages_RejectEmptyAndUndefinedSelections() {
-        Assert.Throws<ArgumentOutOfRangeException>(() => ((TesseractOcrLanguage)0).ToTesseractExpression());
-        Assert.Throws<ArgumentOutOfRangeException>(() => ((TesseractOcrLanguage)(1UL << 40)).ToTesseractExpression());
+        Assert.Throws<ArgumentOutOfRangeException>(() => ((TesseractOcrLanguages)0).ToTesseractExpression());
+        Assert.Throws<ArgumentOutOfRangeException>(() => ((TesseractOcrLanguages)(1UL << 40)).ToTesseractExpression());
     }
 
     [Fact]
     public void Languages_ExposeOneTypedEntryForEveryProvisionedModel() {
-        Assert.Equal(28, TesseractOcrLanguages.Supported.Count);
-        Assert.Equal(TesseractOcrLanguages.Supported.Count, TesseractOcrLanguages.Supported.Distinct().Count());
-        Assert.All(TesseractOcrLanguages.Supported, language => {
+        Assert.Equal(28, TesseractOcrLanguageCatalog.Supported.Count);
+        Assert.Equal(TesseractOcrLanguageCatalog.Supported.Count, TesseractOcrLanguageCatalog.Supported.Distinct().Count());
+        Assert.All(TesseractOcrLanguageCatalog.Supported, language => {
             string code = language.ToTesseractExpression();
             Assert.Contains(code, TesseractLanguageData.SupportedLanguages);
         });
@@ -35,7 +35,7 @@ public sealed class TesseractOcrFacadeTests {
     public void Languages_PreserveEngineConfigurationAndRejectAmbiguousOverrides() {
         Assert.Equal("eng", TesseractOcr.ResolveLanguageExpression(new TesseractOcrSessionOptions()));
         Assert.Equal("eng+pol", TesseractOcr.ResolveLanguageExpression(new TesseractOcrSessionOptions {
-            Languages = TesseractOcrLanguage.English | TesseractOcrLanguage.Polish
+            Languages = TesseractOcrLanguages.English | TesseractOcrLanguages.Polish
         }));
         Assert.Equal("pol", TesseractOcr.ResolveLanguageExpression(new TesseractOcrSessionOptions {
             Engine = new TesseractOcrEngineOptions { Language = "pol" }
@@ -45,7 +45,7 @@ public sealed class TesseractOcrFacadeTests {
         }));
 
         Assert.Throws<ArgumentException>(() => TesseractOcr.ResolveLanguageExpression(new TesseractOcrSessionOptions {
-            Languages = TesseractOcrLanguage.English | TesseractOcrLanguage.Polish,
+            Languages = TesseractOcrLanguages.English | TesseractOcrLanguages.Polish,
             Engine = new TesseractOcrEngineOptions { Language = "pol" }
         }));
         Assert.Throws<ArgumentException>(() => TesseractOcr.ResolveLanguageExpression(new TesseractOcrSessionOptions {
@@ -53,7 +53,7 @@ public sealed class TesseractOcrFacadeTests {
             Engine = new TesseractOcrEngineOptions { Language = "pol" }
         }));
         Assert.Throws<ArgumentException>(() => TesseractOcr.ResolveLanguageExpression(new TesseractOcrSessionOptions {
-            Languages = TesseractOcrLanguage.Polish,
+            Languages = TesseractOcrLanguages.Polish,
             CustomLanguageExpression = "deu"
         }));
     }

@@ -56,7 +56,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal("Total Sales", dataField.DisplayName);
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             {
                 Assert.Empty(document.ValidateDocument());
             }
@@ -155,7 +155,7 @@ namespace OfficeIMO.Tests
                 Assert.True(dataField.NumberFormatId >= 164);
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             {
                 Assert.Empty(document.ValidateDocument());
             }
@@ -324,7 +324,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal("B", product.SelectedItem);
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             {
                 Assert.Empty(document.ValidateDocument());
             }
@@ -376,7 +376,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal("#,##0.00", dataField.NumberFormatCode);
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             {
                 Assert.Empty(document.ValidateDocument());
             }
@@ -481,7 +481,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal("$#,##0.00", dataField.NumberFormatCode);
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             {
                 Assert.Empty(document.ValidateDocument());
             }
@@ -534,7 +534,7 @@ namespace OfficeIMO.Tests
                 Assert.True(dataField.NumberFormatId >= 164);
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             {
                 Assert.Empty(document.ValidateDocument());
             }
@@ -606,7 +606,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal(ExcelPivotFilterType.ValueGreaterThan, pivot.Filters[1].Type);
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             {
                 Assert.Empty(document.ValidateDocument());
             }
@@ -698,7 +698,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal("35", pivot.Filters[3].Value2);
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             {
                 Assert.Empty(document.ValidateDocument());
             }
@@ -769,7 +769,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal(ExcelPivotFilterType.February, pivot.Filters[3].Type);
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             {
                 Assert.Empty(document.ValidateDocument());
             }
@@ -849,7 +849,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal(ExcelPivotFilterType.DateNotBetween, pivot.Filters[3].Type);
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             {
                 Assert.Empty(document.ValidateDocument());
             }
@@ -950,7 +950,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal("30.5", pivot.Filters[3].Value1);
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             {
                 Assert.Empty(document.ValidateDocument());
             }
@@ -1018,7 +1018,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal("$#,##0", calculated.NumberFormatCode);
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             {
                 Assert.Empty(document.ValidateDocument());
             }
@@ -1091,7 +1091,7 @@ namespace OfficeIMO.Tests
                 Assert.True(errors.Count == 0, FormatValidationErrors(errors));
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             {
                 var pivot = document.GetPivotTables().Single();
                 Assert.Equal(2, pivot.Groupings.Count);
@@ -1175,7 +1175,7 @@ namespace OfficeIMO.Tests
                 Assert.True(errors.Count == 0, FormatValidationErrors(errors));
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             {
                 var pivot = document.GetPivotTables().Single();
                 Assert.Equal(new[] { "OrderDate Years", "OrderDate Quarters", "OrderDate Months" }, pivot.RowFields);
@@ -1303,7 +1303,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal(0U, pivotSource.GetFirstChild<C.FormatId>()!.Val!.Value);
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             {
                 Assert.Empty(document.ValidateDocument());
             }

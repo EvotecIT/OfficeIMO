@@ -39,11 +39,11 @@ public partial class Excel {
                 }
                 case "Dictionaries":
                 case "DictionariesSequential":
-                    actual = sheet.ReadObjects("A1:A3", mode: api == "DictionariesSequential" ? ExcelExecutionMode.Sequential : ExcelExecutionMode.Automatic, ct: token).Select(row => row["Value"]).ToArray();
+                    actual = sheet.ReadObjects("A1:A3", mode: api == "DictionariesSequential" ? ExcelExecutionMode.Sequential : ExcelExecutionMode.Auto, ct: token).Select(row => row["Value"]).ToArray();
                     break;
                 case "Objects":
                 case "ObjectsSequential":
-                    actual = sheet.ReadObjects<CompletedRangeReplayRow>("A1:A3", api == "ObjectsSequential" ? ExcelExecutionMode.Sequential : ExcelExecutionMode.Automatic, token).Select(row => (object?)row.Value).ToArray();
+                    actual = sheet.ReadObjects<CompletedRangeReplayRow>("A1:A3", api == "ObjectsSequential" ? ExcelExecutionMode.Sequential : ExcelExecutionMode.Auto, token).Select(row => (object?)row.Value).ToArray();
                     break;
                 case "TypedObjectsStream":
                     actual = sheet.ReadObjectsStream<CompletedRangeReplayRow>("A1:A3", token).Select(row => (object?)row.Value).ToArray();

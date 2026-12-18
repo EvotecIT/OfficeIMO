@@ -62,40 +62,49 @@ public sealed class ReaderDetectionOptions {
 /// </summary>
 public sealed class ReaderDetectionResult {
     /// <summary>Source name or path used for extension evidence.</summary>
-    public string SourceName { get; set; } = string.Empty;
+    public string SourceName { get; init; } = string.Empty;
 
     /// <summary>Normalized source extension, or an empty string.</summary>
-    public string Extension { get; set; } = string.Empty;
+    public string Extension { get; init; } = string.Empty;
 
     /// <summary>Kind inferred from the extension and active handler registry.</summary>
-    public ReaderInputKind ExtensionKind { get; set; } = ReaderInputKind.Unknown;
+    [System.Text.Json.Serialization.JsonInclude]
+    public ReaderInputKind ExtensionKind { get; internal set; } = ReaderInputKind.Unknown;
 
     /// <summary>Kind inferred from content.</summary>
-    public ReaderInputKind ContentKind { get; set; } = ReaderInputKind.Unknown;
+    [System.Text.Json.Serialization.JsonInclude]
+    public ReaderInputKind ContentKind { get; internal set; } = ReaderInputKind.Unknown;
 
     /// <summary>Confidence in extension evidence.</summary>
-    public ReaderDetectionConfidence ExtensionConfidence { get; set; }
+    [System.Text.Json.Serialization.JsonInclude]
+    public ReaderDetectionConfidence ExtensionConfidence { get; internal set; }
 
     /// <summary>Confidence in content evidence.</summary>
-    public ReaderDetectionConfidence ContentConfidence { get; set; }
+    [System.Text.Json.Serialization.JsonInclude]
+    public ReaderDetectionConfidence ContentConfidence { get; internal set; }
 
     /// <summary>Effective kind selected by the requested detection mode.</summary>
-    public ReaderInputKind Kind { get; set; } = ReaderInputKind.Unknown;
+    [System.Text.Json.Serialization.JsonInclude]
+    public ReaderInputKind Kind { get; internal set; } = ReaderInputKind.Unknown;
 
     /// <summary>Confidence in the effective kind.</summary>
-    public ReaderDetectionConfidence Confidence { get; set; }
+    [System.Text.Json.Serialization.JsonInclude]
+    public ReaderDetectionConfidence Confidence { get; internal set; }
 
     /// <summary>Detected media type when known.</summary>
-    public string? MediaType { get; set; }
+    [System.Text.Json.Serialization.JsonInclude]
+    public string? MediaType { get; internal set; }
 
     /// <summary>True when content bytes were inspected.</summary>
-    public bool ContentInspected { get; set; }
+    [System.Text.Json.Serialization.JsonInclude]
+    public bool ContentInspected { get; internal set; }
 
     /// <summary>True when a ZIP container was structurally inspected.</summary>
-    public bool ContainerInspected { get; set; }
+    [System.Text.Json.Serialization.JsonInclude]
+    public bool ContainerInspected { get; internal set; }
 
     /// <summary>Number of prefix bytes inspected.</summary>
-    public int InspectedBytes { get; set; }
+    public int InspectedBytes { get; init; }
 
     /// <summary>
     /// True when bounded content inspection found encryption that requires a password or key before the content can be
@@ -108,10 +117,11 @@ public sealed class ReaderDetectionResult {
     /// An <c>encryption:</c> evidence token names the signal. An encrypted Office package keeps its format only in the
     /// encrypted payload, so its kind comes from a matching Word, Excel or PowerPoint extension.
     /// </remarks>
-    public bool IsEncrypted { get; set; }
+    public bool IsEncrypted { get; init; }
 
     /// <summary>Stable evidence tokens explaining the result.</summary>
-    public IReadOnlyList<string> Evidence { get; set; } = Array.Empty<string>();
+    [System.Text.Json.Serialization.JsonInclude]
+    public IReadOnlyList<string> Evidence { get; internal set; } = Array.Empty<string>();
 
     /// <summary>
     /// True when medium- or high-confidence content evidence disagrees with a known extension kind.

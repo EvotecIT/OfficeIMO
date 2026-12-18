@@ -58,8 +58,8 @@ internal sealed partial class LaterRecordSpreadsheetReader {
             else if (IsCell(type)) records.Add((type, payload, length));
             else if (p != 0) {
                 Loss("later-records-unsupported", "Source formatting, chart, name, view and application records outside the qualified cell profile are not reconstructed.");
-                if (type == 0x97) _model.InertContent |= LegacyInertContentKind.ExternalLinks;
-                if (type == 0x38e || type == 0x10d) _model.InertContent |= LegacyInertContentKind.EmbeddedObjects;
+                if (type == 0x97) _model.InertContent |= LegacyInertContentKinds.ExternalLinks;
+                if (type == 0x38e || type == 0x10d) _model.InertContent |= LegacyInertContentKinds.EmbeddedObjects;
             }
             p = payload + length;
         }
@@ -70,7 +70,7 @@ internal sealed partial class LaterRecordSpreadsheetReader {
             // Lotus stores document properties and application objects after the main record stream.
             if (_profile == LaterSpreadsheetProfile.Lotus) {
                 Loss("lotus-trailing-application-data", "Application data following the Lotus main-stream EOF is retained inert and is not reconstructed.");
-                _model.InertContent |= LegacyInertContentKind.EmbeddedObjects;
+                _model.InertContent |= LegacyInertContentKinds.EmbeddedObjects;
             }
         }
         FinalizeNames();

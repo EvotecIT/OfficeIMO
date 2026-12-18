@@ -30,7 +30,7 @@ public sealed partial class HtmlRenderingTests {
             .OrderBy(static run => run.X)
             .ToArray();
 
-        OfficeTrueTypeFont font = OfficeTrueTypeFont.TryLoad(fontData)!;
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(fontData)!;
         int[] expectedGlyphs = expectedVisualText.Select(scalar => {
             Assert.True(font.TryGetGlyphMetrics(scalar, out int glyph, out _));
             return glyph;

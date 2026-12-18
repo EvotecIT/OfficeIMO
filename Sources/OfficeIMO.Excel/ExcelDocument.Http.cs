@@ -34,7 +34,7 @@ namespace OfficeIMO.Excel {
                 options.AccessMode,
                 options.PersistenceMode,
                 "workbook");
-            if (options.PersistenceMode == OfficeIMO.DocumentPersistenceMode.SaveOnDispose) {
+            if (options.PersistenceMode == OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose) {
                 throw new ArgumentException(
                     "SaveOnDispose requires an associated file path or writable stream. Remote URI loads are detached and must be saved explicitly.",
                     nameof(options));

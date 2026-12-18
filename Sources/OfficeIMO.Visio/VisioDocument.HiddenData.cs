@@ -16,14 +16,14 @@ public partial class VisioDocument {
     public OfficeHiddenDataReport InspectHiddenData() => CollectHiddenData(null);
 
     /// <summary>Removes the selected categories of metadata and hidden data, then reports what was found and what happened to each item. Save the drawing to keep the result.</summary>
-    /// <param name="options">Categories to remove; defaults to <see cref="OfficeHiddenDataKind.Default"/>, which keeps hidden content and provenance.</param>
+    /// <param name="options">Categories to remove; defaults to <see cref="OfficeHiddenDataKinds.Default"/>, which keeps hidden content and provenance.</param>
     public OfficeHiddenDataReport RemoveHiddenData(OfficeHiddenDataOptions? options = null) =>
         CollectHiddenData(options ?? new OfficeHiddenDataOptions());
 
     private OfficeHiddenDataReport CollectHiddenData(OfficeHiddenDataOptions? removal) {
         var collector = new OfficeHiddenDataCollector("Visio", removal);
         if (!string.IsNullOrEmpty(Properties.Author)) {
-            collector.Add(OfficeHiddenDataKind.DocumentProperties, "/docProps/core.xml", "Author", Properties.Author, () => Properties.Author = null);
+            collector.Add(OfficeHiddenDataKinds.DocumentProperties, "/docProps/core.xml", "Author", Properties.Author, () => Properties.Author = null);
         }
         CollectVisioComments(collector);
         CollectVisioIdentities(collector);
@@ -36,7 +36,7 @@ public partial class VisioDocument {
     private void CollectVisioComments(OfficeHiddenDataCollector collector) {
         foreach (VisioPage page in _pages) {
             foreach (VisioComment comment in page.Comments.ToList()) {
-                collector.Add(OfficeHiddenDataKind.Comments, PageLocation(page), "Comment by " + (comment.AuthorName ?? "unknown author"),
+                collector.Add(OfficeHiddenDataKinds.Comments, PageLocation(page), "Comment by " + (comment.AuthorName ?? "unknown author"),
                     comment.Text, () => page.CommentList.Remove(comment));
             }
         }
@@ -50,7 +50,7 @@ public partial class VisioDocument {
             if (collector.Removal != null && group.Key == collector.Removal.AnonymousAuthor &&
                 group.All(item => string.IsNullOrEmpty(item.Comment.AuthorResolutionId))) continue;
             string? resolution = group.Select(item => item.Comment.AuthorResolutionId).FirstOrDefault(id => !string.IsNullOrEmpty(id));
-            collector.Add(OfficeHiddenDataKind.PersonalIdentities, string.Join(", ", group.Select(item => PageLocation(item.Page)).Distinct()),
+            collector.Add(OfficeHiddenDataKinds.PersonalIdentities, string.Join(", ", group.Select(item => PageLocation(item.Page)).Distinct()),
                 "Comment author on " + group.Count().ToString(CultureInfo.InvariantCulture) + " comments" +
                     (resolution == null ? string.Empty : ", with a resolution identity"), group.Key, () => {
                     var anonymous = new VisioCommentAuthor(collector.Removal!.AnonymousAuthor, collector.Removal.AnonymousInitials);
@@ -62,10 +62,10 @@ public partial class VisioDocument {
     private void CollectVisioHiddenContent(OfficeHiddenDataCollector collector) {
         foreach (VisioPage page in _pages) {
             if (page.UiVisibility == VisioPageUiVisibility.Hidden) {
-                collector.Add(OfficeHiddenDataKind.HiddenContent, PageLocation(page), "Page hidden from the page tabs", null, null, NoPageRemovalNote);
+                collector.Add(OfficeHiddenDataKinds.HiddenContent, PageLocation(page), "Page hidden from the page tabs", null, null, NoPageRemovalNote);
             }
             foreach (VisioLayer layer in page.Layers.Where(layer => !layer.Visible)) {
-                collector.Add(OfficeHiddenDataKind.HiddenContent, PageLocation(page), "Hidden layer '" + layer.Name + "'", null, null, HiddenLayerNote);
+                collector.Add(OfficeHiddenDataKinds.HiddenContent, PageLocation(page), "Hidden layer '" + layer.Name + "'", null, null, HiddenLayerNote);
             }
         }
     }
@@ -101,7 +101,7 @@ public partial class VisioDocument {
         void Report(IEnumerable<VisioHyperlink> hyperlinks, string location) {
             foreach (VisioHyperlink hyperlink in hyperlinks) {
                 if (!IsFileAddress(hyperlink.Address)) continue;
-                collector.Add(OfficeHiddenDataKind.ExternalReferences, location, "Hyperlink to a file or network path", hyperlink.Address, null, HyperlinkNote);
+                collector.Add(OfficeHiddenDataKinds.ExternalReferences, location, "Hyperlink to a file or network path", hyperlink.Address, null, HyperlinkNote);
             }
         }
     }

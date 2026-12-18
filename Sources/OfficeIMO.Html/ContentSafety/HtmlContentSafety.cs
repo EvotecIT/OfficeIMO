@@ -22,10 +22,10 @@ public static partial class HtmlContentSafety {
     }
 
     /// <summary>Inspects a UTF-8 HTML file.</summary>
-    public static OfficeContentSafetyReport InspectFile(string filePath, OfficeContentSafetyOptions? options = null) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+    public static OfficeContentSafetyReport InspectFile(string path, OfficeContentSafetyOptions? options = null) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
         OfficeContentSafetyOptions effective = options ?? new OfficeContentSafetyOptions();
-        return Inspect(OfficeContentSafetyInputGuard.ReadUtf8Text(filePath, effective), effective);
+        return Inspect(OfficeContentSafetyInputGuard.ReadUtf8Text(path, effective), effective);
     }
 
     /// <summary>Removes only exact, current findings selected by the caller and then reinspects the result.</summary>

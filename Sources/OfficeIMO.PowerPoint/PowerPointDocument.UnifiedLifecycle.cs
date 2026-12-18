@@ -13,7 +13,7 @@ public sealed partial class PowerPointDocument {
         value._filePath = path ?? string.Empty;
         value._loadedPassword = password;
         value._savePasswordStateAssigned = true;
-        if (source != null) value._sourceStream = OfficeDocumentLifecycle.ResolveAssociatedDestination(source, DocumentAccessMode.ReadWrite);
+        if (source != null) value._sourceStream = OfficeDocumentLifecycle.ResolveAssociatedDestination(source, OfficeDocumentAccessMode.ReadWrite);
         return value;
     }
     private string? ResolveSavePassword(PowerPointSaveOptions? options) {
@@ -86,7 +86,7 @@ public sealed partial class PowerPointDocument {
         using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
         options?.Validate();
         byte[] bytes;
-        if (AccessMode == DocumentAccessMode.ReadOnly && _legacyPptPackage == null) {
+        if (AccessMode == OfficeDocumentAccessMode.ReadOnly && _legacyPptPackage == null) {
             bytes = CaptureReadOnlyPackage(options, out report);
         } else {
             OfficeSaveReport saved = BeginSaveReport();
@@ -135,7 +135,7 @@ public sealed partial class PowerPointDocument {
 
     private void EnsureWritableForSave() {
         ThrowIfDisposed();
-        if (AccessMode == DocumentAccessMode.ReadOnly)
+        if (AccessMode == OfficeDocumentAccessMode.ReadOnly)
             throw new InvalidOperationException("The presentation is read-only and cannot be saved.");
     }
 
@@ -146,7 +146,7 @@ public sealed partial class PowerPointDocument {
         using var snapshot = Load(package, new PowerPointLoadOptions {
             MaxInputBytes = package.Length,
             PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = _maximumSlideXmlCharacters },
-            PersistenceMode = DocumentPersistenceMode.Explicit
+            PersistenceMode = OfficeDocumentPersistenceMode.Explicit
         });
         var effective = options?.Clone() ?? new PowerPointSaveOptions();
         if (!effective.HasPasswordOverride) effective.Password = ResolveSavePassword(options);

@@ -1198,7 +1198,7 @@ foreach (OfficeHiddenDataFinding finding in preview.Findings) {
 }
 
 OfficeHiddenDataResult result = incoming.RemoveHiddenData(new OfficeHiddenDataOptions {
-    Kinds = OfficeHiddenDataKind.Default | OfficeHiddenDataKind.Attachments | OfficeHiddenDataKind.Bookmarks
+    Kinds = OfficeHiddenDataKinds.Default | OfficeHiddenDataKinds.Attachments | OfficeHiddenDataKinds.Bookmarks
 });
 File.WriteAllBytes("shared.pdf", result.ToArray());
 ```
@@ -1213,7 +1213,7 @@ File.WriteAllBytes("shared.pdf", result.ToArray());
 | `HiddenContent` (opt-in) | Optional-content (layer) definitions and associations |
 | `Provenance` | Content Credentials stored as associated files |
 
-`OfficeHiddenDataKind.Default` removes metadata, comments and active content. Attachments, bookmarks and layers are opt-in because they are part of what readers use. Removing layer definitions keeps the drawing and text operators that belonged to a layer as ordinary page content; use content-safety inspection and verified redaction when the page content itself must go.
+`OfficeHiddenDataKinds.Default` removes metadata, comments and active content. Attachments, bookmarks and layers are opt-in because they are part of what readers use. Removing layer definitions keeps the drawing and text operators that belonged to a layer as ordinary page content; use content-safety inspection and verified redaction when the page content itself must go.
 
 Removal is one full rewrite. The output is inspected again and the call throws when a selected item remains or when anything outside the selection changed, so a returned result is verified. Content Credentials sign the whole file and cannot stay valid after the rewrite, so they are always removed and their finding's `Note` says so; use `PdfProvenance.Remove` to change only provenance. Signed PDFs are refused, because the rewrite would invalidate their signatures. `OfficeDocument.RemoveHiddenData` and `OfficeDocument.Inspect` with `IncludeHiddenData` cover `.pdf` files in the same way.
 
@@ -1917,7 +1917,7 @@ string text = document.Read().Text;
 
 Reading supports `/SubFilter` `adbe.pkcs7.s3` and `adbe.pkcs7.s4` (RC4, `/V` 1 and 2) and `adbe.pkcs7.s5` with a crypt filter (`/V 4` with RC4 or AESV2, `/V 5` with AESV3), including `/EncryptMetadata false`. Several certificates can be passed; each is tried against every recipient entry. The matched recipient's permission bits become `PdfDocumentSecurityInfo.EncryptionPermissions` and are enforced like user-password permissions, with `PasswordAuthenticationRole` set to `PublicKeyRecipient`. A recipient never has owner authorization, so removing or replacing the encryption is refused.
 
-Failures are typed: `PdfRecipientCertificateRequiredException` when no `PublicKeyDecryption` was supplied, `PdfRecipientNotFoundException` when no certificate matches a recipient, `PdfRecipientDecryptionException` when a matching entry cannot be decrypted (for example, the certificate has no private key), and `PdfUnsupportedEncryptionException` for other sub-filters, `/V` and crypt-method combinations, different crypt filters for streams and strings or for embedded files, crypt filter and document `/Length` values that disagree, AES-GCM (`/V 6`), or recipient data that is not a 20-byte seed plus 4 permission bytes.
+A missing or unusable certificate throws `OfficePasswordException`, and its `Reason` says why: `CertificateRequired` when no `PublicKeyDecryption` was supplied, `CertificateNotRecipient` when no certificate matches a recipient, and `CertificateRejected` when a matching entry cannot be decrypted (for example, the certificate has no private key). Encryption the reader cannot handle throws `PdfUnsupportedEncryptionException` for other sub-filters, `/V` and crypt-method combinations, different crypt filters for streams and strings or for embedded files, crypt filter and document `/Length` values that disagree, AES-GCM (`/V 6`), or recipient data that is not a 20-byte seed plus 4 permission bytes.
 
 To encrypt a PDF for recipients, pass their certificates; only the public keys are needed. Every recipient gets the same permissions, and the file is written as `adbe.pkcs7.s5` with an AES-256 (`AESV3`) crypt filter.
 

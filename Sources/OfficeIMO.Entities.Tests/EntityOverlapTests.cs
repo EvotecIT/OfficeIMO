@@ -153,7 +153,7 @@ public sealed class EntityOverlapTests {
 
         public string Id => "test-recognizer";
         public IReadOnlyList<EntityScheme> Schemes { get; }
-        public EntityTokenShape Shapes => EntityTokenShape.AlphaNumericRun;
+        public EntityTokenShapes Shapes => EntityTokenShapes.AlphaNumericRun;
 
         public void Recognize(EntityRecognitionContext context) {
             foreach (var reading in _readings) {

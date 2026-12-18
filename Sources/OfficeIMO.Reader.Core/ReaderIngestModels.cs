@@ -7,49 +7,49 @@ public sealed class ReaderIngestFileResult {
     /// <summary>
     /// Source file path.
     /// </summary>
-    public string Path { get; set; } = string.Empty;
+    public string Path { get; init; } = string.Empty;
 
     /// <summary>
     /// Stable source identifier.
     /// </summary>
-    public string? SourceId { get; set; }
+    public string? SourceId { get; init; }
 
     /// <summary>
     /// Optional source content hash.
     /// </summary>
-    public string? SourceHash { get; set; }
+    public string? SourceHash { get; init; }
 
     /// <summary>
     /// Optional source last-write timestamp.
     /// </summary>
-    public DateTime? SourceLastWriteUtc { get; set; }
+    public DateTime? SourceLastWriteUtc { get; init; }
 
     /// <summary>
     /// Optional source length in bytes.
     /// </summary>
     [System.Text.Json.Serialization.JsonPropertyName("sourceLengthBytes")]
-    public long? SourceLength { get; set; }
+    public long? SourceLength { get; init; }
 
     /// <summary>
     /// True when parsing succeeded for this file.
     /// </summary>
-    public bool Parsed { get; set; }
+    public bool Parsed { get; init; }
 
     /// <summary>
     /// Number of chunks emitted for this file.
     /// </summary>
-    public int ChunksProduced { get; set; }
+    public int ChunksProduced { get; init; }
 
     /// <summary>
     /// Optional warnings associated with this file.
     /// </summary>
-    public IReadOnlyList<string>? Warnings { get; set; }
+    public IReadOnlyList<string>? Warnings { get; init; }
 
     /// <summary>
     /// Stable <see cref="ReaderErrorCodes"/> value when reading this file failed; null when it was parsed or skipped by a
     /// folder byte budget.
     /// </summary>
-    public string? ErrorCode { get; set; }
+    public string? ErrorCode { get; init; }
 }
 
 /// <summary>
@@ -121,57 +121,57 @@ public sealed class ReaderPathDocumentResult {
     /// <summary>
     /// Source file paths included in the result.
     /// </summary>
-    public IReadOnlyList<string> Files { get; set; } = Array.Empty<string>();
+    public IReadOnlyList<string> Files { get; init; } = Array.Empty<string>();
 
     /// <summary>
     /// Source-level documents returned for the path.
     /// </summary>
-    public IReadOnlyList<ReaderSourceDocument> Documents { get; set; } = Array.Empty<ReaderSourceDocument>();
+    public IReadOnlyList<ReaderSourceDocument> Documents { get; init; } = Array.Empty<ReaderSourceDocument>();
 
     /// <summary>
     /// Files considered for ingestion (allowed extension scope).
     /// </summary>
-    public int FilesScanned { get; set; }
+    public int FilesScanned { get; init; }
 
     /// <summary>
     /// Files parsed successfully.
     /// </summary>
-    public int FilesParsed { get; set; }
+    public int FilesParsed { get; init; }
 
     /// <summary>
     /// Files skipped.
     /// </summary>
-    public int FilesSkipped { get; set; }
+    public int FilesSkipped { get; init; }
 
     /// <summary>
     /// Bytes accepted for parsed files.
     /// </summary>
-    public long BytesRead { get; set; }
+    public long BytesRead { get; init; }
 
     /// <summary>
     /// Total chunks produced before any returned-chunk shaping.
     /// </summary>
-    public int ChunksProduced { get; set; }
+    public int ChunksProduced { get; init; }
 
     /// <summary>
     /// Total chunk objects materialized in <see cref="Documents"/>.
     /// </summary>
-    public int ChunksReturned { get; set; }
+    public int ChunksReturned { get; init; }
 
     /// <summary>
     /// Aggregated token estimate across returned chunks.
     /// </summary>
-    public int TokenEstimateReturned { get; set; }
+    public int TokenEstimateReturned { get; init; }
 
     /// <summary>
     /// True when returned chunk materialization was truncated by caller limits.
     /// </summary>
-    public bool Truncated { get; set; }
+    public bool Truncated { get; init; }
 
     /// <summary>
     /// Aggregated warnings associated with the read.
     /// </summary>
-    public IReadOnlyList<string>? Warnings { get; set; }
+    public IReadOnlyList<string>? Warnings { get; init; }
 }
 
 /// <summary>
@@ -181,40 +181,40 @@ public sealed class ReaderIngestResult {
     /// <summary>
     /// File-level statuses emitted during ingestion.
     /// </summary>
-    public IReadOnlyList<ReaderIngestFileResult> Files { get; set; } = Array.Empty<ReaderIngestFileResult>();
+    public IReadOnlyList<ReaderIngestFileResult> Files { get; init; } = Array.Empty<ReaderIngestFileResult>();
 
     /// <summary>
     /// Emitted chunks when requested by the caller.
     /// </summary>
-    public IReadOnlyList<ReaderChunk> Chunks { get; set; } = Array.Empty<ReaderChunk>();
+    public IReadOnlyList<ReaderChunk> Chunks { get; init; } = Array.Empty<ReaderChunk>();
 
     /// <summary>
     /// Files considered for ingestion (allowed extension scope).
     /// </summary>
-    public int FilesScanned { get; set; }
+    public int FilesScanned { get; init; }
 
     /// <summary>
     /// Files parsed successfully.
     /// </summary>
-    public int FilesParsed { get; set; }
+    public int FilesParsed { get; init; }
 
     /// <summary>
     /// Files skipped.
     /// </summary>
-    public int FilesSkipped { get; set; }
+    public int FilesSkipped { get; init; }
 
     /// <summary>
     /// Bytes accepted for parsed files.
     /// </summary>
-    public long BytesRead { get; set; }
+    public long BytesRead { get; init; }
 
     /// <summary>
     /// Total chunks produced.
     /// </summary>
-    public int ChunksProduced { get; set; }
+    public int ChunksProduced { get; init; }
 
     /// <summary>
     /// Aggregated ingestion warnings.
     /// </summary>
-    public IReadOnlyList<string>? Warnings { get; set; }
+    public IReadOnlyList<string>? Warnings { get; init; }
 }

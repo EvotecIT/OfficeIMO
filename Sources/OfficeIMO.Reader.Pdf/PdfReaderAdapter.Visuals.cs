@@ -34,7 +34,7 @@ internal static partial class PdfReaderAdapter {
             Content = content,
             PayloadHash = ComputeSha256Hex(content),
             Location = new ReaderLocation {
-                Page = image.PageNumber,
+                PageNumber = image.PageNumber,
                 SourceBlockIndex = selectionIndex,
                 SourceBlockKind = "image",
                 BlockAnchor = "page-" + image.PageNumber.ToString(CultureInfo.InvariantCulture)

@@ -6,7 +6,7 @@ internal static partial class OpenDocumentReaderAdapter {
     private static void ProjectDrawingRich(OdgDocument document, string path, OpenDocumentRichResources resources,
         OpenDocumentRichBlocks blocks, OfficeDocumentReadResult result, CancellationToken token) {
         var pages = document.Pages;
-        var outputPages = result.Pages.ToLookup(page => page.Location.Page);
+        var outputPages = result.Pages.ToLookup(page => page.Location.PageNumber);
         for (int index = 0; index < pages.Count; index++) {
             token.ThrowIfCancellationRequested();
             OdgPage source = pages[index];
@@ -28,7 +28,7 @@ internal static partial class OpenDocumentReaderAdapter {
             while (pending.Count > 0) {
                 token.ThrowIfCancellationRequested();
                 var item = pending.Pop(); OdgShape shape = item.Shape;
-                var location = new ReaderLocation { Path = path, Page = page, SourceBlockIndex = index++,
+                var location = new ReaderLocation { Path = path, PageNumber = page, SourceBlockIndex = index++,
                     SourceBlockKind = master == null ? "shape" : "master-shape", BlockAnchor = master == null ? "content.xml#" + (shape.XmlId ?? shape.Name) : "styles.xml#" + master + "/" + (shape.XmlId ?? shape.Name) };
                 if (shape.IsGroup) { foreach (OdgShape child in shape.Children.Reverse()) pending.Push((child, true)); continue; }
                 OfficeDocumentRegion? region = null;

@@ -8,8 +8,9 @@ public enum OfficeBatchRunState {
     Completed,
     /// <summary>The attempt encountered conversion or discovery failures.</summary>
     Failed,
-    /// <summary>The caller cancelled the attempt.</summary>
-    Cancelled,
+    /// <summary>The caller canceled the attempt.</summary>
+    [System.Text.Json.Serialization.JsonStringEnumMemberName("Cancelled")]
+    Canceled,
     /// <summary>No final record or live writer lease remains.</summary>
     Interrupted
 }

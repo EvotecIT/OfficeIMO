@@ -57,7 +57,7 @@ internal static partial class OpenDocumentReaderAdapter {
         result.Blocks = rich.Blocks;
         foreach (OfficeDocumentPage page in result.Pages) page.Blocks = result.Blocks.Where(block =>
             page.Location.Slide.HasValue ? block.Location.Slide == page.Location.Slide :
-            page.Location.Page.HasValue ? block.Location.Page == page.Location.Page : block.Location.Sheet == page.Location.Sheet).ToArray();
+            page.Location.PageNumber.HasValue ? block.Location.PageNumber == page.Location.PageNumber : block.Location.Sheet == page.Location.Sheet).ToArray();
         resources.Complete();
         DocumentReaderEngine.EnrichDocumentResult(result, Array.Empty<string>(), result.Blocks, result.Tables,
             result.Links, result.Visuals, result.Pages);

@@ -147,10 +147,10 @@ public static class VisioDocumentModelExtensions {
                 Width = InchesToPoints(page.WidthInches),
                 Height = InchesToPoints(page.HeightInches),
                 Location = BuildLocation(sourceName, pageIndex, "page", "page-" + pageNumber.ToString(CultureInfo.InvariantCulture)),
-                Blocks = blocks.Where(block => block.Location.Page == pageNumber).ToArray(),
-                Tables = tables.Where(table => table.Location?.Page == pageNumber).ToArray(),
-                Assets = assets.Where(asset => asset.Location.Page == pageNumber).ToArray(),
-                Links = links.Where(link => link.Location.Page == pageNumber).ToArray(),
+                Blocks = blocks.Where(block => block.Location.PageNumber == pageNumber).ToArray(),
+                Tables = tables.Where(table => table.Location?.PageNumber == pageNumber).ToArray(),
+                Assets = assets.Where(asset => asset.Location.PageNumber == pageNumber).ToArray(),
+                Links = links.Where(link => link.Location.PageNumber == pageNumber).ToArray(),
                 Forms = Array.Empty<OfficeDocumentModelFormField>()
             };
         }
@@ -467,7 +467,7 @@ public static class VisioDocumentModelExtensions {
         string sourceBlockKind,
         string blockAnchor) => new OfficeDocumentModelLocation {
             Path = sourceName,
-            Page = pageIndex + 1,
+            PageNumber = pageIndex + 1,
             SourceBlockIndex = pageIndex,
             SourceBlockKind = sourceBlockKind,
             BlockAnchor = blockAnchor

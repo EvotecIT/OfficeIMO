@@ -14,7 +14,7 @@ public sealed class ExcelEncryptedSaveTests {
         const string title = "Protected workbook";
         if (stream) {
             using var destination = new MemoryStream();
-            using (var document = ExcelDocument.Create(destination, new() { PersistenceMode = DocumentPersistenceMode.SaveOnDispose })) {
+            using (var document = ExcelDocument.Create(destination, new() { PersistenceMode = OfficeDocumentPersistenceMode.SaveOnDispose })) {
                 document.AddSheet("Data").Cell(1, 1).Value(value);
                 document.Properties.Title = title;
                 if (asyncSave) {
@@ -30,7 +30,7 @@ public sealed class ExcelEncryptedSaveTests {
         } else {
             string path = Path.Combine(Path.GetTempPath(), "OfficeIMO-Encrypted-" + Guid.NewGuid().ToString("N") + ".xlsx");
             try {
-                using (var document = ExcelDocument.Create(path, new ExcelCreateOptions { PersistenceMode = DocumentPersistenceMode.SaveOnDispose })) {
+                using (var document = ExcelDocument.Create(path, new ExcelCreateOptions { PersistenceMode = OfficeDocumentPersistenceMode.SaveOnDispose })) {
                     document.AddSheet("Data").Cell(1, 1).Value(value);
                     document.Properties.Title = title;
                     document.SaveEncrypted(path, password);
@@ -90,7 +90,7 @@ public sealed class ExcelEncryptedSaveTests {
     [Fact]
     public void Exporting_encrypted_to_another_stream_preserves_original_automatic_persistence() {
         using var original = new MemoryStream(); using var encrypted = new MemoryStream();
-        using (var document = ExcelDocument.Create(original, new() { PersistenceMode = DocumentPersistenceMode.SaveOnDispose })) {
+        using (var document = ExcelDocument.Create(original, new() { PersistenceMode = OfficeDocumentPersistenceMode.SaveOnDispose })) {
             var sheet = document.AddSheet("Data"); sheet.Cell(1, 1).Value("Encrypted snapshot"); document.SaveEncrypted(encrypted, "test-password");
             sheet.Cell(1, 1).Value("Original after export");
         }
@@ -107,7 +107,7 @@ public sealed class ExcelEncryptedSaveTests {
         string path = Path.Combine(Path.GetTempPath(), "OfficeIMO-Encrypted-" + Guid.NewGuid().ToString("N") + ".xlsx");
         try {
             using (var seed = ExcelDocument.Create()) { seed.AddSheet("Data").Cell(1, 1).Value("Snapshot"); seed.Save(path); }
-            var options = new ExcelLoadOptions { PersistenceMode = DocumentPersistenceMode.SaveOnDispose };
+            var options = new ExcelLoadOptions { PersistenceMode = OfficeDocumentPersistenceMode.SaveOnDispose };
             await using (var document = fileBacked ? ExcelDocument.OpenFileBacked(path, options) : ExcelDocument.Load(path, options)) {
                 document.SaveEncrypted(path, "test-password"); document.Sheets[0].Cell(1, 1).Value("Unsaved edit");
             }
@@ -149,7 +149,7 @@ public sealed class ExcelEncryptedSaveTests {
     [InlineData(ExcelFileFormat.Xlsb)]
     public void A_flush_failure_after_encrypted_writing_never_causes_plaintext_copyback(ExcelFileFormat format) {
         using var output = new FailingFlushStream();
-        using (var document = ExcelDocument.Create(output, new() { PersistenceMode = DocumentPersistenceMode.SaveOnDispose })) {
+        using (var document = ExcelDocument.Create(output, new() { PersistenceMode = OfficeDocumentPersistenceMode.SaveOnDispose })) {
             document.AddSheet("Data").Cell(1, 1).Value("Protected snapshot");
             output.FailFlush = true;
             Assert.Throws<IOException>(() => document.SaveEncrypted(output, "test-password", format));
@@ -166,7 +166,7 @@ public sealed class ExcelEncryptedSaveTests {
     [InlineData(ExcelFileFormat.Xlsb)]
     public void A_partial_encrypted_write_never_triggers_plaintext_copyback(ExcelFileFormat format) {
         using var output = new FailingFlushStream(); byte[] failedSnapshot;
-        using (var document = ExcelDocument.Create(output, new() { PersistenceMode = DocumentPersistenceMode.SaveOnDispose })) {
+        using (var document = ExcelDocument.Create(output, new() { PersistenceMode = OfficeDocumentPersistenceMode.SaveOnDispose })) {
             document.AddSheet("Data").Cell(1, 1).Value("Protected snapshot");
             output.FailWrite = true;
             Assert.Throws<IOException>(() => document.SaveEncrypted(output, "test-password", format));

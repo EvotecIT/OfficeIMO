@@ -157,7 +157,7 @@ public sealed class ReaderOcrPdfTests {
 
     private static OfficeDocumentReadResult CreateReaderImageCandidate() {
         byte[] payload = { 1, 2, 3 };
-        var location = new ReaderLocation { Path = "workbook.xlsx", Page = 1, SourceBlockKind = "image", BlockAnchor = "asset-1" };
+        var location = new ReaderLocation { Path = "workbook.xlsx", PageNumber = 1, SourceBlockKind = "image", BlockAnchor = "asset-1" };
         var candidate = new OfficeDocumentOcrCandidate {
             Id = "ocr-1",
             Kind = "image",

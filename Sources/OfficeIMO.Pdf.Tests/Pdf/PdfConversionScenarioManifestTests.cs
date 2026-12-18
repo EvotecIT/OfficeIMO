@@ -895,7 +895,7 @@ public sealed class PdfConversionScenarioManifestTests {
                 visual.PlacementCount,
                 visual.HasGeometry,
                 visual.IsAxisAligned,
-                Page = visual.Location?.Page,
+                Page = visual.Location?.PageNumber,
                 Anchor = visual.Location?.BlockAnchor
             }).ToArray()
         };
@@ -1456,7 +1456,7 @@ public sealed class PdfConversionScenarioManifestTests {
         OfficeDocumentReadResult enriched = enrichment.Document;
 
         Assert.Equal("image", candidate.Kind);
-        Assert.Equal(1, candidate.Location.Page);
+        Assert.Equal(1, candidate.Location.PageNumber);
         Assert.Equal(1, candidate.ImageCount);
         Assert.Equal(0, candidate.TextBlockCount);
         Assert.Equal(asset.Id, candidate.AssetId);
@@ -1467,7 +1467,7 @@ public sealed class PdfConversionScenarioManifestTests {
         Assert.True(asset.Region!.Width > 0D);
         Assert.True(asset.Region.Height > 0D);
         Assert.Same(candidate, Assert.Single(page.OcrCandidates));
-        Assert.Equal(1, diagnostic.Location?.Page);
+        Assert.Equal(1, diagnostic.Location?.PageNumber);
         Assert.Contains("no meaningful native text", diagnostic.Message, StringComparison.Ordinal);
         Assert.Equal("1", Assert.Single(result.Metadata, metadata => metadata.Id == "pdf-image-count").Value);
         Assert.Equal("1", Assert.Single(result.Metadata, metadata => metadata.Id == "pdf-ocr-candidate-count").Value);
@@ -1482,7 +1482,7 @@ public sealed class PdfConversionScenarioManifestTests {
         Assert.Contains("officeimo.reader.ocr-enrichment", enriched.CapabilitiesUsed);
         OfficeDocumentBlock ocrBlock = Assert.Single(enriched.Blocks, item => item.Kind == "ocr-text");
         Assert.Equal("Scanned statement\nAmount due 123.45 EUR", ocrBlock.Text);
-        Assert.Equal(candidate.Location.Page, ocrBlock.Location.Page);
+        Assert.Equal(candidate.Location.PageNumber, ocrBlock.Location.PageNumber);
         Assert.Equal("1", Assert.Single(enriched.Metadata, metadata => metadata.Id == "reader-ocr-applied-count").Value);
         Assert.Equal("0", Assert.Single(enriched.Metadata, metadata => metadata.Id == "reader-ocr-unresolved-candidate-count").Value);
 
@@ -1521,7 +1521,7 @@ public sealed class PdfConversionScenarioManifestTests {
                 candidate.AssetId,
                 candidate.ImageCount,
                 candidate.TextBlockCount,
-                candidate.Location.Page,
+                candidate.Location.PageNumber,
                 candidate.Region.X,
                 candidate.Region.Y,
                 candidate.Region.Width,
@@ -1558,7 +1558,7 @@ public sealed class PdfConversionScenarioManifestTests {
                     ocrBlock.Id,
                     ocrBlock.Kind,
                     ocrBlock.Text,
-                    ocrBlock.Location.Page,
+                    ocrBlock.Location.PageNumber,
                     ocrBlock.Region!.X,
                     ocrBlock.Region.Y,
                     ocrBlock.Region.Width,

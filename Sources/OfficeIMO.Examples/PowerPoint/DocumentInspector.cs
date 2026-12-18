@@ -17,7 +17,7 @@ namespace OfficeIMO.Examples.PowerPoint {
 
             using (PowerPointDocument presentation = PowerPointDocument.Load(filePath)) {
                 OfficeHiddenDataReport report = presentation.RemoveHiddenData(new OfficeHiddenDataOptions {
-                    Kinds = OfficeHiddenDataKind.Default & ~OfficeHiddenDataKind.Comments
+                    Kinds = OfficeHiddenDataKinds.Default & ~OfficeHiddenDataKinds.Comments
                 });
                 foreach (OfficeHiddenDataFinding finding in report.Findings) {
                     Console.WriteLine($"    {finding.Outcome} {finding.Kind} at {finding.Location}: {finding.Description}");

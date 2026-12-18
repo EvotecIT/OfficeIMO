@@ -48,7 +48,7 @@ public sealed class OfficeCompatibilityReport : OfficeConversionReport {
 
     /// <summary>Gets whether active content or another security property changes.</summary>
     public bool HasSecurityImpact => _findings.Any(finding =>
-        (finding.Impact & OfficeCompatibilityImpact.Security) != 0);
+        (finding.Impact & OfficeCompatibilityImpacts.Security) != 0);
 
     /// <summary>Gets whether every reported feature remains native or semantically equivalent.</summary>
     public bool IsStrictlyCompatible => !_findings.Any(finding =>
@@ -56,9 +56,9 @@ public sealed class OfficeCompatibilityReport : OfficeConversionReport {
         && finding.State != OfficeCompatibilityState.Equivalent);
 
     /// <summary>Returns findings affecting a requested fidelity dimension.</summary>
-    public IReadOnlyList<OfficeCompatibilityFinding> GetFindings(OfficeCompatibilityImpact impact) {
-        if (impact == OfficeCompatibilityImpact.None) {
-            return Array.AsReadOnly(_findings.Where(finding => finding.Impact == OfficeCompatibilityImpact.None).ToArray());
+    public IReadOnlyList<OfficeCompatibilityFinding> GetFindings(OfficeCompatibilityImpacts impact) {
+        if (impact == OfficeCompatibilityImpacts.None) {
+            return Array.AsReadOnly(_findings.Where(finding => finding.Impact == OfficeCompatibilityImpacts.None).ToArray());
         }
 
         return Array.AsReadOnly(_findings.Where(finding => (finding.Impact & impact) != 0).ToArray());

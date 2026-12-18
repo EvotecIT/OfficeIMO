@@ -45,7 +45,7 @@ public sealed class OfficeProvenanceSignalMeasurementTests {
     private sealed class MeasurementDetector(OfficeProvenanceSignalMeasurement measurement) : IOfficeProvenanceSignalDetector {
         public string Name => "test-provider";
         public OfficeProvenanceSignalKind SignalKind => OfficeProvenanceSignalKind.StatisticalTextWatermark;
-        public OfficeProvenanceSignalResult Detect(string filePath, CancellationToken cancellationToken = default) => new OfficeProvenanceSignalResult(Name, SignalKind, OfficeProvenanceSignalStatus.Detected).WithMeasurement(measurement);
+        public OfficeProvenanceSignalResult Detect(string path, CancellationToken cancellationToken = default) => new OfficeProvenanceSignalResult(Name, SignalKind, OfficeProvenanceSignalStatus.Detected).WithMeasurement(measurement);
     }
 
     [Fact]

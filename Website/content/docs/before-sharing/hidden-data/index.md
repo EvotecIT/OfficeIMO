@@ -13,7 +13,7 @@ using OfficeIMO;
 
 OfficeHiddenDataReport report = OfficeDocument.RemoveHiddenData("Contract.docx", "Contract-shared.docx",
     new OfficeHiddenDataOptions {
-        Kinds = OfficeHiddenDataKind.Default | OfficeHiddenDataKind.HiddenContent,
+        Kinds = OfficeHiddenDataKinds.Default | OfficeHiddenDataKinds.HiddenContent,
         TrackedChanges = OfficeTrackedChangesAction.AcceptAll,
         AnonymousAuthor = "Reviewer"
     });
@@ -58,7 +58,7 @@ using OfficeIMO.Excel;
 using var workbook = ExcelDocument.Load("Budget.xlsx");
 
 OfficeHiddenDataReport report = workbook.RemoveHiddenData();
-foreach (OfficeHiddenDataFinding finding in report.GetFindings(OfficeHiddenDataKind.ExternalReferences)) {
+foreach (OfficeHiddenDataFinding finding in report.GetFindings(OfficeHiddenDataKinds.ExternalReferences)) {
     Console.WriteLine($"{finding.Outcome}: {finding.Value} {finding.Note}");
 }
 
@@ -73,7 +73,7 @@ using OfficeIMO.Pdf;
 
 using PdfDocument pdf = PdfDocument.Load("Report.pdf");
 OfficeHiddenDataResult result = pdf.RemoveHiddenData(new OfficeHiddenDataOptions {
-    Kinds = OfficeHiddenDataKind.Default | OfficeHiddenDataKind.Attachments
+    Kinds = OfficeHiddenDataKinds.Default | OfficeHiddenDataKinds.Attachments
 });
 File.WriteAllBytes("Report-shared.pdf", result.ToArray());
 ```
@@ -116,7 +116,7 @@ The [hidden data support matrix](https://github.com/EvotecIT/OfficeIMO/blob/mast
 
 ## Pictures and provenance
 
-Picture metadata cleanup and provenance overlap: an AI-generated picture often says so in its XMP metadata, and Content Credentials are bound to the exact bytes of the image. While `Provenance` is not selected, `ImageMetadata` keeps a picture's digital source type declaration and removes the rest, and leaves pictures that carry Content Credentials untouched. Those findings say so through `Reason`. Add `OfficeHiddenDataKind.Provenance` to remove the records too, and use `options.Provenance` to choose which kinds of record go.
+Picture metadata cleanup and provenance overlap: an AI-generated picture often says so in its XMP metadata, and Content Credentials are bound to the exact bytes of the image. While `Provenance` is not selected, `ImageMetadata` keeps a picture's digital source type declaration and removes the rest, and leaves pictures that carry Content Credentials untouched. Those findings say so through `Reason`. Add `OfficeHiddenDataKinds.Provenance` to remove the records too, and use `options.Provenance` to choose which kinds of record go.
 
 A picture stored in a package that nothing in the document shows is reported with `Reason` `UnusedImage`; cleaning removes the whole picture.
 

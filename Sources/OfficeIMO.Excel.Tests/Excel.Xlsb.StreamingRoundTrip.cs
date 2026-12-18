@@ -20,7 +20,7 @@ namespace OfficeIMO.Tests {
                 writer.WriteTable("Second", new[] { 7 }, new[] { "Value" }, (row, item) => row.Write(item));
             }
 
-            using (var document = ExcelDocument.Load(path, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(path, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 Assert.Equal(new[] { "Data", "Second" }, document.Sheets.Select(sheet => sheet.Name));
                 ExcelSheet data = document["Data"];
                 int firstDataRow = includeHeaders ? 2 : 1;
@@ -60,7 +60,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (var document = ExcelDocument.Load(path, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(path, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 Assert.True(document["Data"].TryGetCellText(10, 5, out string edited));
                 Assert.Equal("Edited", edited);
                 Assert.True(document["Data"].TryGetCellText(24, 4, out string appended));

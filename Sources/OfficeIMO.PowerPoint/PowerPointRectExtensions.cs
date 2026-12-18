@@ -2,7 +2,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>Splits and trims <see cref="OfficeRect"/> regions when laying out slides.</summary>
     public static class PowerPointRectExtensions {
         /// <summary>Splits the region into equal columns separated by a gutter.</summary>
-        public static OfficeRect[] SplitColumns(this OfficeRect rect, int columnCount, OfficeLength gutter) {
+        public static IReadOnlyList<OfficeRect> SplitColumns(this OfficeRect rect, int columnCount, OfficeLength gutter) {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(columnCount);
             if (gutter < OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(gutter));
             long totalGutter = checked(gutter.ToEmus() * (columnCount - 1));
@@ -20,7 +20,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Splits the region into equal rows separated by a gutter.</summary>
-        public static OfficeRect[] SplitRows(this OfficeRect rect, int rowCount, OfficeLength gutter) {
+        public static IReadOnlyList<OfficeRect> SplitRows(this OfficeRect rect, int rowCount, OfficeLength gutter) {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(rowCount);
             if (gutter < OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(gutter));
             long totalGutter = checked(gutter.ToEmus() * (rowCount - 1));

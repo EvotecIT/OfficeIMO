@@ -17,7 +17,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
         public string? Fields { get; set; }
         /// <summary>Gets or sets options used to load Drive-exported XLSX; defaults to read-write access.</summary>
         public ExcelLoadOptions LoadOptions { get; set; } = new ExcelLoadOptions {
-            AccessMode = DocumentAccessMode.ReadWrite,
+            AccessMode = OfficeDocumentAccessMode.ReadWrite,
         };
         /// <summary>Gets or sets an optional observer for Drive-export transfer progress.</summary>
         public IProgress<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveTransferProgress>? Progress { get; set; }

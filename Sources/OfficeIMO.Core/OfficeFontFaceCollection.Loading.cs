@@ -78,8 +78,8 @@ public sealed partial class OfficeFontFaceCollection {
                 builtInVariable = variationModel.IsVariable;
                 string? trueTypeError = null;
                 builtInProgram = variationModel.IsVariable
-                    ? OfficeTrueTypeFont.TryLoad(openTypeData, variationModel, out trueTypeError)
-                    : OfficeTrueTypeFont.TryLoad(openTypeData);
+                    ? OfficeTrueTypeFont.LoadOrNull(openTypeData, variationModel, out trueTypeError)
+                    : OfficeTrueTypeFont.LoadOrNull(openTypeData);
                 if (builtInProgram == null && variationModel.IsVariable && !string.IsNullOrWhiteSpace(trueTypeError)) {
                     error = trueTypeError;
                 }
@@ -109,13 +109,13 @@ public sealed partial class OfficeFontFaceCollection {
                 : sourceFormat;
             OfficeFontProgramLoadResult? providerResult;
             try {
-                providerResult = FontProgramProvider.TryLoad(new OfficeFontProgramLoadRequest(
+                if (!FontProgramProvider.TryLoad(new OfficeFontProgramLoadRequest(
                     familyName!.Trim(),
                     decoded ? openTypeData : data,
                     OfficeFontFace.NormalizeStyle(style),
                     providerInputFormat,
                     providerLimit,
-                    providerVariationValues));
+                    providerVariationValues), out providerResult)) providerResult = null;
             } catch (Exception exception) when (!(exception is OutOfMemoryException)) {
                 error = "The configured font-program provider failed: " + exception.Message;
                 return false;

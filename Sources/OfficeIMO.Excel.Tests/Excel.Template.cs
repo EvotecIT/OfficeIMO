@@ -74,7 +74,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 Assert.Equal("Invoice INV-001", document["Invoice"].Cell(1, 1).GetValue<string>());
                 Assert.Equal("Customer: Adatum", document["Invoice"].Cell(2, 1).GetValue<string>());
                 Assert.Equal("Total: 123.45", document["Summary"].Cell(1, 1).GetValue<string>());
@@ -107,7 +107,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (var document = ExcelDocument.Load(outputPath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(outputPath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 var sheet = document["Template"];
                 Assert.Equal("Adatum", sheet.Cell(1, 1).GetValue<string>());
                 Assert.Equal("Footer", sheet.Cell(2, 1).GetValue<string>());
@@ -161,7 +161,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 var sheet = document["Template"];
                 Assert.Equal("Hello Adatum ", sheet.Cell(1, 1).GetValue<string>());
                 Assert.Equal(string.Empty, sheet.Cell(2, 1).GetValue<string>());
@@ -227,7 +227,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 var sheet = document["Invoice"];
                 Assert.Equal("Consulting", sheet.Cell(2, 1).GetValue<string>());
                 Assert.Equal(1200d, sheet.Cell(2, 2).GetValue<double>());
@@ -507,7 +507,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 var sheet = document["Invoice"];
                 Assert.Equal("Header", sheet.Cell(1, 1).GetValue<string>());
                 Assert.Equal("Discount", sheet.Cell(2, 1).GetValue<string>());
@@ -536,7 +536,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 var sheet = document["Invoice"];
                 Assert.Equal("Header", sheet.Cell(1, 1).GetValue<string>());
                 Assert.Equal("Footer", sheet.Cell(2, 1).GetValue<string>());
@@ -756,7 +756,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 var sheet = document["Invoice"];
                 Assert.Equal("'Invoice'!$A$5:$B$6", document.GetNamedRangeText("GlobalSales"));
                 Assert.Equal("$A$5:$B$6", sheet.GetNamedRangeText("LocalSales"));
@@ -798,7 +798,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 var sheet = document["Invoice"];
                 Assert.Equal("'Invoice'!$A$3:$B$4", document.GetNamedRangeText("GlobalSales"));
                 Assert.Equal("$A$3:$B$4", sheet.GetNamedRangeText("LocalSales"));
@@ -888,7 +888,7 @@ namespace OfficeIMO.Tests {
                 document.Save(filePath);
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 Assert.Contains(document.Sheets, sheet => sheet.Name == "North");
                 Assert.Contains(document.Sheets, sheet => sheet.Name == "South");
 
@@ -1342,7 +1342,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 var sheet = document["Invoice"];
                 Assert.Equal("Customer: Adatum", sheet.Cell(1, 1).GetValue<string>());
                 Assert.Equal("Total: $123.45", sheet.Cell(2, 1).GetValue<string>());
@@ -1383,7 +1383,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 var sheet = document["Template"];
                 Assert.Equal("Customer ADATUM", sheet.Cell(1, 1).GetValue<string>());
                 Assert.Equal("Risk High", sheet.Cell(2, 1).GetValue<string>());

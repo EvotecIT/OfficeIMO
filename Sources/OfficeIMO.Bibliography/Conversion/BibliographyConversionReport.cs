@@ -13,7 +13,7 @@ public enum BibliographyConversionAction {
 }
 
 /// <summary>One deterministic conversion decision.</summary>
-public sealed class BibliographyConversionDiagnostic {
+public sealed class BibliographyConversionDiagnostic : IOfficeDiagnostic {
     /// <summary>Initializes a conversion diagnostic.</summary>
     public BibliographyConversionDiagnostic(string code, OfficeDiagnosticSeverity severity, string message, BibliographyConversionAction action, string? itemKey = null, string? field = null) {
         Code = code ?? throw new ArgumentNullException(nameof(code));

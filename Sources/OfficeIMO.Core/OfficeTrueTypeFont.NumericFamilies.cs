@@ -8,15 +8,27 @@ public sealed partial class OfficeTrueTypeFont {
     public OfficeFontFaceDescriptor FaceDescriptor => _faceDescriptor;
 
     /// <summary>Resolves an installed family using the same numeric face ordering as document-scoped fonts.</summary>
-    public static OfficeTrueTypeFont? TryLoadFontFamilyForText(string? families, OfficeFontFaceDescriptor descriptor,
-        string? text, out OfficeFontStyle resolvedStyle) => TryLoadFontFamilyForText(
-            families, descriptor, text, out resolvedStyle, CancellationToken.None);
+    /// <param name="families">CSS/Office-style font-family fallback list.</param>
+    /// <param name="descriptor">Requested weight, width and slope.</param>
+    /// <param name="text">Text the face must cover, or <see langword="null"/> to accept any face.</param>
+    /// <param name="font">The resolved face, when one was found.</param>
+    /// <param name="resolvedStyle">The style of the resolved face.</param>
+    /// <returns><see langword="true"/> when an installed face was found.</returns>
+    public static bool TryLoadFontFamilyForText(string? families, OfficeFontFaceDescriptor descriptor,
+        string? text,
+#if NETCOREAPP3_0_OR_GREATER
+                [System.Diagnostics.CodeAnalysis.NotNullWhen(true)]
+#endif
+                out OfficeTrueTypeFont? font, out OfficeFontStyle resolvedStyle) {
+        font = LoadFontFamilyForTextOrNull(families, descriptor, text, out resolvedStyle, CancellationToken.None);
+        return font != null;
+    }
 
-    internal static OfficeTrueTypeFont? TryLoadFontFamilyForText(string? families, OfficeFontFaceDescriptor descriptor,
-        string? text, out OfficeFontStyle resolvedStyle, CancellationToken cancellationToken) {
+    internal static OfficeTrueTypeFont? LoadFontFamilyForTextOrNull(string? families, OfficeFontFaceDescriptor descriptor,
+        string? text, out OfficeFontStyle resolvedStyle, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         resolvedStyle = OfficeFontStyle.Regular;
-        if (string.IsNullOrWhiteSpace(families)) return TryLoadDefault();
+        if (string.IsNullOrWhiteSpace(families)) return LoadDefaultOrNull();
         OfficeTrueTypeFont? synthesisCandidate = null;
         foreach (string family in ExpandFontFamilyFallbacks(families!)) {
             foreach (FontFamilyResolution resolved in OrderedNumericFamily(family, descriptor, cancellationToken)) {

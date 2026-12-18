@@ -14,27 +14,27 @@ internal static partial class OfficeVbaSignatureService {
 
     /// <summary>Inspects VBA signature profile carriers without performing cryptographic validation.</summary>
     public static OfficeVbaSignatureInfo Inspect(
-        string filePath,
+        string path,
         OfficeVbaSignatureInspectionOptions? options = null) =>
-        InspectCore(filePath, null, options ?? new OfficeVbaSignatureInspectionOptions());
+        InspectCore(path, null, options ?? new OfficeVbaSignatureInspectionOptions());
 
     /// <summary>Inspects and cryptographically validates VBA signature profile carriers.</summary>
     public static OfficeVbaSignatureInfo Inspect(
-        string filePath,
+        string path,
         IOfficeSecurityProvider securityProvider,
         OfficeVbaSignatureInspectionOptions? options = null) {
         ArgumentNullException.ThrowIfNull(securityProvider);
-        return InspectCore(filePath, securityProvider, options ?? new OfficeVbaSignatureInspectionOptions());
+        return InspectCore(path, securityProvider, options ?? new OfficeVbaSignatureInspectionOptions());
     }
 
     /// <summary>Validates the highest-precedence VBA signature against CMS policy and managed MS-OVBA content binding.</summary>
     public static OfficeVbaSignatureValidationResult Validate(
-        string filePath,
+        string path,
         IOfficeSecurityProvider securityProvider,
         OfficeVbaSignatureInspectionOptions? options = null) {
         ArgumentNullException.ThrowIfNull(securityProvider);
         options ??= new OfficeVbaSignatureInspectionOptions();
-        OfficeVbaSignatureInfo info = Inspect(filePath, securityProvider, options);
+        OfficeVbaSignatureInfo info = Inspect(path, securityProvider, options);
         var findings = new List<OfficeVbaSignatureFinding>(info.Findings);
         findings.AddRange(info.Signatures.SelectMany(signature => signature.Findings));
         OfficeVbaSignaturePartInfo? selected = info.Signatures

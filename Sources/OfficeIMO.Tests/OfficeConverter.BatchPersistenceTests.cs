@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text.Json;
 using OfficeIMO.Pdf;
 using OfficeIMO.Word;
 
@@ -159,6 +160,28 @@ public sealed class OfficeConverterBatchPersistenceTests {
     private sealed class CallbackProgress(Action<OfficeBatchItemReport> callback) : IProgress<OfficeBatchItemReport> {
         public void Report(OfficeBatchItemReport item) => callback(item);
     }
+    [Fact]
+    public void SavedReportsKeepTheirCancellationWireNames() {
+        using var files = new SavedFiles();
+        var report = new OfficeBatchReport {
+            Summary = new OfficeBatchSummary(Selected: 1, Completed: 0, Reused: 0, Failed: 0, Canceled: true),
+            Items = [new OfficeBatchItemReport(Path.Combine(files.Root, "a.txt"), null, OfficeBatchItemStatus.Canceled, false, "Canceled.", [])],
+            State = OfficeBatchRunState.Canceled
+        };
+        string path = Path.Combine(files.Root, "report.json");
+        report.Save(path);
+
+        using (JsonDocument json = JsonDocument.Parse(File.ReadAllText(path))) {
+            Assert.True(json.RootElement.GetProperty("summary").GetProperty("cancelled").GetBoolean());
+            Assert.Equal("Cancelled", json.RootElement.GetProperty("state").GetString());
+            Assert.Equal("Cancelled", json.RootElement.GetProperty("items")[0].GetProperty("status").GetString());
+        }
+        OfficeBatchReport loaded = OfficeBatchReport.Load(path);
+        Assert.True(loaded.Summary.Canceled);
+        Assert.Equal(OfficeBatchRunState.Canceled, loaded.State);
+        Assert.Equal(OfficeBatchItemStatus.Canceled, Assert.Single(loaded.Items).Status);
+    }
+
     private sealed class SavedFiles : IDisposable {
         internal string Root { get; } = Directory.CreateTempSubdirectory("officeimo-saved-batch-test-").FullName;
         internal OfficeBatchOptions Settings() {

@@ -108,7 +108,7 @@ namespace OfficeIMO.Tests
                 document.Save();
             }
 
-            using (ExcelDocument document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (ExcelDocument document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 ExcelWorkbookWriteReservationInfo reservation = document.GetWriteReservation();
 
                 Assert.True(reservation.Exists);
@@ -183,7 +183,7 @@ namespace OfficeIMO.Tests
                 document.Save();
             }
 
-            using (ExcelDocument document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (ExcelDocument document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 Assert.Equal("Id", document.Sheets[0].Cell(1, 1).GetValue<string>());
                 Assert.Equal(2500D, document.Sheets[0].Cell(2501, 1).GetValue<double>());
                 Assert.Empty(document.ValidateDocument());

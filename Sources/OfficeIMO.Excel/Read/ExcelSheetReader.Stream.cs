@@ -30,7 +30,7 @@ namespace OfficeIMO.Excel {
             int estRows = Math.Max(0, r2 - r1 + 1);
             var policy = _opt.Execution;
             var decided = mode ?? policy.Mode;
-            bool automaticDecision = decided == OfficeIMO.Excel.ExcelExecutionMode.Automatic;
+            bool automaticDecision = decided == OfficeIMO.Excel.ExcelExecutionMode.Auto;
             bool decisionReported = false;
             void ReportActual(OfficeIMO.Excel.ExcelExecutionMode actual) {
                 if (decisionReported) return;

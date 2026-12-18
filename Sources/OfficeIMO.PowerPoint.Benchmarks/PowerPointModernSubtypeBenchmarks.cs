@@ -34,7 +34,7 @@ public class PowerPointModernSubtypeBenchmarks {
 
     private static int ReadSlideText(byte[] bytes, string extension) {
         using var source = new MemoryStream(bytes, writable: false);
-        using var presentation = PowerPointDocument.Load(source, new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        using var presentation = PowerPointDocument.Load(source, new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         if (presentation.SourceFormatDescriptor.Extension != extension)
             throw new InvalidOperationException("The benchmark did not open the expected presentation subtype.");
         return presentation.Slides.Sum(slide => slide.TextBoxes.Single().Text.Length);

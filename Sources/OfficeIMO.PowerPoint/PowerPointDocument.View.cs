@@ -164,7 +164,7 @@ namespace OfficeIMO.PowerPoint {
                 ClearGuides();
             }
 
-            OfficeRect[] columns = SlideSize.GetColumns(columnCount,margin,gutter);
+            IReadOnlyList<OfficeRect> columns = SlideSize.GetColumns(columnCount,margin,gutter);
             var positions = new SortedSet<long>();
             foreach (OfficeRect column in columns) {
                 positions.Add(column.Left.ToEmus());
@@ -194,7 +194,7 @@ namespace OfficeIMO.PowerPoint {
                 ClearGuides();
             }
 
-            OfficeRect[] rows = SlideSize.GetRows(rowCount,margin,gutter);
+            IReadOnlyList<OfficeRect> rows = SlideSize.GetRows(rowCount,margin,gutter);
             var positions = new SortedSet<long>();
             foreach (OfficeRect row in rows) {
                 positions.Add(row.Top.ToEmus());

@@ -43,9 +43,9 @@ public sealed partial class OfficeWorkflowRunner {
             return new(OfficeWorkflowStatus.Completed, null, files, recoveries);
         } catch (Exception error) when (error is not OutOfMemoryException and not StackOverflowException) {
             var status = error is OperationCanceledException && token.IsCancellationRequested
-                ? OfficeWorkflowStatus.Cancelled : OfficeWorkflowStatus.Failed;
+                ? OfficeWorkflowStatus.Canceled : OfficeWorkflowStatus.Failed;
             diagnostics.Add(WorkflowDiagnostics.Create("ProviderFileBatchStopped", error.Message,
-                status == OfficeWorkflowStatus.Cancelled ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Error, "publish"));
+                status == OfficeWorkflowStatus.Canceled ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Error, "publish"));
             return new(status, error.Message, files, recoveries);
         }
     }

@@ -1398,8 +1398,8 @@ namespace OfficeIMO.Tests {
             doc.AddParagraph("Content");
 
             var options = new WordHtmlExportOptions();
-            options.AdditionalMetaTags.Add(("viewport", "width=device-width"));
-            options.AdditionalLinkTags.Add(("stylesheet", "styles.css"));
+            options.AdditionalMetaTags.Add(new WordHtmlMetaTag("viewport", "width=device-width"));
+            options.AdditionalLinkTags.Add(new WordHtmlLinkTag("stylesheet", "styles.css"));
 
             string html = doc.ToHtml(options);
 

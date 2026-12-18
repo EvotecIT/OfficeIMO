@@ -147,12 +147,16 @@ public sealed partial class PdfReadPage {
     }
 
     /// <summary>
-    /// Attempts to read page size from CropBox (or MediaBox) and returns width/height in points.
-    /// Falls back to 612x792 (US Letter) when not present or malformed.
+    /// Reads the page size from the CropBox (or MediaBox).
+    /// Falls back to 612x792 points (US Letter) when neither box is present or valid.
     /// </summary>
-    public (double Width, double Height) GetPageSize() {
-        return GetPageSize(GetGeometry());
+    public OfficePageSize GetPageSize() {
+        (double width, double height) = GetPageSizeInPoints();
+        return new OfficePageSize(OfficeLength.Points(width), OfficeLength.Points(height));
     }
+
+    /// <summary>Page width and height in points, without rounding to document length units.</summary>
+    internal (double Width, double Height) GetPageSizeInPoints() => GetPageSize(GetGeometry());
 
     /// <summary>Returns page size using geometry already read for the same page snapshot.</summary>
     internal static (double Width, double Height) GetPageSize(PdfPageGeometry geometry) {
@@ -932,7 +936,7 @@ public sealed partial class PdfReadPage {
         var placements = new List<PdfImagePlacement>();
         var pageResources = ResolveDictionary(GetInheritedValue("Resources"));
         var activeForms = new HashSet<PdfStream>();
-        double pageHeight = GetPageSize().Height;
+        double pageHeight = GetPageSizeInPoints().Height;
         var pageContentBudget = new PageContentBudget(this, cancellationToken);
 
         // The placement parser reads the decoded bytes directly; only string-based passes need the Latin-1 copy.

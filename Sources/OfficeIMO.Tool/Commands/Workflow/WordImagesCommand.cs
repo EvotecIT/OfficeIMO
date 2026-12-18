@@ -69,7 +69,7 @@ internal static class WordImagesCommand {
         var results = await (runner ?? new OfficeWorkflowRunner()).RunBatchAsync(requests, cancellationToken: token).ConfigureAwait(false);
         token.ThrowIfCancellationRequested();
         await WorkflowOutput.WriteOptimizeImagesAsync(output, error, results, analyze, json).ConfigureAwait(false);
-        if (results.Any(result => result.Status == OfficeWorkflowStatus.Cancelled)) return (int)OfficeImoToolExitCode.Cancelled;
+        if (results.Any(result => result.Status == OfficeWorkflowStatus.Canceled)) return (int)OfficeImoToolExitCode.Cancelled;
         var failed = results.FirstOrDefault(result => !result.Succeeded);
         return failed == null ? (int)OfficeImoToolExitCode.Success : WorkflowCommand.MapStatus(failed.Status, failed.FailureKind);
     }

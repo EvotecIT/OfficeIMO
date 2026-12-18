@@ -722,7 +722,7 @@ public sealed class LegacyWordImportTests {
 
         byte[] sections = Encoding.ASCII.GetBytes("[ver]\n4\n[frm]\nframe payload\n[edoc]\nText\n[objdata]\nobject payload\n[lay]\nlayout payload\n");
         using WordProcessorImportResult structured = WordProcessorImporter.Import(sections, new WordProcessorImportOptions { SourceName = "archive.sam" });
-        Assert.True(structured.Report.InertContent.HasFlag(LegacyInertContentKind.EmbeddedObjects));
+        Assert.True(structured.Report.InertContent.HasFlag(LegacyInertContentKinds.EmbeddedObjects));
         Assert.Contains(structured.Report.Findings, finding => finding.Code == "amipro-embedded-object-inert");
         Assert.Contains(structured.Report.Findings, finding => finding.Code == "amipro-section-unsupported");
     }
@@ -738,7 +738,7 @@ public sealed class LegacyWordImportTests {
         Assert.Equal("Visible text", imported.PlainText);
         Assert.DoesNotContain("objdata", imported.PlainText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("object payload", imported.PlainText, StringComparison.OrdinalIgnoreCase);
-        Assert.True(imported.Report.InertContent.HasFlag(LegacyInertContentKind.EmbeddedObjects));
+        Assert.True(imported.Report.InertContent.HasFlag(LegacyInertContentKinds.EmbeddedObjects));
     }
 
     [Fact]
@@ -802,7 +802,7 @@ public sealed class LegacyWordImportTests {
         WordProcessorResourceReference resource = Assert.Single(imported.Content.Resources);
         Assert.Equal("Graphics", resource.Kind);
         Assert.EndsWith("FIGURE.PCX", resource.Reference, StringComparison.Ordinal);
-        Assert.True(imported.Report.InertContent.HasFlag(LegacyInertContentKind.ExternalLinks));
+        Assert.True(imported.Report.InertContent.HasFlag(LegacyInertContentKinds.ExternalLinks));
 
         byte[] malformed = { (byte)'T', 0x1D, 0x20, 0, 0x06, (byte)'X', 0x1A };
         Assert.Throws<InvalidDataException>(() => WordProcessorImporter.Import(malformed, new WordProcessorImportOptions { FormatHint = WordProcessorFormat.WordStar }));

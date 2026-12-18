@@ -27,7 +27,7 @@ public sealed class HtmlEditableLayoutVisualEvidenceTests {
         byte[] docx = SaveWord(wordResult.Value);
         using WordDocument word = WordDocument.Load(
             new MemoryStream(docx),
-            new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
         WordTextBox positionedWordBox = Assert.Single(word.TextBoxes, box => box.Paragraphs.Any(paragraph =>
             paragraph.Text.Contains("Editable positioned", StringComparison.Ordinal)));
         HtmlRenderMargins margins = new HtmlRenderOptions().Margins;
@@ -47,7 +47,7 @@ public sealed class HtmlEditableLayoutVisualEvidenceTests {
         byte[] xlsx = SaveExcel(excelResult.Value);
         using ExcelDocument excel = ExcelDocument.Load(
             new MemoryStream(xlsx),
-            new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
         byte[] excelPng = Assert.Single(excel.Sheets).ToImage(
             new ExcelImageExportOptions { Scope = ExcelImageExportScope.Range, Range = "A1:E16" }).Bytes;
 
@@ -56,7 +56,7 @@ public sealed class HtmlEditableLayoutVisualEvidenceTests {
         byte[] pptx = SavePowerPoint(powerPointResult.Value);
         using PowerPointDocument powerPoint = PowerPointDocument.Load(
             new MemoryStream(pptx),
-            new PowerPointLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            new PowerPointLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
         PowerPointSlide powerPointSlide = Assert.Single(powerPoint.Slides);
         PowerPointTextBox ordinaryFlow = Assert.Single(powerPointSlide.TextBoxes, box => box.Text == "Ordinary flow");
         PowerPointTextBox positionedBox = Assert.Single(powerPointSlide.TextBoxes, box => box.Text == "Editable positioned");

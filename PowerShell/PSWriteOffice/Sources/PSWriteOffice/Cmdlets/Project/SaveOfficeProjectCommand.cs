@@ -31,7 +31,7 @@ public sealed class SaveOfficeProjectCommand : OfficeSaveCmdlet {
 
     /// <summary>Explicit generation or exchange format.</summary>
     [Parameter]
-    public ProjectFileFormat Format { get; set; } = ProjectFileFormat.Automatic;
+    public ProjectFileFormat Format { get; set; } = ProjectFileFormat.Auto;
 
     /// <summary>Permit reported conversion loss. Unsupported codecs still fail. Overrides SaveOptions.</summary>
     [Parameter]

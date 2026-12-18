@@ -27,7 +27,7 @@ public sealed partial class PdfDocument {
             cancellationToken.ThrowIfCancellationRequested();
             PdfReadPage page = document.Pages[index];
             PdfPageGeometry geometry = page.GetGeometry();
-            (double width, double height) = page.GetPageSize();
+            (double width, double height) = page.GetPageSizeInPoints();
             (double visualWidth, double visualHeight) = page.GetVisualPageSize();
             layouts[index] = new PdfPageLayoutInfo(
                 index + 1,

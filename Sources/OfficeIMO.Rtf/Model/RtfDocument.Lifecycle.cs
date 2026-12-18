@@ -2,7 +2,9 @@ using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Rtf;
 
-public sealed partial class RtfDocument : IDisposable {
+public sealed partial class RtfDocument : IOfficeDocument {
+    OfficeDocumentFormat IOfficeDocument.Format => OfficeDocumentFormat.Rtf;
+
     private System.IO.Stream? _destinationStream;
 
     /// <summary>Gets the associated destination set by path creation, loading or a successful file save.</summary>

@@ -38,7 +38,7 @@ public sealed class VisioDrawingReviewRegressionTests {
             }
             Assert.True(ink > 70, $"The visible {kind} artwork was lost during raster projection.");
             byte[] pdf = document.ToPdf(new VisioPdfExportOptions { Mode = VisioPdfProjectionMode.DiagramPages }).ToBytes();
-            Assert.Equal((216D, 144D), Assert.Single(PdfDocument.Load(new System.IO.MemoryStream(pdf)).Pages).GetPageSize());
+            Assert.Equal(new OfficePageSize(OfficeLength.Points(216D), OfficeLength.Points(144D)), Assert.Single(PdfDocument.Load(new System.IO.MemoryStream(pdf)).Pages).GetPageSize());
             Assert.Equal(before, document.ToVdx().Value);
         }
     }

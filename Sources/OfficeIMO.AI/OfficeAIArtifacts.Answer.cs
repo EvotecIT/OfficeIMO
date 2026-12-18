@@ -2,16 +2,16 @@ using System.Text;
 
 namespace OfficeIMO.AI;
 
-public static partial class OfficeAiArtifacts {
+public static partial class OfficeAIArtifacts {
     /// <summary>
     /// Formats an Ask, Explain or Summarize result as plain text with source identity, quotes and limitations.
     /// The question and display name are caller-owned labels; no source file is opened and no output is published.
     /// </summary>
-    public static string FormatAnswer(OfficeAiDocument document, OfficeAiResult result, string question, string sourceName) {
+    public static string FormatAnswer(OfficeAIDocument document, OfficeAIResult result, string question, string sourceName) {
         CheckSource(document, result);
         ArgumentNullException.ThrowIfNull(question);
         ArgumentNullException.ThrowIfNull(sourceName);
-        if (result.Operation is not (OfficeAiOperation.Ask or OfficeAiOperation.Explain or OfficeAiOperation.Summarize))
+        if (result.Operation is not (OfficeAIOperation.Ask or OfficeAIOperation.Explain or OfficeAIOperation.Summarize))
             throw new ArgumentException("This artifact represents answers and summaries, not structured extraction or parsing.", nameof(result));
         var text = new StringBuilder();
         text.AppendLine("Document answer — requires review");
@@ -22,11 +22,11 @@ public static partial class OfficeAiArtifacts {
         text.Append("Operation: ").Append(result.Operation).Append("; outcome: ").AppendLine(result.Status.ToString());
         text.Append("Request: ").AppendLine(result.RequestId);
         text.AppendLine().AppendLine("Question:").AppendLine(question);
-        foreach (OfficeAiClaim claim in result.Claims) {
+        foreach (OfficeAIClaim claim in result.Claims) {
             text.AppendLine().AppendLine("Answer:").AppendLine(claim.Text);
-            foreach (OfficeAiCitation citation in claim.Citations) {
+            foreach (OfficeAICitation citation in claim.Citations) {
                 text.Append("Source: ").Append(citation.EvidenceId);
-                if (citation.Page.HasValue) text.Append("; page ").Append(citation.Page.Value);
+                if (citation.PageNumber.HasValue) text.Append("; page ").Append(citation.PageNumber.Value);
                 text.AppendLine();
                 if (citation.Recognition is { } recognition) {
                     text.Append("Recognition: ").Append(recognition.Provider ?? "unknown provider");

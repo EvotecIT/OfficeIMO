@@ -52,10 +52,10 @@ namespace OfficeIMO.Word {
 
         /// <summary>Replaces the picture content-control image with the image at the supplied path.</summary>
         [PowerForge.Fluent.FluentMutator]
-        internal void SetImage(string filePath, OfficeLength? width = null, OfficeLength? height = null) {
-            if (string.IsNullOrWhiteSpace(filePath)) throw new ArgumentNullException(nameof(filePath));
-            using Stream stream = File.OpenRead(filePath);
-            SetImage(stream, Path.GetFileName(filePath), width, height);
+        internal void SetImage(string path, OfficeLength? width = null, OfficeLength? height = null) {
+            if (string.IsNullOrWhiteSpace(path)) throw new ArgumentNullException(nameof(path));
+            using Stream stream = File.OpenRead(path);
+            SetImage(stream, Path.GetFileName(path), width, height);
         }
 
         /// <summary>Replaces the picture content-control image using the supplied stream.</summary>

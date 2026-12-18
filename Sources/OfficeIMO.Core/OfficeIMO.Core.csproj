@@ -37,6 +37,9 @@
     <InternalsVisibleTo Include="OfficeIMO.Invoicing.KSeF.Tests" />
     <InternalsVisibleTo Include="OfficeIMO.Archives.Tests" />
     <InternalsVisibleTo Include="OfficeIMO.Drawing.Tests" />
+    <InternalsVisibleTo Include="OfficeIMO.Html.Tests" />
+    <InternalsVisibleTo Include="OfficeIMO.Pdf.Tests" />
+    <InternalsVisibleTo Include="OfficeIMO.Visio.Tests" />
     <InternalsVisibleTo Include="OfficeIMO.Drawing.HarfBuzz.Tests" />
     <InternalsVisibleTo Include="OfficeIMO.Email" />
     <InternalsVisibleTo Include="OfficeIMO.Html" />

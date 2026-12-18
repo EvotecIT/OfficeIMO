@@ -32,7 +32,7 @@ public sealed class XpsProjectionDiagnosticLimitsTests {
         var model = WithRepeatedLink(target, 2).ToOfficeDocumentModel();
         var diagnostics = model.Diagnostics.Where(item => item.Code == "XpsNavigationUnavailable").ToArray();
 
-        Assert.Equal(new int?[] { 1, 2 }, diagnostics.Select(item => item.Location!.Page));
+        Assert.Equal(new int?[] { 1, 2 }, diagnostics.Select(item => item.Location!.PageNumber));
         Assert.All(diagnostics, item => Assert.Equal("Unresolved or unsupported native link: " + target, item.Message));
     }
 

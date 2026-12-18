@@ -116,7 +116,7 @@ namespace OfficeIMO.PowerPoint {
 
             var lanes = new List<PowerPointCompatibilityLaneResult>();
             using (PowerPointDocument presentation = PowerPointDocument.Load(fullPath,
-                       new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly })) {
+                       new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly })) {
                 var validation = presentation.ValidateDocument();
                 lanes.Add(new PowerPointCompatibilityLaneResult("OpenXml", validation.Count == 0
                     ? PowerPointCompatibilityStatus.Passed : PowerPointCompatibilityStatus.Failed,

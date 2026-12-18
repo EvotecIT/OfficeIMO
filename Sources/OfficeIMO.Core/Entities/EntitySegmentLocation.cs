@@ -6,7 +6,7 @@ public sealed class EntitySegmentLocation {
     public EntitySegmentLocation(string? part = null, string? address = null, int? page = null) {
         Part = part;
         Address = address;
-        Page = page;
+        PageNumber = page;
     }
 
     /// <summary>Source part name, such as a worksheet name.</summary>
@@ -14,5 +14,5 @@ public sealed class EntitySegmentLocation {
     /// <summary>Address within the source part, such as a cell coordinate.</summary>
     public string? Address { get; }
     /// <summary>Host-supplied page number.</summary>
-    public int? Page { get; }
+    public int? PageNumber { get; }
 }

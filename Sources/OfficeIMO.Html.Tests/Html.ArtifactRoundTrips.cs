@@ -24,7 +24,7 @@ public class HtmlArtifactRoundTrips {
         HtmlToWordResult wordResult = source.ConvertToWordWithEvidence();
         using var docx = new MemoryStream();
         wordResult.Value.Save(docx);
-        using WordDocument reopenedWord = WordDocument.Load(new MemoryStream(docx.ToArray()), new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+        using WordDocument reopenedWord = WordDocument.Load(new MemoryStream(docx.ToArray()), new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
 
         HtmlToRtfResult rtfResult = source.ConvertToRtfWithEvidence();
         string rtf = rtfResult.Value.ToRtf();
@@ -66,7 +66,7 @@ public class HtmlArtifactRoundTrips {
         HtmlToExcelResult excelResult = OfficeIMO.Html.HtmlConversionDocument.Parse(sourceWorkbook.ToHtml()).ConvertToExcelWithEvidence();
         using var xlsx = new MemoryStream();
         excelResult.Value.Save(xlsx);
-        using ExcelDocument reopenedWorkbook = ExcelDocument.Load(new MemoryStream(xlsx.ToArray()), new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+        using ExcelDocument reopenedWorkbook = ExcelDocument.Load(new MemoryStream(xlsx.ToArray()), new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
 
         using PowerPointDocument sourcePresentation = PowerPointDocument.Create(new MemoryStream());
         PowerPointSlide sourceSlide = sourcePresentation.AddSlide();
@@ -78,7 +78,7 @@ public class HtmlArtifactRoundTrips {
         powerPointResult.Value.Save(pptx);
         using PowerPointDocument reopenedPresentation = PowerPointDocument.Load(
             new MemoryStream(pptx.ToArray()),
-            new PowerPointLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            new PowerPointLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
 
         ExcelSheet reopenedSheet = Assert.Single(reopenedWorkbook.Sheets);
         Assert.True(reopenedSheet.TryGetCellText(2, 1, out string excelText));

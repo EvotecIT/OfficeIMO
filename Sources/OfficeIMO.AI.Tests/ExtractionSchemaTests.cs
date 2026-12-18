@@ -7,25 +7,25 @@ namespace OfficeIMO.AI.Tests;
 
 public sealed class ExtractionSchemaTests {
     [Theory]
-    [InlineData(OfficeAiOperation.Ask)]
-    [InlineData(OfficeAiOperation.Explain)]
-    [InlineData(OfficeAiOperation.Summarize)]
-    [InlineData(OfficeAiOperation.Parse)]
-    [InlineData(OfficeAiOperation.ExtractFields)]
-    public async Task EmptyValidatedOutputDerivesInsufficientEvidence(OfficeAiOperation operation) {
-        string fields = operation == OfficeAiOperation.ExtractFields
+    [InlineData(OfficeAIOperation.Ask)]
+    [InlineData(OfficeAIOperation.Explain)]
+    [InlineData(OfficeAIOperation.Summarize)]
+    [InlineData(OfficeAIOperation.Parse)]
+    [InlineData(OfficeAIOperation.ExtractFields)]
+    public async Task EmptyValidatedOutputDerivesInsufficientEvidence(OfficeAIOperation operation) {
+        string fields = operation == OfficeAIOperation.ExtractFields
             ? "{\"field1\":{\"status\":\"missing\",\"rawValue\":null,\"evidence\":[]}}" : "[]";
         var executor = new Executor("{\"claims\":[],\"fields\":" + fields + ",\"blocks\":[],\"tables\":[]}");
-        var document = OfficeAiDocument.FromReadResult(Encoding.UTF8.GetBytes("42"), new OfficeDocumentReadResult {
+        var document = OfficeAIDocument.FromReadResult(Encoding.UTF8.GetBytes("42"), new OfficeDocumentReadResult {
             Blocks = new[] { new OfficeDocumentBlock { Text = "42" } }
         });
-        var result = await new OfficeAiEngine(executor).RunAsync(document, new() { Operation = operation,
+        var result = await new OfficeAIEngine(executor).RunAsync(document, new() { Operation = operation,
             Instruction = "Find the requested information.",
-            Fields = operation == OfficeAiOperation.ExtractFields ? new[] { new OfficeAiFieldDefinition("amount") } : Array.Empty<OfficeAiFieldDefinition>() });
-        Assert.Equal(OfficeAiResultStatus.InsufficientEvidence, result.Status);
+            Fields = operation == OfficeAIOperation.ExtractFields ? new[] { new OfficeAIFieldDefinition("amount") } : Array.Empty<OfficeAIFieldDefinition>() });
+        Assert.Equal(OfficeAIResultStatus.InsufficientEvidence, result.Status);
         Assert.Empty(result.Claims);
         Assert.Empty(result.Tables);
-        if (operation == OfficeAiOperation.ExtractFields) Assert.Equal(OfficeAiFieldStatus.Missing, Assert.Single(result.Fields).Status);
+        if (operation == OfficeAIOperation.ExtractFields) Assert.Equal(OfficeAIFieldStatus.Missing, Assert.Single(result.Fields).Status);
     }
 
     [Fact]
@@ -37,7 +37,7 @@ public sealed class ExtractionSchemaTests {
             claims = Array.Empty<object>(), fields, blocks = Array.Empty<object>(), tables = Array.Empty<object>()
         }));
         var result = await Run(executor, names);
-        Assert.Equal(OfficeAiResultStatus.Completed, result.Status);
+        Assert.Equal(OfficeAIResultStatus.Completed, result.Status);
         Assert.Equal(names, result.Fields.Select(field => field.Name));
         using var schema = JsonDocument.Parse(executor.Schema!);
         var shape = schema.RootElement.GetProperty("properties").GetProperty("fields");
@@ -56,7 +56,7 @@ public sealed class ExtractionSchemaTests {
     [InlineData("{\"field1\":{\"status\":\"missing\",\"rawValue\":null,\"evidence\":[]},\"field1\":{\"status\":\"missing\",\"rawValue\":null,\"evidence\":[]}}")]
     public async Task MissingUnknownAndDuplicateKeysAreRejectedByLocalValidation(string fields) {
         var executor = new Executor("{\"claims\":[],\"fields\":" + fields + ",\"blocks\":[],\"tables\":[]}");
-        Assert.Equal(OfficeAiResultStatus.InvalidResponse, (await Run(executor, new[] { "amount", "reference" })).Status);
+        Assert.Equal(OfficeAIResultStatus.InvalidResponse, (await Run(executor, new[] { "amount", "reference" })).Status);
     }
 
     [Theory]
@@ -74,26 +74,26 @@ public sealed class ExtractionSchemaTests {
         var executor = new Executor("{\"claims\":[],\"fields\":{\"field1\":{\"status\":\"" + status
             + "\",\"rawValue\":" + value + ",\"evidence\":" + evidence + "}},\"blocks\":[],\"tables\":[]}");
         var result = await Run(executor, new[] { "amount" });
-        Assert.Equal(valid, result.Status != OfficeAiResultStatus.InvalidResponse);
+        Assert.Equal(valid, result.Status != OfficeAIResultStatus.InvalidResponse);
         if (valid) Assert.Single(result.Fields);
     }
 
-    private static Task<OfficeAiResult> Run(Executor executor, string[] names) {
-        var document = OfficeAiDocument.FromReadResult(Encoding.UTF8.GetBytes("42"), new OfficeDocumentReadResult {
+    private static Task<OfficeAIResult> Run(Executor executor, string[] names) {
+        var document = OfficeAIDocument.FromReadResult(Encoding.UTF8.GetBytes("42"), new OfficeDocumentReadResult {
             Blocks = new[] { new OfficeDocumentBlock { Text = "42" } }
         });
-        return new OfficeAiEngine(executor).RunAsync(document, new() { Operation = OfficeAiOperation.ExtractFields,
-            Instruction = "Extract the requested fields.", Fields = names.Select(name => new OfficeAiFieldDefinition(name)).ToArray() });
+        return new OfficeAIEngine(executor).RunAsync(document, new() { Operation = OfficeAIOperation.ExtractFields,
+            Instruction = "Extract the requested fields.", Fields = names.Select(name => new OfficeAIFieldDefinition(name)).ToArray() });
     }
 
-    private sealed class Executor(string response) : IOfficeAiExecutor {
+    private sealed class Executor(string response) : IOfficeAIExecutor {
         public string? Schema;
         public string? Input;
-        public OfficeAiExecutionProfile Profile { get; } = new() { Id = "fields", Provider = "fixture", Model = "fixture", IsLocal = true };
-        public Task<OfficeAiExecutionResponse> ExecuteAsync(OfficeAiExecutionRequest request, CancellationToken cancellationToken = default) {
+        public OfficeAIExecutionProfile Profile { get; } = new() { Id = "fields", Provider = "fixture", Model = "fixture", IsLocal = true };
+        public Task<OfficeAIExecutionResponse> ExecuteAsync(OfficeAIExecutionRequest request, CancellationToken cancellationToken = default) {
             Schema = request.OutputSchema;
             Input = request.InputJson;
-            return Task.FromResult(new OfficeAiExecutionResponse(response));
+            return Task.FromResult(new OfficeAIExecutionResponse(response));
         }
     }
 }

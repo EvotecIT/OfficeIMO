@@ -254,7 +254,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets the persistence policy selected when the document was created or loaded.
         /// </summary>
-        public DocumentPersistenceMode PersistenceMode => _persistenceMode;
+        public OfficeDocumentPersistenceMode PersistenceMode => _persistenceMode;
 
         /// <summary>
         /// When <c>true</c> the table of contents is flagged to update before saving.
@@ -268,8 +268,8 @@ namespace OfficeIMO.Word {
         public FileAccess FileOpenAccess => IsOwnedReadOnly ? FileAccess.Read : FileAccess.ReadWrite;
 
         /// <summary>Gets whether the document was loaded for reading or editing.</summary>
-        public DocumentAccessMode AccessMode => FileOpenAccess == FileAccess.Read
-            ? DocumentAccessMode.ReadOnly
-            : DocumentAccessMode.ReadWrite;
+        public OfficeDocumentAccessMode AccessMode => FileOpenAccess == FileAccess.Read
+            ? OfficeDocumentAccessMode.ReadOnly
+            : OfficeDocumentAccessMode.ReadWrite;
     }
 }

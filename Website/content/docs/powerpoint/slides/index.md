@@ -121,7 +121,7 @@ PowerPointSlide slide = presentation.AddSlide();
 OfficeRect content = presentation.SlideSize.GetContentBox(OfficeLength.Centimeters(1.5));
 slide.AddTitle("Release review", content.TakeTop(OfficeLength.Centimeters(2))).FontSize = OfficeLength.Points(36);
 
-OfficeRect[] halves = content
+IReadOnlyList<OfficeRect> halves = content
     .Inset(new OfficeInsets(OfficeLength.Zero, OfficeLength.Centimeters(3), OfficeLength.Zero, OfficeLength.Zero))
     .SplitColumns(2, OfficeLength.Centimeters(1));
 AddPanel(halves[0], "Done since last time", OfficeTheme.Modern.Palette.Accent1)

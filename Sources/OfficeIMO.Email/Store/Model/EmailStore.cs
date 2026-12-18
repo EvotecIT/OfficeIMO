@@ -2,6 +2,8 @@ namespace OfficeIMO.Email.Store;
 
 /// <summary>Materialized mailbox hierarchy and its projected email and Outlook items.</summary>
 public sealed class EmailStore {
+    internal EmailStore() { }
+
     private readonly List<EmailStoreFolder> _folders = new List<EmailStoreFolder>();
 
     /// <summary>Detected source format.</summary>

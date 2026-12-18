@@ -475,7 +475,7 @@ internal sealed class AmiProSamParser {
         if (!_unsupportedSections.Add(section)) return;
         ConsumeItem("section kind");
         if (section.Equals("frm", StringComparison.OrdinalIgnoreCase) || section.IndexOf("obj", StringComparison.OrdinalIgnoreCase) >= 0) {
-            _model.InertContent |= LegacyInertContentKind.EmbeddedObjects;
+            _model.InertContent |= LegacyInertContentKinds.EmbeddedObjects;
             if (++_embeddedSectionCount == 1) {
                 _model.Findings.Add(LegacyWordAdapterBase.InertFinding("amipro-embedded-object-inert", "EmbeddedObjects", "One or more Ami Pro embedded-object sections were kept inert; the distinct total is available in metadata."));
             }

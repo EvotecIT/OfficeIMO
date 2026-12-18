@@ -73,13 +73,13 @@ namespace OfficeIMO.Access {
     /// <summary>The literal form page and offsets of a native GoToPage action.</summary>
     public sealed class AccessGoToPageAction : AccessMacroAction {
         internal AccessGoToPageAction(int page, int? right, int? down) : base("GoToPage") {
-            Page = page;
+            PageNumber = page;
             RightTwips = right;
             DownTwips = down;
         }
 
         /// <summary>One-based destination page.</summary>
-        public int Page { get; }
+        public int PageNumber { get; }
         internal int? RightTwips { get; }
         internal int? DownTwips { get; }
         /// <summary>Horizontal offset, or null if omitted.</summary>

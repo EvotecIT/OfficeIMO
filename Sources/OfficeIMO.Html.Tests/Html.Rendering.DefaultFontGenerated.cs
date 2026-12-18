@@ -12,7 +12,7 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("<ol style='font-family:Supplied,Arial'><li>A</li></ol>")]
     [InlineData("<ol><li><span style='font-family:Supplied'>A</span></li></ol>")]
     public void HtmlDefaultFont_GeneratedNumericMarkerRetainsItsPermittedDefaultFace(string body) {
-        if (OfficeTrueTypeFont.TryLoadFontFamilyForText("Arial", OfficeFontFaceDescriptor.Regular, "1.", out _) == null) return;
+        if (OfficeTrueTypeFont.LoadFontFamilyForTextOrNull("Arial", OfficeFontFaceDescriptor.Regular, "1.", out _) == null) return;
         var options = new HtmlRenderOptions { Margins = HtmlRenderMargins.All(0D), ViewportWidth = 240D };
         options.Fonts.Add("Supplied", ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs('A'));
 
@@ -40,7 +40,7 @@ public sealed partial class HtmlRenderingTests {
 
     [Fact]
     public void HtmlDefaultFont_MissingImageAltRetainsItsPermittedDefaultFace() {
-        if (OfficeTrueTypeFont.TryLoadFontFamilyForText("Arial", OfficeFontFaceDescriptor.Regular, "ALT", out _) == null) return;
+        if (OfficeTrueTypeFont.LoadFontFamilyForTextOrNull("Arial", OfficeFontFaceDescriptor.Regular, "ALT", out _) == null) return;
         var options = new HtmlRenderOptions {
             BaseUri = new Uri("https://images.example.test/"),
             ResourceResolver = (_, _) => System.Threading.Tasks.Task.FromResult<HtmlResolvedResource?>(null)

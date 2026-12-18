@@ -34,7 +34,7 @@ public sealed class EncryptedSourceInspectionContracts {
         try {
             if (format == "word") {
                 var options = new WordLoadOptions {
-                    Password = Password, AccessMode = DocumentAccessMode.ReadOnly, CaptureSourcePackageSecurity = true,
+                    Password = Password, AccessMode = OfficeDocumentAccessMode.ReadOnly, CaptureSourcePackageSecurity = true,
                     PackageSecurity = policy, PackageOptions = settings, OverrideStyles = false
                 };
                 using WordDocument loaded = route == "path"
@@ -47,7 +47,7 @@ public sealed class EncryptedSourceInspectionContracts {
                 Assert.Contains(loaded.Paragraphs, paragraph => paragraph.Text == "Source evidence");
             } else if (format == "excel") {
                 var options = new ExcelLoadOptions {
-                    Password = Password, AccessMode = DocumentAccessMode.ReadOnly, CaptureSourcePackageSecurity = true,
+                    Password = Password, AccessMode = OfficeDocumentAccessMode.ReadOnly, CaptureSourcePackageSecurity = true,
                     PackageSecurity = policy, PackageOptions = settings
                 };
                 using ExcelDocument loaded = route switch {
@@ -62,7 +62,7 @@ public sealed class EncryptedSourceInspectionContracts {
                 Assert.Equal("Evidence", loaded.Sheets[0].Name);
             } else {
                                 var options = new PowerPointLoadOptions {
-                    Password = Password, AccessMode = DocumentAccessMode.ReadOnly, CaptureSourcePackageSecurity = true,
+                    Password = Password, AccessMode = OfficeDocumentAccessMode.ReadOnly, CaptureSourcePackageSecurity = true,
                     PackageSecurity = policy, PackageOptions = settings, MaxCommentCount = 123
                 };
                 using PowerPointDocument loaded = route switch {
@@ -122,7 +122,7 @@ public sealed class EncryptedSourceInspectionContracts {
             WordDocument.Load(encrypted, options));
 
         Assert.Equal(OfficePackageSecurityRule.ExternalRelationships, exception.Rule);
-        AssertOptions(options, policy, DocumentAccessMode.ReadWrite);
+        AssertOptions(options, policy, OfficeDocumentAccessMode.ReadWrite);
         Assert.True(encrypted.CanRead);
     }
 
@@ -198,8 +198,8 @@ public sealed class EncryptedSourceInspectionContracts {
         Assert.Equal("encrypted-source-container", scope);
     }
 
-    private static void AssertOptions(DocumentLoadOptions options, OfficePackageSecurityOptions policy,
-        DocumentAccessMode accessMode = DocumentAccessMode.ReadOnly) {
+    private static void AssertOptions(OfficeLoadOptions options, OfficePackageSecurityOptions policy,
+        OfficeDocumentAccessMode accessMode = OfficeDocumentAccessMode.ReadOnly) {
         (bool capture, OfficePackageSecurityOptions? security) = options switch {
             OfficeIMO.Word.WordLoadOptions word => (word.CaptureSourcePackageSecurity, word.PackageSecurity),
             OfficeIMO.Excel.ExcelLoadOptions excel => (excel.CaptureSourcePackageSecurity, excel.PackageSecurity),
@@ -209,6 +209,6 @@ public sealed class EncryptedSourceInspectionContracts {
         Assert.True(capture);
         Assert.Same(policy, security);
         Assert.Equal(accessMode, options.AccessMode);
-        Assert.Equal(DocumentPersistenceMode.Explicit, options.PersistenceMode);
+        Assert.Equal(OfficeDocumentPersistenceMode.Explicit, options.PersistenceMode);
     }
 }

@@ -73,7 +73,7 @@ internal static class WordReaderAdapter {
 
     internal static WordDocument Load(string path, ReaderOptions options) {
         var loadOptions = new WordLoadOptions {
-            AccessMode = DocumentAccessMode.ReadOnly,
+            AccessMode = OfficeDocumentAccessMode.ReadOnly,
             AllowLegacyProjection = options.Projection == ReaderProjection.Full,
             CaptureSourcePackageSecurity = options.Inspection?.IncludePackageContent == true,
             PackageSecurity = OpenXmlReaderAdmission.Policy(options, WordLoadOptions.DefaultMaxInputBytes),
@@ -91,7 +91,7 @@ internal static class WordReaderAdapter {
 
     internal static WordDocument Load(Stream stream, ReaderOptions options, CancellationToken cancellationToken = default) {
         var loadOptions = new WordLoadOptions {
-            AccessMode = DocumentAccessMode.ReadOnly,
+            AccessMode = OfficeDocumentAccessMode.ReadOnly,
             AllowLegacyProjection = options.Projection == ReaderProjection.Full,
             CaptureSourcePackageSecurity = options.Inspection?.IncludePackageContent == true,
             PackageSecurity = OpenXmlReaderAdmission.Policy(options, WordLoadOptions.DefaultMaxInputBytes),

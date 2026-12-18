@@ -27,7 +27,7 @@ internal static partial class TableDetector {
                 foreach (PdfTextSpan span in line.Spans) {
                     consumeWork?.Invoke(1);
                     cancellationCheck?.Invoke();
-                    if (span.IsBold || string.IsNullOrWhiteSpace(span.Text) || span.X < left || span.X > right) continue;
+                    if (span.Bold || string.IsNullOrWhiteSpace(span.Text) || span.X < left || span.X > right) continue;
                     // Before the first body row, a header/body gap independently
                     // bounds leading text even if that cell has no trailing line.
                     if (index == firstBodyIndex && line.Y > y) centered.Add(index);

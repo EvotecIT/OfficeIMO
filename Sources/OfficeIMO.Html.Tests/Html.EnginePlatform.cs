@@ -88,7 +88,7 @@ public partial class Html {
         Assert.Contains(capabilities.SelectMany(capability => capability.ProfileBindings), binding => binding.Coverage == HtmlCapabilityCoverage.Unsupported && binding.Handling == HtmlCapabilityHandling.Ignored);
         foreach (HtmlRenderCapability capability in capabilities) {
             Assert.NotEmpty(capability.Features);
-            Assert.NotEqual(HtmlCapabilityStage.None, capability.Stages);
+            Assert.NotEqual(HtmlCapabilityStages.None, capability.Stages);
             Assert.NotEmpty(capability.ProfileBindings);
             Assert.Same(capability, HtmlRenderCapabilityCatalog.Get(capability.Id));
             Assert.Equal(

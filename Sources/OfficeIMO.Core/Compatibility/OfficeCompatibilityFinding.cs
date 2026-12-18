@@ -9,7 +9,7 @@ public sealed class OfficeCompatibilityFinding {
         string message,
         OfficeCompatibilityState state,
         OfficeDiagnosticSeverity severity = OfficeDiagnosticSeverity.Information,
-        OfficeCompatibilityImpact impact = OfficeCompatibilityImpact.None,
+        OfficeCompatibilityImpacts impact = OfficeCompatibilityImpacts.None,
         bool representsLoss = false,
         string? sourceLocation = null,
         string? fallbackArtifact = null) {
@@ -43,7 +43,7 @@ public sealed class OfficeCompatibilityFinding {
     public OfficeDiagnosticSeverity Severity { get; }
 
     /// <summary>Gets the fidelity dimensions affected by the decision.</summary>
-    public OfficeCompatibilityImpact Impact { get; }
+    public OfficeCompatibilityImpacts Impact { get; }
 
     /// <summary>Gets whether the decision loses source fidelity under the requested conversion.</summary>
     public bool RepresentsLoss { get; }

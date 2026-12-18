@@ -346,8 +346,8 @@ internal static class PdfRtfConverter {
         for (int i = 0; i < runs.Count; i++) {
             PdfCore.PdfLogicalTextRun source = runs[i];
             RtfRun run = paragraph.AddText(source.Text);
-            if (source.IsBold) run.Bold();
-            if (source.IsItalic) run.Italic();
+            if (source.Bold) run.Bold();
+            if (source.Italic) run.Italic();
             if (source.FontSize > 0D) run.FontSize(OfficeLength.Points(source.FontSize));
             if (source.Color.HasValue && source.Color.Value.A > 0) {
                 run.Color(runStyles.GetColorIndex(source.Color.Value));

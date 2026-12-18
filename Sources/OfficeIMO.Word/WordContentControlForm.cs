@@ -76,9 +76,9 @@ namespace OfficeIMO.Word {
         public bool IsExternal => ExternalUri != null;
 
         /// <summary>Creates a picture value from a local image path.</summary>
-        public static WordContentControlPictureValue FromFile(string filePath) {
-            if (string.IsNullOrWhiteSpace(filePath)) throw new ArgumentNullException(nameof(filePath));
-            return new WordContentControlPictureValue(filePath, null, Path.GetFileName(filePath), null, null);
+        public static WordContentControlPictureValue FromFile(string path) {
+            if (string.IsNullOrWhiteSpace(path)) throw new ArgumentNullException(nameof(path));
+            return new WordContentControlPictureValue(path, null, Path.GetFileName(path), null, null);
         }
 
         /// <summary>Creates a picture value from image bytes.</summary>

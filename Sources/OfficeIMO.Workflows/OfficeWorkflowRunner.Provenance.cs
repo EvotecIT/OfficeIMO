@@ -356,7 +356,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeProvenanceWorkflowRunn
             return new OfficeProvenanceWorkflowResult(
                 validated?.Id ?? request.Id,
                 validated?.Operation ?? request.Operation,
-                OfficeWorkflowStatus.Cancelled,
+                OfficeWorkflowStatus.Canceled,
                 OfficeWorkflowFailureKind.None,
                 GetResultPackage(validated, request),
                 null,

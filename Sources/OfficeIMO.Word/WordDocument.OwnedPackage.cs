@@ -98,7 +98,7 @@ namespace OfficeIMO.Word {
 
         private static WordDocument LoadOwned(WordPackageModel model, WordLoadOptions options, string? filePath, Stream? originalStream,
             byte[]? originalPackageBytes) {
-            bool readOnly = options.AccessMode == DocumentAccessMode.ReadOnly;
+            bool readOnly = options.AccessMode == OfficeDocumentAccessMode.ReadOnly;
             var document = new WordDocument {
                 FilePath = filePath,
                 OriginalStream = originalStream,
@@ -124,7 +124,7 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Creates a document over <paramref name="defaultPackage"/>, the default package of a plain document.</summary>
-        private static WordDocument CreateOwned(string? filePath, Stream? stream, DocumentPersistenceMode persistenceMode,
+        private static WordDocument CreateOwned(string? filePath, Stream? stream, OfficeDocumentPersistenceMode persistenceMode,
             byte[] defaultPackage) {
             WordPackageModel model = WordPackageModel.Open(defaultPackage, 0);
             // A new document gets its final section properties now, so reading the document never has to add them later.

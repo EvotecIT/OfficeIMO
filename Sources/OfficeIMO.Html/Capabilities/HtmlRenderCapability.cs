@@ -12,7 +12,7 @@ public sealed class HtmlRenderCapability {
         string id,
         string area,
         HtmlRenderCapabilityKind kind,
-        HtmlCapabilityStage stages,
+        HtmlCapabilityStages stages,
         IEnumerable<HtmlCapabilityProfileBinding> profileBindings,
         IEnumerable<string> features,
         string behavior,
@@ -22,14 +22,14 @@ public sealed class HtmlRenderCapability {
         Area = Required(area, nameof(area));
         if (!Enum.IsDefined(typeof(HtmlRenderCapabilityKind), kind)) throw new ArgumentOutOfRangeException(nameof(kind));
         Kind = kind;
-        const HtmlCapabilityStage knownStages = HtmlCapabilityStage.SourceAndDecoding
-            | HtmlCapabilityStage.ParseAndPreserve
-            | HtmlCapabilityStage.DomAndQuery
-            | HtmlCapabilityStage.CascadeAndCompute
-            | HtmlCapabilityStage.Layout
-            | HtmlCapabilityStage.PaintAndOutput
-            | HtmlCapabilityStage.RuntimeAndInteraction;
-        if (stages == HtmlCapabilityStage.None || (stages & ~knownStages) != 0) throw new ArgumentOutOfRangeException(nameof(stages));
+        const HtmlCapabilityStages knownStages = HtmlCapabilityStages.SourceAndDecoding
+            | HtmlCapabilityStages.ParseAndPreserve
+            | HtmlCapabilityStages.DomAndQuery
+            | HtmlCapabilityStages.CascadeAndCompute
+            | HtmlCapabilityStages.Layout
+            | HtmlCapabilityStages.PaintAndOutput
+            | HtmlCapabilityStages.RuntimeAndInteraction;
+        if (stages == HtmlCapabilityStages.None || (stages & ~knownStages) != 0) throw new ArgumentOutOfRangeException(nameof(stages));
         Stages = stages;
         Behavior = Required(behavior, nameof(behavior));
         _profileBindings = HtmlCapabilityContractValue.Unique(profileBindings, binding => binding.ProfileId, nameof(profileBindings));
@@ -54,7 +54,7 @@ public sealed class HtmlRenderCapability {
     public HtmlRenderCapabilityKind Kind { get; }
 
     /// <summary>Processing stages covered by this claim.</summary>
-    public HtmlCapabilityStage Stages { get; }
+    public HtmlCapabilityStages Stages { get; }
 
     /// <summary>Coverage, handling, maturity, promotion, provider, specification, and evidence by versioned profile.</summary>
     public IReadOnlyList<HtmlCapabilityProfileBinding> ProfileBindings => _profileBindings;

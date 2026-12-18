@@ -47,7 +47,7 @@ public sealed class StudioJobsVisualTests {
                 await conversion.RunQueueCommand.ExecuteAsync(null);
                 Assert.Equal("Failed", services.Jobs.Entries[0].Status);
                 waiting = services.Jobs.Start("Waiting workflow", source, "Requested output.pdf",
-                    () => waiting!.Complete(OfficeWorkflowStatus.Cancelled, null, "Cancelled before execution"));
+                    () => waiting!.Complete(OfficeWorkflowStatus.Canceled, null, "Cancelled before execution"));
 
                 await window.ViewModel.Commands["Jobs"].ExecuteAsync();
                 Assert.True(window.ViewModel.IsJobsMode);
@@ -87,7 +87,7 @@ public sealed class StudioJobsVisualTests {
                 await window.ViewModel.Commands["Jobs"].ExecuteAsync();
                 Assert.Equal(4, window.ViewModel.Jobs.History.Entries.Count);
             } finally {
-                if (waiting?.IsActive == true) waiting.Complete(OfficeWorkflowStatus.Cancelled, null, "Test ended");
+                if (waiting?.IsActive == true) waiting.Complete(OfficeWorkflowStatus.Canceled, null, "Test ended");
                 window.Close();
             }
             return true;

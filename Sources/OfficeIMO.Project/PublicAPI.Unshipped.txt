@@ -69,6 +69,7 @@
 *REMOVED*OfficeIMO.Project.ProjectDocument.SetOutlineCodeValue(OfficeIMO.Project.ProjectEntity! entity, string! fieldId, OfficeIMO.Project.ProjectOutlineCodeLookupValue! value) -> void
 *REMOVED*OfficeIMO.Project.ProjectDocument.StandardWorkingWeek(string! name = "Standard") -> OfficeIMO.Project.ProjectDocument!
 *REMOVED*OfficeIMO.Project.ProjectDocument.StartsOn(System.DateTime date) -> OfficeIMO.Project.ProjectDocument!
+*REMOVED*OfficeIMO.Project.ProjectFileFormat.Automatic = 0 -> OfficeIMO.Project.ProjectFileFormat
 *REMOVED*OfficeIMO.Project.ProjectLookupValue.Guid.get -> string?
 *REMOVED*OfficeIMO.Project.ProjectOutlineCodeDefinition
 *REMOVED*OfficeIMO.Project.ProjectOutlineCodeDefinition.Alias.get -> string?
@@ -262,6 +263,7 @@ OfficeIMO.Project.ProjectDocument.AnalyzeSchedule(OfficeIMO.Project.ProjectSched
 OfficeIMO.Project.ProjectDocument.Clone(OfficeIMO.Project.ProjectSaveOptions? options = null, OfficeIMO.Project.ProjectLoadOptions? loadOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectDocument!
 OfficeIMO.Project.ProjectDocument.Compare(OfficeIMO.Project.ProjectDocument! other, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Project.ProjectChange!>!
 OfficeIMO.Project.ProjectDocument.CreateView(OfficeIMO.Project.ProjectViewOptions? options = null, OfficeIMO.Project.ProjectScheduleResult? schedule = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectView!
+OfficeIMO.Project.ProjectDocument.DisposeAsync() -> System.Threading.Tasks.ValueTask
 OfficeIMO.Project.ProjectDocument.ExportTables(int maxRows = 100000, int maxCells = 2000000, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Project.ProjectDataExportResult!
 OfficeIMO.Project.ProjectDocument.FilePath.get -> string?
 OfficeIMO.Project.ProjectDocument.GetCustomFieldValue(OfficeIMO.Project.ProjectEntity! entity, OfficeIMO.Project.ProjectCustomFieldDefinition! definition) -> string?
@@ -307,6 +309,7 @@ OfficeIMO.Project.ProjectDurationFormat.Months = 11 -> OfficeIMO.Project.Project
 OfficeIMO.Project.ProjectDurationFormat.Percent = 19 -> OfficeIMO.Project.ProjectDurationFormat
 OfficeIMO.Project.ProjectDurationFormat.Unspecified = 21 -> OfficeIMO.Project.ProjectDurationFormat
 OfficeIMO.Project.ProjectDurationFormat.Weeks = 9 -> OfficeIMO.Project.ProjectDurationFormat
+OfficeIMO.Project.ProjectFileFormat.Auto = 0 -> OfficeIMO.Project.ProjectFileFormat
 OfficeIMO.Project.ProjectInspection
 OfficeIMO.Project.ProjectInspection.AssignmentCount.get -> int
 OfficeIMO.Project.ProjectInspection.CalendarCount.get -> int

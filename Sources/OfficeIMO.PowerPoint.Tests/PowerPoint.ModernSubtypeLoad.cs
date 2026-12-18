@@ -17,7 +17,7 @@ public sealed class PowerPointModernSubtypeLoadTests {
     public void ReadsSupportedModernSubtypesBeforeOpeningTheSdk(PresentationDocumentType type, string extension) {
         byte[] fixture = CreateFixture(type, signed: false);
         using var readOnly = PowerPointDocument.Load(new MemoryStream(fixture, writable: false),
-            new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         using var presentation = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
 
         Assert.Equal(extension, readOnly.SourceFormatDescriptor.Extension);

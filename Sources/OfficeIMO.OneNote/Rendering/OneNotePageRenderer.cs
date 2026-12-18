@@ -91,12 +91,12 @@ internal static partial class OneNotePageRenderer {
         OneNoteImageExportOptions options,
         IDictionary<OneNoteImage, ImageRenderData> imageCache) {
         (double namedWidth, double namedHeight) = page.PageSize.HasValue &&
-            page.PageSize != OneNotePageSize.Automatic && page.PageSize != OneNotePageSize.Custom
+            page.PageSize != OneNotePageSize.Auto && page.PageSize != OneNotePageSize.Custom
             ? OneNotePageGeometry.GetNamedSizePoints(page.PageSize.Value, page.Orientation)
             : OneNotePageGeometry.GetNamedSizePoints(OneNotePageSize.Letter, page.Orientation);
         double width = page.WidthHalfInches.HasValue ? page.WidthHalfInches.Value * PointsPerHalfInch : namedWidth;
         double height = page.HeightHalfInches.HasValue ? page.HeightHalfInches.Value * PointsPerHalfInch : namedHeight;
-        bool automatic = page.PageSize == null || page.PageSize == OneNotePageSize.Automatic;
+        bool automatic = page.PageSize == null || page.PageSize == OneNotePageSize.Auto;
         if (automatic) {
             width = Math.Max(width, options.AutomaticPageWidth.ToPoints());
             (double preliminaryRight, _) = EstimateContentBounds(page, options, width, imageCache);

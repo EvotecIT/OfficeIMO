@@ -58,8 +58,8 @@ public sealed class VisioPdfWorkflowTests {
             Assert.Equal("visio-pdf", OfficeWorkflowCatalog.Find(extension, ".pdf")?.Id);
             var pdf = PdfReadDocument.Open(File.ReadAllBytes(output));
             Assert.Equal(2, pdf.Pages.Count);
-            Assert.Equal((360D, 216D), pdf.Pages[0].GetPageSize());
-            Assert.Equal((144D, 108D), pdf.Pages[1].GetPageSize());
+            Assert.Equal((360D, 216D), pdf.Pages[0].GetPageSizeInPoints());
+            Assert.Equal((144D, 108D), pdf.Pages[1].GetPageSizeInPoints());
             Assert.Contains("WorkflowCaption", pdf.ExtractText());
             var evidence = Assert.IsType<OfficeWorkflowConversionEvidence>(result.ConversionEvidence);
             Assert.Equal("2", evidence.Facts["sourcePages"]);

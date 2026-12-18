@@ -13,7 +13,7 @@ public sealed partial class OfficeTrueTypeFont {
             OfficeOpenTypeReader reader = OfficeOpenTypeReader.TryCreate(_data)
                 ?? throw new InvalidDataException("The variable font directory is invalid.");
             OfficeFontVariationModel model = _variationModel.ForOpticalSize(reader, authoredSize);
-            instance = TryLoad(_data, model, out string? error)
+            instance = LoadOrNull(_data, model, out string? error)
                 ?? throw new InvalidDataException(error ?? "The optical font instance could not be loaded.");
             instance._trackingEvaluationScale = _trackingEvaluationScale;
             if (cache.Count >= 16) cache.Clear();

@@ -547,7 +547,7 @@ internal sealed partial class StudioNativeDocument : IDisposable {
     private static void ThrowUnlessCompleted(OfficeWorkflowResult result, CancellationToken cancellationToken) {
         switch (result.Status) {
             case OfficeWorkflowStatus.Completed: return;
-            case OfficeWorkflowStatus.Cancelled: throw new OperationCanceledException(cancellationToken);
+            case OfficeWorkflowStatus.Canceled: throw new OperationCanceledException(cancellationToken);
             default:
                 string message = result.Diagnostics
                     .FirstOrDefault(static diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error)?.Message ?? result.Summary;

@@ -152,7 +152,7 @@ public partial class Excel {
     public void Xlsb_ReadOnlyLoadReportsTheStoredModifiedTime() {
         var stored = new DateTime(2026, 7, 16, 7, 48, 15, DateTimeKind.Utc);
         string copyPath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".xlsb");
-        using (ExcelDocument readOnly = ExcelDocument.Load(XlsbExcelGeneratedPath(), new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly })) {
+        using (ExcelDocument readOnly = ExcelDocument.Load(XlsbExcelGeneratedPath(), new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly })) {
             Assert.Equal(stored, readOnly.Properties.Modified!.Value.ToUniversalTime());
         }
 
@@ -161,7 +161,7 @@ public partial class Excel {
             writable.Save(copyPath);
         }
 
-        using ExcelDocument copy = ExcelDocument.Load(copyPath, new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        using ExcelDocument copy = ExcelDocument.Load(copyPath, new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         Assert.Equal(stored, copy.Properties.Modified!.Value.ToUniversalTime());
     }
 

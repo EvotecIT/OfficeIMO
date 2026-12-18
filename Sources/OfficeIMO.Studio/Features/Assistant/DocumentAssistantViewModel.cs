@@ -18,24 +18,24 @@ internal sealed partial class DocumentAssistantViewModel : ObservableObject, IDi
     private readonly Func<bool, AssistantSource> _capture;
     private readonly Action<int> _navigate;
     private readonly IStudioLocalizer _localizer;
-    private readonly Func<OfficeAiExecutionProfile, OfficeAiIntelligenceXOptions, CancellationToken, Task<IOfficeAiExecutor>> _connect;
-    private readonly List<(string Question, OfficeAiResult Result)> _history = [];
+    private readonly Func<OfficeAIExecutionProfile, OfficeAIIntelligenceXOptions, CancellationToken, Task<IOfficeAIExecutor>> _connect;
+    private readonly List<(string Question, OfficeAIResult Result)> _history = [];
     private CancellationTokenSource? _operation;
     private AssistantSource? _source;
-    private OfficeAiDocument? _preparedDocument;
-    private OfficeAiEvidenceReadiness? _readiness;
+    private OfficeAIDocument? _preparedDocument;
+    private OfficeAIEvidenceReadiness? _readiness;
     private string? _snapshotHash;
-    private OfficeAiOperation _promptOperation = OfficeAiOperation.Ask;
+    private OfficeAIOperation _promptOperation = OfficeAIOperation.Ask;
     private int _generation;
     private bool _disposed;
 
     internal DocumentAssistantViewModel(StudioAiConnections connections, Func<bool, AssistantSource> capture,
         Action<int> navigate, IStudioLocalizer localizer,
-        Func<OfficeAiExecutionProfile, OfficeAiIntelligenceXOptions, CancellationToken, Task<IOfficeAiExecutor>>? connect = null) {
+        Func<OfficeAIExecutionProfile, OfficeAIIntelligenceXOptions, CancellationToken, Task<IOfficeAIExecutor>>? connect = null) {
         Connections = connections; _capture = capture; _navigate = navigate; _localizer = localizer;
         _showConnections = !connections.CanUse;
         Messages.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasConversation));
-        _connect = connect ?? (async (profile, options, token) => await IntelligenceXOfficeAiExecutor.ConnectAsync(profile, options, token));
+        _connect = connect ?? (async (profile, options, token) => await IntelligenceXOfficeAIExecutor.ConnectAsync(profile, options, token));
         connections.Changed += OnConnectionChanged;
         connections.PropertyChanged += OnConnectionPropertyChanged;
         Status = Text("Ready", "Ask about the open PDF. Answers include source references for review.");
@@ -52,7 +52,7 @@ internal sealed partial class DocumentAssistantViewModel : ObservableObject, IDi
     private void UsePrompt(string? prompt) {
         if (!IsBusy && prompt is "Summary" or "Actions" or "KeyFacts") {
             Question = _localizer.Get("Assistant.Prompt." + prompt);
-            _promptOperation = prompt == "Summary" ? OfficeAiOperation.Summarize : OfficeAiOperation.Ask;
+            _promptOperation = prompt == "Summary" ? OfficeAIOperation.Summarize : OfficeAIOperation.Ask;
         }
     }
     [ObservableProperty] private string _question = string.Empty;
@@ -63,7 +63,7 @@ internal sealed partial class DocumentAssistantViewModel : ObservableObject, IDi
     [ObservableProperty] private bool _showConnections = true;
     [ObservableProperty] private string _evidenceSummary = string.Empty;
     [ObservableProperty] private string _lastAnswerText = string.Empty;
-    internal OfficeAiDocument? PreparedDocument => _preparedDocument;
+    internal OfficeAIDocument? PreparedDocument => _preparedDocument;
     public bool CanPrepare => !_disposed && !IsBusy;
     public bool CanReviewAnswer => !_disposed && !IsBusy && LastAnswerText.Length > 0 && _source?.IsCurrent() == true;
     public bool CanOpenOcr => !_disposed && !IsBusy && _readiness is not null && _source?.IsCurrent() == true && OpenOcr is not null;
@@ -71,7 +71,7 @@ internal sealed partial class DocumentAssistantViewModel : ObservableObject, IDi
         && _preparedDocument is not null && _readiness?.HasText == true && _source?.IsCurrent() == true
         && !string.IsNullOrWhiteSpace(Question) && Question.Length <= 8000;
 
-    partial void OnQuestionChanged(string value) { _promptOperation = OfficeAiOperation.Ask; Refresh(); }
+    partial void OnQuestionChanged(string value) { _promptOperation = OfficeAIOperation.Ask; Refresh(); }
     partial void OnAllowRemoteProcessingChanged(bool value) { if (!value && IsBusy) Cancel(); Refresh(); }
     partial void OnCurrentPageOnlyChanged(bool value) {
         ResetContext();
@@ -97,12 +97,12 @@ internal sealed partial class DocumentAssistantViewModel : ObservableObject, IDi
         int generation = _generation;
         long connectionRevision = Connections.Revision;
         string question = Question.Trim();
-        OfficeAiOperation operation = _promptOperation;
+        OfficeAIOperation operation = _promptOperation;
         ShowConnections = false;
-        IOfficeAiExecutor? executor = null;
+        IOfficeAIExecutor? executor = null;
         try {
             AssistantSource source = _source!;
-            OfficeAiDocument document = _preparedDocument!;
+            OfficeAIDocument document = _preparedDocument!;
             if (!Current()) return;
             if (_snapshotHash != document.SnapshotHash) { _history.Clear(); Messages.Clear(); }
             _snapshotHash = document.SnapshotHash;
@@ -114,18 +114,18 @@ internal sealed partial class DocumentAssistantViewModel : ObservableObject, IDi
             if (!Current()) return;
             Messages.Add(new AssistantMessage(question, [], true));
             Question = string.Empty;
-            var progress = new Progress<OfficeAiProgress>(value => {
+            var progress = new Progress<OfficeAIProgress>(value => {
                 if (Current()) Status = _localizer.FormatOrDefault("Assistant.Progress", "{0} · {1}/{2} batches", value.Stage, value.CompletedBatches, value.TotalBatches);
             });
-            OfficeAiResult result = await new OfficeAiEngine(executor).RunAsync(document, new OfficeAiRequest {
+            OfficeAIResult result = await new OfficeAIEngine(executor).RunAsync(document, new OfficeAIRequest {
                 Operation = operation, Instruction = question, ConversationContext = context,
                 Pages = source.Page.HasValue ? [source.Page.Value] : [], AllowRemoteProcessing = AllowRemoteProcessing
             }, progress, cancellation.Token);
             if (!Current() || result.SnapshotHash != document.SnapshotHash) return;
-            LastAnswerText = OfficeAiArtifacts.FormatAnswer(document, result, question, source.Name);
-            foreach (OfficeAiClaim claim in result.Claims) {
+            LastAnswerText = OfficeAIArtifacts.FormatAnswer(document, result, question, source.Name);
+            foreach (OfficeAIClaim claim in result.Claims) {
                 var citations = claim.Citations.Select(citation => new AssistantCitation(citation,
-                    () => { if (source.IsCurrent() && connectionRevision == Connections.Revision && citation.Page is int page) _navigate(page); }, _localizer)).ToArray();
+                    () => { if (source.IsCurrent() && connectionRevision == Connections.Revision && citation.PageNumber is int page) _navigate(page); }, _localizer)).ToArray();
                 Messages.Add(new AssistantMessage(claim.Text, citations, false));
             }
             if (result.Claims.Count == 0) Messages.Add(new AssistantMessage(Text("NoAnswer", "No supported answer was returned for the selected evidence."), [], false));
@@ -176,10 +176,10 @@ internal sealed partial class DocumentAssistantViewModel : ObservableObject, IDi
 internal sealed record AssistantMessage(string Text, IReadOnlyList<AssistantCitation> Citations, bool IsQuestion);
 
 internal sealed class AssistantCitation {
-    internal AssistantCitation(OfficeAiCitation source, Action navigate, IStudioLocalizer localizer) {
-        Label = source.Page is int page ? localizer.FormatOrDefault("Assistant.SourcePage", "Page {0} · {1}", page, source.EvidenceId) : source.EvidenceId;
+    internal AssistantCitation(OfficeAICitation source, Action navigate, IStudioLocalizer localizer) {
+        Label = source.PageNumber is int page ? localizer.FormatOrDefault("Assistant.SourcePage", "Page {0} · {1}", page, source.EvidenceId) : source.EvidenceId;
         Quote = source.Quote ?? string.Empty;
-        NavigateCommand = new RelayCommand(navigate, () => source.Page.HasValue);
+        NavigateCommand = new RelayCommand(navigate, () => source.PageNumber.HasValue);
     }
     public string Label { get; }
     public string Quote { get; }

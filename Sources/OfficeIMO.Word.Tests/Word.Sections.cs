@@ -37,7 +37,7 @@ namespace OfficeIMO.Tests {
 
             WordSection section;
             using (WordDocument loaded = WordDocument.Load(path, new WordLoadOptions {
-                AccessMode = DocumentAccessMode.ReadOnly
+                AccessMode = OfficeDocumentAccessMode.ReadOnly
             })) {
                 section = Assert.Single(loaded.Sections);
 #if NET

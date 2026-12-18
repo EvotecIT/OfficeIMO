@@ -62,9 +62,9 @@ public sealed class ReaderPlainTextTests {
 
     [Fact]
     public void TextKeepsSourceOrderAndRendersTheStructuredTableOnlyOnce() {
-        var location = new ReaderLocation { Path = "evidence.pdf", Page = 1, BlockAnchor = "table-1", LogicalOrder = 1 };
+        var location = new ReaderLocation { Path = "evidence.pdf", PageNumber = 1, BlockAnchor = "table-1", LogicalOrder = 1 };
         var table = new ReaderTable { Location = location, Columns = new[] { "Item", "Value" }, Rows = new[] { new[] { "Delivery", "42" } } };
-        var heading = new OfficeDocumentBlock { Id = "heading", Text = "Evidence", Location = new ReaderLocation { Path = "evidence.pdf", Page = 1, LogicalOrder = 0 } };
+        var heading = new OfficeDocumentBlock { Id = "heading", Text = "Evidence", Location = new ReaderLocation { Path = "evidence.pdf", PageNumber = 1, LogicalOrder = 0 } };
         var tableBlock = new OfficeDocumentBlock { Id = "table-1", Kind = "table", Text = "Duplicate table prose", Location = location };
         var page = new OfficeDocumentPage { Number = 1, Blocks = new[] { heading, tableBlock }, Tables = new[] { table } };
         var document = new OfficeDocumentReadResult {

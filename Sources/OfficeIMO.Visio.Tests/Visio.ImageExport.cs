@@ -824,7 +824,7 @@ public class VisioImageExport {
 
     [Fact]
     public void SharedFontsDriveVisioRasterAndAreEmbeddedInSvgWithoutSubstitution() {
-        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault();
+        OfficeTrueTypeFont? font = OfficeTrueTypeFont.LoadDefaultOrNull();
         string? fontPath = font?.SourcePath;
         if (font == null || string.IsNullOrWhiteSpace(fontPath)) return;
 

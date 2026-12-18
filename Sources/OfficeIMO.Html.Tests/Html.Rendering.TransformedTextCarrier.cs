@@ -67,7 +67,7 @@ public sealed partial class HtmlRenderingTests {
                 })).Value.ToBytes());
 
     private static void AssertCarrierWithinPhysicalPage(PdfReadPage page, PdfTextSpan carrier) {
-        var size = page.GetPageSize();
+        var size = page.GetPageSizeInPoints();
         double endX = carrier.X + carrier.Advance * Math.Cos(carrier.RotationDegrees * Math.PI / 180D);
         double endY = carrier.Y + carrier.Advance * Math.Sin(carrier.RotationDegrees * Math.PI / 180D);
         Assert.InRange(carrier.X, -0.001D, size.Width + 0.001D);

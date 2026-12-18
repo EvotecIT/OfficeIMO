@@ -12,7 +12,7 @@ namespace OfficeIMO.Tests {
         [InlineData("excess")]
         public void FontLoadingRejectsInvalidHorizontalMetricsBeforeMeasurement(string corruption) {
             byte[] data = ManagedTextShapingTestAssets.CreateFont('0', '1', '2', '3', '4', '5', '6', '7', '8', '9');
-            OfficeTrueTypeFont valid = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(data));
+            OfficeTrueTypeFont valid = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(data));
             Assert.True(valid.HasGlyphs("0123456789"));
             Assert.True(valid.Measure("0123456789", 11D) > 0D);
             int count = BinaryPrimitives.ReadUInt16BigEndian(data.AsSpan(4));
@@ -30,7 +30,7 @@ namespace OfficeIMO.Tests {
 
             // Installed-family discovery uses this parser. A rejected face follows
             // the existing missing-font fallback instead of failing during sizing.
-            Assert.Null(OfficeTrueTypeFont.TryLoad(data));
+            Assert.Null(OfficeTrueTypeFont.LoadOrNull(data));
         }
     }
 }

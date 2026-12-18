@@ -25,7 +25,7 @@ internal sealed class WorkflowArguments {
     internal bool Force { get; private set; }
     internal bool IncludeSubdirectories { get; private set; } = true;
     internal OfficePageSize? PaperSize { get; private set; }
-    internal PrintOrientation Orientation { get; private set; } = PrintOrientation.Automatic;
+    internal PrintOrientation Orientation { get; private set; } = PrintOrientation.Auto;
     internal int PagesPerSheet { get; private set; } = 1;
     internal PrintScaleMode ScaleMode { get; private set; } = PrintScaleMode.Fit;
     internal double? Margin { get; private set; }
@@ -270,7 +270,7 @@ internal sealed class WorkflowArguments {
     };
 
     private static PrintOrientation ParseOrientation(string value) => value.ToLowerInvariant() switch {
-        "auto" or "automatic" => PrintOrientation.Automatic,
+        "auto" or "automatic" => PrintOrientation.Auto,
         "portrait" => PrintOrientation.Portrait,
         "landscape" => PrintOrientation.Landscape,
         _ => throw new WorkflowUsageException("Orientation must be auto, portrait, or landscape.")

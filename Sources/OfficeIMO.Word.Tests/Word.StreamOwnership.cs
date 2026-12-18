@@ -14,7 +14,7 @@ namespace OfficeIMO.Tests {
 
             Assert.True(source.CanRead);
             source.Position = 0;
-            using WordDocument reopened = WordDocument.Load(source, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument reopened = WordDocument.Load(source, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.Equal("Explicit async save", Assert.Single(reopened.Paragraphs).Text);
         }
 
@@ -28,14 +28,14 @@ namespace OfficeIMO.Tests {
 
             source.Position = 0;
             await using (WordDocument loaded = await WordDocument.LoadAsync(source, new WordLoadOptions {
-                PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose
+                PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose
             })) {
                 Assert.Single(loaded.Paragraphs).Text("After");
             }
 
             Assert.True(source.CanRead);
             source.Position = 0;
-            using WordDocument reopened = WordDocument.Load(source, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument reopened = WordDocument.Load(source, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.Equal("After", Assert.Single(reopened.Paragraphs).Text);
         }
 
@@ -56,7 +56,7 @@ namespace OfficeIMO.Tests {
             }
 
             output.Position = 0;
-            using (WordDocument copy = WordDocument.Load(output, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument copy = WordDocument.Load(output, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 Assert.Equal("After", Assert.Single(copy.Paragraphs).Text);
             }
             Assert.True(source.CanRead);
@@ -92,7 +92,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument loaded = WordDocument.Load(source, new WordLoadOptions {
-                PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose
+                PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose
             })) {
                 Assert.Single(loaded.Paragraphs).Text("After");
             }
@@ -100,7 +100,7 @@ namespace OfficeIMO.Tests {
             Assert.True(source.CanRead);
             source.Position = 0;
             using WordDocument reopened = WordDocument.Load(source, new WordLoadOptions {
-                AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly
+                AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly
             });
             Assert.Equal("After", Assert.Single(reopened.Paragraphs).Text);
         }
@@ -164,11 +164,11 @@ namespace OfficeIMO.Tests {
             document.Save();
 
             using WordDocument oneTimeCopy = WordDocument.Load(oneTimeDestination,
-                new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+                new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.Single(oneTimeCopy.Paragraphs);
 
             using WordDocument sourceCopy = WordDocument.Load(source,
-                new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+                new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.Equal(new[] { "Original destination", "Source only" },
                 sourceCopy.Paragraphs.Select(paragraph => paragraph.Text).ToArray());
         }

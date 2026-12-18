@@ -96,7 +96,7 @@ public partial class Word {
             AssertSharedData(saved);
             Assert.NotEmpty(saved.MainDocumentPart!.Document.Descendants<W.InsertedRun>());
         } else {
-            using WordDocument document = WordDocument.Load(input, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            using WordDocument document = WordDocument.Load(input, new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
             Assert.True(document.AssessLegacyDocWrite().IsSupported);
             using WordprocessingDocument current = WordprocessingDocument.Open(new MemoryStream(document.CurrentPackageBytes()), false);
             AssertSharedData(current);

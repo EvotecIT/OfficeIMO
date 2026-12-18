@@ -47,7 +47,7 @@ public sealed class OfficeDocumentSummaryRoutingTests {
             read = presentation.ReadDocument();
         }
         Assert.NotEmpty(read.Pages);
-        OfficeDocumentInfo info = OfficeDocument.Inspect((object)read,
+        OfficeDocumentInfo info = OfficeDocument.Inspect(read,
             new OfficeInspectOptions { IncludeContent = false });
         Assert.Null(info.PageCount);
         Assert.Null(info.SheetCount);

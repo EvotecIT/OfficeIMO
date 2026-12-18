@@ -31,8 +31,8 @@ public sealed class DrawingCffShapedAdvanceTests {
         Assert.Equal(2296D, font.MeasureShapedText(source, result, font.UnitsPerEm));
         Assert.Equal(2296D, font.MeasureShapedText(source, reference, font.UnitsPerEm));
 
-        List<List<OfficePoint>> expected = font.GetShapedTextContours(source, reference, 0D, 0D, font.UnitsPerEm);
-        List<List<OfficePoint>> actual = font.GetShapedTextContours(source, result, 0D, 0D, font.UnitsPerEm);
+        IReadOnlyList<IReadOnlyList<OfficePoint>> expected = font.GetShapedTextContours(source, reference, 0D, 0D, font.UnitsPerEm);
+        IReadOnlyList<IReadOnlyList<OfficePoint>> actual = font.GetShapedTextContours(source, result, 0D, 0D, font.UnitsPerEm);
         Assert.NotEmpty(actual);
         Assert.Equal(expected.Count, actual.Count);
         for (int index = 0; index < expected.Count; index++) Assert.Equal(expected[index].ToArray(), actual[index].ToArray());

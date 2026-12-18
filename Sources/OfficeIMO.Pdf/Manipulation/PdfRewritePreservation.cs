@@ -603,7 +603,7 @@ internal static partial class PdfRewritePreservation {
         CompareStringList(issues, prefix + ".Reasons", original.Reasons, rewritten.Reasons);
         CompareNullableInt(issues, prefix + ".Flags", original.Flags, rewritten.Flags);
         CompareNullableBoolean(issues, prefix + ".AddRevInfo", original.AddRevInfo, rewritten.AddRevInfo);
-        CompareNullableInt(issues, prefix + ".MDPPermissionLevel", original.MDPPermissionLevel, rewritten.MDPPermissionLevel);
+        CompareNullableInt(issues, prefix + ".MdpPermissionLevel", original.MdpPermissionLevel, rewritten.MdpPermissionLevel);
     }
 
     private static void CompareDssInfo(List<PdfRewritePreservationIssue> issues, PdfDocumentDssInfo original, PdfDocumentDssInfo rewritten) {

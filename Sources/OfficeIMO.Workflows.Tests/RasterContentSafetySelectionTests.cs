@@ -166,10 +166,10 @@ public sealed partial class RasterContentSafetyTests {
     }
 
     [Theory]
-    [InlineData(OcrDiagnosticSeverity.Error, true)]
-    [InlineData(OcrDiagnosticSeverity.Warning, false)]
+    [InlineData(OfficeDiagnosticSeverity.Error, true)]
+    [InlineData(OfficeDiagnosticSeverity.Warning, false)]
     public async Task RedactionRejectsFailedPostInspectionDiagnostics(
-        OcrDiagnosticSeverity severity,
+        OfficeDiagnosticSeverity severity,
         bool isRecoverable) {
         byte[] image = CreateImage(30, 16, OfficeColor.White,
             new PixelBox(3, 4, 20, 6), OfficeColor.FromRgb(248, 248, 248));

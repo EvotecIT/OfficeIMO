@@ -480,7 +480,7 @@ public sealed class ReaderProcessorPipelineTests {
     public void StructuredExtraction_UsesPageLocationFallbackAndDeduplicatesPageTableClone() {
         var aggregate = new ReaderTable {
             Title = "Settings",
-            Location = new ReaderLocation { Path = "settings.pdf", Page = 7, TableIndex = 0 },
+            Location = new ReaderLocation { Path = "settings.pdf", PageNumber = 7, TableIndex = 0 },
             Columns = new[] { "Key", "Value" },
             Rows = new[] { (IReadOnlyList<string>)new[] { "Mode", "Safe" } }
         };
@@ -504,7 +504,7 @@ public sealed class ReaderProcessorPipelineTests {
 
         Assert.Single(extracted.Records, record => record.Category == "key-value");
         ReaderTable selected = Assert.Single(extracted.Tables);
-        Assert.Equal(7, selected.Location!.Page);
+        Assert.Equal(7, selected.Location!.PageNumber);
         Assert.Equal("settings.pdf", selected.Location.Path);
     }
 
@@ -559,7 +559,7 @@ public sealed class ReaderProcessorPipelineTests {
                 new OfficeDocumentDiagnostic {
                     Code = "ocr-needed",
                     Message = "Page-level OCR remains required",
-                    Location = new ReaderLocation { Page = 9 },
+                    Location = new ReaderLocation { PageNumber = 9 },
                     Attributes = new Dictionary<string, string> { ["providerEvidence"] = "adapter-owned" }
                 }
             }

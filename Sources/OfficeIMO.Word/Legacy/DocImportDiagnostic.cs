@@ -3,7 +3,7 @@ namespace OfficeIMO.Word.Legacy {
     /// <summary>
     /// Diagnostic produced while importing a legacy binary Word document.
     /// </summary>
-    public sealed class DocImportDiagnostic {
+    public sealed class DocImportDiagnostic : IOfficeDiagnostic {
         /// <summary>
         /// Initializes a new legacy DOC import diagnostic.
         /// </summary>

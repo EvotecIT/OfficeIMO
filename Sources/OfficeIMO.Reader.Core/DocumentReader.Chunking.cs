@@ -33,7 +33,7 @@ internal static partial class DocumentReaderEngine {
             chunk.Location?.HeadingSlug ?? string.Empty, chunk.Location?.SourceBlockKind ?? string.Empty,
             chunk.Location?.BlockAnchor ?? string.Empty, chunk.Location?.Sheet ?? string.Empty,
             chunk.Location?.A1Range ?? string.Empty,
-            chunk.Location?.Page?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
+            chunk.Location?.PageNumber?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
             chunk.Location?.Slide?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
             chunk.Location?.StartLine?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
             chunk.Location?.NormalizedStartLine?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,

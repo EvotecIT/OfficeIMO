@@ -80,7 +80,7 @@ public sealed class PowerPointConversionTests {
         Assert.Contains(converted.Report.Compatibility.Findings,
             finding => finding.State == OfficeCompatibilityState.Rasterized
                 && finding.Code == "ppt-write-chart-converted"
-                && (finding.Impact & OfficeCompatibilityImpact.Editability) != 0);
+                && (finding.Impact & OfficeCompatibilityImpacts.Editability) != 0);
         Assert.True(converted.HasLoss);
         using PowerPointDocument reopened = PowerPointDocument.Load(destination);
         Assert.Empty(reopened.Slides[0].Charts);

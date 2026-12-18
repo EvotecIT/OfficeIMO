@@ -456,7 +456,8 @@ public sealed class PackageDependencyGuardrailTests {
 
     [Fact]
     public void OcrProjects_KeepFormatAndProviderDependenciesSeparated() {
-        Assert.Empty(GetProjectReferences(GetRepositoryPath("Sources/OfficeIMO.Ocr/OfficeIMO.Ocr.csproj")));
+        // The OCR contracts share only Core, for the common diagnostic severity and contract.
+        AssertProjectReferences("Sources/OfficeIMO.Ocr/OfficeIMO.Ocr.csproj", "OfficeIMO.Core");
         Assert.Empty(GetPackageReferences(GetRepositoryPath("Sources/OfficeIMO.Ocr/OfficeIMO.Ocr.csproj")));
 
         AssertProjectReferences(

@@ -242,7 +242,7 @@ public class PowerPointFillAndHeaderFooterTests {
         }
 
         stream.Position = 0;
-        using PowerPointDocument readOnly = PowerPointDocument.Load(stream, new PowerPointLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+        using PowerPointDocument readOnly = PowerPointDocument.Load(stream, new PowerPointLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
         Assert.Throws<InvalidOperationException>(() => readOnly.Slides[0].HeaderFooter = new PowerPointHeaderFooter());
         Assert.Throws<InvalidOperationException>(() => readOnly.ApplyHeaderFooter(new PowerPointHeaderFooter()));
         Assert.Throws<InvalidOperationException>(() => readOnly.NotesHeaderFooter = new PowerPointHeaderFooter());

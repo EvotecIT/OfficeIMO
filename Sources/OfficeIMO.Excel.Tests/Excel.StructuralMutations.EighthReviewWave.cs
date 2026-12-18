@@ -142,9 +142,9 @@ namespace OfficeIMO.Tests {
 
             Assert.True(formula.HasCachedValue);
             Assert.True(formula.IsDirty);
-            Assert.True(formula.State.HasFlag(ExcelFormulaState.Dirty));
-            Assert.True(formula.State.HasFlag(ExcelFormulaState.Deferred));
-            Assert.False(formula.State.HasFlag(ExcelFormulaState.Evaluated));
+            Assert.True(formula.State.HasFlag(ExcelFormulaStates.Dirty));
+            Assert.True(formula.State.HasFlag(ExcelFormulaStates.Deferred));
+            Assert.False(formula.State.HasFlag(ExcelFormulaStates.Evaluated));
         }
 
         /// <summary>Adds a connection with a cell-backed parameter and a worksheet query table through the workbook's own parts.</summary>

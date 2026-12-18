@@ -24,7 +24,7 @@ namespace OfficeIMO.Access.Tests {
         public async Task IndependentNativeFixturesHaveBoundedInertHeaderEvidence(string name, AccessFormatProfile profile, AccessFileFormat format) {
             byte[] bytes = File.ReadAllBytes(Fixture(name));
             using MemoryStream stream = new MemoryStream(bytes); stream.Position = 17;
-            using AccessDocument document = await AccessDocument.LoadAsync(stream, new AccessLoadOptions { AccessMode = DocumentAccessMode.ReadOnly, DecodeCatalog = false });
+            using AccessDocument document = await AccessDocument.LoadAsync(stream, new AccessLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly, DecodeCatalog = false });
             Assert.Equal(17, stream.Position); Assert.True(stream.CanRead);
             Assert.Equal(profile, document.Profile); Assert.Equal(format, document.Format);
             Assert.Equal(AccessCatalogStatus.NotDecoded, document.CatalogStatus);
@@ -82,7 +82,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.True(writable.Capabilities.Single(x => x.Operation == "native.preserve").IsSupported);
             writable.AssessSave("copy.accdb").ThrowIfLoss();
 
-            using AccessDocument readOnly = AccessDocument.Load(path, new AccessLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            using AccessDocument readOnly = AccessDocument.Load(path, new AccessLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
             Assert.False(readOnly.Capabilities.Single(x => x.Operation == "native.preserve").IsSupported);
             AccessOperationReport sameProfile = readOnly.AssessSave("copy.accdb");
             Assert.Contains(sameProfile.Diagnostics, diagnostic => diagnostic.Code == "access.save.read-only");
@@ -195,7 +195,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<ArgumentException>(() => contacts.AppendRow(new AccessRowValues { ["Id"] = "wrong" })); Assert.Equal(0, contacts.RowCount);
             Assert.Throws<ArgumentException>(() => document.Tables.Add("CONTACTS"));
             using AccessDocument other = AccessDocument.Create(); AccessColumn foreign = AddTable(other).Columns[0]; Assert.Throws<ArgumentException>(() => document.Relationships.Add("Invalid", foreign, child));
-            Assert.Throws<NotSupportedException>(() => AccessDocument.Create(new AccessCreateOptions { PersistenceMode = DocumentPersistenceMode.SaveOnDispose }));
+            Assert.Throws<NotSupportedException>(() => AccessDocument.Create(new AccessCreateOptions { PersistenceMode = OfficeDocumentPersistenceMode.SaveOnDispose }));
             Assert.Throws<NotSupportedException>(() => AccessDocument.Create(new AccessCreateOptions { Format = AccessFileFormat.Mdb, Profile = AccessFormatProfile.Ace12 }));
             Assert.Throws<ArgumentException>(() => document.AssessSave("out.accdb", new AccessSaveOptions { Profile = AccessFormatProfile.Jet4 }));
         }

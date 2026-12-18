@@ -10,7 +10,7 @@ public sealed class PdfDrawingPositionedTextTests {
     public void CanvasDrawingKeepsPreparedGlyphInkAndLogicalTextThroughProfileAliases() {
         const string family = "Prepared Font";
         byte[] retainedData = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphOutlines('A', 'B');
-        OfficeTrueTypeFont program = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(retainedData));
+        OfficeTrueTypeFont program = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(retainedData));
         var result = new OfficeTextShapingResult(new[] {
             // Logical A deliberately paints the wider B outline, followed by a second cluster glyph.
             new OfficeShapedGlyph(2, "A", 0, 1000, 100, 200),

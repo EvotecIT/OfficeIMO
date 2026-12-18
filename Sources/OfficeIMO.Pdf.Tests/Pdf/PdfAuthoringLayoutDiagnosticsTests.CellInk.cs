@@ -15,7 +15,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
     [InlineData("clear", false)]
     public void EmbeddedGlyphInkBeyondTheCellClipIsReported(string edge, bool clipped) {
         byte[] font = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Typography", "Carlito-Italic.ttf"));
-        OfficeTrueTypeFont program = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(font));
+        OfficeTrueTypeFont program = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(font));
         double advance = program.Measure("f", Size);
         double inkRight = program.GetTextContours("f", 0D, 0D, Size).SelectMany(contour => contour).Max(point => point.X);
         Assert.True(inkRight > advance + 0.5D, $"The glyph must overhang its advance ({advance} against {inkRight}) for this case to mean anything.");

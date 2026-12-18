@@ -71,7 +71,7 @@ public sealed partial class WordPaperStyle {
                     ?? inherited.Select(style => style.WChild(name).OnOff()).FirstOrDefault(value => value.HasValue) ?? false;
                 var font = new OfficeFontInfo(family, size, (bold ? OfficeFontStyle.Bold : 0) | (italic ? OfficeFontStyle.Italic : 0));
                 OfficeTextMeasurementStyle measurement = measurer.CreateStyle(font, 72D);
-                OfficeTrueTypeFont? metrics = OfficeTrueTypeFont.TryLoadFontFamilyForText(family, font.Face, run.InnerText, out _);
+                OfficeTrueTypeFont? metrics = OfficeTrueTypeFont.LoadFontFamilyForTextOrNull(family, font.Face, run.InnerText, out _);
                 foreach (OfficeXmlNode content in run.Children()) {
                     if (content.Is(W, "br") || content.Is(W, "tab")) {
                         longest = Math.Max(longest, wordWidth);

@@ -49,7 +49,7 @@ namespace OfficeIMO.Tests {
                 var mode = route.StartsWith("Package", StringComparison.Ordinal) ? ExcelWorksheetCopyMode.Package : ExcelWorksheetCopyMode.Values;
                 bool editedSource = route.Contains("FromEditedSource");
                 using var sourceDocument = ExcelDocument.Load(sourcePath, new ExcelLoadOptions {
-                    AccessMode = editedSource ? OfficeIMO.DocumentAccessMode.ReadWrite : OfficeIMO.DocumentAccessMode.ReadOnly
+                    AccessMode = editedSource ? OfficeIMO.OfficeDocumentAccessMode.ReadWrite : OfficeIMO.OfficeDocumentAccessMode.ReadOnly
                 });
                 if (editedSource) {
                     // An unsaved edit means the copy reads the source worksheet from memory rather than from its saved part.
@@ -159,7 +159,7 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(new OpenXmlValidator().Validate(copied));
             }
 
-            using (var reloaded = ExcelDocument.Load(copiedPath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var reloaded = ExcelDocument.Load(copiedPath, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 ExcelSheet copySheet = reloaded["Copy"];
                 ExcelColumnInfo columnE = Assert.Single(copySheet.GetColumnDefinitions(), column => column.StartIndex == 5);
                 Assert.Equal(30D, columnE.Width!.Value.CharacterCount);
@@ -193,7 +193,7 @@ namespace OfficeIMO.Tests {
             }
 
             CreateTableSource(targetPath, "Existing", "Sales");
-            using (var sourceDocument = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var sourceDocument = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             using (var targetDocument = ExcelDocument.Load(targetPath)) {
                 targetDocument.MergeWorkbookFrom(sourceDocument, new ExcelWorkbookMergeOptions { CopyMode = mode });
                 targetDocument.Save();
@@ -207,7 +207,7 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(new OpenXmlValidator().Validate(target));
             }
 
-            using (var reloaded = ExcelDocument.Load(targetPath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var reloaded = ExcelDocument.Load(targetPath, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 Assert.True(reloaded["Check"].TryGetCellText(1, 1, out string total));
                 Assert.Equal("Total", total);
             }

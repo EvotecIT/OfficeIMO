@@ -23,7 +23,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (var reopened = ExcelDocument.Load(filePath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var reopened = ExcelDocument.Load(filePath, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 Assert.Equal(text, reopened.Sheets[0].Cell(1, 1).GetValue<string>());
                 Assert.Equal("Neighbor", reopened.Sheets[0].Cell(1, 2).GetValue<string>());
                 Assert.Equal(width, (reopened.Sheets[0].GetColumnDefinitions().First(c => c.StartIndex == 1).Width?.CharacterCount));

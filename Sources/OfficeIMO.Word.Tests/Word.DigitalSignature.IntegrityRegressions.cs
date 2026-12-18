@@ -220,7 +220,7 @@ namespace OfficeIMO.Tests {
             AddOrphanDigitalSignaturePart(filePath);
 
             using WordDocument loaded = WordDocument.Load(filePath, new WordLoadOptions {
-                AccessMode = OfficeIMO.DocumentAccessMode.ReadWrite
+                AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadWrite
             });
 
             Assert.Throws<WordSignatureSavePolicyException>(() => loaded.Save());

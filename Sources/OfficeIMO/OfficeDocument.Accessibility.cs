@@ -11,32 +11,44 @@ public static partial class OfficeDocument {
         ".pptx", ".pptm", ".potx", ".potm", ".ppsx", ".ppsm", ".ppt", ".pps", ".pot"
     };
 
-    /// <summary>Returns whether <see cref="InspectAccessibility(object, OfficeAccessibilityOptions?, CancellationToken)"/> supports the file extension.</summary>
+    /// <summary>Returns whether <see cref="InspectAccessibility(string, OfficeAccessibilityOptions?, CancellationToken)"/> supports the file extension.</summary>
     public static bool SupportsAccessibility(string path) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         return Array.IndexOf(AccessibilityExtensions, Path.GetExtension(path).ToLowerInvariant()) >= 0;
     }
 
     /// <summary>
-    /// Inspects a Word, Excel or PowerPoint file or open model against the built-in accessibility policy.
+    /// Inspects a Word, Excel or PowerPoint file against the built-in accessibility policy.
     /// Every format returns the same report, finding codes and severities, so one CI gate covers all three.
     /// </summary>
-    /// <param name="document">A file path, or an open <see cref="WordDocument"/>, <see cref="ExcelDocument"/> or <see cref="PowerPointDocument"/>.
-    /// Paths open read-only; legacy binary files are inspected through their loaded model. Open models are not changed.</param>
-    /// <param name="options">Policy profile, and the password of an encrypted file. The password applies only to a path.</param>
-    /// <param name="cancellationToken">Cancels loading a path input.</param>
-    public static OfficeAccessibilityReport InspectAccessibility(object document, OfficeAccessibilityOptions? options = null,
+    /// <param name="path">The file to inspect. It opens read-only; legacy binary files are inspected through their loaded model.</param>
+    /// <param name="options">Policy profile, and the password of an encrypted file.</param>
+    /// <param name="cancellationToken">Cancels loading the file.</param>
+#pragma warning disable RS0026 // The path and open-document overloads take different required inputs.
+    public static OfficeAccessibilityReport InspectAccessibility(string path, OfficeAccessibilityOptions? options = null,
+#pragma warning restore RS0026
         CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(document);
-        options ??= new OfficeAccessibilityOptions();
-        if (document is not string path) return InspectModel(document, options.Profile);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        options ??= new OfficeAccessibilityOptions();
         if (!File.Exists(path)) throw new FileNotFoundException("Document not found.", path);
         string extension = Path.GetExtension(path).ToLowerInvariant();
         using IDisposable model = LoadOfficeModelReadOnly(path, extension, options.Password, cancellationToken)
             ?? throw new NotSupportedException("Accessibility inspection supports Word, Excel and PowerPoint files, not '" + extension + "'.");
         cancellationToken.ThrowIfCancellationRequested();
         return InspectModel(model, options.Profile);
+    }
+
+    /// <summary>
+    /// Inspects an open Word, Excel or PowerPoint document against the built-in accessibility policy without changing it.
+    /// Other formats throw <see cref="NotSupportedException"/>.
+    /// </summary>
+    /// <param name="document">An open <see cref="WordDocument"/>, <see cref="ExcelDocument"/> or <see cref="PowerPointDocument"/>.</param>
+    /// <param name="options">Policy profile. The password is not used for an open document.</param>
+#pragma warning disable RS0026 // The path and open-document overloads take different required inputs.
+    public static OfficeAccessibilityReport InspectAccessibility(IOfficeDocument document, OfficeAccessibilityOptions? options = null) {
+#pragma warning restore RS0026
+        ArgumentNullException.ThrowIfNull(document);
+        return InspectModel(document, (options ?? new OfficeAccessibilityOptions()).Profile);
     }
 
     private static OfficeAccessibilityReport InspectModel(object document, OfficeAccessibilityPolicyProfile profile) => document switch {
@@ -47,7 +59,7 @@ public static partial class OfficeDocument {
     };
 }
 
-/// <summary>Settings for <see cref="OfficeDocument.InspectAccessibility(object, OfficeAccessibilityOptions?, CancellationToken)"/>.</summary>
+/// <summary>Settings for <see cref="OfficeDocument.InspectAccessibility(string, OfficeAccessibilityOptions?, CancellationToken)"/>.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class OfficeAccessibilityOptions {
     /// <summary>Built-in policy profile. Strict turns structural warnings into errors and requires a document title.</summary>

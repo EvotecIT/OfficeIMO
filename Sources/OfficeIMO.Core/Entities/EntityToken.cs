@@ -2,7 +2,7 @@ namespace OfficeIMO.Entities;
 
 /// <summary>An offset and shape within the recognition context's text.</summary>
 public readonly struct EntityToken {
-    internal EntityToken(EntityTokenShape shape, int start, int length, int characterCount, bool touchesWord) {
+    internal EntityToken(EntityTokenShapes shape, int start, int length, int characterCount, bool touchesWord) {
         Shape = shape;
         Start = start;
         Length = length;
@@ -11,7 +11,7 @@ public readonly struct EntityToken {
     }
 
     /// <summary>The shape the tokenizer recognized.</summary>
-    public EntityTokenShape Shape { get; }
+    public EntityTokenShapes Shape { get; }
     /// <summary>UTF-16 offset relative to the current segment.</summary>
     public int Start { get; }
     /// <summary>Written length, including any internal separators.</summary>

@@ -52,7 +52,7 @@ internal static partial class ExcelDocumentService
             new ExcelCreateOptions
             {
                 Template = Path.GetFullPath(templatePath),
-                PersistenceMode = autoSave ? DocumentPersistenceMode.SaveOnDispose : DocumentPersistenceMode.Explicit
+                PersistenceMode = autoSave ? OfficeDocumentPersistenceMode.SaveOnDispose : OfficeDocumentPersistenceMode.Explicit
             });
     }
 
@@ -69,7 +69,7 @@ internal static partial class ExcelDocumentService
         }
 
         using var document = ExcelDocument.Load(Path.GetFullPath(sourcePath), new ExcelLoadOptions {
-            AccessMode = DocumentAccessMode.ReadWrite, PersistenceMode = DocumentPersistenceMode.Explicit
+            AccessMode = OfficeDocumentAccessMode.ReadWrite, PersistenceMode = OfficeDocumentPersistenceMode.Explicit
         });
         OfficeFile.Save(destinationPath, temporaryPath => document.SaveCopy(temporaryPath), overwrite ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail);
     }
@@ -87,8 +87,8 @@ internal static partial class ExcelDocumentService
             if (autoSave && !string.IsNullOrEmpty(password))
                 throw new NotSupportedException("Encrypted Excel workbooks require explicit Save-OfficeExcel before Close-OfficeExcel. SaveOnDispose is unavailable for this operation.");
             ExcelLoadOptions options = loadOptions.Clone();
-            options.AccessMode = readOnly ? DocumentAccessMode.ReadOnly : DocumentAccessMode.ReadWrite;
-            options.PersistenceMode = autoSave ? DocumentPersistenceMode.SaveOnDispose : DocumentPersistenceMode.Explicit;
+            options.AccessMode = readOnly ? OfficeDocumentAccessMode.ReadOnly : OfficeDocumentAccessMode.ReadWrite;
+            options.PersistenceMode = autoSave ? OfficeDocumentPersistenceMode.SaveOnDispose : OfficeDocumentPersistenceMode.Explicit;
             if (!string.IsNullOrEmpty(password)) options.Password = password;
             return ExcelDocument.Load(resolvedPath, options);
         }
@@ -115,8 +115,8 @@ internal static partial class ExcelDocumentService
         }
 
         var options = ExcelHttpLoadService.CreateOptions(allowHttp, allowPrivateNetworkAddresses);
-        options.AccessMode = readOnly ? DocumentAccessMode.ReadOnly : DocumentAccessMode.ReadWrite;
-        options.PersistenceMode = DocumentPersistenceMode.Explicit;
+        options.AccessMode = readOnly ? OfficeDocumentAccessMode.ReadOnly : OfficeDocumentAccessMode.ReadWrite;
+        options.PersistenceMode = OfficeDocumentPersistenceMode.Explicit;
         return ExcelDocument.LoadAsync(uri, options, cancellationToken);
     }
 
@@ -174,13 +174,13 @@ internal static partial class ExcelDocumentService
 
     private static ExcelCreateOptions CreateOptions(bool autoSave) => new()
     {
-        PersistenceMode = autoSave ? DocumentPersistenceMode.SaveOnDispose : DocumentPersistenceMode.Explicit
+        PersistenceMode = autoSave ? OfficeDocumentPersistenceMode.SaveOnDispose : OfficeDocumentPersistenceMode.Explicit
     };
 
     private static ExcelLoadOptions CreateLoadOptions(bool readOnly, bool autoSave) => new()
     {
-        AccessMode = readOnly ? DocumentAccessMode.ReadOnly : DocumentAccessMode.ReadWrite,
-        PersistenceMode = autoSave ? DocumentPersistenceMode.SaveOnDispose : DocumentPersistenceMode.Explicit
+        AccessMode = readOnly ? OfficeDocumentAccessMode.ReadOnly : OfficeDocumentAccessMode.ReadWrite,
+        PersistenceMode = autoSave ? OfficeDocumentPersistenceMode.SaveOnDispose : OfficeDocumentPersistenceMode.Explicit
     };
 
     public static void CloseDocument(ExcelDocument document)

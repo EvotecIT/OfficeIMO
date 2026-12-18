@@ -38,7 +38,7 @@ ReaderOptions options = ReaderOptions.CreateSafeIngestion();
 options.MaxChars = 2_000;
 
 foreach (ReaderChunk chunk in reader.Enumerate("Handbook.pdf", options)) {
-    string where = chunk.Location.Page is int page ? $"page {page}" : chunk.Location.HeadingPath ?? "";
+    string where = chunk.Location.PageNumber is int page ? $"page {page}" : chunk.Location.HeadingPath ?? "";
     Console.WriteLine($"{chunk.Id} [{where}] ~{chunk.TokenEstimate} tokens");
     // index chunk.Text or chunk.Markdown together with chunk.Location and chunk.ChunkHash
 }

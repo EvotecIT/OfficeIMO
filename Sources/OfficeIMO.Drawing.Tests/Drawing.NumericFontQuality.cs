@@ -12,7 +12,7 @@ public sealed class DrawingNumericFontQualityTests {
     [InlineData(2)]
     public void SimulatedBoldKeepsTranslucentGlyphOpacity(int placement) {
         var image = new OfficeRasterImage(120, 80);
-        var canvas = new OfficeRasterCanvas(image, font: OfficeTrueTypeFont.TryLoad(FontWithAdvance(700)));
+        var canvas = new OfficeRasterCanvas(image, font: OfficeTrueTypeFont.LoadOrNull(FontWithAdvance(700)));
         var color = new OfficeColor(20, 40, 60, 128);
         if (placement == 0) canvas.DrawText("A", 10, 10, 100, 60, color, 32, style: OfficeFontStyle.Bold);
         else if (placement == 1) canvas.DrawTextLine("A", 20, 10, 32, color, bold: true, rotationDegrees: 25, rotationCenterX: 20, rotationCenterY: 10);
@@ -41,15 +41,15 @@ public sealed class DrawingNumericFontQualityTests {
         var canvas = new OfficeRasterCanvas(image, fonts: fonts);
         var normalFont = new OfficeFontInfo("Scoped", 20, new OfficeFontFaceDescriptor(400));
         var semiboldFont = new OfficeFontInfo("Scoped", 20, new OfficeFontFaceDescriptor(600));
-        double regularWidth = OfficeTrueTypeFont.TryLoad(regular)!.Measure("A", 20);
-        double semiboldWidth = OfficeTrueTypeFont.TryLoad(semibold)!.Measure("A", 20);
+        double regularWidth = OfficeTrueTypeFont.LoadOrNull(regular)!.Measure("A", 20);
+        double semiboldWidth = OfficeTrueTypeFont.LoadOrNull(semibold)!.Measure("A", 20);
         Assert.NotEqual(regularWidth, semiboldWidth);
         Assert.Equal(regularWidth, canvas.MeasureText("A", normalFont));
         Assert.Equal(semiboldWidth, canvas.MeasureText("A", semiboldFont));
         Assert.Equal(regularWidth, canvas.MeasureText("A", normalFont));
         canvas.DrawText("A", 0, 0, 100, 60, OfficeColor.Black, semiboldFont);
         var expected = new OfficeRasterImage(100, 60);
-        new OfficeRasterCanvas(expected, font: OfficeTrueTypeFont.TryLoad(semibold)).DrawText("A", 0, 0, 100, 60, OfficeColor.Black, 20);
+        new OfficeRasterCanvas(expected, font: OfficeTrueTypeFont.LoadOrNull(semibold)).DrawText("A", 0, 0, 100, 60, OfficeColor.Black, 20);
         Assert.Equal(expected.GetPixels(), image.GetPixels());
     }
 

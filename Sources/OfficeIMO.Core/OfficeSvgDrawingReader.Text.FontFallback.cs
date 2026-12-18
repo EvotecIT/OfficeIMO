@@ -34,7 +34,7 @@ public static partial class OfficeSvgDrawingReader {
                 cancellationToken.ThrowIfCancellationRequested();
                 OfficeFontFallbackRun part = planned[reverse ? planned.Count - index - 1 : index];
                 IOfficeFontProgram? program = fonts.ResolveForText(part.Text, part.FamilyRequest, style.FontFace, fontSize, out _)
-                    ?? OfficeTrueTypeFont.TryLoadFontFamilyForText(part.FamilyRequest, style.FontFace, part.Text, out _)
+                    ?? OfficeTrueTypeFont.LoadFontFamilyForTextOrNull(part.FamilyRequest, style.FontFace, part.Text, out _)
                         ?.ForInstalledOpticalSize(fontSize, style.FontFace.Weight >= 600);
                 double width = program?.Measure(part.Text, fontSize) ?? double.NaN;
                 if (double.IsNaN(width) || double.IsInfinity(width) || width <= 0D) {
@@ -71,10 +71,10 @@ public static partial class OfficeSvgDrawingReader {
             if (shaped.Incomplete) unsupported++;
             string outlineText = shaped.Used ? shaped.Text : part.Text;
             List<List<OfficePoint>> ink = bounded is IOfficeCffBoundedFontProgram cff
-                ? cff.GetTextContoursBounded(outlineText, x, run.Baseline - baselineOffset, run.FontSize,
-                    pointAllowance, references.CancellationToken, references.CffOperationBudget)
-                : bounded.GetTextContoursBounded(outlineText, x, run.Baseline - baselineOffset, run.FontSize,
-                    pointAllowance, references.CancellationToken);
+                ? OfficeFontContours.Mutable(cff.GetTextContoursBounded(outlineText, x, run.Baseline - baselineOffset, run.FontSize,
+                    pointAllowance, references.CancellationToken, references.CffOperationBudget))
+                : OfficeFontContours.Mutable(bounded.GetTextContoursBounded(outlineText, x, run.Baseline - baselineOffset, run.FontSize,
+                    pointAllowance, references.CancellationToken));
             foreach (List<OfficePoint> contour in ink) {
                 if (contour.Count > pointAllowance) throw new InvalidOperationException("SVG text outlines exceed the shared point allowance.");
                 pointAllowance -= contour.Count;

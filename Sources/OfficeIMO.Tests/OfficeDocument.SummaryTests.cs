@@ -47,7 +47,7 @@ public sealed class OfficeDocumentSummaryTests {
             workbook.Save(path);
             workbook.AddSheet("Unsaved");
             File.Delete(path);
-            OfficeDocumentInfo info = OfficeDocument.Inspect((object)workbook, Summary(detailed: true));
+            OfficeDocumentInfo info = OfficeDocument.Inspect(workbook, Summary(detailed: true));
             Assert.Equal(2, info.SheetCount);
             Assert.Equal(new[] { "Saved", "Unsaved" }, Assert.IsType<ExcelWorkbookInfo>(info.Details).Worksheets.Select(sheet => sheet.Name));
             Assert.Null(info.Modified);
@@ -61,7 +61,7 @@ public sealed class OfficeDocumentSummaryTests {
         using var presentation = PowerPointDocument.Create();
         presentation.AddSlide().AddTextBox("Opening");
         presentation.AddSlide().AddTextBox("Unsaved slide");
-        OfficeDocumentInfo info = OfficeDocument.Inspect((object)presentation, Summary(detailed: true));
+        OfficeDocumentInfo info = OfficeDocument.Inspect(presentation, Summary(detailed: true));
         Assert.Equal(ReaderInputKind.PowerPoint, info.Format);
         Assert.Equal(2, info.SlideCount);
         Assert.IsType<PowerPointInspectionReport>(info.Details);
@@ -128,7 +128,7 @@ public sealed class OfficeDocumentSummaryTests {
     public void PdfSummaryUsesNativePreflightAndDoesNotRequireContentProjection() {
         using var document = PdfDocument.Create();
         document.Compose(builder => builder.Content(content => content.Paragraph("PDF inspection")));
-        OfficeDocumentInfo info = OfficeDocument.Inspect((object)document, Summary(detailed: true));
+        OfficeDocumentInfo info = OfficeDocument.Inspect(document, Summary(detailed: true));
         Assert.Equal(1, info.PageCount);
         Assert.False(info.IsEncrypted);
         Assert.IsType<PdfDocumentInfo>(info.Details);
@@ -166,10 +166,10 @@ public sealed class OfficeDocumentSummaryTests {
         using var markdown = MarkdownDocument.Parse("# Live content");
         var options = Summary();
         options.PackageSignatures = new OfficeIMO.Security.OfficePackageSignatureInspectionOptions();
-        Assert.Throws<NotSupportedException>(() => OfficeDocument.Inspect((object)markdown, options));
+        Assert.Throws<NotSupportedException>(() => OfficeDocument.Inspect(markdown, options));
         options.PackageSignatures = null;
         options.Detailed = true;
-        Assert.Contains("Live content", Assert.IsType<string>(OfficeDocument.Inspect((object)markdown, options).Details));
+        Assert.Contains("Live content", Assert.IsType<string>(OfficeDocument.Inspect(markdown, options).Details));
     }
 
     [Fact]

@@ -78,7 +78,7 @@ public sealed partial class PdfReadPage {
                 width,
                 height,
                 GetTextFrameTransform(span, x, baselineY),
-                ToOfficeFontInfo(span.BaseFont, span.FontSize, span.DrawingFontFamily, span.IsBold, span.IsItalic),
+                ToOfficeFontInfo(span.BaseFont, span.FontSize, span.DrawingFontFamily, span.Bold, span.Italic),
                 span.Color ?? OfficeColor.Black,
                 textAdvanceWidth: textAdvance);
         } else {
@@ -88,7 +88,7 @@ public sealed partial class PdfReadPage {
                 y,
                 width,
                 height,
-                ToOfficeFontInfo(span.BaseFont, span.FontSize, span.DrawingFontFamily, span.IsBold, span.IsItalic),
+                ToOfficeFontInfo(span.BaseFont, span.FontSize, span.DrawingFontFamily, span.Bold, span.Italic),
                 span.Color ?? OfficeColor.Black,
                 rotationDegrees: -span.RotationDegrees,
                 rotationCenterX: x,
@@ -161,7 +161,7 @@ public sealed partial class PdfReadPage {
                 clip.Y,
                 officeClipPath,
                 GetTextFrameTransform(span, x, baselineY),
-                ToOfficeFontInfo(span.BaseFont, span.FontSize, span.DrawingFontFamily, span.IsBold, span.IsItalic),
+                ToOfficeFontInfo(span.BaseFont, span.FontSize, span.DrawingFontFamily, span.Bold, span.Italic),
                 span.Color ?? OfficeColor.Black,
                 textAdvanceWidth: textAdvance);
         } else {
@@ -174,7 +174,7 @@ public sealed partial class PdfReadPage {
                 clip.X,
                 clip.Y,
                 officeClipPath,
-                ToOfficeFontInfo(span.BaseFont, span.FontSize, span.DrawingFontFamily, span.IsBold, span.IsItalic),
+                ToOfficeFontInfo(span.BaseFont, span.FontSize, span.DrawingFontFamily, span.Bold, span.Italic),
                 span.Color ?? OfficeColor.Black,
                 rotationDegrees: -span.RotationDegrees,
                 rotationCenterX: x,
@@ -338,7 +338,7 @@ public sealed partial class PdfReadPage {
         (double X, double Y, double Width, double Height) frame, double baseline, double advance, bool includeEmptyFrame = true) {
         metrics.PreservePaintedGlyphOrder = PreservesPaintedGlyphs(span);
         var bounds = metrics.MeasurePositionedTextBounds(text, frame.X, frame.Y, frame.Width, frame.Height, Math.Max(1D, span.FontSize),
-            ToOfficeFontInfo(span.BaseFont, span.FontSize, span.DrawingFontFamily, span.IsBold, span.IsItalic),
+            ToOfficeFontInfo(span.BaseFont, span.FontSize, span.DrawingFontFamily, span.Bold, span.Italic),
             advance > 0D ? advance : frame.Width, OfficeAlignment.Left, OfficeTextFeatureSettings.Default, "", Math.Max(1D, span.FontSize),
             OfficeTextDecorationStyle.None, OfficeTextDecorationStyle.None);
         if (!bounds.HasInk && !includeEmptyFrame) return (0D, 0D, 0D, 0D);

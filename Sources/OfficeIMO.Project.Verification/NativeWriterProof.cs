@@ -2,7 +2,7 @@ using OfficeIMO.Project;
 using OfficeIMO;
 
 internal static class NativeWriterProof {
-    internal static int Create(string output, ProjectFileFormat format = ProjectFileFormat.Automatic, bool minimal = false) {
+    internal static int Create(string output, ProjectFileFormat format = ProjectFileFormat.Auto, bool minimal = false) {
         if (File.Exists(output)) throw new IOException("Choose a new output file.");
         using var document = ProjectDocument.Create(); document.Name = "Native authored project"; document.Title = "Native authoring proof";
         document.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0); document.Settings.ScheduleFromStart = true;

@@ -147,7 +147,7 @@ namespace OfficeIMO.Tests {
                         finding => finding.Code == "layout-shape-off-slide");
                 }
 
-                using PowerPointDocument reopened = PowerPointDocument.Load(path, new PowerPointLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+                using PowerPointDocument reopened = PowerPointDocument.Load(path, new PowerPointLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
                 Assert.DoesNotContain(reopened.Slides[0].Shapes, shape => shape.Name == "Outside");
             } finally {
                 if (File.Exists(path)) File.Delete(path);

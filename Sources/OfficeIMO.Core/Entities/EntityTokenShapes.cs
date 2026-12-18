@@ -4,7 +4,7 @@ namespace OfficeIMO.Entities;
 
 /// <summary>Token shapes a recognizer can request.</summary>
 [Flags]
-public enum EntityTokenShape {
+public enum EntityTokenShapes {
     /// <summary>No token shapes.</summary>
     None = 0,
     /// <summary>A maximal ASCII digit run, including single separators.</summary>

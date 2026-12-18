@@ -121,11 +121,11 @@ internal sealed partial class OfficeRasterCanvas {
 
         List<List<OfficePoint>> contours;
         if (font is IOfficeCffBoundedFontProgram cff) {
-            contours = cff.GetShapedTextContoursBounded(text, run, originX, originY, size, MaximumTextOutlinePointsPerRun, _cancellationToken, _cffOperationBudget);
+            contours = OfficeFontContours.Mutable(cff.GetShapedTextContoursBounded(text, run, originX, originY, size, MaximumTextOutlinePointsPerRun, _cancellationToken, _cffOperationBudget));
         } else if (font is IOfficeBoundedFontProgram bounded) {
-            contours = bounded.GetShapedTextContoursBounded(text, run, originX, originY, size, MaximumTextOutlinePointsPerRun, _cancellationToken);
+            contours = OfficeFontContours.Mutable(bounded.GetShapedTextContoursBounded(text, run, originX, originY, size, MaximumTextOutlinePointsPerRun, _cancellationToken));
         } else {
-            contours = font.GetShapedTextContours(text, run, originX, originY, size);
+            contours = OfficeFontContours.Mutable(font.GetShapedTextContours(text, run, originX, originY, size));
             EnsureBoundedContourPoints(contours, MaximumTextOutlinePointsPerRun);
         }
         AlignVerticalContoursToTop(contours, y);
@@ -253,7 +253,7 @@ internal sealed partial class OfficeRasterCanvas {
         if (TryGetShapedTextRun(text, font, featureSettings, resolvedDirection, out OfficeTextShapingResult run)) {
             string logicalText = OfficeArabicTextShaper.ToLogicalText(text);
             if (font is IOfficeCffBoundedFontProgram cff) {
-                return cff.GetShapedTextContoursBounded(
+                return OfficeFontContours.Mutable(cff.GetShapedTextContoursBounded(
                     logicalText,
                     run,
                     x,
@@ -261,20 +261,20 @@ internal sealed partial class OfficeRasterCanvas {
                     fontSize,
                     MaximumTextOutlinePointsPerRun,
                     _cancellationToken,
-                    _cffOperationBudget);
+                    _cffOperationBudget));
             }
             if (font is IOfficeBoundedFontProgram bounded) {
-                return bounded.GetShapedTextContoursBounded(
+                return OfficeFontContours.Mutable(bounded.GetShapedTextContoursBounded(
                     logicalText,
                     run,
                     x,
                     y,
                     fontSize,
                     MaximumTextOutlinePointsPerRun,
-                    _cancellationToken);
+                    _cancellationToken));
             }
             _cancellationToken.ThrowIfCancellationRequested();
-            List<List<OfficePoint>> contours = font.GetShapedTextContours(logicalText, run, x, y, fontSize);
+            List<List<OfficePoint>> contours = OfficeFontContours.Mutable(font.GetShapedTextContours(logicalText, run, x, y, fontSize));
             _cancellationToken.ThrowIfCancellationRequested();
             EnsureBoundedContourPoints(contours, MaximumTextOutlinePointsPerRun);
             return contours;
@@ -333,26 +333,26 @@ internal sealed partial class OfficeRasterCanvas {
         double y,
         double fontSize) {
         if (font is IOfficeCffBoundedFontProgram cff) {
-            return cff.GetTextContoursBounded(
+            return OfficeFontContours.Mutable(cff.GetTextContoursBounded(
                 text,
                 x,
                 y,
                 fontSize,
                 MaximumTextOutlinePointsPerRun,
                 _cancellationToken,
-                _cffOperationBudget);
+                _cffOperationBudget));
         }
         if (font is IOfficeBoundedFontProgram bounded) {
-            return bounded.GetTextContoursBounded(
+            return OfficeFontContours.Mutable(bounded.GetTextContoursBounded(
                 text,
                 x,
                 y,
                 fontSize,
                 MaximumTextOutlinePointsPerRun,
-                _cancellationToken);
+                _cancellationToken));
         }
         _cancellationToken.ThrowIfCancellationRequested();
-        List<List<OfficePoint>> contours = font.GetTextContours(text, x, y, fontSize);
+        List<List<OfficePoint>> contours = OfficeFontContours.Mutable(font.GetTextContours(text, x, y, fontSize));
         _cancellationToken.ThrowIfCancellationRequested();
         EnsureBoundedContourPoints(contours, MaximumTextOutlinePointsPerRun);
         return contours;

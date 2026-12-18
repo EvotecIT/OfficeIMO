@@ -42,7 +42,7 @@ internal static partial class OpenDocumentInspectionProjection {
         for (int index = 0; index < document.Pages.Count; index++) {
             token.ThrowIfCancellationRequested(); OdgPage page = document.Pages[index];
             builder.Add("odf.drawing", "Page master reference", page.MasterPageName, "native-reference",
-                new ReaderLocation { Path = path, Page = index + 1, SourceBlockKind = "drawing-page" });
+                new ReaderLocation { Path = path, PageNumber = index + 1, SourceBlockKind = "drawing-page" });
             AddLayers(page.EffectiveLayers, index + 1, null);
         }
         foreach (OdgMasterPage master in document.MasterPages) AddLayers(master.Layers, null, master.Name);
@@ -50,7 +50,7 @@ internal static partial class OpenDocumentInspectionProjection {
             foreach (OdgLayer layer in layers) {
                 token.ThrowIfCancellationRequested();
                 builder.Add(OfficeDocumentInspectionCategories.Visibility, "Layer", layer.Display.ToString(), "visibility-state",
-                    new ReaderLocation { Path = path, Page = page, SourceBlockKind = "layer", BlockAnchor = master }, layer.Name,
+                    new ReaderLocation { Path = path, PageNumber = page, SourceBlockKind = "layer", BlockAnchor = master }, layer.Name,
                     ReaderInspectionMetadataBuilder.Attributes(("visibleOnScreen", layer.IsVisible() ? "true" : "false"),
                         ("visibleInPrint", layer.IsVisible(true) ? "true" : "false"), ("masterName", master), ("protectedEditingHint", layer.IsProtected ? "true" : "false")));
             }

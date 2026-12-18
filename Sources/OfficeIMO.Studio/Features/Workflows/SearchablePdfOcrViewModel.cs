@@ -19,7 +19,7 @@ internal sealed record SearchablePdfOcrOutcome(
     PdfSearchableWorkflowResult? Workflow = null);
 
 internal sealed record SearchablePdfOcrOptions(
-    TesseractOcrLanguage Languages,
+    TesseractOcrLanguages Languages,
     bool ProvisionMissingLanguageData,
     OfficeFileConflictPolicy OutputConflictPolicy,
     PdfOcrMergeOptions Pdf) {
@@ -74,13 +74,13 @@ internal sealed class SearchablePdfOcrService : ISearchablePdfOcrService {
 }
 
 public sealed partial class OcrLanguageChoice : ObservableObject {
-    internal OcrLanguageChoice(TesseractOcrLanguage value, string label, bool isSelected = false) {
+    internal OcrLanguageChoice(TesseractOcrLanguages value, string label, bool isSelected = false) {
         Value = value;
         Label = label;
         _isSelected = isSelected;
     }
 
-    internal TesseractOcrLanguage Value { get; }
+    internal TesseractOcrLanguages Value { get; }
 
     public string Label { get; }
 
@@ -88,10 +88,10 @@ public sealed partial class OcrLanguageChoice : ObservableObject {
     private bool _isSelected;
 
     internal static IReadOnlyList<OcrLanguageChoice> CreateChoices(IStudioLocalizer localizer) =>
-        TesseractOcrLanguages.Supported.Select(language => new OcrLanguageChoice(language,
-            localizer.GetOrDefault($"Ocr.Language.{language}", FormatLanguage(language)), language == TesseractOcrLanguage.English)).ToArray();
+        TesseractOcrLanguageCatalog.Supported.Select(language => new OcrLanguageChoice(language,
+            localizer.GetOrDefault($"Ocr.Language.{language}", FormatLanguage(language)), language == TesseractOcrLanguages.English)).ToArray();
 
-    private static string FormatLanguage(TesseractOcrLanguage language) {
+    private static string FormatLanguage(TesseractOcrLanguages language) {
         string name = language.ToString();
         var label = new System.Text.StringBuilder(name.Length + 4);
         for (int index = 0; index < name.Length; index++) {
@@ -329,9 +329,9 @@ public sealed partial class SearchablePdfOcrViewModel : ObservableObject, IDispo
                 throw new InvalidOperationException(
                     T("Error.OutputOpen", "That PDF is already open in another tab. Close it or choose a different output file name."));
             }
-            TesseractOcrLanguage selectedLanguages = Languages
+            TesseractOcrLanguages selectedLanguages = Languages
                 .Where(static choice => choice.IsSelected)
-                .Aggregate((TesseractOcrLanguage)0, static (current, choice) => current | choice.Value);
+                .Aggregate((TesseractOcrLanguages)0, static (current, choice) => current | choice.Value);
             var options = new SearchablePdfOcrOptions(
                 selectedLanguages,
                 ProvisionMissingLanguageData,
@@ -367,11 +367,11 @@ public sealed partial class SearchablePdfOcrViewModel : ObservableObject, IDispo
                 .ConfigureAwait(true);
             HasRecovery = result.Workflow?.Recovery is not null;
             if (result.Workflow is { Status: not OfficeWorkflowStatus.Completed } workflow) {
-                Status = workflow.Status == OfficeWorkflowStatus.Cancelled
+                Status = workflow.Status == OfficeWorkflowStatus.Canceled
                     ? T("Status.Cancelled", "OCR cancelled") : workflow.Status == OfficeWorkflowStatus.Unconfirmed
                         ? _localizer.GetOrDefault("Jobs.Unconfirmed", "Check output") : T("Status.Failed", "OCR could not finish");
                 Summary = workflow.Summary;
-                if (workflow.Status != OfficeWorkflowStatus.Cancelled) ErrorMessage = workflow.Summary;
+                if (workflow.Status != OfficeWorkflowStatus.Canceled) ErrorMessage = workflow.Summary;
                 job?.Complete(workflow.Status, null, workflow.Summary, workflow.Recovery);
                 return;
             }
@@ -386,7 +386,7 @@ public sealed partial class SearchablePdfOcrViewModel : ObservableObject, IDispo
         } catch (OperationCanceledException) when (operation.IsCancellationRequested) {
             Status = T("Status.Cancelled", "OCR cancelled");
             Summary = T("Summary.SourceUnchanged", "The source PDF was not changed.");
-            job?.Complete(OfficeIMO.Workflows.OfficeWorkflowStatus.Cancelled, null, Summary);
+            job?.Complete(OfficeIMO.Workflows.OfficeWorkflowStatus.Canceled, null, Summary);
         } catch (Exception ex) {
             Status = T("Status.Failed", "OCR could not finish");
             Summary = T("Summary.SourceUnchanged", "The source PDF was not changed.");

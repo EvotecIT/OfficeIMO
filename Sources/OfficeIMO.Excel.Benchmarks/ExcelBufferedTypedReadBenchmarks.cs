@@ -58,7 +58,7 @@ public class ExcelBufferedTypedReadBenchmarks {
                 writer.Write("</sheetData></worksheet>");
             }
             ReadAll(validate: true);
-            foreach (var mode in new[] { ExcelExecutionMode.Automatic, ExcelExecutionMode.Sequential, ExcelExecutionMode.Parallel })
+            foreach (var mode in new[] { ExcelExecutionMode.Auto, ExcelExecutionMode.Sequential, ExcelExecutionMode.Parallel })
                 ReadAll(validate: true, mode);
         } catch {
             Cleanup();
@@ -70,7 +70,7 @@ public class ExcelBufferedTypedReadBenchmarks {
     public long Read() => ReadAll(validate: false);
 
     [Benchmark]
-    public long ReadAutomatic() => ReadAll(validate: false, ExcelExecutionMode.Automatic);
+    public long ReadAutomatic() => ReadAll(validate: false, ExcelExecutionMode.Auto);
 
     [Benchmark]
     public long ReadSequential() => ReadAll(validate: false, ExcelExecutionMode.Sequential);

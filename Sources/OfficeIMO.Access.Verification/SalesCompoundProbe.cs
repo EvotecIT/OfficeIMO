@@ -32,7 +32,7 @@ internal static class SalesCompoundProbe {
             finally { Marshal.ReleaseComObject(root); }
         } finally { Marshal.ReleaseComObject(buffer); }
 
-        using var document = AccessDocument.Load(path, new AccessLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        using var document = AccessDocument.Load(path, new AccessLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         if (document.Profile != AccessFormatProfile.Jet4 || streams.Count != 48 || document.ApplicationStreams.Count != streams.Count)
             throw new InvalidDataException($"Unexpected Sales stream inventory ({streams.Count}).");
         foreach (var stream in document.ApplicationStreams) {

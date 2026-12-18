@@ -57,7 +57,7 @@ internal sealed class OfficeConversionDiagnostic {
         string message,
         bool representsDataLoss,
         OfficeCompatibilityState? compatibilityState = null,
-        OfficeCompatibilityImpact compatibilityImpact = OfficeCompatibilityImpact.None,
+        OfficeCompatibilityImpacts compatibilityImpact = OfficeCompatibilityImpacts.None,
         string? sourceLocation = null,
         string? fallbackArtifact = null) {
         Code = code;
@@ -66,8 +66,8 @@ internal sealed class OfficeConversionDiagnostic {
         Message = message;
         RepresentsDataLoss = representsDataLoss;
         CompatibilityState = compatibilityState ?? InferCompatibilityState(category, representsDataLoss);
-        CompatibilityImpact = compatibilityImpact == OfficeCompatibilityImpact.None && representsDataLoss
-            ? OfficeCompatibilityImpact.Semantic | OfficeCompatibilityImpact.Carrier
+        CompatibilityImpact = compatibilityImpact == OfficeCompatibilityImpacts.None && representsDataLoss
+            ? OfficeCompatibilityImpacts.Semantic | OfficeCompatibilityImpacts.Carrier
             : compatibilityImpact;
         SourceLocation = sourceLocation;
         FallbackArtifact = fallbackArtifact;
@@ -79,7 +79,7 @@ internal sealed class OfficeConversionDiagnostic {
         OfficeConversionDiagnosticSeverity severity,
         string message,
         OfficeCompatibilityState compatibilityState,
-        OfficeCompatibilityImpact compatibilityImpact,
+        OfficeCompatibilityImpacts compatibilityImpact,
         bool representsDataLoss,
         string? sourceLocation = null,
         string? fallbackArtifact = null)
@@ -120,7 +120,7 @@ internal sealed class OfficeConversionDiagnostic {
     public OfficeCompatibilityState CompatibilityState { get; }
 
     /// <summary>Gets the fidelity dimensions affected by the finding.</summary>
-    public OfficeCompatibilityImpact CompatibilityImpact { get; }
+    public OfficeCompatibilityImpacts CompatibilityImpact { get; }
 
     /// <summary>Gets the related source part, story, sheet, range, record, or other location.</summary>
     public string? SourceLocation { get; }

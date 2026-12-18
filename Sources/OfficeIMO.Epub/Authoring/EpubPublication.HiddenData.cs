@@ -12,7 +12,7 @@ public sealed partial class EpubPublication {
     /// Removes the selected categories of metadata and hidden data, then reports what was found and what happened to each item.
     /// Title, language and identifier stay because a valid publication requires them. Save the publication to keep the result.
     /// </summary>
-    /// <param name="options">Categories to remove; defaults to <see cref="OfficeHiddenDataKind.Default"/>, which keeps provenance.</param>
+    /// <param name="options">Categories to remove; defaults to <see cref="OfficeHiddenDataKinds.Default"/>, which keeps provenance.</param>
     public OfficeHiddenDataReport RemoveHiddenData(OfficeHiddenDataOptions? options = null) =>
         CollectHiddenData(options ?? new OfficeHiddenDataOptions());
 
@@ -25,7 +25,7 @@ public sealed partial class EpubPublication {
     }
 
     private void CollectEpubDocumentProperties(OfficeHiddenDataCollector collector) {
-        const OfficeHiddenDataKind kind = OfficeHiddenDataKind.DocumentProperties;
+        const OfficeHiddenDataKinds kind = OfficeHiddenDataKinds.DocumentProperties;
         string location = PackagePath;
         foreach (XElement element in RequireSection("metadata").Elements().ToList()) {
             if (element.Name.Namespace == Dc) {
@@ -52,7 +52,7 @@ public sealed partial class EpubPublication {
         foreach (XElement element in RequireSection("metadata").Elements(Opf + "meta").ToList()) {
             string? name = (string?)element.Attribute("name");
             if (string.IsNullOrEmpty(name) || name == "cover") continue;
-            collector.Add(OfficeHiddenDataKind.CustomProperties, PackagePath, "Metadata '" + name + "'", (string?)element.Attribute("content"),
+            collector.Add(OfficeHiddenDataKinds.CustomProperties, PackagePath, "Metadata '" + name + "'", (string?)element.Attribute("content"),
                 () => RemoveMetadataElement(element));
         }
     }

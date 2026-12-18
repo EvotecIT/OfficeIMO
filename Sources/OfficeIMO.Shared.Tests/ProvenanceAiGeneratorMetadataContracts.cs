@@ -458,10 +458,10 @@ public sealed class ProvenanceAiGeneratorMetadataContracts {
     }
 
     [Theory]
-    [InlineData(OfficeHiddenDataKind.Provenance)]
-    [InlineData(OfficeHiddenDataKind.Provenance | OfficeHiddenDataKind.ImageMetadata)]
-    [InlineData(OfficeHiddenDataKind.ImageMetadata)]
-    public void HiddenDataKeepsMalformedDeclarationsAndReportsEachOneTruthfully(OfficeHiddenDataKind kinds) {
+    [InlineData(OfficeHiddenDataKinds.Provenance)]
+    [InlineData(OfficeHiddenDataKinds.Provenance | OfficeHiddenDataKinds.ImageMetadata)]
+    [InlineData(OfficeHiddenDataKinds.ImageMetadata)]
+    public void HiddenDataKeepsMalformedDeclarationsAndReportsEachOneTruthfully(OfficeHiddenDataKinds kinds) {
         var metadata = new OfficeImageMetadata {
             XmpProfile = Encoding.UTF8.GetBytes(
                 "<rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\" xmlns:xmp=\"http://ns.adobe.com/xap/1.0/\" xmlns:p=\"urn:private\">" +
@@ -474,7 +474,7 @@ public sealed class ProvenanceAiGeneratorMetadataContracts {
         byte[] output = OfficeIMO.Core.Internal.OfficeHiddenDataAssets.ProcessImage(png, "probe.png", collector) ?? png;
 
         OfficeProvenanceEvidence[] remaining = OfficeProvenanceInspector.Inspect(output, "probe.png").Evidence.ToArray();
-        OfficeHiddenDataFinding[] findings = collector.Build().GetFindings(OfficeHiddenDataKind.Provenance).ToArray();
+        OfficeHiddenDataFinding[] findings = collector.Build().GetFindings(OfficeHiddenDataKinds.Provenance).ToArray();
         Assert.Contains(remaining, item => !item.IsStructurallyValid);
         OfficeHiddenDataFinding malformed = Assert.Single(findings, finding => !finding.Provenance!.IsStructurallyValid);
         Assert.Equal(OfficeHiddenDataOutcome.Retained, malformed.Outcome);

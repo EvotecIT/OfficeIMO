@@ -75,7 +75,7 @@ The row, column and table style setters on `ExcelSheet` drop the `Set` prefix, t
 
 ## Composing an Excel workbook in one block
 
-`ExcelDocument.Create(path, b => ...)` builds a workbook through scopes: `b.Sheet("Orders", s => s.Cell("A1", c => c.Value("Revenue").Bold()).Cell("A2", 42).Table(orders, row: 4, configure: t => t.Style(ExcelTableStyle.TableStyleMedium9)).Chart(OfficeChartType.ColumnClustered, "A4:B7", configure: c => c.Title("Revenue")))`. Each keyword is the `Add...` method without the prefix (`Sheet`, `Table`, `Chart`, `Image`), or `Cell` and `Range`, and returns the scope; inside a lambda, `scope.Model` is the Excel object itself. Saving stays explicit: call `Save()`, or create the workbook with `PersistenceMode = DocumentPersistenceMode.SaveOnDispose` to save it on `Dispose()`. If `compose` throws, the workbook is released without being saved.
+`ExcelDocument.Create(path, b => ...)` builds a workbook through scopes: `b.Sheet("Orders", s => s.Cell("A1", c => c.Value("Revenue").Bold()).Cell("A2", 42).Table(orders, row: 4, configure: t => t.Style(ExcelTableStyle.TableStyleMedium9)).Chart(OfficeChartType.ColumnClustered, "A4:B7", configure: c => c.Title("Revenue")))`. Each keyword is the `Add...` method without the prefix (`Sheet`, `Table`, `Chart`, `Image`), or `Cell` and `Range`, and returns the scope; inside a lambda, `scope.Model` is the Excel object itself. Saving stays explicit: call `Save()`, or create the workbook with `PersistenceMode = OfficeDocumentPersistenceMode.SaveOnDispose` to save it on `Dispose()`. If `compose` throws, the workbook is released without being saved.
 
 ## `ExcelDocument.Create(path, null)`
 

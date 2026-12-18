@@ -113,19 +113,19 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Adds a picture content control containing an image to the paragraph.
         /// </summary>
-        /// <param name="filePath">Image file path.</param>
+        /// <param name="path">Image file path.</param>
         /// <param name="width">Optional physical width of the image.</param>
         /// <param name="height">Optional physical height of the image.</param>
         /// <param name="alias">Optional alias for the control.</param>
         /// <param name="tag">Optional tag for the control.</param>
         /// <returns>The created <see cref="WordPictureControl"/> instance.</returns>
-        public WordPictureControl AddPictureControl(string filePath, OfficeLength? width = null, OfficeLength? height = null, string? alias = null, string? tag = null) {
+        public WordPictureControl AddPictureControl(string path, OfficeLength? width = null, OfficeLength? height = null, string? alias = null, string? tag = null) {
             OfficeXmlNode paragraph = ParagraphNode;
             OfficeXmlNode control = NewInlineControl(alias, tag, addId: true);
             WordStructuredDocumentTag.Child(control.WChild("sdtPr"), "picture", create: true);
             OfficeXmlNode content = WordStructuredDocumentTag.Child(control, "sdtContent", create: true);
             OfficeXmlNode run = WordStructuredDocumentTag.Child(content, "r", create: true);
-            WordParagraph.Wrap(_document, paragraph, run).AddImage(filePath, width, height);
+            WordParagraph.Wrap(_document, paragraph, run).AddImage(path, width, height);
             control = AttachInlineControl(control);
             return new WordPictureControl(this, control);
         }

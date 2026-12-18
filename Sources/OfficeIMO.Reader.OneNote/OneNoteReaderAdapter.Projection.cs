@@ -129,7 +129,7 @@ internal static partial class OneNoteReaderAdapter {
     private static ReaderLocation BuildLocation(SourceInfo source, int pageIndex, string blockKind, string anchor, string? hierarchy = null, int? tableIndex = null) {
         return new ReaderLocation {
             Path = source.Path,
-            Page = pageIndex + 1,
+            PageNumber = pageIndex + 1,
             SourceBlockIndex = pageIndex,
             SourceBlockKind = blockKind,
             BlockAnchor = anchor,

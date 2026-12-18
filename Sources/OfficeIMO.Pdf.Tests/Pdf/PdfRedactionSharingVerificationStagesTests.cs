@@ -31,7 +31,7 @@ namespace OfficeIMO.Tests.Pdf {
             PdfRedactionPlan plan = source.Redactions.Plan(areas);
 
             PdfRedactionSharingResult result = source.Redactions.ApplyForSharing(plan,
-                new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKind.DocumentProperties },
+                new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKinds.DocumentProperties },
                 verificationOptions: new PdfRedactionVerificationOptions {
                     // Rendering counts repeated content visits; the exact source-stream budgets
                     // qualify reading and lineage here, not that separate rendering work budget.
@@ -54,7 +54,7 @@ namespace OfficeIMO.Tests.Pdf {
             PdfRedactionVerificationOptions verification = CreateVerification(validator);
 
             PdfRedactionSharingResult result = source.Redactions.ApplyForSharing(plan,
-                new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKind.DocumentProperties },
+                new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKinds.DocumentProperties },
                 verificationOptions: verification);
 
             Assert.True(result.Summary.IsVerified);
@@ -75,7 +75,7 @@ namespace OfficeIMO.Tests.Pdf {
             PdfRedactionVerificationOptions verification = CreateVerification();
 
             PdfRedactionSharingResult result = source.Redactions.ApplyForSharing(plan, new OfficeHiddenDataOptions {
-                Kinds = OfficeHiddenDataKind.Attachments
+                Kinds = OfficeHiddenDataKinds.Attachments
             }, verificationOptions: verification);
 
             Assert.True(result.Summary.IsVerified);
@@ -91,7 +91,7 @@ namespace OfficeIMO.Tests.Pdf {
             FinalArtifactValidator validator = new FinalArtifactValidator { Accept = false };
 
             Assert.Throws<InvalidOperationException>(() => source.Redactions.ApplyForSharing(plan,
-                new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKind.DocumentProperties },
+                new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKinds.DocumentProperties },
                 verificationOptions: CreateVerification(validator)));
 
             Assert.Equal(1, validator.Calls);

@@ -6,7 +6,7 @@ namespace OfficeIMO.Entities;
 public static class EntityCatalogBuilderExtensions {
     /// <summary>Registers Polish national, tax, company and identity document identifiers.</summary>
     public static EntityCatalogBuilder AddPoland(this EntityCatalogBuilder builder) {
-        AddPack(builder, "poland", EntityTokenShape.DigitRun | EntityTokenShape.AlphaNumericRun, PolandRecognizers.Recognize,
+        AddPack(builder, "poland", EntityTokenShapes.DigitRun | EntityTokenShapes.AlphaNumericRun, PolandRecognizers.Recognize,
             PolandSchemes.Pesel, PolandSchemes.Nip, PolandSchemes.Regon, PolandSchemes.Krs, PolandSchemes.IdentityCard, PolandSchemes.Passport);
 
         PolandKeywords.Register(builder);
@@ -18,14 +18,14 @@ public static class EntityCatalogBuilderExtensions {
         if (builder == null) throw new ArgumentNullException(nameof(builder));
         var schemes = new EntityScheme[EuVatSchemes.All.Count];
         for (int index = 0; index < schemes.Length; index++) schemes[index] = EuVatSchemes.All[index];
-        AddPack(builder, "eu-vat", EntityTokenShape.DigitRun | EntityTokenShape.AlphaNumericRun, EuVatRecognizer.Recognize, schemes);
+        AddPack(builder, "eu-vat", EntityTokenShapes.DigitRun | EntityTokenShapes.AlphaNumericRun, EuVatRecognizer.Recognize, schemes);
         EuVatKeywords.Register(builder);
         return builder;
     }
 
     /// <summary>Registers UK national insurance, company and VAT identifiers.</summary>
     public static EntityCatalogBuilder AddUnitedKingdom(this EntityCatalogBuilder builder) {
-        AddPack(builder, "united-kingdom", EntityTokenShape.DigitRun | EntityTokenShape.AlphaNumericRun, UnitedKingdomRecognizers.Recognize,
+        AddPack(builder, "united-kingdom", EntityTokenShapes.DigitRun | EntityTokenShapes.AlphaNumericRun, UnitedKingdomRecognizers.Recognize,
             UnitedKingdomSchemes.Nino, UnitedKingdomSchemes.Company, UnitedKingdomSchemes.Vat);
 
         return builder.AddKeyword("GB.NINO", "en", "NINO").AddKeyword("GB.NINO", "en", "National Insurance number")
@@ -36,7 +36,7 @@ public static class EntityCatalogBuilderExtensions {
 
     /// <summary>Registers US Social Security and Employer Identification numbers.</summary>
     public static EntityCatalogBuilder AddUnitedStates(this EntityCatalogBuilder builder) {
-        AddPack(builder, "united-states", EntityTokenShape.DigitRun, UnitedStatesRecognizers.Recognize,
+        AddPack(builder, "united-states", EntityTokenShapes.DigitRun, UnitedStatesRecognizers.Recognize,
             UnitedStatesSchemes.Ssn, UnitedStatesSchemes.Ein);
 
         return builder.AddKeyword("US.SSN", "en", "SSN").AddKeyword("US.SSN", "en", "social security number")
@@ -46,7 +46,7 @@ public static class EntityCatalogBuilderExtensions {
 
     /// <summary>Registers IBAN, BIC, payment cards, ISIN and LEI identifiers.</summary>
     public static EntityCatalogBuilder AddFinancial(this EntityCatalogBuilder builder) {
-        AddPack(builder, "financial", EntityTokenShape.DigitRun | EntityTokenShape.AlphaNumericRun, FinancialRecognizers.Recognize,
+        AddPack(builder, "financial", EntityTokenShapes.DigitRun | EntityTokenShapes.AlphaNumericRun, FinancialRecognizers.Recognize,
             FinancialSchemes.Iban, FinancialSchemes.Bic, FinancialSchemes.Card, FinancialSchemes.Isin, FinancialSchemes.Lei);
 
         return builder.AddKeyword("IBAN", "en", "IBAN").AddKeyword("IBAN", "pl", "nr rachunku")
@@ -58,14 +58,14 @@ public static class EntityCatalogBuilderExtensions {
 
     /// <summary>Registers email addresses and URLs.</summary>
     public static EntityCatalogBuilder AddInternet(this EntityCatalogBuilder builder) {
-        AddPack(builder, "internet", EntityTokenShape.At | EntityTokenShape.Scheme, InternetRecognizers.Recognize,
+        AddPack(builder, "internet", EntityTokenShapes.At | EntityTokenShapes.Scheme, InternetRecognizers.Recognize,
             InternetSchemes.Email, InternetSchemes.Url);
 
         return builder.AddKeyword("EMAIL", "en", "email").AddKeyword("EMAIL", "en", "e-mail")
             .AddKeyword("EMAIL", "pl", "adres e-mail").AddKeyword("URL", "en", "URL");
     }
 
-    private static void AddPack(EntityCatalogBuilder builder, string id, EntityTokenShape shapes,
+    private static void AddPack(EntityCatalogBuilder builder, string id, EntityTokenShapes shapes,
         Action<EntityRecognitionContext, EntityToken> recognize, params EntityScheme[] schemes) {
         if (builder == null) throw new ArgumentNullException(nameof(builder));
         foreach (EntityScheme scheme in schemes) builder.Add(scheme);

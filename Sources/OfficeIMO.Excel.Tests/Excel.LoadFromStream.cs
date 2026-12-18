@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests
             using var input = new CountLoadReadsMemoryStream(File.ReadAllBytes(path));
             using var cancellation = new CancellationTokenSource();
             cancellation.Cancel();
-            var options = new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly };
+            var options = new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly };
 
             OperationCanceledException error = Assert.ThrowsAny<OperationCanceledException>(() => {
                 using ExcelDocument document = ExcelDocument.Load(input, options, cancellation.Token);
@@ -223,7 +223,7 @@ namespace OfficeIMO.Tests
                 memory.Write(bytes, 0, bytes.Length);
                 memory.Seek(0, SeekOrigin.Begin);
 
-                using (var document = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose }))
+                using (var document = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose }))
                 {
                     Assert.True(document.IsPackageDeferred);
                     var sheet = document.Sheets[0];
@@ -264,7 +264,7 @@ namespace OfficeIMO.Tests
                 memory.Write(bytes, 0, bytes.Length);
                 memory.Seek(0, SeekOrigin.Begin);
 
-                await using (var document = await ExcelDocument.LoadAsync(memory, new OfficeIMO.Excel.ExcelLoadOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose }))
+                await using (var document = await ExcelDocument.LoadAsync(memory, new OfficeIMO.Excel.ExcelLoadOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose }))
                 {
                     var sheet = document.Sheets[0];
                     sheet.Cell(1, 1).Value("Updated Async");
@@ -381,7 +381,7 @@ namespace OfficeIMO.Tests
                 }
 
                 using var readOnlyStream = new MemoryStream(File.ReadAllBytes(filePath), writable: false);
-                var ex = Assert.Throws<ArgumentException>(() => ExcelDocument.Load(readOnlyStream, new OfficeIMO.Excel.ExcelLoadOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose }));
+                var ex = Assert.Throws<ArgumentException>(() => ExcelDocument.Load(readOnlyStream, new OfficeIMO.Excel.ExcelLoadOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose }));
                 Assert.Equal("stream", ex.ParamName);
             }
             finally
@@ -407,7 +407,7 @@ namespace OfficeIMO.Tests
                 }
 
                 using var readOnlyStream = new MemoryStream(File.ReadAllBytes(filePath), writable: false);
-                var ex = await Assert.ThrowsAsync<ArgumentException>(() => ExcelDocument.LoadAsync(readOnlyStream, new OfficeIMO.Excel.ExcelLoadOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose }));
+                var ex = await Assert.ThrowsAsync<ArgumentException>(() => ExcelDocument.LoadAsync(readOnlyStream, new OfficeIMO.Excel.ExcelLoadOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose }));
                 Assert.Equal("stream", ex.ParamName);
             }
             finally
@@ -432,7 +432,7 @@ namespace OfficeIMO.Tests
             using var source = new MemoryStream(bytes.ToArray(), writable: true);
             using var document = ExcelDocument.Load(source, new ExcelLoadOptions
             {
-                AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly
+                AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly
             });
 
             Assert.Throws<InvalidOperationException>(() => document.Save());
@@ -459,7 +459,7 @@ namespace OfficeIMO.Tests
         {
             using var source = new MemoryStream();
             using (var document = ExcelDocument.Create(source, new ExcelCreateOptions {
-                PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose
+                PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose
             }))
             {
                 document.AddSheet("Initial");
@@ -530,7 +530,7 @@ namespace OfficeIMO.Tests
 
                 var ex = Assert.Throws<IOException>(() =>
                 {
-                    using var document = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose });
+                    using var document = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose });
                     document.Sheets[0].Cell(1, 1).Value("Updated");
                 });
 

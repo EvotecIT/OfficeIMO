@@ -94,7 +94,7 @@ internal static partial class RtfReaderAdapter {
                 Height = draft.Height,
                 Location = new ReaderLocation {
                     Path = sourcePath,
-                    Page = pageNumber,
+                    PageNumber = pageNumber,
                     SourceBlockKind = "page",
                     BlockAnchor = "rtf-page-" + pageNumber.ToString("D4", CultureInfo.InvariantCulture)
                 },
@@ -208,7 +208,7 @@ internal static partial class RtfReaderAdapter {
                 SourceBlockKind = source.Location.SourceBlockKind,
                 BlockAnchor = source.Location.BlockAnchor,
                 TableIndex = source.Location.TableIndex,
-                Page = pageNumber
+                PageNumber = pageNumber
             }
         };
     }

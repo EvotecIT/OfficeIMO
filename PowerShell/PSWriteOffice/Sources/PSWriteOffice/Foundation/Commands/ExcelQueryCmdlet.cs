@@ -40,8 +40,8 @@ public abstract class ExcelQueryCmdlet : OfficeCmdlet {
             ExcelDocument document;
             try {
                 document = ExcelDocument.Load(path, new ExcelLoadOptions {
-                    AccessMode = DocumentAccessMode.ReadOnly,
-                    PersistenceMode = DocumentPersistenceMode.Explicit
+                    AccessMode = OfficeDocumentAccessMode.ReadOnly,
+                    PersistenceMode = OfficeDocumentPersistenceMode.Explicit
                 });
             } catch (Exception error) when (error is not PipelineStoppedException and not ActionPreferenceStopException
                 and not OperationCanceledException and not OutOfMemoryException and not StackOverflowException) {

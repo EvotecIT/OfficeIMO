@@ -36,11 +36,11 @@ public static partial class OfficeConverter {
             OfficeBatchReport observed = collector.Complete(summary, settings.AllowEmpty);
             report = report with { Summary = observed.Summary, Items = observed.Items, ItemsTruncated = observed.ItemsTruncated,
                 Succeeded = observed.Succeeded, FinishedUtc = DateTimeOffset.UtcNow,
-                State = summary.Cancelled ? OfficeBatchRunState.Cancelled : observed.Succeeded ? OfficeBatchRunState.Completed : OfficeBatchRunState.Failed };
+                State = summary.Canceled ? OfficeBatchRunState.Canceled : observed.Succeeded ? OfficeBatchRunState.Completed : OfficeBatchRunState.Failed };
         } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
             OfficeBatchReport observed = collector.Complete(collector.ObservedSummary(true), settings.AllowEmpty);
             report = report with { Summary = observed.Summary, Items = observed.Items, ItemsTruncated = observed.ItemsTruncated,
-                FinishedUtc = DateTimeOffset.UtcNow, State = OfficeBatchRunState.Cancelled };
+                FinishedUtc = DateTimeOffset.UtcNow, State = OfficeBatchRunState.Canceled };
         } catch (Exception error) when (error is not OutOfMemoryException and not StackOverflowException) {
             string failure = "Batch execution failed (" + error.GetType().Name + "). Review the original execution error before retrying.";
             OfficeBatchReport observed = collector.Complete(collector.ObservedSummary(false, failure), settings.AllowEmpty);

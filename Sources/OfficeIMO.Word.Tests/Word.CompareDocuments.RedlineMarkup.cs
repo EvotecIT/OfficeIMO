@@ -50,7 +50,7 @@ namespace OfficeIMO.Tests {
             string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_replacement_order_output.docx");
             WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
 
-            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Paragraph paragraph = WordPartXml.Body(redline).Elements<Paragraph>().First();
             // The two changed words and the space between them are one replacement, new text first, as Word writes it.
             List<string> pieces = paragraph.ChildElements
@@ -88,7 +88,7 @@ namespace OfficeIMO.Tests {
             string outputPath = Path.Combine(_directoryWithFiles, $"compare_redline_default_author_{name}_output.docx");
             WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
 
-            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Body body = WordPartXml.Body(redline);
             List<string?> authors = body.Descendants<InsertedRun>().Select(run => run.Author?.Value)
                 .Concat(body.Descendants<DeletedRun>().Select(run => run.Author?.Value)).ToList();
@@ -118,7 +118,7 @@ namespace OfficeIMO.Tests {
             string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_section_ppr_output.docx");
             WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
 
-            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             List<ParagraphPropertiesChange> changes = WordPartXml.Body(redline).Descendants<ParagraphPropertiesChange>().ToList();
             Assert.NotEmpty(changes);
             // The previous properties hold neither a section break nor the source's footer reference.
@@ -149,7 +149,7 @@ namespace OfficeIMO.Tests {
             string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_section_output.docx");
             WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
 
-            using (WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 // Like Word, the deleted paragraph that ended the first section keeps its section break, and the cover page
                 // shows the deleted header too. The footer holds a page number field and stays off the break: Word can't
                 // open a deleted section break whose header or footer holds a field.
@@ -2045,7 +2045,7 @@ namespace OfficeIMO.Tests {
 
             // Paragraphs that share no words aren't one edited paragraph: the new ones come first, whole, and the removed
             // ones follow them, in their own order, before the next paragraph both documents keep.
-            using (WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 List<Paragraph> body = WordPartXml.Body(redline).Elements<Paragraph>().ToList();
                 Assert.Equal(new[] { "Shared opening", "Hiring plans paused", "Office relocation scheduled", "Quarterly revenue grew", "Margins held steady", "Shared closing" },
                     body.Select(paragraph => paragraph.InnerText).ToArray());
@@ -2223,7 +2223,7 @@ namespace OfficeIMO.Tests {
 
             // The two changed paragraphs share many words taken together, so each stays one edited paragraph, its words
             // marked, even the second, whose own words are all new.
-            using (WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 List<Paragraph> body = WordPartXml.Body(redline).Elements<Paragraph>().ToList();
                 Assert.Equal(4, body.Count);
                 Assert.All(body.Skip(1).Take(2), paragraph => {
@@ -2290,7 +2290,7 @@ namespace OfficeIMO.Tests {
 
             // The two empty paragraphs that end the stories stand for each other instead, so the removed paragraph has a
             // place before the last one and isn't merged into a new paragraph word by word.
-            using (WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 List<Paragraph> body = WordPartXml.Body(redline).Elements<Paragraph>().ToList();
                 Paragraph removed = Assert.Single(body, paragraph => paragraph.InnerText == "Quarterly revenue grew");
                 Assert.Empty(removed.Descendants<InsertedRun>());
@@ -2354,7 +2354,7 @@ namespace OfficeIMO.Tests {
             string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_trailing_section_output.docx");
             WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
 
-            using (WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 var errors = redline.ValidateDocument();
                 Assert.True(errors.Count == 0, FormatValidationErrors(errors));
             }
@@ -2889,7 +2889,7 @@ namespace OfficeIMO.Tests {
             string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_list_output.docx");
             WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
 
-            using (WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 // Like Word, the deleted items keep their numbers: the list they use is copied into the redline.
                 List<Paragraph> items = WordPartXml.Body(redline).Elements<Paragraph>()
                     .Where(paragraph => paragraph.ParagraphProperties?.NumberingProperties != null).ToList();
@@ -2932,7 +2932,7 @@ namespace OfficeIMO.Tests {
             string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_picture_output.docx");
             WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
 
-            using (WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 // Like Word, the deleted paragraph keeps its picture as deleted content, once, with its text.
                 Body body = WordPartXml.Body(redline);
                 DocumentFormat.OpenXml.Wordprocessing.Drawing drawing = Assert.Single(body.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
@@ -2959,7 +2959,7 @@ namespace OfficeIMO.Tests {
             // A caller that doesn't compare images gets no picture in the deleted paragraph.
             string withoutImages = Path.Combine(_directoryWithFiles, "compare_redline_deleted_picture_no_images.docx");
             WordDocumentComparer.Compare(sourcePath, targetPath, withoutImages, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests", CompareImages = false });
-            using WordDocument filtered = WordDocument.Load(withoutImages, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument filtered = WordDocument.Load(withoutImages, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.Empty(WordPartXml.Body(filtered).Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
         }
 
@@ -2998,7 +2998,7 @@ namespace OfficeIMO.Tests {
 
             // The deleted paragraphs keep the source order, so the field ends where it did, before the chapters. A field
             // left open over the rest of the document takes all of it as its result, and Word can stop responding on it.
-            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             List<Paragraph> body = WordPartXml.Body(redline).Elements<Paragraph>().ToList();
             int fieldEnd = body.FindIndex(paragraph => paragraph.Descendants<FieldChar>().Any(field => field.FieldCharType?.Value == FieldCharValues.End));
             int chapter = body.FindIndex(paragraph => paragraph.InnerText.Contains("Chapter one", StringComparison.Ordinal));
@@ -3154,7 +3154,7 @@ namespace OfficeIMO.Tests {
             string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_cell_comments_output.docx");
             WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
 
-            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Body body = WordPartXml.Body(redline);
             List<WordComment> comments = WordComment.GetAllComments(redline).ToList();
             // The removed row's comment isn't put on the row that is left.
@@ -3197,7 +3197,7 @@ namespace OfficeIMO.Tests {
             string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_bookmark_output.docx");
             WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
 
-            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Body body = WordPartXml.Body(redline);
             // A field or link that points at the deleted text still finds it; the target's own bookmark isn't repeated.
             BookmarkStart removed = Assert.Single(body.Descendants<BookmarkStart>(), start => start.Name?.Value == "RemovedTarget");
@@ -3235,7 +3235,7 @@ namespace OfficeIMO.Tests {
             string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_table_place_output.docx");
             WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
 
-            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             // The deleted table stays between the deleted paragraph before it and the paragraph after it, not at the end.
             List<string> blocks = WordPartXml.Body(redline).ChildElements
                 .Select(element => element switch {
@@ -3305,7 +3305,7 @@ namespace OfficeIMO.Tests {
             string outputPath = Path.Combine(_directoryWithFiles, "compare_redline_source_comments_output.docx");
             WordDocumentComparer.Compare(sourcePath, targetPath, outputPath, new WordComparisonOptions { RevisionAuthor = "OfficeIMO Tests" });
 
-            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             // Like Word's compare, the redline keeps the comments of both documents, each once.
             List<WordComment> comments = WordComment.GetAllComments(redline).ToList();
             Assert.Equal(new[] { "Cell note.", "Check the figures.", "Kept by both.", "Why remove this?" }, comments.Select(comment => comment.Text).OrderBy(text => text, StringComparer.Ordinal));

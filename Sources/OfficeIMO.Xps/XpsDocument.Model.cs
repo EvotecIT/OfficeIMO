@@ -57,9 +57,9 @@ internal sealed partial class XpsDocumentModelProjection {
                 Diagnostic("XpsMarkupTextOrder", "This page has no native StoryFragments; its Unicode is projected in markup order.", pageIndex);
         }
         var assets = new List<OfficeDocumentModelAsset>(); long assetBytes = 0; int previewCount = 0;
-        var blocksByPage = _blocks.ToLookup(block => block.Location.Page);
-        var tablesByPage = _tables.Where(table => _tablePages[table].Count == 1).ToLookup(table => table.Location!.Page);
-        var linksByPage = _links.ToLookup(link => link.Location.Page);
+        var blocksByPage = _blocks.ToLookup(block => block.Location.PageNumber);
+        var tablesByPage = _tables.Where(table => _tablePages[table].Count == 1).ToLookup(table => table.Location!.PageNumber);
+        var linksByPage = _links.ToLookup(link => link.Location.PageNumber);
         var pages = new List<OfficeDocumentModelPage>();
         for (int pageIndex = 0; pageIndex < _document.Pages.Count; pageIndex++) {
             _budget.Charge(); var page = _document.Pages[pageIndex];
@@ -108,9 +108,9 @@ internal sealed partial class XpsDocumentModelProjection {
         if (node.Marker != null) children.Add(Content(node.Marker, "list-marker", storyKind));
         if (node.Content != null) return Content(node.Content, blockKind, storyKind);
         foreach (var child in node.Children) children.Add(Node(child, storyKind, blockKind));
-        var location = children.Select(c => c.Location).FirstOrDefault(l => l.Page.HasValue) ?? new OfficeDocumentModelLocation { Path = _source };
+        var location = children.Select(c => c.Location).FirstOrDefault(l => l.PageNumber.HasValue) ?? new OfficeDocumentModelLocation { Path = _source };
         if (node.Kind == XpsStructureKind.Table) {
-            var tableLocation = new OfficeDocumentModelLocation { Path = location.Path, Page = location.Page,
+            var tableLocation = new OfficeDocumentModelLocation { Path = location.Path, PageNumber = location.PageNumber,
                 LogicalOrder = order, SourceBlockKind = "table", TableIndex = _tables.Count };
             if (!AddTable(node, tableLocation)) tableLocation.TableIndex = null;
             location = tableLocation;
@@ -148,7 +148,7 @@ internal sealed partial class XpsDocumentModelProjection {
         _blocks.Add(block); return block;
     }
     private OfficeDocumentModelLocation Location(int page, int? ordinal, string kind) => new() {
-        Path = _source, Page = page + 1, SourceBlockIndex = ordinal, SourceBlockKind = kind
+        Path = _source, PageNumber = page + 1, SourceBlockIndex = ordinal, SourceBlockKind = kind
     };
     private string NextId() => "xps-node-" + (++_nodeIndex).ToString(CultureInfo.InvariantCulture);
     private static string Hash(byte[] payload) {

@@ -376,7 +376,7 @@ public sealed partial class ConversionWorkbenchViewModel : ObservableObject, IDi
                         ? T("Job.NotStarted", "Cancelled before this job started; completed outputs were retained.")
                         : T("Job.NoResult", "No result was returned. Check the output folder before starting another attempt."));
                 if (history.TryGetValue(job.Id, out StudioJobRecord? entry)) {
-                    if (operationCancellation.IsCancellationRequested) entry.Complete(OfficeWorkflowStatus.Cancelled, null, job.Summary!);
+                    if (operationCancellation.IsCancellationRequested) entry.Complete(OfficeWorkflowStatus.Canceled, null, job.Summary!);
                     else entry.Unconfirmed(job.Summary!);
                 }
             }
@@ -398,7 +398,7 @@ public sealed partial class ConversionWorkbenchViewModel : ObservableObject, IDi
                 else job.EndWithoutResult(cancelledBeforeStart, message);
             }
             foreach (StudioJobRecord entry in history.Values.Where(entry => entry.IsActive)) {
-                if (cancelledBeforeStart) entry.Complete(OfficeWorkflowStatus.Cancelled, null, message);
+                if (cancelledBeforeStart) entry.Complete(OfficeWorkflowStatus.Canceled, null, message);
                 else entry.Unconfirmed(message);
             }
             Status = _localizer.FormatOrDefault("Conversion.Queue.Failed", "The conversion queue could not finish: {0}", exception.Message);

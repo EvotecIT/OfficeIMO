@@ -16,14 +16,14 @@ public sealed class EvaluationScoreTests {
     [InlineData("The Fridayish schedule", "Friday", false)]
     [InlineData("Shipment on 2031-11-19.", "2031-11-19", true)]
     public void FactMarkersMatchCompleteValues(string text, string marker, bool expected) {
-        var result = Result(new[] { "A", "17" }) with { Claims = new[] { new OfficeAiClaim(text, new[] { new OfficeAiCitation("e1", 1, null, false) }) } };
+        var result = Result(new[] { "A", "17" }) with { Claims = new[] { new OfficeAIClaim(text, new[] { new OfficeAICitation("e1", 1, null, false) }) } };
         Assert.Equal(expected, new EvaluationGold(FactMarkers: new[] { marker }).Score(result).ContractPassed);
     }
 
     [Fact]
     public void TableScoringPenalizesReorderedAndAdditionalCells() {
         var gold = new EvaluationGold(Table: new(new[] { "Code", "Count" }, new[] { (IReadOnlyList<string>)new[] { "A", "17" } }));
-        OfficeAiResult correct = Result(new[] { "A", "17" });
+        OfficeAIResult correct = Result(new[] { "A", "17" });
         Assert.True(gold.Score(correct).ContractPassed);
         Assert.True(gold.Score(correct).SemanticReviewRequired);
         EvaluationScore swapped = gold.Score(Result(new[] { "17", "A" }));
@@ -38,9 +38,9 @@ public sealed class EvaluationScoreTests {
 
     [Fact]
     public void ScalarExtractionStillRequiresSemanticReviewAfterExactValueMatch() {
-        var gold = new EvaluationGold(Fields: new[] { new EvaluationFieldGold("count", OfficeAiFieldStatus.Present, "17") });
-        var result = Result(new[] { "A", "17" }) with { Tables = Array.Empty<OfficeAiTable>(), Fields = new[] {
-            new OfficeAiField("count", OfficeAiFieldType.Integer, OfficeAiFieldStatus.Present, "17", "17", new[] { new OfficeAiCitation("e1", 1, null, false) })
+        var gold = new EvaluationGold(Fields: new[] { new EvaluationFieldGold("count", OfficeAIFieldStatus.Present, "17") });
+        var result = Result(new[] { "A", "17" }) with { Tables = Array.Empty<OfficeAITable>(), Fields = new[] {
+            new OfficeAIField("count", OfficeAIFieldType.Integer, OfficeAIFieldStatus.Present, "17", "17", new[] { new OfficeAICitation("e1", 1, null, false) })
         } };
         Assert.True(gold.Score(result).ContractPassed);
         Assert.True(gold.Score(result).SemanticReviewRequired);
@@ -50,16 +50,16 @@ public sealed class EvaluationScoreTests {
     public void FactMarkersAreExplicitlySeparateFromSemanticReview() {
         var gold = new EvaluationGold(FactMarkers: new[] { "17" });
         var result = Result(new[] { "A", "17" }) with { Claims = new[] {
-            new OfficeAiClaim("This sentence mentions 17 but does not prove its meaning.", new[] { new OfficeAiCitation("e1", 1, null, false) })
+            new OfficeAIClaim("This sentence mentions 17 but does not prove its meaning.", new[] { new OfficeAICitation("e1", 1, null, false) })
         } };
         EvaluationScore score = gold.Score(result);
         Assert.Equal(1, score.FactMarkerRecall);
         Assert.True(score.SemanticReviewRequired);
     }
 
-    private static OfficeAiResult Result(string[] cells) => new() {
-        RequestId = "test", SourceHash = "test", SnapshotHash = "test", Status = OfficeAiResultStatus.Completed,
+    private static OfficeAIResult Result(string[] cells) => new() {
+        RequestId = "test", SourceHash = "test", SnapshotHash = "test", Status = OfficeAIResultStatus.Completed,
         Profile = new() { Id = "test", Provider = "test", Model = "test", IsLocal = true },
-        Tables = new[] { new OfficeAiTable(new ReaderTable { Columns = new[] { "Code", "Count" }, Rows = new[] { cells } }, new[] { new OfficeAiCitation("e1", 1, null, false) }) }
+        Tables = new[] { new OfficeAITable(new ReaderTable { Columns = new[] { "Code", "Count" }, Rows = new[] { cells } }, new[] { new OfficeAICitation("e1", 1, null, false) }) }
     };
 }

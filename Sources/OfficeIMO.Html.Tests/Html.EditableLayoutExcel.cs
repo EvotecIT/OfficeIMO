@@ -209,7 +209,7 @@ public sealed class HtmlEditableLayoutExcelTests {
 
         using ExcelDocument reopened = ExcelDocument.Load(
             new MemoryStream(stream.ToArray()),
-            new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
         ExcelSheet sheet = Assert.Single(reopened.Sheets);
 
         Assert.True(sheet.TryGetCellText(13, 2, out string positioned));

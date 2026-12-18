@@ -12,17 +12,17 @@ public sealed partial class ReaderOcrCoreTests {
     [InlineData("tree")]
     public async Task OcrPreservesChunkOnlyNativeContentThroughTransport(string route) {
         var source = CreateDocument(route == "tree" ? 0 : 1);
-        var nativeLocation = new ReaderLocation { Path = "scan.pdf", Page = 1, BlockAnchor = "native", SourceBlockKind = "paragraph", HeadingPath = "A > B" };
+        var nativeLocation = new ReaderLocation { Path = "scan.pdf", PageNumber = 1, BlockAnchor = "native", SourceBlockKind = "paragraph", HeadingPath = "A > B" };
         ReaderHeadingPath.SetHierarchyPath(nativeLocation, ReaderHeadingPath.Combine(new[] { "A > B" }));
-        source.Blocks = new[] { new OfficeDocumentBlock { Id = "native", Text = "", Location = new ReaderLocation { Path = "scan.pdf", Page = 1 } } };
+        source.Blocks = new[] { new OfficeDocumentBlock { Id = "native", Text = "", Location = new ReaderLocation { Path = "scan.pdf", PageNumber = 1 } } };
         source.Chunks = new[] { new ReaderChunk { Id = "native", Text = "Native body", Markdown = "Native body", Location = nativeLocation,
             Warnings = new[] { "Original warning" }, Tables = new[] { new ReaderTable { Columns = new[] { "Code" }, Rows = new[] { (IReadOnlyList<string>)new[] { "A-100" } } } } } };
         source.Markdown = "Native body";
         if (route == "tree") {
             var child = CreateDocument(1);
-            child.Chunks = new[] { new ReaderChunk { Id = "child-native", Text = "Child native", Location = new ReaderLocation { Path = "scan.pdf", Page = 1 } } };
+            child.Chunks = new[] { new ReaderChunk { Id = "child-native", Text = "Child native", Location = new ReaderLocation { Path = "scan.pdf", PageNumber = 1 } } };
             source.NestedDocuments = new[] { new OfficeDocumentNestedResult { Path = "child.pdf", Document = child } };
-            source.Chunks = source.Chunks.Concat(new[] { new ReaderChunk { Id = "child-projection", Text = "Child native", Location = new ReaderLocation { Path = "scan.pdf!/child.pdf", Page = 1 } } }).ToArray();
+            source.Chunks = source.Chunks.Concat(new[] { new ReaderChunk { Id = "child-projection", Text = "Child native", Location = new ReaderLocation { Path = "scan.pdf!/child.pdf", PageNumber = 1 } } }).ToArray();
         }
         source = OfficeDocumentReadResult.Parse(source.ToJson());
         var candidateOwner = route == "tree" ? source.NestedDocuments[0].Document : source;

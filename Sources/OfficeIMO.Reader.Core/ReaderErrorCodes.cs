@@ -41,7 +41,7 @@ public static class ReaderErrorCodes {
     public const string AccessDenied = "access-denied";
 
     /// <summary>The input could not be read because of an I/O failure.</summary>
-    public const string IOError = "io-error";
+    public const string IoError = "io-error";
 
     /// <summary>The read failed for a reason without a more specific code.</summary>
     public const string ReadFailed = "read-failed";
@@ -83,13 +83,13 @@ internal static partial class DocumentReaderEngine {
         bool sawIOError = false;
         foreach (Exception current in chain) {
             string? code = ClassifyCommonReadError(current);
-            if (code == ReaderErrorCodes.IOError) {
+            if (code == ReaderErrorCodes.IoError) {
                 sawIOError = true;
             } else if (code != null) {
                 return code;
             }
         }
-        return sawIOError ? ReaderErrorCodes.IOError : ReaderErrorCodes.ReadFailed;
+        return sawIOError ? ReaderErrorCodes.IoError : ReaderErrorCodes.ReadFailed;
     }
 
     /// <summary>
@@ -144,7 +144,7 @@ internal static partial class DocumentReaderEngine {
                 or OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch or OfficeLimitOwners.ScanProcessing
                 or OfficeLimitOwners.Toml or OfficeLimitOwners.Yaml
         } => null,
-        IOException => ReaderErrorCodes.IOError,
+        IOException => ReaderErrorCodes.IoError,
         _ => null
     };
 

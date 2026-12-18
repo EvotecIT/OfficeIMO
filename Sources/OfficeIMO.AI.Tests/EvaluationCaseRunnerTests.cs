@@ -10,7 +10,7 @@ public sealed class EvaluationCaseRunnerTests {
         string root = Path.Combine(Path.GetTempPath(), "officeimo-case-export-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         try {
-            var request = new OfficeAiRequest { Operation = OfficeAiOperation.Ask, Instruction = "What is the value?" };
+            var request = new OfficeAIRequest { Operation = OfficeAIOperation.Ask, Instruction = "What is the value?" };
             var item = new EvaluationCase("fixture", ".txt", Encoding.UTF8.GetBytes("Value: 42."), request, false, "42",
                 new EvaluationGold(FactMarkers: ["42"]));
             string failed = Path.Combine(root, "failed");
@@ -28,12 +28,12 @@ public sealed class EvaluationCaseRunnerTests {
         } finally { Directory.Delete(root, true); }
     }
 
-    private sealed class Executor : IOfficeAiExecutor {
-        public OfficeAiExecutionProfile Profile => new() { Id = "fixture", Provider = "fixture", Model = "fixture", IsLocal = true };
-        public Task<OfficeAiExecutionResponse> ExecuteAsync(OfficeAiExecutionRequest request, CancellationToken cancellationToken = default) {
+    private sealed class Executor : IOfficeAIExecutor {
+        public OfficeAIExecutionProfile Profile => new() { Id = "fixture", Provider = "fixture", Model = "fixture", IsLocal = true };
+        public Task<OfficeAIExecutionResponse> ExecuteAsync(OfficeAIExecutionRequest request, CancellationToken cancellationToken = default) {
             using var input = JsonDocument.Parse(request.InputJson);
             string id = input.RootElement.GetProperty("evidence")[0].GetProperty("id").GetString()!;
-            return Task.FromResult(new OfficeAiExecutionResponse(JsonSerializer.Serialize(new {
+            return Task.FromResult(new OfficeAIExecutionResponse(JsonSerializer.Serialize(new {
                 claims = new[] { new { text = "The value is 42.", evidence = new[] { new { id, quote = "42" } } } },
                 fields = Array.Empty<object>(), blocks = Array.Empty<object>(), tables = Array.Empty<object>()
             })));

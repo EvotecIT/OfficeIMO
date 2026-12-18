@@ -47,7 +47,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlRenderDocument rendered = HtmlRenderEngine.Render(document, options);
         HtmlRenderText[] text = rendered.Pages.SelectMany(page => EnumerateRenderVisuals(page.Scene))
             .OfType<HtmlRenderText>().ToArray();
-        OfficeTrueTypeFont font = OfficeTrueTypeFont.TryLoad(data)!;
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(data)!;
         int[] expected = "cba".Select(scalar => {
             Assert.True(font.TryGetGlyphMetrics(scalar, out int glyph, out _));
             return glyph;
@@ -83,7 +83,7 @@ public sealed partial class HtmlRenderingTests {
             ResolvedTypographyDocument(content, paragraphDirection), ResolvedTypographyOptions(data));
         HtmlRenderText[] text = rendered.Pages.SelectMany(page => EnumerateRenderVisuals(page.Scene))
             .OfType<HtmlRenderText>().ToArray();
-        OfficeTrueTypeFont font = OfficeTrueTypeFont.TryLoad(data)!;
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(data)!;
         int[] expected = expectedPaint.Select(scalar => {
             Assert.True(font.TryGetGlyphMetrics(scalar, out int glyph, out _));
             return glyph;

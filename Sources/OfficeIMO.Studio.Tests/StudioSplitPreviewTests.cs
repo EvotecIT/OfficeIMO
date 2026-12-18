@@ -59,7 +59,7 @@ public sealed class StudioSplitPreviewTests {
                 var job = Assert.Single(services.Jobs.Entries);
                 job.CancelCommand.Execute(null);
                 await pending;
-                Assert.Equal(services.Localizer.GetOrDefault("Workflow.Status.Cancelled", "Cancelled"), job.Status);
+                Assert.Equal(services.Localizer.GetOrDefault("Workflow.Status.Canceled", "Cancelled"), job.Status);
                 Assert.False(job.HasOutput); Assert.False(job.HasRecovery); Assert.False(job.IsActive);
                 Assert.False(Directory.Exists(output));
             } finally { release.SetResult(); await holding; }

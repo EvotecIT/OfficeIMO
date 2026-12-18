@@ -1396,7 +1396,7 @@ foreach (OfficeHiddenDataFinding finding in report.Findings) Console.WriteLine($
 book.Save("book-shared.epub");
 ```
 
-`RemoveHiddenData()` removes creators, contributors, publishers, dates, named tool metadata and image metadata, and reports each item. Title, language and identifier stay because a valid publication needs them. Provenance, such as an image's AI-generated declaration, is kept unless `OfficeHiddenDataKind.Provenance` is selected. See the [hidden data matrix](../Docs/officeimo.hidden-data-support-matrix.md).
+`RemoveHiddenData()` removes creators, contributors, publishers, dates, named tool metadata and image metadata, and reports each item. Title, language and identifier stay because a valid publication needs them. Provenance, such as an image's AI-generated declaration, is kept unless `OfficeHiddenDataKinds.Provenance` is selected. See the [hidden data matrix](../Docs/officeimo.hidden-data-support-matrix.md).
 
 ## Content provenance
 

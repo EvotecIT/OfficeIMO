@@ -224,7 +224,7 @@ namespace OfficeIMO.Tests {
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
                 MaxOutputCharacters = 2500
             };
-            options.AdditionalMetaTags.Add((new string('x', 4096), string.Empty));
+            options.AdditionalMetaTags.Add(new WordHtmlMetaTag(new string('x', 4096), string.Empty));
 
             OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 document.ConvertToHtmlWithEvidence(options));

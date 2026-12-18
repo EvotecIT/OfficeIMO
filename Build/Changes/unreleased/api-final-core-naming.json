@@ -1,0 +1,20 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": ["*"],
+  "pr": 4575,
+  "description": "The public API follows one set of naming and shape rules across every package: lifecycle base types are `OfficeLoadOptions`, `OfficeCreateOptions`, `OfficeDocumentAccessMode` and `OfficeDocumentPersistenceMode`; flags enums have plural names; `Try*` methods return `bool` with an `out` value; results, reports and diagnostics are read-only; every diagnostic implements `IOfficeDiagnostic` and every document implements `IOfficeDocument`; returned collections are read-only lists of named types; and certificate-encrypted PDFs report a missing or wrong certificate through `OfficePasswordException`. `ProjectDocument` also supports `await using`.",
+  "breaking": [
+    "core/office-lifecycle-type-names",
+    "core/office-diagnostic-interface",
+    "core/office-document-interface",
+    "core/raster-text-diagnostic-callback",
+    "general/flags-enums-plural",
+    "general/dotnet-member-spelling",
+    "general/page-number-and-style-flags",
+    "general/try-methods-return-bool",
+    "general/results-are-read-only",
+    "general/read-only-collections-and-named-types",
+    "general/credential-and-model-exceptions"
+  ]
+}

@@ -25,11 +25,11 @@ internal static class PowerPointCompatibilityCatalog {
         OfficeCapabilityCoverageState.PreservedOpaque,
         OfficeCapabilityCoverageState.EmbeddedSource,
         OfficeCapabilityCoverageState.EmbeddedSource,
-        OfficeCompatibilityImpact.Semantic
-            | OfficeCompatibilityImpact.Behavioral
-            | OfficeCompatibilityImpact.Editability
-            | OfficeCompatibilityImpact.Carrier
-            | OfficeCompatibilityImpact.Security,
+        OfficeCompatibilityImpacts.Semantic
+            | OfficeCompatibilityImpacts.Behavioral
+            | OfficeCompatibilityImpacts.Editability
+            | OfficeCompatibilityImpacts.Carrier
+            | OfficeCompatibilityImpacts.Security,
         "Embedding is explicit because original presentations may contain macros, embedded objects, linked content, or hidden data. PreservationOnly enables it automatically; callers can recover the verified payload through TryGetCompatibilitySourcePayload.");
 
     private static OfficeCapability CreateSharedCapability(PptCapability capability) {
@@ -88,21 +88,21 @@ internal static class PowerPointCompatibilityCatalog {
         || feature == PptFeature.SmartArt
         || feature == PptFeature.Tables;
 
-    private static OfficeCompatibilityImpact InferImpact(
+    private static OfficeCompatibilityImpacts InferImpact(
         PptCapability capability,
         OfficeCapabilityCoverageState modernToLegacy,
         OfficeCapabilityCoverageState legacyToModern) {
-        OfficeCompatibilityImpact impact = OfficeCompatibilityImpact.None;
+        OfficeCompatibilityImpacts impact = OfficeCompatibilityImpacts.None;
         if (modernToLegacy == OfficeCapabilityCoverageState.Rasterized) {
-            impact |= OfficeCompatibilityImpact.Editability | OfficeCompatibilityImpact.Behavioral;
+            impact |= OfficeCompatibilityImpacts.Editability | OfficeCompatibilityImpacts.Behavioral;
         }
         if (legacyToModern == OfficeCapabilityCoverageState.Dropped) {
-            impact |= OfficeCompatibilityImpact.Carrier;
-            if (capability.Category != "Security") impact |= OfficeCompatibilityImpact.Semantic;
+            impact |= OfficeCompatibilityImpacts.Carrier;
+            if (capability.Category != "Security") impact |= OfficeCompatibilityImpacts.Semantic;
         }
-        if (capability.Category == "Security") impact |= OfficeCompatibilityImpact.Security;
+        if (capability.Category == "Security") impact |= OfficeCompatibilityImpacts.Security;
         if (capability.Representability == PptRepresentability.Opaque) {
-            impact |= OfficeCompatibilityImpact.Carrier | OfficeCompatibilityImpact.Editability;
+            impact |= OfficeCompatibilityImpacts.Carrier | OfficeCompatibilityImpacts.Editability;
         }
         return impact;
     }

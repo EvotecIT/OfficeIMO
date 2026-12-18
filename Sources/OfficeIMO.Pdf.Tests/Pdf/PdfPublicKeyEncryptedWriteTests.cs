@@ -65,8 +65,8 @@ public sealed class PdfPublicKeyEncryptedWriteTests {
     public void OtherCertificatesAndMissingOptionsFailClosed() {
         byte[] pdf = CreateEncrypted(PdfStandardPermissions.All);
 
-        Assert.Throws<PdfRecipientNotFoundException>(() => PdfInspector.Inspect(pdf, OptionsFor(_outsider)));
-        Assert.Throws<PdfRecipientCertificateRequiredException>(() => PdfInspector.Inspect(pdf));
+        Assert.Equal(OfficePasswordFailureReason.CertificateNotRecipient, Assert.Throws<OfficePasswordException>(() => PdfInspector.Inspect(pdf, OptionsFor(_outsider))).Reason);
+        Assert.Equal(OfficePasswordFailureReason.CertificateRequired, Assert.Throws<OfficePasswordException>(() => PdfInspector.Inspect(pdf)).Reason);
     }
 
     [Theory]

@@ -27,6 +27,6 @@ namespace OfficeIMO.Word {
         // Set when this instance creates, merges or hands out tables for editing; a loaded document keeps its tables as stored.
         private bool _tableNormalizationRequired;
         private bool _disposed;
-        private DocumentPersistenceMode _persistenceMode = DocumentPersistenceMode.Explicit;
+        private OfficeDocumentPersistenceMode _persistenceMode = OfficeDocumentPersistenceMode.Explicit;
     }
 }

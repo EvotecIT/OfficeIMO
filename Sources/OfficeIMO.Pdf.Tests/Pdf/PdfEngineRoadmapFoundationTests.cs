@@ -229,7 +229,7 @@ public class PdfEngineRoadmapFoundationTests {
     public void ReaderProjection_UsesPageFallbackToDeduplicateLocationlessTableClone() {
         var aggregate = new ReaderTable {
             Title = "Settings",
-            Location = new ReaderLocation { Path = "settings.pdf", Page = 7, TableIndex = 0 },
+            Location = new ReaderLocation { Path = "settings.pdf", PageNumber = 7, TableIndex = 0 },
             Columns = new[] { "Key", "Value" },
             Rows = new[] { (IReadOnlyList<string>)new[] { "Mode", "SAFEMARKER" } },
             TotalRowCount = 1

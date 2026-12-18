@@ -28,7 +28,7 @@ internal static class OfficeDocumentModelIdentity {
     internal static string BuildTableCollectionIdentity(OfficeDocumentModelTable table, OfficeDocumentModelPage page) {
         var scope = new OfficeDocumentModelLocation {
             Path = page.Location.Path, Sheet = page.Location.Sheet, Slide = page.Location.Slide,
-            Page = page.Location.Page ?? page.Number
+            PageNumber = page.Location.PageNumber ?? page.Number
         };
         return WithTableSpanCoordinates(BuildTableIdentity(table, scope, null), table.Location);
     }
@@ -62,7 +62,7 @@ internal static class OfficeDocumentModelIdentity {
         SameWhenKnown(aggregate?.Path, table?.Path ?? page.Location.Path)
         && SameWhenKnown(aggregate?.Sheet, table?.Sheet ?? page.Location.Sheet)
         && SameWhenKnown(aggregate?.Slide, table?.Slide ?? page.Location.Slide)
-        && SameWhenKnown(aggregate?.Page, table?.Page ?? page.Location.Page ?? page.Number)
+        && SameWhenKnown(aggregate?.PageNumber, table?.PageNumber ?? page.Location.PageNumber ?? page.Number)
         && SameWhenKnown(aggregate?.LogicalOrder, table?.LogicalOrder)
         && SameWhenKnown(aggregate?.BlockIndex, table?.BlockIndex)
         && SameWhenKnown(aggregate?.SourceBlockIndex, table?.SourceBlockIndex)
@@ -102,7 +102,7 @@ internal static class OfficeDocumentModelIdentity {
             Sheet = source.Sheet,
             A1Range = source.A1Range,
             Slide = source.Slide,
-            Page = source.Page ?? page.Number,
+            PageNumber = source.PageNumber ?? page.Number,
             TableIndex = source.TableIndex
         };
         return BuildTableIdentity(table, fallback, tableIndex);
@@ -162,7 +162,7 @@ internal static class OfficeDocumentModelIdentity {
             location.LogicalOrder.HasValue ||
             !string.IsNullOrWhiteSpace(location.Path) ||
             !string.IsNullOrWhiteSpace(location.Sheet) ||
-            location.Page.HasValue ||
+            location.PageNumber.HasValue ||
             location.Slide.HasValue ||
             location.BlockIndex.HasValue ||
             location.SourceBlockIndex.HasValue ||
@@ -188,7 +188,7 @@ internal static class OfficeDocumentModelIdentity {
         Append(builder, Prefer(location?.HeadingSlug, fallback?.HeadingSlug));
         Append(builder, Prefer(location?.SourceBlockKind, fallback?.SourceBlockKind));
         Append(builder, Prefer(location?.BlockAnchor, fallback?.BlockAnchor));
-        Append(builder, (location?.Page ?? fallback?.Page)?.ToString(CultureInfo.InvariantCulture));
+        Append(builder, (location?.PageNumber ?? fallback?.PageNumber)?.ToString(CultureInfo.InvariantCulture));
         Append(builder, (location?.Slide ?? fallback?.Slide)?.ToString(CultureInfo.InvariantCulture));
         Append(builder, (location?.BlockIndex ?? fallback?.BlockIndex)?.ToString(CultureInfo.InvariantCulture));
         Append(builder, (location?.SourceBlockIndex ?? fallback?.SourceBlockIndex)?.ToString(CultureInfo.InvariantCulture));

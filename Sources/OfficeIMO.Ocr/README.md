@@ -2,7 +2,7 @@
 
 [![nuget version](https://img.shields.io/nuget/v/OfficeIMO.Ocr)](https://www.nuget.org/packages/OfficeIMO.Ocr)
 
-`OfficeIMO.Ocr` is the dependency-light contract between image-producing applications, document-format integrations, and OCR providers. It contains no document parser, network client, native runtime, or process runner.
+`OfficeIMO.Ocr` is the contract between image-producing applications, document-format integrations, and OCR providers. It builds only on `OfficeIMO.Core`, whose diagnostic severity it shares, and contains no network client, native runtime, or process runner.
 
 ## Install
 

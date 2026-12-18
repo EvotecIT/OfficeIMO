@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests {
                 }
 
                 using PowerPointDocument reopened = PowerPointDocument.Load(filePath,
-                    new PowerPointLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+                    new PowerPointLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
                 Assert.Contains(reopened.Slides[1].TextBoxes, textBox => textBox.Text == "Edited title");
             } finally {
                 if (File.Exists(filePath)) File.Delete(filePath);

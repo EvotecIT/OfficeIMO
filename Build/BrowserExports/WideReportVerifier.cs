@@ -33,7 +33,7 @@ internal static class WideReportVerifier {
         int bodyPages = 0, contextualPages = 0, bodySegments = 0;
         var all = new List<string>();
         for (int pageIndex = 0; pageIndex < document.Pages.Count; pageIndex++) {
-            var page = document.Pages[pageIndex]; var spans = page.GetTextSpans(); var (pageWidth, pageHeight) = page.GetPageSize();
+            var page = document.Pages[pageIndex]; var spans = page.GetTextSpans(); var pageSize = page.GetPageSize(); double pageWidth = pageSize.Width.ToPoints(), pageHeight = pageSize.Height.ToPoints();
             Require(pageWidth > pageHeight, "A wide report unexpectedly changed orientation.");
             string text = Compact(string.Concat(spans.Select(span => span.Text))); all.Add(text);
             Require(spans.Count > 0, "Composed transition produced an empty page.");

@@ -10,7 +10,7 @@ public sealed class DrawingColorEmojiGlyphTests {
     [InlineData(false)]
     [InlineData(true)]
     public void PngGlyphIsReadWithItsFontUnitBox(bool sbix) {
-        OfficeTrueTypeFont font = OfficeTrueTypeFont.TryLoad(ManagedTextShapingTestAssets.CreateBitmapColorFont(0x1F600, sbix))!;
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(ManagedTextShapingTestAssets.CreateBitmapColorFont(0x1F600, sbix))!;
 
         Assert.True(font.TryGetGlyphMetrics(0x1F600, out int glyph, out _));
         Assert.True(font.TryGetBitmapGlyph(glyph, out OfficeBitmapGlyphImage? image));
@@ -22,7 +22,7 @@ public sealed class DrawingColorEmojiGlyphTests {
     // Raster and HTML outline routes receive the PNG as a placed box in their y-down output space.
     [Fact]
     public void ColorContoursPlacePngGlyphOnTheBaseline() {
-        OfficeTrueTypeFont font = OfficeTrueTypeFont.TryLoad(ManagedTextShapingTestAssets.CreateBitmapColorFont(0x1F600, sbix: false))!;
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(ManagedTextShapingTestAssets.CreateBitmapColorFont(0x1F600, sbix: false))!;
 
         Assert.True(font.TryGetColorTextContours("\U0001F600", 10D, 20D, 100D, null, OfficeColor.Black, 10000, default,
             out List<OfficeColorGlyphContours> layers));
@@ -38,7 +38,7 @@ public sealed class DrawingColorEmojiGlyphTests {
     // Segoe UI Emoji keeps 65,429 entries in one CPAL palette; the reader once rejected every palette over 4,096.
     [Fact]
     public void PaletteLargerThanFourThousandEntriesKeepsItsColorLayers() {
-        OfficeTrueTypeFont font = OfficeTrueTypeFont.TryLoad(ManagedTextShapingTestAssets.CreateColorFontWithPaletteSize(0x1F600, 5000))!;
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(ManagedTextShapingTestAssets.CreateColorFontWithPaletteSize(0x1F600, 5000))!;
 
         Assert.True(font.HasColorGlyphs);
         Assert.True(font.TryGetColorTextContours("\U0001F600", 0D, 0D, 100D, null, OfficeColor.Black, 10000, default,
@@ -49,7 +49,7 @@ public sealed class DrawingColorEmojiGlyphTests {
     // A duplicate record shares its target's PNG instead of copying it again.
     [Fact]
     public void SbixDuplicateSharesItsTargetsPng() {
-        OfficeTrueTypeFont font = OfficeTrueTypeFont.TryLoad(ManagedTextShapingTestAssets.CreateSbixVariantFont(ManagedTextShapingTestAssets.SbixVariant.Duplicate))!;
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(ManagedTextShapingTestAssets.CreateSbixVariantFont(ManagedTextShapingTestAssets.SbixVariant.Duplicate))!;
         Assert.True(font.TryGetGlyphMetrics(0x1F601, out int duplicate, out _));
         Assert.True(font.TryGetGlyphMetrics(0x1F600, out int target, out _));
 
@@ -62,7 +62,7 @@ public sealed class DrawingColorEmojiGlyphTests {
     // A chain of duplicates resolves from any glyph in it, whichever is asked first.
     [Fact]
     public void SbixDuplicateChainResolvesFromEveryGlyph() {
-        OfficeTrueTypeFont font = OfficeTrueTypeFont.TryLoad(ManagedTextShapingTestAssets.CreateSbixVariantFont(ManagedTextShapingTestAssets.SbixVariant.DuplicateChain))!;
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(ManagedTextShapingTestAssets.CreateSbixVariantFont(ManagedTextShapingTestAssets.SbixVariant.DuplicateChain))!;
         int Glyph(int scalar) { Assert.True(font.TryGetGlyphMetrics(scalar, out int glyph, out _)); return glyph; }
 
         Assert.True(font.TryGetBitmapGlyph(Glyph(0x1F602), out OfficeBitmapGlyphImage? last));
@@ -76,7 +76,7 @@ public sealed class DrawingColorEmojiGlyphTests {
     // A duplicate shares its target's PNG but is placed from its own outline's bounding-box origin.
     [Fact]
     public void SbixDuplicateIsPlacedFromItsOwnOutline() {
-        OfficeTrueTypeFont font = OfficeTrueTypeFont.TryLoad(ManagedTextShapingTestAssets.CreateSbixVariantFont(ManagedTextShapingTestAssets.SbixVariant.DuplicateWithOwnOutline))!;
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(ManagedTextShapingTestAssets.CreateSbixVariantFont(ManagedTextShapingTestAssets.SbixVariant.DuplicateWithOwnOutline))!;
         Assert.True(font.TryGetGlyphMetrics(0x1F600, out int target, out _));
         Assert.True(font.TryGetGlyphMetrics(0x1F601, out int duplicate, out _));
 
@@ -93,7 +93,7 @@ public sealed class DrawingColorEmojiGlyphTests {
     // A duplicate resolves within the strike that holds it, so its artwork keeps that strike's size.
     [Fact]
     public void SbixDuplicateResolvesWithinItsOwnStrike() {
-        OfficeTrueTypeFont font = OfficeTrueTypeFont.TryLoad(ManagedTextShapingTestAssets.CreateSbixVariantFont(ManagedTextShapingTestAssets.SbixVariant.DuplicateInSmallerStrike))!;
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(ManagedTextShapingTestAssets.CreateSbixVariantFont(ManagedTextShapingTestAssets.SbixVariant.DuplicateInSmallerStrike))!;
         Assert.True(font.TryGetGlyphMetrics(0x1F600, out int target, out _));
         Assert.True(font.TryGetGlyphMetrics(0x1F601, out int duplicate, out _));
 
@@ -122,7 +122,7 @@ public sealed class DrawingColorEmojiGlyphTests {
     // Strikes need not cover every glyph: a glyph missing from the largest strike comes from the next one.
     [Fact]
     public void SbixGlyphMissingFromTheLargestStrikeComesFromASmallerOne() {
-        OfficeTrueTypeFont font = OfficeTrueTypeFont.TryLoad(ManagedTextShapingTestAssets.CreateSbixVariantFont(ManagedTextShapingTestAssets.SbixVariant.MissingFromLargestStrike))!;
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(ManagedTextShapingTestAssets.CreateSbixVariantFont(ManagedTextShapingTestAssets.SbixVariant.MissingFromLargestStrike))!;
         Assert.True(font.TryGetGlyphMetrics(0x1F600, out int glyph, out _));
 
         Assert.True(font.TryGetBitmapGlyph(glyph, out OfficeBitmapGlyphImage? image));
@@ -132,7 +132,7 @@ public sealed class DrawingColorEmojiGlyphTests {
     // sbix origin offsets are measured from the outline's bounding-box origin when the glyph has an outline.
     [Fact]
     public void SbixBitmapOfAnOutlinedGlyphStartsAtTheOutlineOrigin() {
-        OfficeTrueTypeFont font = OfficeTrueTypeFont.TryLoad(ManagedTextShapingTestAssets.CreateSbixVariantFont(ManagedTextShapingTestAssets.SbixVariant.OutlineOrigin))!;
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(ManagedTextShapingTestAssets.CreateSbixVariantFont(ManagedTextShapingTestAssets.SbixVariant.OutlineOrigin))!;
         Assert.True(font.TryGetGlyphMetrics(0x1F600, out int glyph, out _));
 
         Assert.True(font.TryGetBitmapGlyph(glyph, out OfficeBitmapGlyphImage? image));

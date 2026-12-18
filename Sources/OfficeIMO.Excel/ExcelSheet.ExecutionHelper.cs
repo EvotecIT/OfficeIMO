@@ -36,7 +36,7 @@ namespace OfficeIMO.Excel {
             CancellationToken ct = default) {
             var policy = EffectiveExecution;
             var mode = overrideMode ?? policy.Mode;
-            if (mode == ExcelExecutionMode.Automatic)
+            if (mode == ExcelExecutionMode.Auto)
                 mode = policy.Decide(opName, itemCount);
 
             if (mode == ExcelExecutionMode.Sequential || computeParallel is null || applySequential is null) {

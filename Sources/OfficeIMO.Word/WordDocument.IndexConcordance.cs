@@ -86,7 +86,7 @@ namespace OfficeIMO.Word {
             ArgumentException.ThrowIfNullOrWhiteSpace(concordancePath);
 
             using (WordDocument concordanceDocument = Load(concordancePath, new WordLoadOptions {
-                AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly
+                AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly
             })) {
                 return MarkIndexEntriesFromConcordance(concordanceDocument, matchCase, matchWholeWord);
             }

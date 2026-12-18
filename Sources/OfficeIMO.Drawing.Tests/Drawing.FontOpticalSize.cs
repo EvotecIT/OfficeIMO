@@ -198,7 +198,13 @@ public sealed class DrawingFontOpticalSizeTests {
     }
 
     private sealed class FixedProvider(IOfficeFontProgram program) : IOfficeFontProgramProvider {
-        public OfficeFontProgramLoadResult TryLoad(OfficeFontProgramLoadRequest request) =>
-            new(program, request.Bytes.Length);
+        public bool TryLoad(OfficeFontProgramLoadRequest request,
+#if NETCOREAPP3_0_OR_GREATER
+            [System.Diagnostics.CodeAnalysis.NotNullWhen(true)]
+#endif
+            out OfficeFontProgramLoadResult? result) {
+            result = new(program, request.Bytes.Length);
+            return true;
+        }
     }
 }

@@ -19,15 +19,15 @@ internal static class EvaluationIndependentInvoiceCorpus {
         byte[] bytes = buffer.ToArray();
         if (!string.Equals(Convert.ToHexString(SHA256.HashData(bytes)), hash, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Independent invoice fixture differs from its labelled source.");
-        return new("kosit-invoice-" + id, ".txt", bytes, new OfficeAiRequest {
-            Operation = OfficeAiOperation.ExtractFields,
+        return new("kosit-invoice-" + id, ".txt", bytes, new OfficeAIRequest {
+            Operation = OfficeAIOperation.ExtractFields,
             Instruction = "Extract the invoice identifier, issue date, document currency, payable amount and tax-exclusive total. Use invoice-level values, not line-item amounts, order references or supplier identifiers.",
-            Fields = [new("invoiceId"), new("issueDate", OfficeAiFieldType.Date, "yyyy-MM-dd"), new("currency"),
-                new("payable", OfficeAiFieldType.Decimal), new("taxExclusive", OfficeAiFieldType.Decimal)]
+            Fields = [new("invoiceId"), new("issueDate", OfficeAIFieldType.Date, "yyyy-MM-dd"), new("currency"),
+                new("payable", OfficeAIFieldType.Decimal), new("taxExclusive", OfficeAIFieldType.Decimal)]
         }, false, "Independent KoSIT XRechnung invoice XML; five declared field labels; no scan or OCR accuracy claim.",
             new(Fields: [Present("invoiceId", reference), Present("issueDate", issued), Present("currency", "EUR"),
                 Present("payable", payable), Present("taxExclusive", beforeTax)])) { Split = "independent-producer" };
     }
 
-    private static EvaluationFieldGold Present(string name, string value) => new(name, OfficeAiFieldStatus.Present, value);
+    private static EvaluationFieldGold Present(string name, string value) => new(name, OfficeAIFieldStatus.Present, value);
 }

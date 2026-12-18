@@ -2,6 +2,8 @@ namespace OfficeIMO.Epub;
 
 /// <summary>Describes an encrypted or obfuscated resource declared by META-INF/encryption.xml.</summary>
 public sealed class EpubEncryptionInfo {
+    internal EpubEncryptionInfo() { }
+
     /// <summary>Normalized archive path of the affected resource.</summary>
     public string Path { get; internal set; } = string.Empty;
 

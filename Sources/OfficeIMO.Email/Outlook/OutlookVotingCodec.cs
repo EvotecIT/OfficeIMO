@@ -99,7 +99,7 @@ internal static class OutlookVotingCodec {
         if (useUsHeaders > 1) throw new InvalidDataException("Voting option reply-header flag is invalid.");
         if (reader.ReadUInt32() != 1) throw new InvalidDataException("Voting option reserved field is invalid.");
         uint sendBehavior = reader.ReadUInt32();
-        if (sendBehavior != (uint)OutlookVoteSendBehavior.Automatic &&
+        if (sendBehavior != (uint)OutlookVoteSendBehavior.Auto &&
             sendBehavior != (uint)OutlookVoteSendBehavior.Prompt) {
             throw new InvalidDataException("Voting option send behavior is invalid.");
         }

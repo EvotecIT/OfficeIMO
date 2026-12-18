@@ -147,7 +147,7 @@ internal static class NativePdfScenarios {
             if (update.Stage != "publish") return;
             reachedPublication = true; cancellation.Cancel();
         }), cancellation.Token);
-        Require(result.Status == OfficeWorkflowStatus.Cancelled && File.ReadAllText(request.OutputPath!) == "keep existing",
+        Require(result.Status == OfficeWorkflowStatus.Canceled && File.ReadAllText(request.OutputPath!) == "keep existing",
             "Cancellation replaced the destination or lost its status.");
         if (atPublication) Require(reachedPublication && result.Diagnostics.Any(item => item.Code == global::OfficeIMO.OfficeDiagnosticCodes.ConversionOutputReopened),
             "Publication cancellation did not reach a reopened completed PDF.");

@@ -3,7 +3,7 @@ namespace OfficeIMO.Rtf;
 /// <summary>How an RTF line-spacing value is interpreted.</summary>
 public enum RtfLineSpacingRule {
     /// <summary>The renderer's natural line height.</summary>
-    Automatic,
+    Auto,
 
     /// <summary>A multiple of single spacing.</summary>
     Multiple,

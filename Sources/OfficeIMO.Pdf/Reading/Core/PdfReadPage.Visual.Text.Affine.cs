@@ -77,7 +77,7 @@ public sealed partial class PdfReadPage {
     private static void AddAffinePositionedText(OfficeDrawing drawing, PdfTextSpan span,
         double x, double y, double width, double height, OfficeTransform transform) {
         drawing.AddPositionedTextWithResolvedDirection(span.Text, x, y, width, height,
-            ToOfficeFontInfo(span.BaseFont, span.FontSize, span.DrawingFontFamily, span.IsBold, span.IsItalic),
+            ToOfficeFontInfo(span.BaseFont, span.FontSize, span.DrawingFontFamily, span.Bold, span.Italic),
             span.Color ?? OfficeColor.Black, lineHeight: null,
             textAdvanceWidth: TryGetSafePositionedAdvance(span, out double advance) ? advance : null,
             textDirection: OfficeTextDirection.Auto);

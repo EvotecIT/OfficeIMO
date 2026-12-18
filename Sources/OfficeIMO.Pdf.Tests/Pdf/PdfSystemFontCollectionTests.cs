@@ -24,7 +24,7 @@ public class PdfSystemFontCollectionTests {
             (3, 1033, 1, ManagedTextShapingTestAssets.FamilyName), (3, 1033, 2, "Regular"));
         byte[] collection = cffFirst ? CreateCollection(cff, trueType) : CreateCollection(trueType, cff);
         byte[] selected = Assert.Single(OfficeTrueTypeCollection.ExtractPrograms(collection));
-        Assert.True(OfficeTrueTypeFont.TryLoad(selected)!.HasGlyphs("A"));
+        Assert.True(OfficeTrueTypeFont.LoadOrNull(selected)!.HasGlyphs("A"));
 
         string directory = Path.Combine(Path.GetTempPath(), "OfficeIMO.MixedFontCollection." + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
@@ -33,7 +33,7 @@ public class PdfSystemFontCollectionTests {
             File.WriteAllBytes(path, collection);
             Assert.True(PdfEmbeddedFontFamily.TryFromSystemFontFiles(
                 ManagedTextShapingTestAssets.FamilyName, new[] { path }, out var family));
-            Assert.True(OfficeTrueTypeFont.TryLoad(family!.Regular)!.HasGlyphs("A"));
+            Assert.True(OfficeTrueTypeFont.LoadOrNull(family!.Regular)!.HasGlyphs("A"));
         } finally {
             Directory.Delete(directory, recursive: true);
         }

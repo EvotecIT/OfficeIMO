@@ -17,19 +17,19 @@ public sealed class ReaderProjectionContractTests {
         foreach (bool roundTrip in new[] { false, true }) {
             var document = roundTrip ? OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source)) : source;
             var table = Assert.Single(document.EnumerateTables());
-            Assert.Equal(1, table.Location!.Page);
+            Assert.Equal(1, table.Location!.PageNumber);
             Assert.Equal(5, table.Location.SourceBlockIndex);
             Assert.Single(document.EnumerateContent(), item => item.Table != null);
         }
-        Assert.Null(aggregate.Location?.Page);
-        Assert.Null(pageTable.Location?.Page);
+        Assert.Null(aggregate.Location?.PageNumber);
+        Assert.Null(pageTable.Location?.PageNumber);
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void LocatedPageTablesRetainEveryEqualOccurrence(bool aggregate) {
-        ReaderTable Table() => new() { Location = new() { Path = "doc", Page = 1 },
+        ReaderTable Table() => new() { Location = new() { Path = "doc", PageNumber = 1 },
             Columns = new[] { "Count" }, Rows = new[] { new[] { "42" } } };
         var tables = new[] { Table(), Table() };
         var source = new OfficeDocumentReadResult { Tables = aggregate ? new[] { Table() } : Array.Empty<ReaderTable>(),
@@ -55,10 +55,10 @@ public sealed class ReaderProjectionContractTests {
     public void ChunkCoordinatesFillMissingProjectionInformationButDoNotOverrideConflicts(string field) {
         var property = typeof(ReaderLocation).GetProperty(field)!;
         foreach (bool conflicting in new[] { false, true }) {
-            var location = new ReaderLocation { Page = 1 };
+            var location = new ReaderLocation { PageNumber = 1 };
             if (conflicting) property.SetValue(location, property.PropertyType == typeof(string) ? "first" : 4);
             var pageTable = new ReaderTable { Location = location, Columns = new[] { "Count" }, Rows = new[] { new[] { "42" } } };
-            var chunkLocation = new ReaderLocation { Page = 1 };
+            var chunkLocation = new ReaderLocation { PageNumber = 1 };
             property.SetValue(chunkLocation, property.PropertyType == typeof(string) ? "second" : 5);
             var chunkTable = conflicting ? new ReaderTable { Location = null, Columns = pageTable.Columns, Rows = pageTable.Rows } : pageTable;
             var source = new OfficeDocumentReadResult {
@@ -109,7 +109,7 @@ public sealed class ReaderProjectionContractTests {
     [InlineData("path", false)]
     [InlineData("path", true)]
     public void PageAndChunkTableCopiesKeepMultiplicityAfterTransport(string kind, bool aggregate) {
-        ReaderLocation Location(int value) => new() { Page = kind == "page" ? value : null,
+        ReaderLocation Location(int value) => new() { PageNumber = kind == "page" ? value : null,
             Slide = kind == "slide" ? value : null, Sheet = kind == "sheet" ? "Sheet" + value : null,
             Path = kind == "path" ? "file" + value : null };
         var tables = Enumerable.Range(0, 4).Select(_ => new ReaderTable { Location = null,

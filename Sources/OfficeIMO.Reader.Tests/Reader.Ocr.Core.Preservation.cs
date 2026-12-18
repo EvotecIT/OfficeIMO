@@ -42,7 +42,7 @@ public sealed partial class ReaderOcrCoreTests {
     [InlineData(false)]
     [InlineData(true)]
     public void ApplyOcrResults_PreservesLiteralHeadingsAndInvalidatesStaleHierarchyPaths(bool changeDisplayPath) {
-        var location = new ReaderLocation { HeadingPath = "A > B", Page = 1 };
+        var location = new ReaderLocation { HeadingPath = "A > B", PageNumber = 1 };
         ReaderHeadingPath.SetHierarchyPath(location, ReaderHeadingPath.Combine(new[] { "A > B" }));
         if (changeDisplayPath) location.HeadingPath = "C > D";
         var source = new OfficeDocumentReadResult {

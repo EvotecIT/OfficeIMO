@@ -42,10 +42,10 @@ public sealed class DrawingFontContainerTests {
         File.WriteAllBytes(path, source);
 
         try {
-            Assert.Null(OfficeTrueTypeFont.TryLoad(source, -1));
-            Assert.Null(OfficeTrueTypeFont.TryLoad(source, -1, null));
-            Assert.Null(OfficeTrueTypeFont.TryLoad(path, -1));
-            Assert.Null(OfficeTrueTypeFont.TryLoad(path, -1, null));
+            Assert.Null(OfficeTrueTypeFont.LoadOrNull(source, -1));
+            Assert.Null(OfficeTrueTypeFont.LoadOrNull(source, -1, null));
+            Assert.Null(OfficeTrueTypeFont.LoadOrNull(path, -1));
+            Assert.Null(OfficeTrueTypeFont.LoadOrNull(path, -1, null));
         } finally {
             File.Delete(path);
         }
@@ -59,7 +59,7 @@ public sealed class DrawingFontContainerTests {
         WriteUInt32(source, record + 8, checked((uint)source.Length));
         WriteUInt32(source, record + 12, 0);
 
-        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(source));
+        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(source));
         Assert.True(((IOfficeFontProgram)font).HasGlyphs("A"));
     }
 
@@ -70,7 +70,7 @@ public sealed class DrawingFontContainerTests {
         bool longLocations, bool emptyTableAtEnd) {
         byte[] source = CreateOutlineFreeTrueTypeFont(longLocations, emptyTableAtEnd);
 
-        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(source));
+        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(source));
 
         Assert.True(((IOfficeFontProgram)font).HasGlyphs(" "));
         Assert.True(font.Measure(" ", 12D) > 0D);
@@ -89,7 +89,7 @@ public sealed class DrawingFontContainerTests {
             WriteUInt32(source, locaRecord + 12, ReadUInt32(source, locaRecord + 12) - 1);
         else source[FindTableOffset(source, "head") + 51] = 2;
 
-        Assert.Null(OfficeTrueTypeFont.TryLoad(source));
+        Assert.Null(OfficeTrueTypeFont.LoadOrNull(source));
     }
 
     private static byte[] CreateOutlineFreeTrueTypeFont(bool longLocations, bool emptyTableAtEnd) {
@@ -125,7 +125,7 @@ public sealed class DrawingFontContainerTests {
         Assert.True(decoded, error);
         Assert.Equal(OfficeFontContainerFormat.Woff, format);
         Assert.NotSame(source, openType);
-        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(openType));
+        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(openType));
         Assert.True(font.HasGlyphs("A" + char.ConvertFromUtf32(0x1F600)));
         Assert.Equal(0xB1B0AFBA, CalculateChecksum(openType));
         Assert.NotEqual(0U, ReadUInt32(openType, FindTableOffset(openType, "head") + 8));
@@ -332,9 +332,14 @@ public sealed class DrawingFontContainerTests {
 
         internal OfficeFontProgramLoadRequest? LastRequest { get; private set; }
 
-        public OfficeFontProgramLoadResult? TryLoad(OfficeFontProgramLoadRequest request) {
+        public bool TryLoad(OfficeFontProgramLoadRequest request,
+#if NETCOREAPP3_0_OR_GREATER
+            [System.Diagnostics.CodeAnalysis.NotNullWhen(true)]
+#endif
+            out OfficeFontProgramLoadResult? result) {
             LastRequest = request;
-            return new OfficeFontProgramLoadResult(new TestFontProgram(), _decodedByteCount, _staticOpenTypeData);
+            result = new OfficeFontProgramLoadResult(new TestFontProgram(), _decodedByteCount, _staticOpenTypeData);
+            return true;
         }
     }
 
@@ -352,7 +357,7 @@ public sealed class DrawingFontContainerTests {
         public IReadOnlyList<double> MeasureTextElements(IReadOnlyList<string> elements, double fontSize) =>
             elements.Select(element => element.Length * 42D).ToArray();
         public double LineHeight(double fontSize) => fontSize;
-        public List<List<OfficePoint>> GetTextContours(string text, double x, double y, double fontSize) =>
+        public IReadOnlyList<IReadOnlyList<OfficePoint>> GetTextContours(string text, double x, double y, double fontSize) =>
             new List<List<OfficePoint>>();
         public bool TryGetGlyphMetrics(int scalar, out int glyphId, out int advanceWidth) {
             glyphId = scalar;
@@ -361,7 +366,7 @@ public sealed class DrawingFontContainerTests {
         }
         public double MeasureShapedText(string text, OfficeTextShapingResult result, double fontSize) =>
             Measure(text, fontSize);
-        public List<List<OfficePoint>> GetShapedTextContours(
+        public IReadOnlyList<IReadOnlyList<OfficePoint>> GetShapedTextContours(
             string text,
             OfficeTextShapingResult result,
             double x,

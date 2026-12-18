@@ -34,7 +34,7 @@ public sealed class PdfUnderstandingPageContext {
         Page = page;
         PageNumber = pageNumber;
         LayoutOptions = options;
-        (double width, double height) = page.GetPageSize();
+        (double width, double height) = page.GetPageSizeInPoints();
         Width = width;
         Height = height;
         MaxTextCharactersPerPage = maxTextCharactersPerPage;

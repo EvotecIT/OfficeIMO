@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests {
 
             CreateReviewedDocumentViaWordCom(filePath);
 
-            using WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             WordReviewReport review = document.InspectReview();
 
             Assert.True(review.HasReviewMetadata);

@@ -8,7 +8,7 @@ namespace OfficeIMO.Tests {
         public void Create_ToStream_WithSaveOnDispose_WritesPackage() {
             using var stream = new MemoryStream();
             using (var presentation = PowerPointDocument.Create(stream,
-                       new PowerPointCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+                       new PowerPointCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
                 presentation.AddSlide();
             }
 
@@ -46,7 +46,7 @@ namespace OfficeIMO.Tests {
                 presentation.Save();
             }
 
-            using (var presentation = PowerPointDocument.Load(stream, new PowerPointLoadOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+            using (var presentation = PowerPointDocument.Load(stream, new PowerPointLoadOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
                 presentation.AddSlide();
             }
 
@@ -129,7 +129,7 @@ namespace OfficeIMO.Tests {
             using var stream = new NonSeekableWriteStream();
 
             var exception = Assert.Throws<ArgumentException>(() => PowerPointDocument.Create(stream,
-                new PowerPointCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose }));
+                new PowerPointCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose }));
             Assert.Contains("support seeking", exception.Message, StringComparison.OrdinalIgnoreCase);
         }
 
@@ -147,7 +147,7 @@ namespace OfficeIMO.Tests {
 
             using var stream = new NonSeekableReadWriteStream(bytes);
 
-            var exception = Assert.Throws<ArgumentException>(() => PowerPointDocument.Load(stream, new PowerPointLoadOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose }));
+            var exception = Assert.Throws<ArgumentException>(() => PowerPointDocument.Load(stream, new PowerPointLoadOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose }));
             Assert.Contains("support seeking", exception.Message, StringComparison.OrdinalIgnoreCase);
         }
 
@@ -201,7 +201,7 @@ namespace OfficeIMO.Tests {
 
             IOException exception = Assert.Throws<IOException>(() => {
                 using PowerPointDocument presentation = PowerPointDocument.Create(stream,
-                    new PowerPointCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose });
+                    new PowerPointCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose });
                 presentation.AddSlide();
             });
 

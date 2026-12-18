@@ -3,7 +3,7 @@ namespace OfficeIMO.Rtf.Diagnostics;
 /// <summary>
 /// Describes a parser, binder, or writer condition discovered while processing RTF.
 /// </summary>
-public sealed class RtfDiagnostic {
+public sealed class RtfDiagnostic : IOfficeDiagnostic {
     /// <summary>
     /// Initializes a new diagnostic.
     /// </summary>

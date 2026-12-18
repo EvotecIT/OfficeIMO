@@ -10,7 +10,7 @@ namespace OfficeIMO.Tests;
 public sealed class PowerPointBackgroundColorTests {
     [Fact]
     public void SemanticBackgroundKeepsItsNativeThemeReferenceAfterSave() {
-        using var document = PowerPointDocument.Create(options: new PowerPointCreateOptions { PersistenceMode = DocumentPersistenceMode.Explicit });
+        using var document = PowerPointDocument.Create(options: new PowerPointCreateOptions { PersistenceMode = OfficeDocumentPersistenceMode.Explicit });
         var slide = document.AddSlide();
         slide.BackgroundColor(OfficeColor.Accent1);
         using var authored = PowerPointPackageFixture.Open(document);
@@ -29,7 +29,7 @@ public sealed class PowerPointBackgroundColorTests {
 
     [Fact]
     public void LiteralBackgroundRetainsTransparencyThroughTheNativePackage() {
-        using var document = PowerPointDocument.Create(options: new PowerPointCreateOptions { PersistenceMode = DocumentPersistenceMode.Explicit });
+        using var document = PowerPointDocument.Create(options: new PowerPointCreateOptions { PersistenceMode = OfficeDocumentPersistenceMode.Explicit });
         var slide = document.AddSlide();
         slide.BackgroundColor(OfficeColor.FromRgba(17, 34, 51, 128));
         Assert.Equal("11223380", slide.GetBackground().Color?.ToHex());
@@ -42,7 +42,7 @@ public sealed class PowerPointBackgroundColorTests {
 
     [Fact]
     public void ClearingSolidGradientNoFillAndImageBackgroundsRestoresInheritance() {
-        using var document = PowerPointDocument.Create(options: new PowerPointCreateOptions { PersistenceMode = DocumentPersistenceMode.Explicit });
+        using var document = PowerPointDocument.Create(options: new PowerPointCreateOptions { PersistenceMode = OfficeDocumentPersistenceMode.Explicit });
         var slide = document.AddSlide();
         var inherited = document.AddSlide().GetBackground();
         Action[] backgrounds = [

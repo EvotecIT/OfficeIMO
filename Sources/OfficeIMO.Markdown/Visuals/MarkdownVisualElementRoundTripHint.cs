@@ -113,9 +113,17 @@ public sealed class MarkdownVisualElementRoundTripHint {
     public string Name { get; }
 
     /// <summary>Attempts to create a semantic fenced block from the supplied visual-host context.</summary>
-    public SemanticFencedBlock? TryCreateBlock(MarkdownVisualElementRoundTripContext context) {
+    /// <param name="context">The visual host being converted.</param>
+    /// <param name="block">The block the hint produced.</param>
+    /// <returns><see langword="false"/> when the hint does not apply to this visual host.</returns>
+    public bool TryCreateBlock(MarkdownVisualElementRoundTripContext context,
+#if NETCOREAPP3_0_OR_GREATER
+            [System.Diagnostics.CodeAnalysis.NotNullWhen(true)]
+#endif
+            out SemanticFencedBlock? block) {
         ArgumentNullException.ThrowIfNull(context);
 
-        return _transform(context);
+        block = _transform(context);
+        return block != null;
     }
 }

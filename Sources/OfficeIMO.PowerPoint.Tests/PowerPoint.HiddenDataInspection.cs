@@ -28,17 +28,17 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Load(filePath)) {
                     slidesBefore = presentation.Slides.Count;
                     OfficeHiddenDataReport found = presentation.InspectHiddenData();
-                    Assert.Equal(2, found.GetFindings(OfficeHiddenDataKind.Comments).Count);
-                    Assert.Contains(found.GetFindings(OfficeHiddenDataKind.SpeakerNotes), finding => finding.Value == "Mention the confidential discount.");
-                    Assert.Contains(found.GetFindings(OfficeHiddenDataKind.HiddenContent), finding => finding.Description == "Hidden slide");
-                    Assert.Contains(found.GetFindings(OfficeHiddenDataKind.HiddenContent), finding => finding.Description == "Shape placed off the slide");
+                    Assert.Equal(2, found.GetFindings(OfficeHiddenDataKinds.Comments).Count);
+                    Assert.Contains(found.GetFindings(OfficeHiddenDataKinds.SpeakerNotes), finding => finding.Value == "Mention the confidential discount.");
+                    Assert.Contains(found.GetFindings(OfficeHiddenDataKinds.HiddenContent), finding => finding.Description == "Hidden slide");
+                    Assert.Contains(found.GetFindings(OfficeHiddenDataKinds.HiddenContent), finding => finding.Description == "Shape placed off the slide");
 
                     OfficeHiddenDataReport removed = presentation.RemoveHiddenData(new OfficeHiddenDataOptions {
-                        Kinds = OfficeHiddenDataKind.All & ~OfficeHiddenDataKind.Comments,
+                        Kinds = OfficeHiddenDataKinds.All & ~OfficeHiddenDataKinds.Comments,
                         AnonymousAuthor = "Reviewer"
                     });
-                    Assert.All(removed.GetFindings(OfficeHiddenDataKind.Comments), finding => Assert.Equal(OfficeHiddenDataOutcome.Retained, finding.Outcome));
-                    Assert.Contains(removed.GetFindings(OfficeHiddenDataKind.PersonalIdentities), finding => finding.Outcome == OfficeHiddenDataOutcome.Anonymized && finding.Value == "Private Reviewer");
+                    Assert.All(removed.GetFindings(OfficeHiddenDataKinds.Comments), finding => Assert.Equal(OfficeHiddenDataOutcome.Retained, finding.Outcome));
+                    Assert.Contains(removed.GetFindings(OfficeHiddenDataKinds.PersonalIdentities), finding => finding.Outcome == OfficeHiddenDataOutcome.Anonymized && finding.Value == "Private Reviewer");
                     presentation.Save();
                 }
 
@@ -51,8 +51,8 @@ namespace OfficeIMO.Tests {
                     Assert.Equal("Reviewer", Assert.Single(slide.Comments).Author.Name);
 
                     OfficeHiddenDataReport after = reopened.InspectHiddenData();
-                    Assert.True(after.Kinds == (OfficeHiddenDataKind.Comments | OfficeHiddenDataKind.PersonalIdentities), string.Join(Environment.NewLine, after.Findings));
-                    Assert.Equal("Reviewer", Assert.Single(after.GetFindings(OfficeHiddenDataKind.PersonalIdentities)).Value);
+                    Assert.True(after.Kinds == (OfficeHiddenDataKinds.Comments | OfficeHiddenDataKinds.PersonalIdentities), string.Join(Environment.NewLine, after.Findings));
+                    Assert.Equal("Reviewer", Assert.Single(after.GetFindings(OfficeHiddenDataKinds.PersonalIdentities)).Value);
                 }
 
                 using PresentationDocument package = PresentationDocument.Open(filePath, false);
@@ -76,8 +76,8 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide(layout);
             slide.AddTextBox("Quarterly results").BindToPlaceholder(PowerPointPlaceholderType.Title);
 
-            Assert.Empty(presentation.InspectHiddenData().GetFindings(OfficeHiddenDataKind.HiddenContent));
-            presentation.RemoveHiddenData(new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKind.HiddenContent });
+            Assert.Empty(presentation.InspectHiddenData().GetFindings(OfficeHiddenDataKinds.HiddenContent));
+            presentation.RemoveHiddenData(new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKinds.HiddenContent });
             Assert.Equal("Quarterly results", slide.GetPlaceholder(PowerPointPlaceholderType.Title)?.Text);
         }
 
@@ -105,7 +105,7 @@ namespace OfficeIMO.Tests {
             seed.Position = 0;
             using var presentationToClean = PowerPointDocument.Load(seed);
             OfficeHiddenDataReport removed = presentationToClean.RemoveHiddenData();
-            Assert.Equal(2, removed.GetFindings(OfficeHiddenDataKind.PersonalIdentities).Count(finding =>
+            Assert.Equal(2, removed.GetFindings(OfficeHiddenDataKinds.PersonalIdentities).Count(finding =>
                 finding.Value == "Former Reviewer" && finding.Outcome == OfficeHiddenDataOutcome.Removed));
             byte[] saved = presentationToClean.ToBytes();
             using PresentationDocument package = PresentationDocument.Open(new MemoryStream(saved, writable: false), false);

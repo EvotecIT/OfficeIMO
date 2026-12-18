@@ -416,7 +416,7 @@ namespace OfficeIMO.Tests {
             source.AddSlide().AddTextBox("Copy me");
             byte[] bytes = source.ToBytes();
             using var input = new MemoryStream(bytes, writable: false);
-            using var presentation = PowerPointDocument.Load(input, new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            using var presentation = PowerPointDocument.Load(input, new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
             PowerPointSlide slide = Assert.Single(presentation.Slides);
             PowerPointShape original = Assert.Single(slide.Shapes);
 

@@ -30,8 +30,8 @@ public sealed class VisioDrawingProjectionTests {
             PdfDocument conversion = candidate.ToPdf(DiagramOptions(r => conversionReport = r));
             PdfDocument pdf = PdfDocument.Load(new System.IO.MemoryStream(conversion.ToBytes()));
             Assert.Equal(3, pdf.Pages.Count);
-            Assert.Equal((216D, 144D), pdf.Pages[0].GetPageSize());
-            Assert.Equal((144D, 216D), pdf.Pages[2].GetPageSize());
+            Assert.Equal(new OfficePageSize(OfficeLength.Points(216D), OfficeLength.Points(144D)), pdf.Pages[0].GetPageSize());
+            Assert.Equal(new OfficePageSize(OfficeLength.Points(144D), OfficeLength.Points(216D)), pdf.Pages[2].GetPageSize());
             Assert.Contains("Searchable label", NormalizeText(pdf.ExtractText()));
             Assert.DoesNotContain(conversionReport.Diagnostics, warning => warning.Code == "pdf-projection-visio-semantic-fallback");
             Assert.Equal(before, candidate.ToVdx().Value);

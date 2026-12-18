@@ -100,30 +100,31 @@ public static partial class OfficeHeifMetadataReader {
         return success;
     }
 
+#pragma warning disable RS0026 // The path, stream and byte overloads share the optional cancellation token.
     /// <summary>Reads bounded container information from a file.</summary>
-    public static bool TryReadInfo(string filePath, out OfficeHeifImageInfo? info, CancellationToken cancellationToken = default) =>
-        TryReadInfo(ReadFile(filePath, cancellationToken), out info, cancellationToken);
+    public static bool TryReadInfo(string path, out OfficeHeifImageInfo? info, CancellationToken cancellationToken = default) =>
+        TryReadInfo(ReadFile(path, cancellationToken), out info, cancellationToken);
 
     /// <summary>Reads an existing EXIF item from a bounded file.</summary>
-    public static bool TryReadExifProfile(string filePath, out OfficeImageMetadata? profile, CancellationToken cancellationToken = default) =>
-        TryReadExifProfile(ReadFile(filePath, cancellationToken), out profile, cancellationToken);
+    public static bool TryReadExifProfile(string path, out OfficeImageMetadata? profile, CancellationToken cancellationToken = default) =>
+        TryReadExifProfile(ReadFile(path, cancellationToken), out profile, cancellationToken);
 
     /// <summary>Reads an existing XMP item from a bounded file.</summary>
-    public static bool TryReadXmp(string filePath, out string? xmp, CancellationToken cancellationToken = default) =>
-        TryReadXmp(ReadFile(filePath, cancellationToken), out xmp, cancellationToken);
+    public static bool TryReadXmp(string path, out string? xmp, CancellationToken cancellationToken = default) =>
+        TryReadXmp(ReadFile(path, cancellationToken), out xmp, cancellationToken);
 
     /// <summary>Returns whether a bounded file declares an EXIF item.</summary>
-    public static bool HasExifItem(string filePath, CancellationToken cancellationToken = default) =>
-        HasExifItem(ReadFile(filePath, cancellationToken), cancellationToken);
+    public static bool HasExifItem(string path, CancellationToken cancellationToken = default) =>
+        HasExifItem(ReadFile(path, cancellationToken), cancellationToken);
 
     /// <summary>Returns whether a bounded file declares an XMP item.</summary>
-    public static bool HasXmpItem(string filePath, CancellationToken cancellationToken = default) =>
-        HasXmpItem(ReadFile(filePath, cancellationToken), cancellationToken);
+    public static bool HasXmpItem(string path, CancellationToken cancellationToken = default) =>
+        HasXmpItem(ReadFile(path, cancellationToken), cancellationToken);
 
     /// <summary>Replaces or clears an existing writable EXIF item in a file.</summary>
     /// <remarks>Stages complete output beside the destination and atomically commits it. Rejection, staging failure, and cancellation before commit preserve the destination. Unsupported atomic replacement fails explicitly.</remarks>
-    public static bool TryWriteExifProfile(string filePath, string outputPath, OfficeImageMetadata? profile, CancellationToken cancellationToken = default) {
-        if (!TryWriteExifProfile(ReadFile(filePath, cancellationToken), profile, out byte[]? output, cancellationToken)) {
+    public static bool TryWriteExifProfile(string path, string outputPath, OfficeImageMetadata? profile, CancellationToken cancellationToken = default) {
+        if (!TryWriteExifProfile(ReadFile(path, cancellationToken), profile, out byte[]? output, cancellationToken)) {
             return false;
         }
         WriteFile(outputPath, output!, cancellationToken);
@@ -132,13 +133,14 @@ public static partial class OfficeHeifMetadataReader {
 
     /// <summary>Replaces or clears an existing writable XMP item in a file.</summary>
     /// <remarks>Stages complete output beside the destination and atomically commits it. Rejection, staging failure, and cancellation before commit preserve the destination. Unsupported atomic replacement fails explicitly.</remarks>
-    public static bool TryWriteXmp(string filePath, string outputPath, string? xmp, CancellationToken cancellationToken = default) {
-        if (!TryWriteXmp(ReadFile(filePath, cancellationToken), xmp, out byte[]? output, cancellationToken)) {
+    public static bool TryWriteXmp(string path, string outputPath, string? xmp, CancellationToken cancellationToken = default) {
+        if (!TryWriteXmp(ReadFile(path, cancellationToken), xmp, out byte[]? output, cancellationToken)) {
             return false;
         }
         WriteFile(outputPath, output!, cancellationToken);
         return true;
     }
+#pragma warning restore RS0026
 
     private static bool TryRun(byte[] data, CancellationToken token, Func<Parser, bool> operation, long additionallyRetainedBytes = 0L) {
         ArgumentNullException.ThrowIfNull(data);

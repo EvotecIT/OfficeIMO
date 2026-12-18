@@ -74,7 +74,7 @@ public sealed class PdfAssetExtractionTests {
             Assert.Contains(fonts, font => !font.GetProperty("embedded").GetBoolean() && font.GetProperty("file").ValueKind == JsonValueKind.Null);
             Assert.Equal(FileOf(embedded[0]), FileOf(embedded[1]));
             byte[] ttf = ReadFile(embedded[0]);
-            OfficeTrueTypeFont face = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(ttf));
+            OfficeTrueTypeFont face = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(ttf));
             Assert.True(face.MatchesFamilyName("AssetFixture ABCDEF"));
             Assert.NotEmpty(face.GetTextContours("A", 0, 0, 10));
             Assert.Equal(0xB1B0AFBAU, SfntChecksum(ttf));

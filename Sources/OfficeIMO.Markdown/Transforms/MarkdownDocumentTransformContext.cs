@@ -19,10 +19,8 @@ public sealed class MarkdownDocumentTransformContext {
     /// </summary>
     public object? SourceOptions { get; }
 
-    /// <summary>
-    /// Optional diagnostics sink populated by the document transform pipeline.
-    /// </summary>
-    public ICollection<MarkdownDocumentTransformDiagnostic>? Diagnostics { get; }
+    /// <summary>Callback that receives the diagnostics the transform pipeline raises, or null when the caller does not collect them.</summary>
+    internal Action<MarkdownDocumentTransformDiagnostic>? DiagnosticSink { get; }
 
     /// <summary>
     /// Optional original syntax tree for the document before the current transform pipeline runs.
@@ -50,88 +48,32 @@ public sealed class MarkdownDocumentTransformContext {
     public bool PreservesOriginalMarkdown { get; }
 
     /// <summary>
-    /// Creates a transform context for a reader-driven pipeline.
+    /// Creates a transform context. Reader pipelines pass <paramref name="readerOptions"/>; HTML import and renderer
+    /// pipelines pass their own options as <paramref name="sourceOptions"/>.
     /// </summary>
-    public MarkdownDocumentTransformContext(MarkdownDocumentTransformSource source, MarkdownLoadOptions? readerOptions = null) {
-        Source = source;
-        ReaderOptions = readerOptions;
-        SourceMarkdown = string.Empty;
-        OriginalMarkdown = string.Empty;
-    }
-
-    /// <summary>
-    /// Creates a transform context for an HTML-import pipeline.
-    /// </summary>
-    public MarkdownDocumentTransformContext(MarkdownDocumentTransformSource source, object? sourceOptions) {
-        Source = source;
-        SourceOptions = sourceOptions;
-        SourceMarkdown = string.Empty;
-        OriginalMarkdown = string.Empty;
-    }
-
-    /// <summary>
-    /// Creates a transform context for pipelines that want both reader options and source options,
-    /// such as renderer-owned AST transforms that run after markdown parsing.
-    /// </summary>
-    public MarkdownDocumentTransformContext(MarkdownDocumentTransformSource source, MarkdownLoadOptions? readerOptions, object? sourceOptions) {
-        Source = source;
-        ReaderOptions = readerOptions;
-        SourceOptions = sourceOptions;
-        SourceMarkdown = string.Empty;
-        OriginalMarkdown = string.Empty;
-    }
-
-    /// <summary>
-    /// Creates a transform context with an explicit diagnostics sink.
-    /// </summary>
+    /// <param name="source">Pipeline that runs the transforms.</param>
+    /// <param name="readerOptions">Markdown reader options, when the pipeline parsed Markdown.</param>
+    /// <param name="sourceOptions">Options of the pipeline that produced the document, such as HTML import options.</param>
+    /// <param name="diagnosticSink">Callback that receives each transform diagnostic, such as a list's <c>Add</c> method.</param>
+    /// <param name="syntaxTree">Syntax tree of the document before the transforms run.</param>
+    /// <param name="topLevelBlockSourceSpans">Source spans of the top-level blocks, in block order.</param>
+    /// <param name="sourceMarkdown">Normalized Markdown the document was read from.</param>
+    /// <param name="originalMarkdown">Exact reader input, when trivia preservation is enabled.</param>
+    /// <param name="preservesOriginalMarkdown">Whether <paramref name="originalMarkdown"/> holds the exact reader input.</param>
     public MarkdownDocumentTransformContext(
         MarkdownDocumentTransformSource source,
-        MarkdownLoadOptions? readerOptions,
-        object? sourceOptions,
-        ICollection<MarkdownDocumentTransformDiagnostic>? diagnostics) {
-        Source = source;
-        ReaderOptions = readerOptions;
-        SourceOptions = sourceOptions;
-        Diagnostics = diagnostics;
-        SourceMarkdown = string.Empty;
-        OriginalMarkdown = string.Empty;
-    }
-
-    /// <summary>
-    /// Creates a transform context with diagnostics and an original syntax tree.
-    /// </summary>
-    public MarkdownDocumentTransformContext(
-        MarkdownDocumentTransformSource source,
-        MarkdownLoadOptions? readerOptions,
-        object? sourceOptions,
-        ICollection<MarkdownDocumentTransformDiagnostic>? diagnostics,
-        MarkdownSyntaxNode? syntaxTree) {
-        Source = source;
-        ReaderOptions = readerOptions;
-        SourceOptions = sourceOptions;
-        Diagnostics = diagnostics;
-        SyntaxTree = syntaxTree;
-        SourceMarkdown = string.Empty;
-        OriginalMarkdown = string.Empty;
-    }
-
-    /// <summary>
-    /// Creates a transform context with diagnostics, syntax tree, and explicit top-level block source spans.
-    /// </summary>
-    public MarkdownDocumentTransformContext(
-        MarkdownDocumentTransformSource source,
-        MarkdownLoadOptions? readerOptions,
-        object? sourceOptions,
-        ICollection<MarkdownDocumentTransformDiagnostic>? diagnostics,
-        MarkdownSyntaxNode? syntaxTree,
-        IReadOnlyList<MarkdownSourceSpan?>? topLevelBlockSourceSpans,
+        MarkdownLoadOptions? readerOptions = null,
+        object? sourceOptions = null,
+        Action<MarkdownDocumentTransformDiagnostic>? diagnosticSink = null,
+        MarkdownSyntaxNode? syntaxTree = null,
+        IReadOnlyList<MarkdownSourceSpan?>? topLevelBlockSourceSpans = null,
         string? sourceMarkdown = null,
         string? originalMarkdown = null,
         bool preservesOriginalMarkdown = false) {
         Source = source;
         ReaderOptions = readerOptions;
         SourceOptions = sourceOptions;
-        Diagnostics = diagnostics;
+        DiagnosticSink = diagnosticSink;
         SyntaxTree = syntaxTree;
         TopLevelBlockSourceSpans = topLevelBlockSourceSpans;
         SourceMarkdown = sourceMarkdown ?? string.Empty;

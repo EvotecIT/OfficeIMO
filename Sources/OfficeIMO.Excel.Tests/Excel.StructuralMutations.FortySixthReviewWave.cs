@@ -26,19 +26,19 @@ namespace OfficeIMO.Tests {
                 document.CaptureFormulaInputMutationVersion());
             sheet.Cell(1, 1).Value(2d);
             Assert.All(sheet.GetFormulaCells(), formula =>
-                Assert.True(formula.State.HasFlag(ExcelFormulaState.Dirty)));
+                Assert.True(formula.State.HasFlag(ExcelFormulaStates.Dirty)));
 
             Assert.Equal(1, sheet.Calculate());
 
             ExcelFormulaCellInfo recalculated = sheet.GetFormulaCells().Single(item => item.CellReference == "B1");
             ExcelFormulaCellInfo failed = sheet.GetFormulaCells().Single(item => item.CellReference == "C1");
             Assert.Equal("3", recalculated.CachedValue);
-            Assert.False(recalculated.State.HasFlag(ExcelFormulaState.Dirty));
-            Assert.True(recalculated.State.HasFlag(ExcelFormulaState.Evaluated));
+            Assert.False(recalculated.State.HasFlag(ExcelFormulaStates.Dirty));
+            Assert.True(recalculated.State.HasFlag(ExcelFormulaStates.Evaluated));
             Assert.Equal("99", failed.CachedValue);
-            Assert.True(failed.State.HasFlag(ExcelFormulaState.Dirty));
-            Assert.True(failed.State.HasFlag(ExcelFormulaState.Deferred));
-            Assert.False(failed.State.HasFlag(ExcelFormulaState.Evaluated));
+            Assert.True(failed.State.HasFlag(ExcelFormulaStates.Dirty));
+            Assert.True(failed.State.HasFlag(ExcelFormulaStates.Deferred));
+            Assert.False(failed.State.HasFlag(ExcelFormulaStates.Evaluated));
         }
 
         [Fact]

@@ -5,11 +5,11 @@ using OfficeIMO.Reader;
 
 namespace OfficeIMO.AI;
 
-public sealed partial class OfficeAiEngine {
-    private sealed record ParsedBatch(IReadOnlyList<OfficeAiClaim> Claims, IReadOnlyList<OfficeAiField> Fields,
-        IReadOnlyList<OfficeAiBlock> Blocks, IReadOnlyList<OfficeAiTable> Tables);
+public sealed partial class OfficeAIEngine {
+    private sealed record ParsedBatch(IReadOnlyList<OfficeAIClaim> Claims, IReadOnlyList<OfficeAIField> Fields,
+        IReadOnlyList<OfficeAIBlock> Blocks, IReadOnlyList<OfficeAITable> Tables);
 
-    private static ParsedBatch Parse(OfficeAiExecutionResponse response, Batch batch, OfficeAiRequest request, OfficeAiDocument document,
+    private static ParsedBatch Parse(OfficeAIExecutionResponse response, Batch batch, OfficeAIRequest request, OfficeAIDocument document,
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (response is null || !response.IsComplete || string.IsNullOrWhiteSpace(response.Json)
@@ -23,70 +23,70 @@ public sealed partial class OfficeAiEngine {
             int maximum = Math.Min(200, request.Limits.MaxResultItems);
             JsonElement[] claimItems = Items(root.GetProperty("claims"), maximum);
             JsonElement fieldItems = root.GetProperty("fields");
-            if (request.Operation == OfficeAiOperation.ExtractFields)
+            if (request.Operation == OfficeAIOperation.ExtractFields)
                 CheckObject(fieldItems, request.Fields.Select((_, index) => FieldKey(index)).ToArray());
             else if (Items(fieldItems, maximum).Length != 0) throw Invalid();
             JsonElement[] blockItems = Items(root.GetProperty("blocks"), maximum);
             JsonElement[] tableItems = Items(root.GetProperty("tables"), maximum);
-            bool reasoning = request.Operation is OfficeAiOperation.Ask or OfficeAiOperation.Explain or OfficeAiOperation.Summarize;
+            bool reasoning = request.Operation is OfficeAIOperation.Ask or OfficeAIOperation.Explain or OfficeAIOperation.Summarize;
             if ((!reasoning && claimItems.Length != 0)
-                || (request.Operation != OfficeAiOperation.Parse && (blockItems.Length != 0 || tableItems.Length != 0))) throw Invalid();
-            var claims = new List<OfficeAiClaim>();
+                || (request.Operation != OfficeAIOperation.Parse && (blockItems.Length != 0 || tableItems.Length != 0))) throw Invalid();
+            var claims = new List<OfficeAIClaim>();
             foreach (JsonElement item in claimItems) {
                 cancellationToken.ThrowIfCancellationRequested();
                 CheckObject(item, "text", "evidence");
                 claims.Add(new(Text(item.GetProperty("text")), Citations(item.GetProperty("evidence"), batch, true, cancellationToken)));
             }
-            var fields = new List<OfficeAiField>();
+            var fields = new List<OfficeAIField>();
             for (int fieldIndex = 0; fieldIndex < request.Fields.Count; fieldIndex++) {
                 cancellationToken.ThrowIfCancellationRequested();
-                OfficeAiFieldDefinition definition = request.Fields[fieldIndex];
+                OfficeAIFieldDefinition definition = request.Fields[fieldIndex];
                 string name = definition.Name;
                 JsonElement item = fieldItems.GetProperty(FieldKey(fieldIndex));
                 CheckObject(item, "status", "rawValue", "evidence");
-                OfficeAiFieldStatus fieldStatus = Text(item.GetProperty("status")) switch {
-                    "present" => OfficeAiFieldStatus.Present, "missing" => OfficeAiFieldStatus.Missing,
-                    "ambiguous" => OfficeAiFieldStatus.Ambiguous, "conflicting" => OfficeAiFieldStatus.Conflicting, _ => throw Invalid()
+                OfficeAIFieldStatus fieldStatus = Text(item.GetProperty("status")) switch {
+                    "present" => OfficeAIFieldStatus.Present, "missing" => OfficeAIFieldStatus.Missing,
+                    "ambiguous" => OfficeAIFieldStatus.Ambiguous, "conflicting" => OfficeAIFieldStatus.Conflicting, _ => throw Invalid()
                 };
                 JsonElement rawElement = item.GetProperty("rawValue");
                 string? raw = rawElement.ValueKind == JsonValueKind.Null ? null : Text(rawElement);
-                IReadOnlyList<OfficeAiCitation> citations = Citations(item.GetProperty("evidence"), batch, fieldStatus != OfficeAiFieldStatus.Missing, cancellationToken);
-                if (fieldStatus == OfficeAiFieldStatus.Missing && (raw is not null || citations.Count != 0)) throw Invalid();
-                if (fieldStatus == OfficeAiFieldStatus.Present && raw is null) throw Invalid();
+                IReadOnlyList<OfficeAICitation> citations = Citations(item.GetProperty("evidence"), batch, fieldStatus != OfficeAIFieldStatus.Missing, cancellationToken);
+                if (fieldStatus == OfficeAIFieldStatus.Missing && (raw is not null || citations.Count != 0)) throw Invalid();
+                if (fieldStatus == OfficeAIFieldStatus.Present && raw is null) throw Invalid();
                 // A text-only field value must actually occur in its quoted source. Visual readings stay review candidates.
                 if (raw is not null && !citations.Any(citation => citation.Quote?.Contains(raw, StringComparison.Ordinal) == true
                     || batch.Images.ContainsKey(citation.EvidenceId))) throw Invalid();
                 string? normalized = null;
-                if (fieldStatus == OfficeAiFieldStatus.Present && !TryNormalize(raw!, definition, request.Culture, out normalized))
-                    fieldStatus = OfficeAiFieldStatus.Invalid;
+                if (fieldStatus == OfficeAIFieldStatus.Present && !TryNormalize(raw!, definition, request.Culture, out normalized))
+                    fieldStatus = OfficeAIFieldStatus.Invalid;
                 Func<string, int, int, bool>? isComplete = definition.Type switch {
-                    OfficeAiFieldType.Decimal or OfficeAiFieldType.Integer => (source, start, length) =>
+                    OfficeAIFieldType.Decimal or OfficeAIFieldType.Integer => (source, start, length) =>
                         IsCompleteNumberAt(source, start, length, CultureInfo.GetCultureInfo(request.Culture).NumberFormat, cancellationToken),
-                    OfficeAiFieldType.Boolean => IsCompleteWordValueAt,
-                    OfficeAiFieldType.Date => (source, start, length) =>
+                    OfficeAIFieldType.Boolean => IsCompleteWordValueAt,
+                    OfficeAIFieldType.Date => (source, start, length) =>
                         IsCompleteDateAt(source, start, length, raw!, CultureInfo.GetCultureInfo(request.Culture).DateTimeFormat),
                     _ => null
                 };
-                if (fieldStatus == OfficeAiFieldStatus.Present && isComplete is not null
+                if (fieldStatus == OfficeAIFieldStatus.Present && isComplete is not null
                     && !TryValidateValueEvidence(raw!, citations, batch, document, isComplete, cancellationToken, out citations)) {
-                    fieldStatus = OfficeAiFieldStatus.Invalid;
+                    fieldStatus = OfficeAIFieldStatus.Invalid;
                     normalized = null;
                 }
                 fields.Add(new(name, definition.Type, fieldStatus, raw, normalized, citations));
             }
-            var blocks = new List<OfficeAiBlock>();
+            var blocks = new List<OfficeAIBlock>();
             foreach (JsonElement item in blockItems) {
                 cancellationToken.ThrowIfCancellationRequested();
                 CheckObject(item, "kind", "text", "evidence");
                 string kind = Text(item.GetProperty("kind"));
                 if (kind is not ("heading" or "paragraph" or "list-item" or "caption")) throw Invalid();
-                IReadOnlyList<OfficeAiCitation> citations = Citations(item.GetProperty("evidence"), batch, true, cancellationToken);
+                IReadOnlyList<OfficeAICitation> citations = Citations(item.GetProperty("evidence"), batch, true, cancellationToken);
                 blocks.Add(new(new OfficeDocumentBlock {
                     Id = batch.Request.RequestId + "-block-" + (blocks.Count + 1), Kind = kind,
                     Text = Text(item.GetProperty("text")), Location = CommonLocation(citations)
                 }, citations));
             }
-            var tables = new List<OfficeAiTable>();
+            var tables = new List<OfficeAITable>();
             foreach (JsonElement item in tableItems) {
                 cancellationToken.ThrowIfCancellationRequested();
                 CheckObject(item, "title", "columns", "rows", "evidence");
@@ -102,7 +102,7 @@ public sealed partial class OfficeAiEngine {
                     if (cells.Length != columns.Length) throw Invalid();
                     values.Add(Array.AsReadOnly(cells));
                 }
-                IReadOnlyList<OfficeAiCitation> citations = Citations(item.GetProperty("evidence"), batch, true, cancellationToken);
+                IReadOnlyList<OfficeAICitation> citations = Citations(item.GetProperty("evidence"), batch, true, cancellationToken);
                 tables.Add(new(new ReaderTable { Title = title, Kind = "ai-proposed", Columns = Array.AsReadOnly(columns),
                     Rows = values.AsReadOnly(), TotalRowCount = values.Count,
                     Location = CommonLocation(citations) }, citations));
@@ -113,10 +113,10 @@ public sealed partial class OfficeAiEngine {
           catch (KeyNotFoundException) { throw Invalid(); }
     }
 
-    private static IReadOnlyList<OfficeAiCitation> Citations(JsonElement element, Batch batch, bool required, CancellationToken cancellationToken) {
+    private static IReadOnlyList<OfficeAICitation> Citations(JsonElement element, Batch batch, bool required, CancellationToken cancellationToken) {
         JsonElement[] items = Items(element, 32);
         if (required && items.Length == 0) throw Invalid();
-        var citations = new List<OfficeAiCitation>();
+        var citations = new List<OfficeAICitation>();
         var unique = new HashSet<(string, string?)>();
         foreach (JsonElement item in items) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -125,35 +125,35 @@ public sealed partial class OfficeAiEngine {
             JsonElement quoteElement = item.GetProperty("quote");
             string? quote = quoteElement.ValueKind == JsonValueKind.Null ? null : Text(quoteElement);
             if (!unique.Add((id, quote))) throw Invalid();
-            if (batch.Evidence.TryGetValue(id, out OfficeAiEvidence? observation)) {
+            if (batch.Evidence.TryGetValue(id, out OfficeAIEvidence? observation)) {
                 if (quote is null || !observation.Text.Contains(quote, StringComparison.Ordinal)) throw Invalid();
                 EvidenceSlice slice = batch.Slices.TryGetValue(id, out var fragment) ? fragment : new(id, 0, observation.Text.Length);
-                citations.Add(new(slice.OriginalId, observation.Page, quote, true) {
+                citations.Add(new(slice.OriginalId, observation.PageNumber, quote, true) {
                     QuoteStart = slice.Start + observation.Text.IndexOf(quote, StringComparison.Ordinal),
                     Recognition = observation.Recognition,
                     SourceLocation = observation.SourceLocation
                 });
-            } else if (batch.Images.TryGetValue(id, out OfficeAiImage? image)) {
+            } else if (batch.Images.TryGetValue(id, out OfficeAIImage? image)) {
                 if (quote is not null) throw Invalid();
-                citations.Add(new(id, image.Page, null, false));
+                citations.Add(new(id, image.PageNumber, null, false));
             } else throw Invalid();
         }
         return citations.AsReadOnly();
     }
 
-    private static ReaderLocation CommonLocation(IReadOnlyList<OfficeAiCitation> citations) {
-        OfficeAiCitation first = citations[0];
+    private static ReaderLocation CommonLocation(IReadOnlyList<OfficeAICitation> citations) {
+        OfficeAICitation first = citations[0];
         string? path = first.SourceLocation?.Path;
         if (citations.Any(citation => citation.SourceLocation?.Path != path)) return new();
-        OfficeAiSourceLocation? location = first.SourceLocation;
-        bool samePage = citations.All(citation => citation.Page == first.Page);
+        OfficeAISourceLocation? location = first.SourceLocation;
+        bool samePage = citations.All(citation => citation.PageNumber == first.PageNumber);
         bool sameSlide = citations.All(citation => citation.SourceLocation?.Slide == location?.Slide);
         bool sameSheet = citations.All(citation => citation.SourceLocation?.Sheet == location?.Sheet);
         bool sameTable = samePage && sameSlide && sameSheet
             && citations.All(citation => citation.SourceLocation?.TableIndex == location?.TableIndex);
         return new() {
             Path = path,
-            Page = samePage ? first.Page : null,
+            PageNumber = samePage ? first.PageNumber : null,
             Slide = sameSlide ? location?.Slide : null,
             Sheet = sameSheet ? location?.Sheet : null,
             A1Range = sameTable && citations.All(citation => citation.SourceLocation?.A1Range == location?.A1Range) ? location?.A1Range : null,
@@ -182,24 +182,24 @@ public sealed partial class OfficeAiEngine {
 
     private static InvalidDataException Invalid() => new("The provider response does not satisfy the document result contract.");
 
-    private static bool TryNormalize(string raw, OfficeAiFieldDefinition definition, string cultureName, out string? normalized) {
+    private static bool TryNormalize(string raw, OfficeAIFieldDefinition definition, string cultureName, out string? normalized) {
         CultureInfo culture = CultureInfo.GetCultureInfo(cultureName);
         normalized = null;
         switch (definition.Type) {
-            case OfficeAiFieldType.String: normalized = raw; return true;
-            case OfficeAiFieldType.Decimal:
+            case OfficeAIFieldType.String: normalized = raw; return true;
+            case OfficeAIFieldType.Decimal:
                 if (!ValidGrouping(raw, culture.NumberFormat) || !decimal.TryParse(raw,
                     NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite | NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint | NumberStyles.AllowThousands,
                     culture, out decimal number) || !IsExactDecimal(raw, number, culture.NumberFormat)) return false;
                 normalized = number.ToString(CultureInfo.InvariantCulture); return true;
-            case OfficeAiFieldType.Integer:
+            case OfficeAIFieldType.Integer:
                 if (!ValidGrouping(raw, culture.NumberFormat)
                     || !long.TryParse(raw, NumberStyles.Integer | NumberStyles.AllowThousands, culture, out long integer)) return false;
                 normalized = integer.ToString(CultureInfo.InvariantCulture); return true;
-            case OfficeAiFieldType.Boolean:
+            case OfficeAIFieldType.Boolean:
                 if (!bool.TryParse(raw, out bool boolean)) return false;
                 normalized = boolean ? "true" : "false"; return true;
-            case OfficeAiFieldType.Date:
+            case OfficeAIFieldType.Date:
                 if (!HasCompleteDateFormat(definition.DateFormat!, culture)
                     || !DateOnly.TryParseExact(raw, definition.DateFormat, culture, DateTimeStyles.None, out DateOnly date)) return false;
                 normalized = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); return true;
@@ -228,23 +228,23 @@ public sealed partial class OfficeAiEngine {
         return groups[0].Length > 0 && (leadingMaximum == 0 || groups[0].Length <= leadingMaximum);
     }
 
-    private static IReadOnlyList<OfficeAiField> MergeFields(List<OfficeAiField> fields, IReadOnlyList<OfficeAiFieldDefinition> definitions,
+    private static IReadOnlyList<OfficeAIField> MergeFields(List<OfficeAIField> fields, IReadOnlyList<OfficeAIFieldDefinition> definitions,
         CancellationToken cancellationToken) {
-        var results = new List<OfficeAiField>();
-        foreach (OfficeAiFieldDefinition definition in definitions) {
+        var results = new List<OfficeAIField>();
+        foreach (OfficeAIFieldDefinition definition in definitions) {
             cancellationToken.ThrowIfCancellationRequested();
-            OfficeAiField[] candidates = fields.Where(field => field.Name == definition.Name && field.Status != OfficeAiFieldStatus.Missing).ToArray();
+            OfficeAIField[] candidates = fields.Where(field => field.Name == definition.Name && field.Status != OfficeAIFieldStatus.Missing).ToArray();
             if (candidates.Length == 0) {
-                results.Add(new(definition.Name, definition.Type, OfficeAiFieldStatus.Missing, null, null, Array.Empty<OfficeAiCitation>()));
+                results.Add(new(definition.Name, definition.Type, OfficeAIFieldStatus.Missing, null, null, Array.Empty<OfficeAICitation>()));
                 continue;
             }
-            OfficeAiField first = candidates[0];
-            bool conflict = candidates.Any(field => field.Status == OfficeAiFieldStatus.Conflicting)
+            OfficeAIField first = candidates[0];
+            bool conflict = candidates.Any(field => field.Status == OfficeAIFieldStatus.Conflicting)
                 || candidates.Where(field => field.RawValue is not null).Select(field => field.NormalizedValue ?? field.RawValue).Distinct(StringComparer.Ordinal).Count() > 1;
-            OfficeAiFieldStatus status = conflict ? OfficeAiFieldStatus.Conflicting
-                : candidates.Any(field => field.Status == OfficeAiFieldStatus.Ambiguous) ? OfficeAiFieldStatus.Ambiguous
-                : candidates.Any(field => field.Status == OfficeAiFieldStatus.Invalid) ? OfficeAiFieldStatus.Invalid : first.Status;
-            results.Add(first with { Status = status, NormalizedValue = status == OfficeAiFieldStatus.Present ? first.NormalizedValue : null,
+            OfficeAIFieldStatus status = conflict ? OfficeAIFieldStatus.Conflicting
+                : candidates.Any(field => field.Status == OfficeAIFieldStatus.Ambiguous) ? OfficeAIFieldStatus.Ambiguous
+                : candidates.Any(field => field.Status == OfficeAIFieldStatus.Invalid) ? OfficeAIFieldStatus.Invalid : first.Status;
+            results.Add(first with { Status = status, NormalizedValue = status == OfficeAIFieldStatus.Present ? first.NormalizedValue : null,
                 RawValue = conflict ? null : first.RawValue,
                 Citations = Array.AsReadOnly(candidates.SelectMany(field => field.Citations).Distinct().ToArray()) });
         }

@@ -10,7 +10,7 @@ public sealed class DrawingOpenTypeCmapTests {
         byte[] data = ManagedTextShapingTestAssets.CreateFontWithUnicodeCmapFallback('A', 0x1F600);
 
         OfficeOpenTypeReader reader = Assert.IsType<OfficeOpenTypeReader>(OfficeOpenTypeReader.TryCreate(data));
-        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(data));
+        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(data));
 
         Assert.Equal(1, reader.MapGlyph('A'));
         Assert.Equal(1, reader.MapGlyph(0x1F600));
@@ -22,7 +22,7 @@ public sealed class DrawingOpenTypeCmapTests {
         byte[] data = ManagedTextShapingTestAssets.CreateFontWithConflictingUnicodeCmapFallback('A', 0x1F600);
 
         OfficeOpenTypeReader reader = Assert.IsType<OfficeOpenTypeReader>(OfficeOpenTypeReader.TryCreate(data));
-        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(data));
+        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(data));
 
         Assert.Equal(2, reader.MapGlyph('A'));
         Assert.True(font.TryGetGlyphMetrics('A', out int glyphId, out _));
@@ -51,7 +51,7 @@ public sealed class DrawingOpenTypeCmapTests {
     [Fact]
     public void ManagedFontMapsANonDefaultVariationGlyphForRendering() {
         const string sequence = "\u2764\uFE0F";
-        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(
+        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(
             ManagedTextShapingTestAssets.CreateFontWithNonDefaultVariationSequence(0x2764, 0xFE0F)));
 
         Assert.True(font.HasGlyphs(sequence));
@@ -63,7 +63,7 @@ public sealed class DrawingOpenTypeCmapTests {
     [Fact]
     public void VariationCoverageRejectsFormat14OutsideTheUnicodeUvsEncodingRecord() {
         const string sequence = "\u2764\uFE0F";
-        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(
+        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(
             ManagedTextShapingTestAssets.CreateFontWithMistypedVariationSequenceRecord(0x2764, 0xFE0F)));
 
         Assert.False(font.HasGlyphs(sequence));
@@ -72,7 +72,7 @@ public sealed class DrawingOpenTypeCmapTests {
     [Fact]
     public void VariationCoverageSupportsLargeValidNonDefaultMappingTables() {
         const string sequence = "\u2764\uFE0F";
-        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(
+        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(
             ManagedTextShapingTestAssets.CreateFontWithLargeNonDefaultVariationSequence(0x2764, 0xFE0F)));
 
         Assert.True(font.HasGlyphs(sequence));

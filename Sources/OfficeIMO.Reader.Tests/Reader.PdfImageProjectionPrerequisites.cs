@@ -31,7 +31,7 @@ public sealed class ReaderPdfImageProjectionPrerequisitesTests {
         Assert.NotNull(full.Markdown); Assert.NotEmpty(full.Assets); Assert.NotEmpty(full.Forms);
         OfficeDocumentReadResult documentChunks = new OfficeDocumentReaderBuilder().AddPdfHandler(new ReaderPdfOptions { ChunkByPage = false })
             .Build().ReadDocument(bytes, "document.pdf", new ReaderOptions { Projection = ReaderProjection.TextAndMetadata });
-        Assert.All(documentChunks.Chunks, chunk => Assert.Null(chunk.Location.Page));
+        Assert.All(documentChunks.Chunks, chunk => Assert.Null(chunk.Location.PageNumber));
         Assert.Contains(documentChunks.Chunks, chunk => chunk.Text!.Contains("Nested form text"));
     }
 

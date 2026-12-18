@@ -2,6 +2,8 @@ namespace OfficeIMO.Epub;
 
 /// <summary>Represents one ordered OPF metadata declaration.</summary>
 public sealed class EpubMetadataEntry {
+    internal EpubMetadataEntry() { }
+
     /// <summary>Metadata entry kind.</summary>
     public EpubMetadataKind Kind { get; internal set; }
 

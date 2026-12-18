@@ -1,7 +1,7 @@
 namespace OfficeIMO.IWork;
 
 /// <summary>One bounded-reader or semantic-projection diagnostic.</summary>
-public sealed class IWorkDiagnostic {
+public sealed class IWorkDiagnostic : IOfficeDiagnostic {
     internal IWorkDiagnostic(OfficeDiagnosticSeverity severity, string code, string message,
         string? entryPath = null, ulong? recordIdentifier = null,
         global::OfficeIMO.OfficeConversionLossKind? lossKind = null) {

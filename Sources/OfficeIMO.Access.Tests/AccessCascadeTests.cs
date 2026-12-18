@@ -17,7 +17,7 @@ namespace OfficeIMO.Access.Tests {
             using var copy = new MemoryStream();
             input.Save(copy, new AccessSaveOptions { Format = target });
             using var reopened = AccessDocument.Load(copy);
-            Assert.Equal(AccessCascade.Update | AccessCascade.Delete, reopened.Relationships["ParentChildren"].Cascade);
+            Assert.Equal(AccessCascades.Update | AccessCascades.Delete, reopened.Relationships["ParentChildren"].Cascade);
             using (var rows = reopened.Tables["Children"].OpenDataReader()) {
                 Assert.True(rows.Read());
                 Assert.Equal(5, rows.GetInt32(1));
@@ -83,7 +83,7 @@ namespace OfficeIMO.Access.Tests {
             parent.Indexes.AddPrimaryKey("ParentPK", "Id");
             child.Indexes.AddPrimaryKey("ChildPK", "Id");
             document.Relationships.Add("ParentChildren", parent.Columns["Id"], child.Columns["ParentId"],
-                AccessCascade.Update | AccessCascade.Delete);
+                AccessCascades.Update | AccessCascades.Delete);
             for (int i = 1; i <= 2; i++) {
                 parent.AppendRow(new AccessRowValues { ["Id"] = i });
                 child.AppendRow(new AccessRowValues { ["Id"] = i * 10, ["ParentId"] = i });

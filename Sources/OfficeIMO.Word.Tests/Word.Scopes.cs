@@ -128,7 +128,7 @@ namespace OfficeIMO.Tests {
                 captured = d.Model;
                 d.Paragraph("Partial");
                 throw new FormatException("compose failed");
-            }, new WordCreateOptions { PersistenceMode = DocumentPersistenceMode.SaveOnDispose }));
+            }, new WordCreateOptions { PersistenceMode = OfficeDocumentPersistenceMode.SaveOnDispose }));
 
             Assert.True(captured!.IsDisposed);
             Assert.False(File.Exists(filePath));

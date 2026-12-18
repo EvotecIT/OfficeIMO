@@ -201,7 +201,7 @@ public sealed class PdfImageOcrTests {
                 Text = "incorrect", Level = OcrTextSpanLevel.Word, Confidence = 0.1,
                 CoordinateUnit = OcrCoordinateUnit.Pixels, Region = new OcrRegion { X = 10, Y = 10, Width = 50, Height = 10 }
             } }, Diagnostics = new[] { new OcrDiagnostic {
-                Code = "provider-warning", Severity = OcrDiagnosticSeverity.Warning, IsRecoverable = true, Message = "Recognition is uncertain."
+                Code = "provider-warning", Severity = OfficeDiagnosticSeverity.Warning, IsRecoverable = true, Message = "Recognition is uncertain."
             } }
         }));
         var result = await source.ReadWithOcrAsync(engine);
@@ -209,7 +209,7 @@ public sealed class PdfImageOcrTests {
         Assert.Throws<InvalidOperationException>(() => result.RequireAcceptedOcrContent());
         Assert.Empty(result.Document.Tables);
         Assert.Equal(1, result.Pages[0].RejectedLowConfidenceCount);
-        Assert.Contains(result.Pages[0].ProviderDiagnostics, diagnostic => diagnostic.Severity == OcrDiagnosticSeverity.Warning && diagnostic.IsRecoverable);
+        Assert.Contains(result.Pages[0].ProviderDiagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Warning && diagnostic.IsRecoverable);
     }
 
     [Fact]
@@ -217,7 +217,7 @@ public sealed class PdfImageOcrTests {
         var source = new PdfImageDocumentSource(PdfPngTestImages.CreateRgbPng(100, 100));
         var engine = new DelegateOcrEngine("failed", (_, _) => Task.FromResult(new OcrResult {
             Diagnostics = new[] { new OcrDiagnostic {
-                Code = "provider-failure", Severity = OcrDiagnosticSeverity.Error, IsRecoverable = false, Message = "Private provider failure."
+                Code = "provider-failure", Severity = OfficeDiagnosticSeverity.Error, IsRecoverable = false, Message = "Private provider failure."
             } }
         }));
         var failure = await Assert.ThrowsAsync<OcrEngineExecutionException>(() => source.ReadWithOcrAsync(engine));

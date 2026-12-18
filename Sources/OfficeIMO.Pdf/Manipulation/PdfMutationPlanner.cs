@@ -8,7 +8,7 @@ internal static class PdfMutationPlanner {
         PdfMutationOperation operation,
         PdfLoadOptions? options = null,
         IEnumerable<string>? fieldNames = null,
-        PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Automatic,
+        PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Auto,
         PdfSignatureProfile? signatureProfile = null,
         CancellationToken cancellationToken = default) {
         PdfMutationPlan plan = Plan(pdf, operation, options, fieldNames, executionPreference, signatureProfile, cancellationToken);
@@ -170,7 +170,7 @@ internal static class PdfMutationPlanner {
         PdfMutationOperation operation,
         PdfLoadOptions? options = null,
         IEnumerable<string>? fieldNames = null,
-        PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Automatic,
+        PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Auto,
         PdfSignatureProfile? signatureProfile = null,
         CancellationToken cancellationToken = default) {
         Guard.NotNull(pdf, nameof(pdf));
@@ -188,7 +188,7 @@ internal static class PdfMutationPlanner {
         PdfMutationOperation operation,
         PdfLoadOptions? options = null,
         IEnumerable<string>? fieldNames = null,
-        PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Automatic,
+        PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Auto,
         CancellationToken cancellationToken = default) {
         PdfDocumentSource source = PdfDocumentSource.FromRemainingStream(input, options, cancellationToken);
         return Plan(source.Bytes, operation, source.Options, fieldNames, executionPreference, cancellationToken: cancellationToken);
@@ -200,7 +200,7 @@ internal static class PdfMutationPlanner {
         PdfMutationOperation operation,
         PdfLoadOptions? options = null,
         IEnumerable<string>? fieldNames = null,
-        PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Automatic,
+        PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Auto,
         CancellationToken cancellationToken = default) {
         PdfDocumentSource source = PdfDocumentSource.FromPath(inputPath, options, cancellationToken);
         return Plan(source.Bytes, operation, source.Options, fieldNames, executionPreference, cancellationToken: cancellationToken);
@@ -211,7 +211,7 @@ internal static class PdfMutationPlanner {
         PdfDocumentPreflight preflight,
         PdfMutationOperation operation,
         IEnumerable<string>? fieldNames = null,
-        PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Automatic) {
+        PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Auto) {
         Guard.NotNull(preflight, nameof(preflight));
         return PlanCore(
             preflight,
@@ -229,7 +229,7 @@ internal static class PdfMutationPlanner {
         byte[] pdf,
         PdfMutationOperation operation,
         IEnumerable<string>? fieldNames = null,
-        PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Automatic,
+        PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Auto,
         PdfLoadOptions? options = null,
         PdfSignatureProfile? signatureProfile = null,
         CancellationToken cancellationToken = default) {
@@ -1379,7 +1379,7 @@ internal static class PdfMutationPlanner {
 
     private static void ValidateExecutionPreference(PdfMutationExecutionPreference executionPreference) {
         int value = (int)executionPreference;
-        if (value < (int)PdfMutationExecutionPreference.Automatic || value > (int)PdfMutationExecutionPreference.RequireAppendOnly) {
+        if (value < (int)PdfMutationExecutionPreference.Auto || value > (int)PdfMutationExecutionPreference.RequireAppendOnly) {
             throw new ArgumentOutOfRangeException(nameof(executionPreference), executionPreference, "Unsupported PDF mutation execution preference.");
         }
     }

@@ -170,10 +170,10 @@ public sealed partial class OfficeWorkflowRunner {
         try {
             await Task.WhenAll(tasks).ConfigureAwait(false);
         } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
-            for (int index = 0; index < results.Length; index++) results[index] ??= FailedRedactionResult(items[index], OfficeWorkflowStatus.Cancelled, "Redaction batch cancelled.", "Cancelled", OfficeDiagnosticSeverity.Information);
+            for (int index = 0; index < results.Length; index++) results[index] ??= FailedRedactionResult(items[index], OfficeWorkflowStatus.Canceled, "Redaction batch cancelled.", "Cancelled", OfficeDiagnosticSeverity.Information);
         }
         OfficeWorkflowStatus status = cancellationToken.IsCancellationRequested
-            ? OfficeWorkflowStatus.Cancelled
+            ? OfficeWorkflowStatus.Canceled
             : results.All(static result => result.Succeeded) ? OfficeWorkflowStatus.Completed : OfficeWorkflowStatus.Failed;
         int succeeded = results.Count(static result => result.Succeeded);
         return new PdfRedactionBatchResult(status, results, false, $"Published {succeeded} of {results.Length} redaction workflow item(s) independently.");

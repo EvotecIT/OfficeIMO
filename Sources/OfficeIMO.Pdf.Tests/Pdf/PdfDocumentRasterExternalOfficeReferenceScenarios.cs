@@ -309,7 +309,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
         switch (scenario.ConverterId) {
             case "word":
                 using (WordDocument document = WordDocument.Load(sourcePath, new WordLoadOptions {
-                    AccessMode = DocumentAccessMode.ReadOnly
+                    AccessMode = OfficeDocumentAccessMode.ReadOnly
                 })) {
                     var options = new WordPdfExportOptions {
                         IncludePageNumbers = false
@@ -333,7 +333,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
             case "powerpoint":
                 using (PowerPointDocument presentation = PowerPointDocument.Load(
                     sourcePath,
-                    new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly })) {
+                    new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly })) {
                     var options = new PowerPointPdfExportOptions {
                         ChartRendering = {
                             Style = new OfficeChartStyle() {

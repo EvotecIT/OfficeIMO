@@ -51,9 +51,9 @@ public sealed class PowerPointNativeTextLayoutTests {
         byte[] svg = slide.ToImage(images).Bytes;
         PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot(images);
         Assert.Contains(snapshot.TextSpans, span => span.Text == "ALPHA" && span.BaseFont == "NativeFixture"
-            && span.FontSize == 13D && !span.IsItalic);
+            && span.FontSize == 13D && !span.Italic);
         Assert.Contains(snapshot.TextSpans, span => span.Text.IndexOf("beta", StringComparison.Ordinal) >= 0
-            && span.FontSize == 13D && span.IsItalic);
+            && span.FontSize == 13D && span.Italic);
         byte[] bytes = presentation.ToPdf(new PowerPointPdfExportOptions().RenderingProfile(profile)).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
         var page = pdf.GetPage(1);

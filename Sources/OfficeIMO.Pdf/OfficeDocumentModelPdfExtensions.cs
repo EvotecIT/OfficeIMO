@@ -313,7 +313,7 @@ internal static partial class OfficeDocumentModelPdfExtensions {
     }
 
     private static bool SameContainer(OfficeDocumentModelLocation left, OfficeDocumentModelLocation right) =>
-        left.Page == right.Page &&
+        left.PageNumber == right.PageNumber &&
         left.Slide == right.Slide &&
         string.Equals(left.Sheet, right.Sheet, StringComparison.Ordinal) &&
         string.Equals(left.Path, right.Path, StringComparison.Ordinal);
@@ -554,7 +554,7 @@ internal static partial class OfficeDocumentModelPdfExtensions {
                         // Missing aggregate coordinates can be reconciled only when the source
                         // content identifies one page occurrence group and known coordinates agree.
                         identity = candidate.Identity;
-                    } else if (candidate == null && item.Location?.LogicalOrder == null && item.Location?.Page == null
+                    } else if (candidate == null && item.Location?.LogicalOrder == null && item.Location?.PageNumber == null
                         && item.Location?.Slide == null && string.IsNullOrWhiteSpace(item.Location?.Sheet)) {
                         HasAmbiguousTableProjection = true;
                     }

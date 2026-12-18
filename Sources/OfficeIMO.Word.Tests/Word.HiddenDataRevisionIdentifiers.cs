@@ -16,13 +16,13 @@ public partial class Word {
 
         byte[] cleaned;
         using (WordDocument document = WordDocument.Load(new MemoryStream(withSections))) {
-            Assert.NotEmpty(document.InspectHiddenData().GetFindings(OfficeHiddenDataKind.RevisionIdentifiers));
-            document.RemoveHiddenData(new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKind.RevisionIdentifiers });
+            Assert.NotEmpty(document.InspectHiddenData().GetFindings(OfficeHiddenDataKinds.RevisionIdentifiers));
+            document.RemoveHiddenData(new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKinds.RevisionIdentifiers });
             cleaned = document.ToBytes();
         }
 
         using WordDocument reopened = WordDocument.Load(new MemoryStream(cleaned));
         Assert.Equal(2, reopened.Sections.Count);
-        Assert.Empty(reopened.InspectHiddenData().GetFindings(OfficeHiddenDataKind.RevisionIdentifiers));
+        Assert.Empty(reopened.InspectHiddenData().GetFindings(OfficeHiddenDataKinds.RevisionIdentifiers));
     }
 }

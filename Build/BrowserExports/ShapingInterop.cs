@@ -74,7 +74,7 @@ internal static class ShapingInterop {
             var size = page.GetPageSize();
             foreach (var link in page.GetLinkAnnotations()) {
                 links++;
-                Require(link.Uri == corpus.GetProperty("link").GetString() && link.Width > 0 && link.Height > 0 && link.X1 >= 22 - .01 && link.X2 <= size.Width - 22 + .01 && link.Y1 >= 22 - .01 && link.Y2 <= size.Height - 22 + .01, "Shaped link URI/rectangle differs or escapes content bounds.");
+                Require(link.Uri == corpus.GetProperty("link").GetString() && link.Width > 0 && link.Height > 0 && link.X1 >= 22 - .01 && link.X2 <= size.Width.ToPoints() - 22 + .01 && link.Y1 >= 22 - .01 && link.Y2 <= size.Height.ToPoints() - 22 + .01, "Shaped link URI/rectangle differs or escapes content bounds.");
             }
         }
         Require(links >= 3 && tagged.StructureElements.Where(element => element.StructureType == "Link").Sum(element => element.ObjectReferenceCount) == links, "Shaped link annotations lost their structure associations.");

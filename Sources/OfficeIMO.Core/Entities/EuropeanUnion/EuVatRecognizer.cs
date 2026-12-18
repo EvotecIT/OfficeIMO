@@ -5,7 +5,7 @@ namespace OfficeIMO.Entities;
 internal static class EuVatRecognizer {
     internal static void Recognize(EntityRecognitionContext context, EntityToken token) {
         if (token.TouchesWord) return;
-        if (token.Shape == EntityTokenShape.DigitRun) {
+        if (token.Shape == EntityTokenShapes.DigitRun) {
             RecognizeUnprefixed(context, token);
             return;
         }

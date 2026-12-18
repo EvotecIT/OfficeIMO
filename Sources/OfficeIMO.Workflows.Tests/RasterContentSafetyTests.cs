@@ -323,7 +323,7 @@ public sealed partial class RasterContentSafetyTests {
         IOcrEngine engine = CreateEngine(_ => new OcrResult {
             Diagnostics = new[] {
                 new OcrDiagnostic {
-                    Severity = (OcrDiagnosticSeverity)999,
+                    Severity = (OfficeDiagnosticSeverity)999,
                     Code = "undefined-severity",
                     IsRecoverable = true
                 }

@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
             using var source = new MemoryStream();
             source.Write(original, 0, original.Length);
             source.Position = 5;
-            var options = new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly };
+            var options = new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly };
 
             WordDocument document = async
                 ? await WordDocument.LoadAsync(source, options)
@@ -42,7 +42,7 @@ namespace OfficeIMO.Tests {
             using var source = new ReadCountingStream(original);
 
             using WordDocument document = WordDocument.Load(source,
-                new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+                new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.Equal("Lazy", Assert.Single(document.Paragraphs).Text);
 
             Assert.True(source.BytesRead < largePartBytes,
@@ -56,7 +56,7 @@ namespace OfficeIMO.Tests {
             using var source = new GatedReadStream(original, gate.Task);
 
             Task<WordDocument> loading = WordDocument.LoadAsync(source,
-                new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+                new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             bool returnedBeforeReading = !loading.IsCompleted;
             gate.SetResult(true);
 
@@ -70,7 +70,7 @@ namespace OfficeIMO.Tests {
             byte[] original = CreateStreamLoadDocument("Forward only");
             WordDocument document;
             using (var source = new NonSeekableReadStream(original)) {
-                document = WordDocument.Load(source, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+                document = WordDocument.Load(source, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             }
 
             using (document) {
@@ -88,7 +88,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal("Detached", Assert.Single(document.Paragraphs).Text);
             using WordDocument reloaded = WordDocument.Load(new MemoryStream(document.ToBytes()),
-                new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+                new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.Equal("Detached", Assert.Single(reloaded.Paragraphs).Text);
         }
 
@@ -106,7 +106,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(largePart, PackageEntries.ReadBytes(savedBytes, StreamLoadLargePart));
             using WordDocument reloaded = WordDocument.Load(new MemoryStream(savedBytes),
-                new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+                new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.Equal("After", Assert.Single(reloaded.Paragraphs).Text);
         }
 
@@ -116,14 +116,14 @@ namespace OfficeIMO.Tests {
         public void Load_AllocatesNoMoreCopiesThanTheAccessModeNeeds() {
             byte[] original = LargePartPackages.WithLargePart(CreateStreamLoadDocument("Large"), "word");
 
-            long readOnly = MeasureStreamLoad(original, OfficeIMO.DocumentAccessMode.ReadOnly);
-            long readWrite = MeasureStreamLoad(original, OfficeIMO.DocumentAccessMode.ReadWrite);
+            long readOnly = MeasureStreamLoad(original, OfficeIMO.OfficeDocumentAccessMode.ReadOnly);
+            long readWrite = MeasureStreamLoad(original, OfficeIMO.OfficeDocumentAccessMode.ReadWrite);
 
             Assert.True(readOnly < original.Length / 4, $"Read-only load allocated {readOnly} bytes for a {original.Length} byte file.");
             Assert.True(readWrite < original.Length * 3L / 2, $"Editable load allocated {readWrite} bytes for a {original.Length} byte file.");
         }
 
-        private static long MeasureStreamLoad(byte[] file, OfficeIMO.DocumentAccessMode mode) {
+        private static long MeasureStreamLoad(byte[] file, OfficeIMO.OfficeDocumentAccessMode mode) {
             using var source = new MemoryStream(file, writable: false);
             GC.Collect();
             long before = GC.GetAllocatedBytesForCurrentThread();

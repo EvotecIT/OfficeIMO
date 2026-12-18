@@ -408,10 +408,10 @@ internal sealed partial class HtmlToMarkdownConverter {
                 continue;
             }
 
-            var converted = converter.TryConvert(conversionContext);
+            bool converted = converter.TryConvert(conversionContext, out var convertedBlocks);
             context.CancellationToken.ThrowIfCancellationRequested();
-            if (converted != null) {
-                blocks = converted;
+            if (converted) {
+                blocks = convertedBlocks!;
                 return true;
             }
         }
@@ -434,15 +434,14 @@ internal sealed partial class HtmlToMarkdownConverter {
             return false;
         }
 
-        var payload = visualElement!.TryDecodePayload();
-        if (payload == null) {
+        if (!visualElement!.TryDecodePayload(out var payload)) {
             return false;
         }
 
         var roundTripContext = new MarkdownVisualElementRoundTripContext(
             element.TagName,
             visualElement,
-            payload,
+            payload!,
             TryReadVisualContractCaption(element));
 
         for (int i = 0; i < context.Options.VisualElementRoundTripHints.Count; i++) {
@@ -451,9 +450,8 @@ internal sealed partial class HtmlToMarkdownConverter {
                 continue;
             }
 
-            var hintedBlock = hint.TryCreateBlock(roundTripContext);
-            if (hintedBlock != null) {
-                visualBlock = hintedBlock;
+            if (hint.TryCreateBlock(roundTripContext, out var hintedBlock)) {
+                visualBlock = hintedBlock!;
                 return true;
             }
         }

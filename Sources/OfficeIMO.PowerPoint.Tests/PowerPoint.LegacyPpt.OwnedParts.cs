@@ -128,7 +128,7 @@ public partial class PowerPointLegacyPptTests {
 
         using var input = new MemoryStream(package, writable: false);
         using PowerPointDocument document = PowerPointDocument.Load(input, new PowerPointLoadOptions {
-            AccessMode = DocumentAccessMode.ReadOnly
+            AccessMode = OfficeDocumentAccessMode.ReadOnly
         });
         Assert.Contains(document.AnalyzeLegacyPptWrite().Findings, finding => finding.Code == "ppt-write-document-property");
     }
@@ -193,9 +193,9 @@ public partial class PowerPointLegacyPptTests {
     }
 
     [Theory]
-    [InlineData(DocumentAccessMode.ReadWrite, OfficeOpenXmlMarkupCompatibilityMode.ProcessLoadedPartsOnly)]
-    [InlineData(DocumentAccessMode.ReadOnly, OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts)]
-    public void NativeWriter_PreflightLeavesSourceCompatibilityMarkupInLaterPptxSave(DocumentAccessMode access,
+    [InlineData(OfficeDocumentAccessMode.ReadWrite, OfficeOpenXmlMarkupCompatibilityMode.ProcessLoadedPartsOnly)]
+    [InlineData(OfficeDocumentAccessMode.ReadOnly, OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts)]
+    public void NativeWriter_PreflightLeavesSourceCompatibilityMarkupInLaterPptxSave(OfficeDocumentAccessMode access,
         OfficeOpenXmlMarkupCompatibilityMode mode) {
         byte[] package;
         using (PowerPointDocument source = PowerPointDocument.Create()) {

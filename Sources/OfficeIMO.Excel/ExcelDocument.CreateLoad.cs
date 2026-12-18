@@ -66,7 +66,7 @@ namespace OfficeIMO.Excel {
                     leaveSourceStreamOpen: true, options.PersistenceMode, package);
                 document._deferredCreated = true;
                 document._deferredPackageWrittenHere = true;
-                bool saveOnDispose = options.PersistenceMode == DocumentPersistenceMode.SaveOnDispose;
+                bool saveOnDispose = options.PersistenceMode == OfficeDocumentPersistenceMode.SaveOnDispose;
                 document._copyPackageToSourceOnDispose = saveOnDispose && sourceStream != null;
                 document._copyPackageToFilePathOnDispose = saveOnDispose && filePath != null;
                 document._creationTheme = options.Theme ?? OfficeTheme.Default;
@@ -91,7 +91,7 @@ namespace OfficeIMO.Excel {
             string? filePath,
             Stream? sourceStream,
             bool leaveSourceStreamOpen,
-            DocumentPersistenceMode persistenceMode,
+            OfficeDocumentPersistenceMode persistenceMode,
             OfficeOpcEditablePackage? ownedPackage = null) {
             var document = new ExcelDocument {
                 FilePath = filePath,
@@ -121,7 +121,7 @@ namespace OfficeIMO.Excel {
 
         private static ExcelDocument CreateDeferredDocument(ExcelDeferredWorkbook deferred, byte[] packageBytes, bool readOnly) =>
             CreateDeferredDocument(deferred, packageBytes, loadSettings: null, readOnly,
-                filePath: null, sourceStream: null, leaveSourceStreamOpen: true, DocumentPersistenceMode.Explicit);
+                filePath: null, sourceStream: null, leaveSourceStreamOpen: true, OfficeDocumentPersistenceMode.Explicit);
 
 
         private static ExcelDocument LoadFromByteArray(
@@ -145,8 +145,8 @@ namespace OfficeIMO.Excel {
                 OfficePackageSecurityInspector.Validate(bytes, options.PackageSecurity);
             }
 
-            bool readOnly = options.AccessMode == DocumentAccessMode.ReadOnly;
-            bool saveOnDispose = options.PersistenceMode == DocumentPersistenceMode.SaveOnDispose;
+            bool readOnly = options.AccessMode == OfficeDocumentAccessMode.ReadOnly;
+            bool saveOnDispose = options.PersistenceMode == OfficeDocumentPersistenceMode.SaveOnDispose;
             Stream? associatedStream = OfficeDocumentLifecycle.ResolveAssociatedDestination(
                 originalStream,
                 options.AccessMode);
@@ -206,7 +206,7 @@ namespace OfficeIMO.Excel {
                     else contentTypesNormalized = false;
                 }
                 if (!shouldRetainPackageStream && contentTypesNormalized) {
-                    normalizedStream = OfficePackageLoadSource.CreatePackageStream(normalizedBytes, DocumentAccessMode.ReadWrite);
+                    normalizedStream = OfficePackageLoadSource.CreatePackageStream(normalizedBytes, OfficeDocumentAccessMode.ReadWrite);
                     unchangedPackageBytes = normalizedBytes;
                 } else {
                     // A package copied back on dispose is read and written over the loaded array, which it copies only
@@ -459,7 +459,7 @@ namespace OfficeIMO.Excel {
             ExcelLoadOptions resolved = options ?? new ExcelLoadOptions();
             OfficeDocumentLifecycle.Validate(resolved.AccessMode, resolved.PersistenceMode, "document");
             resolved = resolved.Snapshot();
-            resolved.PersistenceMode = DocumentPersistenceMode.Explicit;
+            resolved.PersistenceMode = OfficeDocumentPersistenceMode.Explicit;
             if (!File.Exists(filePath)) {
                 throw new FileNotFoundException($"File '{filePath}' doesn't exist.", filePath);
             }
@@ -473,7 +473,7 @@ namespace OfficeIMO.Excel {
                 OfficePackageSecurityInspector.Validate(encryptedBytes, resolved.PackageSecurity);
             }
             if (ExcelDocumentLoadRouting.IsEncryptedLegacyXls(encryptedBytes, filePath)) {
-                return WithSourcePackageInspection(LoadEncryptedLegacyXls(encryptedBytes, password, resolved.AccessMode == DocumentAccessMode.ReadOnly, resolved, resolved.LoadCancellationToken), encryptedBytes, resolved, "encrypted-source-container");
+                return WithSourcePackageInspection(LoadEncryptedLegacyXls(encryptedBytes, password, resolved.AccessMode == OfficeDocumentAccessMode.ReadOnly, resolved, resolved.LoadCancellationToken), encryptedBytes, resolved, "encrypted-source-container");
             }
 
             var packageBytes = OfficeEncryption.DecryptPackage(encryptedBytes, password, resolved.LoadCancellationToken,
@@ -493,7 +493,7 @@ namespace OfficeIMO.Excel {
                 (document, elapsed) => document.CreateLoadReport("Excel stream", elapsed), DiscardLoaded);
 
         private static ExcelDocument LoadCore(Stream stream, ExcelLoadOptions? options) {
-            if (options?.Password is string password) return AssociateEncryptedWorkbook(LoadEncrypted(stream, password, options), null, password, options.AccessMode == DocumentAccessMode.ReadOnly ? null : stream, options);
+            if (options?.Password is string password) return AssociateEncryptedWorkbook(LoadEncrypted(stream, password, options), null, password, options.AccessMode == OfficeDocumentAccessMode.ReadOnly ? null : stream, options);
             ArgumentNullException.ThrowIfNull(stream);
             if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
 
@@ -524,14 +524,14 @@ namespace OfficeIMO.Excel {
             ExcelLoadOptions resolved = options ?? new ExcelLoadOptions();
             OfficeDocumentLifecycle.Validate(resolved.AccessMode, resolved.PersistenceMode, "document");
             resolved = resolved.Snapshot();
-            resolved.PersistenceMode = DocumentPersistenceMode.Explicit;
+            resolved.PersistenceMode = OfficeDocumentPersistenceMode.Explicit;
 
             var encryptedBytes = ReadAllBytes(stream, resolved);
             if (resolved.PackageSecurity != null) {
                 OfficePackageSecurityInspector.Validate(encryptedBytes, resolved.PackageSecurity);
             }
             if (ExcelDocumentLoadRouting.IsEncryptedLegacyXls(encryptedBytes, filePath: null)) {
-                return WithSourcePackageInspection(LoadEncryptedLegacyXls(encryptedBytes, password, resolved.AccessMode == DocumentAccessMode.ReadOnly, resolved, resolved.LoadCancellationToken), encryptedBytes, resolved, "encrypted-source-container");
+                return WithSourcePackageInspection(LoadEncryptedLegacyXls(encryptedBytes, password, resolved.AccessMode == OfficeDocumentAccessMode.ReadOnly, resolved, resolved.LoadCancellationToken), encryptedBytes, resolved, "encrypted-source-container");
             }
 
             var packageBytes = OfficeEncryption.DecryptPackage(encryptedBytes, password, resolved.LoadCancellationToken,
@@ -582,7 +582,7 @@ namespace OfficeIMO.Excel {
             ExcelLoadOptions resolved = options ?? new ExcelLoadOptions();
             OfficeDocumentLifecycle.Validate(resolved.AccessMode, resolved.PersistenceMode, "document");
             resolved = resolved.Snapshot();
-            resolved.PersistenceMode = DocumentPersistenceMode.Explicit;
+            resolved.PersistenceMode = OfficeDocumentPersistenceMode.Explicit;
             resolved.LoadCancellationToken = cancellationToken;
             if (!File.Exists(filePath)) {
                 throw new FileNotFoundException($"File '{filePath}' doesn't exist.", filePath);
@@ -608,7 +608,7 @@ namespace OfficeIMO.Excel {
             options = (options ?? new ExcelLoadOptions()).Snapshot();
             options.LoadCancellationToken = cancellationToken;
             cancellationToken.ThrowIfCancellationRequested();
-            if (options?.Password is string password) return CompleteCancellableLoad(AssociateEncryptedWorkbook(await LoadEncryptedAsync(stream, password, options, cancellationToken).ConfigureAwait(false), null, password, options.AccessMode == DocumentAccessMode.ReadOnly ? null : stream, options), cancellationToken);
+            if (options?.Password is string password) return CompleteCancellableLoad(AssociateEncryptedWorkbook(await LoadEncryptedAsync(stream, password, options, cancellationToken).ConfigureAwait(false), null, password, options.AccessMode == OfficeDocumentAccessMode.ReadOnly ? null : stream, options), cancellationToken);
             ArgumentNullException.ThrowIfNull(stream);
             if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
 
@@ -641,7 +641,7 @@ namespace OfficeIMO.Excel {
             ExcelLoadOptions resolved = options ?? new ExcelLoadOptions();
             OfficeDocumentLifecycle.Validate(resolved.AccessMode, resolved.PersistenceMode, "document");
             resolved = resolved.Snapshot();
-            resolved.PersistenceMode = DocumentPersistenceMode.Explicit;
+            resolved.PersistenceMode = OfficeDocumentPersistenceMode.Explicit;
             resolved.LoadCancellationToken = cancellationToken;
 
             var encryptedBytes = await ReadAllBytesAsync(stream, cancellationToken, resolved)

@@ -47,8 +47,8 @@ public sealed class PdfFontInspectionTests {
         Assert.Null(legacy.FontWeight);
         Assert.Equal(700, descriptor.FontWeight);
         Assert.Equal(96, descriptor.FontDescriptorFlags);
-        Assert.True(descriptor.IsBold);
-        Assert.True(descriptor.IsItalic);
+        Assert.True(descriptor.Bold);
+        Assert.True(descriptor.Italic);
     }
 
     [Theory]
@@ -450,14 +450,14 @@ public sealed class PdfFontInspectionTests {
 
         Assert.Equal(700, declared.FontWeight);
         Assert.Equal(96, declared.FontDescriptorFlags);
-        Assert.True(declared.IsBold);
-        Assert.True(declared.IsItalic);
+        Assert.True(declared.Bold);
+        Assert.True(declared.Italic);
         Assert.Equal(400, normal.FontWeight);
-        Assert.False(normal.IsBold);
-        Assert.False(normal.IsItalic);
+        Assert.False(normal.Bold);
+        Assert.False(normal.Italic);
         Assert.Null(forced.FontWeight);
         Assert.Equal(262176, forced.FontDescriptorFlags);
-        Assert.False(forced.IsBold);
+        Assert.False(forced.Bold);
 
         PdfFontInfo declaredFont = Assert.Single(
             PdfDocument.Load(pdf).Resources.Fonts().Fonts,
@@ -472,8 +472,8 @@ public sealed class PdfFontInspectionTests {
                 .SelectMany(static block => block.Runs),
             static run => run.Text == "Normal");
         Assert.Equal(400, normalRun.FontWeight);
-        Assert.False(normalRun.IsBold);
-        Assert.False(normalRun.IsItalic);
+        Assert.False(normalRun.Bold);
+        Assert.False(normalRun.Italic);
     }
 
     [Fact]
@@ -506,8 +506,8 @@ public sealed class PdfFontInspectionTests {
         bool expectedItalic) {
         var span = new PdfTextSpan("text", "F1", 12D, 0D, 0D, baseFont: baseFont);
 
-        Assert.Equal(expectedBold, span.IsBold);
-        Assert.Equal(expectedItalic, span.IsItalic);
+        Assert.Equal(expectedBold, span.Bold);
+        Assert.Equal(expectedItalic, span.Italic);
     }
 
     [Theory]
@@ -561,7 +561,7 @@ public sealed class PdfFontInspectionTests {
             additions.Add(scalar, (scalar & 1) == 0 ? 1 : 2);
 
         byte[] rebuilt = Assert.IsType<byte[]>(PdfTrueTypeUnicodeCmap.TryAddMappings(original, additions));
-        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(rebuilt));
+        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(rebuilt));
 
         Assert.NotEmpty(font.GetTextContours(char.ConvertFromUtf32(0x1000), 0, 0, 12));
         Assert.NotEmpty(font.GetTextContours(char.ConvertFromUtf32(0x1000 + 8999), 0, 0, 12));
@@ -576,7 +576,7 @@ public sealed class PdfFontInspectionTests {
         for (int index = 0; index < 1024; index++) additions.Add(0x1000 + index * 2, index % 2 + 1);
 
         byte[] rebuilt = Assert.IsType<byte[]>(PdfTrueTypeUnicodeCmap.TryAddMappings(original, additions));
-        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(rebuilt));
+        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(rebuilt));
 
         Assert.NotEmpty(font.GetTextContours(char.ConvertFromUtf32(0x1000), 0, 0, 12));
         Assert.NotEmpty(font.GetTextContours(char.ConvertFromUtf32(0x1000 + 1023 * 2), 0, 0, 12));

@@ -54,7 +54,7 @@ public sealed partial class SearchablePdfOcrViewModel {
             if (result.Status == OfficeWorkflowStatus.Completed) PublishedPath = result.OutputPath;
             else ErrorMessage = result.Summary;
         } catch (OperationCanceledException) when (operation.IsCancellationRequested) {
-            job?.Complete(OfficeWorkflowStatus.Cancelled, null, T("Status.Cancelled", "OCR cancelled"));
+            job?.Complete(OfficeWorkflowStatus.Canceled, null, T("Status.Cancelled", "OCR cancelled"));
             throw;
         } catch (Exception error) {
             job?.Complete(OfficeWorkflowStatus.Failed, null, error.Message);

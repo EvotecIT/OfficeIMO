@@ -69,11 +69,11 @@ internal sealed partial class OfficeImoAgentService {
             OfficeConversionReport report = await Task.Run(() => {
                 using Stream source = OfficeImoToolPathSafety.OpenRegularFileForRead(input, followLinks: true);
                 return extension switch {
-                    ".docx" or ".docm" or ".dotx" or ".dotm" => Save(WordDocument.Load(source, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly }, cancellationToken),
+                    ".docx" or ".docm" or ".dotx" or ".dotm" => Save(WordDocument.Load(source, new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly }, cancellationToken),
                         document => document.SaveAsImages(folder, Configure(new WordImageExportOptions()), cancellationToken)),
-                    ".xlsx" or ".xlsm" or ".xltx" or ".xltm" => Save(ExcelDocument.Load(source, new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly }, cancellationToken),
+                    ".xlsx" or ".xlsm" or ".xltx" or ".xltm" => Save(ExcelDocument.Load(source, new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly }, cancellationToken),
                         document => document.SaveAsImages(folder, Configure(new ExcelImageExportOptions()), cancellationToken)),
-                    ".pptx" or ".pptm" or ".potx" or ".potm" or ".ppsx" or ".ppsm" => Save(PowerPointDocument.Load(source, new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly }, cancellationToken),
+                    ".pptx" or ".pptm" or ".potx" or ".potm" or ".ppsx" or ".ppsm" => Save(PowerPointDocument.Load(source, new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly }, cancellationToken),
                         document => document.SaveAsImages(folder, Configure(new PowerPointImageExportOptions()), cancellationToken)),
                     ".pdf" => Save(PdfDocument.Load(source, new PdfLoadOptions { MaxInputBytes = maxInputBytes }, cancellationToken),
                         document => document.SaveAsImages(folder, Configure(new PdfImageExportOptions()), cancellationToken)),

@@ -112,7 +112,7 @@ internal static class GroupedReportVerifier {
             Require(Compact(text).Contains(Compact(heading), StringComparison.Ordinal), "PDF translated/custom header differs, including empty reports.");
         for (int index = 0; index < document.Pages.Count; index++) {
             PdfReadPage page = document.Pages[index];
-            var (width, height) = page.GetPageSize(); Require(width > height && page.GetTextSpans().Count > 0, "Grouped PDF has a blank or incorrectly oriented page.");
+            var pageSize = page.GetPageSize(); double width = pageSize.Width.ToPoints(), height = pageSize.Height.ToPoints(); Require(width > height && page.GetTextSpans().Count > 0, "Grouped PDF has a blank or incorrectly oriented page.");
             var spans = page.GetTextSpans();
             string footer = string.Concat(spans.Where(span => span.Y < 29.5).OrderBy(span => span.X).Select(span => span.Text));
             JsonElement pageLabels = contract.GetProperty("pageLabels");

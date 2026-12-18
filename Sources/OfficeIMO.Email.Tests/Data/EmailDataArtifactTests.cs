@@ -80,7 +80,6 @@ public sealed class EmailDataArtifactTests {
             using (EmailDataOpenResult email = EmailDataArtifact.Open(emailPath)) {
                 Assert.Equal(EmailDataArtifactKind.EmailDocument, email.Kind);
                 Assert.Equal("Facade", email.EmailDocument!.Subject);
-                Assert.Same(email.EmailDocument, email.Artifact);
             }
             using (EmailDataOpenResult calendar = EmailDataArtifact.Open(calendarPath)) {
                 Assert.Equal(EmailDataArtifactKind.Calendar, calendar.Kind);

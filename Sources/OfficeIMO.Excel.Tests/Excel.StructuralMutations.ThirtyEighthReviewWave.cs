@@ -109,16 +109,16 @@ namespace OfficeIMO.Tests {
 
             ExcelFormulaCellInfo evaluated = Assert.Single(calculations.GetFormulaCells());
             Assert.Equal("4", evaluated.CachedValue);
-            Assert.True(evaluated.State.HasFlag(ExcelFormulaState.Evaluated));
-            Assert.False(evaluated.State.HasFlag(ExcelFormulaState.Dirty));
+            Assert.True(evaluated.State.HasFlag(ExcelFormulaStates.Evaluated));
+            Assert.False(evaluated.State.HasFlag(ExcelFormulaStates.Dirty));
 
             data.Cell(1, 1).Value(5d);
 
             ExcelFormulaCellInfo stale = Assert.Single(calculations.GetFormulaCells());
             Assert.Equal("4", stale.CachedValue);
-            Assert.True(stale.State.HasFlag(ExcelFormulaState.Dirty));
-            Assert.True(stale.State.HasFlag(ExcelFormulaState.Deferred));
-            Assert.False(stale.State.HasFlag(ExcelFormulaState.Evaluated));
+            Assert.True(stale.State.HasFlag(ExcelFormulaStates.Dirty));
+            Assert.True(stale.State.HasFlag(ExcelFormulaStates.Deferred));
+            Assert.False(stale.State.HasFlag(ExcelFormulaStates.Evaluated));
         }
     }
 }

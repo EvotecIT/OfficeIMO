@@ -149,8 +149,8 @@ public sealed class DrawingCffFontTests {
 
         double separateWidth = face.Program.Measure("A", size) + face.Program.Measure("V", size);
         double pairWidth = face.Program.Measure("AV", size);
-        IReadOnlyList<List<OfficePoint>> pairContours = face.Program.GetTextContours("AV", 0D, 0D, size);
-        IReadOnlyList<List<OfficePoint>> vContours = face.Program.GetTextContours("V", 0D, 0D, size);
+        IReadOnlyList<IReadOnlyList<OfficePoint>> pairContours = face.Program.GetTextContours("AV", 0D, 0D, size);
+        IReadOnlyList<IReadOnlyList<OfficePoint>> vContours = face.Program.GetTextContours("V", 0D, 0D, size);
         double unkernedRight = face.Program.Measure("A", size) + vContours.SelectMany(contour => contour).Max(point => point.X);
         double pairRight = pairContours.SelectMany(contour => contour).Max(point => point.X);
 
@@ -208,8 +208,8 @@ public sealed class DrawingCffFontTests {
         Assert.Equal(defaultGlyph, selectedGlyph);
         Assert.Equal(560, defaultAdvance);
         Assert.Equal(530, selectedAdvance);
-        IReadOnlyList<List<OfficePoint>> defaultContours = defaultFace.Program.GetTextContours("$$$", 0D, 0D, 24D);
-        IReadOnlyList<List<OfficePoint>> selectedContours = selectedFace.Program.GetTextContours("$$$", 0D, 0D, 24D);
+        IReadOnlyList<IReadOnlyList<OfficePoint>> defaultContours = defaultFace.Program.GetTextContours("$$$", 0D, 0D, 24D);
+        IReadOnlyList<IReadOnlyList<OfficePoint>> selectedContours = selectedFace.Program.GetTextContours("$$$", 0D, 0D, 24D);
         Assert.NotEmpty(defaultContours);
         Assert.NotEmpty(selectedContours);
         Assert.NotEqual(Serialize(defaultContours), Serialize(selectedContours));
@@ -758,7 +758,7 @@ public sealed class DrawingCffFontTests {
         throw new InvalidDataException("The CFF2 fixture does not contain an HVAR table record.");
     }
 
-    private static string Serialize(IReadOnlyList<List<OfficePoint>> contours) {
+    private static string Serialize(IReadOnlyList<IReadOnlyList<OfficePoint>> contours) {
         var text = new System.Text.StringBuilder();
         foreach (List<OfficePoint> contour in contours) {
             foreach (OfficePoint point in contour) text.Append(point.X.ToString("R", System.Globalization.CultureInfo.InvariantCulture)).Append(',').Append(point.Y.ToString("R", System.Globalization.CultureInfo.InvariantCulture)).Append(';');

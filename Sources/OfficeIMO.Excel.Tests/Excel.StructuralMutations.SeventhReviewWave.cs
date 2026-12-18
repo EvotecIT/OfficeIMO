@@ -116,7 +116,7 @@ namespace OfficeIMO.Tests {
         public void Test_IgnoredErrorRemoval_PreservesDisjointReferencesInSameRegion() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            ExcelIgnoredErrorKind errors = ExcelIgnoredErrorKind.NumberStoredAsText | ExcelIgnoredErrorKind.FormulaRange;
+            ExcelIgnoredErrorKinds errors = ExcelIgnoredErrorKinds.NumberStoredAsText | ExcelIgnoredErrorKinds.FormulaRange;
             sheet.AddIgnoredErrorRegion(new[] { "A1", "Z1" }, errors);
 
             Assert.Equal(1, sheet.RemoveIgnoredErrorRegions("A1"));

@@ -316,7 +316,7 @@ namespace OfficeIMO.Tests {
             var expectedDate = new DateTime(2024, 1, 2);
             using var memory = new MemoryStream();
 
-            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("Name");
                 sheet.Cell(1, 2).Value("Amount");
@@ -346,7 +346,7 @@ namespace OfficeIMO.Tests {
         public void Reader_ReadColumn_MapsMemoryPackageWithWideRows() {
             using var memory = new MemoryStream();
 
-            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("Id");
                 sheet.Cell(1, 2).Value("Name");
@@ -2218,7 +2218,7 @@ namespace OfficeIMO.Tests {
             var expectedDate = new DateTime(2024, 3, 2);
             using var memory = new MemoryStream();
 
-            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("Score");
                 sheet.Cell(1, 2).Value("Active");
@@ -2244,7 +2244,7 @@ namespace OfficeIMO.Tests {
             var expectedDate = new DateTime(2024, 3, 2);
             using var memory = new MemoryStream();
 
-            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("Score");
                 sheet.Cell(1, 2).Value("Active");

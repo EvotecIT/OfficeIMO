@@ -24,7 +24,7 @@ internal sealed class OfficeBatchReportCollector : IProgress<OfficeBatchItemRepo
             else {
                 _selected++;
                 if (item.Status == OfficeBatchItemStatus.Completed) { _completed++; if (item.Reused) _reused++; }
-                else if (item.Status != OfficeBatchItemStatus.Cancelled) _failed++;
+                else if (item.Status != OfficeBatchItemStatus.Canceled) _failed++;
             }
             if (_items.Count == MaxItems) return;
             int remaining = MaxItemBytes - _retainedBytes;
@@ -40,7 +40,7 @@ internal sealed class OfficeBatchReportCollector : IProgress<OfficeBatchItemRepo
         ArgumentNullException.ThrowIfNull(summary);
         lock (_gate) return new OfficeBatchReport {
             Summary = summary, Items = Array.AsReadOnly(_items.ToArray()), ItemsTruncated = _reported > _items.Count,
-            Succeeded = !summary.Cancelled && summary.FailureSummary == null && summary.Failed == 0 && (allowEmpty || summary.Selected > 0)
+            Succeeded = !summary.Canceled && summary.FailureSummary == null && summary.Failed == 0 && (allowEmpty || summary.Selected > 0)
         };
     }
 

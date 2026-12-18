@@ -32,7 +32,7 @@ public sealed class DrawingWoff2FontTests {
         Assert.Equal(OfficeFontContainerFormat.Woff2, format);
         Assert.Equal(OfficeFontContainerFormat.OpenType, OfficeFontContainerDecoder.Detect(openType));
         Assert.True(openType.Length > source.Length);
-        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(openType));
+        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(openType));
         Assert.True(font.HasGlyphs("OfficeIMO ffi 123"));
         Assert.True(font.Measure("OfficeIMO ffi 123", 24D) > 100D);
         Assert.NotEmpty(font.GetTextContours("OfficeIMO", 0D, 0D, 24D));

@@ -106,14 +106,14 @@ public partial class RtfDocumentReadWriteTests {
                 Assert.Equal(@"C:\Private\Resume\Edu\File2.docx", file.Path);
                 Assert.Equal(18, file.RelativePathStart);
                 Assert.Null(file.OperatingSystemNumber);
-                Assert.Equal(RtfFileSource.Ntfs, file.Sources);
+                Assert.Equal(RtfFileSources.Ntfs, file.Sources);
             },
             file => {
                 Assert.Equal(1, file.Id);
                 Assert.Equal("MacHD:Docs:Linked.doc", file.Path);
                 Assert.Null(file.RelativePathStart);
                 Assert.Equal(42, file.OperatingSystemNumber);
-                Assert.Equal(RtfFileSource.Mac | RtfFileSource.Network, file.Sources);
+                Assert.Equal(RtfFileSources.Mac | RtfFileSources.Network, file.Sources);
             });
     }
 

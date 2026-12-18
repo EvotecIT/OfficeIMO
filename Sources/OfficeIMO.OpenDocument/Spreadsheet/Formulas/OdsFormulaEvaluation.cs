@@ -59,6 +59,8 @@ public sealed class OdsFormulaDiagnostic {
 
 /// <summary>Bounded recalculation report.</summary>
 public sealed class OdsRecalculationReport {
+    internal OdsRecalculationReport() { }
+
     private readonly List<OdsFormulaDiagnostic> _diagnostics = new List<OdsFormulaDiagnostic>();
     /// <summary>Formula cells discovered within the configured bound.</summary>
     public int FormulaCells { get; internal set; }

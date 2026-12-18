@@ -293,16 +293,16 @@ OfficeIMO.MarkdownRenderer.MarkdownRendererPlugin.VisualElementRoundTripHints.ge
 OfficeIMO.MarkdownRenderer.MarkdownRendererPlugins
 OfficeIMO.MarkdownRenderer.MarkdownRendererPreProcessorDiagnostic
 OfficeIMO.MarkdownRenderer.MarkdownRendererPreProcessorDiagnostic.Changed.get -> bool
-OfficeIMO.MarkdownRenderer.MarkdownRendererPreProcessorDiagnostic.Changed.set -> void
+OfficeIMO.MarkdownRenderer.MarkdownRendererPreProcessorDiagnostic.Changed.init -> void
 OfficeIMO.MarkdownRenderer.MarkdownRendererPreProcessorDiagnostic.LengthAfter.get -> int
-OfficeIMO.MarkdownRenderer.MarkdownRendererPreProcessorDiagnostic.LengthAfter.set -> void
+OfficeIMO.MarkdownRenderer.MarkdownRendererPreProcessorDiagnostic.LengthAfter.init -> void
 OfficeIMO.MarkdownRenderer.MarkdownRendererPreProcessorDiagnostic.LengthBefore.get -> int
-OfficeIMO.MarkdownRenderer.MarkdownRendererPreProcessorDiagnostic.LengthBefore.set -> void
+OfficeIMO.MarkdownRenderer.MarkdownRendererPreProcessorDiagnostic.LengthBefore.init -> void
 OfficeIMO.MarkdownRenderer.MarkdownRendererPreProcessorDiagnostic.MarkdownRendererPreProcessorDiagnostic() -> void
 OfficeIMO.MarkdownRenderer.MarkdownRendererPreProcessorDiagnostic.ProcessorName.get -> string!
-OfficeIMO.MarkdownRenderer.MarkdownRendererPreProcessorDiagnostic.ProcessorName.set -> void
+OfficeIMO.MarkdownRenderer.MarkdownRendererPreProcessorDiagnostic.ProcessorName.init -> void
 OfficeIMO.MarkdownRenderer.MarkdownRendererPreProcessorDiagnostic.Stage.get -> OfficeIMO.MarkdownRenderer.MarkdownRendererPreProcessorStage
-OfficeIMO.MarkdownRenderer.MarkdownRendererPreProcessorDiagnostic.Stage.set -> void
+OfficeIMO.MarkdownRenderer.MarkdownRendererPreProcessorDiagnostic.Stage.init -> void
 OfficeIMO.MarkdownRenderer.MarkdownRendererPreProcessorPipeline
 OfficeIMO.MarkdownRenderer.MarkdownRendererPreProcessorStage
 OfficeIMO.MarkdownRenderer.MarkdownRendererPreProcessorStage.CustomPreProcessor = 2 -> OfficeIMO.MarkdownRenderer.MarkdownRendererPreProcessorStage

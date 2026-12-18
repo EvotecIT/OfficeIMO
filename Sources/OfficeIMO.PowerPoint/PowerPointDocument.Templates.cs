@@ -48,7 +48,7 @@ namespace OfficeIMO.PowerPoint {
                 using Stream source = File.OpenRead(inputPath);
                 if (source.Length > PowerPointLoadOptions.DefaultMaxInputBytes) return false;
                 using PowerPointDocument template = OpenPackage(source, filePath: null, associatedStream: null,
-                    new PowerPointLoadOptions { PersistenceMode = DocumentPersistenceMode.Explicit });
+                    new PowerPointLoadOptions { PersistenceMode = OfficeDocumentPersistenceMode.Explicit });
                 if (template._loadedDocumentType != PowerPointPackageType.Template ||
                     template._loadedPackage is not { HasDuplicateContentTypes: false } package ||
                     package.GetRelationships(null).Any(edge => edge.IsExternal) || template.EditablePackage is not { } editable ||

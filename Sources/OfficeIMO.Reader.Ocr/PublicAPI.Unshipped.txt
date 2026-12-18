@@ -13,30 +13,30 @@ OfficeIMO.Reader.OfficeDocumentOcrEnrichmentOptions.RemoveResolvedOcrNeededDiagn
 OfficeIMO.Reader.OfficeDocumentOcrEnrichmentOptionsFluent
 OfficeIMO.Reader.OfficeDocumentOcrEnrichmentReport
 OfficeIMO.Reader.OfficeDocumentOcrEnrichmentReport.AppliedCandidateIds.get -> System.Collections.Generic.IReadOnlyList<string!>!
-OfficeIMO.Reader.OfficeDocumentOcrEnrichmentReport.AppliedCandidateIds.set -> void
+OfficeIMO.Reader.OfficeDocumentOcrEnrichmentReport.AppliedCandidateIds.init -> void
 OfficeIMO.Reader.OfficeDocumentOcrEnrichmentReport.AppliedResultCount.get -> int
-OfficeIMO.Reader.OfficeDocumentOcrEnrichmentReport.AppliedResultCount.set -> void
+OfficeIMO.Reader.OfficeDocumentOcrEnrichmentReport.AppliedResultCount.init -> void
 OfficeIMO.Reader.OfficeDocumentOcrEnrichmentReport.CandidateCount.get -> int
-OfficeIMO.Reader.OfficeDocumentOcrEnrichmentReport.CandidateCount.set -> void
+OfficeIMO.Reader.OfficeDocumentOcrEnrichmentReport.CandidateCount.init -> void
 OfficeIMO.Reader.OfficeDocumentOcrEnrichmentReport.EnrichedBlockCount.get -> int
-OfficeIMO.Reader.OfficeDocumentOcrEnrichmentReport.EnrichedBlockCount.set -> void
+OfficeIMO.Reader.OfficeDocumentOcrEnrichmentReport.EnrichedBlockCount.init -> void
 OfficeIMO.Reader.OfficeDocumentOcrEnrichmentReport.EnrichedChunkCount.get -> int
-OfficeIMO.Reader.OfficeDocumentOcrEnrichmentReport.EnrichedChunkCount.set -> void
+OfficeIMO.Reader.OfficeDocumentOcrEnrichmentReport.EnrichedChunkCount.init -> void
 OfficeIMO.Reader.OfficeDocumentOcrEnrichmentReport.OfficeDocumentOcrEnrichmentReport() -> void
 OfficeIMO.Reader.OfficeDocumentOcrEnrichmentReport.ResultCount.get -> int
-OfficeIMO.Reader.OfficeDocumentOcrEnrichmentReport.ResultCount.set -> void
+OfficeIMO.Reader.OfficeDocumentOcrEnrichmentReport.ResultCount.init -> void
 OfficeIMO.Reader.OfficeDocumentOcrEnrichmentReport.UnmatchedCandidateIds.get -> System.Collections.Generic.IReadOnlyList<string!>!
-OfficeIMO.Reader.OfficeDocumentOcrEnrichmentReport.UnmatchedCandidateIds.set -> void
+OfficeIMO.Reader.OfficeDocumentOcrEnrichmentReport.UnmatchedCandidateIds.init -> void
 OfficeIMO.Reader.OfficeDocumentOcrEnrichmentReport.UnmatchedResultCount.get -> int
-OfficeIMO.Reader.OfficeDocumentOcrEnrichmentReport.UnmatchedResultCount.set -> void
+OfficeIMO.Reader.OfficeDocumentOcrEnrichmentReport.UnmatchedResultCount.init -> void
 OfficeIMO.Reader.OfficeDocumentOcrEnrichmentReport.UnresolvedCandidateCount.get -> int
-OfficeIMO.Reader.OfficeDocumentOcrEnrichmentReport.UnresolvedCandidateCount.set -> void
+OfficeIMO.Reader.OfficeDocumentOcrEnrichmentReport.UnresolvedCandidateCount.init -> void
 OfficeIMO.Reader.OfficeDocumentOcrEnrichmentResult
 OfficeIMO.Reader.OfficeDocumentOcrEnrichmentResult.Document.get -> OfficeIMO.Reader.OfficeDocumentReadResult!
-OfficeIMO.Reader.OfficeDocumentOcrEnrichmentResult.Document.set -> void
+OfficeIMO.Reader.OfficeDocumentOcrEnrichmentResult.Document.init -> void
 OfficeIMO.Reader.OfficeDocumentOcrEnrichmentResult.OfficeDocumentOcrEnrichmentResult() -> void
 OfficeIMO.Reader.OfficeDocumentOcrEnrichmentResult.Report.get -> OfficeIMO.Reader.OfficeDocumentOcrEnrichmentReport!
-OfficeIMO.Reader.OfficeDocumentOcrEnrichmentResult.Report.set -> void
+OfficeIMO.Reader.OfficeDocumentOcrEnrichmentResult.Report.init -> void
 OfficeIMO.Reader.OfficeDocumentOcrExecutionExtensions
 OfficeIMO.Reader.OfficeDocumentOcrExecutionOptions
 OfficeIMO.Reader.OfficeDocumentOcrExecutionOptions.CandidateTimeout.get -> System.TimeSpan
@@ -92,46 +92,31 @@ OfficeIMO.Reader.OfficeDocumentOcrExecutionOptions.TotalTimeout.set -> void
 OfficeIMO.Reader.OfficeDocumentOcrExecutionOptionsFluent
 OfficeIMO.Reader.OfficeDocumentOcrExecutionReport
 OfficeIMO.Reader.OfficeDocumentOcrExecutionReport.AttemptedCandidateCount.get -> int
-OfficeIMO.Reader.OfficeDocumentOcrExecutionReport.AttemptedCandidateCount.set -> void
 OfficeIMO.Reader.OfficeDocumentOcrExecutionReport.CandidateCount.get -> int
-OfficeIMO.Reader.OfficeDocumentOcrExecutionReport.CandidateCount.set -> void
 OfficeIMO.Reader.OfficeDocumentOcrExecutionReport.CharacterSpanCount.get -> int
-OfficeIMO.Reader.OfficeDocumentOcrExecutionReport.CharacterSpanCount.set -> void
 OfficeIMO.Reader.OfficeDocumentOcrExecutionReport.DocumentCount.get -> int
-OfficeIMO.Reader.OfficeDocumentOcrExecutionReport.DocumentCount.set -> void
 OfficeIMO.Reader.OfficeDocumentOcrExecutionReport.EffectiveDegreeOfParallelism.get -> int
-OfficeIMO.Reader.OfficeDocumentOcrExecutionReport.EffectiveDegreeOfParallelism.set -> void
 OfficeIMO.Reader.OfficeDocumentOcrExecutionReport.EmptyCandidateCount.get -> int
-OfficeIMO.Reader.OfficeDocumentOcrExecutionReport.EmptyCandidateCount.set -> void
 OfficeIMO.Reader.OfficeDocumentOcrExecutionReport.EngineId.get -> string!
-OfficeIMO.Reader.OfficeDocumentOcrExecutionReport.EngineId.set -> void
 OfficeIMO.Reader.OfficeDocumentOcrExecutionReport.FailedCandidateCount.get -> int
-OfficeIMO.Reader.OfficeDocumentOcrExecutionReport.FailedCandidateCount.set -> void
 OfficeIMO.Reader.OfficeDocumentOcrExecutionReport.InputBytes.get -> long
-OfficeIMO.Reader.OfficeDocumentOcrExecutionReport.InputBytes.set -> void
 OfficeIMO.Reader.OfficeDocumentOcrExecutionReport.LineSpanCount.get -> int
-OfficeIMO.Reader.OfficeDocumentOcrExecutionReport.LineSpanCount.set -> void
 OfficeIMO.Reader.OfficeDocumentOcrExecutionReport.OfficeDocumentOcrExecutionReport() -> void
 OfficeIMO.Reader.OfficeDocumentOcrExecutionReport.RecognizedCandidateCount.get -> int
-OfficeIMO.Reader.OfficeDocumentOcrExecutionReport.RecognizedCandidateCount.set -> void
 OfficeIMO.Reader.OfficeDocumentOcrExecutionReport.SelectedCandidateCount.get -> int
-OfficeIMO.Reader.OfficeDocumentOcrExecutionReport.SelectedCandidateCount.set -> void
 OfficeIMO.Reader.OfficeDocumentOcrExecutionReport.SkippedCandidateCount.get -> int
-OfficeIMO.Reader.OfficeDocumentOcrExecutionReport.SkippedCandidateCount.set -> void
 OfficeIMO.Reader.OfficeDocumentOcrExecutionReport.SkippedDocumentCount.get -> int
-OfficeIMO.Reader.OfficeDocumentOcrExecutionReport.SkippedDocumentCount.set -> void
 OfficeIMO.Reader.OfficeDocumentOcrExecutionReport.WordSpanCount.get -> int
-OfficeIMO.Reader.OfficeDocumentOcrExecutionReport.WordSpanCount.set -> void
 OfficeIMO.Reader.OfficeDocumentOcrExecutionResult
 OfficeIMO.Reader.OfficeDocumentOcrExecutionResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.OfficeDocumentDiagnostic!>!
-OfficeIMO.Reader.OfficeDocumentOcrExecutionResult.Diagnostics.set -> void
+OfficeIMO.Reader.OfficeDocumentOcrExecutionResult.Diagnostics.init -> void
 OfficeIMO.Reader.OfficeDocumentOcrExecutionResult.Document.get -> OfficeIMO.Reader.OfficeDocumentReadResult!
-OfficeIMO.Reader.OfficeDocumentOcrExecutionResult.Document.set -> void
+OfficeIMO.Reader.OfficeDocumentOcrExecutionResult.Document.init -> void
 OfficeIMO.Reader.OfficeDocumentOcrExecutionResult.OfficeDocumentOcrExecutionResult() -> void
 OfficeIMO.Reader.OfficeDocumentOcrExecutionResult.Recognitions.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.OfficeDocumentOcrRecognition!>!
-OfficeIMO.Reader.OfficeDocumentOcrExecutionResult.Recognitions.set -> void
+OfficeIMO.Reader.OfficeDocumentOcrExecutionResult.Recognitions.init -> void
 OfficeIMO.Reader.OfficeDocumentOcrExecutionResult.Report.get -> OfficeIMO.Reader.OfficeDocumentOcrExecutionReport!
-OfficeIMO.Reader.OfficeDocumentOcrExecutionResult.Report.set -> void
+OfficeIMO.Reader.OfficeDocumentOcrExecutionResult.Report.init -> void
 OfficeIMO.Reader.OfficeDocumentOcrProcessor
 OfficeIMO.Reader.OfficeDocumentOcrProcessor.Id.get -> string!
 OfficeIMO.Reader.OfficeDocumentOcrProcessor.OfficeDocumentOcrProcessor(OfficeIMO.Ocr.IOcrEngine! engine, OfficeIMO.Reader.OfficeDocumentOcrExecutionOptions? options = null, string! id = "ocr-execution") -> void
@@ -150,20 +135,20 @@ OfficeIMO.Reader.OfficeDocumentOcrRecognition.Result.get -> OfficeIMO.Ocr.OcrRes
 OfficeIMO.Reader.OfficeDocumentOcrRecognition.Result.set -> void
 OfficeIMO.Reader.OfficeDocumentOcrTextResult
 OfficeIMO.Reader.OfficeDocumentOcrTextResult.CandidateId.get -> string!
-OfficeIMO.Reader.OfficeDocumentOcrTextResult.CandidateId.set -> void
+OfficeIMO.Reader.OfficeDocumentOcrTextResult.CandidateId.init -> void
 OfficeIMO.Reader.OfficeDocumentOcrTextResult.Confidence.get -> double?
-OfficeIMO.Reader.OfficeDocumentOcrTextResult.Confidence.set -> void
+OfficeIMO.Reader.OfficeDocumentOcrTextResult.Confidence.init -> void
 OfficeIMO.Reader.OfficeDocumentOcrTextResult.Language.get -> string?
-OfficeIMO.Reader.OfficeDocumentOcrTextResult.Language.set -> void
+OfficeIMO.Reader.OfficeDocumentOcrTextResult.Language.init -> void
 OfficeIMO.Reader.OfficeDocumentOcrTextResult.Model.get -> string?
-OfficeIMO.Reader.OfficeDocumentOcrTextResult.Model.set -> void
+OfficeIMO.Reader.OfficeDocumentOcrTextResult.Model.init -> void
 OfficeIMO.Reader.OfficeDocumentOcrTextResult.OfficeDocumentOcrTextResult() -> void
 OfficeIMO.Reader.OfficeDocumentOcrTextResult.Provider.get -> string?
-OfficeIMO.Reader.OfficeDocumentOcrTextResult.Provider.set -> void
+OfficeIMO.Reader.OfficeDocumentOcrTextResult.Provider.init -> void
 OfficeIMO.Reader.OfficeDocumentOcrTextResult.Recognition.get -> OfficeIMO.Reader.OfficeDocumentRecognitionEvidence?
-OfficeIMO.Reader.OfficeDocumentOcrTextResult.Recognition.set -> void
+OfficeIMO.Reader.OfficeDocumentOcrTextResult.Recognition.init -> void
 OfficeIMO.Reader.OfficeDocumentOcrTextResult.Text.get -> string!
-OfficeIMO.Reader.OfficeDocumentOcrTextResult.Text.set -> void
+OfficeIMO.Reader.OfficeDocumentOcrTextResult.Text.init -> void
 static OfficeIMO.Reader.OfficeDocumentOcrEnrichmentExtensions.ApplyOcrResults(this OfficeIMO.Reader.OfficeDocumentReadResult! result, System.Collections.Generic.IEnumerable<OfficeIMO.Reader.OfficeDocumentOcrTextResult!>! ocrResults, OfficeIMO.Reader.OfficeDocumentOcrEnrichmentOptions? options = null) -> OfficeIMO.Reader.OfficeDocumentOcrEnrichmentResult!
 static OfficeIMO.Reader.OfficeDocumentOcrEnrichmentOptionsFluent.AppendRecognizedTextToMarkdown(this OfficeIMO.Reader.OfficeDocumentOcrEnrichmentOptions! officeDocumentOcrEnrichmentOptions, bool value = true) -> OfficeIMO.Reader.OfficeDocumentOcrEnrichmentOptions!
 static OfficeIMO.Reader.OfficeDocumentOcrEnrichmentOptionsFluent.BlockKind(this OfficeIMO.Reader.OfficeDocumentOcrEnrichmentOptions! officeDocumentOcrEnrichmentOptions, string! value) -> OfficeIMO.Reader.OfficeDocumentOcrEnrichmentOptions!

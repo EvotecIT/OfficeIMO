@@ -33,7 +33,7 @@ public sealed class PublisherFontMetricsTests {
         Assert.NotEmpty(inventory.Fonts);
         Assert.All(inventory.Fonts, item => {
             Assert.True(item.IsEmbedded);
-            OfficeTrueTypeFont embedded = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(item.EmbeddedProgramBytes!));
+            OfficeTrueTypeFont embedded = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(item.EmbeddedProgramBytes!));
             Assert.Contains("Carlito", embedded.DisplayName ?? "");
         });
         Assert.Contains(imported ? "V0-" : "Scoped font gyjp", pdf.Pages[0].ExtractText());

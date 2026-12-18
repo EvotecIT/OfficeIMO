@@ -84,7 +84,7 @@ public sealed partial class MainWindowViewModel {
                         output, _publicationGuard).ConfigureAwait(true);
                     job.Complete(result.Status, result.OutputPath, result.Summary, result.Recovery);
                 } catch (OperationCanceledException) when (token.IsCancellationRequested) {
-                    job?.Complete(OfficeWorkflowStatus.Cancelled, null, UiText("Workspace.OperationCancelled")); throw;
+                    job?.Complete(OfficeWorkflowStatus.Canceled, null, UiText("Workspace.OperationCancelled")); throw;
                 } catch (Exception error) { job?.Complete(OfficeWorkflowStatus.Failed, null, error.Message); throw; }
             }, cancellationToken).ConfigureAwait(true);
             if (result is not null && !_disposed && ReferenceEquals(workspace, _workspace)) {

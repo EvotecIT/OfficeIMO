@@ -1,18 +1,18 @@
 namespace OfficeIMO.AI;
 
-public sealed partial class OfficeAiEngine {
-    private sealed record PackedPrefix(int Count, OfficeAiExecutionRequest? Request);
+public sealed partial class OfficeAIEngine {
+    private sealed record PackedPrefix(int Count, OfficeAIExecutionRequest? Request);
 
     // Grow geometrically before refining the boundary. Every retained request is the exact
     // measured object, including its transport envelope and request number. This avoids
     // serializing every successively longer prefix of a large evidence or draft collection.
     private PackedPrefix FindFittingPrefix(int count, int maximumCharacters,
-        Func<int, OfficeAiExecutionRequest?> create, CancellationToken token) {
+        Func<int, OfficeAIExecutionRequest?> create, CancellationToken token) {
         int low = 0, high = count;
-        OfficeAiExecutionRequest? best = null;
+        OfficeAIExecutionRequest? best = null;
         bool Fits(int length) {
             token.ThrowIfCancellationRequested();
-            OfficeAiExecutionRequest? candidate = create(length);
+            OfficeAIExecutionRequest? candidate = create(length);
             if (candidate is null) return false;
             if (!TryMeasureRequest(candidate, token, out int characters))
                 throw new InvalidDataException("The executor could not measure this request.");

@@ -14,7 +14,7 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("Scoped\\Literal\"Face")]
     public void HtmlFontFallback_ResolvedLiteralFamiliesKeepTheirMetricsAndPdfFont(string family) {
         byte[] bytes = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs('0', 'B');
-        OfficeTrueTypeFont font = OfficeTrueTypeFont.TryLoad(bytes)!;
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(bytes)!;
         string request = "\"" + family.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
         string html = "<style>body,p{margin:0}body{font-family:" + request
             + ";font-size:20px;line-height:24px}</style><p>BB</p><div style='margin-left:3ch'>B</div>";

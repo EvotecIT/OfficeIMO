@@ -22,6 +22,8 @@ public enum EmailProtectionKind {
 /// Describes a protected message and points to the original payload that a cryptographic owner can process.
 /// </summary>
 public sealed class EmailProtectionInfo {
+    internal EmailProtectionInfo() { }
+
     /// <summary>Detected protection wrapper.</summary>
     public EmailProtectionKind Kind { get; internal set; }
 

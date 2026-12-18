@@ -23,7 +23,7 @@ public sealed class ReaderPublisherTests {
             string anchor = "publisher-story-" + story.Id;
             OfficeDocumentBlock[] blocks = result.Blocks.Where(block => block.Location.BlockAnchor == anchor).ToArray();
             Assert.Equal(story.Text, string.Concat(blocks.Select(block => block.Text)));
-            Assert.All(blocks.Where(block => block.Kind != "table"), block => Assert.Null(block.Location.Page));
+            Assert.All(blocks.Where(block => block.Kind != "table"), block => Assert.Null(block.Location.PageNumber));
         }
         Assert.Equal(string.Concat(result.Blocks.Select(block => block.Text)), string.Concat(result.Chunks.Select(chunk => chunk.Text)));
         Assert.Equal(result.Blocks.Select(block => block.Id), result.EnumerateBlocks().Select(block => block.Id));

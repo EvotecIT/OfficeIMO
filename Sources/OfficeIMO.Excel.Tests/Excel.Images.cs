@@ -305,7 +305,7 @@ namespace OfficeIMO.Tests {
             double regularWidth = image.Width.ToPixels();
             using ExcelDocument enlarged = SdkPackageSnapshot.EditAndLoad(document, package => SetDefaultWorkbookFont(package, "Consolas", 44));
             ExcelImage large = enlarged.Sheets[0].AddImage("A2:B2", imagePath, new OfficeIMO.Excel.ExcelImageOptions { Name = "LargeFontSizedRange" });
-            OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadFontFamilyForText("Consolas", OfficeFontStyle.Regular, "0123456789", out _);
+            OfficeTrueTypeFont? font = OfficeTrueTypeFont.LoadFontFamilyForTextOrNull("Consolas", OfficeFontStyle.Regular, "0123456789", out _);
             if (font?.MatchesFamilyName("Consolas") == true) {
                 Assert.True(large.Width.ToPixels() > regularWidth);
             } else {

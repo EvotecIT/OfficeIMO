@@ -69,8 +69,8 @@ internal static partial class PdfPageEditor {
             var sourceBox = geometry.EffectiveBox;
             double sourceLeft = sourceBox?.Left ?? 0D;
             double sourceBottom = sourceBox?.Bottom ?? 0D;
-            double sourceWidth = sourceBox?.Width ?? document.Pages[i].GetPageSize().Width;
-            double sourceHeight = sourceBox?.Height ?? document.Pages[i].GetPageSize().Height;
+            double sourceWidth = sourceBox?.Width ?? document.Pages[i].GetPageSizeInPoints().Width;
+            double sourceHeight = sourceBox?.Height ?? document.Pages[i].GetPageSizeInPoints().Height;
             ValidateSourcePageSize(sourceWidth, sourceHeight, pageNumber);
 
             int rotationDegrees = NormalizeResizeRotation(document.Pages[i].RotationDegrees);

@@ -603,10 +603,10 @@ public class RtfLosslessEditorTests {
         editor.SetFileReference(new RtfFileReference(0, @"C:\New {file} ż.docx") {
             RelativePathStart = 3,
             OperatingSystemNumber = 42,
-            Sources = RtfFileSource.Ntfs | RtfFileSource.Network
+            Sources = RtfFileSources.Ntfs | RtfFileSources.Network
         });
         editor.SetFileReference(new RtfFileReference(2, @"\\Server\Share\Added.docx") {
-            Sources = RtfFileSource.Network
+            Sources = RtfFileSources.Network
         });
         editor.RemoveFileReference(1);
 
@@ -621,14 +621,14 @@ public class RtfLosslessEditorTests {
                 Assert.Equal(@"C:\New {file} ż.docx", file.Path);
                 Assert.Equal(3, file.RelativePathStart);
                 Assert.Equal(42, file.OperatingSystemNumber);
-                Assert.Equal(RtfFileSource.Ntfs | RtfFileSource.Network, file.Sources);
+                Assert.Equal(RtfFileSources.Ntfs | RtfFileSources.Network, file.Sources);
             },
             file => {
                 Assert.Equal(2, file.Id);
                 Assert.Equal(@"\\Server\Share\Added.docx", file.Path);
                 Assert.Null(file.RelativePathStart);
                 Assert.Null(file.OperatingSystemNumber);
-                Assert.Equal(RtfFileSource.Network, file.Sources);
+                Assert.Equal(RtfFileSources.Network, file.Sources);
             });
         Assert.Equal("urn:keep", Assert.Single(read.XmlNamespaces).Uri);
         Assert.Equal("Keep", read.Properties.Title);
@@ -641,14 +641,14 @@ public class RtfLosslessEditorTests {
 
         RtfLosslessEditor editor = RtfDocument.Parse(rtf).EditLossless();
         editor.SetFileReference(new RtfFileReference(4, "created.docx") {
-            Sources = RtfFileSource.Dos
+            Sources = RtfFileSources.Dos
         });
 
         Assert.Equal(@"{\rtf1\ansi{\fonttbl{\f0 Calibri;}}{\*\filetbl{\file\fid4\fvaliddos created.docx}}{\*\xmlnstbl{\xmlns1 urn:keep;}}\pard Body\par}", editor.ToRtf());
         RtfFileReference file = Assert.Single(editor.ToDocument(RtfLoadOptions.CreateCompatibilityProfile()).FileReferences);
         Assert.Equal(4, file.Id);
         Assert.Equal("created.docx", file.Path);
-        Assert.Equal(RtfFileSource.Dos, file.Sources);
+        Assert.Equal(RtfFileSources.Dos, file.Sources);
 
         editor.RemoveFileReference(4);
 

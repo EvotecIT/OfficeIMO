@@ -17,7 +17,7 @@ public sealed class ReaderChunkHashTests {
             SourceId = "src:test",
             Text = text.ToString(),
             Markdown = "# Título",
-            Location = new ReaderLocation { Path = "notes.md", Page = 12, LogicalOrder = -42 }
+            Location = new ReaderLocation { Path = "notes.md", PageNumber = 12, LogicalOrder = -42 }
         };
 
         string[] fields = {

@@ -61,7 +61,7 @@ using OfficeIMO.Ocr.Tesseract;
 using OfficeIMO.Ocr;
 
 TesseractOcrSession session = await TesseractOcr.CreateSessionAsync(new TesseractOcrSessionOptions {
-    Languages = TesseractOcrLanguage.English | TesseractOcrLanguage.Polish,
+    Languages = TesseractOcrLanguages.English | TesseractOcrLanguages.Polish,
     Engine = new TesseractOcrEngineOptions {
         PageSegmentationMode = 3,
         Timeout = TimeSpan.FromMinutes(1)

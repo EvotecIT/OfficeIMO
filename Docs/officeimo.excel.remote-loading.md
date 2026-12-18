@@ -48,7 +48,7 @@ using ExcelDocument workbook = await ExcelDocument.LoadAsync(uri, cancellationTo
 workbook.SaveCopy("report.xlsx");
 ```
 
-`DocumentPersistenceMode.SaveOnDispose` is rejected for remote loads because a detached remote document has no writable destination. Remote upload is a separate concern and is not inferred from the source URI.
+`OfficeDocumentPersistenceMode.SaveOnDispose` is rejected for remote loads because a detached remote document has no writable destination. Remote upload is a separate concern and is not inferred from the source URI.
 
 ## Thin consumer surfaces
 

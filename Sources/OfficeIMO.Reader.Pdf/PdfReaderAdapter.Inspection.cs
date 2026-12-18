@@ -156,14 +156,14 @@ internal static partial class PdfReaderAdapter {
                 if (decoding.EncodingName is not null) attributes["encoding"] = decoding.EncodingName;
                 if (decoding.UnderlyingSource is PdfTextDecodingSource underlying) attributes["underlyingSource"] = underlying.ToString();
                 evidence.Add("pdf.text-decoding", "NativeRun", run.Text, "decoded-text",
-                    new ReaderLocation { Path = source.Path, Page = page.PageNumber, SourceBlockIndex = runIndex, SourceBlockKind = "text-run" },
+                    new ReaderLocation { Path = source.Path, PageNumber = page.PageNumber, SourceBlockIndex = runIndex, SourceBlockKind = "text-run" },
                     run.ContentStreamObjectNumber?.ToString(CultureInfo.InvariantCulture), attributes);
                 if (decoding.UsedFallback) {
                     diagnostics.Add(new OfficeDocumentDiagnostic {
                         Code = "pdf-text-decoding-fallback",
                         Severity = OfficeDiagnosticSeverity.Warning,
                         Message = "Native PDF text includes characters emitted through a fallback mapping. Inspect the located decoding evidence.",
-                        Location = new ReaderLocation { Path = source.Path, Page = page.PageNumber, SourceBlockIndex = runIndex, SourceBlockKind = "text-run" },
+                        Location = new ReaderLocation { Path = source.Path, PageNumber = page.PageNumber, SourceBlockIndex = runIndex, SourceBlockKind = "text-run" },
                         Attributes = attributes
                     });
                 }
@@ -212,7 +212,7 @@ internal static partial class PdfReaderAdapter {
     }
 
     private static ReaderLocation InspectionLocation(SourceMetadata source, int pageNumber, int selectionIndex) => new ReaderLocation {
-        Path = source.Path, Page = pageNumber, SourceBlockIndex = selectionIndex,
+        Path = source.Path, PageNumber = pageNumber, SourceBlockIndex = selectionIndex,
         SourceBlockKind = "page-outcome", BlockAnchor = "page-" + pageNumber.ToString(CultureInfo.InvariantCulture)
             + "-selection-" + selectionIndex.ToString("D4", CultureInfo.InvariantCulture)
     };

@@ -155,8 +155,8 @@ public sealed class XpsSearchablePdfTests {
         var doc = XpsDocument.Create(); doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(100), global::OfficeIMO.OfficeLength.Pixels(200))); doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(300), global::OfficeIMO.OfficeLength.Pixels(400)));
         var pdf = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })));
         Assert.Equal(2, pdf.Pages.Count);
-        Assert.Equal((75D, 150D), pdf.Pages[0].GetPageSize());
-        Assert.Equal((225D, 300D), pdf.Pages[1].GetPageSize());
+        Assert.Equal(new OfficePageSize(OfficeLength.Points(75D), OfficeLength.Points(150D)), pdf.Pages[0].GetPageSize());
+        Assert.Equal(new OfficePageSize(OfficeLength.Points(225D), OfficeLength.Points(300D)), pdf.Pages[1].GetPageSize());
     }
 
     private static XpsDocument Create(XpsFormat format) {

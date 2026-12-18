@@ -42,7 +42,7 @@ public sealed class PowerPointOfficeSaveComValidationTests {
 
     private static int SlideCount(string path) {
         using PowerPointDocument presentation = PowerPointDocument.Load(path,
-            new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         return presentation.Slides.Count;
     }
 

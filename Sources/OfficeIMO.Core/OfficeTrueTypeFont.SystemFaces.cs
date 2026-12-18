@@ -25,7 +25,7 @@ public sealed partial class OfficeTrueTypeFont {
                         model = OfficeFontVariationModel.Create(reader,
                             new System.Collections.Generic.Dictionary<string, float> { ["wght"] = 700F });
                     cached = model.IsVariable
-                        ? TryLoad(_data, model, out _) ?? this : this;
+                        ? LoadOrNull(_data, model, out _) ?? this : this;
                 } catch (Exception exception) when (exception is InvalidDataException || exception is NotSupportedException
                     || exception is ArgumentException || exception is OverflowException) {
                     // A nominally usable installed face may have unsupported variation metadata.

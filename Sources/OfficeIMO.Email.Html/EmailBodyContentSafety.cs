@@ -4,6 +4,8 @@ namespace OfficeIMO.Email;
 
 /// <summary>Advisory evidence for one selected email body. This is not a malware or agent-safety verdict.</summary>
 public sealed class EmailBodyContentSafetyReport {
+    internal EmailBodyContentSafetyReport() { }
+
     /// <summary>Completed, Partial, BodyLimitExceeded or Unavailable. Completion covers bounded supported heuristics only.</summary>
     public string InspectionStatus { get; internal set; } = "Completed";
     /// <summary>Instruction-like language signals; source and decoded payloads are not included.</summary>

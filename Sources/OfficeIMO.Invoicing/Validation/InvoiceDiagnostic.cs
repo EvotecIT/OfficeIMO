@@ -1,7 +1,7 @@
 namespace OfficeIMO.Invoicing;
 
 /// <summary>Structured validation or mapping diagnostic.</summary>
-public sealed class InvoiceDiagnostic {
+public sealed class InvoiceDiagnostic : IOfficeDiagnostic {
     internal const int MaximumLocationLength = 4096;
     private const string TruncationMarker = "... [truncated]";
     /// <summary>Creates a diagnostic with a stable code and source location.</summary>

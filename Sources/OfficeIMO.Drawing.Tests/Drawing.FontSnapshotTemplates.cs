@@ -160,8 +160,8 @@ public sealed class DrawingFontSnapshotTemplateTests {
         Assert.Equal(reference.Program.LineSpacingRatio, actual.Program.LineSpacingRatio);
         Assert.Equal(reference.Program.LineHeight(12D), actual.Program.LineHeight(12D));
         Assert.Equal(reference.Program.Measure(text, 12D), actual.Program.Measure(text, 12D), 9);
-        List<List<OfficePoint>> expectedContours = reference.Program.GetTextContours(text, 3.25D, 7.5D, 12D);
-        List<List<OfficePoint>> actualContours = actual.Program.GetTextContours(text, 3.25D, 7.5D, 12D);
+        IReadOnlyList<IReadOnlyList<OfficePoint>> expectedContours = reference.Program.GetTextContours(text, 3.25D, 7.5D, 12D);
+        IReadOnlyList<IReadOnlyList<OfficePoint>> actualContours = actual.Program.GetTextContours(text, 3.25D, 7.5D, 12D);
         Assert.NotEmpty(expectedContours);
         Assert.Equal(expectedContours.Count, actualContours.Count);
         for (int index = 0; index < expectedContours.Count; index++) {
@@ -191,9 +191,14 @@ public sealed class DrawingFontSnapshotTemplateTests {
 
     private sealed class DecliningProvider : IOfficeFontProgramProvider {
         internal int Calls { get; private set; }
-        public OfficeFontProgramLoadResult? TryLoad(OfficeFontProgramLoadRequest request) {
+        public bool TryLoad(OfficeFontProgramLoadRequest request,
+#if NETCOREAPP3_0_OR_GREATER
+            [System.Diagnostics.CodeAnalysis.NotNullWhen(true)]
+#endif
+            out OfficeFontProgramLoadResult? result) {
             Calls++;
-            return null;
+            result = null;
+            return false;
         }
     }
 }

@@ -26,7 +26,7 @@ public static partial class OfficeConverter {
             }
             case OfficeDocumentFormat.Word: {
                 WordLoadOptions options = WordInputOptions(settings);
-                options.AccessMode = DocumentAccessMode.ReadOnly;
+                options.AccessMode = OfficeDocumentAccessMode.ReadOnly;
                 options.MaxInputBytes = settings.MaxOutputBytes;
                 options.PackageSecurity!.MaxPackageBytes = settings.MaxOutputBytes;
                 options.Password = settings.WordSave?.ResolvePassword(null);
@@ -35,7 +35,7 @@ public static partial class OfficeConverter {
             }
             case OfficeDocumentFormat.Excel: {
                 ExcelLoadOptions options = ExcelInputOptions(settings);
-                options.AccessMode = DocumentAccessMode.ReadOnly;
+                options.AccessMode = OfficeDocumentAccessMode.ReadOnly;
                 options.MaxInputBytes = settings.MaxOutputBytes;
                 options.PackageSecurity!.MaxPackageBytes = settings.MaxOutputBytes;
                 options.Password = settings.ExcelSave?.ResolvePassword(null);
@@ -44,7 +44,7 @@ public static partial class OfficeConverter {
             }
             case OfficeDocumentFormat.PowerPoint: {
                 PowerPointLoadOptions options = PowerPointInputOptions(settings);
-                options.AccessMode = DocumentAccessMode.ReadOnly;
+                options.AccessMode = OfficeDocumentAccessMode.ReadOnly;
                 options.MaxInputBytes = settings.MaxOutputBytes;
                 options.PackageSecurity!.MaxPackageBytes = settings.MaxOutputBytes;
                 options.Password = settings.PowerPointSave?.ResolvePassword(null);

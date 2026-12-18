@@ -60,7 +60,7 @@ public sealed partial class OfficeWorkflowRunner {
         for (int index = 0; index < batch.Count; index++) {
             var item = batch[index];
             if (cancellationToken.IsCancellationRequested || stoppedForUncertainOutput) {
-                results.Add(new(item.Id, OfficeWorkflowStatus.Cancelled, null,
+                results.Add(new(item.Id, OfficeWorkflowStatus.Canceled, null,
                     stoppedForUncertainOutput ? "Not started because an earlier output needs checking. Completed outputs were retained."
                         : "Cancelled before this item started; completed outputs were retained.", []));
                 resultsProgress?.Report(results[results.Count - 1]);
@@ -89,7 +89,7 @@ public sealed partial class OfficeWorkflowRunner {
                 }
             } catch (Exception error) when (error is not OutOfMemoryException and not StackOverflowException) {
                 results.Add(new(item.Id, dispatched ? OfficeWorkflowStatus.Unconfirmed
-                    : cancellationToken.IsCancellationRequested ? OfficeWorkflowStatus.Cancelled : OfficeWorkflowStatus.Failed,
+                    : cancellationToken.IsCancellationRequested ? OfficeWorkflowStatus.Canceled : OfficeWorkflowStatus.Failed,
                     null, error.Message, [WorkflowDiagnostics.Create("OcrSessionItemFailed", error.Message, OfficeDiagnosticSeverity.Error)]));
             }
             stoppedForUncertainOutput = results[results.Count - 1].Status == OfficeWorkflowStatus.Unconfirmed;

@@ -362,8 +362,8 @@ namespace OfficeIMO.PowerPoint {
             ArgumentNullException.ThrowIfNull(packageBytes);
             return LoadPackage(packageBytes, filePath: null, sourceStream: null,
                 new PowerPointLoadOptions {
-                    AccessMode = DocumentAccessMode.ReadOnly,
-                    PersistenceMode = DocumentPersistenceMode.Explicit,
+                    AccessMode = OfficeDocumentAccessMode.ReadOnly,
+                    PersistenceMode = OfficeDocumentPersistenceMode.Explicit,
                     MaxInputBytes = null
                 },
                 captureSourcePackageSecurity: false);

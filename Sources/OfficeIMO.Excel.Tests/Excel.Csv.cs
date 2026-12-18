@@ -336,7 +336,7 @@ public class ExcelCsvExtensionsTests {
         stream.Position = 0;
         using ExcelDocument reloaded = ExcelDocument.Load(
             stream,
-            new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
         Assert.Equal("ImportData", reloaded.GetTables().Single().Name);
     }
 
@@ -376,7 +376,7 @@ public class ExcelCsvExtensionsTests {
         stream.Position = 0;
         using ExcelDocument reloaded = ExcelDocument.Load(
             stream,
-            new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
         ExcelTableInfo table = Assert.Single(reloaded.GetTables());
         Assert.Equal("Orders", table.Name);
         Assert.Equal("Orders", table.SheetName);

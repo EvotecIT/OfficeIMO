@@ -98,7 +98,8 @@ internal static class OfficeRasterText {
 
     private static OfficeRasterCanvas CreateCanvas(OfficeRasterImage image, OfficeRasterTextOptions settings, CancellationToken token) =>
         new OfficeRasterCanvas(image, settings.Font, settings.Fonts, settings.TextShapingProvider, settings.TextShapingLanguage,
-            settings.DiagnosticSink, settings.DiagnosticSource, token);
+            settings.DiagnosticSink == null ? null : new OfficeDiagnosticCallbackCollection(settings.DiagnosticSink),
+            settings.DiagnosticSource, token);
 
     private static long CalculateAdditionalWorkingBytes(int width, int height, OfficeRasterTextOptions settings) {
         long pixels = OfficeRasterGuards.EnsureOutputPixels(width, height, "Text target dimensions exceed the managed image limit.");

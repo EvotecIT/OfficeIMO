@@ -54,7 +54,7 @@ public sealed class ExcelPictureHyperlinkTests {
     [Fact]
     public void IndependentDrawingMlPictureLinkLoadsWithoutChangingNativeTarget() {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Pictures", "PictureExternalLink.xlsx");
-        using var document = ExcelDocument.Load(path, new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        using var document = ExcelDocument.Load(path, new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         ExcelImage image = document.Sheets.Single().Images.Single();
         Assert.Equal("https://example.org/photos/control?item=1&view=full", image.HyperlinkUri!.OriginalString);
         Assert.Equal(32, image.Width.ToPixels());
@@ -170,7 +170,7 @@ public sealed class ExcelPictureHyperlinkTests {
         } finally {
             if (File.Exists(path)) File.Delete(path);
         }
-        using var readOnly = ExcelDocument.Load(new MemoryStream(stream.ToArray()), new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        using var readOnly = ExcelDocument.Load(new MemoryStream(stream.ToArray()), new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         ExcelImage image = readOnly.Sheets.Single().Images.Single();
         Assert.Equal(target, image.HyperlinkUri);
         Assert.Throws<InvalidOperationException>(() => image.HyperlinkUri = null);

@@ -22,9 +22,9 @@ public sealed class DrawPdfConversionTests {
         byte[] bytes = conversion.ToBytes();
         PdfDocument read = PdfDocument.Load(new System.IO.MemoryStream(bytes));
         Assert.Equal(3, read.Pages.Count);
-        Assert.Equal((360D, 220D), read.Pages[0].GetPageSize());
-        Assert.Equal((220D, 360D), read.Pages[1].GetPageSize());
-        Assert.Equal((180D, 120D), read.Pages[2].GetPageSize());
+        Assert.Equal(new OfficePageSize(OfficeLength.Points(360D), OfficeLength.Points(220D)), read.Pages[0].GetPageSize());
+        Assert.Equal(new OfficePageSize(OfficeLength.Points(220D), OfficeLength.Points(360D)), read.Pages[1].GetPageSize());
+        Assert.Equal(new OfficePageSize(OfficeLength.Points(180D), OfficeLength.Points(120D)), read.Pages[2].GetPageSize());
         Assert.Contains("FirstCaption", read.Pages[0].ExtractText());
         Assert.Contains("SecondCaption", read.Pages[1].ExtractText());
         Assert.Equal(string.Empty, read.Pages[2].ExtractText());

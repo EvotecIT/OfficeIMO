@@ -20,7 +20,7 @@ internal static class OfficeXmlPackageSignatureService {
     /// Throws for caller errors; reports every other failure in the result.
     /// </summary>
     public static OfficeXmlPackageSigningResult Sign(
-        string filePath,
+        string path,
         OfficeXmlPackageSignatureFormat format,
         IOfficeSecurityProvider securityProvider,
         X509Certificate2 signingCertificate,
@@ -29,7 +29,7 @@ internal static class OfficeXmlPackageSignatureService {
         ArgumentNullException.ThrowIfNull(signingCertificate);
         options ??= new OfficeXmlPackageSignatureOptions();
         ValidateOptions(options);
-        string fullPath = NormalizePath(filePath);
+        string fullPath = NormalizePath(path);
         var findings = new List<string>();
         if (!signingCertificate.HasPrivateKey) {
             throw new ArgumentException("The signing certificate does not have a private key.", nameof(signingCertificate));
@@ -104,14 +104,14 @@ internal static class OfficeXmlPackageSignatureService {
 
     /// <summary>Validates an ODF or EPUB XML signature carrier and its signed entry manifest.</summary>
     public static OfficeXmlPackageSignatureValidationReport Validate(
-        string filePath,
+        string path,
         OfficeXmlPackageSignatureFormat format,
         IOfficeSecurityProvider securityProvider,
         OfficeXmlPackageSignatureOptions? options = null) {
         ArgumentNullException.ThrowIfNull(securityProvider);
         options ??= new OfficeXmlPackageSignatureOptions();
         ValidateOptions(options);
-        string fullPath = NormalizePath(filePath);
+        string fullPath = NormalizePath(path);
         string carrierPath = CarrierPath(format);
         var findings = new List<string>();
         if (!File.Exists(fullPath)) throw new FileNotFoundException("The package file does not exist.", fullPath);

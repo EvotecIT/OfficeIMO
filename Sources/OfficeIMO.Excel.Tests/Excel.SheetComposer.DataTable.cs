@@ -48,7 +48,7 @@ namespace OfficeIMO.Tests
                     document.Save();
                 }
 
-                using (ExcelDocument document = ExcelDocument.Load(filePath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+                using (ExcelDocument document = ExcelDocument.Load(filePath, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
                 {
                     Assert.Equal(3, document.Sheets.Count);
                     ExcelSheet sheet = document["Members"];
@@ -243,7 +243,7 @@ namespace OfficeIMO.Tests
                     document.Save();
                 }
 
-                using ExcelDocument reloaded = ExcelDocument.Load(filePath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+                using ExcelDocument reloaded = ExcelDocument.Load(filePath, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
                 ExcelSheet sheet = reloaded["Members"];
                 Assert.True(sheet.TryGetCellText(2, 1, out string? endpoint));
                 Assert.True(sheet.TryGetCellText(100, 1, out string? footer));

@@ -28,7 +28,7 @@ public sealed partial class TesseractOcrEngine {
                 ? ParseOrientation(process.StandardOutput) : null;
             var diagnostics = new List<OcrDiagnostic>();
             if (orientation == null) diagnostics.Add(new OcrDiagnostic {
-                Code = "tesseract-orientation-unavailable", Severity = OcrDiagnosticSeverity.Warning,
+                Code = "tesseract-orientation-unavailable", Severity = OfficeDiagnosticSeverity.Warning,
                 Message = "Orientation could not be established. Retain the original orientation; verify osd trained data and sufficient text.",
                 Source = Id, IsRecoverable = true
             });

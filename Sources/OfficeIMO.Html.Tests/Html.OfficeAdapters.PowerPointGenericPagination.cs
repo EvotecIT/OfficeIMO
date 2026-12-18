@@ -61,7 +61,7 @@ public sealed class HtmlOfficeAdaptersPowerPointGenericPaginationTests {
         using var stream = new MemoryStream();
         presentation.Save(stream);
         using PowerPointDocument reopened = PowerPointDocument.Load(new MemoryStream(stream.ToArray()),
-            new PowerPointLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            new PowerPointLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
         Assert.All(reopened.Slides, slide => Assert.Contains(slide.TextBoxes, box => box.Text == title));
     }
 
@@ -107,7 +107,7 @@ public sealed class HtmlOfficeAdaptersPowerPointGenericPaginationTests {
         using var stream = new MemoryStream();
         presentation.Save(stream);
         using PowerPointDocument reopened = PowerPointDocument.Load(new MemoryStream(stream.ToArray()),
-            new PowerPointLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            new PowerPointLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
         Assert.Equal(presentation.Slides.Count, reopened.Slides.Count);
         PowerPointTextBox[] reopenedArticleBoxes = reopened.Slides.SelectMany(slide => slide.TextBoxes)
             .Where(box => box.Text.Contains("Atmospheric observations", StringComparison.Ordinal)
@@ -200,7 +200,7 @@ public sealed class HtmlOfficeAdaptersPowerPointGenericPaginationTests {
         using var stream = new MemoryStream();
         presentation.Save(stream);
         using PowerPointDocument reopened = PowerPointDocument.Load(new MemoryStream(stream.ToArray()),
-            new PowerPointLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            new PowerPointLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
         Assert.Equal(presentation.Slides.Count, reopened.Slides.Count);
         Assert.Contains(reopened.Slides.SelectMany(slide => slide.TextBoxes), box => box.Text == "Entry 18");
         Assert.Equal(1, reopened.Slides.Sum(slide => slide.Images.Count()));

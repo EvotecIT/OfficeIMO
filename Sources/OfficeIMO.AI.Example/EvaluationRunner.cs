@@ -24,7 +24,7 @@ internal static class EvaluationRunner {
                 Directory.CreateDirectory(directory);
                 string sourcePath = Path.Combine(directory, "source" + item.Extension);
                 await File.WriteAllBytesAsync(sourcePath, item.Source, deadline.Token);
-                OfficeAiRequest request = item.Request with { AllowRemoteProcessing = options.AllowRemote, IncludeImages = item.Images };
+                OfficeAIRequest request = item.Request with { AllowRemoteProcessing = options.AllowRemote, IncludeImages = item.Images };
                 using var operation = CancellationTokenSource.CreateLinkedTokenSource(deadline.Token);
                 operation.CancelAfter(request.Limits.Timeout);
                 var timer = Stopwatch.StartNew();
@@ -64,7 +64,7 @@ internal static class EvaluationRunner {
                     profile = executor.Profile, options.Split, options.Repeat, excludedImageCases = excluded,
                     runtime = System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription,
                     platform = System.Runtime.InteropServices.RuntimeInformation.OSDescription,
-                    assembly = typeof(OfficeAiEngine).Assembly.GetName().Version?.ToString(),
+                    assembly = typeof(OfficeAIEngine).Assembly.GetName().Version?.ToString(),
                     threshold = "Contract checks include gold values, status, shape and citations. Overall quality passes only after independent hash-bound review with zero unsupported claims, omitted facts and incorrect relationships.",
                     memoryScope = "Sampled evaluation process only; excludes model server, GPU and child processes. Allocation delta includes process background work.",
                     contractPassed, semanticAssessment = "pending-independent-review", completed = rows.Count, total = cases.Count * options.Repeat, cases = rows
@@ -87,15 +87,15 @@ internal static class EvaluationRunner {
     }
 
     // Recording is confined to the explicitly selected synthetic corpus, never general file processing.
-    private sealed class RecordingExecutor(IOfficeAiExecutor inner) : IOfficeAiExecutor {
-        public OfficeAiExecutionProfile Profile => inner.Profile;
-        public List<OfficeAiExecutionResponse> Responses { get; } = new();
+    private sealed class RecordingExecutor(IOfficeAIExecutor inner) : IOfficeAIExecutor {
+        public OfficeAIExecutionProfile Profile => inner.Profile;
+        public List<OfficeAIExecutionResponse> Responses { get; } = new();
         public int Attempts { get; private set; }
         public int MaximumRequestCharacters { get; private set; }
-        public int MeasureRequestCharacters(OfficeAiExecutionRequest request) => inner.MeasureRequestCharacters(request);
-        public async Task<OfficeAiExecutionResponse> ExecuteAsync(OfficeAiExecutionRequest request, CancellationToken cancellationToken = default) {
+        public int MeasureRequestCharacters(OfficeAIExecutionRequest request) => inner.MeasureRequestCharacters(request);
+        public async Task<OfficeAIExecutionResponse> ExecuteAsync(OfficeAIExecutionRequest request, CancellationToken cancellationToken = default) {
             Attempts++; MaximumRequestCharacters = Math.Max(MaximumRequestCharacters, MeasureRequestCharacters(request));
-            OfficeAiExecutionResponse response = await inner.ExecuteAsync(request, cancellationToken);
+            OfficeAIExecutionResponse response = await inner.ExecuteAsync(request, cancellationToken);
             Responses.Add(response); return response;
         }
     }

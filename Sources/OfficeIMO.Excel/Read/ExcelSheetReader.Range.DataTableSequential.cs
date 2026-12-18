@@ -11,7 +11,7 @@ namespace OfficeIMO.Excel {
         private bool CanUseReadObjectsMaterializedFastPath(string operationName, int workload, OfficeIMO.Excel.ExcelExecutionMode? mode) {
             var policy = _opt.Execution;
             var decided = mode ?? policy.Mode;
-            if (decided != OfficeIMO.Excel.ExcelExecutionMode.Automatic) {
+            if (decided != OfficeIMO.Excel.ExcelExecutionMode.Auto) {
                 return true;
             }
 

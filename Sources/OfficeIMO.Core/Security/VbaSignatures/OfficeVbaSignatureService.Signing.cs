@@ -11,7 +11,7 @@ internal static partial class OfficeVbaSignatureService {
     /// Throws for caller errors; reports every other failure in the result.
     /// </summary>
     public static OfficeVbaSigningResult Sign(
-        string filePath,
+        string path,
         IOfficeSecurityProvider securityProvider,
         X509Certificate2 signingCertificate,
         OfficeVbaSigningOptions? options = null,
@@ -24,7 +24,7 @@ internal static partial class OfficeVbaSignatureService {
         if (!signingCertificate.HasPrivateKey) {
             throw new ArgumentException("The signing certificate has no accessible private key.", nameof(signingCertificate));
         }
-        string fullPath = NormalizePath(filePath);
+        string fullPath = NormalizePath(path);
         var findings = new List<OfficeVbaSignatureFinding>();
         if (!OfficeSigningSourceProbe.TryGetLength(fullPath, out _, out string sourceFailure)) {
             findings.Add(Finding("VbaSigningSourceUnavailable", OfficePackageSignatureValidationState.Failed, sourceFailure));

@@ -12,11 +12,11 @@ namespace OfficeIMO.Tests {
             // This independent installed face is an availability oracle, not a shipped
             // fixture or a requirement on other platforms. Native acceptance records
             // whether the reference is actually present on the validation host.
-            OfficeTrueTypeFont? reference = OfficeTrueTypeFont.TryLoad(
+            OfficeTrueTypeFont? reference = OfficeTrueTypeFont.LoadOrNull(
                 "/System/Library/Fonts/Supplemental/Arial Unicode.ttf");
             if (reference == null || !((IOfficeFontProgram)reference).HasGlyphs(text)) return;
 
-            OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadFontFamilyForText(
+            OfficeTrueTypeFont? font = OfficeTrueTypeFont.LoadFontFamilyForTextOrNull(
                 family, OfficeFontFaceDescriptor.Regular, text, out _);
 
             Assert.NotNull(font);
@@ -30,7 +30,7 @@ namespace OfficeIMO.Tests {
         [InlineData("MSung", "秘密")]
         [InlineData("HYSMyeongJo", "비밀")]
         public void InstalledCjkSubstitutionRemainsVisibleToStrictExportPolicies(string family, string text) {
-            OfficeTrueTypeFont? reference = OfficeTrueTypeFont.TryLoad(
+            OfficeTrueTypeFont? reference = OfficeTrueTypeFont.LoadOrNull(
                 "/System/Library/Fonts/Supplemental/Arial Unicode.ttf");
             if (reference == null || !((IOfficeFontProgram)reference).HasGlyphs(text)) return;
 
@@ -48,13 +48,13 @@ namespace OfficeIMO.Tests {
         [InlineData("MSung", "秘密")]
         [InlineData("HYSMyeongJo", "비밀")]
         public void InstalledCjkRegularFamilyAndRegistrationUseTheNumericFace(string family, string text) {
-            OfficeTrueTypeFont? reference = OfficeTrueTypeFont.TryLoad(
+            OfficeTrueTypeFont? reference = OfficeTrueTypeFont.LoadOrNull(
                 "/System/Library/Fonts/Supplemental/Arial Unicode.ttf");
             if (reference == null || !((IOfficeFontProgram)reference).HasGlyphs(text)) return;
 
-            OfficeTrueTypeFont? numeric = OfficeTrueTypeFont.TryLoadFontFamilyForText(
+            OfficeTrueTypeFont? numeric = OfficeTrueTypeFont.LoadFontFamilyForTextOrNull(
                 family, OfficeFontFaceDescriptor.Regular, text, out _);
-            OfficeTrueTypeFont? legacy = OfficeTrueTypeFont.TryLoadFontFamily(family);
+            OfficeTrueTypeFont? legacy = OfficeTrueTypeFont.LoadFontFamilyOrNull(family);
             Assert.NotNull(numeric);
             Assert.NotNull(legacy);
             Assert.Equal(numeric!.FaceDescriptor, legacy!.FaceDescriptor);

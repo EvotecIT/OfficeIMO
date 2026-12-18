@@ -3,7 +3,7 @@ namespace OfficeIMO.Html;
 /// <summary>
 /// Shared diagnostic record for OfficeIMO HTML ingestion, conversion, and artifact workflows.
 /// </summary>
-public sealed class HtmlDiagnostic {
+public sealed class HtmlDiagnostic : IOfficeDiagnostic {
     /// <summary>
     /// Creates a shared HTML diagnostic.
     /// </summary>

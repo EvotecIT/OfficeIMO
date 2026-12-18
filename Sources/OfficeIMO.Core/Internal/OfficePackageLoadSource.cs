@@ -22,9 +22,9 @@ namespace OfficeIMO.Core.Internal {
         /// Creates the stream a package is opened over from bytes the loader owns, without copying them. The array
         /// is never written through the returned stream.
         /// </summary>
-        public static Stream CreatePackageStream(byte[] bytes, DocumentAccessMode accessMode) {
+        public static Stream CreatePackageStream(byte[] bytes, OfficeDocumentAccessMode accessMode) {
             ArgumentNullException.ThrowIfNull(bytes);
-            return accessMode == DocumentAccessMode.ReadOnly
+            return accessMode == OfficeDocumentAccessMode.ReadOnly
                 ? new MemoryStream(bytes, 0, bytes.Length, writable: false, publiclyVisible: true)
                 : new OfficeCopyOnWriteStream(bytes);
         }
@@ -36,7 +36,7 @@ namespace OfficeIMO.Core.Internal {
         /// </summary>
         public static bool CanReadInPlace(
             Stream source,
-            DocumentAccessMode accessMode,
+            OfficeDocumentAccessMode accessMode,
             long? maxInputBytes) {
             if (!IsInPlaceCandidate(source, accessMode, maxInputBytes)) {
                 return false;
@@ -61,7 +61,7 @@ namespace OfficeIMO.Core.Internal {
         /// <summary>Probes sources with known synchronous read behavior for the asynchronous in-place path.</summary>
         public static async Task<bool> CanReadInPlaceAsync(
             Stream source,
-            DocumentAccessMode accessMode,
+            OfficeDocumentAccessMode accessMode,
             long? maxInputBytes,
             CancellationToken cancellationToken) {
             // ZIP and OPC readers require synchronous reads. Custom streams may implement only ReadAsync,
@@ -105,10 +105,10 @@ namespace OfficeIMO.Core.Internal {
 
         private static bool IsInPlaceCandidate(
             Stream source,
-            DocumentAccessMode accessMode,
+            OfficeDocumentAccessMode accessMode,
             long? maxInputBytes) {
             ArgumentNullException.ThrowIfNull(source);
-            if (accessMode != DocumentAccessMode.ReadOnly
+            if (accessMode != OfficeDocumentAccessMode.ReadOnly
                 || !source.CanRead
                 || !source.CanSeek) {
                 return false;

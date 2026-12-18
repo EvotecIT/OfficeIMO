@@ -12,7 +12,7 @@ public sealed class OfficeHiddenDataQuarantineTests {
         using PdfDocument pdf = PdfDocument.Load(BuildPdf());
 
         OfficeHiddenDataResult result = pdf.RemoveHiddenData(new OfficeHiddenDataOptions {
-            Kinds = OfficeHiddenDataKind.ActiveContent | OfficeHiddenDataKind.Attachments,
+            Kinds = OfficeHiddenDataKinds.ActiveContent | OfficeHiddenDataKinds.Attachments,
             QuarantineAttachments = true
         });
 
@@ -34,7 +34,7 @@ public sealed class OfficeHiddenDataQuarantineTests {
         using PdfDocument pdf = PdfDocument.Load(BuildPdf());
 
         OfficeHiddenDataResult result = pdf.RemoveHiddenData(new OfficeHiddenDataOptions {
-            Kinds = OfficeHiddenDataKind.ActiveContent | OfficeHiddenDataKind.Attachments,
+            Kinds = OfficeHiddenDataKinds.ActiveContent | OfficeHiddenDataKinds.Attachments,
             QuarantineAttachments = true
         });
 
@@ -46,14 +46,14 @@ public sealed class OfficeHiddenDataQuarantineTests {
         Assert.DoesNotContain(uris, uri => uri != null && uri.StartsWith("javascript:", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain("Launch", info.AnnotationActionTypes);
         Assert.Contains(result.Report.Findings, finding =>
-            finding.Kind == OfficeHiddenDataKind.ActiveContent && finding.Outcome == OfficeHiddenDataOutcome.Removed);
+            finding.Kind == OfficeHiddenDataKinds.ActiveContent && finding.Outcome == OfficeHiddenDataOutcome.Removed);
     }
 
     [Fact]
     public void PdfAttachmentRemovalWithoutQuarantineReturnsNothing() {
         using PdfDocument pdf = PdfDocument.Load(BuildPdf());
 
-        OfficeHiddenDataResult result = pdf.RemoveHiddenData(new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKind.Attachments });
+        OfficeHiddenDataResult result = pdf.RemoveHiddenData(new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKinds.Attachments });
 
         Assert.Empty(result.Quarantined);
         using PdfDocument saved = PdfDocument.Load(result.ToArray());
@@ -73,7 +73,7 @@ public sealed class OfficeHiddenDataQuarantineTests {
         using PdfDocument pdf = PdfDocument.Load(source);
 
         OfficeHiddenDataResult result = pdf.RemoveHiddenData(new OfficeHiddenDataOptions {
-            Kinds = OfficeHiddenDataKind.Attachments,
+            Kinds = OfficeHiddenDataKinds.Attachments,
             QuarantineAttachments = true
         });
 
@@ -99,7 +99,7 @@ public sealed class OfficeHiddenDataQuarantineTests {
         }
 
         OfficeHiddenDataResult result = OfficeDocument.RemoveHiddenData(docx, "shared.docx", new OfficeHiddenDataOptions {
-            Kinds = OfficeHiddenDataKind.Default | OfficeHiddenDataKind.Attachments,
+            Kinds = OfficeHiddenDataKinds.Default | OfficeHiddenDataKinds.Attachments,
             QuarantineAttachments = true
         });
 

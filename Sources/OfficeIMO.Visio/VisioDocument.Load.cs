@@ -66,7 +66,7 @@ namespace OfficeIMO.Visio {
             SourceKind kind = PeekSourceKind(stream);
             Stream? associatedStream = OfficeDocumentLifecycle.ResolveAssociatedDestination(
                 stream,
-                DocumentAccessMode.ReadWrite);
+                OfficeDocumentAccessMode.ReadWrite);
             if (kind == SourceKind.Package && allowInPlace && CanLoadInPlace(stream, resolved)) {
                 return LoadDocumentInPlace(stream, filePath: null, associatedStream, resolved, cancellationToken);
             }
@@ -113,7 +113,7 @@ namespace OfficeIMO.Visio {
                 if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
                 VisioLoadOptions resolved = options ?? new VisioLoadOptions();
                 SourceKind kind = await PeekSourceKindAsync(stream, cancellationToken).ConfigureAwait(false);
-                Stream? associatedStream = OfficeDocumentLifecycle.ResolveAssociatedDestination(stream, DocumentAccessMode.ReadWrite);
+                Stream? associatedStream = OfficeDocumentLifecycle.ResolveAssociatedDestination(stream, OfficeDocumentAccessMode.ReadWrite);
                 if (kind == SourceKind.Package && await CanLoadInPlaceAsync(stream, resolved, cancellationToken).ConfigureAwait(false)) {
                     return await OfficePackageLoadSource.LoadInPlaceAsync(stream,
                         () => LoadDocumentInPlace(stream, filePath: null, associatedStream, resolved, cancellationToken),
@@ -226,11 +226,11 @@ namespace OfficeIMO.Visio {
 
         // The diagram is materialized while the package is open, so a seekable source can be read in place.
         private static bool CanLoadInPlace(Stream stream, VisioLoadOptions options) =>
-            OfficePackageLoadSource.CanReadInPlace(stream, DocumentAccessMode.ReadOnly, ResolveInputLimit(options));
+            OfficePackageLoadSource.CanReadInPlace(stream, OfficeDocumentAccessMode.ReadOnly, ResolveInputLimit(options));
 
         private static Task<bool> CanLoadInPlaceAsync(Stream stream, VisioLoadOptions options,
             CancellationToken cancellationToken) =>
-            OfficePackageLoadSource.CanReadInPlaceAsync(stream, DocumentAccessMode.ReadOnly, ResolveInputLimit(options), cancellationToken);
+            OfficePackageLoadSource.CanReadInPlaceAsync(stream, OfficeDocumentAccessMode.ReadOnly, ResolveInputLimit(options), cancellationToken);
 
         private static VisioDocument LoadDocumentInPlace(
             Stream stream,

@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace OfficeIMO.AI;
 
-public sealed partial class OfficeAiEngine {
+public sealed partial class OfficeAIEngine {
     // A Date field represents a full calendar date. Parsing must not invent a current year or first day.
     private static bool HasCompleteDateFormat(string format, CultureInfo culture) {
         if (format.Length == 1) {

@@ -140,7 +140,7 @@ internal sealed partial class HtmlToMarkdownConverter {
         MarkdownDocument result = MarkdownDocumentTransformPipeline.Apply(
             markdown,
             effectiveOptions.DocumentTransforms,
-            new MarkdownDocumentTransformContext(MarkdownDocumentTransformSource.HtmlToMarkdown, effectiveOptions), _cancellationToken);
+            new MarkdownDocumentTransformContext(MarkdownDocumentTransformSource.HtmlToMarkdown, sourceOptions: effectiveOptions), _cancellationToken);
         _cancellationToken.ThrowIfCancellationRequested();
         return result;
     }

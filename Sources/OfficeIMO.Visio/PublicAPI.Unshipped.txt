@@ -3376,7 +3376,7 @@ static OfficeIMO.Visio.VisioDiagramQualityOptionsFluent.RequireConnectorLabels(t
 static OfficeIMO.Visio.VisioDocument.Create(OfficeIMO.Visio.VisioCreateOptions? options = null) -> OfficeIMO.Visio.VisioDocument!
 static OfficeIMO.Visio.VisioDocument.Create(System.IO.Stream! stream, OfficeIMO.Visio.VisioCreateOptions? options = null) -> OfficeIMO.Visio.VisioDocument!
 static OfficeIMO.Visio.VisioDocument.Create(string! path, OfficeIMO.Visio.VisioCreateOptions? options = null) -> OfficeIMO.Visio.VisioDocument!
-static OfficeIMO.Visio.VisioDocument.InspectSignatures(string! filePath, OfficeIMO.Security.OfficePackageSignatureInspectionOptions? options = null) -> OfficeIMO.Security.OfficePackageSignatureInfo!
+static OfficeIMO.Visio.VisioDocument.InspectSignatures(string! path, OfficeIMO.Security.OfficePackageSignatureInspectionOptions? options = null) -> OfficeIMO.Security.OfficePackageSignatureInfo!
 static OfficeIMO.Visio.VisioDocument.IsBuiltinMasterSupported(string? nameU) -> bool
 static OfficeIMO.Visio.VisioDocument.ListMastersIn(string! path) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Visio.VisioAssets.MasterInfo!>!
 static OfficeIMO.Visio.VisioDocument.Load(System.IO.Stream! stream, OfficeIMO.Visio.VisioLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Visio.VisioDocument!
@@ -3385,9 +3385,9 @@ static OfficeIMO.Visio.VisioDocument.LoadAsync(System.IO.Stream! stream, OfficeI
 static OfficeIMO.Visio.VisioDocument.LoadAsync(string! path, OfficeIMO.Visio.VisioLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Visio.VisioDocument!>!
 static OfficeIMO.Visio.VisioDocument.RemoveProvenance(byte[]! packageBytes, string! fileName = "drawing.vsdx", OfficeIMO.Provenance.OfficeProvenanceRemovalOptions? options = null) -> OfficeIMO.Provenance.OfficeProvenanceRemovalResult!
 static OfficeIMO.Visio.VisioDocument.RemoveProvenance(string! inputPath, string! outputPath, OfficeIMO.Provenance.OfficeProvenanceRemovalOptions? options = null) -> OfficeIMO.Provenance.OfficeProvenanceRemovalResult!
-static OfficeIMO.Visio.VisioDocument.SignPackage(string! filePath, OfficeIMO.Security.IOfficeSecurityProvider! securityProvider, System.Security.Cryptography.X509Certificates.X509Certificate2! signingCertificate, OfficeIMO.Security.OfficePackageSigningOptions? options = null) -> OfficeIMO.Security.OfficePackageSigningResult!
+static OfficeIMO.Visio.VisioDocument.SignPackage(string! path, OfficeIMO.Security.IOfficeSecurityProvider! securityProvider, System.Security.Cryptography.X509Certificates.X509Certificate2! signingCertificate, OfficeIMO.Security.OfficePackageSigningOptions? options = null) -> OfficeIMO.Security.OfficePackageSigningResult!
 static OfficeIMO.Visio.VisioDocument.SupportedBuiltinMasters.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
-static OfficeIMO.Visio.VisioDocument.ValidateSignatures(string! filePath, OfficeIMO.Security.IOfficeSecurityProvider! securityProvider, OfficeIMO.Security.OfficePackageSignatureValidationOptions? options = null) -> OfficeIMO.Security.OfficePackageSignatureValidationReport!
+static OfficeIMO.Visio.VisioDocument.ValidateSignatures(string! path, OfficeIMO.Security.IOfficeSecurityProvider! securityProvider, OfficeIMO.Security.OfficePackageSignatureValidationOptions? options = null) -> OfficeIMO.Security.OfficePackageSignatureValidationReport!
 static OfficeIMO.Visio.VisioDocumentFluent.PackageTheme(this OfficeIMO.Visio.VisioDocument! visioDocument, OfficeIMO.Visio.VisioPackageTheme? value) -> OfficeIMO.Visio.VisioDocument!
 static OfficeIMO.Visio.VisioDocumentFluent.PackageTheme(this OfficeIMO.Visio.VisioDocument! visioDocument, System.Action<OfficeIMO.Visio.VisioPackageTheme!>! configure) -> OfficeIMO.Visio.VisioDocument!
 static OfficeIMO.Visio.VisioDocumentFluent.Properties(this OfficeIMO.Visio.VisioDocument! visioDocument, System.Action<OfficeIMO.Visio.VisioDocumentProperties!>! configure) -> OfficeIMO.Visio.VisioDocument!

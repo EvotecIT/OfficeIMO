@@ -44,7 +44,7 @@ public partial class Excel {
             worksheet.Worksheet.Save();
         }
 
-        using var document = ExcelDocument.Load(workbookPath, new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        using var document = ExcelDocument.Load(workbookPath, new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         var result = document.ConvertToPdfWithEvidence(new ExcelPdfExportOptions {
             WorksheetLayout = ExcelPdfWorksheetLayoutMode.WorksheetCanvas,
             MaxRowsPerSheet = 1

@@ -3,7 +3,7 @@ namespace OfficeIMO.Email;
 /// <summary>Behavior used when an Outlook voting option is selected.</summary>
 public enum OutlookVoteSendBehavior {
     /// <summary>Send the response automatically.</summary>
-    Automatic = 1,
+    Auto = 1,
     /// <summary>Prompt before sending or editing the response.</summary>
     Prompt = 2
 }

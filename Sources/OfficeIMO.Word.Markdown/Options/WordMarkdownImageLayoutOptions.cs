@@ -84,56 +84,56 @@ namespace OfficeIMO.Word.Markdown {
         /// <summary>
         /// Image source path or URL.
         /// </summary>
-        public string Source { get; set; } = string.Empty;
+        public string Source { get; init; } = string.Empty;
 
         /// <summary>
         /// Logical conversion context (for example block-local, block-remote).
         /// </summary>
-        public string Context { get; set; } = string.Empty;
+        public string Context { get; init; } = string.Empty;
 
         /// <summary>
         /// Requested width hint from markdown or caller.
         /// </summary>
-        public global::OfficeIMO.OfficeLength? RequestedWidth { get; set; }
+        public global::OfficeIMO.OfficeLength? RequestedWidth { get; init; }
 
         /// <summary>
         /// Requested height hint from markdown or caller.
         /// </summary>
-        public global::OfficeIMO.OfficeLength? RequestedHeight { get; set; }
+        public global::OfficeIMO.OfficeLength? RequestedHeight { get; init; }
 
         /// <summary>
         /// Natural image width interpreted at 96 DPI when available.
         /// </summary>
-        public global::OfficeIMO.OfficeLength? NaturalWidth { get; set; }
+        public global::OfficeIMO.OfficeLength? NaturalWidth { get; init; }
 
         /// <summary>
         /// Natural image height interpreted at 96 DPI when available.
         /// </summary>
-        public global::OfficeIMO.OfficeLength? NaturalHeight { get; set; }
+        public global::OfficeIMO.OfficeLength? NaturalHeight { get; init; }
 
         /// <summary>
         /// Effective width limit applied by converter logic.
         /// </summary>
-        public global::OfficeIMO.OfficeLength? EffectiveMaxWidth { get; set; }
+        public global::OfficeIMO.OfficeLength? EffectiveMaxWidth { get; init; }
 
         /// <summary>
         /// Effective height limit applied by converter logic.
         /// </summary>
-        public global::OfficeIMO.OfficeLength? EffectiveMaxHeight { get; set; }
+        public global::OfficeIMO.OfficeLength? EffectiveMaxHeight { get; init; }
 
         /// <summary>
         /// Final width selected for insertion.
         /// </summary>
-        public global::OfficeIMO.OfficeLength? FinalWidth { get; set; }
+        public global::OfficeIMO.OfficeLength? FinalWidth { get; init; }
 
         /// <summary>
         /// Final height selected for insertion.
         /// </summary>
-        public global::OfficeIMO.OfficeLength? FinalHeight { get; set; }
+        public global::OfficeIMO.OfficeLength? FinalHeight { get; init; }
 
         /// <summary>
         /// Indicates that at least one layout constraint changed the dimensions.
         /// </summary>
-        public bool ScaledByLayout { get; set; }
+        public bool ScaledByLayout { get; init; }
     }
 }

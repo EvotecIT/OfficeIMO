@@ -58,7 +58,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
             NormalizedStartLine = input.NormalizedStartLine, NormalizedEndLine = input.NormalizedEndLine,
             HeadingPath = input.HeadingPath, HeadingSlug = input.HeadingSlug,
             SourceBlockKind = input.SourceBlockKind, BlockAnchor = anchor,
-            Sheet = input.Sheet, A1Range = input.A1Range, Slide = input.Slide, Page = input.Page, TableIndex = input.TableIndex
+            Sheet = input.Sheet, A1Range = input.A1Range, Slide = input.Slide, PageNumber = input.PageNumber, TableIndex = input.TableIndex
         };
         ReaderHeadingPath.SetHierarchyPath(result, ReaderHeadingPath.GetValidatedHierarchyPath(input));
         return result;

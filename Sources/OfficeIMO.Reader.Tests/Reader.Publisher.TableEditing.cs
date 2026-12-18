@@ -78,7 +78,7 @@ public sealed class ReaderPublisherTableEditingTests {
         ReaderTable chunkTable = Assert.Single(DocumentReaderEngine.ExtractTables(result.Chunks));
         Assert.Equal(new[] { "Authored item", "Quantity", "Widget", "7" }, table.Rows.SelectMany(row => row));
         Assert.Equal(table.Rows.SelectMany(row => row), chunkTable.Rows.SelectMany(row => row));
-        Assert.Equal(2, table.Location!.Page);
+        Assert.Equal(2, table.Location!.PageNumber);
         Assert.Single(DocumentReaderEngine.ExportTables(DocumentReaderEngine.ExtractTables(result.Chunks)));
         string semanticText = string.Concat(result.Blocks.Select(block => block.Text));
         Assert.Single(Regex.Matches(semanticText, "Authored item"));

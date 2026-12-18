@@ -635,8 +635,8 @@ public static partial class PdfPowerPointConverterExtensions {
             source.FontSize > 0D ? source.FontSize : fallbackFontSize,
             scale));
         target.FontFamily = ResolvePowerPointFontFamily(source.BaseFont);
-        target.Bold = source.IsBold;
-        target.Italic = source.IsItalic;
+        target.Bold = source.Bold;
+        target.Italic = source.Italic;
         if (source.Color.HasValue) target.Color = source.Color.Value;
     }
 

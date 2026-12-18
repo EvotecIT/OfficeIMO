@@ -8,7 +8,7 @@ public sealed class ReaderTableProjectionScalingTests {
     [Fact]
     public void EqualOccurrenceCountsSurviveReferenceAndOrderCombinations() {
         var tables = Enumerable.Range(0, 3).Select(_ => new ReaderTable {
-            Columns = new[] { "Value" }, Rows = new[] { new[] { "42" } }, Location = new() { Page = 1, TableIndex = 0 }
+            Columns = new[] { "Value" }, Rows = new[] { new[] { "42" } }, Location = new() { PageNumber = 1, TableIndex = 0 }
         }).ToArray();
         var projections = new List<ReaderTable[]> { Array.Empty<ReaderTable>() };
         foreach (ReaderTable first in tables) {
@@ -36,7 +36,7 @@ public sealed class ReaderTableProjectionScalingTests {
     [InlineData(true)]
     public void DistinctReconciledAliasesInOneChunkStillCountAsTwoOccurrences(bool extraCanonical) {
         ReaderTable Table() => new() { Columns = new[] { "Value" }, Rows = new[] { new[] { "42" } },
-            Location = new() { Page = 1, TableIndex = 0 } };
+            Location = new() { PageNumber = 1, TableIndex = 0 } };
         ReaderTable aggregate = Table(), page = Table();
         foreach (bool aggregateFirst in new[] { false, true }) {
             var document = new OfficeDocumentReadResult {
@@ -58,7 +58,7 @@ public sealed class ReaderTableProjectionScalingTests {
     [InlineData("both", true)]
     public void SharedChunkReferencesCannotConsumeAnotherEqualOccurrence(string owner, bool sharedFirst) {
         ReaderTable Table() => new() { Columns = new[] { "Value" }, Rows = new[] { new[] { "42" } },
-            Location = new() { Page = 1, TableIndex = 0 } };
+            Location = new() { PageNumber = 1, TableIndex = 0 } };
         ReaderTable shared = Table();
         var document = new OfficeDocumentReadResult {
             Tables = owner == "aggregate" ? new[] { shared } : owner == "both" ? new[] { Table() } : Array.Empty<ReaderTable>(),
@@ -80,7 +80,7 @@ public sealed class ReaderTableProjectionScalingTests {
         const int count = 400;
         var cells = new CountedCells();
         ReaderTable Table(int index) => new() { Columns = new[] { "Value" }, Rows = new[] { cells },
-            Location = new() { Path = "document", Page = 1, SourceBlockIndex = index, TableIndex = index } };
+            Location = new() { Path = "document", PageNumber = 1, SourceBlockIndex = index, TableIndex = index } };
         var document = new OfficeDocumentReadResult { Tables = Enumerable.Range(0, count).Select(Table).ToArray() };
         var copies = Enumerable.Range(conflicts ? count : 0, count).Reverse().Select(Table).ToArray();
         if (chunks) document.Chunks = new[] { new ReaderChunk { Tables = copies } };
@@ -90,7 +90,7 @@ public sealed class ReaderTableProjectionScalingTests {
 
         Assert.Equal(conflicts ? count * 2 : count, result.Length);
         Assert.Equal(Enumerable.Range(0, count), result.Take(count).Select(table => table.Location!.SourceBlockIndex!.Value));
-        Assert.All(result, table => Assert.Equal(1, table.Location!.Page));
+        Assert.All(result, table => Assert.Equal(1, table.Location!.PageNumber));
         // Count actual caller-owned cell accesses, independent of elapsed time or private index details.
         Assert.InRange(cells.Reads, 1, count * 8);
         foreach (ReaderTable table in result) Assert.Same(cells, Assert.Single(table.Rows));

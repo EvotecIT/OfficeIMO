@@ -26,8 +26,13 @@ namespace OfficeIMO.Access {
     }
 
     /// <summary>Options for a new in-memory database model. Creation does not produce a native file.</summary>
+    /// <remarks>
+    /// Access documents are saved only through <c>Save</c>, which checks the target first. The inherited
+    /// <see cref="OfficeCreateOptions.PersistenceMode"/> must stay <see cref="OfficeDocumentPersistenceMode.Explicit"/>;
+    /// <see cref="OfficeDocumentPersistenceMode.SaveOnDispose"/> throws <see cref="NotSupportedException"/>.
+    /// </remarks>
     [PowerForge.Fluent.Fluent]
-    public sealed class AccessCreateOptions : DocumentCreateOptions {
+    public sealed class AccessCreateOptions : OfficeCreateOptions {
         /// <summary>Target file family. New ACCDB models select ACE 12; MDB models select Jet 4.</summary>
         public AccessFileFormat Format { get; set; } = AccessFileFormat.Accdb;
         /// <summary>Optional explicit generation. New models target Jet4 for MDB and Ace12 for ACCDB.</summary>
@@ -55,18 +60,23 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("Shared application resources require ACCDB.");
             if (Profile.HasValue && Profile.Value != (Format == AccessFileFormat.Mdb ? AccessFormatProfile.Jet4 : AccessFormatProfile.Ace12))
                 throw new NotSupportedException("New Access models currently target Jet4 MDB or Ace12 ACCDB; the explicit profile must agree with that family.");
-            if (!Enum.IsDefined(typeof(DocumentPersistenceMode), PersistenceMode)) throw new ArgumentOutOfRangeException(nameof(PersistenceMode));
+            if (!Enum.IsDefined(typeof(OfficeDocumentPersistenceMode), PersistenceMode)) throw new ArgumentOutOfRangeException(nameof(PersistenceMode));
             // Disposal persistence is separate from the qualified explicit Save contract.
-            if (PersistenceMode != DocumentPersistenceMode.Explicit) throw new NotSupportedException("Access requires explicit persistence; use Save and AssessSave.");
+            if (PersistenceMode != OfficeDocumentPersistenceMode.Explicit) throw new NotSupportedException("Access requires explicit persistence; use Save and AssessSave.");
         }
     }
 
     /// <summary>Bounded native inspection and document ownership options.</summary>
+    /// <remarks>
+    /// Access documents are saved only through <c>Save</c>, which checks the target first. The inherited
+    /// <see cref="OfficeCreateOptions.PersistenceMode"/> must stay <see cref="OfficeDocumentPersistenceMode.Explicit"/>;
+    /// <see cref="OfficeDocumentPersistenceMode.SaveOnDispose"/> throws <see cref="NotSupportedException"/>.
+    /// </remarks>
     [PowerForge.Fluent.Fluent]
-    public sealed class AccessLoadOptions : DocumentLoadOptions {
+    public sealed class AccessLoadOptions : OfficeLoadOptions {
         /// <summary>New options for databases from outside your organization: read-only access and tighter limits.</summary>
         public static AccessLoadOptions UntrustedDefaults => new AccessLoadOptions {
-            AccessMode = DocumentAccessMode.ReadOnly,
+            AccessMode = OfficeDocumentAccessMode.ReadOnly,
             MaxInputBytes = 16L * 1024 * 1024,
             MaxPages = 4096,
             MaxCatalogObjects = 1024,
@@ -110,10 +120,10 @@ namespace OfficeIMO.Access {
             ArgumentOutOfRangeException.ThrowIfLessThan(MaxRows, 1);
             ArgumentOutOfRangeException.ThrowIfLessThan(MaxChainLength, 1);
             if (TableNames != null) foreach (string name in TableNames) AccessNamedObject.ValidateName(name);
-            if (!Enum.IsDefined(typeof(DocumentAccessMode), AccessMode)) throw new ArgumentOutOfRangeException(nameof(AccessMode));
-            if (!Enum.IsDefined(typeof(DocumentPersistenceMode), PersistenceMode)) throw new ArgumentOutOfRangeException(nameof(PersistenceMode));
+            if (!Enum.IsDefined(typeof(OfficeDocumentAccessMode), AccessMode)) throw new ArgumentOutOfRangeException(nameof(AccessMode));
+            if (!Enum.IsDefined(typeof(OfficeDocumentPersistenceMode), PersistenceMode)) throw new ArgumentOutOfRangeException(nameof(PersistenceMode));
             OfficeIMO.Core.Internal.OfficeDocumentLifecycle.Validate(AccessMode, PersistenceMode, "Access document");
-            if (PersistenceMode != DocumentPersistenceMode.Explicit) throw new NotSupportedException("Access requires explicit persistence; SaveOnDispose is unavailable.");
+            if (PersistenceMode != OfficeDocumentPersistenceMode.Explicit) throw new NotSupportedException("Access requires explicit persistence; SaveOnDispose is unavailable.");
         }
     }
 

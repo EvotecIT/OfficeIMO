@@ -11,8 +11,8 @@ public sealed class EvaluationReviewTests {
     [InlineData(0, 1, 0, false)]
     [InlineData(0, 0, 1, false)]
     public void IndependentLabelsDecideMeaningEvenWhenMarkersMatch(int unsupported, int omitted, int relationships, bool passed) {
-        var result = new OfficeAiResult {
-            RequestId = "test", SourceHash = "test", SnapshotHash = "test", Status = OfficeAiResultStatus.Completed,
+        var result = new OfficeAIResult {
+            RequestId = "test", SourceHash = "test", SnapshotHash = "test", Status = OfficeAIResultStatus.Completed,
             Profile = new() { Id = "fixture", Provider = "fixture", Model = "fixture", IsLocal = true },
             Claims = [new("The document does NOT say 17 or 23 or 2031-11-19.", [new("e1", 1, null, false)])]
         };

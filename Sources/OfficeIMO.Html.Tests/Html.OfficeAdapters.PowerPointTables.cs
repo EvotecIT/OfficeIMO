@@ -456,7 +456,7 @@ public class HtmlOfficeAdaptersPowerPointTables {
 
         using var source = new MemoryStream(presentation.ToBytes(), writable: false);
         using PowerPointDocument readOnly = PowerPointDocument.Load(source,
-            new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         byte[] sourceTable = readOnly.Slides[0].Tables.Single().TableNode.OuterXml();
         var stylesPartAfterLoad = readOnly.PresentationPartRef.RelatedPart(PowerPointDocument.TableStylesRelationshipType);
         byte[] sourceStyles = stylesPartAfterLoad.Root.OuterXml();
@@ -493,7 +493,7 @@ public class HtmlOfficeAdaptersPowerPointTables {
 
         using var source = new MemoryStream(package, writable: false);
         using PowerPointDocument readOnly = PowerPointDocument.Load(source,
-            new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         var readOnlyPart = readOnly.PresentationPartRef;
         Assert.True(readOnlyPart.RelatedPart(PowerPointDocument.TableStylesRelationshipType).IsNone);
         byte[] sourceTable = readOnly.Slides[0].Tables.Single().TableNode.OuterXml();

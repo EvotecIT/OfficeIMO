@@ -101,7 +101,7 @@ namespace OfficeIMO.Tests {
                 worksheet.Save(output);
             }
 
-            var loadOptions = new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly };
+            var loadOptions = new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly };
             using (var document = ExcelDocument.Load(path, loadOptions)) {
                 Assert.True(document.IsPackageDeferred);
                 ExcelSheetView view = document["Data"].View;

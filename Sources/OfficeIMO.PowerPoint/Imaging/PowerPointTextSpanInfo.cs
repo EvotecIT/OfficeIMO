@@ -7,7 +7,7 @@ public sealed class PowerPointTextSpanInfo {
     internal PowerPointTextSpanInfo(string text, string? family, double fontSize, double x, double y,
         double advance, bool bold, bool italic, OfficeColor? color, double rotation) {
         Text = text; BaseFont = family; FontSize = fontSize; X = x; Y = y;
-        Advance = advance; IsBold = bold; IsItalic = italic; Color = color; RotationDegrees = rotation;
+        Advance = advance; Bold = bold; Italic = italic; Color = color; RotationDegrees = rotation;
     }
     /// <summary>Text painted by the native layout.</summary>
     public string Text { get; }
@@ -22,9 +22,9 @@ public sealed class PowerPointTextSpanInfo {
     /// <summary>Measured advance in points.</summary>
     public double Advance { get; }
     /// <summary>Whether the native font is bold.</summary>
-    public bool IsBold { get; }
+    public bool Bold { get; }
     /// <summary>Whether the native font is italic.</summary>
-    public bool IsItalic { get; }
+    public bool Italic { get; }
     /// <summary>Native text color.</summary>
     public OfficeColor? Color { get; }
     /// <summary>Counter-clockwise baseline rotation in degrees.</summary>

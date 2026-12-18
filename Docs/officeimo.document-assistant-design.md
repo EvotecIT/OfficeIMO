@@ -18,7 +18,7 @@ Questions, explanations and summaries collect source-linked batch observations a
 | Headless example | Explicit file/request selection, reader/render composition, JSON reports, CSV and Excel artifacts, and opt-in evaluation |
 | Studio | Read-only PDF questions, connection recovery, local evidence preparation and reuse, OCR review handoff, cited answer copy/export, source navigation and per-tab cancellation; no dependency from the engine to the GUI |
 
-The neutral `IOfficeAiExecutor` supports caller-owned model clients. The engine references Reader Core only. The adapter references the engine and IntelligenceX SDK, without IX Chat, tool packs, or a GUI toolkit. Base format packages and `Reader.All` do not acquire AI dependencies. Provider transport improvements belong in IX; document interpretation and validation belong in OfficeIMO.
+The neutral `IOfficeAIExecutor` supports caller-owned model clients. The engine references Reader Core only. The adapter references the engine and IntelligenceX SDK, without IX Chat, tool packs, or a GUI toolkit. Base format packages and `Reader.All` do not acquire AI dependencies. Provider transport improvements belong in IX; document interpretation and validation belong in OfficeIMO.
 
 ```mermaid
 flowchart LR
@@ -34,8 +34,8 @@ flowchart LR
 ## Request lifecycle
 
 1. The host captures bounded bytes and reads them through the authorized format owner. PDF extraction and rendering enforce the PDF permission policy before model use.
-2. `OfficeAiDocument` snapshots observations, original-byte SHA-256, source geometry and page provenance. A separate evidence-snapshot hash binds observations, image payload identities and coverage to the result. `FromReadResult` is a trusted-producer boundary: the caller must establish that observations and images belong to those bytes and that access is permitted.
-3. `OfficeAiRequest` selects an operation, pages/evidence identifiers, fields, culture, optional images, limits, and hosted-processing consent. Unknown or incompatible scope is rejected before inference.
+2. `OfficeAIDocument` snapshots observations, original-byte SHA-256, source geometry and page provenance. A separate evidence-snapshot hash binds observations, image payload identities and coverage to the result. `FromReadResult` is a trusted-producer boundary: the caller must establish that observations and images belong to those bytes and that access is permitted.
+3. `OfficeAIRequest` selects an operation, pages/evidence identifiers, fields, culture, optional images, limits, and hosted-processing consent. Unknown or incompatible scope is rejected before inference.
 4. The engine plans bounded batches using the executor's measured prompt wrapper. Oversized records, empty pages and request-limit omissions remain visible in coverage. Images retain their page identity and share nearby page text when the request budget permits.
 5. The executor receives explicit evidence and an operation-specific response schema. The response envelope stays stable, with unrelated output arrays constrained to empty. The IX adapter creates an ephemeral Treatment request without ambient tools or a fallback model. Compatible local profiles require loopback and bypass proxies; redirects are disabled.
 6. The engine validates the untrusted response locally: fixed shape, duplicate/unknown properties, operation-specific collections, bounds, evidence identifiers, exact text quotes, field names, and scalar normalization. Extraction schemas require one stable key per requested field; request metadata maps each key to its caller-supplied name, and public results retain those names and their requested order. Truncated generations are rejected. IX rejects JSON nesting beyond 128 containers before its recursive parser; the document response validator applies its narrower depth contract.
@@ -63,7 +63,7 @@ Cancellation stops waiting and suppresses late results. A provider that ignores 
 | ChatGPT | Native IX transport, text and inline images, enforced schema | Opt-in live synthetic corpus; model quality varies between calls |
 | Compatible hosted/local | Same operations, inline image mapping, enforced-schema or prompted-JSON profiles | Qualify the actual model, context and deployment; a protocol fixture alone does not establish accuracy |
 | Copilot | Native HTTPS treatment with an explicit account-available model; shared image and JSON Schema contracts | Qualify vision, schema enforcement and context limits for the selected model; no CLI or workspace tools |
-| Other clients | Caller-supplied `IOfficeAiExecutor` | Capabilities and deployment locality are declared by the caller and need independent qualification |
+| Other clients | Caller-supplied `IOfficeAIExecutor` | Capabilities and deployment locality are declared by the caller and need independent qualification |
 | Exports | Versioned evidence report, proposed Reader JSON, CSV and Excel review tables; cited plain-text answers with source and snapshot hashes | Core multi-file exports refuse overwrite and are not atomic as a set. Studio answer export uses the selected destination and shared publication guards |
 | Runtime | .NET 10; Studio PDF question integration | Other target frameworks and AI AOT/trimming are not claimed; hosted login and cross-platform GUI qualification remain separate |
 

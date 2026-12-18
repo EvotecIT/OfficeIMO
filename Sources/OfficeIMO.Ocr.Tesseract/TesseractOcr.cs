@@ -84,7 +84,7 @@ public static class TesseractOcr {
         string? engineDefault = string.IsNullOrWhiteSpace(options.Engine.Language) ? null : options.Engine.Language!.Trim();
         string typed = options.Languages.ToTesseractExpression();
         bool hasEngineOverride = engineDefault != null && !string.Equals(engineDefault, "eng", StringComparison.Ordinal);
-        bool hasTypedOverride = options.Languages != TesseractOcrLanguage.English;
+        bool hasTypedOverride = options.Languages != TesseractOcrLanguages.English;
 
         if (custom != null) {
             if (hasTypedOverride) throw new ArgumentException("Use Languages or CustomLanguageExpression, not both.", nameof(options));

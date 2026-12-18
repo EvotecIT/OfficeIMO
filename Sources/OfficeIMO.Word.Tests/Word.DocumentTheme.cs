@@ -109,7 +109,7 @@ public partial class Word {
     [Fact]
     public void DocumentTheme_ImportCopiesTheThemeOfAWordTemplate() {
         using WordDocument template = WordDocument.Load(Path.Combine(_directoryDocuments, "ExampleTemplate.dotx"),
-            new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         using var stream = new MemoryStream();
         using (WordDocument document = WordDocument.Create(stream)) {
             document.Styles.AddCharacterStyle("Accent").ThemeColor = OfficeColorRole.Accent1;

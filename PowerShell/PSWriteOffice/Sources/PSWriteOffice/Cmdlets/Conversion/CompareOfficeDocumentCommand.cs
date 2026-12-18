@@ -150,9 +150,9 @@ public sealed class CompareOfficeDocumentCommand : OfficeCmdlet, IDisposable {
     private static object Load(string path, string? password, PdfLoadOptions? pdf) {
         var family = OfficeProtectionDispatch.Family(System.IO.Path.GetExtension(path));
         return family switch {
-            OfficeProtectionFamily.Word => WordDocument.Load(path, new WordLoadOptions { Password = password, AccessMode = DocumentAccessMode.ReadOnly, PersistenceMode = DocumentPersistenceMode.Explicit, AllowLegacyProjection = false }),
-            OfficeProtectionFamily.Excel => ExcelDocument.Load(path, new ExcelLoadOptions { Password = password, AccessMode = DocumentAccessMode.ReadOnly, PersistenceMode = DocumentPersistenceMode.Explicit, AllowBinaryProjection = false }),
-            OfficeProtectionFamily.PowerPoint => PowerPointDocument.Load(path, new PowerPointLoadOptions { Password = password, AccessMode = DocumentAccessMode.ReadOnly, PersistenceMode = DocumentPersistenceMode.Explicit, AllowLegacyProjection = false }),
+            OfficeProtectionFamily.Word => WordDocument.Load(path, new WordLoadOptions { Password = password, AccessMode = OfficeDocumentAccessMode.ReadOnly, PersistenceMode = OfficeDocumentPersistenceMode.Explicit, AllowLegacyProjection = false }),
+            OfficeProtectionFamily.Excel => ExcelDocument.Load(path, new ExcelLoadOptions { Password = password, AccessMode = OfficeDocumentAccessMode.ReadOnly, PersistenceMode = OfficeDocumentPersistenceMode.Explicit, AllowBinaryProjection = false }),
+            OfficeProtectionFamily.PowerPoint => PowerPointDocument.Load(path, new PowerPointLoadOptions { Password = password, AccessMode = OfficeDocumentAccessMode.ReadOnly, PersistenceMode = OfficeDocumentPersistenceMode.Explicit, AllowLegacyProjection = false }),
             _ => PdfDocument.Load(path, pdf ?? new PdfLoadOptions { Password = password })
         };
     }

@@ -28,7 +28,7 @@ internal static class ProjectTool {
 
         var limits = ProjectLoadOptions.UntrustedDefaults;
         limits.SourceName = input.Name;
-        if (edit || format is "xml" or "mpp") limits.AccessMode = DocumentAccessMode.ReadWrite;
+        if (edit || format is "xml" or "mpp") limits.AccessMode = OfficeDocumentAccessMode.ReadWrite;
         using var buffer = new MemoryStream(input.Bytes, writable: false);
         using var project = ProjectDocument.Load(buffer, limits);
         var info = project.Inspect();

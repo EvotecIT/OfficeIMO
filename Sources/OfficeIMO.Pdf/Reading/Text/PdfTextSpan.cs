@@ -21,9 +21,9 @@ public sealed partial class PdfTextSpan {
     /// <summary>Raw PDF font descriptor flags, when declared by the PDF.</summary>
     public int? FontDescriptorFlags => _font.Value.DescriptorFlags;
     /// <summary>True when declared weight or legacy font-name evidence identifies a bold face.</summary>
-    public bool IsBold => PdfFontStyleEvidence.IsBold(BaseFont, FontWeight);
+    public bool Bold => PdfFontStyleEvidence.IsBold(BaseFont, FontWeight);
     /// <summary>True when descriptor flags or legacy font-name evidence identifies an italic face.</summary>
-    public bool IsItalic => PdfFontStyleEvidence.IsItalic(BaseFont, FontDescriptorFlags);
+    public bool Italic => PdfFontStyleEvidence.IsItalic(BaseFont, FontDescriptorFlags);
     /// <summary>Font size in points.</summary>
     public double FontSize { get; private set; }
     /// <summary>X position (points) in page user space.</summary>

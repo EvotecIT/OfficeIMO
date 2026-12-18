@@ -11,7 +11,7 @@ public sealed partial class PowerPointDocument {
         var definitions = view.PackageParts.Where(part => part.Definition.Markup)
             .ToDictionary(part => part.View.Name, part => part.Definition, OfficeAsciiIgnoreCaseComparer.Instance);
         OfficeOpenXmlFileFormatVersion target = settings.MarkupCompatibilityTargetVersion;
-        if (_accessMode == DocumentAccessMode.ReadWrite &&
+        if (_accessMode == OfficeDocumentAccessMode.ReadWrite &&
             settings.MarkupCompatibilityMode == OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts) {
             // Eager processing on a writable presentation explicitly converts the package to the selected target.
             foreach (var part in definitions) {

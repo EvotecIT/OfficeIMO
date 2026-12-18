@@ -260,7 +260,7 @@ public sealed class SvgExportQualityTests {
             string fontPath = Path.Combine(vendor, "FixtureFont.ttf");
             File.WriteAllBytes(fontPath, ManagedTextShapingTestAssets.CreateFont('A'));
             Assert.Contains(vendor, OfficeTrueTypeFont.EnumerateUserFontDirectories(root));
-            Assert.NotNull(OfficeTrueTypeFont.TryLoad(fontPath));
+            Assert.NotNull(OfficeTrueTypeFont.LoadOrNull(fontPath));
             using var canceled = new CancellationTokenSource();
             canceled.Cancel();
             Assert.Throws<OperationCanceledException>(() =>

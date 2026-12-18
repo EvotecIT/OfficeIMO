@@ -188,7 +188,7 @@ public sealed partial class ProvenanceCommandTests {
         Assert.Equal((int)OfficeImoToolExitCode.Cancelled, result.ExitCode);
         using JsonDocument json = JsonDocument.Parse(result.Output);
         JsonElement item = Assert.Single(json.RootElement.GetProperty("results").EnumerateArray());
-        Assert.Equal("Cancelled", item.GetProperty("status").GetString());
+        Assert.Equal("Canceled", item.GetProperty("status").GetString());
     }
 
     [Fact]
@@ -210,7 +210,7 @@ public sealed partial class ProvenanceCommandTests {
         Assert.Collection(
             json.RootElement.GetProperty("results").EnumerateArray(),
             item => Assert.Equal("Failed", item.GetProperty("status").GetString()),
-            item => Assert.Equal("Cancelled", item.GetProperty("status").GetString()));
+            item => Assert.Equal("Canceled", item.GetProperty("status").GetString()));
     }
 
     [Fact]
@@ -336,7 +336,7 @@ public sealed partial class ProvenanceCommandTests {
         public string Name => "test-verifier";
 
         public OfficeProvenanceVerificationResult Verify(
-            string filePath,
+            string path,
             OfficeProvenanceVerificationOptions? options = null, CancellationToken cancellationToken = default) =>
             new(OfficeProvenanceVerificationStatus.Invalid, Name, ["content binding failed"]);
     }
@@ -345,7 +345,7 @@ public sealed partial class ProvenanceCommandTests {
         public string Name => "test-detector";
         public OfficeProvenanceSignalKind SignalKind => OfficeProvenanceSignalKind.StatisticalTextWatermark;
 
-        public OfficeProvenanceSignalResult Detect(string filePath, CancellationToken cancellationToken = default) =>
+        public OfficeProvenanceSignalResult Detect(string path, CancellationToken cancellationToken = default) =>
             new(Name, SignalKind, OfficeProvenanceSignalStatus.Inconclusive, ["sample too short"]);
     }
 

@@ -19,17 +19,17 @@ public sealed class CompatibleAdapterTests {
             await finish.Task;
             await Reply(context, Answer);
         });
-        using var executor = await IntelligenceXOfficeAiExecutor.ConnectAsync(Profile(), new() {
-            Transport = OfficeAiIntelligenceXTransport.CompatibleHttp, Endpoint = server.Endpoint
+        using var executor = await IntelligenceXOfficeAIExecutor.ConnectAsync(Profile(), new() {
+            Transport = OfficeAIIntelligenceXTransport.CompatibleHttp, Endpoint = server.Endpoint
         });
-        Task<OfficeAiResult> pending = new OfficeAiEngine(executor).RunAsync(Document(), new() { Instruction = "Total?" });
+        Task<OfficeAIResult> pending = new OfficeAIEngine(executor).RunAsync(Document(), new() { Instruction = "Total?" });
         try {
             await started.Task.WaitAsync(TimeSpan.FromSeconds(15));
             executor.Dispose();
             executor.Dispose();
             await Assert.ThrowsAsync<ObjectDisposedException>(() => executor.ListModelsAsync());
         } finally { finish.TrySetResult(); }
-        Assert.Equal(OfficeAiResultStatus.Completed, (await pending.WaitAsync(TimeSpan.FromSeconds(15))).Status);
+        Assert.Equal(OfficeAIResultStatus.Completed, (await pending.WaitAsync(TimeSpan.FromSeconds(15))).Status);
         Assert.Single(server.Requests);
         await Assert.ThrowsAsync<ObjectDisposedException>(() => executor.GetAccountAsync());
     }
@@ -49,17 +49,17 @@ public sealed class CompatibleAdapterTests {
             context.Response.ContentLength64 = bytes.Length;
             await context.Response.OutputStream.WriteAsync(bytes); context.Response.Close();
         });
-        using var executor = await IntelligenceXOfficeAiExecutor.ConnectAsync(Profile(), new() {
-            Transport = OfficeAiIntelligenceXTransport.CompatibleHttp, Endpoint = server.Endpoint
+        using var executor = await IntelligenceXOfficeAIExecutor.ConnectAsync(Profile(), new() {
+            Transport = OfficeAIIntelligenceXTransport.CompatibleHttp, Endpoint = server.Endpoint
         });
-        var engine = new OfficeAiEngine(executor);
+        var engine = new OfficeAIEngine(executor);
         var failed = await engine.RunAsync(Document(), new() { Instruction = "Total?" });
         Assert.Contains(code, failed.Diagnostics);
-        Assert.DoesNotContain("secret-token", OfficeAiArtifacts.SerializeReport(Document(), failed));
+        Assert.DoesNotContain("secret-token", OfficeAIArtifacts.SerializeReport(Document(), failed));
         Assert.Single(server.Requests);
         recovered = true;
         var retry = await engine.RunAsync(Document(), new() { Instruction = "Total?" });
-        Assert.Equal(OfficeAiResultStatus.Completed, retry.Status);
+        Assert.Equal(OfficeAIResultStatus.Completed, retry.Status);
         Assert.Equal(2, server.Requests.Count);
     }
 
@@ -73,11 +73,11 @@ public sealed class CompatibleAdapterTests {
     [InlineData(false, true)]
     public async Task SameDocumentOperationWorksThroughLocalAndHostedCompatibleProfiles(bool local, bool schema) {
         using var server = new Server(context => Reply(context, Answer));
-        using var executor = await IntelligenceXOfficeAiExecutor.ConnectAsync(Profile(local, schema), new() {
-            Transport = OfficeAiIntelligenceXTransport.CompatibleHttp, Endpoint = server.Endpoint
+        using var executor = await IntelligenceXOfficeAIExecutor.ConnectAsync(Profile(local, schema), new() {
+            Transport = OfficeAIIntelligenceXTransport.CompatibleHttp, Endpoint = server.Endpoint
         });
-        OfficeAiResult result = await new OfficeAiEngine(executor).RunAsync(Document(), new() { Instruction = "What is the total?", AllowRemoteProcessing = !local });
-        Assert.Equal(OfficeAiResultStatus.Completed, result.Status);
+        OfficeAIResult result = await new OfficeAIEngine(executor).RunAsync(Document(), new() { Instruction = "What is the total?", AllowRemoteProcessing = !local });
+        Assert.Equal(OfficeAIResultStatus.Completed, result.Status);
         Assert.Equal("The total is 42.", Assert.Single(result.Claims).Text);
         using var request = JsonDocument.Parse(Assert.Single(server.Requests).Body);
         Assert.Equal(schema, request.RootElement.TryGetProperty("response_format", out _));
@@ -95,21 +95,21 @@ public sealed class CompatibleAdapterTests {
             }
             return Reply(context, Answer);
         });
-        using var executor = await IntelligenceXOfficeAiExecutor.ConnectAsync(Profile(), new() {
-            Transport = OfficeAiIntelligenceXTransport.CompatibleHttp, Endpoint = server.Endpoint
+        using var executor = await IntelligenceXOfficeAIExecutor.ConnectAsync(Profile(), new() {
+            Transport = OfficeAIIntelligenceXTransport.CompatibleHttp, Endpoint = server.Endpoint
         });
-        OfficeAiResult result = await new OfficeAiEngine(executor).RunAsync(Document(), new() { Instruction = "Total?" });
-        Assert.Equal(OfficeAiResultStatus.InvalidResponse, result.Status);
+        OfficeAIResult result = await new OfficeAIEngine(executor).RunAsync(Document(), new() { Instruction = "Total?" });
+        Assert.Equal(OfficeAIResultStatus.InvalidResponse, result.Status);
         Assert.Equal("/v1/chat/completions", Assert.Single(server.Requests).Path);
     }
 
     [Fact]
     public async Task FreshTreatmentRequestsDoNotReplayPriorDocumentText() {
         using var server = new Server(context => Reply(context, Answer));
-        using var executor = await IntelligenceXOfficeAiExecutor.ConnectAsync(Profile(), new() {
-            Transport = OfficeAiIntelligenceXTransport.CompatibleHttp, Endpoint = server.Endpoint
+        using var executor = await IntelligenceXOfficeAIExecutor.ConnectAsync(Profile(), new() {
+            Transport = OfficeAIIntelligenceXTransport.CompatibleHttp, Endpoint = server.Endpoint
         });
-        var engine = new OfficeAiEngine(executor);
+        var engine = new OfficeAIEngine(executor);
         await engine.RunAsync(Document("prior-document-secret 42"), new() { Instruction = "Total?" });
         await engine.RunAsync(Document("current-document 42"), new() { Instruction = "Total?" });
         var calls = server.Requests.ToArray();
@@ -123,8 +123,8 @@ public sealed class CompatibleAdapterTests {
     [InlineData("http://user:secret@localhost:1234/v1")]
     [InlineData("http://localhost:1234/v1?key=secret")]
     public async Task InvalidLocalRoutesAreRejectedBeforeConnection(string endpoint) {
-        await Assert.ThrowsAsync<ArgumentException>(() => IntelligenceXOfficeAiExecutor.ConnectAsync(Profile(), new() {
-            Transport = OfficeAiIntelligenceXTransport.CompatibleHttp, Endpoint = new(endpoint)
+        await Assert.ThrowsAsync<ArgumentException>(() => IntelligenceXOfficeAIExecutor.ConnectAsync(Profile(), new() {
+            Transport = OfficeAIIntelligenceXTransport.CompatibleHttp, Endpoint = new(endpoint)
         }));
     }
 
@@ -139,19 +139,19 @@ public sealed class CompatibleAdapterTests {
             context.Response.ContentType = "application/json"; context.Response.ContentLength64 = bytes.Length;
             await context.Response.OutputStream.WriteAsync(bytes); context.Response.Close();
         });
-        using var executor = await IntelligenceXOfficeAiExecutor.ConnectAsync(Profile(), new() {
-            Transport = OfficeAiIntelligenceXTransport.CompatibleHttp, Endpoint = server.Endpoint
+        using var executor = await IntelligenceXOfficeAIExecutor.ConnectAsync(Profile(), new() {
+            Transport = OfficeAIIntelligenceXTransport.CompatibleHttp, Endpoint = server.Endpoint
         });
-        var result = await new OfficeAiEngine(executor).RunAsync(Document(), new() { Instruction = "Total?" });
-        Assert.Equal(OfficeAiResultStatus.InvalidResponse, result.Status);
+        var result = await new OfficeAIEngine(executor).RunAsync(Document(), new() { Instruction = "Total?" });
+        Assert.Equal(OfficeAIResultStatus.InvalidResponse, result.Status);
         Assert.Empty(result.Claims);
         Assert.Single(server.Requests);
     }
 
-    private static OfficeAiExecutionProfile Profile(bool local = true, bool schema = true) => new() {
+    private static OfficeAIExecutionProfile Profile(bool local = true, bool schema = true) => new() {
         Id = "protocol-fixture", Provider = "fixture", Model = "fixture-model", IsLocal = local, EnforcesJsonSchema = schema
     };
-    private static OfficeAiDocument Document(string text = "Total 42") => OfficeAiDocument.FromReadResult(Encoding.UTF8.GetBytes(text),
+    private static OfficeAIDocument Document(string text = "Total 42") => OfficeAIDocument.FromReadResult(Encoding.UTF8.GetBytes(text),
         new OfficeDocumentReadResult { Blocks = new[] { new OfficeDocumentBlock { Text = text } } });
     private static async Task Reply(HttpListenerContext context, string text) {
         byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(new {

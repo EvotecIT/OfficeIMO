@@ -94,7 +94,7 @@ public sealed class PowerPointSlideEditingRoundTripTests {
     [Fact]
     public void ClearingCorpusTransitionRemovesItsFadeFallback() {
         string path = Path.Combine(RepositoryTestPaths.Find(), "Assets", "PowerPointTemplates", "TransitionsThemes.pptx");
-        using var deck = PowerPointDocument.Load(path, new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        using var deck = PowerPointDocument.Load(path, new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         PowerPointSlide slide = deck.Slides[10];
         Assert.Equal(PowerPointSlideTransition.WarpIn, slide.Transition);
         slide.Transition = PowerPointSlideTransition.None;
@@ -108,7 +108,7 @@ public sealed class PowerPointSlideEditingRoundTripTests {
     [Fact]
     public void PlaybackSettingsReachTheCorpusTransitionFallback() {
         string path = Path.Combine(RepositoryTestPaths.Find(), "Assets", "PowerPointTemplates", "TransitionsThemes.pptx");
-        using var deck = PowerPointDocument.Load(path, new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        using var deck = PowerPointDocument.Load(path, new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         PowerPointSlide slide = deck.Slides[10];
         slide.TransitionSpeed = PowerPointSlideTransitionSpeed.Fast;
         slide.TransitionDurationSeconds = 1.25;

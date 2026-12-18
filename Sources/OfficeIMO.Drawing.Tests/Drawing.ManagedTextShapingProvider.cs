@@ -170,7 +170,7 @@ public class DrawingManagedTextShapingProviderTests {
     public void ManagedFallback_ClassifiesUnpositionedMarksAsIncomplete(string text) {
         byte[] font = ManagedTextShapingTestAssets.CreateFont('e', 0x0301, 0x0627, 0xFE8D, 0x064E);
 
-        OfficeManagedTextFallback fallback = OfficeManagedTextShaper.Resolve(text, OfficeTrueTypeFont.TryLoad(font)!);
+        OfficeManagedTextFallback fallback = OfficeManagedTextShaper.Resolve(text, OfficeTrueTypeFont.LoadOrNull(font)!);
 
         Assert.True(fallback.Used);
         Assert.True(fallback.Incomplete);
@@ -306,7 +306,7 @@ public class DrawingManagedTextShapingProviderTests {
         OfficeTextShapingResult? result = OfficeManagedTextShapingProvider.Instance.ShapeText(request);
 
         Assert.NotNull(result);
-        OfficeTrueTypeFont loaded = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(font));
+        OfficeTrueTypeFont loaded = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(font));
         Assert.True(loaded.TryGetGlyphMetrics(' ', out int blankGlyph, out _));
         Assert.True(loaded.TryGetGlyphMetrics('A', out int aGlyph, out _));
         Assert.True(loaded.TryGetGlyphMetrics('V', out int vGlyph, out _));
@@ -322,7 +322,7 @@ public class DrawingManagedTextShapingProviderTests {
     [Fact]
     public void RtlParagraphBaseDoesNotOverrideTheResolvedLatinRunOrder() {
         byte[] font = ManagedTextShapingTestAssets.CreateControlAdmissionFont(blankSpace: true, withKerning: true);
-        OfficeTrueTypeFont loaded = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(font));
+        OfficeTrueTypeFont loaded = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(font));
         Assert.True(loaded.TryGetGlyphMetrics('A', out int aGlyph, out _));
         Assert.True(loaded.TryGetGlyphMetrics('V', out int vGlyph, out _));
         var request = new OfficeTextShapingRequest("VA", ManagedTextShapingTestAssets.FamilyName, font, false, 1000,
@@ -397,7 +397,7 @@ public class DrawingManagedTextShapingProviderTests {
         Assert.Equal(-20, result.GetAdvanceAdjustment(0));
         Assert.Equal(-40, result.GetAdvanceAdjustment(1));
         Assert.All(result.Glyphs, static glyph => Assert.Null(glyph.AdvanceWidth));
-        OfficeTrueTypeFont loaded = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(font));
+        OfficeTrueTypeFont loaded = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(font));
         Assert.Equal(940D, loaded.CreateShapedTextRun(request.Text, result).Measure(fontSize: 1000D), 6);
     }
 
@@ -452,7 +452,7 @@ public class DrawingManagedTextShapingProviderTests {
     public void OverlappingColorGlyphRangesDoNotExpandIntoUnboundedRetainedLayers() {
         byte[] font = ManagedTextShapingTestAssets.CreateColorFontWithOverlappingLayerRanges();
 
-        OfficeTrueTypeFont loaded = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(font));
+        OfficeTrueTypeFont loaded = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(font));
         Assert.False(((IOfficeColorFontProgram)loaded).HasColorGlyph(1));
     }
 

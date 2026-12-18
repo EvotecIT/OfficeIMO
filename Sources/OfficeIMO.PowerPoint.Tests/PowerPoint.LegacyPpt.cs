@@ -33,7 +33,7 @@ namespace OfficeIMO.Tests {
             using var projection = PowerPointDocument.OpenLegacyPptProjectionReader(original.ToBytes());
 
             Assert.Equal("Projection text", Assert.Single(projection.Slides[0].TextBoxes).Text);
-            Assert.Equal(DocumentAccessMode.ReadOnly, projection.AccessMode);
+            Assert.Equal(OfficeDocumentAccessMode.ReadOnly, projection.AccessMode);
         }
 
         [Fact]

@@ -57,7 +57,7 @@ public partial class PdfRedactionApplierTests {
             Assert.Empty(plan.Areas);
             Assert.Contains("secret", independent.GetPage(2).Text, StringComparison.Ordinal);
             PdfRedactionSharingResult shared = source.Redactions.ApplyForSharing(plan,
-                new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKind.DocumentProperties });
+                new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKinds.DocumentProperties });
             Assert.True(shared.Summary.IsVerified);
             Assert.DoesNotContain("secret", shared.Verification.ExtractedText, StringComparison.Ordinal);
             return;

@@ -13,10 +13,11 @@ namespace OfficeIMO.Reporting;
 public sealed partial class ReportDocument {
     internal static IReadOnlyList<ReportOutputs> AllOutputs { get; } =
 #if NET5_0_OR_GREATER
-        Enum.GetValues<ReportOutputs>();
+        Enum.GetValues<ReportOutputs>()
 #else
-        (ReportOutputs[])Enum.GetValues(typeof(ReportOutputs));
+        ((ReportOutputs[])Enum.GetValues(typeof(ReportOutputs)))
 #endif
+            .Where(static output => output != ReportOutputs.None).ToArray();
 
     internal const string CrystalPositionedProfile = "Crystal-Classic-PositionedBands";
     internal const ReportOutputs PaginatedOutputs =
@@ -90,7 +91,7 @@ public sealed partial class ReportDocument {
     internal ReportPlan Compile(ReportOutputs outputs, OfficeLossPolicy lossPolicy) {
         const ReportOutputs dataOutputs = ReportOutputs.Json | ReportOutputs.Xml;
         const ReportOutputs supported = PresentationOutputs | ReportOutputs.ExcelData | ReportOutputs.Csv | dataOutputs;
-        if (outputs == 0 || (outputs & ~supported) != 0) {
+        if (outputs == ReportOutputs.None || (outputs & ~supported) != 0) {
             throw new ArgumentOutOfRangeException(nameof(outputs));
         }
         if (lossPolicy is not (OfficeLossPolicy.Fail or OfficeLossPolicy.Report)) {

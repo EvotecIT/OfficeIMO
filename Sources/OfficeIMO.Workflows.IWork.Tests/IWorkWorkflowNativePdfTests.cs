@@ -168,8 +168,8 @@ public sealed partial class IWorkWorkflowTests {
                 if (fixture == "pages-created-layout-edited-v15.4.pages"
                     || fixture.StartsWith("pages-preserved-paragraphs", StringComparison.Ordinal)) {
                     var spans = Assert.Single(pdf.Pages).GetTextSpans();
-                    Assert.True(spans.Any(span => span.Text.Contains("Rich", StringComparison.Ordinal) && span.IsBold && span.FontSize == 14), string.Join(" | ", spans.Select(span => $"{span.Text} [{span.BaseFont}, bold={span.IsBold}, size={span.FontSize}]")));
-                    Assert.Contains(spans, span => span.Text.Contains("plain", StringComparison.Ordinal) && !span.IsBold && span.FontSize == 12);
+                    Assert.True(spans.Any(span => span.Text.Contains("Rich", StringComparison.Ordinal) && span.Bold && span.FontSize == 14), string.Join(" | ", spans.Select(span => $"{span.Text} [{span.BaseFont}, bold={span.Bold}, size={span.FontSize}]")));
+                    Assert.Contains(spans, span => span.Text.Contains("plain", StringComparison.Ordinal) && !span.Bold && span.FontSize == 12);
                 }
                 break;
             case "keynote-pdf":
@@ -203,7 +203,7 @@ public sealed partial class IWorkWorkflowTests {
         Assert.All(images, image => { Assert.Equal(96, image.Width); Assert.Equal(64, image.Height); });
         Assert.Single(images, image => image.HasTransparencyMask && image.TransparencyMaskResolved);
         Assert.Contains(pdf.Pages[1].GetTextSpans(),
-            span => span.Text.StartsWith("100%", StringComparison.Ordinal) && span.IsBold && span.FontSize == 28);
+            span => span.Text.StartsWith("100%", StringComparison.Ordinal) && span.Bold && span.FontSize == 28);
     }
 
     [Theory]
@@ -282,11 +282,11 @@ public sealed partial class IWorkWorkflowTests {
             Assert.True(at > previous, "Missing or reordered rich-list content: " + expected); previous = at;
         }
         var spans = page.GetTextSpans();
-        Assert.Contains(spans, span => span.Text.Contains("Bold", StringComparison.Ordinal) && span.IsBold && !span.IsItalic);
-        Assert.Contains(spans, span => span.Text.Contains("Child", StringComparison.Ordinal) && !span.IsBold && span.IsItalic);
-        Assert.Contains(spans, span => span.Text.Contains("Combined", StringComparison.Ordinal) && span.IsBold && span.IsItalic);
+        Assert.Contains(spans, span => span.Text.Contains("Bold", StringComparison.Ordinal) && span.Bold && !span.Italic);
+        Assert.Contains(spans, span => span.Text.Contains("Child", StringComparison.Ordinal) && !span.Bold && span.Italic);
+        Assert.Contains(spans, span => span.Text.Contains("Combined", StringComparison.Ordinal) && span.Bold && span.Italic);
         Assert.All(spans.Where(span => System.Text.RegularExpressions.Regex.IsMatch(span.Text.Trim(), @"^\d+\.$")),
-            span => { Assert.False(span.IsBold); Assert.False(span.IsItalic); });
+            span => { Assert.False(span.Bold); Assert.False(span.Italic); });
     }
 
     private static void AssertNativePagesText(IReadOnlyList<string> pages) {
@@ -311,11 +311,11 @@ public sealed partial class IWorkWorkflowTests {
             string text = page.ExtractText();
             Assert.Contains(header, text); Assert.Contains(footer, text);
             var spans = page.GetTextSpans();
-            Assert.Contains(spans, span => span.Text.Contains("OfficeIMO") && span.IsBold && span.FontSize == 14);
+            Assert.Contains(spans, span => span.Text.Contains("OfficeIMO") && span.Bold && span.FontSize == 14);
             var footerEnd = Assert.Single(spans, span => span.Text.Contains("café"));
             var footerSpans = spans.Where(span => Math.Abs(span.Y - footerEnd.Y) < 0.001).ToArray();
             Assert.Equal(footer.Replace(" ", string.Empty), string.Concat(footerSpans.Select(span => span.Text)).Replace(" ", string.Empty));
-            Assert.All(footerSpans, span => { Assert.True(span.IsItalic); Assert.Equal(12, span.FontSize); });
+            Assert.All(footerSpans, span => { Assert.True(span.Italic); Assert.Equal(12, span.FontSize); });
         }
         string all = string.Join("\n", pdf.Pages.Select(page => page.ExtractText()));
         int previous = -1;

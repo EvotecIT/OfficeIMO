@@ -27,13 +27,13 @@ internal static class OfficeProtectionDispatch {
         try {
             return family switch {
                 OfficeProtectionFamily.Word => WordDocument.Load(path, new WordLoadOptions {
-                    AccessMode = DocumentAccessMode.ReadWrite, PersistenceMode = DocumentPersistenceMode.Explicit, AllowLegacyProjection = false
+                    AccessMode = OfficeDocumentAccessMode.ReadWrite, PersistenceMode = OfficeDocumentPersistenceMode.Explicit, AllowLegacyProjection = false
                 }),
                 OfficeProtectionFamily.Excel => ExcelDocument.Load(path, new ExcelLoadOptions {
-                    AccessMode = DocumentAccessMode.ReadWrite, PersistenceMode = DocumentPersistenceMode.Explicit, AllowBinaryProjection = false
+                    AccessMode = OfficeDocumentAccessMode.ReadWrite, PersistenceMode = OfficeDocumentPersistenceMode.Explicit, AllowBinaryProjection = false
                 }),
                 OfficeProtectionFamily.PowerPoint => PowerPointDocument.Load(path, new PowerPointLoadOptions {
-                    AccessMode = DocumentAccessMode.ReadWrite, PersistenceMode = DocumentPersistenceMode.Explicit, AllowLegacyProjection = false
+                    AccessMode = OfficeDocumentAccessMode.ReadWrite, PersistenceMode = OfficeDocumentPersistenceMode.Explicit, AllowLegacyProjection = false
                 }),
                 _ => PdfDocument.Load(path)
             };
@@ -69,21 +69,21 @@ internal static class OfficeProtectionDispatch {
                 if (changes && word.InspectSignatures().HasSignatures) RejectSigned();
                 // A stream export intentionally does not replace Word's associated password. SaveOnDispose could
                 // overwrite an in-place encrypted export with plaintext; require explicit persistence for that case.
-                if (encrypt && word.PersistenceMode == DocumentPersistenceMode.SaveOnDispose && SamePath(word.FilePath, output))
+                if (encrypt && word.PersistenceMode == OfficeDocumentPersistenceMode.SaveOnDispose && SamePath(word.FilePath, output))
                     throw new PSArgumentException("In-place live Word encryption requires Explicit persistence. Use an independent OutputPath or load with PersistenceMode Explicit.");
                 break;
             case ExcelDocument excel:
                 CheckEditable(excel.AccessMode, changes);
                 if (excel.SourceFormatDescriptor.Encoding != OfficeFormatEncoding.OpenXml) RejectBinary();
                 if (changes && excel.InspectSignatures().HasSignatures) RejectSigned();
-                if (encrypt && excel.PersistenceMode == DocumentPersistenceMode.SaveOnDispose && SamePath(excel.FilePath, output))
+                if (encrypt && excel.PersistenceMode == OfficeDocumentPersistenceMode.SaveOnDispose && SamePath(excel.FilePath, output))
                     throw new PSArgumentException("In-place live Excel encryption requires Explicit persistence. Use an independent OutputPath or load with PersistenceMode Explicit.");
                 break;
             case PowerPointDocument presentation:
                 CheckEditable(presentation.AccessMode, changes);
                 if (presentation.SourceFormatDescriptor.Encoding != OfficeFormatEncoding.OpenXml) RejectBinary();
                 if (changes && presentation.InspectSignatures().HasSignatureMetadata) RejectSigned();
-                if (encrypt && presentation.PersistenceMode == DocumentPersistenceMode.SaveOnDispose && SamePath(presentation.FilePath, output))
+                if (encrypt && presentation.PersistenceMode == OfficeDocumentPersistenceMode.SaveOnDispose && SamePath(presentation.FilePath, output))
                     throw new PSArgumentException("In-place live PowerPoint encryption requires Explicit persistence. Use an independent OutputPath or load with PersistenceMode Explicit.");
                 break;
             case PdfDocument pdf:
@@ -196,8 +196,8 @@ internal static class OfficeProtectionDispatch {
 
     private static bool SamePath(string? source, string? output) => !string.IsNullOrWhiteSpace(source) && output != null &&
         OfficePath.AreEquivalent(source!, output);
-    private static void CheckEditable(DocumentAccessMode access, bool changes) {
-        if (changes && access != DocumentAccessMode.ReadWrite) throw new PSArgumentException("Document must be editable.");
+    private static void CheckEditable(OfficeDocumentAccessMode access, bool changes) {
+        if (changes && access != OfficeDocumentAccessMode.ReadWrite) throw new PSArgumentException("Document must be editable.");
     }
     private static void RejectBinary() => throw new PSArgumentException("Only native Open XML packages are supported; binary projection is not protection.");
     private static void RejectSigned() => throw new PSArgumentException("Native safe-save policy blocks protection of signed documents because rewriting can invalidate signatures.");

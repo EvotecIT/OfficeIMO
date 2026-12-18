@@ -42,7 +42,7 @@ public static partial class WordDocumentService
     {
         return RegisterDocument(WordDocument.Create(Path.GetFullPath(filePath), new WordCreateOptions
         {
-            PersistenceMode = autoSave ? DocumentPersistenceMode.SaveOnDispose : DocumentPersistenceMode.Explicit
+            PersistenceMode = autoSave ? OfficeDocumentPersistenceMode.SaveOnDispose : OfficeDocumentPersistenceMode.Explicit
         }));
     }
 
@@ -134,8 +134,8 @@ public static partial class WordDocumentService
     private static WordLoadOptions CreateLoadOptions(bool readOnly, bool autoSave, WordLoadOptions? source = null, bool untrusted = false)
     {
         var options = source?.Clone() ?? new WordLoadOptions { PackageSecurity = OfficePackageSecurityOptions.SecureDefaults };
-        options.AccessMode = readOnly ? DocumentAccessMode.ReadOnly : DocumentAccessMode.ReadWrite;
-        options.PersistenceMode = autoSave ? DocumentPersistenceMode.SaveOnDispose : DocumentPersistenceMode.Explicit;
+        options.AccessMode = readOnly ? OfficeDocumentAccessMode.ReadOnly : OfficeDocumentAccessMode.ReadWrite;
+        options.PersistenceMode = autoSave ? OfficeDocumentPersistenceMode.SaveOnDispose : OfficeDocumentPersistenceMode.Explicit;
         if (untrusted) options.PackageSecurity = OfficePackageSecurityOptions.UntrustedDefaults;
         return options;
     }

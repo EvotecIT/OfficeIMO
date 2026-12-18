@@ -283,15 +283,15 @@ internal static class HtmlSupportMatrixWriter {
     private static string FormatIds(IReadOnlyList<string> ids) =>
         ids.Count == 0 ? "None" : string.Join(", ", ids.Select(id => "`" + id + "`"));
 
-    private static string FormatStages(HtmlCapabilityStage stages) =>
+    private static string FormatStages(HtmlCapabilityStages stages) =>
         string.Join(", ", GetCapabilityStages()
-            .Where(stage => stage != HtmlCapabilityStage.None && stages.HasFlag(stage)));
+            .Where(stage => stage != HtmlCapabilityStages.None && stages.HasFlag(stage)));
 
-    private static IEnumerable<HtmlCapabilityStage> GetCapabilityStages() {
+    private static IEnumerable<HtmlCapabilityStages> GetCapabilityStages() {
 #if NET5_0_OR_GREATER
-        return Enum.GetValues<HtmlCapabilityStage>();
+        return Enum.GetValues<HtmlCapabilityStages>();
 #else
-        return Enum.GetValues(typeof(HtmlCapabilityStage)).Cast<HtmlCapabilityStage>();
+        return Enum.GetValues(typeof(HtmlCapabilityStages)).Cast<HtmlCapabilityStages>();
 #endif
     }
 

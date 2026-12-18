@@ -28,7 +28,7 @@ namespace OfficeIMO.Tests {
 
                 AppendNotesParagraph(filePath, "Second note paragraph");
 
-                using (PowerPointDocument presentation = PowerPointDocument.Load(filePath, new PowerPointLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+                using (PowerPointDocument presentation = PowerPointDocument.Load(filePath, new PowerPointLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                     PowerPointExtractChunk chunk = presentation.ExtractMarkdownChunks(
                         sourcePath: filePath).Single();
 
@@ -66,7 +66,7 @@ namespace OfficeIMO.Tests {
                     presentation.Save();
                 }
 
-                using (PowerPointDocument presentation = PowerPointDocument.Load(filePath, new PowerPointLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+                using (PowerPointDocument presentation = PowerPointDocument.Load(filePath, new PowerPointLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                     PowerPointExtractChunk chunk = presentation.ExtractMarkdownChunks(
                         new PowerPointExtractionExtensions.PowerPointExtractOptions {
                             IncludeNotes = false,

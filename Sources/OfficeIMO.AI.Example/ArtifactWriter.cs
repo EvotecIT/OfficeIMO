@@ -6,7 +6,7 @@ using OfficeIMO.Excel;
 using OfficeIMO.Reader;
 
 internal static class ArtifactWriter {
-    public static async Task SaveAsync(string output, OfficeAiDocument document, OfficeAiResult result, CancellationToken cancellationToken = default) {
+    public static async Task SaveAsync(string output, OfficeAIDocument document, OfficeAIResult result, CancellationToken cancellationToken = default) {
         var artifacts = await PrepareAsync(document, result, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         Directory.CreateDirectory(output);
@@ -15,7 +15,7 @@ internal static class ArtifactWriter {
     }
 
     private static async Task<IReadOnlyList<(string Name, byte[] Bytes)>> PrepareAsync(
-        OfficeAiDocument document, OfficeAiResult result, CancellationToken cancellationToken) {
+        OfficeAIDocument document, OfficeAIResult result, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         var tables = new List<(string Name, IReadOnlyList<string> Columns, IReadOnlyList<IReadOnlyList<string>> Rows)>();
         if (result.Fields.Count > 0) tables.Add(("Fields", new[] { "Name", "Status", "Raw value", "Normalized value", "Evidence" },
@@ -42,10 +42,10 @@ internal static class ArtifactWriter {
             }
         cancellationToken.ThrowIfCancellationRequested();
         var artifacts = new List<(string Name, byte[] Bytes)> {
-            ("report.json", Encoding.UTF8.GetBytes(OfficeAiArtifacts.SerializeReport(document, result)))
+            ("report.json", Encoding.UTF8.GetBytes(OfficeAIArtifacts.SerializeReport(document, result)))
         };
-        if (result.Operation == OfficeAiOperation.Parse) {
-            string readback = OfficeDocumentReadResultJson.ToJson(OfficeAiArtifacts.CreateProposedReadResult(document, result), indented: true);
+        if (result.Operation == OfficeAIOperation.Parse) {
+            string readback = OfficeDocumentReadResultJson.ToJson(OfficeAIArtifacts.CreateProposedReadResult(document, result), indented: true);
             _ = OfficeDocumentReadResult.Parse(readback);
             artifacts.Add(("proposed-reader.json", Encoding.UTF8.GetBytes(readback)));
         }

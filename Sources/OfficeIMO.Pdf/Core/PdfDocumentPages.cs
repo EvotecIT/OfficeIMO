@@ -323,7 +323,7 @@ public sealed partial class PdfDocumentPages {
         Func<PdfLoadOptions?, T> operation,
         PdfLoadOptions? options, CancellationToken cancellationToken = default) where T : class {
         PdfLoadOptions? effectiveOptions = options ?? _document.ReadOptions;
-        PdfMutationPlan plan = _document.PlanMutation(PdfMutationOperation.ExtractPages, fieldNames: null, options: effectiveOptions, executionPreference: PdfMutationExecutionPreference.Automatic, cancellationToken: cancellationToken);
+        PdfMutationPlan plan = _document.PlanMutation(PdfMutationOperation.ExtractPages, fieldNames: null, options: effectiveOptions, executionPreference: PdfMutationExecutionPreference.Auto, cancellationToken: cancellationToken);
         if (!plan.CanExecute) {
             return PdfOperationResult<T>.MutationBlocked(operationName, PdfPreflightCapability.ManipulatePages, plan);
         }

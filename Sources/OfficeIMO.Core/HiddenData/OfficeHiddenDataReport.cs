@@ -7,7 +7,7 @@ namespace OfficeIMO;
 public sealed class OfficeHiddenDataFinding {
     internal const int MaxValueLength = 160;
 
-    internal OfficeHiddenDataFinding(OfficeHiddenDataKind kind, string location, string description, string? value,
+    internal OfficeHiddenDataFinding(OfficeHiddenDataKinds kind, string location, string description, string? value,
         OfficeHiddenDataOutcome outcome, string? note, OfficeProvenanceEvidence? provenance = null,
         OfficeHiddenDataScope scope = OfficeHiddenDataScope.Document, OfficeHiddenDataReason reason = OfficeHiddenDataReason.None,
         string? part = null) {
@@ -24,7 +24,7 @@ public sealed class OfficeHiddenDataFinding {
     }
 
     /// <summary>The category.</summary>
-    public OfficeHiddenDataKind Kind { get; }
+    public OfficeHiddenDataKinds Kind { get; }
     /// <summary>Where it was found: a package part, sheet cell, slide or document story.</summary>
     public string Location { get; }
     /// <summary>What was found.</summary>
@@ -35,7 +35,7 @@ public sealed class OfficeHiddenDataFinding {
     public OfficeHiddenDataOutcome Outcome { get; }
     /// <summary>Why a finding was retained, or other detail about the outcome, as a sentence for the person cleaning the file.</summary>
     public string? Note { get; }
-    /// <summary>The provenance carrier behind a <see cref="OfficeHiddenDataKind.Provenance"/> finding, as the provenance inspector reports it.</summary>
+    /// <summary>The provenance carrier behind a <see cref="OfficeHiddenDataKinds.Provenance"/> finding, as the provenance inspector reports it.</summary>
     public OfficeProvenanceEvidence? Provenance { get; }
     /// <summary>What the finding belongs to: the document, one embedded image, or the whole file.</summary>
     public OfficeHiddenDataScope Scope { get; }
@@ -76,9 +76,9 @@ public sealed class OfficeHiddenDataReport {
     public bool HasHiddenData => Findings.Count > 0;
 
     /// <summary>Categories that have at least one finding.</summary>
-    public OfficeHiddenDataKind Kinds {
+    public OfficeHiddenDataKinds Kinds {
         get {
-            OfficeHiddenDataKind kinds = OfficeHiddenDataKind.None;
+            OfficeHiddenDataKinds kinds = OfficeHiddenDataKinds.None;
             foreach (OfficeHiddenDataFinding finding in Findings) kinds |= finding.Kind;
             return kinds;
         }
@@ -88,6 +88,6 @@ public sealed class OfficeHiddenDataReport {
     public bool Changed => Findings.Any(finding => finding.Outcome is not (OfficeHiddenDataOutcome.Found or OfficeHiddenDataOutcome.Retained));
 
     /// <summary>Findings in one category.</summary>
-    public IReadOnlyList<OfficeHiddenDataFinding> GetFindings(OfficeHiddenDataKind kind) =>
+    public IReadOnlyList<OfficeHiddenDataFinding> GetFindings(OfficeHiddenDataKinds kind) =>
         Findings.Where(finding => finding.Kind == kind).ToList();
 }

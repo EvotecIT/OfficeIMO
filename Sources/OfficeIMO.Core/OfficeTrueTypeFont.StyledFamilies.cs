@@ -18,13 +18,13 @@ public sealed partial class OfficeTrueTypeFont {
     };
 
     /// <summary>Resolves legacy style flags through the canonical numeric installed-face matcher.</summary>
-    internal static OfficeTrueTypeFont? TryLoadFontFamily(string? fontFamily, OfficeFontStyle style,
-        out OfficeFontStyle resolvedStyle) => TryLoadFontFamilyForText(
+    internal static OfficeTrueTypeFont? LoadFontFamilyOrNull(string? fontFamily, OfficeFontStyle style,
+        out OfficeFontStyle resolvedStyle) => LoadFontFamilyForTextOrNull(
             fontFamily, OfficeFontFaceDescriptor.FromStyle(style), null, out resolvedStyle);
 
     /// <summary>Resolves a covered installed face using the same ordering as numeric rendering.</summary>
-    internal static OfficeTrueTypeFont? TryLoadFontFamilyForText(string? fontFamily, OfficeFontStyle style,
-        string? text, out OfficeFontStyle resolvedStyle) => TryLoadFontFamilyForText(
+    internal static OfficeTrueTypeFont? LoadFontFamilyForTextOrNull(string? fontFamily, OfficeFontStyle style,
+        string? text, out OfficeFontStyle resolvedStyle) => LoadFontFamilyForTextOrNull(
             fontFamily, OfficeFontFaceDescriptor.FromStyle(style), text, out resolvedStyle);
 
     /// <summary>Checks declared family names without treating a platform substitute as the authored family.</summary>
@@ -71,7 +71,7 @@ public sealed partial class OfficeTrueTypeFont {
         // into the TrueType cache before applying that operation's resource limits.
         if (count < 0) yield break;
         if (count == 0) {
-            OfficeTrueTypeFont? font = TryLoad(path);
+            OfficeTrueTypeFont? font = LoadOrNull(path);
             if (font != null) yield return font;
             yield break;
         }
@@ -81,7 +81,7 @@ public sealed partial class OfficeTrueTypeFont {
         byte[]? collection = TryReadCollection(path);
         if (collection == null) yield break;
         for (int index = 0; index < count; index++) {
-            OfficeTrueTypeFont? face = TryLoad(collection, index);
+            OfficeTrueTypeFont? face = LoadOrNull(collection, index);
             if (face == null) continue;
             face.SourcePath = Path.GetFullPath(path);
             yield return face;

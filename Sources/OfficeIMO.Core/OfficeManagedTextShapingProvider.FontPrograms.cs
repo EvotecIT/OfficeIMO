@@ -22,7 +22,7 @@ public sealed partial class OfficeManagedTextShapingProvider {
             return OfficeOpenTypeCffFont.TryLoad(request.FontDataForShaping,
                 request.VariationCoordinatesForShaping, out _);
         if (request.VariationCoordinatesForShaping.Count == 0)
-            return OfficeTrueTypeFont.TryLoad(request.FontDataForShaping, request.FontCollectionIndex);
+            return OfficeTrueTypeFont.LoadOrNull(request.FontDataForShaping, request.FontCollectionIndex);
 
         // Variable collections use the same boundary as font registration: callers
         // must extract the selected face before supplying variation coordinates.
@@ -34,7 +34,7 @@ public sealed partial class OfficeManagedTextShapingProvider {
             if (reader == null) return null;
             OfficeFontVariationModel model = OfficeFontVariationModel.Create(reader,
                 request.VariationCoordinatesForShaping);
-            return OfficeTrueTypeFont.TryLoad(data, model, out _);
+            return OfficeTrueTypeFont.LoadOrNull(data, model, out _);
         } catch (Exception exception) when (exception is InvalidDataException
                                             || exception is ArgumentException
                                             || exception is NotSupportedException

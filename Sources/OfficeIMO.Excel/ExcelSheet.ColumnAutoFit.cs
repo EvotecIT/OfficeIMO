@@ -144,7 +144,7 @@ namespace OfficeIMO.Excel {
             int workload = Math.Max(columnsList.Count, measurementPlan.Measurements.Count);
             var policy = EffectiveExecution;
             ExcelExecutionMode resolved = mode ?? policy.Mode;
-            if (resolved == ExcelExecutionMode.Automatic) resolved = policy.Decide("AutoFitColumns", workload);
+            if (resolved == ExcelExecutionMode.Auto) resolved = policy.Decide("AutoFitColumns", workload);
 
             // Calculated outside the execution helper, whose sequential path turns locking off: the calculation reads
             // header cells under the read lock, and the widths are written once below under the write lock.

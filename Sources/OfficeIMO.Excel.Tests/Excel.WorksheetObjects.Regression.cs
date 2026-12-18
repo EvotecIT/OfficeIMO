@@ -143,7 +143,7 @@ public partial class Excel {
         }
 
         source.Position = 0;
-        using var document = ExcelDocument.Load(source, new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        using var document = ExcelDocument.Load(source, new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         ExcelSheet sheet = document["Data"];
         Assert.Throws<IOException>(() => sheet.RemoveSparklines("C1"));
         Assert.Equal("C1", Assert.Single(sheet.GetSparklines()).LocationRange);

@@ -155,7 +155,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
                         providerStagingDirectory = null;
                     }, diagnostics, cancellationToken).ConfigureAwait(false);
                 return new OfficeWorkflowResult(validated.Id, validated.Operation, outcome.Status,
-                    outcome.Status is OfficeWorkflowStatus.Completed or OfficeWorkflowStatus.Cancelled ? OfficeWorkflowFailureKind.None : OfficeWorkflowFailureKind.OutputFailed,
+                    outcome.Status is OfficeWorkflowStatus.Completed or OfficeWorkflowStatus.Canceled ? OfficeWorkflowFailureKind.None : OfficeWorkflowFailureKind.OutputFailed,
                     outcome.Status == OfficeWorkflowStatus.Completed ? outcome.PublishedLocation : null,
                     inputBytes, outcome.OutputBytes, stopwatch.Elapsed, outcome.Summary, diagnostics, artifact.HealthReport, outcome.Recovery, artifact.SignatureReport, artifact.ConversionEvidence,
                     outcome.Status == OfficeWorkflowStatus.Completed ? outputSha256 : null);
@@ -193,7 +193,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
             return new OfficeWorkflowResult(
                 validated?.Id ?? prepared.Id,
                 validated?.Operation ?? prepared.Operation,
-                OfficeWorkflowStatus.Cancelled,
+                OfficeWorkflowStatus.Canceled,
                 OfficeWorkflowFailureKind.None,
                 outputPath: null,
                 inputBytes,
@@ -430,7 +430,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
             PdfMutationOperation.Optimize,
             fieldNames: null,
             options: null,
-            executionPreference: PdfMutationExecutionPreference.Automatic,
+            executionPreference: PdfMutationExecutionPreference.Auto,
             cancellationToken: cancellationToken);
         PdfDocumentSecurityInfo security = analysis.Info.Security;
         bool hasProtectedSecurity = security.HasEncryption || security.HasSignatures ||
@@ -493,7 +493,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         // The PDF sanitize operation removes attachments and active content (scripts, unsafe actions and links, rich media),
         // through the shared hidden-data contract. The engine refuses to return output that still contains a selected item.
         PdfHiddenDataRemoval removal = PdfDocument.Load(input, request.PdfLoadOptions).RemoveHiddenDataCore(
-            new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKind.ActiveContent | OfficeHiddenDataKind.Attachments },
+            new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKinds.ActiveContent | OfficeHiddenDataKinds.Attachments },
             request.Limits.MaxOutputBytes,
             cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();

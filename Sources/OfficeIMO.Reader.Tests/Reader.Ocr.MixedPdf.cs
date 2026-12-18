@@ -22,7 +22,7 @@ public sealed class ReaderMixedPdfOcrTests {
         Assert.Equal(candidateExpected, result.Diagnostics.Any(diagnostic => diagnostic.Code == "ocr-needed"));
         if (candidateExpected) {
             var candidate = Assert.Single(result.OcrCandidates);
-            Assert.Equal(1, candidate.Location.Page);
+            Assert.Equal(1, candidate.Location.PageNumber);
             Assert.True(candidate.TextBlockCount > 0);
             Assert.Equal(Assert.Single(result.Assets).Id, candidate.AssetId);
         }
@@ -51,7 +51,7 @@ public sealed class ReaderMixedPdfOcrTests {
         OfficeDocumentDiagnostic[] review = result.Diagnostics.Where(item => item.Code == "ocr-needed").ToArray();
         if (largeImage || !includeFooter) {
             OfficeDocumentDiagnostic diagnostic = Assert.Single(review);
-            Assert.Equal(1, diagnostic.Location!.Page);
+            Assert.Equal(1, diagnostic.Location!.PageNumber);
             Assert.Equal(0, diagnostic.Location.SourceBlockIndex);
         } else {
             Assert.Empty(review);

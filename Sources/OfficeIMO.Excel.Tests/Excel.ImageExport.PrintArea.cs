@@ -619,7 +619,7 @@ namespace OfficeIMO.Tests {
             SetFirstWorksheetPaperSizeCode(filePath, 999U);
 
             OfficeImageExportResult result;
-            using (ExcelDocument document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (ExcelDocument document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 ExcelSheet sheet = document.GetSheet("Report");
                 result = sheet.ToImages(new ExcelImageExportOptions {
                     Format = OfficeImageExportFormat.Png,

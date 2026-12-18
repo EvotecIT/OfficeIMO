@@ -69,7 +69,7 @@ public sealed class XpsReaderTests {
         var result = doc.ReadDocument();
         Assert.Equal(2, result.Links.Count); Assert.Equal("https://example.test/native", result.Links[0].Uri);
         Assert.Equal(2, result.Links[1].DestinationPageNumber); Assert.Equal("Target", result.Links[1].DestinationName);
-        Assert.Equal(1, result.Links[1].Location.Page); Assert.Equal("Internal", result.Links[1].Text);
+        Assert.Equal(1, result.Links[1].Location.PageNumber); Assert.Equal("Internal", result.Links[1].Text);
         Assert.Equal(2, result.Pages[0].Links.Count);
     }
 
@@ -94,7 +94,7 @@ public sealed class XpsReaderTests {
         var reader = new OfficeDocumentReaderBuilder().AddXpsHandler().Build();
         var result = reader.ReadDocument(doc.ToBytes(), "ordered.oxps");
         Assert.Equal(ReaderInputKind.Xps, result.Kind); Assert.Equal(OfficeDocumentPageProvenance.Native, result.GetPageProvenance());
-        Assert.Equal(new int?[] { 2, 1, 1 }, result.Chunks.Select(c => c.Location.Page));
+        Assert.Equal(new int?[] { 2, 1, 1 }, result.Chunks.Select(c => c.Location.PageNumber));
         Assert.Equal(new[] { "Beta", "Alpha", "Extra" }, result.EnumerateBlocks().Select(b => b.Text));
         var restored = OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(result));
         Assert.Equal(new[] { "Beta", "Alpha", "Extra" }, restored.EnumerateBlocks().Select(b => b.Text));

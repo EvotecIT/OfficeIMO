@@ -56,7 +56,7 @@ namespace OfficeIMO.Tests {
 
             sheet.Protect();
             sheet.SetAllowedEditRange("Inputs", new[] { "A1" });
-            sheet.AddIgnoredErrorRegion(new[] { "B1" }, ExcelIgnoredErrorKind.EvaluationError);
+            sheet.AddIgnoredErrorRegion(new[] { "B1" }, ExcelIgnoredErrorKinds.EvaluationError);
             using var saved = new ZipArchive(new MemoryStream(document.ToBytes()), ZipArchiveMode.Read);
             using Stream savedSheet = saved.GetEntry(partName)!.Open();
             XElement root = XElement.Load(savedSheet);
@@ -84,7 +84,7 @@ namespace OfficeIMO.Tests {
             sheet.SetAllowedEditRange("Inputs", new[] { "A2:A5", "C2" }, password: "edit");
             sheet.AddIgnoredErrorRegion(
                 new[] { "B2:B5" },
-                ExcelIgnoredErrorKind.NumberStoredAsText | ExcelIgnoredErrorKind.FormulaRange);
+                ExcelIgnoredErrorKinds.NumberStoredAsText | ExcelIgnoredErrorKinds.FormulaRange);
 
             ExcelAllowedEditRangeInfo allowed = Assert.Single(sheet.GetAllowedEditRanges());
             Assert.Equal("Inputs", allowed.Name);
@@ -93,8 +93,8 @@ namespace OfficeIMO.Tests {
 
             ExcelIgnoredErrorRegionInfo ignored = Assert.Single(sheet.GetIgnoredErrorRegions());
             Assert.Equal(new[] { "B2:B5" }, ignored.Ranges);
-            Assert.True(ignored.Errors.HasFlag(ExcelIgnoredErrorKind.NumberStoredAsText));
-            Assert.True(ignored.Errors.HasFlag(ExcelIgnoredErrorKind.FormulaRange));
+            Assert.True(ignored.Errors.HasFlag(ExcelIgnoredErrorKinds.NumberStoredAsText));
+            Assert.True(ignored.Errors.HasFlag(ExcelIgnoredErrorKinds.FormulaRange));
 
             sheet.InsertRows(3, 2);
 
@@ -124,7 +124,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Protect();
             sheet.SetAllowedEditRange("OnlyCell", new[] { "A1" });
-            sheet.AddIgnoredErrorRegion(new[] { "A1" }, ExcelIgnoredErrorKind.NumberStoredAsText);
+            sheet.AddIgnoredErrorRegion(new[] { "A1" }, ExcelIgnoredErrorKinds.NumberStoredAsText);
 
             ExcelMutationResult result = sheet.DeleteCells("A1", ExcelCellShiftDirection.Left);
 
@@ -141,7 +141,7 @@ namespace OfficeIMO.Tests {
             sheet.Protect();
 
             Assert.Throws<System.ArgumentException>(() => sheet.SetAllowedEditRange("Inputs", new[] { "Other!A1" }));
-            Assert.Throws<System.ArgumentException>(() => sheet.AddIgnoredErrorRegion(new[] { "Other!A1" }, ExcelIgnoredErrorKind.NumberStoredAsText));
+            Assert.Throws<System.ArgumentException>(() => sheet.AddIgnoredErrorRegion(new[] { "Other!A1" }, ExcelIgnoredErrorKinds.NumberStoredAsText));
             sheet.SetAllowedEditRange("Inputs", new[] { "'Data'!A1" });
             Assert.Equal("A1", Assert.Single(Assert.Single(sheet.GetAllowedEditRanges()).Ranges));
         }

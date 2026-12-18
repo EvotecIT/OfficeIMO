@@ -33,7 +33,7 @@ public sealed class PublisherPdfWorkflowTests {
             request.FileConflict = OfficeFileConflictPolicy.Replace;
             var result = await new OfficeWorkflowRunner().RunAsync(request, cancellationToken: cancellation.Token);
             Assert.True(provider.Called);
-            Assert.Equal(OfficeWorkflowStatus.Cancelled, result.Status);
+            Assert.Equal(OfficeWorkflowStatus.Canceled, result.Status);
             Assert.Equal(sentinel, File.ReadAllBytes(output));
             Assert.Empty(Directory.GetFiles(root, ".*.tmp"));
             var evidence = Assert.IsType<OfficeWorkflowConversionEvidence>(result.ConversionEvidence);
@@ -61,7 +61,7 @@ public sealed class PublisherPdfWorkflowTests {
             Assert.Equal("publisher-pdf", OfficeWorkflowCatalog.Find(".pub", ".pdf", executableOnly: true)?.Id);
             PdfReadDocument pdf = PdfReadDocument.Open(File.ReadAllBytes(output));
             Assert.Equal(source.Pages.Count, pdf.Pages.Count);
-            var size = pdf.Pages[0].GetPageSize();
+            var size = pdf.Pages[0].GetPageSizeInPoints();
             Assert.Equal(source.Pages[0].Width.ToPoints(), size.Width, 3); Assert.Equal(source.Pages[0].Height.ToPoints(), size.Height, 3);
             Assert.Contains("This is some text", pdf.ExtractText());
             OfficeWorkflowConversionEvidence evidence = Assert.IsType<OfficeWorkflowConversionEvidence>(result.ConversionEvidence);

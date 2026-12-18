@@ -258,8 +258,8 @@ public static partial class OfficeConverter {
 
     // Native readers accept a concrete MemoryStream for asynchronous in-place loads. Lend the capture's
     // existing bytes, keeping the bounded writer and its ownership inside the converter.
-    private static MemoryStream? BorrowCapturedPackage(Stream input, DocumentAccessMode accessMode) =>
-        accessMode == DocumentAccessMode.ReadOnly && input is InputBuffer buffer && buffer.TryGetBuffer(out var bytes)
+    private static MemoryStream? BorrowCapturedPackage(Stream input, OfficeDocumentAccessMode accessMode) =>
+        accessMode == OfficeDocumentAccessMode.ReadOnly && input is InputBuffer buffer && buffer.TryGetBuffer(out var bytes)
             ? new MemoryStream(bytes.Array!, bytes.Offset, bytes.Count, writable: false) : null;
 
     private static Task CheckStagingAsync(IOfficePublicationGuard? guard, string directory, CancellationToken token) {

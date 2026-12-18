@@ -717,7 +717,7 @@ internal static class PdfReadPageExtensions {
         string? rotated = TextLayoutEngine.EmitQuarterTurnText(lines, pageBox, engineOpts, options);
         if (rotated is not null) return rotated;
         if (options?.CropBoxOnly == true && lines.Count == 0) return string.Empty;
-        var (w, _) = page.GetPageSize();
+        var (w, _) = page.GetPageSizeInPoints();
         var layout = TextLayoutEngine.DetectColumns(lines, w, engineOpts, options?.CropBoxOnly == true ? pageBox.Left : null);
         return TextLayoutEngine.EmitText(lines, layout, options);
     }
@@ -742,7 +742,7 @@ internal static class PdfReadPageExtensions {
         IReadOnlyList<PdfStructuredTable>? precomputedTables = null) {
         cancellationToken.ThrowIfCancellationRequested();
         cancellationCheck?.Invoke();
-        var (_, pageHeight) = options?.CropBoxOnly == true ? page.GetTextPageSize() : page.GetPageSize();
+        var (_, pageHeight) = options?.CropBoxOnly == true ? page.GetTextPageSize() : page.GetPageSizeInPoints();
         if (options is not null) {
             spans = TextLayoutEngine.FilterIgnoredPageBands(
                 spans,

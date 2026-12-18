@@ -59,7 +59,7 @@ public partial class Excel {
             PackageEntries.Write(target, stylesPart, PackageEntries.ReadText(target, stylesPart).Replace(transitional, strict));
         }
 
-        using (var source = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly }))
+        using (var source = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly }))
         using (var target = ExcelDocument.Load(targetPath)) {
             target.ImportSheet(source.GetSheet("Data"), "Imported", ExcelSheetNameValidationMode.Strict, new ExcelSheetImportOptions {
                 CopyMode = ExcelWorksheetCopyMode.Package

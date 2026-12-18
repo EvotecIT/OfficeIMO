@@ -44,7 +44,7 @@ namespace OfficeIMO.Examples.Word {
             AddFeaturePreflightPackageSignals(featurePath);
             PremiumWorkflowExampleUtilities.AddSyntheticSignatureMetadata(featurePath);
 
-            using (WordDocument document = WordDocument.Load(featurePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(featurePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordFeatureReport report = document.InspectFeatures();
                 File.WriteAllText(Path.Combine(scenarioPath, "feature-report.md"), report.ToMarkdown(), Encoding.UTF8);
                 File.WriteAllText(Path.Combine(scenarioPath, "feature-report.json"), SerializeFeatureReport(report), Encoding.UTF8);
@@ -67,7 +67,7 @@ namespace OfficeIMO.Examples.Word {
                 document.Save();
             }
 
-            using (WordDocument document = WordDocument.Load(reviewPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(reviewPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordReviewReport report = document.InspectReview();
                 File.WriteAllText(Path.Combine(scenarioPath, "review-report.md"), report.ToMarkdown(), Encoding.UTF8);
                 File.WriteAllText(Path.Combine(scenarioPath, "review-report.json"), report.ToJson(), Encoding.UTF8);

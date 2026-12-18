@@ -107,7 +107,7 @@ public sealed class PdfRotatedTableGeometryTests {
         PdfReadDocument document = PdfReadDocument.Open(bytes);
         PdfReadPage page = document.Pages[0];
         if (cropTop > 0D) {
-            (double width, double height) = page.GetPageSize();
+            (double width, double height) = page.GetPageSizeInPoints();
             // Vary only the input page box; keep the independent producer's content intact.
             var crop = new PdfArray();
             foreach (double value in new[] { 0D, 0D, width, height - cropTop }) crop.Items.Add(new PdfNumber(value));

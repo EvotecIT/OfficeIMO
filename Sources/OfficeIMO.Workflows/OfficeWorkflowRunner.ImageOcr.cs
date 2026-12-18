@@ -103,7 +103,7 @@ public sealed partial class OfficeWorkflowRunner {
         } catch (OperationCanceledException error) when (cancellationToken.IsCancellationRequested) {
             ReportInputStagingCleanupFailure(error, diagnostics);
             inputs.Cleanup(diagnostics);
-            return new(OfficeWorkflowStatus.Cancelled, null, "Image OCR cancelled before publication.", characters, diagnostics);
+            return new(OfficeWorkflowStatus.Canceled, null, "Image OCR cancelled before publication.", characters, diagnostics);
         } catch (Exception error) when (error is not OutOfMemoryException and not StackOverflowException) {
             ReportInputStagingCleanupFailure(error, diagnostics);
             inputs.Cleanup(diagnostics);

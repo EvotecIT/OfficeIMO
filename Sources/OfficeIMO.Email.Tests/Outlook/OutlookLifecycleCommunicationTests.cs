@@ -58,7 +58,7 @@ public sealed class OutlookLifecycleCommunicationTests {
             })
             .MeetingCommunication(new OutlookMeetingCommunication {
                 Kind = OutlookMeetingCommunicationKind.RequestOrUpdate,
-                RequestType = OutlookMeetingRequestType.FullUpdate | OutlookMeetingRequestType.OutOfDate,
+                RequestType = OutlookMeetingRequestTypes.FullUpdate | OutlookMeetingRequestTypes.OutOfDate,
                 IntendedBusyStatus = 2,
                 OwnerCriticalChange = change,
                 AttendeeCriticalChange = change.AddMinutes(1)
@@ -69,7 +69,7 @@ public sealed class OutlookLifecycleCommunicationTests {
         Assert.Equal("IPM.Schedule.Meeting.Request", result.MessageClass);
         OutlookMeetingCommunication communication = Assert.IsType<OutlookMeetingCommunication>(result.MeetingCommunication);
         Assert.Equal(OutlookMeetingCommunicationKind.RequestOrUpdate, communication.Kind);
-        Assert.Equal(OutlookMeetingRequestType.FullUpdate | OutlookMeetingRequestType.OutOfDate,
+        Assert.Equal(OutlookMeetingRequestTypes.FullUpdate | OutlookMeetingRequestTypes.OutOfDate,
             communication.RequestType);
         Assert.Equal(2, communication.IntendedBusyStatus);
         Assert.Equal(change, communication.OwnerCriticalChange);

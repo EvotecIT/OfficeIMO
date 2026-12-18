@@ -46,7 +46,7 @@ public partial class HtmlOfficeAdapters {
             presentation.Save(artifact);
             using PowerPointDocument reopened = PowerPointDocument.Load(
                 new MemoryStream(artifact.ToArray()),
-                new PowerPointLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+                new PowerPointLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.Contains(reopened.Slides.SelectMany(slide => slide.TextBoxes),
                 box => box.Text == RegulatoryTableCaption);
             Assert.Contains(reopened.Slides.SelectMany(slide => slide.TextBoxes)

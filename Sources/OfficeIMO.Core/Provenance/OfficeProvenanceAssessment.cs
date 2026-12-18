@@ -74,9 +74,9 @@ public interface IOfficeProvenanceSignalDetector {
     /// <summary>Gets the signal kind detected by this provider.</summary>
     OfficeProvenanceSignalKind SignalKind { get; }
     /// <summary>Inspects one asset and returns a normalized provider result.</summary>
-    /// <param name="filePath">Asset to inspect.</param>
+    /// <param name="path">Asset to inspect.</param>
     /// <param name="cancellationToken">Cancels long-running provider work.</param>
-    OfficeProvenanceSignalResult Detect(string filePath, CancellationToken cancellationToken = default);
+    OfficeProvenanceSignalResult Detect(string path, CancellationToken cancellationToken = default);
 }
 
 /// <summary>Configures a combined provenance assessment.</summary>
@@ -153,12 +153,12 @@ public sealed class OfficeProvenanceAssessmentReport {
 public static class OfficeProvenanceAssessment {
     /// <summary>Assesses one file with optional cryptographic and vendor-specific providers.</summary>
     public static OfficeProvenanceAssessmentReport InspectFile(
-        string filePath,
+        string path,
         OfficeProvenanceAssessmentOptions? options = null,
         IOfficeProvenanceVerifier? verifier = null,
         IEnumerable<IOfficeProvenanceSignalDetector>? signalDetectors = null) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-        string fullPath = Path.GetFullPath(filePath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        string fullPath = Path.GetFullPath(path);
         if (!File.Exists(fullPath)) throw new FileNotFoundException("The asset to assess was not found.", fullPath);
         options ??= new OfficeProvenanceAssessmentOptions();
         IOfficeProvenanceSignalDetector[] detectors = (signalDetectors ?? Array.Empty<IOfficeProvenanceSignalDetector>())
@@ -196,17 +196,17 @@ public static class OfficeProvenanceAssessment {
     /// <remarks>
     /// This overload lets workflow hosts preserve format-owner structural inspection while keeping evidence
     /// composition and provider-result validation in the canonical provenance owner. The caller must ensure
-    /// <paramref name="filePath"/> identifies the same immutable bytes used to create <paramref name="structural"/>.
+    /// <paramref name="path"/> identifies the same immutable bytes used to create <paramref name="structural"/>.
     /// </remarks>
     public static OfficeProvenanceAssessmentReport AssessFile(
-        string filePath,
+        string path,
         OfficeProvenanceReport structural,
         OfficeProvenanceAssessmentOptions? options = null,
         IOfficeProvenanceVerifier? verifier = null,
         IEnumerable<IOfficeProvenanceSignalDetector>? signalDetectors = null,
         CancellationToken cancellationToken = default) => AssessFileCore(
-            filePath,
-            filePath,
+            path,
+            path,
             structural,
             options,
             verifier,

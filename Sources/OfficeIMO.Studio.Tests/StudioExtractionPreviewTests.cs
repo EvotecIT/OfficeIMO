@@ -33,7 +33,7 @@ public sealed class StudioExtractionPreviewTests {
                 Task pending = model.ExtractSelectedCommand.ExecuteAsync(null);
                 var job = Assert.Single(services.Jobs.Entries);
                 job.CancelCommand.Execute(null); await pending;
-                Assert.Equal(services.Localizer.GetOrDefault("Workflow.Status.Cancelled", "Cancelled"), job.Status);
+                Assert.Equal(services.Localizer.GetOrDefault("Workflow.Status.Canceled", "Cancelled"), job.Status);
                 Assert.False(job.IsActive); Assert.False(job.HasOutput); Assert.False(job.HasRecovery);
                 Assert.False(File.Exists(output));
             } finally { release.SetResult(); await holding; }

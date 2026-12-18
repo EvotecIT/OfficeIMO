@@ -321,7 +321,7 @@ namespace OfficeIMO.Tests {
         public void Test_AutoFitColumns_DeferredWorksheetSavePersistsOnDispose() {
             string filePath = Path.Combine(_directoryWithFiles, "AutoFit.DeferredWorksheetSave.xlsx");
             using (var document = ExcelDocument.Create(filePath, new ExcelCreateOptions {
-                PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose
+                PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose
             })) {
                 document.Execution.SaveWorksheetAfterAutoFit = false;
                 var sheet = document.AddSheet("Data");

@@ -133,7 +133,7 @@ namespace OfficeIMO.Examples.PowerPoint {
 
             plan.AddCustom("Raw composition", composer => {
                 composer.AddTitle("Raw composition", "Use primitives when the slide needs its own structure.");
-                OfficeRect[] rows = composer.ContentRows(2, gutter: OfficeLength.Centimeters(0.55));
+                IReadOnlyList<OfficeRect> rows = composer.ContentRows(2, gutter: OfficeLength.Centimeters(0.55));
                 composer.AddCardGrid(new[] {
                     new PowerPointCardContent("Story", new[] { "Title block", "Narrative area" }),
                     new PowerPointCardContent("Evidence", new[] { "Metrics", "Visual support" }),
@@ -143,7 +143,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                     Variant = PowerPointCardGridLayoutVariant.AccentTop
                 });
 
-                OfficeRect[] lowerColumns = rows[1].SplitColumns(2,OfficeIMO.OfficeLength.Centimeters(0.65));
+                IReadOnlyList<OfficeRect> lowerColumns = rows[1].SplitColumns(2,OfficeIMO.OfficeLength.Centimeters(0.65));
                 composer.AddCalloutBand("Composer regions keep the slide flexible without requiring manual coordinates.",
                     lowerColumns[0].TakeTop(OfficeIMO.OfficeLength.Centimeters(1.45)));
                 composer.AddMetricStrip(new[] {

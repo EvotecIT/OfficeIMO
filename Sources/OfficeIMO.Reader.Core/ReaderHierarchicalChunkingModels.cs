@@ -139,41 +139,41 @@ public sealed class ReaderChunkSegment {
 /// <summary>Bounded token-aware chunks plus their deterministic hierarchy and evidence.</summary>
 public sealed class ReaderChunkHierarchyResult {
     /// <summary>Hierarchy schema identifier.</summary>
-    public string SchemaId { get; set; } = ReaderChunkHierarchySchema.Id;
+    public string SchemaId { get; init; } = ReaderChunkHierarchySchema.Id;
 
     /// <summary>Hierarchy schema version.</summary>
-    public int SchemaVersion { get; set; } = ReaderChunkHierarchySchema.Version;
+    public int SchemaVersion { get; init; } = ReaderChunkHierarchySchema.Version;
 
     /// <summary>Source document metadata.</summary>
-    public OfficeDocumentSource Source { get; set; } = new OfficeDocumentSource();
+    public OfficeDocumentSource Source { get; init; } = new OfficeDocumentSource();
 
     /// <summary>Token counter identifier.</summary>
-    public string TokenCounterId { get; set; } = string.Empty;
+    public string TokenCounterId { get; init; } = string.Empty;
 
     /// <summary>Document root node identifier.</summary>
-    public string RootNodeId { get; set; } = string.Empty;
+    public string RootNodeId { get; init; } = string.Empty;
 
     /// <summary>Original source tokens before overlap and hierarchy context.</summary>
-    public long SourceTokenCount { get; set; }
+    public long SourceTokenCount { get; init; }
 
     /// <summary>Total tokens emitted across output chunks.</summary>
-    public long OutputTokenCount { get; set; }
+    public long OutputTokenCount { get; init; }
 
     /// <summary>Total repeated overlap tokens across output chunks.</summary>
-    public long OverlapTokenCount { get; set; }
+    public long OverlapTokenCount { get; init; }
 
     /// <summary>Total hierarchy-context tokens added to output chunks.</summary>
-    public long ContextTokenCount { get; set; }
+    public long ContextTokenCount { get; init; }
 
     /// <summary>Embedding-ready leaf chunks in source order.</summary>
-    public IReadOnlyList<ReaderChunk> Chunks { get; set; } = Array.Empty<ReaderChunk>();
+    public IReadOnlyList<ReaderChunk> Chunks { get; init; } = Array.Empty<ReaderChunk>();
 
     /// <summary>Source span and token evidence aligned to <see cref="Chunks"/>.</summary>
-    public IReadOnlyList<ReaderChunkSegment> Segments { get; set; } = Array.Empty<ReaderChunkSegment>();
+    public IReadOnlyList<ReaderChunkSegment> Segments { get; init; } = Array.Empty<ReaderChunkSegment>();
 
     /// <summary>Flattened hierarchy nodes with explicit parent/child ids.</summary>
-    public IReadOnlyList<ReaderChunkHierarchyNode> Nodes { get; set; } = Array.Empty<ReaderChunkHierarchyNode>();
+    public IReadOnlyList<ReaderChunkHierarchyNode> Nodes { get; init; } = Array.Empty<ReaderChunkHierarchyNode>();
 
     /// <summary>Limit and content diagnostics produced during chunking.</summary>
-    public IReadOnlyList<OfficeDocumentDiagnostic> Diagnostics { get; set; } = Array.Empty<OfficeDocumentDiagnostic>();
+    public IReadOnlyList<OfficeDocumentDiagnostic> Diagnostics { get; init; } = Array.Empty<OfficeDocumentDiagnostic>();
 }

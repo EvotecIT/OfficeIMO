@@ -6,23 +6,23 @@ namespace OfficeIMO.ContentSafety;
 /// <summary>Applies encoded and package-expansion limits before format parsers allocate decoded content.</summary>
 internal static class OfficeContentSafetyInputGuard {
     /// <summary>Reads a file only after validating its encoded length and, when applicable, ZIP package metadata.</summary>
-    public static byte[] ReadAllBytes(string filePath, OfficeContentSafetyOptions options, bool inspectZipPackage = false) =>
-        ReadAllBytes(filePath, options, inspectZipPackage, CancellationToken.None);
+    public static byte[] ReadAllBytes(string path, OfficeContentSafetyOptions options, bool inspectZipPackage = false) =>
+        ReadAllBytes(path, options, inspectZipPackage, CancellationToken.None);
 
     /// <summary>
     /// Reads a file only after validating its encoded length and, when applicable, ZIP package metadata,
     /// while observing cancellation between bounded input chunks.
     /// </summary>
     public static byte[] ReadAllBytes(
-        string filePath,
+        string path,
         OfficeContentSafetyOptions options,
         bool inspectZipPackage,
         CancellationToken cancellationToken) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentNullException.ThrowIfNull(options);
         cancellationToken.ThrowIfCancellationRequested();
         options.Validate();
-        string fullPath = Path.GetFullPath(filePath);
+        string fullPath = Path.GetFullPath(path);
         if (!File.Exists(fullPath)) throw new FileNotFoundException("The input file was not found.", fullPath);
         byte[] bytes;
         using (FileStream stream = File.OpenRead(fullPath)) {
@@ -54,8 +54,8 @@ internal static class OfficeContentSafetyInputGuard {
     }
 
     /// <summary>Reads a BOM-aware UTF-8 text file through the encoded-input guard.</summary>
-    public static string ReadUtf8Text(string filePath, OfficeContentSafetyOptions options) {
-        byte[] bytes = ReadAllBytes(filePath, options);
+    public static string ReadUtf8Text(string path, OfficeContentSafetyOptions options) {
+        byte[] bytes = ReadAllBytes(path, options);
         return DecodeText(bytes, options);
     }
 

@@ -11,7 +11,7 @@ Chooses which hidden data Remove-OfficeHiddenData and Optimize-OfficePdf -Saniti
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeHiddenDataOptions [[-Kind] <OfficeHiddenDataKind[]>] [-TrackedChanges <OfficeTrackedChangesAction>] [-KeepProvenance <string[]>] [-AnonymousAuthor <string>] [<CommonParameters>]
+New-OfficeHiddenDataOptions [[-Kind] <OfficeHiddenDataKinds[]>] [-TrackedChanges <OfficeTrackedChangesAction>] [-KeepProvenance <string[]>] [-AnonymousAuthor <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -80,7 +80,7 @@ Accept wildcard characters: False
 Categories to remove, combined. Defaults to Default; All selects every category.
 
 ```yaml
-Type: OfficeHiddenDataKind[]
+Type: OfficeHiddenDataKinds[]
 Parameter Sets: Default
 Aliases: None
 Possible values: None, DocumentProperties, CustomProperties, Comments, TrackedChanges, PersonalIdentities, HiddenContent, SpeakerNotes, Thumbnail, CustomXml, ImageMetadata, PrinterSettings, ExternalReferences, DocumentVariables, RevisionIdentifiers, Provenance, Attachments, ActiveContent, Default, Bookmarks, All

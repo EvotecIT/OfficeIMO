@@ -42,7 +42,7 @@ public sealed class OfficeConversionBatchExecutorTests {
         File.WriteAllText(Path.Combine(scope.Input, "one.txt"), "Recoverable publication");
         using var cancellation = new CancellationTokenSource();
         var interrupted = await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), scope.Request, cancellationToken: cancellation.Token, publicationGuard: new CancelBeforeFinalMove(cancellation));
-        Assert.True(interrupted.Cancelled);
+        Assert.True(interrupted.Canceled);
         string output = Path.Combine(scope.Output, "one.pdf");
         Assert.False(File.Exists(output));
         string staged = Assert.Single(Directory.GetFiles(scope.Output, "*.conversion.pdf"));
@@ -111,7 +111,7 @@ public sealed class OfficeConversionBatchExecutorTests {
         for (int index = 0; index < 4; index++) File.WriteAllText(Path.Combine(scope.Input, $"{index}.txt"), "cancellation evidence");
         using var cancellation = new CancellationTokenSource();
         var interrupted = await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), scope.Request with { MaxParallelism = 1 }, new CancelAfterCompletion(cancellation), cancellation.Token);
-        Assert.True(interrupted.Cancelled);
+        Assert.True(interrupted.Canceled);
         Assert.Equal(1, interrupted.Completed);
         var resumed = await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), scope.Request);
         Assert.Equal(4, resumed.Completed);

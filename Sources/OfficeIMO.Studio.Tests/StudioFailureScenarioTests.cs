@@ -197,7 +197,7 @@ public sealed class StudioFailureScenarioTests {
 
             // Work that finishes leaves the list.
             running.Complete(OfficeWorkflowStatus.Completed, null, "Done.");
-            later.Complete(OfficeWorkflowStatus.Cancelled, null, "Cancelled.");
+            later.Complete(OfficeWorkflowStatus.Canceled, null, "Cancelled.");
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
             Assert.False(list.IsVisible);
             return true;

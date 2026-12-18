@@ -36,7 +36,7 @@ public class PdfDirectDestinationScalingBenchmarks {
         for (int i = 0; i < plainParts.Length; i++) {
             using PdfDocument plainReadback = Load(plainParts[i]);
             if (plainReadback.Pages.Count != 1 ||
-                plainReadback.Pages[0].GetPageSize().Width != 200 + i + 1 ||
+                plainReadback.Pages[0].GetPageSize().Width.ToPoints() != 200 + i + 1 ||
                 plainReadback.Inspect().NamedDestinations.Count != 0) {
                 throw new InvalidOperationException("Plain split output changed at page " + (i + 1) + ".");
             }
@@ -107,7 +107,7 @@ public class PdfDirectDestinationScalingBenchmarks {
         }
         for (int i = 0; i < sourcePages.Count; i++) {
             int sourcePage = sourcePages[i];
-            if (readback.Pages[i].GetPageSize().Width != 200 + sourcePage ||
+            if (readback.Pages[i].GetPageSize().Width.ToPoints() != 200 + sourcePage ||
                 !readback.Inspect().NamedDestinations.Any(destination =>
                     destination.Name == "Dest" + sourcePage.ToString("D4", CultureInfo.InvariantCulture) &&
                     destination.PageNumber == i + 1)) {

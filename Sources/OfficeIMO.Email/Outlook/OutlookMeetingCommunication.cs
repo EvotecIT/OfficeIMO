@@ -20,7 +20,7 @@ public enum OutlookMeetingCommunicationKind {
 
 /// <summary>Protocol value describing the type of meeting request or update.</summary>
 [Flags]
-public enum OutlookMeetingRequestType {
+public enum OutlookMeetingRequestTypes {
     /// <summary>No meeting request type was stamped.</summary>
     None = 0,
     /// <summary>An initial request.</summary>
@@ -42,8 +42,8 @@ public sealed class OutlookMeetingCommunication {
     /// <summary>Raw PidLidMeetingType flags.</summary>
     public int? RequestTypeValue { get; set; }
     /// <summary>Typed meeting-type flags.</summary>
-    public OutlookMeetingRequestType? RequestType {
-        get => RequestTypeValue.HasValue ? (OutlookMeetingRequestType)RequestTypeValue.Value : (OutlookMeetingRequestType?)null;
+    public OutlookMeetingRequestTypes? RequestType {
+        get => RequestTypeValue.HasValue ? (OutlookMeetingRequestTypes)RequestTypeValue.Value : (OutlookMeetingRequestTypes?)null;
         set => RequestTypeValue = value.HasValue ? (int)value.Value : (int?)null;
     }
     /// <summary>Busy status the organizer intends for attendees.</summary>

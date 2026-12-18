@@ -48,7 +48,7 @@ public sealed class StudioTranslationResourceTests {
     [InlineData(typeof(PdfEditorTool), "Editor.Tool.{0}.Label")]
     [InlineData(typeof(PdfEditorTool), "Editor.Tool.{0}.Hint")]
     [InlineData(typeof(PdfFormFieldCreationKind), "Editor.FormKind.{0}")]
-    [InlineData(typeof(TesseractOcrLanguage), "Ocr.Language.{0}")]
+    [InlineData(typeof(TesseractOcrLanguages), "Ocr.Language.{0}")]
     [InlineData(typeof(PdfFormFieldValueIssueCode), "FormOcr.Constraint.{0}")]
     [InlineData(typeof(PdfWorkspaceOperationKind), "Operation.{0}")]
     [InlineData(typeof(OfficeDiagnosticSeverity), "Workflow.Severity.{0}")]

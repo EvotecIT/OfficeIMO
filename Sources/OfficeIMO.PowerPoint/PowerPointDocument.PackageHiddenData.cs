@@ -46,7 +46,7 @@ namespace OfficeIMO.PowerPoint {
             }
 
             void Add(string location, string name, string? value, Action remove) {
-                if (!string.IsNullOrEmpty(value)) collector.Add(OfficeHiddenDataKind.DocumentProperties, location, name, value, remove);
+                if (!string.IsNullOrEmpty(value)) collector.Add(OfficeHiddenDataKinds.DocumentProperties, location, name, value, remove);
             }
         }
 
@@ -59,13 +59,13 @@ namespace OfficeIMO.PowerPoint {
             if (root.IsNone) return;
             foreach (OfficeXmlNode property in root.Children().ToList()) {
                 if (!property.Is(custom, "property")) continue;
-                collector.Add(OfficeHiddenDataKind.CustomProperties, "/docProps/custom.xml",
+                collector.Add(OfficeHiddenDataKinds.CustomProperties, "/docProps/custom.xml",
                     "Custom property '" + (property.Attribute("name") ?? string.Empty) + "'", property.InnerText, () => {
                         property.Remove();
                         properties.MarkEdited();
                     });
             }
-            if (collector.Removes(OfficeHiddenDataKind.CustomProperties) && root.FirstChild.IsNone)
+            if (collector.Removes(OfficeHiddenDataKinds.CustomProperties) && root.FirstChild.IsNone)
                 DetachHiddenPart(package, null, id, part);
         }
 
@@ -75,13 +75,13 @@ namespace OfficeIMO.PowerPoint {
             const string thumbnail = "http://schemas.openxmlformats.org/package/2006/relationships/metadata/thumbnail";
             foreach (PackageGraphRelationship edge in edges) {
                 if (edge.Type == customXml && edge.Owner == PresentationPartRef.Name) {
-                    collector.Add(OfficeHiddenDataKind.CustomXml, edge.Part, "Custom XML data part",
+                    collector.Add(OfficeHiddenDataKinds.CustomXml, edge.Part, "Custom XML data part",
                         ReadOwnedCustomXmlNamespace(package, edge.Part), () => DetachHiddenPart(package, edge.Owner, edge.Id, edge.Part));
                 }
             }
             foreach (PackageGraphRelationship edge in edges) {
                 if (edge.Type == thumbnail && edge.Owner == null) {
-                    collector.Add(OfficeHiddenDataKind.Thumbnail, edge.Part, "Document thumbnail image", null,
+                    collector.Add(OfficeHiddenDataKinds.Thumbnail, edge.Part, "Document thumbnail image", null,
                         () => DetachHiddenPart(package, null, edge.Id, edge.Part));
                     break;
                 }
@@ -115,7 +115,7 @@ namespace OfficeIMO.PowerPoint {
             }
             foreach (PackageGraphRelationship edge in edges) {
                 if (edge.ContentType.EndsWith(".printerSettings", StringComparison.OrdinalIgnoreCase))
-                    collector.Add(OfficeHiddenDataKind.PrinterSettings, edge.Part, "Printer settings", null, () => {
+                    collector.Add(OfficeHiddenDataKinds.PrinterSettings, edge.Part, "Printer settings", null, () => {
                         if (edge.Owner is { } owner) RemoveOwnedPrinterSettingsReferences(owner, edge.Id);
                         DetachHiddenPart(package, edge.Owner, edge.Id, edge.Part);
                     });
@@ -208,7 +208,7 @@ namespace OfficeIMO.PowerPoint {
             }
 
             void Record(PowerPointPartRef part, OfficeXmlNode author, string type) =>
-                collector.Add(OfficeHiddenDataKind.PersonalIdentities, part.Name, "Comment author no comment refers to",
+                collector.Add(OfficeHiddenDataKinds.PersonalIdentities, part.Name, "Comment author no comment refers to",
                     author.Attribute("name"), () => {
                         author.Remove();
                         part.MarkEdited();

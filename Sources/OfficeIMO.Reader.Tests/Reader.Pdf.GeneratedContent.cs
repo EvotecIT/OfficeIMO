@@ -17,7 +17,7 @@ public sealed class ReaderPdfGeneratedContentTests {
         var block = Assert.Single(document.Pages.SelectMany(page => page.Blocks), block => block.Kind == "table");
         Assert.Empty(block.Text);
         Assert.False(string.IsNullOrWhiteSpace(block.Id));
-        Assert.Equal(1, block.Location!.Page);
+        Assert.Equal(1, block.Location!.PageNumber);
         Assert.NotNull(block.Region);
         Assert.True(block.Region!.Width > 0 && block.Region.Height > 0);
         Assert.Contains(document.Pages.SelectMany(page => page.Tables).SelectMany(table => table.Rows), row => row.Contains("A-100") && row.Contains("Alpha"));

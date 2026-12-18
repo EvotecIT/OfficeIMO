@@ -61,20 +61,20 @@ Only AI-specific source labels are removed by `RemoveAiSourceMetadata`; a label 
 
 ## With hidden data
 
-`RemoveHiddenData` reports provenance as `OfficeHiddenDataKind.Provenance` findings and keeps them unless you select that kind. `options.Provenance` chooses which kinds of record go; this example removes the AI label and keeps the Content Credentials:
+`RemoveHiddenData` reports provenance as `OfficeHiddenDataKinds.Provenance` findings and keeps them unless you select that kind. `options.Provenance` chooses which kinds of record go; this example removes the AI label and keeps the Content Credentials:
 
 ```csharp
 using OfficeIMO;
 
 var options = new OfficeHiddenDataOptions {
-    Kinds = OfficeHiddenDataKind.Default | OfficeHiddenDataKind.Provenance
+    Kinds = OfficeHiddenDataKinds.Default | OfficeHiddenDataKinds.Provenance
 };
 options.Provenance.RemoveC2paManifests = false;
 options.Provenance.RemoveExternalC2paReferences = false;
 options.Provenance.RemoveAiSourceMetadata = true;
 
 OfficeHiddenDataReport report = OfficeDocument.RemoveHiddenData("Report.docx", "Report-shared.docx", options);
-foreach (OfficeHiddenDataFinding finding in report.GetFindings(OfficeHiddenDataKind.Provenance)) {
+foreach (OfficeHiddenDataFinding finding in report.GetFindings(OfficeHiddenDataKinds.Provenance)) {
     Console.WriteLine($"{finding.Outcome} in {finding.Part ?? "the file"} ({finding.Reason}): {finding.Description}");
 }
 ```

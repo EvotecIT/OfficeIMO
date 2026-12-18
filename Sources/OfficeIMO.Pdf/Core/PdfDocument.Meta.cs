@@ -17,7 +17,9 @@ namespace OfficeIMO.Pdf;
 ///     .Save("hello.pdf");
 /// </code>
 /// </example>
-public sealed partial class PdfDocument : IDisposable {
+public sealed partial class PdfDocument : IOfficeDocument {
+    OfficeDocumentFormat IOfficeDocument.Format => OfficeDocumentFormat.Pdf;
+
     private readonly System.Collections.Generic.List<IPdfBlock> _blocks = new();
     private PdfCreateOptions? _optionsStorage;
     private readonly System.Collections.Generic.Stack<System.Action<IPdfBlock>>? _blockScopes;

@@ -3,7 +3,7 @@ using OfficeIMO.Reader;
 namespace OfficeIMO.AI;
 
 /// <summary>Terminal engine state; cancellation is surfaced through OperationCanceledException.</summary>
-public enum OfficeAiResultStatus {
+public enum OfficeAIResultStatus {
     /// <summary>All selected evidence was processed; semantic correctness still requires assessment.</summary>
     Completed,
     /// <summary>Some selected evidence could not be processed or source diagnostics limit completeness.</summary>
@@ -15,21 +15,21 @@ public enum OfficeAiResultStatus {
 }
 
 /// <summary>Deterministically checked source reference; semantic entailment is deliberately not implied.</summary>
-public sealed record OfficeAiCitation(string EvidenceId, int? Page, string? Quote, bool QuoteMatched) {
+public sealed record OfficeAICitation(string EvidenceId, [property: System.Text.Json.Serialization.JsonPropertyName("page")] int? PageNumber, string? Quote, bool QuoteMatched) {
     /// <summary>Recognition provenance copied from source evidence; never supplied by the model.</summary>
     public OfficeDocumentRecognitionEvidence? Recognition { get; init; }
 
     /// <summary>Zero-based UTF-16 offset of the matched quote in the original snapshot evidence; null for images.</summary>
     public int? QuoteStart { get; init; }
     /// <summary>Original snapshot location, copied from evidence rather than supplied by the model.</summary>
-    public OfficeAiSourceLocation? SourceLocation { get; init; }
+    public OfficeAISourceLocation? SourceLocation { get; init; }
 }
 
 /// <summary>A contiguous UTF-16 range supplied in a successfully validated request.</summary>
-public sealed record OfficeAiEvidenceRange(string EvidenceId, int Start, int Length);
+public sealed record OfficeAIEvidenceRange(string EvidenceId, int Start, int Length);
 
 /// <summary>Whether Ask, Explain or Summarize combines the validated batch observations.</summary>
-public enum OfficeAiSynthesisStatus {
+public enum OfficeAISynthesisStatus {
     /// <summary>The operation did not need multi-batch synthesis.</summary>
     NotRequired,
     /// <summary>All draft groups were combined into a single validated response.</summary>
@@ -39,10 +39,10 @@ public enum OfficeAiSynthesisStatus {
 }
 
 /// <summary>Model-authored text with validated source references; interpretation still requires review.</summary>
-public sealed record OfficeAiClaim(string Text, IReadOnlyList<OfficeAiCitation> Citations);
+public sealed record OfficeAIClaim(string Text, IReadOnlyList<OfficeAICitation> Citations);
 
 /// <summary>Explicit field outcome, including ambiguous and conflicting observations.</summary>
-public enum OfficeAiFieldStatus {
+public enum OfficeAIFieldStatus {
     /// <summary>A source-linked raw value was found and normalized.</summary>
     Present,
     /// <summary>No value was found in processed evidence.</summary>
@@ -58,10 +58,10 @@ public enum OfficeAiFieldStatus {
 }
 
 /// <summary>Raw and locally normalized extraction; normalized values use invariant transport syntax.</summary>
-public sealed record OfficeAiField(string Name, OfficeAiFieldType Type, OfficeAiFieldStatus Status,
-    string? RawValue, string? NormalizedValue, IReadOnlyList<OfficeAiCitation> Citations) {
+public sealed record OfficeAIField(string Name, OfficeAIFieldType Type, OfficeAIFieldStatus Status,
+    string? RawValue, string? NormalizedValue, IReadOnlyList<OfficeAICitation> Citations) {
     /// <summary>Whether a present normalized value occurs in a matched text quote. This does not verify field meaning or OCR correctness.</summary>
-    public bool TextValueMatched => Status == OfficeAiFieldStatus.Present && RawValue is not null && NormalizedValue is not null
+    public bool TextValueMatched => Status == OfficeAIFieldStatus.Present && RawValue is not null && NormalizedValue is not null
         && Citations.Any(citation => citation.QuoteMatched && citation.Quote?.Contains(RawValue, StringComparison.Ordinal) == true);
     /// <summary>Whether any cited OCR evidence lacks completed passing review checks.</summary>
     public bool RecognitionReviewRequired => Citations.Any(citation => citation.Recognition is { } recognition
@@ -70,13 +70,13 @@ public sealed record OfficeAiField(string Name, OfficeAiFieldType Type, OfficeAi
 }
 
 /// <summary>AI-proposed block expressed in Reader's model, with evidence kept separately.</summary>
-public sealed record OfficeAiBlock(OfficeDocumentBlock Block, IReadOnlyList<OfficeAiCitation> Citations);
+public sealed record OfficeAIBlock(OfficeDocumentBlock Block, IReadOnlyList<OfficeAICitation> Citations);
 
 /// <summary>AI-proposed table in Reader's model; it is a review candidate, not verified source structure.</summary>
-public sealed record OfficeAiTable(ReaderTable Table, IReadOnlyList<OfficeAiCitation> Citations);
+public sealed record OfficeAITable(ReaderTable Table, IReadOnlyList<OfficeAICitation> Citations);
 
 /// <summary>Snapshot-bound output from one document operation.</summary>
-public sealed record OfficeAiResult {
+public sealed record OfficeAIResult {
     /// <summary>Stable result schema identifier.</summary>
     public string Schema => "officeimo.ai.result.v1";
     /// <summary>Operation identity generated by the engine.</summary>
@@ -86,29 +86,29 @@ public sealed record OfficeAiResult {
     /// <summary>Fingerprint of the exact evidence projection used by this operation.</summary>
     public required string SnapshotHash { get; init; }
     /// <summary>Operation that produced this result.</summary>
-    public OfficeAiOperation Operation { get; init; }
+    public OfficeAIOperation Operation { get; init; }
     /// <summary>Actual execution profile captured before inference.</summary>
-    public required OfficeAiExecutionProfile Profile { get; init; }
+    public required OfficeAIExecutionProfile Profile { get; init; }
     /// <summary>Terminal operation outcome.</summary>
-    public OfficeAiResultStatus Status { get; init; }
+    public OfficeAIResultStatus Status { get; init; }
     /// <summary>Claims with validated evidence references.</summary>
-    public IReadOnlyList<OfficeAiClaim> Claims { get; init; } = Array.Empty<OfficeAiClaim>();
+    public IReadOnlyList<OfficeAIClaim> Claims { get; init; } = Array.Empty<OfficeAIClaim>();
     /// <summary>Exactly the requested named field outcomes.</summary>
-    public IReadOnlyList<OfficeAiField> Fields { get; init; } = Array.Empty<OfficeAiField>();
+    public IReadOnlyList<OfficeAIField> Fields { get; init; } = Array.Empty<OfficeAIField>();
     /// <summary>Proposed structural blocks.</summary>
-    public IReadOnlyList<OfficeAiBlock> Blocks { get; init; } = Array.Empty<OfficeAiBlock>();
+    public IReadOnlyList<OfficeAIBlock> Blocks { get; init; } = Array.Empty<OfficeAIBlock>();
     /// <summary>Proposed rectangular tables.</summary>
-    public IReadOnlyList<OfficeAiTable> Tables { get; init; } = Array.Empty<OfficeAiTable>();
+    public IReadOnlyList<OfficeAITable> Tables { get; init; } = Array.Empty<OfficeAITable>();
     /// <summary>Identifiers fully supplied in successfully validated model requests.</summary>
     public IReadOnlyList<string> ProcessedEvidenceIds { get; init; } = Array.Empty<string>();
     /// <summary>Selected identifiers omitted due to request bounds or validation failures.</summary>
     public IReadOnlyList<string> OmittedEvidenceIds { get; init; } = Array.Empty<string>();
     /// <summary>Validated text coverage in original snapshot coordinates, including partially processed records.</summary>
-    public IReadOnlyList<OfficeAiEvidenceRange> ProcessedTextRanges { get; init; } = Array.Empty<OfficeAiEvidenceRange>();
+    public IReadOnlyList<OfficeAIEvidenceRange> ProcessedTextRanges { get; init; } = Array.Empty<OfficeAIEvidenceRange>();
     /// <summary>Number of model execution attempts, including cross-batch synthesis and failed calls.</summary>
     public int RequestCount { get; init; }
     /// <summary>Outcome of combining validated observations across requests.</summary>
-    public OfficeAiSynthesisStatus SynthesisStatus { get; init; }
+    public OfficeAISynthesisStatus SynthesisStatus { get; init; }
     /// <summary>Known selected pages for which no text/image evidence was available.</summary>
     public IReadOnlyList<int> EmptyPages { get; init; } = Array.Empty<int>();
     /// <summary>Non-content diagnostic codes; raw provider errors and document text are excluded.</summary>

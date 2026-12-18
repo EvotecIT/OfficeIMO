@@ -59,11 +59,11 @@ public sealed partial class HtmlRenderingTests {
     }
 
     private static bool HasDistinctHostFaces(string family) {
-        OfficeTrueTypeFont? regular = OfficeTrueTypeFont.TryLoadFontFamilyForText(family,
+        OfficeTrueTypeFont? regular = OfficeTrueTypeFont.LoadFontFamilyForTextOrNull(family,
             OfficeFontFaceDescriptor.Regular, "REGULAR", out OfficeFontStyle regularStyle);
-        OfficeTrueTypeFont? bold = OfficeTrueTypeFont.TryLoadFontFamilyForText(family,
+        OfficeTrueTypeFont? bold = OfficeTrueTypeFont.LoadFontFamilyForTextOrNull(family,
             OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold), "BOLD", out OfficeFontStyle boldStyle);
-        OfficeTrueTypeFont? italic = OfficeTrueTypeFont.TryLoadFontFamilyForText(family,
+        OfficeTrueTypeFont? italic = OfficeTrueTypeFont.LoadFontFamilyForTextOrNull(family,
             OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Italic), "ITALIC", out OfficeFontStyle italicStyle);
         return regular != null && bold != null && italic != null
             && regularStyle == OfficeFontStyle.Regular && boldStyle == OfficeFontStyle.Bold

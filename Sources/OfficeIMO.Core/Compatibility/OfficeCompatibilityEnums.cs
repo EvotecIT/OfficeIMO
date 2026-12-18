@@ -80,7 +80,7 @@ public enum OfficeCompatibilityState {
 
 /// <summary>Identifies fidelity dimensions affected by a compatibility decision.</summary>
 [Flags]
-public enum OfficeCompatibilityImpact {
+public enum OfficeCompatibilityImpacts {
     /// <summary>No fidelity dimension is affected.</summary>
     None = 0,
     /// <summary>Document meaning or structure changes.</summary>

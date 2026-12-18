@@ -200,7 +200,7 @@ public partial class PdfInspectorTests {
         PdfReadPage page = Assert.Single(PdfReadDocument.Open(pdf).Pages);
 
         Assert.True(page.GetGeometry().HasEmptyEffectiveBoxIntersection);
-        Assert.Throws<InvalidOperationException>(() => page.GetPageSize());
+        Assert.Throws<InvalidOperationException>(() => page.GetPageSizeInPoints());
         // The page's text is still content; plain extraction lays it out on the MediaBox.
         Assert.Equal("Outside the crop", page.ExtractText().Trim());
         using var loaded = PdfDocument.Load(pdf);

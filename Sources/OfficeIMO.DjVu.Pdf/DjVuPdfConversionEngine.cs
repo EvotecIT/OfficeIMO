@@ -54,8 +54,8 @@ internal static class DjVuPdfConversionEngine {
         var diagnostics = new List<OfficeDiagnostic>();
         var textBudget = new DjVuPdfTextBudget(settings);
         var navigation = DjVuPdfNavigation.Project(document, pages, diagnostics, token);
-        var assets = (ocr?.Document.Assets ?? Array.Empty<OfficeDocumentAsset>()).Where(a => a.Location.Page.HasValue)
-            .ToDictionary(a => a.Location.Page!.Value);
+        var assets = (ocr?.Document.Assets ?? Array.Empty<OfficeDocumentAsset>()).Where(a => a.Location.PageNumber.HasValue)
+            .ToDictionary(a => a.Location.PageNumber!.Value);
         var recognitions = (ocr?.Recognitions ?? Array.Empty<OfficeDocumentOcrRecognition>()).ToDictionary(r => r.CandidateId, StringComparer.Ordinal);
         long imageBytes = 0;
         foreach (var page in pages) {
@@ -65,7 +65,7 @@ internal static class DjVuPdfConversionEngine {
             int imageWidth, imageHeight;
             if (assets.TryGetValue(page.Number, out var asset)) {
                 payload = asset.PayloadBytes!; imageWidth = asset.Width!.Value; imageHeight = asset.Height!.Value;
-                foreach (var diagnostic in ocr!.Document.Diagnostics.Where(d => d.Code.StartsWith("djvu.render.", StringComparison.Ordinal) && d.Location?.Page == page.Number))
+                foreach (var diagnostic in ocr!.Document.Diagnostics.Where(d => d.Code.StartsWith("djvu.render.", StringComparison.Ordinal) && d.Location?.PageNumber == page.Number))
                     Add(diagnostics, diagnostic.Code, diagnostic.Message, diagnostic.Code == "djvu.render.annotation-omitted"
                         ? OfficeConversionLossKind.Omission : OfficeConversionLossKind.Approximation, page.Number);
             } else {
@@ -102,7 +102,7 @@ internal static class DjVuPdfConversionEngine {
                 } else if (recognitions.TryGetValue("djvu-page-" + page.Number + "-ocr", out var recognized)) {
                     if (DjVuPdfText.AddOcr(canvas, page, recognized.Result, imageWidth, imageHeight, textBudget, diagnostics, token)) {
                         textSource = DjVuPdfTextSource.Ocr;
-                        evidence = ocr!.Document.Blocks.FirstOrDefault(b => b.Location.Page == page.Number && b.Recognition != null)?.Recognition;
+                        evidence = ocr!.Document.Blocks.FirstOrDefault(b => b.Location.PageNumber == page.Number && b.Recognition != null)?.Recognition;
                         Add(diagnostics, "djvu.pdf.ocr-text", "Searchable text was recognized by the explicitly supplied OCR engine.", OfficeConversionLossKind.Approximation, page.Number);
                     }
                 }
@@ -112,7 +112,7 @@ internal static class DjVuPdfConversionEngine {
         }
         if (ocr != null) foreach (var diagnostic in ocr.Diagnostics) Add(diagnostics, diagnostic.Code, diagnostic.Message,
             diagnostic.Severity == OfficeDiagnosticSeverity.Information ? OfficeConversionLossKind.None : OfficeConversionLossKind.Approximation,
-            diagnostic.Location?.Page);
+            diagnostic.Location?.PageNumber);
         token.ThrowIfCancellationRequested();
         return new PdfDocumentConversionResult(pdf, pdfReport).WithSourceConversionReport(
             new DjVuPdfConversionReport(document.SourceSha256, pageReports, diagnostics, ocr?.Report));

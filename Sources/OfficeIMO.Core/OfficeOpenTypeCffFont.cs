@@ -142,10 +142,10 @@ internal sealed class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOff
         return _ascender * Scale(fontSize);
     }
 
-    public List<List<OfficePoint>> GetTextContours(string text, double x, double y, double fontSize) =>
+    public IReadOnlyList<IReadOnlyList<OfficePoint>> GetTextContours(string text, double x, double y, double fontSize) =>
         GetTextContoursBounded(text, x, y, fontSize, int.MaxValue, CancellationToken.None);
 
-    public List<List<OfficePoint>> GetTextContoursBounded(
+    public IReadOnlyList<IReadOnlyList<OfficePoint>> GetTextContoursBounded(
         string text,
         double x,
         double y,
@@ -160,7 +160,7 @@ internal sealed class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOff
             cancellationToken,
             new OfficeCffOperationBudget());
 
-    public List<List<OfficePoint>> GetTextContoursBounded(
+    public IReadOnlyList<IReadOnlyList<OfficePoint>> GetTextContoursBounded(
         string text,
         double x,
         double y,
@@ -259,7 +259,7 @@ internal sealed class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOff
         return advance;
     }
 
-    public List<List<OfficePoint>> GetShapedTextContours(
+    public IReadOnlyList<IReadOnlyList<OfficePoint>> GetShapedTextContours(
         string text,
         OfficeTextShapingResult result,
         double x,
@@ -273,7 +273,7 @@ internal sealed class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOff
             int.MaxValue,
             CancellationToken.None);
 
-    public List<List<OfficePoint>> GetShapedTextContoursBounded(
+    public IReadOnlyList<IReadOnlyList<OfficePoint>> GetShapedTextContoursBounded(
         string text,
         OfficeTextShapingResult result,
         double x,
@@ -290,7 +290,7 @@ internal sealed class OfficeOpenTypeCffFont : IOfficeCffBoundedFontProgram, IOff
             cancellationToken,
             new OfficeCffOperationBudget());
 
-    public List<List<OfficePoint>> GetShapedTextContoursBounded(
+    public IReadOnlyList<IReadOnlyList<OfficePoint>> GetShapedTextContoursBounded(
         string text,
         OfficeTextShapingResult result,
         double x,

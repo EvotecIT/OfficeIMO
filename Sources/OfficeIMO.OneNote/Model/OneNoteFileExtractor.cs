@@ -24,6 +24,8 @@ public sealed class OneNoteFileExtractionOptions {
 
 /// <summary>One payload found by <see cref="OneNoteFileExtractor"/>.</summary>
 public sealed class OneNoteExtractedFile {
+    internal OneNoteExtractedFile() { }
+
     /// <summary><c>attachment</c>, <c>image</c> or <c>media</c>.</summary>
     public string Kind { get; internal set; } = string.Empty;
 

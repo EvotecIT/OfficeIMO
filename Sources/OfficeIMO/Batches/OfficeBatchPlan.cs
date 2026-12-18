@@ -5,6 +5,8 @@ public sealed record OfficeBatchPlanItem(string InputPath, string? OutputPath, s
 
 /// <summary>Bounded preflight without rendering, destination reservations or checkpoint reuse.</summary>
 public sealed class OfficeBatchPlan {
+    internal OfficeBatchPlan() { }
+
     /// <summary>Whether preflight found eligible input without blocking findings.</summary>
     public bool CanRun => Selected > 0 && Failed == 0;
     /// <summary>Discovered inputs.</summary>

@@ -5,8 +5,8 @@
 One row per exported member and overload of every authoring receiver, with its proposed 4.0 form under the [#3344](https://github.com/EvotecIT/OfficeIMO/issues/3344) maps. 
 Built from the Release assemblies for net10.0, netstandard2.0. Treatments and flags are described in [the ledger tool's README](../FluentLedger/README.md).
 
-- net10.0: 7831 public types, 2003 authoring receivers, 39530 members
-- netstandard2.0: 7772 public types, 1982 authoring receivers, 39178 members
+- net10.0: 7829 public types, 1984 authoring receivers, 39281 members
+- netstandard2.0: 7770 public types, 1963 authoring receivers, 38929 members
 
 ## Treatments by package
 
@@ -30,7 +30,7 @@ Built from the Release assemblies for net10.0, netstandard2.0. Treatments and fl
 | [OfficeIMO.CodeGlyphX](OfficeIMO.CodeGlyphX.json) |  | 10 |  |  |  |  |  | 1 |  |  |  | 10 |  |  |  | 21 |
 | [OfficeIMO.Comic](OfficeIMO.Comic.json) |  | 3 |  | 1 |  |  |  | 3 |  |  |  | 9 |  |  |  | 16 |
 | [OfficeIMO.Confluence](OfficeIMO.Confluence.json) |  | 58 |  |  | 4 |  |  | 19 | 4 |  |  | 57 |  |  |  | 142 |
-| [OfficeIMO.Core](OfficeIMO.Core.json) |  | 717 | 18 | 13 | 69 | 49 | 56 | 255 | 18 | 505 | 183 | 621 | 227 |  | 2 | 2733 |
+| [OfficeIMO.Core](OfficeIMO.Core.json) |  | 708 | 18 | 14 | 69 | 49 | 56 | 254 | 18 | 505 | 183 | 620 | 227 |  | 2 | 2723 |
 | [OfficeIMO.Csv](OfficeIMO.Csv.json) |  | 76 |  | 1 | 18 |  | 3 | 23 | 6 | 15 |  | 90 | 21 |  |  | 253 |
 | [OfficeIMO.Data.Arrow](OfficeIMO.Data.Arrow.json) |  | 7 |  |  |  |  |  | 1 | 1 |  |  | 6 |  |  |  | 15 |
 | [OfficeIMO.Data.Conversions](OfficeIMO.Data.Conversions.json) |  | 22 |  |  | 1 |  |  | 2 | 36 | 2 |  | 35 |  |  |  | 98 |
@@ -73,20 +73,20 @@ Built from the Release assemblies for net10.0, netstandard2.0. Treatments and fl
 | [OfficeIMO.Latex](OfficeIMO.Latex.json) |  | 27 | 3 | 1 | 1 |  |  | 4 |  | 41 |  | 37 |  |  |  | 114 |
 | [OfficeIMO.Latex.Markdown](OfficeIMO.Latex.Markdown.json) |  | 7 |  |  |  |  |  | 4 | 6 |  |  | 19 |  |  |  | 36 |
 | [OfficeIMO.Latex.Pdf](OfficeIMO.Latex.Pdf.json) |  | 2 |  |  |  |  |  | 2 |  |  |  | 9 |  |  |  | 13 |
-| [OfficeIMO.Markdown](OfficeIMO.Markdown.json) |  | 289 |  | 6 | 66 | 3 | 30 | 88 | 9 | 152 |  | 344 | 26 |  |  | 1013 |
+| [OfficeIMO.Markdown](OfficeIMO.Markdown.json) |  | 270 |  | 6 | 66 | 3 | 30 | 87 | 9 | 151 |  | 344 | 26 |  |  | 992 |
 | [OfficeIMO.Markdown.Html](OfficeIMO.Markdown.Html.json) |  | 16 |  | 1 | 1 |  |  | 7 | 6 | 8 |  | 37 |  |  |  | 76 |
 | [OfficeIMO.Markdown.Pdf](OfficeIMO.Markdown.Pdf.json) |  | 66 |  | 1 | 3 |  | 1 | 9 | 6 |  |  | 91 | 2 |  |  | 179 |
-| [OfficeIMO.MarkdownRenderer](OfficeIMO.MarkdownRenderer.json) |  | 71 | 4 | 3 | 48 |  |  | 7 |  | 17 |  | 40 | 1 |  |  | 191 |
+| [OfficeIMO.MarkdownRenderer](OfficeIMO.MarkdownRenderer.json) |  | 66 | 4 | 3 | 48 |  |  | 6 |  | 17 |  | 40 | 1 |  |  | 185 |
 | [OfficeIMO.MarkdownRenderer.Wpf](OfficeIMO.MarkdownRenderer.Wpf.json) |  | 1 |  |  |  |  |  | 1 |  | 1 |  |  |  |  |  | 3 |
 | [OfficeIMO.Markup](OfficeIMO.Markup.json) |  | 62 |  |  |  |  | 1 | 19 | 1 | 32 |  | 69 | 1 |  |  | 185 |
 | [OfficeIMO.Markup.PowerPoint](OfficeIMO.Markup.PowerPoint.json) |  | 14 |  |  |  |  |  | 2 | 6 |  |  | 20 |  |  |  | 42 |
 | [OfficeIMO.Mhtml](OfficeIMO.Mhtml.json) |  | 18 |  | 2 |  |  |  | 8 |  | 1 |  | 30 |  |  |  | 59 |
 | [OfficeIMO.Mhtml.Pdf](OfficeIMO.Mhtml.Pdf.json) |  | 1 |  |  |  |  |  | 2 |  |  |  | 7 |  |  |  | 10 |
 | [OfficeIMO.Mobi](OfficeIMO.Mobi.json) |  | 2 |  | 1 |  |  |  | 3 |  |  |  | 8 |  |  |  | 14 |
-| [OfficeIMO.Ocr](OfficeIMO.Ocr.json) |  | 55 |  |  | 1 |  |  | 10 |  | 4 |  | 20 | 2 |  |  | 92 |
+| [OfficeIMO.Ocr](OfficeIMO.Ocr.json) |  | 46 |  |  | 1 |  |  | 8 |  | 3 |  | 20 | 2 |  |  | 80 |
 | [OfficeIMO.Ocr.Process](OfficeIMO.Ocr.Process.json) |  | 33 |  |  |  |  |  | 3 |  |  |  | 32 |  |  |  | 68 |
 | [OfficeIMO.Ocr.Tesseract](OfficeIMO.Ocr.Tesseract.json) |  | 21 |  |  |  |  |  | 4 |  |  |  | 24 |  |  |  | 49 |
-| [OfficeIMO.OneNote](OfficeIMO.OneNote.json) | 2 | 202 | 3 | 2 | 17 |  | 8 | 56 | 17 | 61 |  | 271 | 25 |  |  | 664 |
+| [OfficeIMO.OneNote](OfficeIMO.OneNote.json) | 2 | 197 | 3 | 2 | 16 |  | 8 | 55 | 17 | 61 |  | 267 | 25 |  |  | 653 |
 | [OfficeIMO.OneNote.Html](OfficeIMO.OneNote.Html.json) |  | 9 |  |  |  |  |  | 4 | 16 |  |  | 23 |  |  |  | 52 |
 | [OfficeIMO.OneNote.Markdown](OfficeIMO.OneNote.Markdown.json) |  | 8 |  | 1 | 1 |  |  | 2 | 12 |  |  | 12 |  |  |  | 36 |
 | [OfficeIMO.OneNote.Pdf](OfficeIMO.OneNote.Pdf.json) |  | 4 |  |  |  |  |  | 2 | 12 |  |  | 12 |  |  |  | 30 |
@@ -96,7 +96,7 @@ Built from the Release assemblies for net10.0, netstandard2.0. Treatments and fl
 | [OfficeIMO.OpenDocument.Ods.Pdf](OfficeIMO.OpenDocument.Ods.Pdf.json) |  | 4 |  |  |  |  |  | 4 | 12 |  |  | 18 |  |  |  | 38 |
 | [OfficeIMO.OpenDocument.Odt.Pdf](OfficeIMO.OpenDocument.Odt.Pdf.json) |  | 6 |  |  |  |  |  | 6 | 17 |  |  | 27 |  |  |  | 56 |
 | [OfficeIMO.Opml](OfficeIMO.Opml.json) |  | 35 | 1 | 1 | 3 |  | 2 | 20 | 4 | 10 |  | 45 |  |  |  | 121 |
-| [OfficeIMO.Pdf](OfficeIMO.Pdf.json) | 6 | 1211 | 11 | 10 | 238 | 11 | 62 | 242 | 21 | 236 | 1 | 1665 | 60 |  | 14 | 3788 |
+| [OfficeIMO.Pdf](OfficeIMO.Pdf.json) | 6 | 1211 | 11 | 10 | 238 | 11 | 62 | 243 | 21 | 236 | 3 | 1665 | 68 |  | 14 | 3799 |
 | [OfficeIMO.Pdf.ChartForgeX](OfficeIMO.Pdf.ChartForgeX.json) |  |  |  |  |  |  | 2 |  |  |  |  | 2 |  |  |  | 4 |
 | [OfficeIMO.Pdf.CodeGlyphX](OfficeIMO.Pdf.CodeGlyphX.json) |  |  |  |  |  |  |  |  |  |  |  | 4 |  |  |  | 4 |
 | [OfficeIMO.Pdf.Excel](OfficeIMO.Pdf.Excel.json) |  | 14 |  |  | 3 |  |  | 2 | 6 |  |  | 19 |  |  |  | 44 |
@@ -112,7 +112,7 @@ Built from the Release assemblies for net10.0, netstandard2.0. Treatments and fl
 | [OfficeIMO.PowerPoint.OpenDocument](OfficeIMO.PowerPoint.OpenDocument.json) |  | 12 |  |  |  |  |  | 6 | 16 |  |  | 29 |  |  |  | 63 |
 | [OfficeIMO.PowerPoint.Pdf](OfficeIMO.PowerPoint.Pdf.json) |  | 10 |  |  |  | 1 |  | 2 | 6 |  |  | 19 | 3 |  |  | 41 |
 | [OfficeIMO.Printing](OfficeIMO.Printing.json) |  | 41 |  |  | 1 |  |  | 17 | 1 | 3 | 43 | 45 | 88 |  |  | 239 |
-| [OfficeIMO.Project](OfficeIMO.Project.json) | 3 | 284 | 7 | 1 | 41 | 1 | 14 | 39 | 9 | 78 |  | 267 | 21 |  | 4 | 769 |
+| [OfficeIMO.Project](OfficeIMO.Project.json) | 3 | 284 | 7 | 1 | 41 | 1 | 14 | 40 | 9 | 78 |  | 267 | 21 |  | 4 | 770 |
 | [OfficeIMO.Project.Pdf](OfficeIMO.Project.Pdf.json) |  | 2 |  |  |  |  |  | 2 |  |  |  | 8 |  |  |  | 12 |
 | [OfficeIMO.Publisher](OfficeIMO.Publisher.json) |  | 21 |  | 1 | 16 |  | 9 | 20 | 5 | 8 |  | 36 | 2 |  |  | 118 |
 | [OfficeIMO.Publisher.Pdf](OfficeIMO.Publisher.Pdf.json) |  | 1 |  |  |  |  |  | 2 | 6 |  |  | 7 |  |  |  | 16 |
@@ -121,7 +121,7 @@ Built from the Release assemblies for net10.0, netstandard2.0. Treatments and fl
 | [OfficeIMO.Reader.Archives](OfficeIMO.Reader.Archives.json) |  | 10 |  |  | 2 |  | 1 | 1 |  |  |  | 9 |  |  |  | 23 |
 | [OfficeIMO.Reader.AsciiDoc](OfficeIMO.Reader.AsciiDoc.json) |  | 6 |  |  | 2 |  | 1 | 1 |  |  |  | 6 |  |  |  | 16 |
 | [OfficeIMO.Reader.Chm](OfficeIMO.Reader.Chm.json) |  | 3 |  |  | 2 |  | 1 | 2 |  |  |  | 4 |  |  |  | 12 |
-| [OfficeIMO.Reader.Core](OfficeIMO.Reader.Core.json) |  | 636 | 1 | 15 | 15 |  | 7 | 67 | 10 | 21 |  | 118 | 4 |  | 2 | 896 |
+| [OfficeIMO.Reader.Core](OfficeIMO.Reader.Core.json) |  | 480 | 1 | 15 | 15 |  | 7 | 57 | 8 | 20 |  | 118 | 4 |  | 2 | 727 |
 | [OfficeIMO.Reader.Csv](OfficeIMO.Reader.Csv.json) |  | 4 |  |  |  |  | 1 | 1 |  | 1 |  | 3 |  |  |  | 10 |
 | [OfficeIMO.Reader.Dbf](OfficeIMO.Reader.Dbf.json) |  | 4 |  |  | 2 |  | 1 | 1 |  |  |  | 3 |  |  |  | 11 |
 | [OfficeIMO.Reader.DjVu](OfficeIMO.Reader.DjVu.json) |  | 7 |  |  | 2 |  | 1 | 2 | 2 |  |  | 5 |  |  |  | 19 |
@@ -136,7 +136,7 @@ Built from the Release assemblies for net10.0, netstandard2.0. Treatments and fl
 | [OfficeIMO.Reader.Jupyter](OfficeIMO.Reader.Jupyter.json) |  | 6 |  |  |  |  | 1 | 1 |  |  |  | 6 |  |  |  | 14 |
 | [OfficeIMO.Reader.Latex](OfficeIMO.Reader.Latex.json) |  | 4 |  |  | 2 |  | 1 | 1 |  |  |  | 4 |  |  |  | 12 |
 | [OfficeIMO.Reader.Markdown](OfficeIMO.Reader.Markdown.json) |  | 2 |  |  | 2 |  | 1 | 1 |  |  |  | 1 |  |  |  | 7 |
-| [OfficeIMO.Reader.Ocr](OfficeIMO.Reader.Ocr.json) |  | 70 |  |  | 6 |  |  | 9 |  |  |  | 26 |  |  |  | 111 |
+| [OfficeIMO.Reader.Ocr](OfficeIMO.Reader.Ocr.json) |  | 33 |  |  | 6 |  |  | 4 |  |  |  | 26 |  |  |  | 69 |
 | [OfficeIMO.Reader.OneNote](OfficeIMO.Reader.OneNote.json) |  | 5 |  |  | 2 |  | 1 | 1 |  |  |  | 4 |  |  |  | 13 |
 | [OfficeIMO.Reader.OpenDocument](OfficeIMO.Reader.OpenDocument.json) |  | 13 |  |  | 1 |  | 1 | 1 |  | 1 |  | 12 |  |  |  | 29 |
 | [OfficeIMO.Reader.Opml](OfficeIMO.Reader.Opml.json) |  | 4 |  |  | 2 |  | 1 | 1 |  |  |  | 5 |  |  |  | 13 |
@@ -175,8 +175,8 @@ Built from the Release assemblies for net10.0, netstandard2.0. Treatments and fl
 | [OfficeIMO.Word.ChartForgeX](OfficeIMO.Word.ChartForgeX.json) |  |  |  |  |  |  | 4 |  |  |  |  |  |  |  |  | 4 |
 | [OfficeIMO.Word.CodeGlyphX](OfficeIMO.Word.CodeGlyphX.json) |  |  |  |  |  |  | 4 |  |  |  |  |  |  |  |  | 4 |
 | [OfficeIMO.Word.GoogleDocs](OfficeIMO.Word.GoogleDocs.json) |  | 148 |  | 1 | 12 |  |  | 23 | 1 | 17 |  | 147 | 3 |  | 1 | 353 |
-| [OfficeIMO.Word.Html](OfficeIMO.Word.Html.json) |  | 79 | 1 | 2 | 1 |  | 12 | 9 | 15 | 14 |  | 106 | 1 |  |  | 240 |
-| [OfficeIMO.Word.Markdown](OfficeIMO.Word.Markdown.json) |  | 61 |  | 1 | 2 |  | 2 | 11 | 12 | 1 |  | 55 | 1 |  |  | 146 |
+| [OfficeIMO.Word.Html](OfficeIMO.Word.Html.json) |  | 79 | 1 | 2 | 1 |  | 12 | 11 | 15 | 14 | 4 | 106 | 17 |  |  | 262 |
+| [OfficeIMO.Word.Markdown](OfficeIMO.Word.Markdown.json) |  | 50 |  | 1 | 2 |  | 2 | 10 | 12 | 1 |  | 55 | 1 |  |  | 134 |
 | [OfficeIMO.Word.OpenDocument](OfficeIMO.Word.OpenDocument.json) |  | 10 |  |  |  |  |  | 4 | 12 |  |  | 20 |  |  |  | 46 |
 | [OfficeIMO.Word.Pdf](OfficeIMO.Word.Pdf.json) |  | 16 |  |  |  | 2 |  | 4 | 16 | 3 |  | 31 | 4 |  |  | 76 |
 | [OfficeIMO.Word.Rtf](OfficeIMO.Word.Rtf.json) |  | 2 |  |  | 3 |  |  | 4 | 12 | 1 |  | 13 | 1 |  |  | 36 |
@@ -186,7 +186,7 @@ Built from the Release assemblies for net10.0, netstandard2.0. Treatments and fl
 | [OfficeIMO.Xps.Pdf](OfficeIMO.Xps.Pdf.json) |  | 3 |  |  |  |  |  | 2 | 6 |  |  | 9 | 2 |  |  | 22 |
 | [OfficeIMO.Yaml](OfficeIMO.Yaml.json) |  | 75 | 14 | 7 | 18 |  | 5 | 33 | 5 | 53 |  | 103 | 19 |  | 2 | 334 |
 | [OfficeIMO.Yaml.Configuration](OfficeIMO.Yaml.Configuration.json) |  | 2 |  |  |  |  | 6 | 2 |  |  |  |  | 2 |  |  | 12 |
-| **All** | 29 | 11189 | 290 | 148 | 2243 | 113 | 1106 | 2723 | 975 | 3761 | 847 | 14192 | 1788 |  | 126 | 39530 |
+| **All** | 29 | 10938 | 290 | 149 | 2242 | 113 | 1106 | 2705 | 973 | 3758 | 853 | 14187 | 1812 |  | 126 | 39281 |
 
 ## Decisions by reason
 
@@ -213,10 +213,10 @@ What PowerForge.Generators produces for each member once its receiver is marked 
 
 | Form | Rows | Receivers | Examples |
 | --- | ---: | ---: | --- |
-| `generated` | 11189 | 1479 | `OfficeAiIntelligenceXOptions.AccountId`, `OfficeAiIntelligenceXOptions.ApiKey`, `OfficeAiIntelligenceXOptions.AuthStore`, `OfficeAiIntelligenceXOptions.CopilotOptions`, `OfficeAiIntelligenceXOptions.Endpoint`, `OfficeAiIntelligenceXOptions.LoadCodexAuthJson` |
+| `generated` | 10938 | 1457 | `OfficeAIIntelligenceXOptions.AccountId`, `OfficeAIIntelligenceXOptions.ApiKey`, `OfficeAIIntelligenceXOptions.AuthStore`, `OfficeAIIntelligenceXOptions.CopilotOptions`, `OfficeAIIntelligenceXOptions.Endpoint`, `OfficeAIIntelligenceXOptions.LoadCodexAuthJson` |
 | `generated-configure` | 270 | 143 | `BibliographyContributor.Name`, `OfficeVisualConversionResult.Artifact`, `OfficeDrawing.Fonts`, `OfficeDrawingShape.Shape`, `OfficeSvgDrawingReaderOptions.Fonts`, `EmailDocument.Body` |
 | `generated-collection` | 211 | 93 | `AdfDocument.Content`, `AdfNode.Content`, `AdfNode.Marks`, `BibliographyDate.NativeFields`, `BibliographyItem.Contributors`, `BibliographyItem.Dates` |
-| `configure` | 148 | 103 | `AdfHtmlExportOptions.ExtensionResolver`, `AdfLoadOptions.OnReport`, `AdfMarkdownExportOptions.ExtensionResolver`, `HtmlAdfExportOptions.LocalIdFactory`, `MarkdownAdfExportOptions.LocalIdFactory`, `ArchiveExtractionOptions.IncludeFile` |
+| `configure` | 149 | 104 | `AdfHtmlExportOptions.ExtensionResolver`, `AdfLoadOptions.OnReport`, `AdfMarkdownExportOptions.ExtensionResolver`, `HtmlAdfExportOptions.LocalIdFactory`, `MarkdownAdfExportOptions.LocalIdFactory`, `ArchiveExtractionOptions.IncludeFile` |
 | `[FluentMutator]` | 29 | 18 | `AccessDesigner.SetEventBinding`, `AccessDesignerControl.SetLookup`, `AccessDocument.SetVbaProject`, `AccessTable.SetDataMacro`, `BibliographyItem.SetIdentifier`, `EpubPublication.SetContentXml` |
 | `[Fluent]` | 19 | 9 | `DocBookDocument.Root`, `OdgPage.Background`, `OdgPage.MasterBackground`, `OpmlDocument.Head`, `PdfCreateOptions.PageSetup`, `PdfPageSetup.EvenPageFooter` |
 | `PFF015` | 3 | 3 | `HtmlRenderRequest.Options`, `DetailsBlock.ChildBlocks`, `TableCell.ChildBlocks` |

@@ -14,24 +14,24 @@ public partial class PdfSanitizerTests {
 
         Assert.Equal("PDF", inspection.Format);
         Assert.All(inspection.Findings, static finding => Assert.Equal(OfficeHiddenDataOutcome.Found, finding.Outcome));
-        Assert.Contains(inspection.GetFindings(OfficeHiddenDataKind.DocumentProperties),
+        Assert.Contains(inspection.GetFindings(OfficeHiddenDataKinds.DocumentProperties),
             static finding => finding.Location == "Info/Author" && finding.Value == "PRIVATE-AUTHOR");
-        Assert.Contains(inspection.GetFindings(OfficeHiddenDataKind.DocumentProperties), static finding => finding.Location == "Catalog/Metadata");
-        Assert.Equal("PRIVATE-COMMENT", Assert.Single(inspection.GetFindings(OfficeHiddenDataKind.Comments)).Value);
-        Assert.Contains(inspection.GetFindings(OfficeHiddenDataKind.ActiveContent),
+        Assert.Contains(inspection.GetFindings(OfficeHiddenDataKinds.DocumentProperties), static finding => finding.Location == "Catalog/Metadata");
+        Assert.Equal("PRIVATE-COMMENT", Assert.Single(inspection.GetFindings(OfficeHiddenDataKinds.Comments)).Value);
+        Assert.Contains(inspection.GetFindings(OfficeHiddenDataKinds.ActiveContent),
             static finding => finding.Description.Contains("JavaScript", StringComparison.Ordinal));
-        Assert.Equal("payload.txt", Assert.Single(inspection.GetFindings(OfficeHiddenDataKind.Attachments)).Value);
-        Assert.Equal("PRIVATE-BOOKMARK", Assert.Single(inspection.GetFindings(OfficeHiddenDataKind.Bookmarks)).Value);
-        Assert.Equal("PRIVATE-LAYER", Assert.Single(inspection.GetFindings(OfficeHiddenDataKind.HiddenContent)).Value);
+        Assert.Equal("payload.txt", Assert.Single(inspection.GetFindings(OfficeHiddenDataKinds.Attachments)).Value);
+        Assert.Equal("PRIVATE-BOOKMARK", Assert.Single(inspection.GetFindings(OfficeHiddenDataKinds.Bookmarks)).Value);
+        Assert.Equal("PRIVATE-LAYER", Assert.Single(inspection.GetFindings(OfficeHiddenDataKinds.HiddenContent)).Value);
 
         OfficeHiddenDataResult removal = document.RemoveHiddenData();
 
-        foreach (OfficeHiddenDataKind removed in new[] { OfficeHiddenDataKind.DocumentProperties, OfficeHiddenDataKind.Comments, OfficeHiddenDataKind.ActiveContent }) {
+        foreach (OfficeHiddenDataKinds removed in new[] { OfficeHiddenDataKinds.DocumentProperties, OfficeHiddenDataKinds.Comments, OfficeHiddenDataKinds.ActiveContent }) {
             Assert.NotEmpty(removal.Report.GetFindings(removed));
             Assert.All(removal.Report.GetFindings(removed).Where(static finding => !IsKeptTitle(finding)),
                 static finding => Assert.Equal(OfficeHiddenDataOutcome.Removed, finding.Outcome));
         }
-        foreach (OfficeHiddenDataKind kept in new[] { OfficeHiddenDataKind.Attachments, OfficeHiddenDataKind.Bookmarks, OfficeHiddenDataKind.HiddenContent }) {
+        foreach (OfficeHiddenDataKinds kept in new[] { OfficeHiddenDataKinds.Attachments, OfficeHiddenDataKinds.Bookmarks, OfficeHiddenDataKinds.HiddenContent }) {
             OfficeHiddenDataFinding finding = Assert.Single(removal.Report.GetFindings(kept));
             Assert.Equal(OfficeHiddenDataOutcome.Retained, finding.Outcome);
             Assert.NotNull(finding.Note);
@@ -40,12 +40,12 @@ public partial class PdfSanitizerTests {
         using PdfDocument cleaned = PdfDocument.Load(removal.ToArray());
         OfficeHiddenDataReport after = cleaned.InspectHiddenData();
         // The kept title is not reported as something left to remove, so a "nothing left" check passes on a cleaned PDF.
-        Assert.Empty(after.GetFindings(OfficeHiddenDataKind.DocumentProperties));
-        Assert.Empty(after.GetFindings(OfficeHiddenDataKind.Comments));
-        Assert.Empty(after.GetFindings(OfficeHiddenDataKind.ActiveContent));
-        Assert.Single(after.GetFindings(OfficeHiddenDataKind.Attachments));
-        Assert.Single(after.GetFindings(OfficeHiddenDataKind.Bookmarks));
-        Assert.Single(after.GetFindings(OfficeHiddenDataKind.HiddenContent));
+        Assert.Empty(after.GetFindings(OfficeHiddenDataKinds.DocumentProperties));
+        Assert.Empty(after.GetFindings(OfficeHiddenDataKinds.Comments));
+        Assert.Empty(after.GetFindings(OfficeHiddenDataKinds.ActiveContent));
+        Assert.Single(after.GetFindings(OfficeHiddenDataKinds.Attachments));
+        Assert.Single(after.GetFindings(OfficeHiddenDataKinds.Bookmarks));
+        Assert.Single(after.GetFindings(OfficeHiddenDataKinds.HiddenContent));
         Assert.Contains("VISIBLE-PAGE-CONTENT", cleaned.Read().Text, StringComparison.Ordinal);
         Assert.Equal(inspection.Findings.Count, document.InspectHiddenData().Findings.Count);
     }
@@ -79,7 +79,7 @@ public partial class PdfSanitizerTests {
         Assert.Contains("http://www.aiim.org/pdfua/ns/id/", xmp.RawXml, StringComparison.Ordinal);
         Assert.Equal(new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero), xmp.CreationDate);
         Assert.DoesNotContain("PRIVATE-", PdfEncoding.Latin1GetString(cleaned), StringComparison.Ordinal);
-        Assert.DoesNotContain(PdfDocument.Load(cleaned).RemoveHiddenData().Report.GetFindings(OfficeHiddenDataKind.DocumentProperties),
+        Assert.DoesNotContain(PdfDocument.Load(cleaned).RemoveHiddenData().Report.GetFindings(OfficeHiddenDataKinds.DocumentProperties),
             static finding => finding.Outcome == OfficeHiddenDataOutcome.Removed);
     }
 
@@ -108,7 +108,7 @@ public partial class PdfSanitizerTests {
         Assert.DoesNotContain("PRIVATE-", PdfEncoding.Latin1GetString(removal.ToArray()), StringComparison.Ordinal);
 
         OfficeHiddenDataResult withAttachments = PdfDocument.Load(source).RemoveHiddenData(new OfficeHiddenDataOptions {
-            Kinds = OfficeHiddenDataKind.Default | OfficeHiddenDataKind.Attachments
+            Kinds = OfficeHiddenDataKinds.Default | OfficeHiddenDataKinds.Attachments
         });
         PdfXmpMetadataInfo stripped = Assert.IsType<PdfXmpMetadataInfo>(PdfDocument.Load(withAttachments.ToArray()).Inspect().XmpMetadata);
         Assert.Null(stripped.ElectronicInvoiceDocumentFileName);
@@ -123,7 +123,7 @@ public partial class PdfSanitizerTests {
         OfficeHiddenDataResult removal = PdfDocument.Load(source).RemoveHiddenData();
 
         Assert.Equal(OfficeHiddenDataOutcome.Removed,
-            Assert.Single(removal.Report.GetFindings(OfficeHiddenDataKind.Comments)).Outcome);
+            Assert.Single(removal.Report.GetFindings(OfficeHiddenDataKinds.Comments)).Outcome);
         PdfDocumentInfo info = PdfDocument.Load(removal.ToArray()).Inspect();
         PdfTaggedContentInfo tagged = Assert.IsType<PdfTaggedContentInfo>(info.TaggedContent);
         Assert.True(tagged.Marked);

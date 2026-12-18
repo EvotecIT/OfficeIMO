@@ -15,23 +15,23 @@ public sealed class PageFragmentEvidenceTests {
                 new OfficeDocumentPage { Number = 2, Blocks = new[] { new OfficeDocumentBlock { Id = "source", Text = "Beta.", Region = new() { X = 2 } } } }
             } };
         if (roundTrip) source = OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source));
-        var document = OfficeAiDocument.FromReadResult(new byte[] { 1 }, source);
+        var document = OfficeAIDocument.FromReadResult(new byte[] { 1 }, source);
         Assert.Equal(new[] { "Alpha.", "Beta." }, document.Evidence.Select(item => item.Text));
         Assert.Equal(new double[] { 1, 2 }, document.Evidence.Select(item => item.Region!.X));
         var executor = new Executor();
-        var result = await new OfficeAiEngine(executor).RunAsync(document, new() { Instruction = "Read page two", Pages = new[] { 2 } });
-        Assert.Equal(OfficeAiResultStatus.Completed, result.Status);
+        var result = await new OfficeAIEngine(executor).RunAsync(document, new() { Instruction = "Read page two", Pages = new[] { 2 } });
+        Assert.Equal(OfficeAIResultStatus.Completed, result.Status);
         Assert.Equal("Beta.", Assert.Single(result.Claims).Text);
-        Assert.Equal(2, Assert.Single(Assert.Single(result.Claims).Citations).Page);
+        Assert.Equal(2, Assert.Single(Assert.Single(result.Claims).Citations).PageNumber);
     }
 
-    private sealed class Executor : IOfficeAiExecutor {
-        public OfficeAiExecutionProfile Profile { get; } = new() { Id = "pages", Provider = "fixture", Model = "fixture", IsLocal = true };
-        public Task<OfficeAiExecutionResponse> ExecuteAsync(OfficeAiExecutionRequest request, CancellationToken cancellationToken = default) {
+    private sealed class Executor : IOfficeAIExecutor {
+        public OfficeAIExecutionProfile Profile { get; } = new() { Id = "pages", Provider = "fixture", Model = "fixture", IsLocal = true };
+        public Task<OfficeAIExecutionResponse> ExecuteAsync(OfficeAIExecutionRequest request, CancellationToken cancellationToken = default) {
             using var input = JsonDocument.Parse(request.InputJson);
             var evidence = Assert.Single(input.RootElement.GetProperty("evidence").EnumerateArray());
             Assert.Equal("Beta.", evidence.GetProperty("text").GetString());
-            return Task.FromResult(new OfficeAiExecutionResponse(JsonSerializer.Serialize(new {
+            return Task.FromResult(new OfficeAIExecutionResponse(JsonSerializer.Serialize(new {
                 claims = new[] { new { text = "Beta.", evidence = new[] { new { id = evidence.GetProperty("id").GetString(), quote = "Beta." } } } },
                 fields = Array.Empty<object>(), blocks = Array.Empty<object>(), tables = Array.Empty<object>()
             })));

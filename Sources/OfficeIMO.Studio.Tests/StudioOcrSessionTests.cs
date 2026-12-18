@@ -251,7 +251,7 @@ public sealed class StudioOcrSessionTests {
                 Assert.Contains(services.Jobs.Entries, entry => entry.HasOutput && entry.OutputPath == textOutput);
                 model.PdfReview.CancelCommand.Execute(null);
                 await running;
-                Assert.Equal(OfficeWorkflowStatus.Cancelled, model.Items[1].Status);
+                Assert.Equal(OfficeWorkflowStatus.Canceled, model.Items[1].Status);
                 Assert.True(model.CanRetry);
                 byte[] firstOutput = File.ReadAllBytes(textOutput);
                 var retry = model.RetryCommand.ExecuteAsync(null);

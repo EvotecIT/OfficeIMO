@@ -2,7 +2,9 @@ namespace OfficeIMO.Jupyter;
 
 /// <summary>An editable, offline Jupyter notebook and its saved outputs.</summary>
 /// <remarks>Dispose the document after using its source-backed JSON values. Editing and saving the same document concurrently is unsupported.</remarks>
-public sealed partial class JupyterDocument : IDisposable {
+public sealed partial class JupyterDocument : IOfficeDocument {
+    OfficeDocumentFormat IOfficeDocument.Format => OfficeDocumentFormat.Notebook;
+
     private const int CurrentMinor = 5;
     private readonly List<JupyterCell> _cells = new();
     private readonly Dictionary<string, JsonElement> _metadata;

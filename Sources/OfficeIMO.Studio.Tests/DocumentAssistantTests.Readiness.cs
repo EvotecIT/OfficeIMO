@@ -16,7 +16,7 @@ public sealed partial class DocumentAssistantTests {
             connections.ProviderIndex = 3; connections.Model = "fixture"; connections.IsConnected = true;
             byte[] bytes = PdfDocument.Create(document => document.Page(page => page.Content(content => content.Paragraph("A source sentence.")))).ToBytes();
             using var model = new DocumentAssistantViewModel(connections, _ => new(bytes, "source.pdf", null, () => true),
-                _ => { }, services.Localizer, (profile, _, _) => Task.FromResult<IOfficeAiExecutor>(new FixtureExecutor(profile, request => Task.FromResult(Answer(request)))));
+                _ => { }, services.Localizer, (profile, _, _) => Task.FromResult<IOfficeAIExecutor>(new FixtureExecutor(profile, request => Task.FromResult(Answer(request)))));
             model.ExportAnswer = (_, isCurrent, token) => {
                 Assert.True(model.IsBusy);
                 Assert.True(isCurrent());
@@ -47,7 +47,7 @@ public sealed partial class DocumentAssistantTests {
             var finish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             byte[] bytes = PdfDocument.Create(document => document.Page(page => page.Content(content => content.Paragraph("A source sentence.")))).ToBytes();
             using var model = new DocumentAssistantViewModel(connections, _ => new(bytes, "source.pdf", null, () => true),
-                _ => { }, services.Localizer, (profile, _, _) => Task.FromResult<IOfficeAiExecutor>(new FixtureExecutor(profile, async request => {
+                _ => { }, services.Localizer, (profile, _, _) => Task.FromResult<IOfficeAIExecutor>(new FixtureExecutor(profile, async request => {
                     started.TrySetResult(); await finish.Task; return Answer(request);
                 })));
             await model.PrepareEvidenceCommand.ExecuteAsync(null);
@@ -78,7 +78,7 @@ public sealed partial class DocumentAssistantTests {
             byte[] bytes = PdfDocument.Create(document => document.Page(page => page.Content(content => content.Paragraph("A source sentence.")))).ToBytes();
             bool current = true, checkedDestination = false;
             using var model = new DocumentAssistantViewModel(connections, _ => new(bytes, "source.pdf", null, () => current),
-                _ => { }, services.Localizer, (profile, _, _) => Task.FromResult<IOfficeAiExecutor>(new FixtureExecutor(profile, request => Task.FromResult(Answer(request))))) {
+                _ => { }, services.Localizer, (profile, _, _) => Task.FromResult<IOfficeAIExecutor>(new FixtureExecutor(profile, request => Task.FromResult(Answer(request))))) {
                 ExportAnswer = (_, isCurrent, _) => {
                     Assert.True(isCurrent()); current = false;
                     Assert.False(isCurrent()); checkedDestination = true;
@@ -107,7 +107,7 @@ public sealed partial class DocumentAssistantTests {
             string? copied = null;
             using var model = new DocumentAssistantViewModel(connections, _ => {
                 captures++; return new(bytes, "source.pdf", null, () => current);
-            }, _ => { }, services.Localizer, (profile, _, _) => Task.FromResult<IOfficeAiExecutor>(new FixtureExecutor(profile, request => Task.FromResult(Answer(request))))) {
+            }, _ => { }, services.Localizer, (profile, _, _) => Task.FromResult<IOfficeAIExecutor>(new FixtureExecutor(profile, request => Task.FromResult(Answer(request))))) {
                 CopyAnswer = text => { copied = text; return Task.CompletedTask; }
             };
             model.Question = "What is in the source?";

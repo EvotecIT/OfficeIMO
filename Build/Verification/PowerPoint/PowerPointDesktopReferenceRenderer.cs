@@ -76,7 +76,7 @@ namespace OfficeIMO.Verification.PowerPoint {
                 inspection.EmbeddedPayloads = OfficePackageContentPolicy.Allow;
                 using PowerPointDocument source = PowerPointDocument.Load(
                     fullPath, new PowerPointLoadOptions {
-                        AccessMode = DocumentAccessMode.ReadOnly,
+                        AccessMode = OfficeDocumentAccessMode.ReadOnly,
                         PackageSecurity = inspection
                     });
                 expectedSlideCount = source.Slides.Count;

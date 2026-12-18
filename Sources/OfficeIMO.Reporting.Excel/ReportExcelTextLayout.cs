@@ -159,7 +159,7 @@ internal sealed partial class ReportExcelTextLayout {
     private OfficeTrueTypeFont? VerdanaFace(OfficeFontStyle style) {
         style &= OfficeFontStyle.Bold | OfficeFontStyle.Italic;
         if (_verdanaFaces.TryGetValue(style, out var face)) return face;
-        face = OfficeTrueTypeFont.TryLoadFontFamilyForText("Verdana", OfficeFontFaceDescriptor.FromStyle(style),
+        face = OfficeTrueTypeFont.LoadFontFamilyForTextOrNull("Verdana", OfficeFontFaceDescriptor.FromStyle(style),
             null, out OfficeFontStyle resolved, _token);
         if (resolved != style || face?.MatchesFamilyName("Verdana") != true) face = null;
         _verdanaFaces.Add(style, face);

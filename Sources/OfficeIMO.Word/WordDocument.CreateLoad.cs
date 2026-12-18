@@ -6,7 +6,9 @@ using System.Text.RegularExpressions;
 
 namespace OfficeIMO.Word {
     // Provides functionality for creating, loading and manipulating Word documents.
-    public partial class WordDocument : IDisposable {
+    public partial class WordDocument : IOfficeDocument {
+        OfficeDocumentFormat IOfficeDocument.Format => OfficeDocumentFormat.Word;
+
         private static readonly Lazy<byte[]> DefaultDocumentPackage = new(() => CreateDefaultPackageBytes(WordDocumentType.Document));
         private static readonly Lazy<byte[]> DefaultTemplatePackage = new(() => CreateDefaultPackageBytes(WordDocumentType.Template));
         private static readonly Lazy<byte[]> DefaultMacroDocumentPackage = new(() => CreateDefaultPackageBytes(WordDocumentType.MacroEnabledDocument));
@@ -85,7 +87,7 @@ namespace OfficeIMO.Word {
         /// <param name="options">Creation options. SaveOnDispose is invalid without an associated destination.</param>
         public static WordDocument Create(WordCreateOptions? options = null) {
             WordCreateOptions resolved = options ?? new WordCreateOptions();
-            if (resolved.PersistenceMode == DocumentPersistenceMode.SaveOnDispose) {
+            if (resolved.PersistenceMode == OfficeDocumentPersistenceMode.SaveOnDispose) {
                 throw new ArgumentException("SaveOnDispose requires an associated file path or writable stream.", nameof(options));
             }
             if (resolved.Template != null) {
@@ -121,8 +123,8 @@ namespace OfficeIMO.Word {
             ArgumentException.ThrowIfNullOrWhiteSpace(templatePath);
             using var source = File.OpenRead(templatePath);
             return Load(source, new WordLoadOptions {
-                AccessMode = DocumentAccessMode.ReadWrite,
-                PersistenceMode = DocumentPersistenceMode.Explicit
+                AccessMode = OfficeDocumentAccessMode.ReadWrite,
+                PersistenceMode = OfficeDocumentPersistenceMode.Explicit
             });
         }
 
@@ -140,7 +142,7 @@ namespace OfficeIMO.Word {
             };
         }
 
-        private static WordDocument CreateInternal(string? filePath, Stream? stream, WordDocumentType documentType, DocumentPersistenceMode persistenceMode, OfficeTheme? theme) {
+        private static WordDocument CreateInternal(string? filePath, Stream? stream, WordDocumentType documentType, OfficeDocumentPersistenceMode persistenceMode, OfficeTheme? theme) {
             byte[] package = theme == null ? GetDefaultThemedPackageBytes(documentType) : GetDefaultPackageBytes(documentType);
             return ApplyTemplateCreationTheme(CreateOwned(filePath, stream, persistenceMode, package), theme);
         }
@@ -216,8 +218,8 @@ namespace OfficeIMO.Word {
 
             WordLoadOptions resolved = options ?? new WordLoadOptions();
             OfficeDocumentLifecycle.Validate(resolved.AccessMode, resolved.PersistenceMode, "document");
-            bool readOnly = resolved.AccessMode == DocumentAccessMode.ReadOnly;
-            bool saveOnDispose = resolved.PersistenceMode == DocumentPersistenceMode.SaveOnDispose;
+            bool readOnly = resolved.AccessMode == OfficeDocumentAccessMode.ReadOnly;
+            bool saveOnDispose = resolved.PersistenceMode == OfficeDocumentPersistenceMode.SaveOnDispose;
 
             // Read the source file into memory with a shared read handle to avoid test collisions.
             using (var fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) {
@@ -249,7 +251,7 @@ namespace OfficeIMO.Word {
             WordLoadOptions resolved = options ?? new WordLoadOptions();
             OfficeDocumentLifecycle.Validate(resolved.AccessMode, resolved.PersistenceMode, "document");
             resolved = resolved.Snapshot();
-            resolved.PersistenceMode = DocumentPersistenceMode.Explicit;
+            resolved.PersistenceMode = OfficeDocumentPersistenceMode.Explicit;
             if (!File.Exists(filePath)) {
                 throw new FileNotFoundException($"File '{filePath}' doesn't exist.", filePath);
             }
@@ -284,7 +286,7 @@ namespace OfficeIMO.Word {
             WordLoadOptions resolved = options ?? new WordLoadOptions();
             OfficeDocumentLifecycle.Validate(resolved.AccessMode, resolved.PersistenceMode, "document");
             resolved = resolved.Snapshot();
-            resolved.PersistenceMode = DocumentPersistenceMode.Explicit;
+            resolved.PersistenceMode = OfficeDocumentPersistenceMode.Explicit;
 
             byte[] encryptedBytes = ReadSourceBytes(stream, resolved, cancellationToken);
             ValidateSourcePackage(encryptedBytes, resolved.PackageSecurity);
@@ -331,8 +333,8 @@ namespace OfficeIMO.Word {
                 cancellationToken).ConfigureAwait(false);
             if (TryLoadWordXml(sourceBytes, filePath, resolved, cancellationToken) is { } xmlDocument) return xmlDocument;
             ValidateSourcePackage(sourceBytes, resolved.PackageSecurity);
-            bool readOnly = resolved.AccessMode == DocumentAccessMode.ReadOnly;
-            bool saveOnDispose = resolved.PersistenceMode == DocumentPersistenceMode.SaveOnDispose;
+            bool readOnly = resolved.AccessMode == OfficeDocumentAccessMode.ReadOnly;
+            bool saveOnDispose = resolved.PersistenceMode == OfficeDocumentPersistenceMode.SaveOnDispose;
 
             if (WordDocumentLoadRouting.IsLegacyDoc(sourceBytes, filePath)) {
                     if (!resolved.AllowLegacyProjection) throw new NotSupportedException("This load profile accepts Open XML documents only; binary DOC projection is disabled.");
@@ -368,8 +370,8 @@ namespace OfficeIMO.Word {
 
             WordLoadOptions resolved = options ?? new WordLoadOptions();
             OfficeDocumentLifecycle.Validate(resolved.AccessMode, resolved.PersistenceMode, "document");
-            bool readOnly = resolved.AccessMode == DocumentAccessMode.ReadOnly;
-            bool copyBackToSource = resolved.PersistenceMode == DocumentPersistenceMode.SaveOnDispose && !readOnly;
+            bool readOnly = resolved.AccessMode == OfficeDocumentAccessMode.ReadOnly;
+            bool copyBackToSource = resolved.PersistenceMode == OfficeDocumentPersistenceMode.SaveOnDispose && !readOnly;
             OfficeDocumentLifecycle.EnsureSaveOnDisposeDestination(stream, resolved.PersistenceMode, nameof(stream));
             if (resolved.Password == null && await CanLoadInPlaceAsync(stream, resolved, cancellationToken).ConfigureAwait(false)) {
                 return await OfficePackageLoadSource.LoadInPlaceAsync(stream,
@@ -415,13 +417,13 @@ namespace OfficeIMO.Word {
                 (document, elapsed) => document.CreateLoadReport("Word stream", elapsed), DiscardLoaded);
 
         private static void DiscardLoaded(WordDocument document) {
-            document._persistenceMode = DocumentPersistenceMode.Explicit;
+            document._persistenceMode = OfficeDocumentPersistenceMode.Explicit;
             document.Dispose();
         }
 
         private static WordDocument LoadCore(Stream stream, WordLoadOptions? options, CancellationToken cancellationToken) =>
             options?.Password is string password
-                ? AssociateEncryptedDocument(LoadEncrypted(stream, password, options, cancellationToken), null, password, options.AccessMode == DocumentAccessMode.ReadOnly ? null : stream, options)
+                ? AssociateEncryptedDocument(LoadEncrypted(stream, password, options, cancellationToken), null, password, options.AccessMode == OfficeDocumentAccessMode.ReadOnly ? null : stream, options)
                 : LoadFromStream(stream, options, captureSourcePackageSecurity: true, cancellationToken: cancellationToken, allowInPlace: true);
 
         private static bool CanLoadInPlace(Stream stream, WordLoadOptions options) {
@@ -480,8 +482,8 @@ namespace OfficeIMO.Word {
 
             WordLoadOptions resolved = options ?? new WordLoadOptions();
             OfficeDocumentLifecycle.Validate(resolved.AccessMode, resolved.PersistenceMode, "document");
-            bool readOnly = resolved.AccessMode == DocumentAccessMode.ReadOnly;
-            bool saveOnDispose = resolved.PersistenceMode == DocumentPersistenceMode.SaveOnDispose;
+            bool readOnly = resolved.AccessMode == OfficeDocumentAccessMode.ReadOnly;
+            bool saveOnDispose = resolved.PersistenceMode == OfficeDocumentPersistenceMode.SaveOnDispose;
             OfficeDocumentLifecycle.EnsureSaveOnDisposeDestination(stream, resolved.PersistenceMode, nameof(stream));
             if (allowInPlace && sourceBytes == null && CanLoadInPlace(stream, resolved)) {
                 return LoadPackageInPlace(stream, resolved, cancellationToken);

@@ -2,7 +2,9 @@ namespace OfficeIMO.Ocr.Tesseract;
 
 /// <summary>Languages available through the typed Tesseract session and its checksum-pinned data catalog.</summary>
 [Flags]
-public enum TesseractOcrLanguage : ulong {
+public enum TesseractOcrLanguages : ulong {
+    /// <summary>No language is selected.</summary>
+    None = 0,
     /// <summary>English.</summary>
     English = 1UL << 0,
     /// <summary>Polish.</summary>
@@ -62,56 +64,56 @@ public enum TesseractOcrLanguage : ulong {
 }
 
 /// <summary>Discoverable language catalog for dropdowns, command completion, and validation.</summary>
-public static class TesseractOcrLanguages {
+public static class TesseractOcrLanguageCatalog {
     private static readonly LanguageMapping[] Mappings = {
-        new(TesseractOcrLanguage.English, "eng"),
-        new(TesseractOcrLanguage.Polish, "pol"),
-        new(TesseractOcrLanguage.Arabic, "ara"),
-        new(TesseractOcrLanguage.ChineseSimplified, "chi_sim"),
-        new(TesseractOcrLanguage.ChineseTraditional, "chi_tra"),
-        new(TesseractOcrLanguage.Czech, "ces"),
-        new(TesseractOcrLanguage.Danish, "dan"),
-        new(TesseractOcrLanguage.Dutch, "nld"),
-        new(TesseractOcrLanguage.Finnish, "fin"),
-        new(TesseractOcrLanguage.French, "fra"),
-        new(TesseractOcrLanguage.German, "deu"),
-        new(TesseractOcrLanguage.Greek, "ell"),
-        new(TesseractOcrLanguage.Hebrew, "heb"),
-        new(TesseractOcrLanguage.Hindi, "hin"),
-        new(TesseractOcrLanguage.Hungarian, "hun"),
-        new(TesseractOcrLanguage.Italian, "ita"),
-        new(TesseractOcrLanguage.Japanese, "jpn"),
-        new(TesseractOcrLanguage.Korean, "kor"),
-        new(TesseractOcrLanguage.Norwegian, "nor"),
-        new(TesseractOcrLanguage.Portuguese, "por"),
-        new(TesseractOcrLanguage.Romanian, "ron"),
-        new(TesseractOcrLanguage.Russian, "rus"),
-        new(TesseractOcrLanguage.Slovak, "slk"),
-        new(TesseractOcrLanguage.Spanish, "spa"),
-        new(TesseractOcrLanguage.Swedish, "swe"),
-        new(TesseractOcrLanguage.Turkish, "tur"),
-        new(TesseractOcrLanguage.Ukrainian, "ukr"),
-        new(TesseractOcrLanguage.Vietnamese, "vie")
+        new(TesseractOcrLanguages.English, "eng"),
+        new(TesseractOcrLanguages.Polish, "pol"),
+        new(TesseractOcrLanguages.Arabic, "ara"),
+        new(TesseractOcrLanguages.ChineseSimplified, "chi_sim"),
+        new(TesseractOcrLanguages.ChineseTraditional, "chi_tra"),
+        new(TesseractOcrLanguages.Czech, "ces"),
+        new(TesseractOcrLanguages.Danish, "dan"),
+        new(TesseractOcrLanguages.Dutch, "nld"),
+        new(TesseractOcrLanguages.Finnish, "fin"),
+        new(TesseractOcrLanguages.French, "fra"),
+        new(TesseractOcrLanguages.German, "deu"),
+        new(TesseractOcrLanguages.Greek, "ell"),
+        new(TesseractOcrLanguages.Hebrew, "heb"),
+        new(TesseractOcrLanguages.Hindi, "hin"),
+        new(TesseractOcrLanguages.Hungarian, "hun"),
+        new(TesseractOcrLanguages.Italian, "ita"),
+        new(TesseractOcrLanguages.Japanese, "jpn"),
+        new(TesseractOcrLanguages.Korean, "kor"),
+        new(TesseractOcrLanguages.Norwegian, "nor"),
+        new(TesseractOcrLanguages.Portuguese, "por"),
+        new(TesseractOcrLanguages.Romanian, "ron"),
+        new(TesseractOcrLanguages.Russian, "rus"),
+        new(TesseractOcrLanguages.Slovak, "slk"),
+        new(TesseractOcrLanguages.Spanish, "spa"),
+        new(TesseractOcrLanguages.Swedish, "swe"),
+        new(TesseractOcrLanguages.Turkish, "tur"),
+        new(TesseractOcrLanguages.Ukrainian, "ukr"),
+        new(TesseractOcrLanguages.Vietnamese, "vie")
     };
 
-    private static readonly TesseractOcrLanguage SupportedMask = Mappings.Aggregate(
-        (TesseractOcrLanguage)0,
+    private static readonly TesseractOcrLanguages SupportedMask = Mappings.Aggregate(
+        TesseractOcrLanguages.None,
         static (current, mapping) => current | mapping.Language);
 
     /// <summary>All languages exposed by the typed session helper.</summary>
-    public static IReadOnlyList<TesseractOcrLanguage> Supported { get; } =
+    public static IReadOnlyList<TesseractOcrLanguages> Supported { get; } =
         Array.AsReadOnly(Mappings.Select(static mapping => mapping.Language).ToArray());
 
-    internal static TesseractOcrLanguage Mask => SupportedMask;
+    internal static TesseractOcrLanguages Mask => SupportedMask;
     internal static IReadOnlyList<LanguageMapping> Entries => Mappings;
 
     internal sealed class LanguageMapping {
-        internal LanguageMapping(TesseractOcrLanguage language, string code) {
+        internal LanguageMapping(TesseractOcrLanguages language, string code) {
             Language = language;
             Code = code;
         }
 
-        internal TesseractOcrLanguage Language { get; }
+        internal TesseractOcrLanguages Language { get; }
         internal string Code { get; }
     }
 }
@@ -119,17 +121,17 @@ public static class TesseractOcrLanguages {
 /// <summary>Converts discoverable OCR language selections for advanced Tesseract APIs.</summary>
 public static class TesseractOcrLanguageExtensions {
     /// <summary>Returns the Tesseract expression represented by one or more selected languages.</summary>
-    public static string ToTesseractExpression(this TesseractOcrLanguage languages) {
-        if (languages == 0) {
+    public static string ToTesseractExpression(this TesseractOcrLanguages languages) {
+        if (languages == TesseractOcrLanguages.None) {
             throw new ArgumentOutOfRangeException(nameof(languages), "Select at least one OCR language.");
         }
-        if ((languages & ~TesseractOcrLanguages.Mask) != 0) {
+        if ((languages & ~TesseractOcrLanguageCatalog.Mask) != 0) {
             throw new ArgumentOutOfRangeException(nameof(languages), languages, "The OCR language selection contains an unsupported value.");
         }
 
         return string.Join(
             "+",
-            TesseractOcrLanguages.Entries
+            TesseractOcrLanguageCatalog.Entries
                 .Where(mapping => (languages & mapping.Language) != 0)
                 .Select(static mapping => mapping.Code));
     }

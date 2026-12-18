@@ -165,7 +165,7 @@ internal sealed partial class EarlyBiffWorkbook {
                             break;
                         case MacroSheet:
                             SkipNonWorksheet(position, end);
-                            _model.InertContent |= LegacyInertContentKind.Macros;
+                            _model.InertContent |= LegacyInertContentKinds.Macros;
                             AddLoss("early-biff-macro-sheet", "Active content", "An Excel 4 macro sheet was omitted without execution.");
                             break;
                         case ChartSheet:
@@ -260,9 +260,9 @@ internal sealed partial class EarlyBiffWorkbook {
         bool ownSheet = record.Type == 0x0017 && record.Length >= 3
             && _data[record.Offset + 1] == 0x03 && _data[record.Offset] + 2 == record.Length;
         if (!ownSheet && record.Type is 0x0017 or 0x0023 or 0x0223) {
-            _model.InertContent |= LegacyInertContentKind.ExternalLinks;
+            _model.InertContent |= LegacyInertContentKinds.ExternalLinks;
         }
-        if (record.Type == 0x005D) _model.InertContent |= LegacyInertContentKind.EmbeddedObjects;
+        if (record.Type == 0x005D) _model.InertContent |= LegacyInertContentKinds.EmbeddedObjects;
         _unprojected.Add(record.Type);
     }
 

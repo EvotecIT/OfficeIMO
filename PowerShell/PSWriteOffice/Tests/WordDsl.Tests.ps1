@@ -1316,8 +1316,8 @@ Describe 'Word DSL surface' {
 
         Test-Path $path | Should -BeTrue
         $readOptions = [OfficeIMO.Word.WordLoadOptions]::new()
-        $readOptions.AccessMode = [OfficeIMO.DocumentAccessMode]::ReadOnly
-        $readOptions.PersistenceMode = [OfficeIMO.DocumentPersistenceMode]::Explicit
+        $readOptions.AccessMode = [OfficeIMO.OfficeDocumentAccessMode]::ReadOnly
+        $readOptions.PersistenceMode = [OfficeIMO.OfficeDocumentPersistenceMode]::Explicit
         $protectedDocument = [OfficeIMO.Word.WordDocument]::Load($path, $readOptions)
         try {
             $protectedDocument.Settings.ProtectionType.ToString() | Should -Be 'ReadOnly'

@@ -54,7 +54,7 @@ public sealed partial class MainWindowViewModel {
                 } catch (OperationCanceledException) when (token.IsCancellationRequested) {
                     // The runner returns typed cancellation/uncertainty after starting; an escaping cancellation
                     // comes from admission to the jobs or workspace CPU gate before output work starts.
-                    job?.Complete(OfficeWorkflowStatus.Cancelled, null, UiText("Workspace.OperationCancelled"));
+                    job?.Complete(OfficeWorkflowStatus.Canceled, null, UiText("Workspace.OperationCancelled"));
                     throw;
                 } catch (Exception error) {
                     if (ownerStarted) job?.Unconfirmed(error.Message);

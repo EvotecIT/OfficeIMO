@@ -31,24 +31,24 @@ namespace OfficeIMO.Tests {
                 document.CaptureFormulaInputMutationVersion());
 
             Assert.All(sheet.GetFormulaCells().Concat(crossSheet.GetFormulaCells()), baseline => {
-                Assert.True(baseline.State.HasFlag(ExcelFormulaState.Cached));
-                Assert.False(baseline.State.HasFlag(ExcelFormulaState.Dirty));
+                Assert.True(baseline.State.HasFlag(ExcelFormulaStates.Cached));
+                Assert.False(baseline.State.HasFlag(ExcelFormulaStates.Dirty));
             });
 
             sheet.Cell(1, 1).Formula("2+2");
 
             ExcelFormulaCellInfo authored = sheet.GetFormulaCells().Single(item => item.CellReference == "A1");
             ExcelFormulaCellInfo stale = sheet.GetFormulaCells().Single(item => item.CellReference == "A2");
-            Assert.True(authored.State.HasFlag(ExcelFormulaState.Authored));
-            Assert.True(authored.State.HasFlag(ExcelFormulaState.Deferred));
-            Assert.False(authored.State.HasFlag(ExcelFormulaState.Dirty));
-            Assert.True(stale.State.HasFlag(ExcelFormulaState.Dirty));
-            Assert.True(stale.State.HasFlag(ExcelFormulaState.Deferred));
-            Assert.False(stale.State.HasFlag(ExcelFormulaState.Evaluated));
+            Assert.True(authored.State.HasFlag(ExcelFormulaStates.Authored));
+            Assert.True(authored.State.HasFlag(ExcelFormulaStates.Deferred));
+            Assert.False(authored.State.HasFlag(ExcelFormulaStates.Dirty));
+            Assert.True(stale.State.HasFlag(ExcelFormulaStates.Dirty));
+            Assert.True(stale.State.HasFlag(ExcelFormulaStates.Deferred));
+            Assert.False(stale.State.HasFlag(ExcelFormulaStates.Evaluated));
             ExcelFormulaCellInfo crossSheetStale = Assert.Single(crossSheet.GetFormulaCells());
-            Assert.True(crossSheetStale.State.HasFlag(ExcelFormulaState.Dirty));
-            Assert.True(crossSheetStale.State.HasFlag(ExcelFormulaState.Deferred));
-            Assert.False(crossSheetStale.State.HasFlag(ExcelFormulaState.Evaluated));
+            Assert.True(crossSheetStale.State.HasFlag(ExcelFormulaStates.Dirty));
+            Assert.True(crossSheetStale.State.HasFlag(ExcelFormulaStates.Deferred));
+            Assert.False(crossSheetStale.State.HasFlag(ExcelFormulaStates.Evaluated));
         }
 
         [Theory]

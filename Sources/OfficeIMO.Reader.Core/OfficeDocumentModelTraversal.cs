@@ -240,14 +240,14 @@ internal static partial class OfficeDocumentModelTraversal {
             Sheet = source.Sheet,
             A1Range = source.A1Range,
             Slide = source.Slide,
-            Page = widgetPage ?? (fieldPages == null || fieldPages.Count == 0 ? source.Page : fieldPages[0]),
+            PageNumber = widgetPage ?? (fieldPages == null || fieldPages.Count == 0 ? source.PageNumber : fieldPages[0]),
             TableIndex = source.TableIndex
         };
     }
 
     private static string BuildContainerOrderKey(ReaderLocation? location, IReadOnlyDictionary<string, int> sheetOrder) {
         if (location == null) return "9|";
-        if (location.Page.HasValue) return "0|" + location.Page.Value.ToString("D10", CultureInfo.InvariantCulture);
+        if (location.PageNumber.HasValue) return "0|" + location.PageNumber.Value.ToString("D10", CultureInfo.InvariantCulture);
         if (location.Slide.HasValue) return "1|" + location.Slide.Value.ToString("D10", CultureInfo.InvariantCulture);
         if (!string.IsNullOrWhiteSpace(location.Sheet)) return "2|" + sheetOrder[location.Sheet!].ToString("D10", CultureInfo.InvariantCulture);
         return "9|";
@@ -278,7 +278,7 @@ internal static partial class OfficeDocumentModelTraversal {
             builder.Append(!string.IsNullOrWhiteSpace(block.Id) ? "id:" : "anchor:");
             AppendIdentity(builder, !string.IsNullOrWhiteSpace(block.Id) ? block.Id : anchor);
             AppendIdentity(builder, location?.Path);
-            AppendIdentity(builder, location?.Page);
+            AppendIdentity(builder, location?.PageNumber);
             AppendIdentity(builder, location?.Slide);
             AppendIdentity(builder, location?.Sheet);
             return builder.ToString();
@@ -315,7 +315,7 @@ internal static partial class OfficeDocumentModelTraversal {
         bool hasLocation = location != null && (
             !string.IsNullOrWhiteSpace(location.Path) ||
             !string.IsNullOrWhiteSpace(location.Sheet) ||
-            location.Page.HasValue ||
+            location.PageNumber.HasValue ||
             location.Slide.HasValue ||
             location.BlockIndex.HasValue ||
             location.SourceBlockIndex.HasValue ||
@@ -393,22 +393,22 @@ internal static partial class OfficeDocumentModelTraversal {
             Sheet = source.Sheet,
             A1Range = source.A1Range,
             Slide = source.Slide,
-            Page = source.Page,
+            PageNumber = source.PageNumber,
             TableIndex = source.TableIndex
         };
         // A sheet or slide number denotes that container, not a PDF-style page number.
-        fallback.Page = page.Location?.Page;
+        fallback.PageNumber = page.Location?.PageNumber;
         string? kind = page.Location?.SourceBlockKind?.Trim();
         if (string.Equals(kind, "sheet", StringComparison.OrdinalIgnoreCase) && string.IsNullOrWhiteSpace(fallback.Sheet))
             fallback.Sheet = !string.IsNullOrWhiteSpace(page.Name) ? page.Name
                 : page.Number > 0 ? "Sheet " + page.Number.Value.ToString(CultureInfo.InvariantCulture) : null;
         if (!fallback.Slide.HasValue && string.IsNullOrWhiteSpace(fallback.Sheet)) {
-            int? number = page.Number > 0 ? page.Number : fallback.Page;
+            int? number = page.Number > 0 ? page.Number : fallback.PageNumber;
             if (string.Equals(kind, "slide", StringComparison.OrdinalIgnoreCase)) {
                 fallback.Slide = number;
-                fallback.Page = null;
+                fallback.PageNumber = null;
             } else {
-                fallback.Page = number;
+                fallback.PageNumber = number;
             }
         }
         return fallback;
@@ -416,7 +416,7 @@ internal static partial class OfficeDocumentModelTraversal {
 
     private static bool NeedsLocationFallback(ReaderLocation location) {
         return string.IsNullOrWhiteSpace(location.Path)
-            || (!location.Page.HasValue && !location.Slide.HasValue && string.IsNullOrWhiteSpace(location.Sheet));
+            || (!location.PageNumber.HasValue && !location.Slide.HasValue && string.IsNullOrWhiteSpace(location.Sheet));
     }
 
     private static ReaderLocation MergeLocation(ReaderLocation? location, ReaderLocation fallback, int? fallbackTableIndex) {
@@ -439,7 +439,7 @@ internal static partial class OfficeDocumentModelTraversal {
             Sheet = Prefer(location?.Sheet, fallback.Sheet),
             A1Range = Prefer(location?.A1Range, fallback.A1Range),
             Slide = location?.Slide ?? fallback.Slide,
-            Page = location?.Page ?? fallback.Page,
+            PageNumber = location?.PageNumber ?? fallback.PageNumber,
             TableIndex = location?.TableIndex ?? fallback.TableIndex ?? fallbackTableIndex
         };
     }
@@ -469,7 +469,7 @@ internal static partial class OfficeDocumentModelTraversal {
         AppendIdentity(builder, Prefer(location?.HeadingSlug, fallback?.HeadingSlug));
         AppendIdentity(builder, Prefer(location?.SourceBlockKind, fallback?.SourceBlockKind));
         AppendIdentity(builder, Prefer(location?.BlockAnchor, fallback?.BlockAnchor));
-        AppendIdentity(builder, (location?.Page ?? fallback?.Page)?.ToString(CultureInfo.InvariantCulture));
+        AppendIdentity(builder, (location?.PageNumber ?? fallback?.PageNumber)?.ToString(CultureInfo.InvariantCulture));
         AppendIdentity(builder, (location?.Slide ?? fallback?.Slide)?.ToString(CultureInfo.InvariantCulture));
         AppendIdentity(builder, (location?.BlockIndex ?? fallback?.BlockIndex)?.ToString(CultureInfo.InvariantCulture));
         AppendIdentity(builder, (location?.SourceBlockIndex ?? fallback?.SourceBlockIndex)?.ToString(CultureInfo.InvariantCulture));

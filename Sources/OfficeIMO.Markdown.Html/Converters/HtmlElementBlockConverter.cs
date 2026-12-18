@@ -81,9 +81,17 @@ public sealed class MarkdownHtmlBlockConverter {
     public string Name { get; }
 
     /// <summary>Attempts to create blocks from the supplied HTML element conversion context.</summary>
-    public IReadOnlyList<IMarkdownBlock>? TryConvert(MarkdownHtmlBlockConversionContext context) {
+    /// <param name="context">The HTML element being converted.</param>
+    /// <param name="blocks">The blocks the converter produced.</param>
+    /// <returns><see langword="false"/> when the converter does not handle this element.</returns>
+    public bool TryConvert(MarkdownHtmlBlockConversionContext context,
+#if NETCOREAPP3_0_OR_GREATER
+            [System.Diagnostics.CodeAnalysis.NotNullWhen(true)]
+#endif
+            out IReadOnlyList<IMarkdownBlock>? blocks) {
         ArgumentNullException.ThrowIfNull(context);
 
-        return _convert(context);
+        blocks = _convert(context);
+        return blocks != null;
     }
 }

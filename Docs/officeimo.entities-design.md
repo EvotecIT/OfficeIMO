@@ -135,7 +135,7 @@ public sealed class EntityDetails {
 public interface IEntityRecognizer {
     string Id { get; }
     IReadOnlyList<EntityScheme> Schemes { get; }
-    EntityTokenShape Shapes { get; }                   // which token shapes it wants: DigitRun, AlphaNumericRun, At, Scheme
+    EntityTokenShapes Shapes { get; }                   // which token shapes it wants: DigitRun, AlphaNumericRun, At, Scheme
     void Recognize(EntityRecognitionContext context);  // reads tokens, calls context.Add(candidate)
 }
 ```
@@ -355,7 +355,7 @@ The engine owns IBAN validation. The other consumer migrations below are propose
 | SMTP address normalization through `System.Net.Mail.MailAddress`, case kept, no IDN | `Sources/OfficeIMO.Email/Model/EmailSmtpAddress.cs`; dedup keys in `Contact/EmailContactConsolidation.cs` | Stage 2: `InternetSchemes.Email` gives RFC 5321/5322/6531 validation and a comparison key (domain lower-cased and IDNA-mapped to A-labels, local part kept as written because it is case-sensitive by RFC 5321). Email keeps its MIME address parser; the scheme validates the address it extracts. |
 | PDF redaction search by literal and regular expression | `Sources/OfficeIMO.Pdf/Manipulation/PdfRedactionSearchOptions.cs`, `PdfRedactionPlanner.Search.cs`, `Sources/OfficeIMO.Workflows/PdfRedactionWorkflowContracts.cs` | Stage 2: entity criteria next to literal and regex, see below. |
 
-`OfficeHiddenDataKind.PersonalIdentities` (author and people parts) is metadata, not body content. Entity findings in body text are a separate concern and should not become another `OfficeHiddenDataKind` flag, which would be confused with it. They belong to redaction plans and inspection reports.
+`OfficeHiddenDataKinds.PersonalIdentities` (author and people parts) is metadata, not body content. Entity findings in body text are a separate concern and should not become another `OfficeHiddenDataKinds` flag, which would be confused with it. They belong to redaction plans and inspection reports.
 
 `Sources/OfficeIMO.Core/TextAnalysis` (`UnicodeTextSegmenter`, `OfficeTextIndex`) is internal and segment-oriented; the entity tokenizer is a separate, smaller run tokenizer, but should reuse its Unicode category helpers rather than add new tables.
 
@@ -395,7 +395,7 @@ var reader = new OfficeReaderBuilder()
     .Build();
 ```
 
-`OfficeIMO.AI` requests that allow remote processing can then require masked chunks (`OfficeAiRequest.MaskEntities`), and `OfficeAiFieldType` can gain identifier field types (`Iban`, `VatId`, `Email`) whose extracted values are validated by the matching scheme before they are returned.
+`OfficeIMO.AI` requests that allow remote processing can then require masked chunks (`OfficeAIRequest.MaskEntities`), and `OfficeAIFieldType` can gain identifier field types (`Iban`, `VatId`, `Email`) whose extracted values are validated by the matching scheme before they are returned.
 
 ### Excel and CSV cleaning
 
