@@ -14,7 +14,7 @@ public sealed class OpenDocumentHiddenDataTests {
     [Fact]
     public void RemoveHiddenData_ScrubsIdentityAndImageMetadataAndKeepsDigitalSourceTypeUntilProvenanceIsSelected() {
         OdtDocument source = OdtDocument.Create();
-        source.Properties.Creator = "Private Author";
+        source.Properties.Author = "Private Author";
         source.Properties.LastModifiedBy = "Private Editor";
         source.Properties.SetCustomProperty("Client", "Private Client");
         OdtParagraph paragraph = source.AddParagraph("Body");
@@ -30,7 +30,7 @@ public sealed class OpenDocumentHiddenDataTests {
 
         OdtDocument scrubbed = OdtDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.True(scrubbed.Validate().IsValid);
-        Assert.Null(scrubbed.Properties.Creator);
+        Assert.Null(scrubbed.Properties.Author);
         Assert.Null(scrubbed.Properties.LastModifiedBy);
         Assert.Null(scrubbed.Properties.GetCustomProperty("Client"));
         Assert.DoesNotContain("Private", Encoding.UTF8.GetString(scrubbed.GetPackageEntryBytes("content.xml")));

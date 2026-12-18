@@ -15,8 +15,8 @@ public sealed class BibliographyReviewClosureTests {
     public void Nbib_strict_write_rejects_a_citation_key_distinct_from_PMID() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
         var item = new BibliographyItem { Key = "smith2025", Type = BibliographyItemType.ArticleJournal, Title = "Key contract" };
-        item.Identifiers.Add(new BibliographyIdentifier("PMID", "12345"));
-        document.Items.Add(item);
+        item.AddIdentifier(new BibliographyIdentifier("PMID", "12345"));
+        document.AddItem(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() => document.Write(new BibliographySaveOptions { Format = BibliographyFormat.Nbib, Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
 
@@ -26,7 +26,7 @@ public sealed class BibliographyReviewClosureTests {
     [Fact]
     public void Nbib_strict_write_rejects_using_a_key_as_a_missing_PMID() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
-        document.Items.Add(new BibliographyItem { Key = "smith2025", Type = BibliographyItemType.ArticleJournal, Title = "Identifier contract" });
+        document.AddItem(new BibliographyItem { Key = "smith2025", Type = BibliographyItemType.ArticleJournal, Title = "Identifier contract" });
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() => document.Write(new BibliographySaveOptions { Format = BibliographyFormat.Nbib, Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
 
@@ -37,8 +37,8 @@ public sealed class BibliographyReviewClosureTests {
     public void Csl_strict_write_rejects_unsupported_identifier_schemes() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Identifiers" };
-        item.Identifiers.Add(new BibliographyIdentifier("arXiv", "2401.00001"));
-        document.Items.Add(item);
+        item.AddIdentifier(new BibliographyIdentifier("arXiv", "2401.00001"));
+        document.AddItem(item);
 
         BibliographyWriteResult canonical = document.Write(new BibliographySaveOptions { Format = BibliographyFormat.CslJson, Mode = BibliographyWriterMode.Canonical });
         BibliographyConversionLossException strict = Assert.Throws<BibliographyConversionLossException>(() => document.Write(new BibliographySaveOptions { Format = BibliographyFormat.CslJson, Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -58,9 +58,9 @@ public sealed class BibliographyReviewClosureTests {
     public void Bib_keyword_delimiters_survive_strict_canonical_round_trip(string keyword, string? secondKeyword) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibLatex });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Keyword contract" };
-        item.Keywords.Add(keyword);
-        if (secondKeyword is not null) item.Keywords.Add(secondKeyword);
-        document.Items.Add(item);
+        item.Keywords = item.Keywords.Append(keyword).ToArray();
+        if (secondKeyword is not null) item.Keywords = item.Keywords.Append(secondKeyword).ToArray();
+        document.AddItem(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex }).Items);
@@ -100,7 +100,7 @@ public sealed class BibliographyReviewClosureTests {
     [InlineData(BibliographyItemType.PersonalCommunication)]
     public void Exactly_supported_RIS_types_reopen_as_the_same_type(BibliographyItemType type) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.Ris });
-        document.Items.Add(new BibliographyItem { Key = "x", Type = type, Title = "Type contract" });
+        document.AddItem(new BibliographyItem { Key = "x", Type = type, Title = "Type contract" });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.Ris }).Items);
@@ -215,9 +215,9 @@ public sealed class BibliographyReviewClosureTests {
     public void Standard_Bib_name_particles_and_family_only_names_reopen_structurally() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibLatex });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Names" };
-        item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Given = "Ludwig", Family = "Beethoven", NonDroppingParticle = "van", DroppingParticle = "de" }));
-        item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Family = "Plato" }));
-        document.Items.Add(item);
+        item.AddContributor(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Given = "Ludwig", Family = "Beethoven", NonDroppingParticle = "van", DroppingParticle = "de" }));
+        item.AddContributor(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Family = "Plato" }));
+        document.AddItem(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyContributor[] reopened = BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex }).Items[0].Contributors.ToArray();
@@ -236,8 +236,8 @@ public sealed class BibliographyReviewClosureTests {
     public void RIS_accession_with_a_colon_reopens_as_an_accession() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.Ris });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Accession" };
-        item.Identifiers.Add(new BibliographyIdentifier("accession", "archive:123"));
-        document.Items.Add(item);
+        item.AddIdentifier(new BibliographyIdentifier("accession", "archive:123"));
+        document.AddItem(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.Ris }).Items);
@@ -250,9 +250,9 @@ public sealed class BibliographyReviewClosureTests {
     public void Multiple_PMIDs_block_strict_NBIB_output() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.Nbib });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.ArticleJournal, Title = "PMIDs" };
-        item.Identifiers.Add(new BibliographyIdentifier("PMID", "1"));
-        item.Identifiers.Add(new BibliographyIdentifier("PMID", "2"));
-        document.Items.Add(item);
+        item.AddIdentifier(new BibliographyIdentifier("PMID", "1"));
+        item.AddIdentifier(new BibliographyIdentifier("PMID", "2"));
+        document.AddItem(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() => document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
 

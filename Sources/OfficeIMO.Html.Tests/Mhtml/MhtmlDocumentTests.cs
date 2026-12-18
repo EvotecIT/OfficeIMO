@@ -339,7 +339,7 @@ public sealed class MhtmlDocumentTests {
 
         MhtmlResource resource = Assert.Single(document.Resources);
         Assert.Equal("logo", resource.ContentId);
-        Assert.Equal(new byte[] { 1, 2, 3 }, resource.Content);
+        Assert.Equal(new byte[] { 1, 2, 3 }, resource.Bytes);
     }
 
     [Theory]
@@ -363,7 +363,7 @@ public sealed class MhtmlDocumentTests {
         MhtmlDocument document = MhtmlDocument.Load(stream);
 
         MhtmlResource resource = Assert.Single(document.Resources);
-        Assert.Contains("duplicate resource", Encoding.UTF8.GetString(resource.Content), StringComparison.Ordinal);
+        Assert.Contains("duplicate resource", Encoding.UTF8.GetString(resource.Bytes), StringComparison.Ordinal);
         Assert.Contains(document.MimeDiagnostics, diagnostic => diagnostic.Code ==
             (useContentId
                 ? MhtmlDiagnosticCodes.DuplicateContentId
@@ -419,17 +419,17 @@ public sealed class MhtmlDocumentTests {
         byte[] input = { 1, 2, 3 };
         var resource = new MhtmlResource(input, "image/png", contentId: "logo");
         input[0] = 9;
-        byte[] firstRead = resource.Content;
+        byte[] firstRead = resource.Bytes;
         firstRead[1] = 9;
 
         var source = MhtmlDocument.Create("<img src='cid:logo'>", new MhtmlCreateOptions { Resources = new[] { resource }, RootContentId = "root" });
         using var stream = new MemoryStream(source.ToBytes());
         MhtmlResource loaded = Assert.Single(MhtmlDocument.Load(stream).Resources);
-        byte[] loadedRead = loaded.Content;
+        byte[] loadedRead = loaded.Bytes;
         loadedRead[2] = 9;
 
-        Assert.Equal(new byte[] { 1, 2, 3 }, resource.Content);
-        Assert.Equal(new byte[] { 1, 2, 3 }, loaded.Content);
+        Assert.Equal(new byte[] { 1, 2, 3 }, resource.Bytes);
+        Assert.Equal(new byte[] { 1, 2, 3 }, loaded.Bytes);
     }
 
     [Fact]

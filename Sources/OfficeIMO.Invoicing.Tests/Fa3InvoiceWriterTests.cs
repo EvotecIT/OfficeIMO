@@ -33,7 +33,7 @@ public class Fa3InvoiceWriterTests {
     [Fact]
     public void AdvanceCorrectionOrderDoesNotInferSignedNationalVatFromEnRounding() {
         Invoice invoice = Fa3InvoiceFixture.Create(); invoice.TypeCode = "384";
-        invoice.PrecedingInvoices.Add(new InvoiceReference("original", invoice.IssueDate)); invoice.Lines.Clear();
+        invoice.AddPrecedingInvoice(new InvoiceReference("original", invoice.IssueDate)); foreach (var removed in invoice.Lines.ToArray()) invoice.RemoveLine(removed);
         Fa3InvoiceDeclarations options = Fa3InvoiceFixture.Options(Fa3InvoiceKind.AdvanceCorrection);
         options.FiscalAmounts = new Fa3FiscalAmounts(-0.50m, new[] { new Fa3TaxSummary("1", -0.40m, -0.10m) });
         var rows = new[] { 23m, 5m, 3m }.Select((rate, index) => new InvoiceLine { Id = (index + 1).ToString(), Name = "Difference", UnitCode = "HUR", Quantity = -1, UnitPrice = 0.50m, Tax = new InvoiceTaxCategory { Code = "S", Rate = rate } }).ToArray();
@@ -47,7 +47,7 @@ public class Fa3InvoiceWriterTests {
     [Fact]
     public void CloneKeepsItsOwnOrderLinesAndDifferenceDeclarations() {
         var line = new InvoiceLine { Id = "1", Name = "Difference", Quantity = -1, UnitPrice = 1m };
-        line.AllowancesAndCharges.Add(new InvoiceAllowanceCharge { Amount = 2m });
+        line.AddAllowanceCharge(new InvoiceAllowanceCharge { Amount = 2m });
         Fa3InvoiceDeclarations options = Fa3InvoiceFixture.Options(Fa3InvoiceKind.AdvanceCorrection);
         options.Order = Fa3Order.CorrectionDifferences(10, 9, new[] { line }, new decimal?[] { -0.19m });
 
@@ -94,7 +94,7 @@ public class Fa3InvoiceWriterTests {
     [Fact]
     public void SignedAmountsRequireADeclarationAtTheNationalRoundingBoundary() {
         Invoice invoice = Fa3InvoiceFixture.Create(); Fa3InvoiceDeclarations options = Fa3InvoiceFixture.Options(Fa3InvoiceKind.Correction);
-        invoice.TypeCode = "384"; invoice.PrecedingInvoices.Add(new InvoiceReference("original", invoice.IssueDate.AddDays(-1)));
+        invoice.TypeCode = "384"; invoice.AddPrecedingInvoice(new InvoiceReference("original", invoice.IssueDate.AddDays(-1)));
         invoice.Lines[0].Quantity = -1; invoice.Lines[0].UnitPrice = 0.005m;
         options.FiscalAmounts = new Fa3FiscalAmounts(-0.01m, new[] { new Fa3TaxSummary("1", -0.01m, 0) });
         Assert.Contains(InvoiceSerializer.InspectTarget(invoice, Fa3InvoiceFixture.Target(options)), diagnostic => diagnostic.Location == "Lines[0].DeclaredNetAmount");
@@ -117,8 +117,8 @@ public class Fa3InvoiceWriterTests {
         switch (trigger) {
             case "reference": invoice.PaymentReference = "retain-me"; break;
             case "unknown-unit": invoice.Lines[0].UnitCode = "CUSTOM"; break;
-            case "wrong-label": options.LineTaxLabels["1"] = "zw"; break;
-            case "sepa": invoice.Payments.Add(new InvoicePayment { MeansCode = "58" }); break;
+            case "wrong-label": options.SetLineTaxLabel("1", "zw"); break;
+            case "sepa": invoice.AddPayment(new InvoicePayment { MeansCode = "58" }); break;
             case "foreign-tax": invoice.Currency = "EUR"; options.FiscalAmounts = new Fa3FiscalAmounts(123, new[] { new Fa3TaxSummary("1", 100, 23) }); break;
             case "advance": invoice.TypeCode = "386"; options = Fa3InvoiceFixture.Options(Fa3InvoiceKind.Advance); break;
             case "null-party": invoice.Seller = null!; break;

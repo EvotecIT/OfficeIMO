@@ -41,7 +41,7 @@ public class PdfDocumentIOTests {
         PdfDocumentInfo info = PdfInspector.Inspect(stream);
 
         Assert.Equal(1, info.PageCount);
-        Assert.Equal("Stream save", info.Metadata.Title);
+        Assert.Equal("Stream save", info.Properties.Title);
     }
 
     [Fact]
@@ -104,7 +104,7 @@ public class PdfDocumentIOTests {
 
         Assert.True(result.Succeeded, string.Join(" ", result.Diagnostics));
         Assert.Equal(bytes.LongLength, result.BytesWritten);
-        Assert.Equal("Non-seekable stream", PdfInspector.Inspect(bytes).Metadata.Title);
+        Assert.Equal("Non-seekable stream", PdfInspector.Inspect(bytes).Properties.Title);
     }
 
     [Fact]
@@ -120,7 +120,7 @@ public class PdfDocumentIOTests {
         PdfDocumentInfo info = PdfInspector.Inspect(stream);
 
         Assert.Equal(1, info.PageCount);
-        Assert.Equal("Async stream save", info.Metadata.Title);
+        Assert.Equal("Async stream save", info.Properties.Title);
     }
 
     [Fact]
@@ -160,8 +160,8 @@ public class PdfDocumentIOTests {
             Assert.True(File.Exists(syncPath));
             Assert.True(File.Exists(asyncPath));
 
-            Assert.Equal("Path save", PdfInspector.Inspect(syncPath).Metadata.Title);
-            Assert.Equal("Async path save", PdfInspector.Inspect(asyncPath).Metadata.Title);
+            Assert.Equal("Path save", PdfInspector.Inspect(syncPath).Properties.Title);
+            Assert.Equal("Async path save", PdfInspector.Inspect(asyncPath).Properties.Title);
         } finally {
             if (Directory.Exists(directory)) {
                 Directory.Delete(directory, recursive: true);
@@ -235,7 +235,7 @@ public class PdfDocumentIOTests {
             await BuildDocument("Default cancellation token").SaveAsync(outputPath, default);
 
             Assert.True(File.Exists(outputPath));
-            Assert.Equal("Default cancellation token", PdfInspector.Inspect(outputPath).Metadata.Title);
+            Assert.Equal("Default cancellation token", PdfInspector.Inspect(outputPath).Properties.Title);
         } finally {
             if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
         }

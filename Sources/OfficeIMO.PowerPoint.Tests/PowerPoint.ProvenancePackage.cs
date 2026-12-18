@@ -38,7 +38,7 @@ public sealed class PowerPointProvenancePackageTests {
         OfficeProvenanceRemovalResult result = PowerPointDocument.RemoveProvenance(data, "input" + extension);
 
         Assert.False(result.WasChanged);
-        Assert.Equal(data, result.ToArray());
+        Assert.Equal(data, result.ToBytes());
         string wrongExtension = extension == ".pptx" ? ".ppsx" : ".pptx";
         Assert.Throws<InvalidDataException>(() => PowerPointDocument.RemoveProvenance(data, "input" + wrongExtension));
     }
@@ -56,7 +56,7 @@ public sealed class PowerPointProvenancePackageTests {
             options: RemovalOptions(OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures));
 
         Assert.True(result.WereInvalidatedSignaturesRemoved);
-        using var package = OfficeOpcPackage.Open(new MemoryStream(result.ToArray(), writable: false));
+        using var package = OfficeOpcPackage.Open(new MemoryStream(result.ToBytes(), writable: false));
         Assert.False(package.PartExists(Manifest));
         Assert.False(package.PartExists(Origin));
         Assert.False(package.PartExists(Signature));
@@ -86,7 +86,7 @@ public sealed class PowerPointProvenancePackageTests {
 
         Assert.True(result.WasChanged);
         Assert.False(result.WereInvalidatedSignaturesRemoved);
-        using var package = OfficeOpcPackage.Open(new MemoryStream(result.ToArray(), writable: false));
+        using var package = OfficeOpcPackage.Open(new MemoryStream(result.ToBytes(), writable: false));
         Assert.Equal(2, ReadApplication(package).Descendants(Properties + "DigSig").Count());
     }
 
@@ -108,7 +108,7 @@ public sealed class PowerPointProvenancePackageTests {
             options: RemovalOptions(OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures));
 
         Assert.True(result.WereInvalidatedSignaturesRemoved);
-        using var package = OfficeOpcPackage.Open(new MemoryStream(result.ToArray(), writable: false));
+        using var package = OfficeOpcPackage.Open(new MemoryStream(result.ToBytes(), writable: false));
         XElement properties = ReadApplication(package);
         Assert.Empty(properties.Elements(StrictProperties + "DigSig"));
         Assert.Equal("Retained application value", (string?)properties.Element(StrictProperties + "Application"));
@@ -164,7 +164,7 @@ public sealed class PowerPointProvenancePackageTests {
             options: RemovalOptions(OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures));
 
         Assert.True(result.WereInvalidatedSignaturesRemoved);
-        using var output = new ZipArchive(new MemoryStream(result.ToArray(), writable: false), ZipArchiveMode.Read);
+        using var output = new ZipArchive(new MemoryStream(result.ToBytes(), writable: false), ZipArchiveMode.Read);
         Assert.Equal("Presentation archive", output.Comment);
         ZipArchiveEntry retained = output.GetEntry(Application.TrimStart('/'))!;
         Assert.Equal("Application metadata", retained.Comment);

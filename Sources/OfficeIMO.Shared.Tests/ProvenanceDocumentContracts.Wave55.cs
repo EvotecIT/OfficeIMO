@@ -49,7 +49,7 @@ public sealed partial class ProvenanceDocumentContracts {
             ("META-INF/content_credential.c2pa", CreateManifestStore()));
 
         OfficeProvenanceRemovalResult result = OdfDocument.RemoveProvenance(package);
-        using var cleaned = new ZipArchive(new MemoryStream(result.ToArray()), ZipArchiveMode.Read);
+        using var cleaned = new ZipArchive(new MemoryStream(result.ToBytes()), ZipArchiveMode.Read);
 
         Assert.Null(cleaned.GetEntry("META-INF/content_credential.c2pa"));
         Assert.Equal("not-opc-xml", ReadWave33Entry(cleaned, "[Content_Types].xml"));

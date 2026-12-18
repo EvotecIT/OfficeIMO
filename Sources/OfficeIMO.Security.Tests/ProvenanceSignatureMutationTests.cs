@@ -32,7 +32,7 @@ public sealed class ProvenanceSignatureMutationTests {
             Assert.True(result.WasChanged);
             Assert.True(result.WereInvalidatedSignaturesRemoved);
             Assert.Empty(result.After.Evidence);
-            Assert.False(OfficePackageSignatureService.Inspect(result.ToArray()).HasSignatures);
+            Assert.False(OfficePackageSignatureService.Inspect(result.ToBytes()).HasSignatures);
         } finally {
             if (File.Exists(path)) File.Delete(path);
         }
@@ -56,7 +56,7 @@ public sealed class ProvenanceSignatureMutationTests {
             Assert.True(result.WasChanged);
             Assert.True(result.WereInvalidatedSignaturesRemoved);
             Assert.Empty(result.After.Evidence);
-            Assert.False(OfficePackageSignatureService.Inspect(result.ToArray()).HasSignatures);
+            Assert.False(OfficePackageSignatureService.Inspect(result.ToBytes()).HasSignatures);
         } finally {
             if (File.Exists(path)) File.Delete(path);
         }

@@ -933,8 +933,8 @@ Describe 'PDF cmdlets' {
 
         (Get-Item $incrementalPath).Length | Should -BeGreaterThan (Get-Item $path).Length
         $info = (Get-OfficeDocumentInfo -Detailed -Path $incrementalPath).Details
-        $info.Metadata.Title | Should -Be 'Updated title'
-        $info.Metadata.Author | Should -Be 'Original author'
+        $info.Properties.Title | Should -Be 'Updated title'
+        $info.Properties.Author | Should -Be 'Original author'
         $info.Security.HasIncrementalUpdates | Should -BeTrue
         $info.Security.RevisionCount | Should -BeGreaterThan 1
         Read-OfficeDocument -As Text -Path $incrementalPath | Should -Match 'Incremental body text'

@@ -158,10 +158,8 @@ OfficeIMO.Visio.Diagrams.VisioGraphClusterRecord.HyperlinkDescription.set -> voi
 OfficeIMO.Visio.Diagrams.VisioGraphClusterRecord.HyperlinkSubAddress.get -> string?
 OfficeIMO.Visio.Diagrams.VisioGraphClusterRecord.HyperlinkSubAddress.set -> void
 OfficeIMO.Visio.Diagrams.VisioGraphClusterRecord.Id.get -> string!
-OfficeIMO.Visio.Diagrams.VisioGraphClusterRecord.NodeIds.get -> System.Collections.Generic.IList<string!>!
 OfficeIMO.Visio.Diagrams.VisioGraphClusterRecord.Placement.get -> OfficeIMO.Visio.Diagrams.VisioGraphPlacement?
 OfficeIMO.Visio.Diagrams.VisioGraphClusterRecord.Placement.set -> void
-OfficeIMO.Visio.Diagrams.VisioGraphClusterRecord.ShapeData.get -> System.Collections.Generic.IDictionary<string!, string?>!
 OfficeIMO.Visio.Diagrams.VisioGraphClusterRecord.StrokeColor.get -> OfficeIMO.OfficeColor?
 OfficeIMO.Visio.Diagrams.VisioGraphClusterRecord.StrokeColor.set -> void
 OfficeIMO.Visio.Diagrams.VisioGraphClusterRecord.Text.get -> string!
@@ -243,7 +241,6 @@ OfficeIMO.Visio.Diagrams.VisioGraphEdgeRecord.Label.get -> string?
 OfficeIMO.Visio.Diagrams.VisioGraphEdgeRecord.Label.set -> void
 OfficeIMO.Visio.Diagrams.VisioGraphEdgeRecord.Route.get -> OfficeIMO.Visio.Diagrams.VisioGraphRoute?
 OfficeIMO.Visio.Diagrams.VisioGraphEdgeRecord.Route.set -> void
-OfficeIMO.Visio.Diagrams.VisioGraphEdgeRecord.ShapeData.get -> System.Collections.Generic.IDictionary<string!, string?>!
 OfficeIMO.Visio.Diagrams.VisioGraphEdgeRecord.StartArrow.get -> OfficeIMO.Drawing.OfficeLineMarkerKind?
 OfficeIMO.Visio.Diagrams.VisioGraphEdgeRecord.StartArrow.set -> void
 OfficeIMO.Visio.Diagrams.VisioGraphEdgeRecord.StrokeColor.get -> OfficeIMO.OfficeColor?
@@ -280,12 +277,10 @@ OfficeIMO.Visio.Diagrams.VisioGraphNodeRecord.Kind.get -> OfficeIMO.Visio.Diagra
 OfficeIMO.Visio.Diagrams.VisioGraphNodeRecord.Kind.set -> void
 OfficeIMO.Visio.Diagrams.VisioGraphNodeRecord.Placement.get -> OfficeIMO.Visio.Diagrams.VisioGraphPlacement?
 OfficeIMO.Visio.Diagrams.VisioGraphNodeRecord.Placement.set -> void
-OfficeIMO.Visio.Diagrams.VisioGraphNodeRecord.ShapeData.get -> System.Collections.Generic.IDictionary<string!, string?>!
 OfficeIMO.Visio.Diagrams.VisioGraphNodeRecord.Stencil.get -> OfficeIMO.Visio.Stencils.VisioStencilShape?
 OfficeIMO.Visio.Diagrams.VisioGraphNodeRecord.Stencil.set -> void
 OfficeIMO.Visio.Diagrams.VisioGraphNodeRecord.StencilCatalog.get -> OfficeIMO.Visio.Stencils.VisioStencilCatalog?
 OfficeIMO.Visio.Diagrams.VisioGraphNodeRecord.StencilCatalog.set -> void
-OfficeIMO.Visio.Diagrams.VisioGraphNodeRecord.StencilQueries.get -> System.Collections.Generic.IList<string!>!
 OfficeIMO.Visio.Diagrams.VisioGraphNodeRecord.StrokeColor.get -> OfficeIMO.OfficeColor?
 OfficeIMO.Visio.Diagrams.VisioGraphNodeRecord.StrokeColor.set -> void
 OfficeIMO.Visio.Diagrams.VisioGraphNodeRecord.Text.get -> string!
@@ -366,7 +361,6 @@ OfficeIMO.Visio.Diagrams.VisioNetworkLinkRecord.HyperlinkDescription.set -> void
 OfficeIMO.Visio.Diagrams.VisioNetworkLinkRecord.Id.get -> string!
 OfficeIMO.Visio.Diagrams.VisioNetworkLinkRecord.Kind.get -> OfficeIMO.Visio.Diagrams.VisioNetworkLinkKind
 OfficeIMO.Visio.Diagrams.VisioNetworkLinkRecord.Label.get -> string?
-OfficeIMO.Visio.Diagrams.VisioNetworkLinkRecord.ShapeData.get -> System.Collections.Generic.IDictionary<string!, string?>!
 OfficeIMO.Visio.Diagrams.VisioNetworkLinkRecord.ToId.get -> string!
 OfficeIMO.Visio.Diagrams.VisioNetworkLinkRecord.VisioNetworkLinkRecord(string! id, string! fromId, string! toId, OfficeIMO.Visio.Diagrams.VisioNetworkLinkKind kind = OfficeIMO.Visio.Diagrams.VisioNetworkLinkKind.Ethernet, string? label = null) -> void
 OfficeIMO.Visio.Diagrams.VisioNetworkLinkRecordFluent
@@ -392,7 +386,6 @@ OfficeIMO.Visio.Diagrams.VisioNetworkNodeRecord.HyperlinkDescription.set -> void
 OfficeIMO.Visio.Diagrams.VisioNetworkNodeRecord.Id.get -> string!
 OfficeIMO.Visio.Diagrams.VisioNetworkNodeRecord.Kind.get -> OfficeIMO.Visio.Diagrams.VisioNetworkNodeKind
 OfficeIMO.Visio.Diagrams.VisioNetworkNodeRecord.Row.get -> int
-OfficeIMO.Visio.Diagrams.VisioNetworkNodeRecord.ShapeData.get -> System.Collections.Generic.IDictionary<string!, string?>!
 OfficeIMO.Visio.Diagrams.VisioNetworkNodeRecord.Text.get -> string!
 OfficeIMO.Visio.Diagrams.VisioNetworkNodeRecord.VisioNetworkNodeRecord(string! id, string! text, int column, int row, OfficeIMO.Visio.Diagrams.VisioNetworkNodeKind kind = OfficeIMO.Visio.Diagrams.VisioNetworkNodeKind.Server) -> void
 OfficeIMO.Visio.Diagrams.VisioNetworkNodeRecordFluent
@@ -439,7 +432,6 @@ OfficeIMO.Visio.Diagrams.VisioNetworkZoneRecord.HyperlinkDescription.set -> void
 OfficeIMO.Visio.Diagrams.VisioNetworkZoneRecord.Id.get -> string!
 OfficeIMO.Visio.Diagrams.VisioNetworkZoneRecord.Row.get -> int
 OfficeIMO.Visio.Diagrams.VisioNetworkZoneRecord.RowSpan.get -> int
-OfficeIMO.Visio.Diagrams.VisioNetworkZoneRecord.ShapeData.get -> System.Collections.Generic.IDictionary<string!, string?>!
 OfficeIMO.Visio.Diagrams.VisioNetworkZoneRecord.Text.get -> string!
 OfficeIMO.Visio.Diagrams.VisioNetworkZoneRecord.VisioNetworkZoneRecord(string! id, string! text, int column, int row, int columnSpan, int rowSpan) -> void
 OfficeIMO.Visio.Diagrams.VisioNetworkZoneRecordFluent
@@ -856,17 +848,11 @@ OfficeIMO.Visio.VisioAssets.MasterContent.MasterXml.get -> System.Xml.Linq.XDocu
 OfficeIMO.Visio.VisioAssets.MasterContent.MasterXml.set -> void
 OfficeIMO.Visio.VisioAssets.MasterContent.NameU.get -> string!
 OfficeIMO.Visio.VisioAssets.MasterContent.NameU.set -> void
-OfficeIMO.Visio.VisioAssets.MasterContent.Relationships.get -> System.Collections.Generic.IList<OfficeIMO.Visio.VisioAssets.MasterRelationshipContent!>!
 OfficeIMO.Visio.VisioAssets.MasterInfo
 OfficeIMO.Visio.VisioAssets.MasterInfo.Id.get -> string!
-OfficeIMO.Visio.VisioAssets.MasterInfo.Id.set -> void
-OfficeIMO.Visio.VisioAssets.MasterInfo.MasterInfo() -> void
 OfficeIMO.Visio.VisioAssets.MasterInfo.Name.get -> string?
-OfficeIMO.Visio.VisioAssets.MasterInfo.Name.set -> void
 OfficeIMO.Visio.VisioAssets.MasterInfo.NameU.get -> string!
-OfficeIMO.Visio.VisioAssets.MasterInfo.NameU.set -> void
 OfficeIMO.Visio.VisioAssets.MasterInfo.RelationshipId.get -> string!
-OfficeIMO.Visio.VisioAssets.MasterInfo.RelationshipId.set -> void
 OfficeIMO.Visio.VisioAssets.MasterRelationshipContent
 OfficeIMO.Visio.VisioAssets.MasterRelationshipContent.Bytes.get -> byte[]?
 OfficeIMO.Visio.VisioAssets.MasterRelationshipContent.Bytes.set -> void
@@ -890,7 +876,6 @@ OfficeIMO.Visio.VisioAssets.PackageVisualContext.PackageVisualContext() -> void
 OfficeIMO.Visio.VisioAssets.PackageVisualContext.ThemeXml.get -> System.Xml.Linq.XDocument?
 OfficeIMO.Visio.VisioAssets.PackageVisualContext.ThemeXml.set -> void
 OfficeIMO.Visio.VisioAssetsMasterContentFluent
-OfficeIMO.Visio.VisioAssetsMasterInfoFluent
 OfficeIMO.Visio.VisioAssetsMasterRelationshipContentFluent
 OfficeIMO.Visio.VisioAssetsPackageVisualContextFluent
 OfficeIMO.Visio.VisioCalloutExtensions
@@ -992,7 +977,6 @@ OfficeIMO.Visio.VisioConnector.AddPageHyperlink(string! pageName, string? descri
 OfficeIMO.Visio.VisioConnector.AddToLayer(string! layerName) -> OfficeIMO.Visio.VisioConnector!
 OfficeIMO.Visio.VisioConnector.ClearProtection() -> OfficeIMO.Visio.VisioConnector!
 OfficeIMO.Visio.VisioConnector.ClearRoutingPolicy() -> OfficeIMO.Visio.VisioConnector!
-OfficeIMO.Visio.VisioConnector.Data.get -> System.Collections.Generic.IDictionary<string!, string!>!
 OfficeIMO.Visio.VisioConnector.DynamicRouting.get -> bool
 OfficeIMO.Visio.VisioConnector.DynamicRouting.set -> void
 OfficeIMO.Visio.VisioConnector.End(OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y) -> OfficeIMO.Visio.VisioConnector!
@@ -1036,7 +1020,6 @@ OfficeIMO.Visio.VisioConnector.RouteAppearance.set -> void
 OfficeIMO.Visio.VisioConnector.RouteStyle.get -> OfficeIMO.Visio.VisioPageRouteStyle?
 OfficeIMO.Visio.VisioConnector.RouteStyle.set -> void
 OfficeIMO.Visio.VisioConnector.SetShapeData(string! name, string? value, string? label = null, OfficeIMO.Visio.VisioShapeDataType? type = null, string? prompt = null, string? format = null) -> OfficeIMO.Visio.VisioShapeDataRow!
-OfficeIMO.Visio.VisioConnector.ShapeData.get -> System.Collections.Generic.IList<OfficeIMO.Visio.VisioShapeDataRow!>!
 OfficeIMO.Visio.VisioConnector.Sides(OfficeIMO.Visio.VisioSide startSide, OfficeIMO.Visio.VisioSide endSide) -> OfficeIMO.Visio.VisioConnector!
 OfficeIMO.Visio.VisioConnector.Start(OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y) -> OfficeIMO.Visio.VisioConnector!
 OfficeIMO.Visio.VisioConnector.StartArrow.get -> OfficeIMO.Drawing.OfficeLineMarkerKind?
@@ -1060,7 +1043,6 @@ OfficeIMO.Visio.VisioConnector.TextStyle.set -> void
 OfficeIMO.Visio.VisioConnector.TransformTextCase(OfficeIMO.Drawing.OfficeTextCase textCase, System.Globalization.CultureInfo? culture = null) -> OfficeIMO.Visio.VisioConnector!
 OfficeIMO.Visio.VisioConnector.VerticalJumpDirection.get -> OfficeIMO.Visio.VisioVerticalLineJumpDirection?
 OfficeIMO.Visio.VisioConnector.VerticalJumpDirection.set -> void
-OfficeIMO.Visio.VisioConnector.Waypoints.get -> System.Collections.Generic.IList<OfficeIMO.Visio.VisioConnectorWaypoint!>!
 OfficeIMO.Visio.VisioConnectorEndpointScope
 OfficeIMO.Visio.VisioConnectorEndpointScope.Both = 2 -> OfficeIMO.Visio.VisioConnectorEndpointScope
 OfficeIMO.Visio.VisioConnectorEndpointScope.End = 1 -> OfficeIMO.Visio.VisioConnectorEndpointScope
@@ -2240,10 +2222,8 @@ OfficeIMO.Visio.VisioShape.CanSplitShapes.set -> void
 OfficeIMO.Visio.VisioShape.Children.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Visio.VisioShape!>!
 OfficeIMO.Visio.VisioShape.ClearLayoutPolicy() -> OfficeIMO.Visio.VisioShape!
 OfficeIMO.Visio.VisioShape.ClearProtection() -> OfficeIMO.Visio.VisioShape!
-OfficeIMO.Visio.VisioShape.ConnectionPoints.get -> System.Collections.Generic.IList<OfficeIMO.Visio.VisioConnectionPoint!>!
 OfficeIMO.Visio.VisioShape.ContainerMemberIds.get -> System.Collections.Generic.IReadOnlyList<string!>!
 OfficeIMO.Visio.VisioShape.ContainerOwnerIds.get -> System.Collections.Generic.IReadOnlyList<string!>!
-OfficeIMO.Visio.VisioShape.Data.get -> System.Collections.Generic.IDictionary<string!, string!>!
 OfficeIMO.Visio.VisioShape.FillColor.get -> OfficeIMO.OfficeColor
 OfficeIMO.Visio.VisioShape.FillColor.set -> void
 OfficeIMO.Visio.VisioShape.FillPattern.get -> int
@@ -2299,7 +2279,6 @@ OfficeIMO.Visio.VisioShape.Rotation.get -> double
 OfficeIMO.Visio.VisioShape.Rotation.set -> void
 OfficeIMO.Visio.VisioShape.SetShapeData(string! name, string? value, string? label = null, OfficeIMO.Visio.VisioShapeDataType? type = null, string? prompt = null, string? format = null) -> OfficeIMO.Visio.VisioShapeDataRow!
 OfficeIMO.Visio.VisioShape.SetUserCell(string! name, string? value, string? unit = null, string? formula = null, string? prompt = null) -> OfficeIMO.Visio.VisioUserCell!
-OfficeIMO.Visio.VisioShape.ShapeData.get -> System.Collections.Generic.IList<OfficeIMO.Visio.VisioShapeDataRow!>!
 OfficeIMO.Visio.VisioShape.StrokeColor.get -> OfficeIMO.OfficeColor
 OfficeIMO.Visio.VisioShape.StrokeColor.set -> void
 OfficeIMO.Visio.VisioShape.StrokeDashStyle.get -> OfficeIMO.Drawing.OfficeStrokeDashStyle?
@@ -2313,7 +2292,6 @@ OfficeIMO.Visio.VisioShape.TextStyle.set -> void
 OfficeIMO.Visio.VisioShape.TransformTextCase(OfficeIMO.Drawing.OfficeTextCase textCase, System.Globalization.CultureInfo? culture = null) -> OfficeIMO.Visio.VisioShape!
 OfficeIMO.Visio.VisioShape.Type.get -> string?
 OfficeIMO.Visio.VisioShape.Ungroup() -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Visio.VisioShape!>!
-OfficeIMO.Visio.VisioShape.UserCells.get -> System.Collections.Generic.IList<OfficeIMO.Visio.VisioUserCell!>!
 OfficeIMO.Visio.VisioShape.Width.get -> OfficeIMO.OfficeLength
 OfficeIMO.Visio.VisioShape.Width.set -> void
 OfficeIMO.Visio.VisioShapeBounds
@@ -2934,8 +2912,6 @@ static OfficeIMO.Visio.Diagrams.VisioGraphClusterRecordFluent.FillColor(this Off
 static OfficeIMO.Visio.Diagrams.VisioGraphClusterRecordFluent.HyperlinkAddress(this OfficeIMO.Visio.Diagrams.VisioGraphClusterRecord! visioGraphClusterRecord, string? value) -> OfficeIMO.Visio.Diagrams.VisioGraphClusterRecord!
 static OfficeIMO.Visio.Diagrams.VisioGraphClusterRecordFluent.HyperlinkDescription(this OfficeIMO.Visio.Diagrams.VisioGraphClusterRecord! visioGraphClusterRecord, string? value) -> OfficeIMO.Visio.Diagrams.VisioGraphClusterRecord!
 static OfficeIMO.Visio.Diagrams.VisioGraphClusterRecordFluent.HyperlinkSubAddress(this OfficeIMO.Visio.Diagrams.VisioGraphClusterRecord! visioGraphClusterRecord, string? value) -> OfficeIMO.Visio.Diagrams.VisioGraphClusterRecord!
-static OfficeIMO.Visio.Diagrams.VisioGraphClusterRecordFluent.NodeId(this OfficeIMO.Visio.Diagrams.VisioGraphClusterRecord! visioGraphClusterRecord, string! item) -> OfficeIMO.Visio.Diagrams.VisioGraphClusterRecord!
-static OfficeIMO.Visio.Diagrams.VisioGraphClusterRecordFluent.NodeIds(this OfficeIMO.Visio.Diagrams.VisioGraphClusterRecord! visioGraphClusterRecord, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Visio.Diagrams.VisioGraphClusterRecord!
 static OfficeIMO.Visio.Diagrams.VisioGraphClusterRecordFluent.Placement(this OfficeIMO.Visio.Diagrams.VisioGraphClusterRecord! visioGraphClusterRecord, OfficeIMO.Visio.Diagrams.VisioGraphPlacement? value) -> OfficeIMO.Visio.Diagrams.VisioGraphClusterRecord!
 static OfficeIMO.Visio.Diagrams.VisioGraphClusterRecordFluent.StrokeColor(this OfficeIMO.Visio.Diagrams.VisioGraphClusterRecord! visioGraphClusterRecord, OfficeIMO.OfficeColor? value) -> OfficeIMO.Visio.Diagrams.VisioGraphClusterRecord!
 static OfficeIMO.Visio.Diagrams.VisioGraphDiagramDocumentExtensions.GraphDiagram(this OfficeIMO.Visio.VisioDocument! document, string! pageName, System.Action<OfficeIMO.Visio.Diagrams.VisioGraphDiagramBuilder!>! configure) -> OfficeIMO.Visio.VisioDocument!
@@ -2959,8 +2935,6 @@ static OfficeIMO.Visio.Diagrams.VisioGraphNodeRecordFluent.Placement(this Office
 static OfficeIMO.Visio.Diagrams.VisioGraphNodeRecordFluent.Root(this OfficeIMO.Visio.Diagrams.VisioGraphNodeRecord! visioGraphNodeRecord, bool value = true) -> OfficeIMO.Visio.Diagrams.VisioGraphNodeRecord!
 static OfficeIMO.Visio.Diagrams.VisioGraphNodeRecordFluent.Stencil(this OfficeIMO.Visio.Diagrams.VisioGraphNodeRecord! visioGraphNodeRecord, OfficeIMO.Visio.Stencils.VisioStencilShape? value) -> OfficeIMO.Visio.Diagrams.VisioGraphNodeRecord!
 static OfficeIMO.Visio.Diagrams.VisioGraphNodeRecordFluent.StencilCatalog(this OfficeIMO.Visio.Diagrams.VisioGraphNodeRecord! visioGraphNodeRecord, OfficeIMO.Visio.Stencils.VisioStencilCatalog? value) -> OfficeIMO.Visio.Diagrams.VisioGraphNodeRecord!
-static OfficeIMO.Visio.Diagrams.VisioGraphNodeRecordFluent.StencilQueries(this OfficeIMO.Visio.Diagrams.VisioGraphNodeRecord! visioGraphNodeRecord, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Visio.Diagrams.VisioGraphNodeRecord!
-static OfficeIMO.Visio.Diagrams.VisioGraphNodeRecordFluent.StencilQuery(this OfficeIMO.Visio.Diagrams.VisioGraphNodeRecord! visioGraphNodeRecord, string! item) -> OfficeIMO.Visio.Diagrams.VisioGraphNodeRecord!
 static OfficeIMO.Visio.Diagrams.VisioGraphNodeRecordFluent.StrokeColor(this OfficeIMO.Visio.Diagrams.VisioGraphNodeRecord! visioGraphNodeRecord, OfficeIMO.OfficeColor? value) -> OfficeIMO.Visio.Diagrams.VisioGraphNodeRecord!
 static OfficeIMO.Visio.Diagrams.VisioNetworkCalloutRecordFluent.Height(this OfficeIMO.Visio.Diagrams.VisioNetworkCalloutRecord! visioNetworkCalloutRecord, OfficeIMO.OfficeLength? value) -> OfficeIMO.Visio.Diagrams.VisioNetworkCalloutRecord!
 static OfficeIMO.Visio.Diagrams.VisioNetworkCalloutRecordFluent.Width(this OfficeIMO.Visio.Diagrams.VisioNetworkCalloutRecord! visioNetworkCalloutRecord, OfficeIMO.OfficeLength? value) -> OfficeIMO.Visio.Diagrams.VisioNetworkCalloutRecord!
@@ -3099,13 +3073,6 @@ static OfficeIMO.Visio.VisioAssetsMasterContentFluent.MasterElement(this OfficeI
 static OfficeIMO.Visio.VisioAssetsMasterContentFluent.MasterXml(this OfficeIMO.Visio.VisioAssets.MasterContent! masterContent, System.Action<System.Xml.Linq.XDocument!>! configure) -> OfficeIMO.Visio.VisioAssets.MasterContent!
 static OfficeIMO.Visio.VisioAssetsMasterContentFluent.MasterXml(this OfficeIMO.Visio.VisioAssets.MasterContent! masterContent, System.Xml.Linq.XDocument! value) -> OfficeIMO.Visio.VisioAssets.MasterContent!
 static OfficeIMO.Visio.VisioAssetsMasterContentFluent.NameU(this OfficeIMO.Visio.VisioAssets.MasterContent! masterContent, string! value) -> OfficeIMO.Visio.VisioAssets.MasterContent!
-static OfficeIMO.Visio.VisioAssetsMasterContentFluent.Relationship(this OfficeIMO.Visio.VisioAssets.MasterContent! masterContent, OfficeIMO.Visio.VisioAssets.MasterRelationshipContent! item) -> OfficeIMO.Visio.VisioAssets.MasterContent!
-static OfficeIMO.Visio.VisioAssetsMasterContentFluent.Relationship(this OfficeIMO.Visio.VisioAssets.MasterContent! masterContent, System.Action<OfficeIMO.Visio.VisioAssets.MasterRelationshipContent!>! configure) -> OfficeIMO.Visio.VisioAssets.MasterContent!
-static OfficeIMO.Visio.VisioAssetsMasterContentFluent.Relationships(this OfficeIMO.Visio.VisioAssets.MasterContent! masterContent, System.Collections.Generic.IEnumerable<OfficeIMO.Visio.VisioAssets.MasterRelationshipContent!>! items) -> OfficeIMO.Visio.VisioAssets.MasterContent!
-static OfficeIMO.Visio.VisioAssetsMasterInfoFluent.Id(this OfficeIMO.Visio.VisioAssets.MasterInfo! masterInfo, string! value) -> OfficeIMO.Visio.VisioAssets.MasterInfo!
-static OfficeIMO.Visio.VisioAssetsMasterInfoFluent.Name(this OfficeIMO.Visio.VisioAssets.MasterInfo! masterInfo, string? value) -> OfficeIMO.Visio.VisioAssets.MasterInfo!
-static OfficeIMO.Visio.VisioAssetsMasterInfoFluent.NameU(this OfficeIMO.Visio.VisioAssets.MasterInfo! masterInfo, string! value) -> OfficeIMO.Visio.VisioAssets.MasterInfo!
-static OfficeIMO.Visio.VisioAssetsMasterInfoFluent.RelationshipId(this OfficeIMO.Visio.VisioAssets.MasterInfo! masterInfo, string! value) -> OfficeIMO.Visio.VisioAssets.MasterInfo!
 static OfficeIMO.Visio.VisioAssetsMasterRelationshipContentFluent.Bytes(this OfficeIMO.Visio.VisioAssets.MasterRelationshipContent! masterRelationshipContent, byte[]? value) -> OfficeIMO.Visio.VisioAssets.MasterRelationshipContent!
 static OfficeIMO.Visio.VisioAssetsMasterRelationshipContentFluent.ContentType(this OfficeIMO.Visio.VisioAssets.MasterRelationshipContent! masterRelationshipContent, string! value) -> OfficeIMO.Visio.VisioAssets.MasterRelationshipContent!
 static OfficeIMO.Visio.VisioAssetsMasterRelationshipContentFluent.Extension(this OfficeIMO.Visio.VisioAssets.MasterRelationshipContent! masterRelationshipContent, string! value) -> OfficeIMO.Visio.VisioAssets.MasterRelationshipContent!
@@ -3177,8 +3144,6 @@ static OfficeIMO.Visio.VisioConnectorFluent.Protection(this OfficeIMO.Visio.Visi
 static OfficeIMO.Visio.VisioConnectorFluent.RerouteBehavior(this OfficeIMO.Visio.VisioConnector! visioConnector, OfficeIMO.Visio.VisioConnectorRerouteBehavior? value) -> OfficeIMO.Visio.VisioConnector!
 static OfficeIMO.Visio.VisioConnectorFluent.RouteAppearance(this OfficeIMO.Visio.VisioConnector! visioConnector, OfficeIMO.Visio.VisioLineRouteExtension? value) -> OfficeIMO.Visio.VisioConnector!
 static OfficeIMO.Visio.VisioConnectorFluent.RouteStyle(this OfficeIMO.Visio.VisioConnector! visioConnector, OfficeIMO.Visio.VisioPageRouteStyle? value) -> OfficeIMO.Visio.VisioConnector!
-static OfficeIMO.Visio.VisioConnectorFluent.ShapeData(this OfficeIMO.Visio.VisioConnector! visioConnector, OfficeIMO.Visio.VisioShapeDataRow! item) -> OfficeIMO.Visio.VisioConnector!
-static OfficeIMO.Visio.VisioConnectorFluent.ShapeData(this OfficeIMO.Visio.VisioConnector! visioConnector, System.Collections.Generic.IEnumerable<OfficeIMO.Visio.VisioShapeDataRow!>! items) -> OfficeIMO.Visio.VisioConnector!
 static OfficeIMO.Visio.VisioConnectorFluent.ShapeSheetSection(this OfficeIMO.Visio.VisioConnector! visioConnector, OfficeIMO.Visio.VisioShapeSheetSection! section) -> OfficeIMO.Visio.VisioConnector!
 static OfficeIMO.Visio.VisioConnectorFluent.StartArrow(this OfficeIMO.Visio.VisioConnector! visioConnector, OfficeIMO.Drawing.OfficeLineMarkerKind? value) -> OfficeIMO.Visio.VisioConnector!
 static OfficeIMO.Visio.VisioConnectorFluent.StartConnectionPoint(this OfficeIMO.Visio.VisioConnector! visioConnector, OfficeIMO.Visio.VisioConnectionPoint? value) -> OfficeIMO.Visio.VisioConnector!
@@ -3195,8 +3160,6 @@ static OfficeIMO.Visio.VisioConnectorFluent.TextStyle(this OfficeIMO.Visio.Visio
 static OfficeIMO.Visio.VisioConnectorFluent.Underline(this OfficeIMO.Visio.VisioConnector! visioConnector, bool value = true) -> OfficeIMO.Visio.VisioConnector!
 static OfficeIMO.Visio.VisioConnectorFluent.UnderlineStyle(this OfficeIMO.Visio.VisioConnector! visioConnector, OfficeIMO.OfficeTextDecorationStyle? value) -> OfficeIMO.Visio.VisioConnector!
 static OfficeIMO.Visio.VisioConnectorFluent.VerticalJumpDirection(this OfficeIMO.Visio.VisioConnector! visioConnector, OfficeIMO.Visio.VisioVerticalLineJumpDirection? value) -> OfficeIMO.Visio.VisioConnector!
-static OfficeIMO.Visio.VisioConnectorFluent.Waypoint(this OfficeIMO.Visio.VisioConnector! visioConnector, OfficeIMO.Visio.VisioConnectorWaypoint! item) -> OfficeIMO.Visio.VisioConnector!
-static OfficeIMO.Visio.VisioConnectorFluent.Waypoints(this OfficeIMO.Visio.VisioConnector! visioConnector, System.Collections.Generic.IEnumerable<OfficeIMO.Visio.VisioConnectorWaypoint!>! items) -> OfficeIMO.Visio.VisioConnector!
 static OfficeIMO.Visio.VisioConnectorLabelPlacement.Along(double position, OfficeIMO.OfficeLength? offsetX = null, OfficeIMO.OfficeLength? offsetY = null, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null) -> OfficeIMO.Visio.VisioConnectorLabelPlacement!
 static OfficeIMO.Visio.VisioConnectorLabelPlacement.At(OfficeIMO.OfficeLength pinX, OfficeIMO.OfficeLength pinY, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null) -> OfficeIMO.Visio.VisioConnectorLabelPlacement!
 static OfficeIMO.Visio.VisioConnectorLabelPlacementFluent.Height(this OfficeIMO.Visio.VisioConnectorLabelPlacement! visioConnectorLabelPlacement, OfficeIMO.OfficeLength value) -> OfficeIMO.Visio.VisioConnectorLabelPlacement!
@@ -3709,8 +3672,6 @@ static OfficeIMO.Visio.VisioShapeFluent.Bold(this OfficeIMO.Visio.VisioShape! vi
 static OfficeIMO.Visio.VisioShapeFluent.CanBeSplit(this OfficeIMO.Visio.VisioShape! visioShape, bool? value = true) -> OfficeIMO.Visio.VisioShape!
 static OfficeIMO.Visio.VisioShapeFluent.CanSplitShapes(this OfficeIMO.Visio.VisioShape! visioShape, bool? value = true) -> OfficeIMO.Visio.VisioShape!
 static OfficeIMO.Visio.VisioShapeFluent.Capitalization(this OfficeIMO.Visio.VisioShape! visioShape, OfficeIMO.Visio.VisioTextCapitalization capitalization) -> OfficeIMO.Visio.VisioShape!
-static OfficeIMO.Visio.VisioShapeFluent.ConnectionPoint(this OfficeIMO.Visio.VisioShape! visioShape, OfficeIMO.Visio.VisioConnectionPoint! item) -> OfficeIMO.Visio.VisioShape!
-static OfficeIMO.Visio.VisioShapeFluent.ConnectionPoints(this OfficeIMO.Visio.VisioShape! visioShape, System.Collections.Generic.IEnumerable<OfficeIMO.Visio.VisioConnectionPoint!>! items) -> OfficeIMO.Visio.VisioShape!
 static OfficeIMO.Visio.VisioShapeFluent.FillColor(this OfficeIMO.Visio.VisioShape! visioShape, OfficeIMO.OfficeColor value) -> OfficeIMO.Visio.VisioShape!
 static OfficeIMO.Visio.VisioShapeFluent.FillPattern(this OfficeIMO.Visio.VisioShape! visioShape, int value) -> OfficeIMO.Visio.VisioShape!
 static OfficeIMO.Visio.VisioShapeFluent.FontFamily(this OfficeIMO.Visio.VisioShape! visioShape, string! fontFamily) -> OfficeIMO.Visio.VisioShape!
@@ -3731,8 +3692,6 @@ static OfficeIMO.Visio.VisioShapeFluent.PlacementStyle(this OfficeIMO.Visio.Visi
 static OfficeIMO.Visio.VisioShapeFluent.PlowCode(this OfficeIMO.Visio.VisioShape! visioShape, OfficeIMO.Visio.VisioShapePlowCode? value) -> OfficeIMO.Visio.VisioShape!
 static OfficeIMO.Visio.VisioShapeFluent.Protection(this OfficeIMO.Visio.VisioShape! visioShape, System.Action<OfficeIMO.Visio.VisioProtection!>! configure) -> OfficeIMO.Visio.VisioShape!
 static OfficeIMO.Visio.VisioShapeFluent.Rotation(this OfficeIMO.Visio.VisioShape! visioShape, double value) -> OfficeIMO.Visio.VisioShape!
-static OfficeIMO.Visio.VisioShapeFluent.ShapeData(this OfficeIMO.Visio.VisioShape! visioShape, OfficeIMO.Visio.VisioShapeDataRow! item) -> OfficeIMO.Visio.VisioShape!
-static OfficeIMO.Visio.VisioShapeFluent.ShapeData(this OfficeIMO.Visio.VisioShape! visioShape, System.Collections.Generic.IEnumerable<OfficeIMO.Visio.VisioShapeDataRow!>! items) -> OfficeIMO.Visio.VisioShape!
 static OfficeIMO.Visio.VisioShapeFluent.ShapeSheetSection(this OfficeIMO.Visio.VisioShape! visioShape, OfficeIMO.Visio.VisioShapeSheetSection! section) -> OfficeIMO.Visio.VisioShape!
 static OfficeIMO.Visio.VisioShapeFluent.SmallCaps(this OfficeIMO.Visio.VisioShape! visioShape, bool enabled = true) -> OfficeIMO.Visio.VisioShape!
 static OfficeIMO.Visio.VisioShapeFluent.Strikethrough(this OfficeIMO.Visio.VisioShape! visioShape, bool value = true) -> OfficeIMO.Visio.VisioShape!
@@ -3747,8 +3706,6 @@ static OfficeIMO.Visio.VisioShapeFluent.TextStyle(this OfficeIMO.Visio.VisioShap
 static OfficeIMO.Visio.VisioShapeFluent.TextStyle(this OfficeIMO.Visio.VisioShape! visioShape, System.Action<OfficeIMO.Visio.VisioTextStyle!>! configure) -> OfficeIMO.Visio.VisioShape!
 static OfficeIMO.Visio.VisioShapeFluent.Underline(this OfficeIMO.Visio.VisioShape! visioShape, bool value = true) -> OfficeIMO.Visio.VisioShape!
 static OfficeIMO.Visio.VisioShapeFluent.UnderlineStyle(this OfficeIMO.Visio.VisioShape! visioShape, OfficeIMO.OfficeTextDecorationStyle? value) -> OfficeIMO.Visio.VisioShape!
-static OfficeIMO.Visio.VisioShapeFluent.UserCell(this OfficeIMO.Visio.VisioShape! visioShape, OfficeIMO.Visio.VisioUserCell! item) -> OfficeIMO.Visio.VisioShape!
-static OfficeIMO.Visio.VisioShapeFluent.UserCells(this OfficeIMO.Visio.VisioShape! visioShape, System.Collections.Generic.IEnumerable<OfficeIMO.Visio.VisioUserCell!>! items) -> OfficeIMO.Visio.VisioShape!
 static OfficeIMO.Visio.VisioShapeFluent.Width(this OfficeIMO.Visio.VisioShape! visioShape, OfficeIMO.OfficeLength value) -> OfficeIMO.Visio.VisioShape!
 static OfficeIMO.Visio.VisioShapeResizeExtensions.ResizeShape(this OfficeIMO.Visio.VisioPage! page, OfficeIMO.Visio.VisioShape! shape, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height) -> OfficeIMO.Visio.VisioShape!
 static OfficeIMO.Visio.VisioShapeSelectionFluent.OwnerPage(this OfficeIMO.Visio.VisioShapeSelection! visioShapeSelection, System.Action<OfficeIMO.Visio.VisioPage!>! configure) -> OfficeIMO.Visio.VisioShapeSelection!
@@ -3926,3 +3883,48 @@ static OfficeIMO.Visio.VsdxPackageValidationLimitsFluent.MaxCompressionRatio(thi
 static OfficeIMO.Visio.VsdxPackageValidationLimitsFluent.MaxEntries(this OfficeIMO.Visio.VsdxPackageValidationLimits! vsdxPackageValidationLimits, int value) -> OfficeIMO.Visio.VsdxPackageValidationLimits!
 static OfficeIMO.Visio.VsdxPackageValidationLimitsFluent.MaxEntryBytes(this OfficeIMO.Visio.VsdxPackageValidationLimits! vsdxPackageValidationLimits, long value) -> OfficeIMO.Visio.VsdxPackageValidationLimits!
 static OfficeIMO.Visio.VsdxPackageValidationLimitsFluent.MaxTotalBytes(this OfficeIMO.Visio.VsdxPackageValidationLimits! vsdxPackageValidationLimits, long value) -> OfficeIMO.Visio.VsdxPackageValidationLimits!
+static OfficeIMO.Visio.Diagrams.VisioNetworkZoneRecordFluent.ShapeData(this OfficeIMO.Visio.Diagrams.VisioNetworkZoneRecord! visioNetworkZoneRecord, string! name, string? value) -> OfficeIMO.Visio.Diagrams.VisioNetworkZoneRecord!
+static OfficeIMO.Visio.Diagrams.VisioNetworkNodeRecordFluent.ShapeData(this OfficeIMO.Visio.Diagrams.VisioNetworkNodeRecord! visioNetworkNodeRecord, string! name, string? value) -> OfficeIMO.Visio.Diagrams.VisioNetworkNodeRecord!
+static OfficeIMO.Visio.Diagrams.VisioNetworkLinkRecordFluent.ShapeData(this OfficeIMO.Visio.Diagrams.VisioNetworkLinkRecord! visioNetworkLinkRecord, string! name, string? value) -> OfficeIMO.Visio.Diagrams.VisioNetworkLinkRecord!
+static OfficeIMO.Visio.Diagrams.VisioGraphNodeRecordFluent.ShapeData(this OfficeIMO.Visio.Diagrams.VisioGraphNodeRecord! visioGraphNodeRecord, string! name, string? value) -> OfficeIMO.Visio.Diagrams.VisioGraphNodeRecord!
+static OfficeIMO.Visio.Diagrams.VisioGraphNodeRecordFluent.StencilQueries(this OfficeIMO.Visio.Diagrams.VisioGraphNodeRecord! visioGraphNodeRecord, System.Collections.Generic.IReadOnlyList<string!>! value) -> OfficeIMO.Visio.Diagrams.VisioGraphNodeRecord!
+static OfficeIMO.Visio.Diagrams.VisioGraphEdgeRecordFluent.ShapeData(this OfficeIMO.Visio.Diagrams.VisioGraphEdgeRecord! visioGraphEdgeRecord, string! name, string? value) -> OfficeIMO.Visio.Diagrams.VisioGraphEdgeRecord!
+static OfficeIMO.Visio.Diagrams.VisioGraphClusterRecordFluent.ShapeData(this OfficeIMO.Visio.Diagrams.VisioGraphClusterRecord! visioGraphClusterRecord, string! name, string? value) -> OfficeIMO.Visio.Diagrams.VisioGraphClusterRecord!
+OfficeIMO.Visio.Diagrams.VisioGraphNodeRecord.StencilQueries.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Visio.Diagrams.VisioGraphNodeRecord.StencilQueries.set -> void
+OfficeIMO.Visio.Diagrams.VisioGraphNodeRecord.ShapeData.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string?>!
+OfficeIMO.Visio.Diagrams.VisioGraphEdgeRecord.ShapeData.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string?>!
+OfficeIMO.Visio.Diagrams.VisioGraphNodeRecord.SetShapeData(string! name, string? value) -> void
+OfficeIMO.Visio.Diagrams.VisioGraphEdgeRecord.SetShapeData(string! name, string? value) -> void
+OfficeIMO.Visio.Diagrams.VisioGraphNodeRecord.RemoveShapeData(string! name) -> bool
+OfficeIMO.Visio.Diagrams.VisioGraphEdgeRecord.RemoveShapeData(string! name) -> bool
+OfficeIMO.Visio.Diagrams.VisioNetworkNodeRecord.ShapeData.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string?>!
+OfficeIMO.Visio.Diagrams.VisioNetworkZoneRecord.ShapeData.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string?>!
+OfficeIMO.Visio.Diagrams.VisioNetworkLinkRecord.ShapeData.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string?>!
+OfficeIMO.Visio.Diagrams.VisioNetworkNodeRecord.SetShapeData(string! name, string? value) -> void
+OfficeIMO.Visio.Diagrams.VisioNetworkZoneRecord.SetShapeData(string! name, string? value) -> void
+OfficeIMO.Visio.Diagrams.VisioNetworkLinkRecord.SetShapeData(string! name, string? value) -> void
+OfficeIMO.Visio.Diagrams.VisioNetworkNodeRecord.RemoveShapeData(string! name) -> bool
+OfficeIMO.Visio.Diagrams.VisioNetworkZoneRecord.RemoveShapeData(string! name) -> bool
+OfficeIMO.Visio.Diagrams.VisioGraphClusterRecord.NodeIds.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Visio.Diagrams.VisioGraphClusterRecord.ShapeData.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string?>!
+OfficeIMO.Visio.Diagrams.VisioGraphClusterRecord.SetShapeData(string! name, string? value) -> void
+OfficeIMO.Visio.Diagrams.VisioGraphClusterRecord.RemoveShapeData(string! name) -> bool
+OfficeIMO.Visio.Diagrams.VisioNetworkLinkRecord.RemoveShapeData(string! name) -> bool
+OfficeIMO.Visio.VisioAssets.MasterContent.Relationships.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Visio.VisioAssets.MasterRelationshipContent!>!
+OfficeIMO.Visio.VisioShape.ConnectionPoints.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Visio.VisioConnectionPoint!>!
+OfficeIMO.Visio.VisioShape.RemoveUserCell(OfficeIMO.Visio.VisioUserCell! cell) -> bool
+OfficeIMO.Visio.VisioShape.UserCells.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Visio.VisioUserCell!>!
+OfficeIMO.Visio.VisioShape.ShapeData.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Visio.VisioShapeDataRow!>!
+OfficeIMO.Visio.VisioShape.AddConnectionPoint(OfficeIMO.Visio.VisioConnectionPoint! point, int? index = null) -> OfficeIMO.Visio.VisioConnectionPoint!
+OfficeIMO.Visio.VisioShape.AddShapeData(OfficeIMO.Visio.VisioShapeDataRow! row, int? index = null) -> OfficeIMO.Visio.VisioShapeDataRow!
+OfficeIMO.Visio.VisioShape.RemoveConnectionPoint(OfficeIMO.Visio.VisioConnectionPoint! point) -> bool
+OfficeIMO.Visio.VisioShape.RemoveShapeData(OfficeIMO.Visio.VisioShapeDataRow! row) -> bool
+OfficeIMO.Visio.VisioConnector.AddWaypoint(OfficeIMO.Visio.VisioConnectorWaypoint! waypoint, int? index = null) -> OfficeIMO.Visio.VisioConnectorWaypoint!
+OfficeIMO.Visio.VisioConnector.ShapeData.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Visio.VisioShapeDataRow!>!
+OfficeIMO.Visio.VisioConnector.Waypoints.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Visio.VisioConnectorWaypoint!>!
+OfficeIMO.Visio.VisioConnector.RemoveShapeData(OfficeIMO.Visio.VisioShapeDataRow! row) -> bool
+OfficeIMO.Visio.VisioConnector.AddShapeData(OfficeIMO.Visio.VisioShapeDataRow! row, int? index = null) -> OfficeIMO.Visio.VisioShapeDataRow!
+OfficeIMO.Visio.VisioConnector.RemoveWaypoint(OfficeIMO.Visio.VisioConnectorWaypoint! waypoint) -> bool
+static OfficeIMO.Visio.VisioShapeFluent.ConnectionPoint(this OfficeIMO.Visio.VisioShape! visioShape, OfficeIMO.Visio.VisioConnectionPoint! point, int? index = null) -> OfficeIMO.Visio.VisioShape!
+static OfficeIMO.Visio.VisioConnectorFluent.Waypoint(this OfficeIMO.Visio.VisioConnector! visioConnector, OfficeIMO.Visio.VisioConnectorWaypoint! waypoint, int? index = null) -> OfficeIMO.Visio.VisioConnector!

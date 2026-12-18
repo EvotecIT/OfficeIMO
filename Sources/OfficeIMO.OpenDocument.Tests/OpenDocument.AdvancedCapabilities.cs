@@ -140,7 +140,7 @@ public sealed class OpenDocumentAdvancedCapabilityTests {
     [Fact]
     public void FlatXmlRestoresStylesScopedAutomaticStylesAndSourceVersion() {
         OdtDocument document = OdtDocument.Create();
-        document.PageLayout.MarginLeft = OfficeLength.Centimeters(3.25);
+        document.PageLayout.Margins.Left = OfficeLength.Centimeters(3.25);
         OdtParagraph header = document.PageLayout.Header.AddParagraph("Styled header");
         header.Bold = true;
         XDocument flat = document.ToFlatXml();
@@ -152,7 +152,7 @@ public sealed class OpenDocumentAdvancedCapabilityTests {
         OdtDocument reopened = OdtDocument.Load(stream);
 
         Assert.Equal(OdfVersion.V1_3, reopened.Version);
-        Assert.Equal(OfficeLength.Centimeters(3.25), reopened.PageLayout.MarginLeft);
+        Assert.Equal(OfficeLength.Centimeters(3.25), reopened.PageLayout.Margins.Left);
         Assert.True(reopened.PageLayout.Header.Paragraphs.Single().Bold);
         Assert.True(reopened.Validate().IsValid);
     }

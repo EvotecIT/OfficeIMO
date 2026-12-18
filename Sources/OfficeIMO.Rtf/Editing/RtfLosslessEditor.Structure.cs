@@ -8,29 +8,38 @@ public sealed partial class RtfLosslessEditor {
     /// <summary>Number of direct syntax nodes inside the root RTF group.</summary>
     public int RootNodeCount => _syntaxTree.Root.Children.Count;
 
-    /// <summary>Inserts a validated raw RTF fragment at a direct root-node index.</summary>
-    public void InsertRootRtf(int index, string rtfFragment) {
+    /// <summary>Adds a validated raw RTF fragment at the end of the root group, or at a direct root-node index.</summary>
+    /// <param name="rtfFragment">The RTF fragment to add.</param>
+    /// <param name="index">Zero-based direct root-node index, or null to add at the end.</param>
+    public void AddRtf(string rtfFragment, int? index = null) {
         ArgumentNullException.ThrowIfNull(rtfFragment);
-        ArgumentOutOfRangeException.ThrowIfNegative(index);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(index, RootNodeCount);
+        int position = ResolveRootIndex(index);
         IReadOnlyList<RtfNode> fragmentNodes = ParseFragment(rtfFragment);
         var children = new List<RtfNode>(_syntaxTree.Root.Children);
-        children.InsertRange(index, fragmentNodes);
+        children.InsertRange(position, fragmentNodes);
         _syntaxTree = _syntaxTree.WithRoot(new RtfGroup(_syntaxTree.Root.Position, children));
     }
 
-    /// <summary>Inserts a plain paragraph at a direct root-node index.</summary>
-    public void InsertRootParagraph(int index, string text) {
+    /// <summary>Adds a plain paragraph at the end of the root group, or at a direct root-node index, preserving existing syntax.</summary>
+    /// <param name="text">Paragraph text.</param>
+    /// <param name="index">Zero-based direct root-node index, or null to add at the end.</param>
+    public void AddParagraph(string text, int? index = null) {
         ArgumentNullException.ThrowIfNull(text);
-        ArgumentOutOfRangeException.ThrowIfNegative(index);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(index, RootNodeCount);
+        int position = ResolveRootIndex(index);
         var children = new List<RtfNode>(_syntaxTree.Root.Children);
-        children.InsertRange(index, new RtfNode[] {
+        children.InsertRange(position, new RtfNode[] {
             new RtfControlWord(0, "pard", null, false, @"\pard "),
             CreateEncodedText(0, text, RtfTextEncoding.EncodeText(text)),
             new RtfControlWord(0, "par", null, false, @"\par")
         });
         _syntaxTree = _syntaxTree.WithRoot(new RtfGroup(_syntaxTree.Root.Position, children));
+    }
+
+    private int ResolveRootIndex(int? index) {
+        int position = index ?? RootNodeCount;
+        ArgumentOutOfRangeException.ThrowIfNegative(position, nameof(index));
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(position, RootNodeCount, nameof(index));
+        return position;
     }
 
     /// <summary>Removes direct root syntax nodes and returns the number removed.</summary>

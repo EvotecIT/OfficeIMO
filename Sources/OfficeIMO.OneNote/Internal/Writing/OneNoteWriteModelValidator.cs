@@ -276,12 +276,12 @@ internal static class OneNoteWriteModelValidator {
             }
         }
 
-        private static void ValidateList(OneNoteListInfo? list) {
+        private static void ValidateList(OneNoteListFormat? list) {
             ValidateListSpacing(list?.SpacingHalfInches);
-            if (list != null && (list.Level < 0 || list.Level > OneNoteListInfo.MaxLevel)) {
+            if (list != null && (list.Level < 0 || list.Level > OneNoteListFormat.MaxLevel)) {
                 throw new OneNoteFormatException(
                     "ONENOTE_WRITE_LIST_LEVEL",
-                    "A native OneNote list level must be from 0 through " + OneNoteListInfo.MaxLevel + ".");
+                    "A native OneNote list level must be from 0 through " + OneNoteListFormat.MaxLevel + ".");
             }
         }
 

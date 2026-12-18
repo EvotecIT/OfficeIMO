@@ -142,14 +142,14 @@ public sealed class ImageExportProviderVisualBaselineTests {
         var paragraph = new OneNoteParagraph();
         var introduction = new OneNoteTextRun { Text = "Key finding: " };
         introduction.Style.FontFamily = PortableFontFamily;
-        paragraph.Runs.Add(introduction);
+        paragraph.AddRun(introduction);
         var emphasized = new OneNoteTextRun { Text = "shared contracts keep previews consistent." };
         emphasized.Style.Bold = true;
         emphasized.Style.Color = OfficeColor.FromRgb(0x1D, 0x4E, 0xD8);
         emphasized.Style.FontFamily = PortableFontFamily;
-        paragraph.Runs.Add(emphasized);
-        outline.Children.Add(paragraph);
-        page.Outlines.Add(outline);
+        paragraph.AddRun(emphasized);
+        outline.AddChild(paragraph);
+        page.AddOutline(outline);
         var imageOptions1 = new OneNoteImageExportOptions();
         imageOptions1.DefaultFont = new OfficeFontInfo(PortableFontFamily, 11D);
         imageOptions1.Fonts.Add(PortableFontFamily, PortableRegularFont.Value);

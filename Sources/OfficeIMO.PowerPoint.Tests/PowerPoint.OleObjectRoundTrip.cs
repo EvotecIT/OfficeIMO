@@ -33,11 +33,11 @@ public class PowerPointOleObjectRoundTripTests {
             PowerPointEmbeddedObject ole = reopened.Slides[0].Shapes.OfType<PowerPointEmbeddedObject>().Single();
             Assert.Equal("Package", ole.ProgId);
             Assert.True(ole.IsEmbedded);
-            Assert.Equal(first, ole.GetData());
+            Assert.Equal(first, ole.ToBytes());
             Assert.Equal(red, ole.PreviewImage);
 
             ole.ProgId = "Excel.Sheet.12";
-            ole.UpdateData(new MemoryStream(second));
+            ole.ReplaceData(second);
             ole.PreviewImage(blue, OfficeImageFormat.Png);
             reopened.Save();
         }
@@ -46,7 +46,7 @@ public class PowerPointOleObjectRoundTripTests {
         using (PowerPointDocument reopened = PowerPointDocument.Load(stream)) {
             PowerPointEmbeddedObject ole = reopened.Slides[0].Shapes.OfType<PowerPointEmbeddedObject>().Single();
             Assert.Equal("Excel.Sheet.12", ole.ProgId);
-            Assert.Equal(second, ole.GetData());
+            Assert.Equal(second, ole.ToBytes());
             Assert.Equal(blue, ole.PreviewImage);
         }
 

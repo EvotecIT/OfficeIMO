@@ -149,7 +149,7 @@ OfficeIMO.AsciiDoc.AsciiDocDirectiveResult
 OfficeIMO.AsciiDoc.AsciiDocDirectiveResult.PreserveOriginal.get -> bool
 OfficeIMO.AsciiDoc.AsciiDocDirectiveResult.Replacement.get -> string?
 OfficeIMO.AsciiDoc.AsciiDocDocument
-OfficeIMO.AsciiDoc.AsciiDocDocument.Add(string! source, OfficeIMO.AsciiDoc.AsciiDocLoadOptions? options = null) -> OfficeIMO.AsciiDoc.AsciiDocDocument!
+OfficeIMO.AsciiDoc.AsciiDocDocument.Add(string! source, OfficeIMO.AsciiDoc.AsciiDocLoadOptions? options = null, int? index = null) -> OfficeIMO.AsciiDoc.AsciiDocDocument!
 OfficeIMO.AsciiDoc.AsciiDocDocument.AddHeading(int sectionLevel, string! inlineSource) -> OfficeIMO.AsciiDoc.AsciiDocDocument!
 OfficeIMO.AsciiDoc.AsciiDocDocument.AddParagraph(string! inlineSource) -> OfficeIMO.AsciiDoc.AsciiDocDocument!
 OfficeIMO.AsciiDoc.AsciiDocDocument.Blocks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AsciiDoc.AsciiDocBlock!>!
@@ -162,7 +162,6 @@ OfficeIMO.AsciiDoc.AsciiDocDocument.GetAttributes(System.Collections.Generic.IRe
 OfficeIMO.AsciiDoc.AsciiDocDocument.GetBlockContexts(System.Collections.Generic.IReadOnlyDictionary<string!, string!>? initialValues = null, bool expandAssignmentValues = true) -> System.Collections.Generic.IEnumerable<OfficeIMO.AsciiDoc.AsciiDocBlockContext!>!
 OfficeIMO.AsciiDoc.AsciiDocDocument.GetBlockContexts(System.Collections.Generic.IReadOnlyDictionary<string!, string!>? initialValues, bool expandAssignmentValues, int maxNestingDepth, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<OfficeIMO.AsciiDoc.AsciiDocBlockContext!>!
 OfficeIMO.AsciiDoc.AsciiDocDocument.HasErrors.get -> bool
-OfficeIMO.AsciiDoc.AsciiDocDocument.Insert(int index, string! source, OfficeIMO.AsciiDoc.AsciiDocLoadOptions? options = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AsciiDoc.AsciiDocBlock!>!
 OfficeIMO.AsciiDoc.AsciiDocDocument.IsModified.get -> bool
 OfficeIMO.AsciiDoc.AsciiDocDocument.Move(OfficeIMO.AsciiDoc.AsciiDocBlock! block, int index) -> OfficeIMO.AsciiDoc.AsciiDocDocument!
 OfficeIMO.AsciiDoc.AsciiDocDocument.Profile.get -> OfficeIMO.AsciiDoc.AsciiDocDocumentProfile

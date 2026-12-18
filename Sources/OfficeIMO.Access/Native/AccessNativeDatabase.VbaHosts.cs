@@ -19,15 +19,15 @@ namespace OfficeIMO.Access {
                 && !(additive && x.Key == host.StoragePath + "BlobDelta")
                 && (x.Key.EndsWith("BlobDelta", StringComparison.OrdinalIgnoreCase) || x.Key.EndsWith("DeltaBytes", StringComparison.OrdinalIgnoreCase)) && x.Value.Payload.Length != 0))
                 throw new NotSupportedException("Designer edits do not rewrite opaque incremental deltas.");
-            return blob.Payload.GetBytes();
+            return blob.Payload.ToBytes();
         }
         internal bool ApplicationStreamEquals(string path, byte[] bytes) => _applicationStreams.TryGetValue(path, out AccessStorageStream? stream)
-            && stream.Payload.GetBytes().SequenceEqual(bytes);
+            && stream.Payload.ToBytes().SequenceEqual(bytes);
 
         internal byte[] GetVbaHostProperties(AccessDesigner host) {
             if (host.StoragePath == null || !_applicationStreams.TryGetValue(host.StoragePath + "PropData", out AccessStorageStream? stream))
                 throw new NotSupportedException("The form/report native properties are unavailable.");
-            byte[] metadata = stream.Payload.GetBytes();
+            byte[] metadata = stream.Payload.ToBytes();
             HostModuleValueOffset(metadata);
             return metadata;
         }
@@ -56,7 +56,7 @@ namespace OfficeIMO.Access {
                 if (module != null && (module.Kind == OfficeVbaModuleKind.Standard || module.Kind == OfficeVbaModuleKind.Class)
                     && _catalog.Any(x => x.Type == -32761 && x.Name.Equals(name, StringComparison.OrdinalIgnoreCase))) module = null;
                 byte[]? metadata = host.StoragePath != null && _applicationStreams.TryGetValue(host.StoragePath + "PropData", out AccessStorageStream? properties)
-                    ? properties.Payload.GetBytes() : null;
+                    ? properties.Payload.ToBytes() : null;
                 int valueOffset;
                 try { valueOffset = metadata == null ? -1 : HostModuleValueOffset(metadata); }
                 catch (NotSupportedException) { valueOffset = -1; }

@@ -41,7 +41,7 @@ namespace OfficeIMO.Access.Tests {
             byte[] bytes = Source(); int changed = 0;
             for (int i = 0; i < bytes.Length - 3; i++) if (bytes[i] == 'M' && bytes[i + 1] == 'R' && bytes[i + 2] == '2' && bytes[i + 3] == 0) { bytes[i] = (byte)'X'; changed++; }
             Assert.True(changed > 0); using MemoryStream input = new MemoryStream(bytes); using AccessDocument document = AccessDocument.Load(input);
-            AccessTable table = document.Tables["Scalars"]; Assert.NotNull(table.NativeProperties); Assert.Equal((byte)'X', table.NativeProperties!.GetBytes()[0]);
+            AccessTable table = document.Tables["Scalars"]; Assert.NotNull(table.NativeProperties); Assert.Equal((byte)'X', table.NativeProperties!.ToBytes()[0]);
             Assert.Contains(table.Diagnostics, x => x.Code == "access.properties.opaque");
             Assert.Contains(document.AssessSave("target.mdb").Diagnostics, x => x.Code == "access.conversion.loss.opaque-properties" && x.Location == table.Id.ToString());
             using AccessDataReader rows = table.OpenDataReader(); Assert.True(rows.Read()); Assert.Equal(int.MaxValue, rows["Whole"]);
@@ -118,7 +118,7 @@ namespace OfficeIMO.Access.Tests {
             if (nativeType == 10) Assert.IsType<string>(notes.Properties["TextFormat"]);
             else {
                 AccessOpaqueValue opaque = Assert.IsType<AccessOpaqueValue>(notes.Properties["TextFormat"]);
-                Assert.Equal((uint)nativeType, opaque.NativeType); Assert.Equal(new byte[] { 1, 0 }, opaque.GetBytes());
+                Assert.Equal((uint)nativeType, opaque.NativeType); Assert.Equal(new byte[] { 1, 0 }, opaque.ToBytes());
             }
             using AccessDataReader rows = table.OpenDataReader(); Assert.True(rows.Read()); Assert.Equal(int.MaxValue, rows["Whole"]);
             using MemoryStream output = new MemoryStream(); document.Save(output); Assert.Equal(bytes, output.ToArray());

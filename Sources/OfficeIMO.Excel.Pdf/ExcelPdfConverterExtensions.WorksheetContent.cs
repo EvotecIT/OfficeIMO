@@ -125,7 +125,7 @@ namespace OfficeIMO.Excel.Pdf {
 
         // Like the Word and PowerPoint converters, pictures carry absolute link targets; a relative one is reported and omitted.
         private static string? ReadWorksheetImageLink(ExcelImage image, ExcelPdfExportOptions options, string sheetName) {
-            Uri? link = image.HyperlinkUri;
+            Uri? link = image.Hyperlink;
             if (link == null) return null;
             if (link.IsAbsoluteUri) return link.AbsoluteUri;
             AddWarning(

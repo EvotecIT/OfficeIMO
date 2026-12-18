@@ -167,12 +167,12 @@ internal static class ProvenanceEvidenceRunner {
             !removal.WasChanged || removal.Changes.Count != 1 || removal.After.HasC2paManifest) {
             throw new InvalidOperationException($"{fixture.Format}/{fixture.Scale} removal result was invalid.");
         }
-        int outputBytes = removal.ToArray().Length;
+        int outputBytes = removal.ToBytes().Length;
         if (outputBytes != fixture.ExpectedOutputBytes) {
             throw new InvalidOperationException(
                 $"{fixture.Format}/{fixture.Scale} output was {outputBytes} bytes, expected {fixture.ExpectedOutputBytes}.");
         }
-        ProvenanceBenchmarkValidation.ValidateExactOutput(fixture, removal.ToArray());
+        ProvenanceBenchmarkValidation.ValidateExactOutput(fixture, removal.ToBytes());
         return outputBytes;
     }
 

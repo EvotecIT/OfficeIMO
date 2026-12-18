@@ -33,7 +33,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         }
 
         for (int index = startIndex; index < blocks.Count; index++) {
-            slide.Blocks.Add(blocks[index]);
+            slide.AddBlock(blocks[index]);
         }
 
         return slide;
@@ -300,7 +300,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
 
     private static int ExportColumns(
         PowerPointSlide slide,
-        IList<OfficeMarkupBlock> blocks,
+        IReadOnlyList<OfficeMarkupBlock> blocks,
         int startIndex,
         MarkupPowerPointExportOptions options,
         SlideCanvasMetrics metrics,

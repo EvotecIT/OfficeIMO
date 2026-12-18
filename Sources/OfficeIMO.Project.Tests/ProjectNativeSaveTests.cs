@@ -10,12 +10,12 @@ public sealed class ProjectNativeSaveTests {
         byte[] source = File.ReadAllBytes(ProjectNativeTests.Fixture("delivery.mpp"));
         using var document = ProjectDocument.Load(new MemoryStream(source));
         var task = document.Tasks.GetByUid(3); string? notes = task.Notes;
-        task.Name = "Build revised café / Łódź / 日本語 with a longer label"; document.Title = "Edited native title";
+        task.Name = "Build revised café / Łódź / 日本語 with a longer label"; document.Properties.Title = "Edited native title";
         Assert.False(document.AssessSave().HasLoss);
         using var output = new MemoryStream(); document.Save(output);
         using var reload = ProjectDocument.Load(new MemoryStream(output.ToArray()));
         Assert.Equal(task.Name, reload.Tasks.GetByUid(3).Name); Assert.Equal(notes, reload.Tasks.GetByUid(3).Notes);
-        Assert.Equal("Edited native title", reload.Title); Assert.Equal(5000m, reload.Tasks.GetByUid(3).Baselines.Single(b => b.Number == 0).Cost);
+        Assert.Equal("Edited native title", reload.Properties.Title); Assert.Equal(5000m, reload.Tasks.GetByUid(3).Baselines.Single(b => b.Number == 0).Cost);
         var before = Compound(source); var after = Compound(output.ToArray());
         Assert.Equal(before.Streams.Keys.OrderBy(k => k), after.Streams.Keys.OrderBy(k => k));
         foreach (string name in before.Streams.Keys.Where(k => !k.StartsWith("   114/TBkndTask/", StringComparison.Ordinal)
@@ -121,7 +121,7 @@ public sealed class ProjectNativeSaveTests {
         try {
             File.WriteAllBytes(path, new byte[] { 9, 8, 7 });
             using var document = ProjectDocument.Load(ProjectNativeTests.Fixture("delivery.mpp"));
-            document.Title = "Pending metadata";
+            document.Properties.Title = "Pending metadata";
             Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.Save(path, new ProjectSaveOptions { MaxOutputBytes = 128 })).LimitName);
             Assert.Equal(new byte[] { 9, 8, 7 }, File.ReadAllBytes(path)); Assert.True(document.IsModified);
             Assert.Throws<OperationCanceledException>(() => document.Save(path, cancellationToken: new CancellationToken(true)));

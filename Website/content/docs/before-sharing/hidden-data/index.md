@@ -30,7 +30,7 @@ using OfficeIMO;
 
 byte[] original = File.ReadAllBytes("photo.jpg");
 OfficeHiddenDataResult result = OfficeDocument.RemoveHiddenData(original, "photo.jpg");
-File.WriteAllBytes("photo-shared.jpg", result.ToArray());
+File.WriteAllBytes("photo-shared.jpg", result.ToBytes());
 Console.WriteLine($"Changed: {result.Report.Changed}, {result.Length} bytes");
 ```
 
@@ -75,7 +75,7 @@ using PdfDocument pdf = PdfDocument.Load("Report.pdf");
 OfficeHiddenDataResult result = pdf.RemoveHiddenData(new OfficeHiddenDataOptions {
     Kinds = OfficeHiddenDataKinds.Default | OfficeHiddenDataKinds.Attachments
 });
-File.WriteAllBytes("Report-shared.pdf", result.ToArray());
+File.WriteAllBytes("Report-shared.pdf", result.ToBytes());
 ```
 
 ## What each format reports

@@ -17,7 +17,7 @@ internal static class PdfRtfConverter {
         AddUnsupportedContentDiagnostics(source, readOptions);
 
         if (readOptions.IncludeMetadata) {
-            CopyMetadata(source.Metadata, document.Properties);
+            CopyMetadata(source.Properties, document.Properties);
         }
 
         if (source.Pages.Count > 0) {
@@ -293,7 +293,7 @@ internal static class PdfRtfConverter {
         paragraph.ParagraphSpacing(after: OfficeLength.Points(6));
         paragraph.List(listId, level, kind);
         paragraph.ListText(GetListMarkerText(item.Marker, kind));
-        paragraph.Indentation(left: OfficeLength.Points(36 + (level * 18)), firstLine: OfficeLength.Points(-18));
+        paragraph.Indentation(indentStart: OfficeLength.Points(36 + (level * 18)), firstLineIndent: OfficeLength.Points(-18));
         return paragraph;
     }
 
@@ -355,7 +355,7 @@ internal static class PdfRtfConverter {
         }
     }
 
-    private static void CopyMetadata(PdfCore.PdfDocumentProperties source, RtfDocumentInfo target) {
+    private static void CopyMetadata(PdfCore.PdfDocumentProperties source, RtfDocumentProperties target) {
         target.Title = source.Title;
         target.Author = source.Author;
         target.Subject = source.Subject;

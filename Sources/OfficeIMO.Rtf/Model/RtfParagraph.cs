@@ -59,11 +59,11 @@ public sealed partial class RtfParagraph : IRtfBlock, IRtfColorElement {
     [PowerForge.Fluent.NoFluent]
     public RtfParagraph? ListText { get; private set; }
 
-    /// <summary>Left indentation.</summary>
-    public OfficeLength? LeftIndent { get; set; }
+    /// <summary>Start (left) indentation.</summary>
+    public OfficeLength? IndentStart { get; set; }
 
-    /// <summary>Right indentation.</summary>
-    public OfficeLength? RightIndent { get; set; }
+    /// <summary>End (right) indentation.</summary>
+    public OfficeLength? IndentEnd { get; set; }
 
     /// <summary>First-line indentation.</summary>
     public OfficeLength? FirstLineIndent { get; set; }
@@ -501,10 +501,10 @@ public sealed partial class RtfParagraph : IRtfBlock, IRtfColorElement {
 
     /// <summary>Sets paragraph indentation.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal RtfParagraph SetIndentation(OfficeLength? left = null, OfficeLength? right = null, OfficeLength? firstLine = null) {
-        LeftIndent = left;
-        RightIndent = right;
-        FirstLineIndent = firstLine;
+    internal RtfParagraph SetIndentation(OfficeLength? indentStart = null, OfficeLength? indentEnd = null, OfficeLength? firstLineIndent = null) {
+        IndentStart = indentStart;
+        IndentEnd = indentEnd;
+        FirstLineIndent = firstLineIndent;
         return this;
     }
 

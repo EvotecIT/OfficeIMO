@@ -20,10 +20,10 @@ public class PdfMetadataEditorTests {
 
         PdfDocumentInfo info = PdfInspector.Inspect(edited);
         Assert.Equal(2, info.PageCount);
-        Assert.Equal("Updated title", info.Metadata.Title);
-        Assert.Equal("Original author", info.Metadata.Author);
-        Assert.Equal("Original subject", info.Metadata.Subject);
-        Assert.Equal("updated,metadata", info.Metadata.Keywords);
+        Assert.Equal("Updated title", info.Properties.Title);
+        Assert.Equal("Original author", info.Properties.Author);
+        Assert.Equal("Original subject", info.Properties.Subject);
+        Assert.Equal("updated,metadata", info.Properties.Keywords);
         Assert.Equal(595.276, info.Pages[0].Width, 3);
         Assert.Equal(841.89, info.Pages[0].Height, 2);
         Assert.Equal(300, info.Pages[1].Width);
@@ -41,9 +41,9 @@ public class PdfMetadataEditorTests {
         byte[] edited = PdfMetadataEditor.UpdateMetadata(source, author: string.Empty);
 
         PdfDocumentInfo info = PdfInspector.Inspect(edited);
-        Assert.Equal("Original title", info.Metadata.Title);
-        Assert.Null(info.Metadata.Author);
-        Assert.Equal("Original subject", info.Metadata.Subject);
+        Assert.Equal("Original title", info.Properties.Title);
+        Assert.Null(info.Properties.Author);
+        Assert.Equal("Original subject", info.Properties.Subject);
     }
 
     [Fact]
@@ -56,10 +56,10 @@ public class PdfMetadataEditorTests {
             keywords: "stream,metadata");
 
         PdfDocumentInfo info = PdfInspector.Inspect(edited);
-        Assert.Equal("Stream title", info.Metadata.Title);
-        Assert.Equal("Original author", info.Metadata.Author);
-        Assert.Equal("Original subject", info.Metadata.Subject);
-        Assert.Equal("stream,metadata", info.Metadata.Keywords);
+        Assert.Equal("Stream title", info.Properties.Title);
+        Assert.Equal("Original author", info.Properties.Author);
+        Assert.Equal("Original subject", info.Properties.Subject);
+        Assert.Equal("stream,metadata", info.Properties.Keywords);
         Assert.Equal(2, info.PageCount);
     }
 
@@ -76,8 +76,8 @@ public class PdfMetadataEditorTests {
         Assert.Equal(prefix, output.ToArray().Take(prefix.Length).ToArray());
 
         PdfDocumentInfo info = PdfInspector.Inspect(edited);
-        Assert.Equal("Output title", info.Metadata.Title);
-        Assert.Equal("Original author", info.Metadata.Author);
+        Assert.Equal("Output title", info.Properties.Title);
+        Assert.Equal("Original author", info.Properties.Author);
         Assert.Equal(2, info.PageCount);
     }
 
@@ -89,8 +89,8 @@ public class PdfMetadataEditorTests {
         PdfMetadataEditor.UpdateMetadata(input, output, author: "Stream output author");
 
         PdfDocumentInfo info = PdfInspector.Inspect(output.ToArray());
-        Assert.Equal("Original title", info.Metadata.Title);
-        Assert.Equal("Stream output author", info.Metadata.Author);
+        Assert.Equal("Original title", info.Properties.Title);
+        Assert.Equal("Stream output author", info.Properties.Author);
         Assert.Equal(2, info.PageCount);
     }
 
@@ -104,10 +104,10 @@ public class PdfMetadataEditorTests {
         });
 
         PdfDocumentInfo info = PdfInspector.Inspect(edited);
-        Assert.Equal("Replacement title", info.Metadata.Title);
-        Assert.Equal("Replacement author", info.Metadata.Author);
-        Assert.Null(info.Metadata.Subject);
-        Assert.Null(info.Metadata.Keywords);
+        Assert.Equal("Replacement title", info.Properties.Title);
+        Assert.Equal("Replacement author", info.Properties.Author);
+        Assert.Null(info.Properties.Subject);
+        Assert.Null(info.Properties.Keywords);
     }
 
     [Fact]
@@ -120,10 +120,10 @@ public class PdfMetadataEditorTests {
         });
 
         PdfDocumentInfo info = PdfInspector.Inspect(edited);
-        Assert.Equal("Stream replacement", info.Metadata.Title);
-        Assert.Null(info.Metadata.Author);
-        Assert.Equal("Stream subject", info.Metadata.Subject);
-        Assert.Null(info.Metadata.Keywords);
+        Assert.Equal("Stream replacement", info.Properties.Title);
+        Assert.Null(info.Properties.Author);
+        Assert.Equal("Stream subject", info.Properties.Subject);
+        Assert.Null(info.Properties.Keywords);
         Assert.Equal(2, info.PageCount);
 
         string text = NormalizeExtractedText(PdfReadDocument.Open(edited).ExtractText());
@@ -147,10 +147,10 @@ public class PdfMetadataEditorTests {
         Assert.Equal(prefix, output.ToArray().Take(prefix.Length).ToArray());
 
         PdfDocumentInfo info = PdfInspector.Inspect(edited);
-        Assert.Equal("Output replacement", info.Metadata.Title);
-        Assert.Null(info.Metadata.Author);
-        Assert.Null(info.Metadata.Subject);
-        Assert.Equal("output,metadata", info.Metadata.Keywords);
+        Assert.Equal("Output replacement", info.Properties.Title);
+        Assert.Null(info.Properties.Author);
+        Assert.Null(info.Properties.Subject);
+        Assert.Equal("output,metadata", info.Properties.Keywords);
     }
 
     [Fact]
@@ -164,10 +164,10 @@ public class PdfMetadataEditorTests {
         });
 
         PdfDocumentInfo info = PdfInspector.Inspect(output.ToArray());
-        Assert.Null(info.Metadata.Title);
-        Assert.Equal("Output stream author", info.Metadata.Author);
-        Assert.Equal("Output stream subject", info.Metadata.Subject);
-        Assert.Null(info.Metadata.Keywords);
+        Assert.Null(info.Properties.Title);
+        Assert.Equal("Output stream author", info.Properties.Author);
+        Assert.Equal("Output stream subject", info.Properties.Subject);
+        Assert.Null(info.Properties.Keywords);
     }
 
     [Fact]
@@ -184,8 +184,8 @@ public class PdfMetadataEditorTests {
 
             Assert.True(File.Exists(outputPath));
             PdfDocumentInfo info = PdfInspector.Inspect(outputPath);
-            Assert.Equal("Path title", info.Metadata.Title);
-            Assert.Equal("Original author", info.Metadata.Author);
+            Assert.Equal("Path title", info.Properties.Title);
+            Assert.Equal("Original author", info.Properties.Author);
             Assert.Equal(2, info.PageCount);
         } finally {
             if (Directory.Exists(directory)) {
@@ -211,9 +211,9 @@ public class PdfMetadataEditorTests {
 
             Assert.True(File.Exists(outputPath));
             PdfDocumentInfo info = PdfInspector.Inspect(outputPath);
-            Assert.Equal("Path replacement", info.Metadata.Title);
-            Assert.Equal("Path author", info.Metadata.Author);
-            Assert.Null(info.Metadata.Subject);
+            Assert.Equal("Path replacement", info.Properties.Title);
+            Assert.Equal("Path author", info.Properties.Author);
+            Assert.Null(info.Properties.Subject);
             Assert.Equal(2, info.PageCount);
         } finally {
             if (Directory.Exists(directory)) {
@@ -236,10 +236,10 @@ public class PdfMetadataEditorTests {
                 title: "Path bytes title",
                 keywords: "path,bytes");
             PdfDocumentInfo updatedInfo = PdfInspector.Inspect(updated);
-            Assert.Equal("Path bytes title", updatedInfo.Metadata.Title);
-            Assert.Equal("Original author", updatedInfo.Metadata.Author);
-            Assert.Equal("Original subject", updatedInfo.Metadata.Subject);
-            Assert.Equal("path,bytes", updatedInfo.Metadata.Keywords);
+            Assert.Equal("Path bytes title", updatedInfo.Properties.Title);
+            Assert.Equal("Original author", updatedInfo.Properties.Author);
+            Assert.Equal("Original subject", updatedInfo.Properties.Subject);
+            Assert.Equal("path,bytes", updatedInfo.Properties.Keywords);
             Assert.Equal(2, updatedInfo.PageCount);
 
             byte[] replaced = PdfMetadataEditor.ReplaceMetadataToBytes(inputPath, new PdfDocumentProperties {
@@ -247,10 +247,10 @@ public class PdfMetadataEditorTests {
                 Author = "Path bytes author"
             });
             PdfDocumentInfo replacedInfo = PdfInspector.Inspect(replaced);
-            Assert.Equal("Path bytes replacement", replacedInfo.Metadata.Title);
-            Assert.Equal("Path bytes author", replacedInfo.Metadata.Author);
-            Assert.Null(replacedInfo.Metadata.Subject);
-            Assert.Null(replacedInfo.Metadata.Keywords);
+            Assert.Equal("Path bytes replacement", replacedInfo.Properties.Title);
+            Assert.Equal("Path bytes author", replacedInfo.Properties.Author);
+            Assert.Null(replacedInfo.Properties.Subject);
+            Assert.Null(replacedInfo.Properties.Keywords);
             Assert.Equal(2, replacedInfo.PageCount);
         } finally {
             if (Directory.Exists(directory)) {
@@ -281,10 +281,10 @@ public class PdfMetadataEditorTests {
             byte[] updated = updateOutput.ToArray().Skip(prefix.Length).ToArray();
             Assert.Equal(prefix, updateOutput.ToArray().Take(prefix.Length).ToArray());
             PdfDocumentInfo updatedInfo = PdfInspector.Inspect(updated);
-            Assert.Equal("Path stream title", updatedInfo.Metadata.Title);
-            Assert.Equal("Original author", updatedInfo.Metadata.Author);
-            Assert.Equal("Original subject", updatedInfo.Metadata.Subject);
-            Assert.Equal("path,stream", updatedInfo.Metadata.Keywords);
+            Assert.Equal("Path stream title", updatedInfo.Properties.Title);
+            Assert.Equal("Original author", updatedInfo.Properties.Author);
+            Assert.Equal("Original subject", updatedInfo.Properties.Subject);
+            Assert.Equal("path,stream", updatedInfo.Properties.Keywords);
             Assert.Equal(2, updatedInfo.PageCount);
 
             using var replaceOutput = new MemoryStream();
@@ -298,10 +298,10 @@ public class PdfMetadataEditorTests {
             byte[] replaced = replaceOutput.ToArray().Skip(prefix.Length).ToArray();
             Assert.Equal(prefix, replaceOutput.ToArray().Take(prefix.Length).ToArray());
             PdfDocumentInfo replacedInfo = PdfInspector.Inspect(replaced);
-            Assert.Equal("Path stream replacement", replacedInfo.Metadata.Title);
-            Assert.Equal("Path stream author", replacedInfo.Metadata.Author);
-            Assert.Null(replacedInfo.Metadata.Subject);
-            Assert.Null(replacedInfo.Metadata.Keywords);
+            Assert.Equal("Path stream replacement", replacedInfo.Properties.Title);
+            Assert.Equal("Path stream author", replacedInfo.Properties.Author);
+            Assert.Null(replacedInfo.Properties.Subject);
+            Assert.Null(replacedInfo.Properties.Keywords);
             Assert.Equal(2, replacedInfo.PageCount);
         } finally {
             if (Directory.Exists(directory)) {

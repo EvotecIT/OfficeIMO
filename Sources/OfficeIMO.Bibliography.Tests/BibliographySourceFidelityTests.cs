@@ -20,7 +20,7 @@ public sealed class BibliographySourceFidelityTests {
     [Fact]
     public void Single_item_CSL_object_root_blocks_strict_output_after_item_count_changes() {
         BibliographyDocument document = BibliographyDocument.Parse("{\"id\":\"x\",\"type\":\"book\"}", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
-        document.Items.Add(new BibliographyItem { Key = "y", Type = BibliographyItemType.Book });
+        document.AddItem(new BibliographyItem { Key = "y", Type = BibliographyItemType.Book });
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -84,7 +84,7 @@ public sealed class BibliographySourceFidelityTests {
     [InlineData("unsafe\\key")]
     public void Unsafe_Bib_citation_key_characters_are_normalized_and_reported(string key) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibLatex });
-        document.Items.Add(new BibliographyItem { Key = key, Type = BibliographyItemType.Book, Title = "Safe output" });
+        document.AddItem(new BibliographyItem { Key = key, Type = BibliographyItemType.Book, Title = "Safe output" });
 
         BibliographyWriteResult canonical = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>

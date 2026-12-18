@@ -47,7 +47,7 @@ public sealed class CslCurrentStyleRegressionTests {
     private static string Render(string fields, string body, bool html, string styleOptions = "") {
         var data = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"chapter\"," + fields + "}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         var style = CslStyle.Parse("<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"in-text\"" + styleOptions + "><citation><layout>" + body + "</layout></citation></style>");
-        var cite = new CslCitation("one"); cite.Items.Add(new CslCitationItem("one"));
+        var cite = new CslCitation("one"); cite.AddItem(new CslCitationItem("one"));
         return new CslProcessor(data, style, new CslRenderOptions { OutputFormat = html ? CslOutputFormat.Html : CslOutputFormat.PlainText }).Render(new[] { cite }).Citations.Single().Content;
     }
 }

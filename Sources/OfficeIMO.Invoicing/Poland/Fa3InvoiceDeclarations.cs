@@ -108,7 +108,7 @@ public sealed class Fa3Order {
     /// <summary>The order rows as an invoice, which the shared model limits and the calculator work on.</summary>
     internal Invoice ToInvoice(string currency) {
         var invoice = new Invoice { Currency = currency };
-        foreach (InvoiceLine line in Lines) invoice.Lines.Add(line);
+        foreach (InvoiceLine line in Lines) invoice.LineList.Add(line);
         return invoice;
     }
 
@@ -142,18 +142,81 @@ public sealed class Fa3InvoiceDeclarations {
     public string? CorrectionReason { get; set; }
     /// <summary>Optional TypKorekty value 1, 2 or 3, supplied by the issuer.</summary>
     public int? CorrectionTimingCode { get; set; }
+    private readonly Dictionary<string, string> _correctionKsefNumbers = new Dictionary<string, string>(StringComparer.Ordinal);
     /// <summary>KSeF numbers keyed by the common preceding-invoice reference number. An absent key explicitly identifies a correction reference outside KSeF.</summary>
-    public IDictionary<string, string> CorrectionKsefNumbers { get; } = new Dictionary<string, string>(StringComparer.Ordinal);
+    public IReadOnlyDictionary<string, string> CorrectionKsefNumbers => _correctionKsefNumbers;
+
+    /// <summary>Sets or replaces an entry in <see cref="CorrectionKsefNumbers"/>.</summary>
+    /// <param name="referenceNumber">Common preceding-invoice reference number.</param>
+    /// <param name="ksefNumber">KSeF number of that invoice.</param>
+    [PowerForge.Fluent.FluentMutator("CorrectionKsefNumber")]
+    public void SetCorrectionKsefNumber(string referenceNumber, string ksefNumber) {
+        ArgumentNullException.ThrowIfNull(referenceNumber);
+        ArgumentNullException.ThrowIfNull(ksefNumber);
+        _correctionKsefNumbers[referenceNumber] = ksefNumber;
+    }
+    /// <summary>Removes an entry from <see cref="CorrectionKsefNumbers"/>.</summary>
+    /// <returns>True when the entry was found and removed.</returns>
+    public bool RemoveCorrectionKsefNumber(string referenceNumber) {
+        ArgumentNullException.ThrowIfNull(referenceNumber);
+        return _correctionKsefNumbers.Remove(referenceNumber);
+    }
+    private readonly List<Fa3AdvanceInvoiceReference> _advanceInvoiceReferences = new List<Fa3AdvanceInvoiceReference>();
     /// <summary>Previous advance invoice references for settlements.</summary>
-    public IList<Fa3AdvanceInvoiceReference> AdvanceInvoiceReferences { get; } = new List<Fa3AdvanceInvoiceReference>();
+    public IReadOnlyList<Fa3AdvanceInvoiceReference> AdvanceInvoiceReferences => _advanceInvoiceReferences;
+    internal List<Fa3AdvanceInvoiceReference> AdvanceInvoiceReferenceList => _advanceInvoiceReferences;
+
+    /// <summary>Adds an item to <see cref="AdvanceInvoiceReferences"/> at the end, or at <paramref name="index"/>.</summary>
+    /// <param name="advanceInvoiceReference">The item to add.</param>
+    /// <param name="index">Zero-based position, or null to append.</param>
+    /// <returns>The added item.</returns>
+    [PowerForge.Fluent.FluentMutator("AdvanceInvoiceReference")]
+    public Fa3AdvanceInvoiceReference AddAdvanceInvoiceReference(Fa3AdvanceInvoiceReference advanceInvoiceReference, int? index = null) => InvoiceChildList.Add(_advanceInvoiceReferences, advanceInvoiceReference, index, nameof(advanceInvoiceReference));
+    /// <summary>Removes an item from <see cref="AdvanceInvoiceReferences"/>.</summary>
+    /// <returns>True when the item was found and removed.</returns>
+    public bool RemoveAdvanceInvoiceReference(Fa3AdvanceInvoiceReference advanceInvoiceReference) => InvoiceChildList.Remove(_advanceInvoiceReferences, advanceInvoiceReference, nameof(advanceInvoiceReference));
     /// <summary>Full order rows for advances; explicit original/revised totals and difference rows for advance corrections.</summary>
     public Fa3Order? Order { get; set; }
     /// <summary>Optional original advance or settlement total for P_15ZK in a correction.</summary>
     public decimal? PreviousAdvanceOrSettlementTotal { get; set; }
+    private readonly Dictionary<string, string> _unitLabels = new Dictionary<string, string>(StringComparer.Ordinal);
     /// <summary>Literal national unit labels keyed by common unit code. Unrecognized codes require an explicit label.</summary>
-    public IDictionary<string, string> UnitLabels { get; } = new Dictionary<string, string>(StringComparer.Ordinal);
+    public IReadOnlyDictionary<string, string> UnitLabels => _unitLabels;
+
+    /// <summary>Sets or replaces an entry in <see cref="UnitLabels"/>.</summary>
+    /// <param name="unitCode">Common unit code.</param>
+    /// <param name="label">Literal national unit label.</param>
+    [PowerForge.Fluent.FluentMutator("UnitLabel")]
+    public void SetUnitLabel(string unitCode, string label) {
+        ArgumentNullException.ThrowIfNull(unitCode);
+        ArgumentNullException.ThrowIfNull(label);
+        _unitLabels[unitCode] = label;
+    }
+    /// <summary>Removes an entry from <see cref="UnitLabels"/>.</summary>
+    /// <returns>True when the entry was found and removed.</returns>
+    public bool RemoveUnitLabel(string unitCode) {
+        ArgumentNullException.ThrowIfNull(unitCode);
+        return _unitLabels.Remove(unitCode);
+    }
+    private readonly Dictionary<string, string> _lineTaxLabels = new Dictionary<string, string>(StringComparer.Ordinal);
     /// <summary>Explicit P_12 labels keyed by line identifier, required when a common category cannot distinguish national meanings.</summary>
-    public IDictionary<string, string> LineTaxLabels { get; } = new Dictionary<string, string>(StringComparer.Ordinal);
+    public IReadOnlyDictionary<string, string> LineTaxLabels => _lineTaxLabels;
+
+    /// <summary>Sets or replaces an entry in <see cref="LineTaxLabels"/>.</summary>
+    /// <param name="lineId">Line identifier.</param>
+    /// <param name="label">Explicit P_12 label.</param>
+    [PowerForge.Fluent.FluentMutator("LineTaxLabel")]
+    public void SetLineTaxLabel(string lineId, string label) {
+        ArgumentNullException.ThrowIfNull(lineId);
+        ArgumentNullException.ThrowIfNull(label);
+        _lineTaxLabels[lineId] = label;
+    }
+    /// <summary>Removes an entry from <see cref="LineTaxLabels"/>.</summary>
+    /// <returns>True when the entry was found and removed.</returns>
+    public bool RemoveLineTaxLabel(string lineId) {
+        ArgumentNullException.ThrowIfNull(lineId);
+        return _lineTaxLabels.Remove(lineId);
+    }
 
     /// <summary>Creates an independent copy.</summary>
     public Fa3InvoiceDeclarations Clone() {
@@ -162,10 +225,10 @@ public sealed class Fa3InvoiceDeclarations {
             FiscalAmounts = FiscalAmounts, CorrectionReason = CorrectionReason, CorrectionTimingCode = CorrectionTimingCode,
             Order = Order?.Copy(), PreviousAdvanceOrSettlementTotal = PreviousAdvanceOrSettlementTotal
         };
-        foreach (KeyValuePair<string, string> pair in CorrectionKsefNumbers) copy.CorrectionKsefNumbers.Add(pair.Key, pair.Value);
-        foreach (Fa3AdvanceInvoiceReference reference in AdvanceInvoiceReferences) copy.AdvanceInvoiceReferences.Add(reference);
-        foreach (KeyValuePair<string, string> pair in UnitLabels) copy.UnitLabels.Add(pair.Key, pair.Value);
-        foreach (KeyValuePair<string, string> pair in LineTaxLabels) copy.LineTaxLabels.Add(pair.Key, pair.Value);
+        foreach (KeyValuePair<string, string> pair in _correctionKsefNumbers) copy._correctionKsefNumbers.Add(pair.Key, pair.Value);
+        copy._advanceInvoiceReferences.AddRange(_advanceInvoiceReferences);
+        foreach (KeyValuePair<string, string> pair in _unitLabels) copy._unitLabels.Add(pair.Key, pair.Value);
+        foreach (KeyValuePair<string, string> pair in _lineTaxLabels) copy._lineTaxLabels.Add(pair.Key, pair.Value);
         return copy;
     }
 

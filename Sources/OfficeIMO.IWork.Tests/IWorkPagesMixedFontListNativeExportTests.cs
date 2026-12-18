@@ -41,8 +41,8 @@ public sealed class IWorkPagesMixedFontListNativeExportTests {
         Assert.Equal(expected.Select(item => item.GetProperty("text").GetString()), items.Select(item => item.Text));
         for (int index = 0; index < items.Length; index++) {
             string family = expected[index].GetProperty("markerFont").GetString()!;
-            Assert.Equal(family, items[index].ListFontName);
-            Assert.Equal(family, items[index].Style.TextStyle.FontName);
+            Assert.Equal(family, items[index].ListFontFamily);
+            Assert.Equal(family, items[index].Style.TextStyle.FontFamily);
             Assert.Equal(12, items[index].Style.TextStyle.FontSizePoints);
             Assert.Equal("000000", items[index].Style.TextStyle.Color!.Value.ToRgbHex());
             Assert.False(items[index].Style.TextStyle.Bold); Assert.False(items[index].Style.TextStyle.Italic);
@@ -50,7 +50,7 @@ public sealed class IWorkPagesMixedFontListNativeExportTests {
             Assert.Equal(runs.Select(run => run.GetProperty("text").GetString()), items[index].Runs.Select(run => run.Text));
             for (int run = 0; run < runs.Length; run++) {
                 var style = items[index].Runs[run].Style;
-                Assert.Equal(runs[run].GetProperty("family").GetString(), style.FontName);
+                Assert.Equal(runs[run].GetProperty("family").GetString(), style.FontFamily);
                 Assert.Equal(12, style.FontSizePoints);
                 Assert.Equal(runs[run].GetProperty("bold").GetBoolean(), style.Bold);
                 Assert.Equal(runs[run].GetProperty("italic").GetBoolean(), style.Italic);

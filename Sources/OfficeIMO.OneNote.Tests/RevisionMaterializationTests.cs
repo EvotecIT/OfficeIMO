@@ -6,8 +6,8 @@ public sealed class RevisionMaterializationTests {
         OneNoteSection section = OneNoteSection.Create();
         var page = new OneNotePage { Title = "Limits" };
         var paragraph = new OneNoteParagraph();
-        paragraph.Runs.Add(new OneNoteTextRun { Text = "Body" });
-        page.DirectContent.Add(paragraph);
+        paragraph.AddRun(new OneNoteTextRun { Text = "Body" });
+        page.AddDirectContent(paragraph);
         section.AddPage(page);
         byte[] data = section.ToBytes();
         var options = new OneNoteLoadOptions();

@@ -25,8 +25,8 @@ public sealed class BibliographyReviewWave30RegressionTests {
     public void CSL_numeric_parts_without_a_year_remain_lossy() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book };
-        item.Dates.Add(new BibliographyDate { Role = BibliographyDateRole.Issued, Month = 2 });
-        document.Items.Add(item);
+        item.AddDate(new BibliographyDate { Role = BibliographyDateRole.Issued, Month = 2 });
+        document.AddItem(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -47,7 +47,7 @@ public sealed class BibliographyReviewWave30RegressionTests {
     public void Generated_output_encoding_inspection_observes_cancellation_between_chunks() {
         using var cancellation = new CancellationTokenSource();
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
-        document.Items.Add(new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = new string('x', 16 * 1024) });
+        document.AddItem(new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = new string('x', 16 * 1024) });
 
         Assert.Throws<OperationCanceledException>(() => document.Write(new BibliographySaveOptions {
             Encoding = new CancelAfterFirstConvertEncoding(cancellation)
@@ -60,10 +60,10 @@ public sealed class BibliographyReviewWave30RegressionTests {
     public void Bib_identifier_scheme_casing_reopens_exactly(BibliographyFormat format) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Identifiers" };
-        item.Identifiers.Add(new BibliographyIdentifier("DOI", "10.1000/example"));
-        item.Identifiers.Add(new BibliographyIdentifier("IsBn", "978-1-4028-9462-6"));
-        item.Identifiers.Add(new BibliographyIdentifier("PMID", "123"));
-        document.Items.Add(item);
+        item.AddIdentifier(new BibliographyIdentifier("DOI", "10.1000/example"));
+        item.AddIdentifier(new BibliographyIdentifier("IsBn", "978-1-4028-9462-6"));
+        item.AddIdentifier(new BibliographyIdentifier("PMID", "123"));
+        document.AddItem(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = format }).Items);
@@ -106,9 +106,9 @@ public sealed class BibliographyReviewWave30RegressionTests {
         if (component == "given") name.Given = " John ";
         else if (component == "family") name.Family = " Smith ";
         else name.Suffix = " Jr. ";
-        item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, name));
-        if (format == BibliographyFormat.Nbib) item.Identifiers.Add(new BibliographyIdentifier("PMID", "1"));
-        document.Items.Add(item);
+        item.AddContributor(new BibliographyContributor(BibliographyContributorRole.Author, name));
+        if (format == BibliographyFormat.Nbib) item.AddIdentifier(new BibliographyIdentifier("PMID", "1"));
+        document.AddItem(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));

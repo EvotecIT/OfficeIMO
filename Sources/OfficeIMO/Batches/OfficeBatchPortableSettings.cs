@@ -107,7 +107,7 @@ internal sealed class OfficeBatchPortableSettings {
         // settings, culture and progress callbacks stay execution-only.
         var defaults = new OfficeIMO.Word.Pdf.WordPdfExportOptions();
         PdfCreateOptions pdf = options.PdfOptions.Clone();
-        pdf.Metadata = new PdfDocumentMetadata();
+        pdf.Properties = new PdfDocumentProperties();
         pdf.ResourcePolicy = PdfResourcePolicy.CreateDefault();
         if (pdf.FontFamily != null) pdf.FontFamily = null;
         pdf.TextFallbacks = defaults.PdfOptions.TextFallbacks;
@@ -121,8 +121,8 @@ internal sealed class OfficeBatchPortableSettings {
         if (options == null) return null;
         // The title and author are saved; every other layout setting must keep its default.
         MarkdownPdfExportOptions layout = options.MarkdownOptions.Clone();
-        PdfDocumentMetadata metadata = layout.PdfOptions.Metadata;
-        layout.PdfOptions.Metadata = new PdfDocumentMetadata { Subject = metadata.Subject, Keywords = metadata.Keywords };
+        PdfDocumentProperties metadata = layout.PdfOptions.Properties;
+        layout.PdfOptions.Properties = new PdfDocumentProperties { Subject = metadata.Subject, Keywords = metadata.Keywords };
         if (layout.RemoteImageResolver != null || options.Culture != null || options.Progress != null || options.OnReport != null ||
             options.FileConflict != OfficeFileConflictPolicy.Replace || options.HasMaxOutputBytes ||
             !Same(layout, new JupyterPdfExportOptions().MarkdownOptions, OfficeBatchConfigurationJsonContext.Default.MarkdownPdfExportOptions)) {
@@ -160,8 +160,8 @@ internal sealed record PortableJupyterPdfSettings(bool IncludeCode = true, bool 
             IncludeCode = IncludeCode, IncludeOutputs = IncludeOutputs, IncludeExecutionCounts = IncludeExecutionCounts,
             LossPolicy = LossPolicy
         };
-        options.MarkdownOptions.PdfOptions.Metadata.Title = Title;
-        options.MarkdownOptions.PdfOptions.Metadata.Author = Author;
+        options.MarkdownOptions.PdfOptions.Properties.Title = Title;
+        options.MarkdownOptions.PdfOptions.Properties.Author = Author;
         return options;
     }
 }

@@ -37,7 +37,7 @@ public partial class InvoiceStandardsTests {
     [InlineData(InvoiceSyntax.Ubl, "urn:uuid:00112233-4455-6677-8899-aabbccddeeff")]
     public async Task NonHttpSupportingDocumentLocationsPassAuthorityRules(InvoiceSyntax syntax, string uri) {
         Invoice invoice = InvoiceFixture.Create();
-        invoice.SupportingDocuments.Add(new InvoiceSupportingDocument { Reference = "support", ExternalUri = uri });
+        invoice.AddSupportingDocument(new InvoiceSupportingDocument { Reference = "support", ExternalUri = uri });
         byte[] xml = InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(syntax));
         InvoiceValidationReport report = await new InvoiceValidator(Bundle(), Runner()).ValidateAsync(xml, InvoiceSpecificationRelease.En16931_1_3_16);
         Assert.True(report.IsValid, Report(report));
@@ -50,7 +50,7 @@ public partial class InvoiceStandardsTests {
         Invoice invoice = InvoiceFixture.Create();
         string reference = invoice.Payments[0].Reference!;
         invoice.Payments[0].Reference = referenceIndex == 0 ? reference : null;
-        invoice.Payments.Add(new InvoicePayment { MeansCode = invoice.Payments[0].MeansCode, Reference = referenceIndex == 1 ? reference : null,
+        invoice.AddPayment(new InvoicePayment { MeansCode = invoice.Payments[0].MeansCode, Reference = referenceIndex == 1 ? reference : null,
             Account = new InvoiceBankAccount { Identifier = "DE89370400440532013000" } });
         byte[] xml = InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(InvoiceSyntax.Ubl));
         var validator = new InvoiceValidator(Bundle(), Runner());
@@ -68,7 +68,7 @@ public partial class InvoiceStandardsTests {
     public async Task MultiplePaymentOccurrencesWithAccountsPassAuthorityRules(InvoiceSyntax syntax) {
         Invoice invoice = InvoiceFixture.Create();
         InvoicePayment payment = invoice.Payments[0];
-        invoice.Payments.Add(new InvoicePayment { MeansCode = payment.MeansCode,
+        invoice.AddPayment(new InvoicePayment { MeansCode = payment.MeansCode,
             Account = new InvoiceBankAccount { Identifier = "DE89370400440532013000", Name = "Second account" } });
         byte[] xml = InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(syntax));
         InvoiceValidationReport report = await new InvoiceValidator(Bundle(), Runner()).ValidateAsync(xml, InvoiceSpecificationRelease.En16931_1_3_16);

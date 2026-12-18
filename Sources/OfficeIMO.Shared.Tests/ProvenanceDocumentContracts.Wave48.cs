@@ -22,7 +22,7 @@ public sealed partial class ProvenanceDocumentContracts {
         Assert.True(result.WereInvalidatedSignaturesRemoved);
         Assert.DoesNotContain(
             "DigSig",
-            Encoding.UTF8.GetString(ReadZipEntry(result.ToArray(), "metadata/application.xml")),
+            Encoding.UTF8.GetString(ReadZipEntry(result.ToBytes(), "metadata/application.xml")),
             StringComparison.Ordinal);
     }
 

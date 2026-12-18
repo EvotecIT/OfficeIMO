@@ -3,24 +3,21 @@ using Xunit;
 
 namespace OfficeIMO.Tests;
 
-public sealed class WordMacroProjectHandleTests {
+public sealed class WordMacroProjectBytesTests {
     [Fact]
-    public void ProjectHandlesReadTheAttachedBinaryAndRejectReplacement() {
+    public void ProjectBytesAreAttachedReplacedAndRemovedWithoutParsing() {
         using var document = WordDocument.Create();
         // Opaque projects are accepted without introducing eager source parsing.
         byte[] original = { 1, 2, 3, 4 };
-        var project = document.AddVbaProject(original);
-        Assert.Same(document, project.Document);
-        Assert.EndsWith("vbaProject.bin", project.PartUri);
-        Assert.Equal(original, project.ToBytes());
-        Assert.Throws<InvalidDataException>(() => project.ToBytes(2));
+        document.SetVbaProjectBytes(original);
+        Assert.EndsWith("vbaProject.bin", document.InspectVbaProject()!.PartUri);
+        Assert.Equal(original, document.GetVbaProjectBytes());
+        Assert.Throws<InvalidDataException>(() => document.GetVbaProjectBytes(2));
         using var replacement = new MemoryStream(new byte[] { 5, 6 });
-        var current = document.AddVbaProject(replacement);
-        Assert.Throws<InvalidOperationException>(() => project.Remove());
-        Assert.Throws<InvalidOperationException>(() => project.ToBytes());
-        Assert.Equal(new byte[] { 5, 6 }, current.ToBytes());
-        current.Remove();
+        document.SetVbaProjectBytes(replacement);
+        Assert.Equal(new byte[] { 5, 6 }, document.GetVbaProjectBytes());
+        Assert.True(document.RemoveVbaProject());
         Assert.False(document.HasVbaProject);
-        Assert.Throws<InvalidOperationException>(() => current.ToBytes());
+        Assert.Null(document.GetVbaProjectBytes());
     }
 }

@@ -94,15 +94,15 @@ public static partial class PowerPointIWorkConverter {
                     paragraph.Numbered(scheme, source.ListNumber ?? start);
                 else paragraph.Numbered(scheme);
             } else if (source.ListLabel!.Length == 1) paragraph.Bullet(source.ListLabel[0]);
-            if (source.ListFontName != null) paragraph.BulletFontFamily = source.ListFontName;
+            if (source.ListFontFamily != null) paragraph.BulletFontFamily = source.ListFontFamily;
             if (source.ListLayout is { } layout && source.Style.TextStyle.FontSizePoints is double fontSize) {
                 double textOffset = layout.TextIndentEm * fontSize;
-                paragraph.LeftMargin = global::OfficeIMO.OfficeLength.Points(source.Style.LeftIndentPoints.GetValueOrDefault()
+                paragraph.IndentStart = global::OfficeIMO.OfficeLength.Points(source.Style.IndentStartPoints.GetValueOrDefault()
                     + layout.MarkerIndentPoints + textOffset);
-                paragraph.Indent = global::OfficeIMO.OfficeLength.Points(source.Style.FirstLineIndentPoints.GetValueOrDefault() - textOffset);
+                paragraph.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(source.Style.FirstLineIndentPoints.GetValueOrDefault() - textOffset);
                 if (IWorkDecimalListLayout.TryResolve(source, out double markerSize, out _)) {
                     paragraph.BulletSize = global::OfficeIMO.OfficeLength.Points(checked((int)markerSize));
-                    paragraph.BulletFontFamily = IWorkDecimalListLayout.MarkerFontName(source);
+                    paragraph.BulletFontFamily = IWorkDecimalListLayout.MarkerFontFamily(source);
                 } else paragraph.BulletSizePercent = checked((int)Math.Round(layout.MarkerScale * 100d));
             }
         }
@@ -123,8 +123,8 @@ public static partial class PowerPointIWorkConverter {
                 _ => OfficeAlignment.Left
             };
         }
-        if (style.FirstLineIndentPoints.HasValue) paragraph.Indent = global::OfficeIMO.OfficeLength.Points(style.FirstLineIndentPoints.Value);
-        if (style.LeftIndentPoints.HasValue) paragraph.LeftMargin = global::OfficeIMO.OfficeLength.Points(style.LeftIndentPoints.Value);
+        if (style.FirstLineIndentPoints.HasValue) paragraph.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(style.FirstLineIndentPoints.Value);
+        if (style.IndentStartPoints.HasValue) paragraph.IndentStart = global::OfficeIMO.OfficeLength.Points(style.IndentStartPoints.Value);
         if (style.SpaceBeforePoints.HasValue) paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Points(style.SpaceBeforePoints.Value);
         if (style.SpaceAfterPoints.HasValue) paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Points(style.SpaceAfterPoints.Value);
         if (style.LineSpacingMultiplier.HasValue) paragraph.LineSpacing = OfficeLineSpacing.Multiple(style.LineSpacingMultiplier.Value);
@@ -168,7 +168,7 @@ public static partial class PowerPointIWorkConverter {
             bool markerProfileChanged = false;
             if (paragraph.ListNumber.HasValue
                 && IWorkDecimalListLayout.TryResolve(paragraph, out double markerSize, out _)) {
-                string? markerFont = IWorkDecimalListLayout.MarkerFontName(paragraph);
+                string? markerFont = IWorkDecimalListLayout.MarkerFontFamily(paragraph);
                 markerProfileChanged = _previousQualifiedLevel.HasValue
                     && (_markerFontSize != markerSize
                         || !string.Equals(_markerFontName, markerFont, StringComparison.Ordinal));
@@ -337,7 +337,7 @@ public static partial class PowerPointIWorkConverter {
         if (style.Strikethrough.HasValue) run.Strikethrough = style.Strikethrough.Value;
         if (style.FontSizePoints.HasValue) run.FontSize = global::OfficeIMO.OfficeLength.Points(style.FontSizePoints.Value);
         if (style.CharacterSpacingPoints.HasValue) run.CharacterSpacing = global::OfficeIMO.OfficeLength.Points(style.CharacterSpacingPoints.Value);
-        if (!string.IsNullOrWhiteSpace(style.FontName)) run.FontFamily = style.FontName;
+        if (!string.IsNullOrWhiteSpace(style.FontFamily)) run.FontFamily = style.FontFamily;
         if (style.Color is { } color) run.Color = color;
         if (style.BackgroundColor is { } background) run.BackgroundColor = background;
     }

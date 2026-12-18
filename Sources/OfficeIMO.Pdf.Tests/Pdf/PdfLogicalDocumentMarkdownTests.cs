@@ -472,7 +472,7 @@ public partial class PdfDocumentReadResultTests {
             .RichBullets(new[] { new PdfListItem("Results section", "ResultsAnchor") })
             .Paragraph(p => {
                 p.AddText("The source is on ");
-                p.AddLink("the project site", "https://officeimo.com/pdf");
+                p.AddHyperlink("the project site", "https://officeimo.com/pdf");
                 p.AddText(" and the scores are in ");
                 p.AddBookmarkLink("the results", "ResultsAnchor");
                 p.AddText(".");
@@ -497,14 +497,14 @@ public partial class PdfDocumentReadResultTests {
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10) })
             .Paragraph(p => {
                 p.AddText("Compare the report with the updated ");
-                p.AddLink("report", "https://officeimo.com/report");
+                p.AddHyperlink("report", "https://officeimo.com/report");
                 p.AddText(" before release.");
             })
             .Paragraph(p => {
                 p.AddText("Read ");
-                p.AddLink("here", "https://officeimo.com/read");
+                p.AddHyperlink("here", "https://officeimo.com/read");
                 p.AddText(" and download ");
-                p.AddLink("here", "https://officeimo.com/download");
+                p.AddHyperlink("here", "https://officeimo.com/download");
                 p.AddText(".");
             })
             .ToBytes();
@@ -524,7 +524,7 @@ public partial class PdfDocumentReadResultTests {
                 paragraph.AddText(" and the ");
                 paragraph.AddText("known issues").Italic();
                 paragraph.AddText(" on the ");
-                paragraph.AddLink("project page", "https://officeimo.com/pdf");
+                paragraph.AddHyperlink("project page", "https://officeimo.com/pdf");
                 paragraph.AddText(".");
             })
             .ToBytes();

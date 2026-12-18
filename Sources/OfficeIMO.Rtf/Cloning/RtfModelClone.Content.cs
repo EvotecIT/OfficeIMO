@@ -75,9 +75,9 @@ public sealed partial class RtfHeaderFooter : IRtfCloneable {
     }
 }
 
-public sealed partial class RtfHyperlinkFieldInfo : IRtfCloneable {
+public sealed partial class RtfHyperlinkField : IRtfCloneable {
     object IRtfCloneable.CloneModel(RtfCloneContext context) {
-        var clone = (RtfHyperlinkFieldInfo)MemberwiseClone();
+        var clone = (RtfHyperlinkField)MemberwiseClone();
         context.Register(this, clone);
         return clone;
     }

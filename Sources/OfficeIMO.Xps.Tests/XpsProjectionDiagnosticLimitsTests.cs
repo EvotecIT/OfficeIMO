@@ -43,7 +43,7 @@ public sealed class XpsProjectionDiagnosticLimitsTests {
         markup.Add(new XElement(markup.Name.Namespace + "Path", new XAttribute("Data", "M0,0 L10,10"),
             new XAttribute("FixedPage.NavigateUri", target)));
         page.ReplaceMarkup(markup);
-        for (int index = 1; index < pageCount; index++) document.Documents[0].InsertPage(index, page);
+        for (int index = 1; index < pageCount; index++) document.Documents[0].AddPage(page, index);
         return document;
     }
 }

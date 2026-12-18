@@ -9,20 +9,20 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.SetDocumentVariable("TestVar", "Value1");
                 document.SetDocumentVariable("AnotherVar", "123");
-                Assert.True(document.GetDocumentVariable("TestVar") == "Value1");
+                Assert.True(document.DocumentVariables["TestVar"] == "Value1");
                 document.Save();
             }
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.True(document.GetDocumentVariable("AnotherVar") == "123");
+                Assert.True(document.DocumentVariables["AnotherVar"] == "123");
                 document.SetDocumentVariable("TestVar", "Updated");
                 document.RemoveDocumentVariable("AnotherVar");
                 Assert.True(document.HasDocumentVariables);
                 document.Save();
             }
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.True(document.GetDocumentVariable("TestVar") == "Updated");
+                Assert.True(document.DocumentVariables["TestVar"] == "Updated");
                 Assert.False(document.DocumentVariables.ContainsKey("AnotherVar"));
-                document.RemoveDocumentVariableAt(0);
+                document.RemoveDocumentVariable(document.DocumentVariables.Keys.First());
                 Assert.False(document.HasDocumentVariables);
                 document.Save();
             }

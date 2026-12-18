@@ -30,7 +30,7 @@ namespace OfficeIMO.Access {
                     throw new NotSupportedException("The native module catalog has unqualified namespace or flag metadata.");
                 if (!_applicationStreams.TryGetValue("Modules/\u0003DirData", out AccessStorageStream? directory) && original.Count != 0)
                     throw new NotSupportedException("The native module directory is unavailable.");
-                Dictionary<string, int> slots = directory == null ? new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) : ReadObjectDirectory(directory.Payload.GetBytes())
+                Dictionary<string, int> slots = directory == null ? new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) : ReadObjectDirectory(directory.Payload.ToBytes())
                     ?? throw new NotSupportedException("The native module directory is outside the qualified layout.");
                 if (slots.Count != original.Count || original.Keys.Any(x => !slots.ContainsKey(x)))
                     throw new InvalidDataException("The native module catalog and storage directory disagree.");
@@ -83,7 +83,7 @@ namespace OfficeIMO.Access {
             var replacements = compound.Streams.ToDictionary(x => prefix + x.Key, x => x.Value, StringComparer.OrdinalIgnoreCase);
             var removals = new HashSet<string>(_applicationStreams.Keys.Where(x => x.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && !replacements.ContainsKey(x)), StringComparer.OrdinalIgnoreCase);
             if (_applicationStreams.TryGetValue("VBA/AcessVBAData", out AccessStorageStream? accessData)) {
-                byte[] metadata = accessData.Payload.GetBytes();
+                byte[] metadata = accessData.Payload.ToBytes();
                 if (metadata.Length != 12 || AccessNativeBinary.I32(metadata, 0) != 1 || AccessNativeBinary.I32(metadata, 4) != 1)
                     throw new NotSupportedException("The Access VBA host metadata is outside its qualified layout.");
                 for (int i = 0; i < 4; i++) metadata[8 + i] = (byte)(project.Modules.Count >> (i * 8));
@@ -97,7 +97,7 @@ namespace OfficeIMO.Access {
                 byte[] prefixProperties = { 0,0,0,0,2,0x69,0,0,0,4,0,0,0 };
                 if (!_applicationStreams.TryGetValue("PropData", out AccessStorageStream? propertyStream))
                     throw new NotSupportedException("First-project application properties require the qualified empty native layout.");
-                byte[] existing = propertyStream.Payload.GetBytes();
+                byte[] existing = propertyStream.Payload.ToBytes();
                 using MemoryStream properties = new MemoryStream(); properties.Write(prefixProperties, 0, prefixProperties.Length);
                 using (BinaryWriter value = new BinaryWriter(properties, Encoding.Unicode, true)) { value.Write((byte)2); value.Write(0x6a); value.Write(project.CodePage); }
                 byte[] initialized = properties.ToArray();

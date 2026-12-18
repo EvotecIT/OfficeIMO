@@ -27,7 +27,7 @@ namespace OfficeIMO.Visio {
         }
 
         internal VisioConnector(string id, VisioShape from, VisioShape to) {
-            Data = new VisioShapeDataDictionary(ShapeData);
+            Data = new VisioShapeDataDictionary(_shapeData);
             Id = id;
             From = from ?? throw new ArgumentNullException(nameof(from));
             To = to ?? throw new ArgumentNullException(nameof(to));
@@ -124,7 +124,22 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Explicit page-coordinate waypoints between the start and end of the connector.
         /// </summary>
-        public IList<VisioConnectorWaypoint> Waypoints { get; } = new List<VisioConnectorWaypoint>();
+        public IReadOnlyList<VisioConnectorWaypoint> Waypoints => _waypoints;
+
+        private readonly List<VisioConnectorWaypoint> _waypoints = new List<VisioConnectorWaypoint>();
+
+        internal List<VisioConnectorWaypoint> WaypointList => _waypoints;
+
+        /// <summary>Adds a waypoint at the end, or at <paramref name="index"/>.</summary>
+        /// <param name="waypoint">The waypoint to add.</param>
+        /// <param name="index">Zero-based position, or null to append.</param>
+        /// <returns>The added waypoint.</returns>
+        [PowerForge.Fluent.FluentMutator("Waypoint")]
+        public VisioConnectorWaypoint AddWaypoint(VisioConnectorWaypoint waypoint, int? index = null) => VisioChildList.Add(_waypoints, waypoint, index, nameof(waypoint));
+
+        /// <summary>Removes a waypoint.</summary>
+        /// <returns>True when the waypoint was found and removed.</returns>
+        public bool RemoveWaypoint(VisioConnectorWaypoint waypoint) => VisioChildList.Remove(_waypoints, waypoint, nameof(waypoint));
 
         /// <summary>
         /// Page layer names this connector belongs to.
@@ -138,15 +153,32 @@ namespace OfficeIMO.Visio {
 
         internal List<VisioHyperlink> HyperlinkList { get; } = new List<VisioHyperlink>();
 
-        /// <summary>
-        /// Visio Shape Data rows attached to this connector.
-        /// </summary>
-        public IList<VisioShapeDataRow> ShapeData { get; } = new List<VisioShapeDataRow>();
+        private readonly List<VisioShapeDataRow> _shapeData = new List<VisioShapeDataRow>();
 
         /// <summary>
-        /// Arbitrary data associated with the connector.
+        /// Visio Shape Data rows attached to this connector. Use <see cref="SetShapeData"/> to set a value by row name.
         /// </summary>
-        public IDictionary<string, string> Data { get; }
+        public IReadOnlyList<VisioShapeDataRow> ShapeData => _shapeData;
+
+        internal List<VisioShapeDataRow> ShapeDataList => _shapeData;
+
+        /// <summary>Adds a Shape Data row at the end, or at <paramref name="index"/>.</summary>
+        /// <param name="row">The row to add.</param>
+        /// <param name="index">Zero-based position, or null to append.</param>
+        /// <returns>The added row.</returns>
+        public VisioShapeDataRow AddShapeData(VisioShapeDataRow row, int? index = null) => VisioChildList.Add(_shapeData, row, index, nameof(row));
+
+        /// <summary>Removes a Shape Data row and its value.</summary>
+        /// <param name="row">The row to remove.</param>
+        /// <returns>True when the row was found and removed.</returns>
+        public bool RemoveShapeData(VisioShapeDataRow row) {
+            if (!VisioChildList.Remove(_shapeData, row, nameof(row))) return false;
+            if (!_shapeData.Any(other => string.Equals(other.Name, row.Name, StringComparison.Ordinal))) Data.Remove(row.Name);
+            return true;
+        }
+
+        // Value mirror of the Shape Data section, including rows read without a typed row.
+        internal IDictionary<string, string> Data { get; }
 
         /// <summary>
         /// Visio ShapeSheet protection cells controlling interactive connector editing in Visio.
@@ -341,7 +373,7 @@ namespace OfficeIMO.Visio {
             VisioShapeDataRow? row = FindShapeData(name);
             if (row == null) {
                 row = new VisioShapeDataRow(name);
-                ShapeData.Add(row);
+                _shapeData.Add(row);
             }
 
             row.Value = value ?? string.Empty;

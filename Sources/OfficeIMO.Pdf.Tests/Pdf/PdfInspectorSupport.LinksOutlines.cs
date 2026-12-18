@@ -8,7 +8,7 @@ namespace OfficeIMO.Tests.Pdf;
 public partial class PdfInspectorTests {
     private static byte[] BuildAnnotatedPdf() {
         return PdfDocument.Create()
-            .Paragraph(p => p.AddLink("OfficeIMO link", "https://evotec.xyz"))
+            .Paragraph(p => p.AddHyperlink("OfficeIMO link", "https://evotec.xyz"))
             .ToBytes();
     }
 

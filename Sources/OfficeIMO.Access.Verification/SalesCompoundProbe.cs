@@ -36,7 +36,7 @@ internal static class SalesCompoundProbe {
         if (document.Profile != AccessFormatProfile.Jet4 || streams.Count != 48 || document.ApplicationStreams.Count != streams.Count)
             throw new InvalidDataException($"Unexpected Sales stream inventory ({streams.Count}).");
         foreach (var stream in document.ApplicationStreams) {
-            if (!streams.TryGetValue(stream.Path, out var bytes) || !bytes.SequenceEqual(stream.Payload.GetBytes()))
+            if (!streams.TryGetValue(stream.Path, out var bytes) || !bytes.SequenceEqual(stream.Payload.ToBytes()))
                 throw new InvalidDataException($"Windows and OfficeIMO disagree on {stream.Path}.");
         }
         var payloads = streams.Where(pair => pair.Key.EndsWith("/Blob", StringComparison.Ordinal) ||

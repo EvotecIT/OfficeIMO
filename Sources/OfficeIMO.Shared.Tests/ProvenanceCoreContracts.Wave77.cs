@@ -34,13 +34,13 @@ public sealed partial class ProvenanceCoreContracts {
         options.Limits.MaxAssetBytes = 128 * 1024;
         options.Limits.MaxManifestBytes = options.Limits.MaxAssetBytes;
         OfficeProvenanceRemovalResult baseline = OfficeProvenanceRemover.Remove(package, "document.docx", options);
-        long finalSize = baseline.ToArray().LongLength;
+        long finalSize = baseline.ToBytes().LongLength;
         Assert.True(contentTypes.LongLength > finalSize);
 
         options.MaxOutputBytes = finalSize;
         OfficeProvenanceRemovalResult bounded = OfficeProvenanceRemover.Remove(package, "document.docx", options);
 
-        Assert.Equal(finalSize, bounded.ToArray().LongLength);
+        Assert.Equal(finalSize, bounded.ToBytes().LongLength);
         Assert.True(bounded.WasChanged);
     }
 

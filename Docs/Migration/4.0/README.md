@@ -15,6 +15,7 @@ Update every OfficeIMO package reference to 4.0 together, rebuild, and work thro
 | [OfficeIMO.Core and drawing](core.md) | `OfficeIMO.Core`, `OfficeIMO.Drawing` |
 | [OfficeIMO conversion, validation and workflows](conversion.md) | `OfficeIMO`, `OfficeIMO.Workflows` |
 | [Printing](printing.md) | `OfficeIMO.Printing`, `OfficeIMO.Workflows` |
+| [Document models across formats](office-formats.md) | `OfficeIMO.Word`, `OfficeIMO.Excel`, `OfficeIMO.PowerPoint`, `OfficeIMO.Pdf`, `OfficeIMO.Rtf`, `OfficeIMO.OpenDocument`, `OfficeIMO.Markdown`, `OfficeIMO.Visio`, `OfficeIMO.OneNote`, `OfficeIMO.Project`, `OfficeIMO.IWork`, `OfficeIMO.Core`, `OfficeIMO.Invoicing`, `OfficeIMO.Bibliography`, `OfficeIMO.Epub`, `OfficeIMO.Mhtml`, `OfficeIMO.Chm`, `OfficeIMO.Access`, `OfficeIMO.DocBook`, `OfficeIMO.Archives` |
 | [OfficeIMO.Word](word.md) | `OfficeIMO.Word`, `OfficeIMO.Markup.Word` |
 | [Signing](signing.md) | `OfficeIMO.Security`, `OfficeIMO.Word`, `OfficeIMO.Excel`, `OfficeIMO.PowerPoint` |
 | [OfficeIMO.Excel](excel.md) | `OfficeIMO.Excel`, `OfficeIMO.Markup.Excel` |

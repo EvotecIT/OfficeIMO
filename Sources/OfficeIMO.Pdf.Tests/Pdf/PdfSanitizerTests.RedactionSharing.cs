@@ -22,7 +22,7 @@ public partial class PdfSanitizerTests {
         Assert.True(result.Summary.IsVerified);
         Assert.True(result.Summary.RemovedHiddenDataCount > 0);
         PdfDocument final = PdfDocument.Load(result.ToBytes());
-        Assert.Null(final.Inspect().Metadata.Author);
+        Assert.Null(final.Inspect().Properties.Author);
         Assert.Empty(final.Inspect().Attachments);
         Assert.DoesNotContain("VISIBLE-PAGE-CONTENT", final.Read().Text);
         Assert.Contains("VISIBLE-AFTER-LAYER-FLATTEN", final.Read().Text);

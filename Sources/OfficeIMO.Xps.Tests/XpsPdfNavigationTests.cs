@@ -48,7 +48,7 @@ public sealed class XpsPdfNavigationTests {
 
     [Fact]
     public void DrawingFragmentLinksResolveAndSurviveClippedTransformedGroups() {
-        var child = new OfficeDrawing(100, 100).AddLink("#chapter", 10, 20, 50, 40, "Open\u00a0report");
+        var child = new OfficeDrawing(100, 100).AddHyperlink("#chapter", 10, 20, 50, 40, "Open\u00a0report");
         var clip = new OfficeDrawing(100, 100).AddClippedDrawing(child, 0, 0, OfficeClipPath.Rectangle(40, 45));
         var drawing = new OfficeDrawing(200, 200).AddEffectDrawing(clip, OfficeTransform.Translate(20, 30));
         var pdf = PdfDocument.Create();
@@ -126,7 +126,7 @@ public sealed class XpsPdfNavigationTests {
         var xml = page.GetMarkup(); xml.SetAttributeValue("Name", "root");
         xml.Elements().First().SetAttributeValue("FixedPage.NavigateUri", "#root");
         xml.Elements().Last().SetAttributeValue("FixedPage.NavigateUri", "/" + page.PartName + "#root"); page.ReplaceMarkup(xml);
-        doc.Documents[0].InsertPage(1, page);
+        doc.Documents[0].AddPage(page, 1);
         var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))); var links = read.Pages[1].GetLinkAnnotations(); Assert.Equal(2, links.Count);
         var readInfo = read.Inspect();
         Assert.Equal(2, readInfo.NamedDestinations.Single(d => d.Name == links[0].DestinationName).PageNumber);
@@ -135,9 +135,9 @@ public sealed class XpsPdfNavigationTests {
 
     [Fact]
     public void DrawingLinksInMasksAreExcludedAndPatternLinksStayInsideTheirArea() {
-        var tile = new OfficeDrawing(20, 20).AddLink("https://example.com/tile", 0, 0, 20, 20);
+        var tile = new OfficeDrawing(20, 20).AddHyperlink("https://example.com/tile", 0, 0, 20, 20);
         var pattern = new OfficeDrawing(100, 100).AddTilingPattern(tile, new OfficeImagePlacement(15, 15, 25, 25), 20, 20);
-        var mask = new OfficeDrawing(100, 100).AddShape(OfficeShape.Rectangle(100, 100), 0, 0).AddLink("https://example.com/mask", 0, 0, 100, 100);
+        var mask = new OfficeDrawing(100, 100).AddShape(OfficeShape.Rectangle(100, 100), 0, 0).AddHyperlink("https://example.com/mask", 0, 0, 100, 100);
         var drawing = new OfficeDrawing(100, 100).AddEffectDrawing(pattern, OfficeTransform.Identity, OfficeBlendMode.Normal, new OfficeDrawingSoftMask(mask));
         var pdf = PdfDocument.Create(); pdf.Compose(b => b.Page(p => p.Size(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100)).Margin(new OfficeInsets(OfficeIMO.OfficeLength.Points(0),OfficeIMO.OfficeLength.Points(0),OfficeIMO.OfficeLength.Points(0),OfficeIMO.OfficeLength.Points(0))).Canvas(c => c.Drawing(drawing, global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100)))));
         using var output = new MemoryStream(); pdf.Save(output);

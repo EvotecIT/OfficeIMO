@@ -44,9 +44,9 @@ namespace OfficeIMO.Tests {
             VisioShape intake = page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("process"), "intake", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), "Intake");
             VisioShape review = page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("process"), "review", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), "Review");
             VisioShape archive = page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("data"), "archive", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), "Archive");
-            intake.Data["Owner"] = "Ops";
-            review.Data["Owner"] = "Ops";
-            archive.Data["Owner"] = "Records";
+            intake.SetShapeData("Owner", "Ops");
+            review.SetShapeData("Owner", "Ops");
+            archive.SetShapeData("Owner", "Records");
 
             VisioShapeSelection opsShapes = page.SelectWithData("Owner", "ops")
                 .Fill(Color.LightBlue)
@@ -73,7 +73,7 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Legacy Data");
             VisioShape web = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Web");
             VisioShape api = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "API");
-            web.Data["Owner"] = "Ops";
+            web.SetShapeData("Owner", "Ops");
             api.SetShapeData("Owner", "Platform");
 
             Assert.Same(web, Assert.Single(page.ShapesWithData("Owner", "Ops")));

@@ -78,7 +78,7 @@ namespace OfficeIMO.Access {
                     throw new InvalidDataException("Access attachment export exceeds the 10,000-file limit.");
 
                 var attachment = new AccessAttachment(definition.Table, rows.Current, cancellationToken);
-                byte[] content = attachment.GetBytes(cancellationToken);
+                byte[] content = attachment.ToBytes(cancellationToken);
                 if (content.LongLength > maximumBytes - totalBytes)
                     throw new InvalidDataException("Access attachment export exceeds the aggregate decoded byte limit.");
                 totalBytes += content.LongLength;

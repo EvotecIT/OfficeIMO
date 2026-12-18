@@ -60,8 +60,8 @@ public sealed partial class RtfListLevel {
     /// <summary>One-based placeholder offsets from <c>\levelnumbers</c>. Null lets normalized output derive the offsets from <see cref="Text"/>.</summary>
     public string? Numbers { get; set; }
 
-    /// <summary>Left indentation.</summary>
-    public OfficeLength? LeftIndent { get; set; }
+    /// <summary>Start (left) indentation.</summary>
+    public OfficeLength? IndentStart { get; set; }
 
     /// <summary>First-line indentation.</summary>
     public OfficeLength? FirstLineIndent { get; set; }

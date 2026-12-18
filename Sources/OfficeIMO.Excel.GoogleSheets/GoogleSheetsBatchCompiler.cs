@@ -272,7 +272,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 columnCount = Math.Max(columnCount, lastColumn);
             }
 
-            foreach (ExcelDataValidationInfo validation in worksheet.Validations) {
+            foreach (ExcelDataValidation validation in worksheet.Validations) {
                 foreach (string a1Range in validation.Ranges) {
                     ExpandGridToInclude(a1Range, ref rowCount, ref columnCount);
                 }
@@ -295,7 +295,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
             }
 
             if (sourceSheet != null) {
-                foreach (ExcelConditionalFormattingInfo rule in sourceSheet.GetConditionalFormattingRules()) {
+                foreach (ExcelConditionalFormat rule in sourceSheet.GetConditionalFormattingRules()) {
                     ExpandGridToInclude(rule.Range, ref rowCount, ref columnCount);
                 }
 

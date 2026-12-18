@@ -8,7 +8,7 @@ namespace OfficeIMO.Excel.Pdf {
                 return null;
             }
 
-            IReadOnlyList<ExcelConditionalFormattingInfo> rules = workbookSheet.GetConditionalFormattingRules();
+            IReadOnlyList<ExcelConditionalFormat> rules = workbookSheet.GetConditionalFormattingRules();
             if (rules.Count == 0) {
                 return null;
             }
@@ -17,8 +17,8 @@ namespace OfficeIMO.Excel.Pdf {
             var dataBars = new Dictionary<(int Row, int Column), ConditionalDataBarCell>();
             var icons = new Dictionary<(int Row, int Column), ConditionalIconCell>();
             var hiddenValues = new HashSet<(int Row, int Column)>();
-            foreach (ExcelConditionalFormattingInfo rule in rules
-                .Where(rule => string.Equals(rule.Type, "ColorScale", StringComparison.OrdinalIgnoreCase) && rule.ColorScaleColors.Count >= 2)
+            foreach (ExcelConditionalFormat rule in rules
+                .Where(rule => rule.Type == ExcelConditionalFormatType.ColorScale && rule.ColorScaleColors.Count >= 2)
                 .OrderByDescending(rule => rule.Priority)) {
                 if (!TryGetRgb(rule.ColorScaleColors[0], out _, out _, out _) ||
                     !TryGetRgb(rule.ColorScaleColors[rule.ColorScaleColors.Count - 1], out _, out _, out _)) {
@@ -55,8 +55,8 @@ namespace OfficeIMO.Excel.Pdf {
                 }
             }
 
-            foreach (ExcelConditionalFormattingInfo rule in rules
-                .Where(rule => string.Equals(rule.Type, "DataBar", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(rule.DataBarColor))
+            foreach (ExcelConditionalFormat rule in rules
+                .Where(rule => rule.Type == ExcelConditionalFormatType.DataBar && LiteralArgb(rule.DataBarColor) != null)
                 .OrderByDescending(rule => rule.Priority)) {
                 var candidates = new List<(int Row, int Column, double Value)>();
                 for (int row = 0; row < values.GetLength(0); row++) {
@@ -78,7 +78,8 @@ namespace OfficeIMO.Excel.Pdf {
                 (double min, double max) = ExcelConditionalFormatThresholds.ResolveDataBarRange(candidateValues, rule.DataBarThresholds);
                 // Excel paints data bars as a gradient that fades to white, so the value on
                 // top stays readable. A flat fill takes the gradient's average tint.
-                string barColor = rule.DataBarGradient != false ? BlendTowardWhite(rule.DataBarColor!, 0.5D) : rule.DataBarColor!;
+                string dataBarColor = LiteralArgb(rule.DataBarColor)!;
+                string barColor = rule.DataBarGradient != false ? BlendTowardWhite(dataBarColor, 0.5D) : dataBarColor;
                 foreach (var candidate in candidates) {
                     (double startRatio, double ratio) = ExcelConditionalFormatThresholds.GetDataBarGeometry(candidate.Value, min, max);
                     var key = (candidate.Row, candidate.Column);
@@ -87,8 +88,8 @@ namespace OfficeIMO.Excel.Pdf {
                 }
             }
 
-            foreach (ExcelConditionalFormattingInfo rule in rules
-                .Where(rule => string.Equals(rule.Type, "IconSet", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(rule.IconSet))
+            foreach (ExcelConditionalFormat rule in rules
+                .Where(rule => rule.Type == ExcelConditionalFormatType.IconSet && rule.IconSet.HasValue)
                 .OrderByDescending(rule => rule.Priority)) {
                 var candidates = new List<(int Row, int Column, double Value)>();
                 for (int row = 0; row < values.GetLength(0); row++) {
@@ -134,7 +135,7 @@ namespace OfficeIMO.Excel.Pdf {
         /// scales already filled above keep their colour.
         /// </summary>
         private static void AddRuleConditionalFills(ExcelSheet sheet, string?[,] cellReferences,
-            IReadOnlyList<ExcelConditionalFormattingInfo> rules, Dictionary<(int Row, int Column), string> fills) {
+            IReadOnlyList<ExcelConditionalFormat> rules, Dictionary<(int Row, int Column), string> fills) {
             if (!rules.Any(rule => !IsScaleBarOrIconRule(rule.Type))) return;
             int rows = cellReferences.GetLength(0), columns = cellReferences.GetLength(1);
             int firstRow = int.MaxValue, firstColumn = int.MaxValue, lastRow = 0, lastColumn = 0;
@@ -179,10 +180,8 @@ namespace OfficeIMO.Excel.Pdf {
             }
         }
 
-        private static bool IsScaleBarOrIconRule(string? type) =>
-            string.Equals(type, "ColorScale", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(type, "DataBar", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(type, "IconSet", StringComparison.OrdinalIgnoreCase);
+        private static bool IsScaleBarOrIconRule(ExcelConditionalFormatType? type) =>
+            type is ExcelConditionalFormatType.ColorScale or ExcelConditionalFormatType.DataBar or ExcelConditionalFormatType.IconSet;
 
         private static bool IsCellReferenceInReferenceList(string cellReference, string referenceList) {
             if (string.IsNullOrWhiteSpace(referenceList)) {
@@ -239,6 +238,13 @@ namespace OfficeIMO.Excel.Pdf {
 
         private static bool TryGetRgb(string value, out byte r, out byte g, out byte b) =>
             ExcelConditionalFormatThresholds.TryGetRgb(value, out r, out g, out b);
+
+        private static bool TryGetRgb(OfficeColor? value, out byte r, out byte g, out byte b) =>
+            ExcelConditionalFormatThresholds.TryGetRgb(value, out r, out g, out b);
+
+        /// <summary>Native AARRGGBB text for a literal color; null for missing colors and unresolved theme roles.</summary>
+        private static string? LiteralArgb(OfficeColor? value) =>
+            value is OfficeColor color && !color.IsThemeRole ? color.ToArgbHex() : null;
 
     }
 }

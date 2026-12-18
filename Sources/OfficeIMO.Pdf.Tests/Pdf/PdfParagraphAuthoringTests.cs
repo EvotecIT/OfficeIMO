@@ -12,7 +12,7 @@ public class PdfParagraphAuthoringTests {
         paragraph.RunDefaults.Italic = true;
         paragraph.RunDefaults.UnderlineStyle = OfficeTextDecorationStyle.Wavy;
         paragraph.RunDefaults.StrikethroughStyle = OfficeTextDecorationStyle.Double;
-        var link = paragraph.AddLink("Visit", "https://example.org/");
+        var link = paragraph.AddHyperlink("Visit", "https://example.org/");
         var bookmark = paragraph.AddBookmarkLink("Section", "section");
         foreach (var run in new[] { link, bookmark }) {
             Assert.True(run.Bold);

@@ -160,7 +160,7 @@ internal static class OneNoteSemanticHtmlRenderer {
         OneNoteMarkdownExportOptions options,
         int depth) {
         if (paragraphs.Count == 0) return;
-        OneNoteListInfo list = paragraphs[0].List!;
+        OneNoteListFormat list = paragraphs[0].List!;
         string tag = list.Ordered ? "ol" : "ul";
         html.Append('<').Append(tag).Append(" data-level=\"")
             .Append(list.Level.ToString(CultureInfo.InvariantCulture)).Append('"');
@@ -201,7 +201,7 @@ internal static class OneNoteSemanticHtmlRenderer {
             while (index < paragraphs.Count && paragraphs[index].List!.Level >= level) index++;
             return;
         }
-        OneNoteListInfo first = paragraphs[index].List!;
+        OneNoteListFormat first = paragraphs[index].List!;
         string tag = first.Ordered ? "ol" : "ul";
         html.Append('<').Append(tag).Append(" data-level=\"")
             .Append(level.ToString(CultureInfo.InvariantCulture)).Append('"');
@@ -212,7 +212,7 @@ internal static class OneNoteSemanticHtmlRenderer {
         int? previousOrdinal = null;
         while (index < paragraphs.Count) {
             OneNoteParagraph paragraph = paragraphs[index];
-            OneNoteListInfo list = paragraph.List!;
+            OneNoteListFormat list = paragraph.List!;
             if (list.Level != level || list.Ordered != first.Ordered) break;
 
             int? ordinal = AppendListItemStart(html, list, previousOrdinal);
@@ -229,7 +229,7 @@ internal static class OneNoteSemanticHtmlRenderer {
         html.Append("</").Append(tag).Append('>');
     }
 
-    private static int? AppendListItemStart(StringBuilder html, OneNoteListInfo list, int? previousOrdinal) {
+    private static int? AppendListItemStart(StringBuilder html, OneNoteListFormat list, int? previousOrdinal) {
         if (!list.Ordered) {
             html.Append("<li>");
             return null;

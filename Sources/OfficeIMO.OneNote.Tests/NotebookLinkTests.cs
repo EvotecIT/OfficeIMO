@@ -34,7 +34,7 @@ public sealed class NotebookLinkTests {
     public void MathSourceThatQuotesALinkIsLeftAsWritten() {
         OneNoteNotebook notebook = CreateNotebook();
         const string quoted = "[by title](onenote:Plans.one#Roadmap&end)";
-        notebook.Sections.Single(section => section.Name == "Work").Pages[0].Outlines[0].Children.Add(new OneNoteMath { Latex = quoted });
+        notebook.Sections.Single(section => section.Name == "Work").Pages[0].Outlines[0].AddChild(new OneNoteMath { Latex = quoted });
 
         string markdown = notebook.ToMarkdown().ToMarkdown();
 
@@ -47,10 +47,10 @@ public sealed class NotebookLinkTests {
         OneNoteNotebook notebook = CreateNotebook();
         OneNotePage roadmap = notebook.Sections.Single(section => section.Name == "Plans").Pages[0];
         OneNotePage tasks = notebook.Sections.Single(section => section.Name == "Work").Pages[0];
-        roadmap.ConflictPages.Add(new OneNotePage { Title = "Roadmap draft", IsConflictPage = true });
+        roadmap.AddConflictPage(new OneNotePage { Title = "Roadmap draft", IsConflictPage = true });
         var version = new OneNotePage { Title = "Tasks", IsVersionHistoryPage = true };
         AddLink(version, "old link", "onenote:Plans.one#Roadmap&end");
-        tasks.VersionHistory.Add(version);
+        tasks.VersionHistoryList.Add(version);
         AddLink(tasks, "to conflict", "onenote:Plans.one#Roadmap%20draft&end");
         var options = new OneNoteMarkdownExportOptions { IncludeConflictPages = true, IncludeVersionHistory = true };
 
@@ -117,10 +117,10 @@ public sealed class NotebookLinkTests {
     }
 
     private static void AddLink(OneNotePage page, string text, string href) {
-        if (page.Outlines.Count == 0) page.Outlines.Add(new OneNoteOutline());
+        if (page.Outlines.Count == 0) page.AddOutline(new OneNoteOutline());
         var paragraph = new OneNoteParagraph();
-        paragraph.Runs.Add(new OneNoteTextRun { Text = text, Hyperlink = href });
-        page.Outlines[0].Children.Add(paragraph);
+        paragraph.AddRun(new OneNoteTextRun { Text = text, Hyperlink = href });
+        page.Outlines[0].AddChild(paragraph);
     }
 
     private static OneNoteNotebook Reload(OneNoteNotebook notebook) =>

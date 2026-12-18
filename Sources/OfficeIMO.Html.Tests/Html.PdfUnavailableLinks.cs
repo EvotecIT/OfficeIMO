@@ -17,7 +17,7 @@ public sealed class HtmlPdfUnavailableLinkTests {
             OfficeShape shape = OfficeShape.Rectangle(20D, 20D);
             shape.FillColor = panel.Item2;
             paint.AddShape(shape, panel.Item3, 0D);
-            paint.AddLink(panel.Item1, panel.Item3, 0D, 20D, 20D);
+            paint.AddHyperlink(panel.Item1, panel.Item3, 0D, 20D, 20D);
         }
         if (nestedClip) paint = new OfficeDrawing(160D, 40D)
             .AddClippedDrawing(paint, 0D, 0D, OfficeClipPath.Rectangle(160D, 40D));

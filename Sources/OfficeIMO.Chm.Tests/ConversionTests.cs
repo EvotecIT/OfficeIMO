@@ -97,7 +97,7 @@ public sealed class ConversionTests {
         ChmDocument original = ChmDocument.Load(ChmFixture.Book());
         ChmDocument book = ChmDocument.Load(ChmFixture.Archive(new Dictionary<string, byte[]> {
             ["/topic.html"] = ChmFixture.Html("<img src='https://example.invalid/pixel.png'><img src='file:///etc/passwd'><img src='pixel.png'>"),
-            ["/pixel.png"] = original.FindEntry("/pixel.png")!.GetBytes()
+            ["/pixel.png"] = original.FindEntry("/pixel.png")!.ToBytes()
         }));
         int delegated = 0;
         var rendering = new HtmlPdfExportOptions { ResourceResolver = (request, token) => { delegated++; return Task.FromResult<HtmlResolvedResource?>(null); } };

@@ -40,7 +40,7 @@ internal static partial class VisioShapeResizing {
         foreach (XElement cell in source.PreservedCellElements) target.PreservedCellElements.Add(new XElement(cell));
         foreach (var point in source.ConnectionPoints) {
             if (!Finite(point.XInches * x) || !Finite(point.YInches * y)) throw new NotSupportedException("Resizing requires finite connection points.");
-            target.ConnectionPoints.Add(new VisioConnectionPoint(point.XInches * x, point.YInches * y, point.DirX, point.DirY));
+            target.ConnectionPointList.Add(new VisioConnectionPoint(point.XInches * x, point.YInches * y, point.DirX, point.DirY));
         }
         ScaleTextFrame(source, target, x, y);
         VisioShape geometrySource = source;

@@ -15,7 +15,7 @@ internal static partial class VisioShapeResizing {
                 ToConnectionPoint = ScalePoint(source.ToConnectionPoint, toChanged ? nodes[source.To!] : null),
                 StartAttachment = source.StartAttachment, EndAttachment = source.EndAttachment, Kind = source.Kind
             };
-            foreach (var point in source.Waypoints) candidate.Waypoints.Add(point);
+            foreach (var point in source.Waypoints) candidate.WaypointList.Add(point);
             foreach (XElement section in source.PreservedGeometrySections) candidate.PreservedGeometrySections.Add(new XElement(section));
             if (!Finite(candidate.StartPoint.X) || !Finite(candidate.StartPoint.Y) || !Finite(candidate.EndPoint.X) || !Finite(candidate.EndPoint.Y))
                 throw new NotSupportedException("Resizing requires finite attached connector endpoints.");

@@ -7,9 +7,9 @@ public sealed class BinaryPayloadTests {
         OneNoteBinaryPayload payload = OneNoteBinaryPayload.FromBytes(source);
         source[0] = 9;
 
-        byte[] first = payload.ToArray(3);
+        byte[] first = payload.ToBytes(3);
         first[1] = 9;
-        byte[] second = payload.ToArray(3);
+        byte[] second = payload.ToBytes(3);
 
         Assert.Equal(new byte[] { 1, 2, 3 }, second);
     }
@@ -22,8 +22,8 @@ public sealed class BinaryPayloadTests {
             return new MemoryStream(new byte[] { 4, 5, 6 }, false);
         }, 3);
 
-        Assert.Equal(new byte[] { 4, 5, 6 }, payload.ToArray(3));
-        Assert.Equal(new byte[] { 4, 5, 6 }, payload.ToArray(3));
+        Assert.Equal(new byte[] { 4, 5, 6 }, payload.ToBytes(3));
+        Assert.Equal(new byte[] { 4, 5, 6 }, payload.ToBytes(3));
         Assert.Equal(2, calls);
     }
 
@@ -35,7 +35,7 @@ public sealed class BinaryPayloadTests {
             return new MemoryStream(new byte[4], false);
         }, 4);
 
-        Assert.Throws<IOException>(() => payload.ToArray(3));
+        Assert.Throws<IOException>(() => payload.ToBytes(3));
         Assert.False(opened);
     }
 }

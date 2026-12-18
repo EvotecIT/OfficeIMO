@@ -9,7 +9,7 @@ internal static partial class RtfPdfConverter {
         }
 
         // Values set on PdfOptions.Metadata already seeded the document and replace the RTF's own.
-        PdfCore.PdfDocumentMetadata configured = options.PdfOptions.Metadata;
+        PdfCore.PdfDocumentProperties configured = options.PdfOptions.Properties;
         pdf.UpdateProperties(new PdfCore.PdfDocumentProperties {
             Title = configured.Title == null ? document.Properties.Title : null,
             Author = configured.Author == null ? document.Properties.Author : null,

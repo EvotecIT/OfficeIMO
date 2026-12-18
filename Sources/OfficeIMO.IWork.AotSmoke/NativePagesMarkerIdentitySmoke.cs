@@ -49,8 +49,8 @@ internal static class NativePagesMarkerIdentitySmoke {
                 Require(after[index].Text == before[index].Text.Replace("Root seven", "Root native", StringComparison.Ordinal)
                     && after[index].ListNumber == before[index].ListNumber && after[index].ListLevel == before[index].ListLevel
                     && after[index].ListLabel == before[index].ListLabel, "Native identity edit changed text or list semantics.");
-                Require(after[index].Runs.Select(p => (p.Style.FontName, p.Style.FontSize?.ToPoints()))
-                    .SequenceEqual(before[index].Runs.Select(p => (p.Style.FontName, p.Style.FontSize?.ToPoints()))),
+                Require(after[index].Runs.Select(p => (p.Style.FontFamily, p.Style.FontSize?.ToPoints()))
+                    .SequenceEqual(before[index].Runs.Select(p => (p.Style.FontFamily, p.Style.FontSize?.ToPoints()))),
                     "Native identity save lost run families or sizes.");
             }
             using var result = source.ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });

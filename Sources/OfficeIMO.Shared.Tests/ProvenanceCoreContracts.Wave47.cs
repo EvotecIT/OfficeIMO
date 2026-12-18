@@ -48,7 +48,7 @@ public sealed partial class ProvenanceCoreContracts {
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(tiff, "fixture.tif");
 
         Assert.False(result.WasChanged);
-        Assert.Equal(tiff, result.ToArray());
+        Assert.Equal(tiff, result.ToBytes());
         Assert.True(result.After.HasGenerativeAiDeclaration);
     }
 }

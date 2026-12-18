@@ -34,6 +34,6 @@ public sealed partial class ProvenanceCoreContracts {
 
         Assert.False(Assert.Single(result.Before.Evidence).IsStructurallyValid);
         Assert.False(result.WasChanged);
-        Assert.Equal(jpeg, result.ToArray());
+        Assert.Equal(jpeg, result.ToBytes());
     }
 }

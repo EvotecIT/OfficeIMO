@@ -47,7 +47,7 @@ public partial class PdfDocumentVisualQualityTests {
         const string tableTarget = "tables/detail.html";
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions().CatalogUriBase("https://officeimo.net/docs/"))
-            .Paragraph(p => p.AddLink("relative paragraph", paragraphTarget, contents: "Relative paragraph"))
+            .Paragraph(p => p.AddHyperlink("relative paragraph", paragraphTarget, contents: "Relative paragraph"))
             .H2("relative heading", linkUri: headingTarget, linkContents: "Relative heading")
             .Table(new[] {
                 new[] { PdfTableCell.TextCell("Cell"), PdfTableCell.TextCell("Value", tableTarget) }
@@ -80,7 +80,7 @@ public partial class PdfDocumentVisualQualityTests {
     public void RelativeUriActionsRequireCatalogUriBaseWhenRendering() {
         var exception = Assert.Throws<ArgumentException>(() =>
             PdfDocument.Create()
-                .Paragraph(p => p.AddLink("relative paragraph", "assets/report.html"))
+                .Paragraph(p => p.AddHyperlink("relative paragraph", "assets/report.html"))
                 .ToBytes());
 
         Assert.Contains("Relative PDF URI link targets require PdfOptions.CatalogUriBase.", exception.Message, StringComparison.Ordinal);

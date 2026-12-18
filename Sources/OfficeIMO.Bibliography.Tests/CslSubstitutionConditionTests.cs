@@ -38,7 +38,7 @@ public sealed class CslSubstitutionConditionTests {
         const string header = "<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"in-text\">";
         string xml = header + "<citation><layout>" + (bibliography ? "<text variable=\"title\"/>" : body) + "</layout></citation>" +
             (bibliography ? "<bibliography><layout>" + body + "</layout></bibliography>" : "") + "</style>";
-        var cite = new CslCitation("cluster"); cite.Items.Add(new CslCitationItem("one"));
+        var cite = new CslCitation("cluster"); cite.AddItem(new CslCitationItem("one"));
         var processor = new CslProcessor(data, CslStyle.Parse(xml), new CslRenderOptions { OutputFormat = html ? CslOutputFormat.Html : CslOutputFormat.PlainText });
         string result = bibliography ? processor.RenderBibliography().Single().Content : processor.Render(new[] { cite }).Citations.Single().Content;
         return bibliography && html ? result.Substring("<div class=\"csl-entry\">".Length, result.Length - "<div class=\"csl-entry\"></div>".Length) : result;

@@ -24,8 +24,8 @@ public sealed class OneNoteTextFormattingTests {
         run.Style.Superscript = true;
         run.Style.LanguageId = 1033;
         var opaque = new OneNoteOpaqueProperty { PropertyId = 0x12345678 };
-        opaque.SetRawData(new byte[] { 1, 2, 3 });
-        run.UnknownProperties.Add(opaque);
+        opaque.ReplaceData(new byte[] { 1, 2, 3 });
+        run.UnknownPropertyList.Add(opaque);
 
         OneNoteTextRun result = run.TransformTextCase(OfficeTextCase.ToggleCase, CultureInfo.InvariantCulture);
 
@@ -55,11 +55,11 @@ public sealed class OneNoteTextFormattingTests {
         run.Style.Superscript = superscript;
         run.Style.Subscript = subscript;
         var paragraph = new OneNoteParagraph();
-        paragraph.Runs.Add(run);
+        paragraph.AddRun(run);
         var outline = new OneNoteOutline { Layout = new OneNoteLayout { XHalfInches = 0.2, YHalfInches = 0.5, WidthHalfInches = 2 } };
-        outline.Children.Add(paragraph);
+        outline.AddChild(paragraph);
         var page = new OneNotePage { Title = "Script", PageSize = OneNotePageSize.IndexCard };
-        page.Outlines.Add(outline);
+        page.AddOutline(outline);
 
         OneNotePageVisualSnapshot snapshot = OneNotePageRenderer.CreateSnapshot(page, new OneNoteImageExportOptions { Content = OneNotePageContent.All & ~OneNotePageContent.Title });
         OfficeDrawingRichText richText = Assert.IsType<OfficeDrawingRichText>(snapshot.Drawing.Elements.Single(element => element is OfficeDrawingRichText));
@@ -73,11 +73,11 @@ public sealed class OneNoteTextFormattingTests {
         run.Style.Color = OfficeColor.FromRgba(0x33, 0x66, 0x99, 0x00);
         run.Style.HighlightColor = OfficeColor.FromRgba(0xFF, 0xF2, 0xCC, 0x00);
         var paragraph = new OneNoteParagraph();
-        paragraph.Runs.Add(run);
+        paragraph.AddRun(run);
         var outline = new OneNoteOutline { Layout = new OneNoteLayout { XHalfInches = 0.2, YHalfInches = 0.5, WidthHalfInches = 2 } };
-        outline.Children.Add(paragraph);
+        outline.AddChild(paragraph);
         var page = new OneNotePage { Title = "Alpha", PageSize = OneNotePageSize.IndexCard };
-        page.Outlines.Add(outline);
+        page.AddOutline(outline);
 
         OfficeDrawingRichText richText = Assert.Single(page.ToDrawing(
             new OneNoteImageExportOptions { Content = OneNotePageContent.All & ~OneNotePageContent.Title }).Elements.OfType<OfficeDrawingRichText>());
@@ -95,12 +95,12 @@ public sealed class OneNoteTextFormattingTests {
         scripted.Style.FontSizePoints = 20D;
         scripted.Style.Superscript = superscript;
         scripted.Style.Subscript = subscript;
-        paragraph.Runs.Add(scripted);
+        paragraph.AddRun(scripted);
         paragraph.AddMath(OfficeMath.Identifier("x"));
         var outline = new OneNoteOutline { Layout = new OneNoteLayout { XHalfInches = 0.2, YHalfInches = 0.5, WidthHalfInches = 3 } };
-        outline.Children.Add(paragraph);
+        outline.AddChild(paragraph);
         var page = new OneNotePage { Title = "Mixed math", PageSize = OneNotePageSize.IndexCard };
-        page.Outlines.Add(outline);
+        page.AddOutline(outline);
 
         OfficeDrawing drawing = page.ToDrawing(new OneNoteImageExportOptions { Content = OneNotePageContent.All & ~OneNotePageContent.Title });
         OfficeDrawingRichText richText = Assert.Single(drawing.Elements.OfType<OfficeDrawingRichText>());
@@ -128,11 +128,11 @@ public sealed class OneNoteTextFormattingTests {
         run.Style.Strikethrough = true;
         run.Style.Superscript = true;
         var paragraph = new OneNoteParagraph();
-        paragraph.Runs.Add(run);
+        paragraph.AddRun(run);
         var outline = new OneNoteOutline { Layout = new OneNoteLayout { XHalfInches = 0.2, YHalfInches = 0.5, WidthHalfInches = 3 } };
-        outline.Children.Add(paragraph);
+        outline.AddChild(paragraph);
         var page = new OneNotePage { Title = "Typography", PageSize = OneNotePageSize.IndexCard };
-        page.Outlines.Add(outline);
+        page.AddOutline(outline);
         var section = OneNoteSection.Create().Name("Typography");
         section.AddPage(page);
 

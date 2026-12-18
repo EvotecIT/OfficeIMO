@@ -22,7 +22,7 @@ public partial class VisioDocument {
         } else return false; // Unknown producer data remains ordinary, preserved Shape Data.
         connector.Data.Remove(ConnectorLabelPlacementPropName);
         for (int i = connector.ShapeData.Count - 1; i >= 0; i--)
-            if (connector.ShapeData[i].Name == ConnectorLabelPlacementPropName) connector.ShapeData.RemoveAt(i);
+            if (connector.ShapeData[i].Name == ConnectorLabelPlacementPropName) connector.ShapeDataList.RemoveAt(i);
         for (int i = connector.PreservedDataRows.Count - 1; i >= 0; i--)
             if ((string?)connector.PreservedDataRows[i].Attribute("N") == ConnectorLabelPlacementPropName) connector.PreservedDataRows.RemoveAt(i);
         return true;

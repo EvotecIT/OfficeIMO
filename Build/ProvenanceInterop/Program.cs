@@ -33,7 +33,7 @@ try {
             var before = OfficeProvenanceInspector.Inspect(input, name);
             var verified = verifier.Verify(path);
             var removed = OfficeProvenanceRemover.Remove(input, name);
-            byte[] cleaned = removed.ToArray();
+            byte[] cleaned = removed.ToBytes();
             string cleanedPath = Path.Combine(scratch, name);
             File.WriteAllBytes(cleanedPath, cleaned);
             var after = OfficeProvenanceInspector.Inspect(cleaned, name);

@@ -10,106 +10,106 @@ namespace OfficeIMO.Visio {
         internal static VisioDocument CreateProcessGovernanceReviewGraph(string path) {
             VisioGraphNodeRecord requester = CreateNode("requester", "Business Request", VisioStencils.CollaborationBusiness, "document", "record");
             requester.IsRoot = true;
-            requester.ShapeData.Add("Intake", "ServiceNow");
+            requester.SetShapeData("Intake", "ServiceNow");
 
             VisioGraphNodeRecord triage = CreateNode("triage", "Triage Meeting", VisioStencils.CollaborationBusiness, "meeting", "workshop");
-            triage.ShapeData.Add("Owner", "Process Office");
+            triage.SetShapeData("Owner", "Process Office");
 
             VisioGraphNodeRecord policy = CreateNode("policy", "Policy Check", VisioStencils.SecurityIdentity, "policy", "control");
-            policy.ShapeData.Add("Framework", "ISO 27001");
+            policy.SetShapeData("Framework", "ISO 27001");
 
             VisioGraphNodeRecord riskDecision = CreateNode("risk-decision", "Risk Accepted?", VisioStencils.Flowchart, "decision", "branch");
-            riskDecision.ShapeData.Add("Gate", "Risk acceptance");
+            riskDecision.SetShapeData("Gate", "Risk acceptance");
 
             VisioGraphNodeRecord approval = CreateNode("approval", "CAB Approval", VisioStencils.CollaborationBusiness, "approval", "sign-off");
-            approval.ShapeData.Add("Sla", "2 business days");
+            approval.SetShapeData("Sla", "2 business days");
             approval.HyperlinkAddress = "https://example.org/process/cab";
             approval.HyperlinkDescription = "CAB review board";
 
             VisioGraphNodeRecord implementation = CreateNode("implementation", "Implement Change", VisioStencils.Flowchart, "process", "task");
-            implementation.ShapeData.Add("Window", "Approved maintenance");
+            implementation.SetShapeData("Window", "Approved maintenance");
 
             VisioGraphNodeRecord exception = CreateNode("exception", "Exception Path", VisioStencils.Flowchart, "off-page", "connector");
-            exception.ShapeData.Add("Escalation", "Executive sponsor");
+            exception.SetShapeData("Escalation", "Executive sponsor");
 
             VisioGraphNodeRecord evidence = CreateNode("evidence", "Evidence Pack", VisioStencils.CollaborationBusiness, "document", "record");
-            evidence.ShapeData.Add("Required", "Rollback, tests, approvals");
+            evidence.SetShapeData("Required", "Rollback, tests, approvals");
 
             VisioGraphNodeRecord audit = CreateNode("audit", "Audit Trail", VisioStencils.SecurityIdentity, "audit", "evidence");
-            audit.ShapeData.Add("Retention", "7 years");
+            audit.SetShapeData("Retention", "7 years");
 
             VisioGraphNodeRecord notification = CreateNode("notification", "Stakeholder Notice", VisioStencils.CollaborationBusiness, "message", "notification");
-            notification.ShapeData.Add("Audience", "Service owners");
+            notification.SetShapeData("Audience", "Service owners");
 
             VisioGraphEdgeRecord submit = new("submit-request", "requester", "triage") {
                 Label = "submit"
             };
-            submit.ShapeData.Add("Channel", "ticket");
+            submit.SetShapeData("Channel", "ticket");
 
             VisioGraphEdgeRecord assess = new("triage-policy-assess", "triage", "policy") {
                 Kind = VisioGraphConnectorKind.Control,
                 Label = "assess"
             };
-            assess.ShapeData.Add("Checklist", "impact, owner, scope");
+            assess.SetShapeData("Checklist", "impact, owner, scope");
 
             VisioGraphEdgeRecord evaluate = new("policy-risk-evaluate", "policy", "risk-decision") {
                 Kind = VisioGraphConnectorKind.Control,
                 Label = "evaluate"
             };
-            evaluate.ShapeData.Add("Criterion", "policy fit");
+            evaluate.SetShapeData("Criterion", "policy fit");
 
             VisioGraphEdgeRecord approve = new("risk-approval-yes", "risk-decision", "approval") {
                 Kind = VisioGraphConnectorKind.Control,
                 Label = "yes"
             };
-            approve.ShapeData.Add("Decision", "approved");
+            approve.SetShapeData("Decision", "approved");
 
             VisioGraphEdgeRecord implement = new("approval-implementation-authorize", "approval", "implementation") {
                 Kind = VisioGraphConnectorKind.Control,
                 Label = "authorize"
             };
-            implement.ShapeData.Add("Control", "CAB minutes");
+            implement.SetShapeData("Control", "CAB minutes");
 
             VisioGraphEdgeRecord exceptionPath = new("risk-exception-no", "risk-decision", "exception") {
                 Kind = VisioGraphConnectorKind.Control,
                 Label = "no"
             };
-            exceptionPath.ShapeData.Add("Decision", "exception required");
+            exceptionPath.SetShapeData("Decision", "exception required");
 
             VisioGraphEdgeRecord exceptionReview = new("exception-approval-sponsor", "exception", "approval") {
                 Kind = VisioGraphConnectorKind.Control,
                 Label = "sponsor"
             };
-            exceptionReview.ShapeData.Add("Required", "risk sign-off");
+            exceptionReview.SetShapeData("Required", "risk sign-off");
 
             VisioGraphEdgeRecord evidencePack = new("implementation-evidence-pack", "implementation", "evidence") {
                 Kind = VisioGraphConnectorKind.Data,
                 Label = "evidence"
             };
-            evidencePack.ShapeData.Add("Artifacts", "test log, backout proof");
+            evidencePack.SetShapeData("Artifacts", "test log, backout proof");
 
             VisioGraphEdgeRecord archive = new("evidence-audit-archive", "evidence", "audit") {
                 Kind = VisioGraphConnectorKind.Data,
                 Label = "archive"
             };
-            archive.ShapeData.Add("Retention", "7 years");
+            archive.SetShapeData("Retention", "7 years");
 
             VisioGraphEdgeRecord notify = new("implementation-notification", "implementation", "notification") {
                 Kind = VisioGraphConnectorKind.Control,
                 Label = "notify"
             };
-            notify.ShapeData.Add("Timing", "pre/post change");
+            notify.SetShapeData("Timing", "pre/post change");
 
             VisioGraphClusterRecord intakeCluster = new("intake-cluster", "Intake and Assessment", new[] { "requester", "triage", "policy", "risk-decision" });
-            intakeCluster.ShapeData.Add("Owner", "Process Office");
+            intakeCluster.SetShapeData("Owner", "Process Office");
             intakeCluster.HyperlinkAddress = "https://example.org/runbooks/process-intake";
             intakeCluster.HyperlinkDescription = "Process intake runbook";
 
             VisioGraphClusterRecord governanceCluster = new("governance-cluster", "Governance and Execution", new[] { "approval", "implementation", "exception" });
-            governanceCluster.ShapeData.Add("Owner", "Change Advisory Board");
+            governanceCluster.SetShapeData("Owner", "Change Advisory Board");
 
             VisioGraphClusterRecord evidenceCluster = new("process-evidence-cluster", "Evidence, Notice, and Audit", new[] { "notification", "evidence", "audit" });
-            evidenceCluster.ShapeData.Add("Retention", "7 years");
+            evidenceCluster.SetShapeData("Retention", "7 years");
 
             return VisioDocument.Create(path)
                 .GraphDiagram("Process Governance Review Graph", graph => graph

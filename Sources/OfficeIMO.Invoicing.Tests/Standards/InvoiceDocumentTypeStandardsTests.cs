@@ -19,7 +19,7 @@ public partial class InvoiceStandardsTests {
     [MemberData(nameof(DocumentTypeContracts))]
     public async Task DocumentTypeAuthoringPassesItsSelectedAuthorityContract(string code, InvoiceSpecificationRelease release, InvoiceSyntax syntax, InvoiceProfile profile) {
         Invoice invoice = InvoiceFixture.Create(); invoice.TypeCode = code;
-        if (code == InvoiceDocumentTypes.CorrectedInvoice) invoice.PrecedingInvoices.Add(new("ORIGINAL-2026-001", invoice.IssueDate.AddDays(-1)));
+        if (code == InvoiceDocumentTypes.CorrectedInvoice) invoice.AddPrecedingInvoice(new("ORIGINAL-2026-001", invoice.IssueDate.AddDays(-1)));
         if (profile == InvoiceProfile.PeppolBis) {
             invoice.Seller.ElectronicAddress = new("1234567890128", "0088");
             invoice.Buyer.ElectronicAddress = new("1234567890135", "0088");

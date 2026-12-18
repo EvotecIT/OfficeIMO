@@ -172,8 +172,8 @@ public sealed class VisioShapeDataSchemaPreservationTests {
     public void AuthoredFormulaWithoutCachedValueIsRetainedUnlessOverwritten(bool connector) {
         VisioDocument document = Load(connector);
         VisioShapeDataRow row = new("FormulaOnly") { ValueFormula = "GUARD(\"uncomputed\")" };
-        if (connector) document.Pages[0].Connectors.Single().ShapeData.Add(row);
-        else document.Pages[0].Shapes.Single().ShapeData.Add(row);
+        if (connector) document.Pages[0].Connectors.Single().AddShapeData(row);
+        else document.Pages[0].Shapes.Single().AddShapeData(row);
         VisioShapeDataSchema schema = VisioShapeDataSchema.Create().Field("FormulaOnly", defaultValue: "replacement");
 
         Apply(document, connector, schema);

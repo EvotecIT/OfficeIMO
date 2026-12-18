@@ -39,7 +39,7 @@ public sealed class PdfProofOptionsWorkflowTests {
             var report = Assert.IsType<PdfRewritePreservationReport>(output[0].BaseObject);
             Assert.Equal(allowMetadataChange, report.IsPreserved);
             if (!allowMetadataChange) Assert.Contains(report.Issues, issue => issue.Feature == "Metadata.Title");
-            Assert.Equal("Changed title", report.Rewritten.Metadata.Title);
+            Assert.Equal("Changed title", report.Rewritten.Properties.Title);
             var settings = Assert.IsType<PdfRewritePreservationOptions>(output[1].BaseObject);
             Assert.Equal(!allowMetadataChange, settings.PreserveMetadata);
             Assert.Null(settings.OriginalReadOptions);

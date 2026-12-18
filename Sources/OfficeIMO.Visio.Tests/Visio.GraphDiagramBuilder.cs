@@ -340,25 +340,25 @@ namespace OfficeIMO.Tests {
                 FillColor = Color.FromRgb(230, 240, 250),
                 StrokeColor = Color.FromRgb(25, 50, 75)
             };
-            idp.StencilQueries.Add("idp");
-            idp.ShapeData.Add("Owner", "IAM");
+            idp.StencilQueries = new[] { "idp" };
+            idp.SetShapeData("Owner", "IAM");
 
             VisioGraphNodeRecord cluster = new("cluster", "AKS Cluster") {
                 StencilCatalog = VisioStencils.ContainersKubernetes
             };
-            cluster.StencilQueries.Add("kubernetes");
-            cluster.ShapeData.Add("Environment", "Production");
+            cluster.StencilQueries = new[] { "kubernetes" };
+            cluster.SetShapeData("Environment", "Production");
 
             VisioGraphNodeRecord lake = new("lake", "Data Lake") {
                 StencilCatalog = VisioStencils.DataPlatform
             };
-            lake.StencilQueries.Add("data.lake");
-            lake.ShapeData.Add("Classification", "Confidential");
+            lake.StencilQueries = new[] { "data.lake" };
+            lake.SetShapeData("Classification", "Confidential");
 
             VisioGraphNodeRecord team = new("ops-team", "Operations") {
                 StencilCatalog = VisioStencils.CollaborationBusiness
             };
-            team.StencilQueries.Add("team");
+            team.StencilQueries = new[] { "team" };
 
             VisioGraphEdgeRecord tokenFlow = new("idp", "cluster") {
                 Label = "tokens",
@@ -366,7 +366,7 @@ namespace OfficeIMO.Tests {
                 StrokeDashStyle = OfficeStrokeDashStyle.Dot,
                 StrokeColor = Color.FromRgb(80, 100, 120)
             };
-            tokenFlow.ShapeData.Add("Protocol", "OIDC");
+            tokenFlow.SetShapeData("Protocol", "OIDC");
 
             VisioGraphEdgeRecord eventFlow = new("cluster", "lake") {
                 Label = "events",
@@ -426,7 +426,7 @@ namespace OfficeIMO.Tests {
                 HyperlinkDescription = "Service runbook",
                 IsRoot = true
             };
-            record.ShapeData.Add("Owner", "Platform");
+            record.SetShapeData("Owner", "Platform");
 
             VisioDocument document = VisioDocument.Create(filePath)
                 .GraphDiagram("Normalized imported ids", graph => graph.Import(new[] { record }, Array.Empty<VisioGraphEdgeRecord>()));
@@ -452,12 +452,12 @@ namespace OfficeIMO.Tests {
                 StencilCatalog = VisioStencils.SecurityIdentity,
                 IsRoot = true
             };
-            idp.StencilQueries.Add("idp");
+            idp.StencilQueries = new[] { "idp" };
 
             VisioGraphNodeRecord api = new("api", "API Gateway") {
                 StencilCatalog = VisioStencils.Cloud
             };
-            api.StencilQueries.Add("api");
+            api.StencilQueries = new[] { "api" };
 
             VisioGraphNodeRecord worker = new("worker", "Processor") {
                 Kind = VisioGraphNodeKind.Process
@@ -466,7 +466,7 @@ namespace OfficeIMO.Tests {
             VisioGraphNodeRecord database = new("db", "Customer Data") {
                 StencilCatalog = VisioStencils.DataPlatform
             };
-            database.StencilQueries.Add("database");
+            database.StencilQueries = new[] { "database" };
 
             VisioGraphEdgeRecord auth = new("idp", "api") {
                 Kind = VisioGraphConnectorKind.Control,
@@ -486,8 +486,8 @@ namespace OfficeIMO.Tests {
                 FillColor = Color.FromRgb(245, 248, 252),
                 StrokeColor = Color.FromRgb(90, 110, 130)
             };
-            runtime.ShapeData.Add("Owner", "Platform");
-            runtime.ShapeData.Add("Tier", "Production");
+            runtime.SetShapeData("Owner", "Platform");
+            runtime.SetShapeData("Tier", "Production");
 
             VisioDocument document = VisioDocument.Create(filePath)
                 .GraphDiagram("Clustered Inventory Graph", graph => graph

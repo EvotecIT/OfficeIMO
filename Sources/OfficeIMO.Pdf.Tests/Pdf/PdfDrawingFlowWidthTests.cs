@@ -12,7 +12,7 @@ public sealed class PdfDrawingFlowWidthTests {
     [Fact]
     public void ConstraintUsesPaddedPanelWidthAndPreservesObjectAndEmbeddedLinkBounds() {
         OfficeDrawing drawing = ImageDrawing(400, 160)
-            .AddLink(EmbeddedLink, 100, 40, 200, 80);
+            .AddHyperlink(EmbeddedLink, 100, 40, 200, 80);
         var document = PdfDocument.Create(Options(300, 220));
         document.Content.Panel(content => content.Drawing(drawing, style: Constrained(), linkUri: ObjectLink),
             new PdfPanelStyle { MaxWidth = global::OfficeIMO.OfficeLength.Points(180), Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(0)), BorderWidth = global::OfficeIMO.OfficeLength.Points(0),

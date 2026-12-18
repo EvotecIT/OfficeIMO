@@ -80,7 +80,7 @@ public sealed partial class ProvenanceDocumentContracts {
 
         Assert.Single(report.Evidence);
         Assert.True(result.WasChanged);
-        Assert.Contains(dataUri, Encoding.UTF8.GetString(result.ToArray()), StringComparison.Ordinal);
+        Assert.Contains(dataUri, Encoding.UTF8.GetString(result.ToBytes()), StringComparison.Ordinal);
     }
 
     [Theory]

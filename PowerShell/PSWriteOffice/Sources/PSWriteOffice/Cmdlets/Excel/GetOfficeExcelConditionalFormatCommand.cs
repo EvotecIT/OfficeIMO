@@ -19,7 +19,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Reads only the rules that apply to the Attainment column of the Actuals table.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeExcelConditionalFormat", DefaultParameterSetName = "Document")]
-[OutputType(typeof(ExcelConditionalFormattingInfo))]
+[OutputType(typeof(ExcelConditionalFormat))]
 public sealed class GetOfficeExcelConditionalFormatCommand : ExcelQueryCmdlet {
     /// <summary>A1 range filter; Header takes precedence when both are supplied.</summary>
     [Parameter()]
@@ -42,7 +42,7 @@ public sealed class GetOfficeExcelConditionalFormatCommand : ExcelQueryCmdlet {
     protected override IEnumerable<PSObject> Query(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, string? path) {
         foreach (ExcelSheet sheet in sheets) {
             string? range = ExcelTargetRangeResolver.ResolveOptional(sheet, string.IsNullOrWhiteSpace(Header) ? Range : null, Header, Table, HeaderRow, IncludeHeader);
-            foreach (ExcelConditionalFormattingInfo rule in sheet.GetConditionalFormattingRules(range)) yield return CreateRecord(rule, path, sheet.Name);
+            foreach (ExcelConditionalFormat rule in sheet.GetConditionalFormattingRules(range)) yield return CreateRecord(rule, path, sheet.Name);
         }
     }
 }

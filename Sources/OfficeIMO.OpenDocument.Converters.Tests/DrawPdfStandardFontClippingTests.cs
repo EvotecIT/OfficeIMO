@@ -35,7 +35,7 @@ public sealed class DrawPdfStandardFontClippingTests {
     [InlineData(2, false)]
     public void AccentOverhangIsRejectedUntilParagraphMarginMovesItInside(double margin, bool clipped) {
         var source = Create("\u00C1", 20, "Helvetica");
-        source.Pages[0].Shapes[0].Paragraphs[0].MarginTop = OfficeLength.Points(margin);
+        source.Pages[0].Shapes[0].Paragraphs[0].SpacingBefore = OfficeLength.Points(margin);
         Verify(source, clipped, "\u00C1");
     }
 

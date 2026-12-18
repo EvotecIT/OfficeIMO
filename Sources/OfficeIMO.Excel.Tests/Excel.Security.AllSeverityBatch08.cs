@@ -264,8 +264,8 @@ namespace OfficeIMO.Tests {
             });
             ExcelSheet sheet = document["Rules"];
 
-            ExcelConditionalFormattingInfo projected = Assert.Single(sheet.GetConditionalFormattingRules("A1"));
-            Assert.Equal("attacker-token", projected.TimePeriod);
+            ExcelConditionalFormat projected = Assert.Single(sheet.GetConditionalFormattingRules("A1"));
+            Assert.Null(projected.TimePeriod);
         }
 
         [Fact]

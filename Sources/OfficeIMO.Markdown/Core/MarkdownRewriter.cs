@@ -34,18 +34,18 @@ public abstract class MarkdownRewriter {
 
         switch (current) {
             case QuoteBlock quote:
-                RewriteMutableBlockList(quote.ChildBlocks);
+                RewriteMutableBlockList(quote.ChildBlockList);
                 quote.ClearSyntaxCache();
                 break;
             case DetailsBlock details:
-                RewriteMutableBlockList(details.ChildBlocks);
+                RewriteMutableBlockList(details.ChildBlockList);
                 details.ClearSyntaxCache();
                 break;
             case OrderedListBlock ordered:
-                RewriteListItems(ordered.Items);
+                RewriteListItems(ordered.ItemList);
                 break;
             case UnorderedListBlock unordered:
-                RewriteListItems(unordered.Items);
+                RewriteListItems(unordered.ItemList);
                 break;
             case DefinitionListBlock definitions:
                 RewriteDefinitionList(definitions);
@@ -102,7 +102,7 @@ public abstract class MarkdownRewriter {
             }
 
             for (var definitionIndex = 0; definitionIndex < group.Definitions.Count; definitionIndex++) {
-                RewriteMutableBlockList(group.Definitions[definitionIndex].ChildBlocks);
+                RewriteMutableBlockList(group.Definitions[definitionIndex].ChildBlockList);
             }
         }
 
@@ -132,7 +132,7 @@ public abstract class MarkdownRewriter {
                 continue;
             }
 
-            RewriteMutableBlockList(cell.ChildBlocks);
+            RewriteMutableBlockList(cell.ChildBlockList);
         }
     }
 

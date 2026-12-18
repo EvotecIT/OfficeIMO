@@ -205,7 +205,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Excel.ExcelConditionalFormattingInfo`
+- `OfficeIMO.Excel.ExcelConditionalFormat`
 
 ## RELATED LINKS
 

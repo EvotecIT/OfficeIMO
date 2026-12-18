@@ -10,7 +10,6 @@ public sealed class VisioNativeCellAssignmentTests {
     [Theory]
     [InlineData("formula")]
     [InlineData("unit")]
-    [InlineData("dictionary")]
     public void MetadataWritesReplaceOnlyTheAssignedNulls(string edit) {
         var document = Load();
         var shape = document.Pages[0].Shapes[0];
@@ -22,25 +21,20 @@ public sealed class VisioNativeCellAssignmentTests {
             user.Formula = user.Formula;
             data.ValueFormula = data.ValueFormula;
             bullet.Formula = bullet.Formula;
-        } else if (edit == "unit") {
+        } else {
             user.Unit = user.Unit;
             data.ValueUnit = data.ValueUnit;
             bullet.Unit = bullet.Unit;
-        } else {
-            shape.Data["Nullable"] = shape.Data["Nullable"];
-            var edge = document.Pages[0].Connectors[0];
-            edge.Data["Nullable"] = edge.Data["Nullable"];
         }
         shape.ShapeSheetSection(section);
         AssertRoundTrips(document, xml => {
             var source = Shape(xml, "Source");
-            string? expected = edit == "dictionary" ? "null" : null;
             AssertCell(Data(source, "Value"), null, "producer data error");
             AssertCell(Data(source, "Label"), "null", "producer data error");
-            AssertCell(Data(Shape(xml, "Edge"), "Value"), edit == "dictionary" ? null : "null", "producer data error");
-            AssertCell(User(source, "Value"), expected, "#VALUE!");
+            AssertCell(Data(Shape(xml, "Edge"), "Value"), "null", "producer data error");
+            AssertCell(User(source, "Value"), null, "#VALUE!");
             AssertCell(User(source, "Prompt"), "null", "producer prompt error");
-            AssertCell(source.Element(Legacy + "Para")!.Element(Legacy + "BulletStr")!, expected, "producer paragraph error");
+            AssertCell(source.Element(Legacy + "Para")!.Element(Legacy + "BulletStr")!, null, "producer paragraph error");
         });
     }
 
@@ -193,8 +187,8 @@ public sealed class VisioNativeCellAssignmentTests {
             + "<Prop ID='0' NameU='Nullable'><Value V='null'/></Prop></Shape></Shapes></Page></Pages></VisioDocument>";
         var document = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(xml))).Value;
         var shape = document.Pages[0].Shapes[0];
-        shape.UserCells.Clear(); shape.UserCells.Add(new VisioUserCell("Nullable", ""));
-        shape.ShapeData.Clear(); shape.ShapeData.Add(new VisioShapeDataRow("Nullable", ""));
+        foreach (var removed in shape.UserCells.ToArray()) shape.RemoveUserCell(removed); shape.SetUserCell("Nullable", "");
+        foreach (var removed in shape.ShapeData.ToArray()) shape.RemoveShapeData(removed); shape.AddShapeData(new VisioShapeDataRow("Nullable", ""));
         AssertRoundTrips(document, exported => {
             Assert.All(exported.Descendants(Legacy + "Value"), value => {
                 Assert.Equal("", value.Value); Assert.Null(value.Attribute("V"));

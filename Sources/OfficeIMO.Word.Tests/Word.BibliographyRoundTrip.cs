@@ -84,12 +84,12 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
             Title = "Field report",
             Year = "2024"
         };
-        document.BibliographySources.Add(source.Tag!, source);
+        document.AddBibliographySource(source);
 
         byte[] first = document.ToBytes();
         source.Title = "Revised field report";
         byte[] second = document.ToBytes();
-        document.BibliographySources.Clear();
+        document.RemoveBibliographySource("SourceOne");
         byte[] cleared = document.ToBytes();
 
         Assert.Equal("Field report", Reopen(first));

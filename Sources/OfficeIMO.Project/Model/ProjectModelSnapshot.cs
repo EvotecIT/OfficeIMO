@@ -13,8 +13,8 @@ internal static partial class ProjectModelSnapshot {
         comparison?.Register("/Project", document);
         comparison?.Register("/Settings", document.Settings);
         void Put(string name, object? value) => values["/Project/" + name] = value;
-        Put("Name", document.Name); Put("Title", document.Title); Put("Subject", document.Subject); Put("Author", document.Author);
-        Put("Manager", document.Manager); Put("Company", document.Company); Put("Guid", document.Guid);
+        Put("Name", document.Name); Put("Title", document.Properties.Title); Put("Subject", document.Properties.Subject); Put("Author", document.Properties.Author);
+        Put("Manager", document.Properties.Manager); Put("Company", document.Properties.Company); Put("Guid", document.Guid);
         Fields(document.Settings, "/Settings", values);
         string Entity(ProjectEntity entity, string kind) {
             token.ThrowIfCancellationRequested(); string path = "/" + kind + "[UID=" + entity.Uid + "]";

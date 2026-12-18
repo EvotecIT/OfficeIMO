@@ -4,10 +4,6 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        private static readonly string[] DataValidationTypeTokens = {
-            "none", "whole", "decimal", "list", "date", "time", "textLength", "custom"
-        };
-
         /// <summary>
         /// Lists the worksheet's data validation rules in document order: the standard <c>dataValidations</c> records
         /// first, then the Office 2010 extension records Excel writes for rules that reference other worksheets.
@@ -78,13 +74,16 @@ namespace OfficeIMO.Excel {
             return formula.IsNone ? null : formula.Child(ExcelFormulaNamespace, "f").InnerText;
         }
 
-        internal static ExcelDataValidationInfo ReadDataValidationInfo(OfficeXmlNode rule, bool extended) => new ExcelDataValidationInfo {
+        internal static ExcelDataValidation ReadDataValidationInfo(OfficeXmlNode rule, bool extended) => new ExcelDataValidation {
             Range = ReadDataValidationReferences(rule, extended),
-            Type = rule.Attribute("type") ?? "none",
-            Operator = rule.Attribute("operator"),
+            Type = ExcelOpenXmlValueTypeExtensions.TryParseOpenXmlValue(rule.Attribute("type") ?? string.Empty, out ExcelDataValidationType type)
+                ? type : ExcelDataValidationType.None,
+            Operator = ExcelOpenXmlValueTypeExtensions.TryParseOpenXmlValue(rule.Attribute("operator") ?? string.Empty, out ExcelDataValidationOperator op)
+                ? op : null,
             AllowBlank = ReadLayoutBoolean(rule, "allowBlank"),
             SuppressDropDown = ReadLayoutBoolean(rule, "showDropDown"),
-            ErrorStyle = rule.Attribute("errorStyle"),
+            ErrorStyle = ExcelOpenXmlValueTypeExtensions.TryParseOpenXmlValue(rule.Attribute("errorStyle") ?? string.Empty, out ExcelDataValidationErrorStyle style)
+                ? style : null,
             ShowInputMessage = ReadLayoutBoolean(rule, "showInputMessage"),
             ShowErrorMessage = ReadLayoutBoolean(rule, "showErrorMessage"),
             Formula1 = ReadDataValidationFormula(rule, extended, "formula1"),
@@ -152,40 +151,40 @@ namespace OfficeIMO.Excel {
         private static bool IsBareSheetNameCharacter(char character) =>
             char.IsLetterOrDigit(character) || character is '_' or '.' or ':' or '[' or ']';
 
-        private bool RequiresExtendedDataValidation(ExcelDataValidationInfo rule) =>
+        private bool RequiresExtendedDataValidation(ExcelDataValidation rule) =>
             RequiresExtendedDataValidation(rule.Formula1, Name) || RequiresExtendedDataValidation(rule.Formula2, Name);
 
-        private static void ValidateDataValidationRule(ExcelDataValidationInfo rule, ExcelDataValidationInfo current) {
-            if (Array.IndexOf(DataValidationTypeTokens, rule.Type) < 0) {
-                throw new ArgumentException($"'{rule.Type}' is not a data validation type. Use one of: {string.Join(", ", DataValidationTypeTokens)}.", nameof(rule));
+        private static void ValidateDataValidationRule(ExcelDataValidation rule, ExcelDataValidation current) {
+            if (!Enum.IsDefined(typeof(ExcelDataValidationType), rule.Type)) {
+                throw new ArgumentException($"'{rule.Type}' is not a data validation type.", nameof(rule));
             }
-            if (rule.Operator != null && !ExcelOpenXmlValueTypeExtensions.TryParseOpenXmlValue(rule.Operator, out ExcelDataValidationOperator _)) {
-                throw new ArgumentException($"'{rule.Operator}' is not a data validation operator.", nameof(rule));
+            if (rule.Operator is { } op && !Enum.IsDefined(typeof(ExcelDataValidationOperator), op)) {
+                throw new ArgumentException($"'{op}' is not a data validation operator.", nameof(rule));
             }
-            if (rule.ErrorStyle != null && !ExcelOpenXmlValueTypeExtensions.TryParseOpenXmlValue(rule.ErrorStyle, out ExcelDataValidationErrorStyle _)) {
-                throw new ArgumentException($"'{rule.ErrorStyle}' is not a data validation error style.", nameof(rule));
+            if (rule.ErrorStyle is { } style && !Enum.IsDefined(typeof(ExcelDataValidationErrorStyle), style)) {
+                throw new ArgumentException($"'{style}' is not a data validation error style.", nameof(rule));
             }
             string? source = rule.Formula1;
             int start = source?.StartsWith("=", StringComparison.Ordinal) == true ? 1 : 0;
-            bool quoted = rule.Type == "list" && source != null && source.Length >= start + 2
+            bool quoted = rule.Type == ExcelDataValidationType.List && source != null && source.Length >= start + 2
                 && source[start] == '"' && source[source.Length - 1] == '"';
             if ((rule.Type != current.Type || source != current.Formula1) && source != null
                     && source.Length > MaxDataValidationFormulaLength + (quoted ? start + 2 : 0)
                 || rule.Formula2 != current.Formula2 && rule.Formula2?.Length > MaxDataValidationFormulaLength) {
                 throw new ArgumentException($"A validation formula exceeds Excel's {MaxDataValidationFormulaLength}-character limit.", nameof(rule));
             }
-            if (rule.Type == "none") return;
+            if (rule.Type == ExcelDataValidationType.None) return;
             if (string.IsNullOrWhiteSpace(rule.Formula1)) {
                 throw new ArgumentException($"A '{rule.Type}' data validation needs Formula1.", nameof(rule));
             }
-            bool usesOperator = rule.Type is not ("list" or "custom");
-            bool between = usesOperator && (rule.Operator == null || rule.Operator is "between" or "notBetween");
+            bool usesOperator = rule.Type is not (ExcelDataValidationType.List or ExcelDataValidationType.Custom);
+            bool between = usesOperator && rule.Operator is null or ExcelDataValidationOperator.Between or ExcelDataValidationOperator.NotBetween;
             if (between && string.IsNullOrWhiteSpace(rule.Formula2)) {
-                throw new ArgumentException($"A '{rule.Type}' data validation with the '{rule.Operator ?? "between"}' operator needs Formula2.", nameof(rule));
+                throw new ArgumentException($"A '{rule.Type}' data validation with the '{rule.Operator ?? ExcelDataValidationOperator.Between}' operator needs Formula2.", nameof(rule));
             }
         }
 
-        private static bool SameDataValidationRule(ExcelDataValidationInfo left, ExcelDataValidationInfo right) =>
+        private static bool SameDataValidationRule(ExcelDataValidation left, ExcelDataValidation right) =>
             left.Type == right.Type
             && left.Operator == right.Operator
             && left.AllowBlank == right.AllowBlank
@@ -201,7 +200,7 @@ namespace OfficeIMO.Excel {
             && left.Error == right.Error;
 
         /// <summary>Builds a detached rule in the standard or the Office 2010 extension form.</summary>
-        private static OfficeXmlNode CreateDataValidationRule(OfficeXmlNode container, ExcelDataValidationInfo rule, string references, bool extended) {
+        private static OfficeXmlNode CreateDataValidationRule(OfficeXmlNode container, ExcelDataValidation rule, string references, bool extended) {
             OfficeXmlNode validation = extended
                 ? container.CreateElement(Spreadsheet2010Namespace, "dataValidation", "x14")
                 : container.CreateElement(OfficeXmlNamespaces.SpreadsheetML, "dataValidation");
@@ -213,10 +212,10 @@ namespace OfficeIMO.Excel {
             return validation;
         }
 
-        private static void WriteDataValidationAttributes(OfficeXmlNode validation, ExcelDataValidationInfo rule) {
-            validation.SetAttribute("type", rule.Type == "none" ? null : rule.Type);
-            validation.SetAttribute("errorStyle", rule.ErrorStyle);
-            validation.SetAttribute("operator", rule.Operator);
+        private static void WriteDataValidationAttributes(OfficeXmlNode validation, ExcelDataValidation rule) {
+            validation.SetAttribute("type", rule.Type == ExcelDataValidationType.None ? null : rule.Type.ToOpenXmlToken());
+            validation.SetAttribute("errorStyle", rule.ErrorStyle?.ToOpenXmlToken());
+            validation.SetAttribute("operator", rule.Operator?.ToOpenXmlToken());
             validation.SetBooleanAttribute("allowBlank", rule.AllowBlank);
             validation.SetBooleanAttribute("showDropDown", rule.SuppressDropDown ? true : null);
             validation.SetBooleanAttribute("showInputMessage", rule.ShowInputMessage ? true : null);
@@ -293,7 +292,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Adds a rule in the form Excel uses for its formulas and keeps the container count current.</summary>
-        private void AppendDataValidationRule(ExcelDataValidationInfo rule) {
+        private void AppendDataValidationRule(ExcelDataValidation rule) {
             bool extended = RequiresExtendedDataValidation(rule);
             using var preserveDirectDataSet = _excelDocument.PreserveDirectDataSetSaveCandidateDuringDirtyMarks();
             WriteLockWorksheetPreparationOnly(() => {
@@ -347,7 +346,7 @@ namespace OfficeIMO.Excel {
         /// Rewrites one rule from <paramref name="rule"/>, keeping its cell references. The rule moves between the
         /// standard and the Office 2010 extension form when its formulas start or stop referring to other worksheets.
         /// </summary>
-        private void ReplaceDataValidationRule(OfficeXmlNode existing, bool extended, ExcelDataValidationInfo rule) {
+        private void ReplaceDataValidationRule(OfficeXmlNode existing, bool extended, ExcelDataValidation rule) {
             string references = ReadDataValidationReferences(existing, extended);
             bool targetExtended = RequiresExtendedDataValidation(rule);
             if (targetExtended == extended) {

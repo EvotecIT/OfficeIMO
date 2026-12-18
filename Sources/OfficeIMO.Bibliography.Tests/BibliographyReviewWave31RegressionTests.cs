@@ -33,9 +33,9 @@ public sealed class BibliographyReviewWave31RegressionTests {
     public void Leading_whitespace_in_literal_names_is_diagnosed(BibliographyFormat format) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book };
-        item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Literal = " Acme" }));
-        if (format == BibliographyFormat.Nbib) item.Identifiers.Add(new BibliographyIdentifier("PMID", "1"));
-        document.Items.Add(item);
+        item.AddContributor(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Literal = " Acme" }));
+        if (format == BibliographyFormat.Nbib) item.AddIdentifier(new BibliographyIdentifier("PMID", "1"));
+        document.AddItem(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -52,9 +52,9 @@ public sealed class BibliographyReviewWave31RegressionTests {
     public void Tagged_date_ranges_survive_strict_canonical_output(BibliographyFormat format, BibliographyDateRole role) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.ArticleJournal };
-        item.Dates.Add(new BibliographyDate { Role = role, Year = 2020, Month = 2, Day = 3, EndYear = 2021, EndMonth = 4, EndDay = 5 });
-        if (format == BibliographyFormat.Nbib) item.Identifiers.Add(new BibliographyIdentifier("PMID", "1"));
-        document.Items.Add(item);
+        item.AddDate(new BibliographyDate { Role = role, Year = 2020, Month = 2, Day = 3, EndYear = 2021, EndMonth = 4, EndDay = 5 });
+        if (format == BibliographyFormat.Nbib) item.AddIdentifier(new BibliographyIdentifier("PMID", "1"));
+        document.AddItem(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyDate reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = format }).Items[0].Dates);
@@ -86,7 +86,7 @@ public sealed class BibliographyReviewWave31RegressionTests {
     public void Identifier_value_setters_preserve_nonempty_source_whitespace() {
         var identifier = new BibliographyIdentifier(" DOI ", " value ");
         var item = new BibliographyItem();
-        item.Identifiers.Add(identifier);
+        item.AddIdentifier(identifier);
 
         Assert.Equal("DOI", identifier.Scheme);
         Assert.Equal(" value ", identifier.Value);
@@ -98,9 +98,9 @@ public sealed class BibliographyReviewWave31RegressionTests {
     public void NBIB_qualified_identifier_whitespace_is_rejected_before_strict_output() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.Nbib });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.ArticleJournal };
-        item.Identifiers.Add(new BibliographyIdentifier("PMID", "1"));
-        item.Identifiers.Add(new BibliographyIdentifier("DOI", "10.1000/example "));
-        document.Items.Add(item);
+        item.AddIdentifier(new BibliographyIdentifier("PMID", "1"));
+        item.AddIdentifier(new BibliographyIdentifier("DOI", "10.1000/example "));
+        document.AddItem(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));

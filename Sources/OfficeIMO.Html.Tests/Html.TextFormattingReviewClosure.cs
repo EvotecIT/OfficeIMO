@@ -399,7 +399,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
     public void OneNoteSemanticHtmlDoesNotResolveMissingBinaryPayloads() {
         OneNoteSection section = CreateOneNoteSection(out _);
         OneNotePage page = Assert.Single(section.Pages);
-        page.DirectContent.Add(new OneNoteImage { FileName = "missing.png", AltText = "Missing" });
+        page.AddDirectContent(new OneNoteImage { FileName = "missing.png", AltText = "Missing" });
         int resolverCalls = 0;
 
         string html = section.ConvertToHtmlWithEvidence(new OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions {
@@ -417,7 +417,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
     public void OneNoteSemanticHtmlReportsAssetUrisRejectedByPolicy() {
         OneNoteSection section = CreateOneNoteSection(out _);
         OneNotePage page = Assert.Single(section.Pages);
-        page.DirectContent.Add(new OneNoteImage {
+        page.AddDirectContent(new OneNoteImage {
             FileName = "blocked.png",
             AltText = "Blocked",
             Bytes = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3 })
@@ -445,7 +445,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
     [Fact]
     public void OneNoteHtmlDiagnosticsSuppressPreservedStylesButRetainSpacingLoss() {
         OneNoteSection section = CreateOneNoteSection(out OneNoteParagraph paragraph);
-        paragraph.Runs.Add(new OneNoteTextRun { Text = "Styled" });
+        paragraph.AddRun(new OneNoteTextRun { Text = "Styled" });
         paragraph.Runs[0].Style.FontFamily = "Aptos";
         paragraph.Runs[0].Style.Underline = true;
 
@@ -464,7 +464,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         var section = OneNoteSection.Create().Name("Review");
         var page = new OneNotePage { Title = "Review" };
         paragraph = new OneNoteParagraph();
-        page.DirectContent.Add(paragraph);
+        page.AddDirectContent(paragraph);
         section.AddPage(page);
         return section;
     }

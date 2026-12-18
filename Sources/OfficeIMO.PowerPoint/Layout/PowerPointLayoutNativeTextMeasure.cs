@@ -27,9 +27,9 @@ namespace OfficeIMO.PowerPoint {
             double size, double width, double margin, double? spaceAfter, int start, int? length, PowerPointTextRole role) {
             var style = context.Style(role);
             OfficeXmlNode properties = paragraph.Element.Child(Ns.DrawingML, "pPr");
-            double available = Math.Max(1D, (width - (paragraph.LeftMargin?.ToPoints() ?? margin)
+            double available = Math.Max(1D, (width - (paragraph.IndentStart?.ToPoints() ?? margin)
                 - (properties.Int32Attribute("marR") ?? 0) / 12700D
-                - Math.Max(0D, paragraph.Indent?.ToPoints() ?? 0D)) / 1.06D);
+                - Math.Max(0D, paragraph.FirstLineIndent?.ToPoints() ?? 0D)) / 1.06D);
             double height = 0D, lineWidth = 0D, lineSize = 0D, wordWidth = 0D, wordSize = 0D, spaces = 0D;
             int position = 0, end = start + (length ?? paragraph.Text.Length);
             bool lineStarted = false;

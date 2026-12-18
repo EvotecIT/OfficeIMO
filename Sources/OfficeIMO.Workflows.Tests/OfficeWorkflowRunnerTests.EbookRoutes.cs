@@ -28,7 +28,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
         } else {
             using var odt = OdtDocument.Create();
             odt.Properties.Title = title;
-            odt.Properties.Creator = "Writer";
+            odt.Properties.Author = "Writer";
             odt.AddHeading("Opening");
             odt.AddParagraph(openingText);
             odt.AddHeading("Closing");

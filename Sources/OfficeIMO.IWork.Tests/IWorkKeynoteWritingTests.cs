@@ -20,11 +20,11 @@ public sealed class IWorkKeynoteWritingTests {
         Assert.Equal(60, box.Geometry!.LeftPoints);
         Assert.Equal(840, box.Geometry.WidthPoints);
         Assert.Equal("003366", box.Content.Paragraphs[0].Runs[0].Style.Color!.Value.ToRgbHex());
-        Assert.Equal("Arial", box.Content.Paragraphs[0].Runs[0].Style.FontName);
+        Assert.Equal("Arial", box.Content.Paragraphs[0].Runs[0].Style.FontFamily);
         Assert.Equal(40, box.Content.Paragraphs[0].Runs[0].Style.FontSizePoints);
         Assert.Equal(0, box.Layout!.LeftInsetPoints);
         Assert.Equal(0, box.Layout.TopInsetPoints);
-        Assert.Equal("Times New Roman", projection.Slides[0].TextBoxes[1].Content.Paragraphs[0].Runs[0].Style.FontName);
+        Assert.Equal("Times New Roman", projection.Slides[0].TextBoxes[1].Content.Paragraphs[0].Runs[0].Style.FontFamily);
         using var result = IWorkDocument.Load(path, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly });
         result.Report.RequireCompleteEditableReconstruction();
         using var saved = new MemoryStream();
@@ -61,10 +61,10 @@ public sealed class IWorkKeynoteWritingTests {
         Assert.Equal(840, box.Geometry.WidthPoints);
         Assert.Equal(260, box.Geometry.HeightPoints);
         IWorkTextRun run = box.Content.Paragraphs[0].Runs[0];
-        Assert.Equal("Arial", run.Style!.FontName);
+        Assert.Equal("Arial", run.Style!.FontFamily);
         Assert.Equal(40, run.Style.FontSizePoints);
         Assert.Equal("003366", run.Style.Color!.Value.ToRgbHex());
-        Assert.Equal("Times New Roman", deck.Slides[0].TextBoxes[1].Content.Paragraphs[0].Runs[0].Style!.FontName);
+        Assert.Equal("Times New Roman", deck.Slides[0].TextBoxes[1].Content.Paragraphs[0].Runs[0].Style!.FontFamily);
 
         input.Position = 0;
         using var result = IWorkDocument.Load(input, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly });

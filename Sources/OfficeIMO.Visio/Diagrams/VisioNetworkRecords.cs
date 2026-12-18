@@ -33,7 +33,27 @@ namespace OfficeIMO.Visio.Diagrams {
         public int RowSpan { get; }
 
         /// <summary>Shape Data rows to apply to the generated zone background.</summary>
-        public IDictionary<string, string?> ShapeData { get; } = new Dictionary<string, string?>(StringComparer.Ordinal);
+        public IReadOnlyDictionary<string, string?> ShapeData => _shapeData;
+
+        internal IDictionary<string, string?> ShapeDataMap => _shapeData;
+
+        private readonly Dictionary<string, string?> _shapeData = new Dictionary<string, string?>(StringComparer.Ordinal);
+
+        /// <summary>Sets or replaces a Shape Data value.</summary>
+        /// <param name="name">Shape Data row name.</param>
+        /// <param name="value">Shape Data value, or null for an empty row.</param>
+        [PowerForge.Fluent.FluentMutator("ShapeData")]
+        public void SetShapeData(string name, string? value) {
+            ArgumentException.ThrowIfNullOrWhiteSpace(name);
+            _shapeData[name] = value;
+        }
+
+        /// <summary>Removes a Shape Data value.</summary>
+        /// <returns>True when the value was found and removed.</returns>
+        public bool RemoveShapeData(string name) {
+            ArgumentNullException.ThrowIfNull(name);
+            return _shapeData.Remove(name);
+        }
 
         /// <summary>Optional hyperlink address attached to the generated zone background.</summary>
         public string? HyperlinkAddress { get; set; }
@@ -72,7 +92,27 @@ namespace OfficeIMO.Visio.Diagrams {
         public VisioNetworkNodeKind Kind { get; }
 
         /// <summary>Shape Data rows to apply to the generated node.</summary>
-        public IDictionary<string, string?> ShapeData { get; } = new Dictionary<string, string?>(StringComparer.Ordinal);
+        public IReadOnlyDictionary<string, string?> ShapeData => _shapeData;
+
+        internal IDictionary<string, string?> ShapeDataMap => _shapeData;
+
+        private readonly Dictionary<string, string?> _shapeData = new Dictionary<string, string?>(StringComparer.Ordinal);
+
+        /// <summary>Sets or replaces a Shape Data value.</summary>
+        /// <param name="name">Shape Data row name.</param>
+        /// <param name="value">Shape Data value, or null for an empty row.</param>
+        [PowerForge.Fluent.FluentMutator("ShapeData")]
+        public void SetShapeData(string name, string? value) {
+            ArgumentException.ThrowIfNullOrWhiteSpace(name);
+            _shapeData[name] = value;
+        }
+
+        /// <summary>Removes a Shape Data value.</summary>
+        /// <returns>True when the value was found and removed.</returns>
+        public bool RemoveShapeData(string name) {
+            ArgumentNullException.ThrowIfNull(name);
+            return _shapeData.Remove(name);
+        }
 
         /// <summary>Optional hyperlink address attached to the generated node.</summary>
         public string? HyperlinkAddress { get; set; }
@@ -111,7 +151,27 @@ namespace OfficeIMO.Visio.Diagrams {
         public string? Label { get; }
 
         /// <summary>Shape Data rows to apply to the generated connector.</summary>
-        public IDictionary<string, string?> ShapeData { get; } = new Dictionary<string, string?>(StringComparer.Ordinal);
+        public IReadOnlyDictionary<string, string?> ShapeData => _shapeData;
+
+        internal IDictionary<string, string?> ShapeDataMap => _shapeData;
+
+        private readonly Dictionary<string, string?> _shapeData = new Dictionary<string, string?>(StringComparer.Ordinal);
+
+        /// <summary>Sets or replaces a Shape Data value.</summary>
+        /// <param name="name">Shape Data row name.</param>
+        /// <param name="value">Shape Data value, or null for an empty row.</param>
+        [PowerForge.Fluent.FluentMutator("ShapeData")]
+        public void SetShapeData(string name, string? value) {
+            ArgumentException.ThrowIfNullOrWhiteSpace(name);
+            _shapeData[name] = value;
+        }
+
+        /// <summary>Removes a Shape Data value.</summary>
+        /// <returns>True when the value was found and removed.</returns>
+        public bool RemoveShapeData(string name) {
+            ArgumentNullException.ThrowIfNull(name);
+            return _shapeData.Remove(name);
+        }
 
         /// <summary>Optional hyperlink address attached to the generated connector.</summary>
         public string? HyperlinkAddress { get; set; }

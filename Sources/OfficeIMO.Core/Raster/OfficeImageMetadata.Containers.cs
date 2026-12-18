@@ -64,7 +64,7 @@ public sealed partial class OfficeImageMetadata {
             options.Limits.CancellationToken = cancellationToken;
             OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(working, options: options);
             foreach (OfficeProvenanceChange change in result.Changes) if (change.Carrier == OfficeProvenanceCarrierKind.C2paManifest) present |= removed |= OfficeImageMetadataProfileKinds.C2pa;
-            working = result.ToArray();
+            working = result.ToBytes();
         }
         OfficeImageMetadataProfileKinds profileKinds = kinds & ~OfficeImageMetadataProfileKinds.C2pa;
         long retainedInput = ReferenceEquals(working, encodedBytes) ? 0L : encodedBytes.LongLength;

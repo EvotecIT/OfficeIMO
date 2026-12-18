@@ -7,7 +7,7 @@ internal sealed partial class OfficeMarkupExcelExporter {
         ExcelSheet sheet,
         int row,
         int column,
-        IDictionary<string, string> attributes) {
+        IReadOnlyDictionary<string, string> attributes) {
         var fontColor = GetAttribute(attributes,
             "color", "font-color", "fontColor", "text-color", "textColor", "textcolor");
         if (!string.IsNullOrWhiteSpace(fontColor)) {

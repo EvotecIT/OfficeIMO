@@ -29,11 +29,13 @@ public sealed class AdfDestinationPolicyTests {
         names.Clear();
         Assert.Equal(3, policy.AllowedNodeTypes!.Count);
         Assert.Throws<NotSupportedException>(() => ((IList<string>)policy.AllowedNodeTypes).Clear());
-        var document = AdfDocument.Create().Content(new[] { new AdfNode("paragraph") { Content = { new AdfNode("mention") } } });
+        var document = AdfDocuments.Of(new[] { new AdfNode("paragraph", new[] { new AdfNode("mention") }) });
         AdfValidationResult invalid = document.Validate(new AdfValidationOptions { Profile = AdfValidationProfile.FullSchema, DestinationPolicy = policy });
         Assert.False(invalid.IsValid);
         Assert.DoesNotContain(invalid.Issues, issue => issue.Code.StartsWith("ADF_DESTINATION", StringComparison.Ordinal));
-        document.Content[0].Content[0] = AdfNode.TextNode("Text", new[] { new AdfMark("strong") });
+        AdfNode mentionParent = document.Content[0];
+        mentionParent.RemoveContent(mentionParent.Content[0]);
+        mentionParent.AddContent(AdfNode.TextNode("Text", new[] { new AdfMark("strong") }));
         Assert.Contains(document.Validate(new AdfValidationOptions { DestinationPolicy = policy }).Issues, issue => issue.Code == "ADF_DESTINATION_MARK");
         var uppercase = new AdfDestinationPolicy("Target", new[] { "Paragraph", "text" });
         Assert.Contains(document.Validate(new AdfValidationOptions { DestinationPolicy = uppercase }).Issues, issue => issue.Code == "ADF_DESTINATION_NODE");
@@ -41,7 +43,7 @@ public sealed class AdfDestinationPolicyTests {
 
     [Fact]
     public void CallerAllowedFutureNodesRemainForwardCompatibleButFailThePinnedSchema() {
-        var document = AdfDocument.Create().Content(new[] { new AdfNode("vendorFuture") });
+        var document = AdfDocuments.Of(new[] { new AdfNode("vendorFuture") });
         var options = new AdfValidationOptions { DestinationPolicy = new AdfDestinationPolicy("Future target", new[] { "vendorFuture" }) };
         AdfValidationResult future = document.Validate(options);
         Assert.True(future.IsValid);
@@ -74,13 +76,13 @@ public sealed class AdfDestinationPolicyTests {
     public void PolicyValidationPreservesGraphLimitsAndCancellationAndBoundsDiagnostics() {
         var policy = new AdfDestinationPolicy("Empty target", Array.Empty<string>());
         var options = new AdfValidationOptions { DestinationPolicy = policy };
-        var node = new AdfNode("paragraph"); node.Content.Add(node);
-        var document = AdfDocument.Create().Content(new[] { node });
+        var node = new AdfNode("paragraph"); node.AddContent(node);
+        var document = AdfDocuments.Of(new[] { node });
         Assert.Contains(document.Validate(options).Issues, issue => issue.Code == "ADF_CYCLIC_CONTENT");
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => document.Validate(options, cancellation.Token));
-        document.Content.Clear();
-        for (int index = 0; index < 1005; index++) document.Content.Add(new AdfNode("paragraph"));
+        foreach (AdfNode child in document.Content.ToArray()) document.RemoveContent(child);
+        for (int index = 0; index < 1005; index++) document.AddContent(new AdfNode("paragraph"));
         AdfValidationResult bounded = document.Validate(options);
         Assert.False(bounded.IsValid);
         Assert.Equal(1000, bounded.Issues.Count(issue => issue.Code == "ADF_DESTINATION_NODE"));

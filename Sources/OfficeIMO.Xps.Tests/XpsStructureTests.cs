@@ -13,7 +13,7 @@ public sealed class XpsStructureTests {
         created.AddResource("Metadata/opaque.bin", new byte[] { 7, 9 }, "application/octet-stream");
         var doc = XpsDocument.Load(created.ToBytes()); var original = doc.Pages[0];
         var first = doc.Documents[0]; var second = doc.AddDocument();
-        var inserted = first.InsertPage(0, new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(120), global::OfficeIMO.OfficeLength.Pixels(90))); second.InsertPage(0, original);
+        var inserted = first.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(120), global::OfficeIMO.OfficeLength.Pixels(90)), index: 0); second.AddPage(original, 0);
         Assert.Same(original, doc.Pages[2]);
         first.MovePage(1, 0); Assert.Same(original, doc.Pages[0]);
         first.MovePageTo(1, second, 0); Assert.Same(inserted, second.Pages[0]);
@@ -27,7 +27,7 @@ public sealed class XpsStructureTests {
         Assert.Equal(doc.ToBytes(), doc.ToBytes());
         // Removed backing objects are still usable, and their edits survive restoration.
         original.AddPath("M2,2H10V10Z", OfficeColor.Parse("#FF0000"));
-        doc.InsertDocument(0, first);
+        doc.AddDocument(first, 0);
         Assert.Same(original, doc.Pages[0]);
         Assert.Equal("#FFFF0000", (string?)XpsDocument.Load(doc.ToBytes()).Pages[0].GetMarkup().Elements().Last().Attribute("Fill"));
     }
@@ -46,7 +46,7 @@ public sealed class XpsStructureTests {
             return Encoding.UTF8.GetBytes(xml.ToString());
         });
         doc = XpsDocument.Load(bytes); var document = doc.Documents[0];
-        doc.InsertDocument(1, document); Assert.Same(doc.Documents[0], doc.Documents[1]);
+        doc.AddDocument(document, 1); Assert.Same(doc.Documents[0], doc.Documents[1]);
         document.MovePage(1, 0); Assert.Same(doc.Pages[0], doc.Pages[2]);
         Assert.Equal("retained", (string?)document.GetMarkup().Attribute("custom"));
         Assert.Equal("retained", (string?)document.GetMarkup().Elements().First().Attribute("custom-page"));
@@ -62,12 +62,12 @@ public sealed class XpsStructureTests {
     public void FailedRepeatedDocumentEditsAreAtomicAndEmptySequenceCanAppend() {
         var created = XpsDocument.Create(); created.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(100), global::OfficeIMO.OfficeLength.Pixels(100)));
         var doc = XpsDocument.Load(created.ToBytes(), new XpsLoadOptions { Limits = { MaxPages = 2 } });
-        var first = doc.Documents[0]; doc.InsertDocument(1, first);
+        var first = doc.Documents[0]; doc.AddDocument(first, 1);
         byte[] before = doc.ToBytes(); string[] parts = doc.PartNames.ToArray();
         Assert.Equal("MaxPages", Assert.Throws<OfficeLimitExceededException>(() => first.AddPage()).LimitName);
         Assert.Equal(before, doc.ToBytes()); Assert.Equal(parts, doc.PartNames);
         Assert.Throws<ArgumentOutOfRangeException>(() => doc.MoveDocument(0, 2));
-        Assert.Throws<ArgumentException>(() => first.InsertPage(0, XpsDocument.Create().AddPage()));
+        Assert.Throws<ArgumentException>(() => first.AddPage(XpsDocument.Create().AddPage(), 0));
         doc.RemoveDocumentAt(1); doc.RemoveDocumentAt(0);
         var page = doc.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(200), global::OfficeIMO.OfficeLength.Pixels(300)));
         Assert.Single(doc.Documents); Assert.Same(page, doc.Pages.Single());
@@ -79,7 +79,7 @@ public sealed class XpsStructureTests {
     public void CrossDocumentMoveWithRepeatedDestinationHonorsSequencePageLimitAtomically() {
         var created = XpsDocument.Create(); created.AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(100), global::OfficeIMO.OfficeLength.Pixels(100))); created.AddDocument();
         var doc = XpsDocument.Load(created.ToBytes(), new XpsLoadOptions { Limits = { MaxPages = 1 } });
-        var target = doc.Documents[1]; doc.InsertDocument(2, target);
+        var target = doc.Documents[1]; doc.AddDocument(target, 2);
         byte[] before = doc.ToBytes();
         Assert.Equal("MaxPages", Assert.Throws<OfficeLimitExceededException>(() => doc.Documents[0].MovePageTo(0, target, 0)).LimitName);
         Assert.Equal(before, doc.ToBytes()); Assert.Single(doc.Pages);

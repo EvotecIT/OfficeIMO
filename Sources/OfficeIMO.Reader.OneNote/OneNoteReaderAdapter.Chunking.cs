@@ -66,7 +66,7 @@ internal static partial class OneNoteReaderAdapter {
             foreach (OneNoteTableRow row in table.Rows) {
                 var rowTable = new OneNoteTable();
                 foreach (double width in table.ColumnWidthsHalfInches) rowTable.ColumnWidthsHalfInches.Add(width);
-                rowTable.Rows.Add(row);
+                rowTable.RowList.Add(row);
                 ProjectionPart rowProjection = ProjectElement(rowTable, resolver);
                 if (rowProjection.Fits(maxChars)) {
                     units.Add(rowProjection);
@@ -86,7 +86,7 @@ internal static partial class OneNoteReaderAdapter {
 
     private static void AddRunUnits(
         OneNoteTextRun run,
-        OneNoteListInfo? list,
+        OneNoteListFormat? list,
         Func<OneNoteBinaryElement, string?> resolver,
         int maxChars,
         ICollection<ProjectionPart> units) {
@@ -134,7 +134,7 @@ internal static partial class OneNoteReaderAdapter {
 
     private static int FindRunSegmentLength(
         OneNoteTextRun run,
-        OneNoteListInfo? list,
+        OneNoteListFormat? list,
         Func<OneNoteBinaryElement, string?> resolver,
         int maxChars,
         int offset,
@@ -162,7 +162,7 @@ internal static partial class OneNoteReaderAdapter {
     private static ProjectionPart ProjectRun(
         OneNoteTextRun source,
         string text,
-        OneNoteListInfo? list,
+        OneNoteListFormat? list,
         Func<OneNoteBinaryElement, string?> resolver) {
         text = OneNoteTextProjection.Normalize(text);
         var paragraph = new OneNoteParagraph { List = list };
@@ -183,7 +183,7 @@ internal static partial class OneNoteReaderAdapter {
         run.Style.Subscript = source.Style.Subscript;
         run.Style.LanguageId = source.Style.LanguageId;
         run.Style.IsMath = source.Style.IsMath;
-        paragraph.Runs.Add(run);
+        paragraph.AddRun(run);
         ProjectionPart projected = ProjectElement(paragraph, resolver);
         string plainText = (list == null ? string.Empty : list.Ordered ? "1. " : "- ") + text;
         string markdown = string.IsNullOrWhiteSpace(text) ? plainText : projected.Markdown;

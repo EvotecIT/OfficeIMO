@@ -107,10 +107,10 @@ namespace OfficeIMO.Tests {
 
             sheet.Range("A1").MoveTo("C1");
 
-            ExcelDataValidationInfo validation = Assert.Single(sheet.GetDataValidations());
+            ExcelDataValidation validation = Assert.Single(sheet.GetDataValidations());
             Assert.Equal("C1", validation.Range);
             Assert.Contains("source", validation.Formula1, StringComparison.Ordinal);
-            ExcelConditionalFormattingInfo formatting = Assert.Single(sheet.GetConditionalFormattingRules());
+            ExcelConditionalFormat formatting = Assert.Single(sheet.GetConditionalFormattingRules());
             Assert.Equal("C1", formatting.Range);
             Assert.Contains("C1=1", formatting.Formulas);
             ExcelAllowedEditRangeInfo allowed = Assert.Single(sheet.GetAllowedEditRanges());

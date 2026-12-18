@@ -664,7 +664,7 @@ public static partial class ExcelHtmlConverterExtensions {
                 .Append("\" data-officeimo-anchor=\"")
                 .Append(image.HasAbsoluteAnchor ? "absolute" : image.HasTwoCellAnchor ? "twoCell" : "oneCell")
                 .Append('"');
-            if (image.HyperlinkUri is Uri hyperlink) {
+            if (image.Hyperlink is Uri hyperlink) {
                 body.Append(" data-officeimo-image-hyperlink=\"")
                     .Append(OfficeHtmlText.EscapeAttribute(hyperlink.OriginalString))
                     .Append('"');

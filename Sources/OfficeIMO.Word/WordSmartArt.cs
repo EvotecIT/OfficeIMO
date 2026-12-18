@@ -155,8 +155,11 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Adds a new node (algorithmic layouts only: BasicProcess or Cycle) and sets its text.
         /// </summary>
+        /// <param name="text">Node text.</param>
+        /// <param name="index">Zero-based position of the new node; null appends it. Following nodes are re-sequenced.</param>
         /// <returns>The attached node, addressed independently of its position.</returns>
-        public WordSmartArtNode AddNode(string text) {
+        public WordSmartArtNode AddNode(string text, int? index = null) {
+            if (index is int position) return InsertNodeAt(position, text);
             if (!CanModifyNodes) throw new NotSupportedException("Adding nodes is supported only for algorithmic layouts (BasicProcess, Cycle). Use formatted templates for exact visual parity with fixed nodes.");
             var (xdoc, ns, paras, dataPart) = LoadNodeParagraphsWithPart();
             var dgm = ns.dgm; var a = ns.a;
@@ -211,10 +214,7 @@ namespace OfficeIMO.Word {
             return new WordSmartArtNode(this, newId);
         }
 
-        /// <summary>
-        /// Inserts a node at a specific index (algorithmic layouts only). Re-sequences following nodes.
-        /// </summary>
-        public void InsertNodeAt(int index, string text) {
+        private WordSmartArtNode InsertNodeAt(int index, string text) {
             if (!CanModifyNodes) throw new NotSupportedException("Inserting nodes is supported only for algorithmic layouts (BasicProcess, Cycle).");
             var (xdoc, ns, paras, dataPart) = LoadNodeParagraphsWithPart();
             var dgm = ns.dgm; var a = ns.a;
@@ -267,6 +267,7 @@ namespace OfficeIMO.Word {
 
             ReplaceParagraphText(p, a, text);
             SaveDiagramData(dataPart, xdoc);
+            return new WordSmartArtNode(this, newId);
         }
 
         /// <summary>

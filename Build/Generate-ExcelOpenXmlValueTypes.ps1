@@ -13,6 +13,7 @@ $types = @(
     'ExcelPivotDataFunction'
     'ExcelDataValidationErrorStyle'
     'ExcelDataValidationOperator'
+    'ExcelDataValidationType'
     'ExcelPivotFieldSort'
     'ExcelPivotGroupBy'
     'ExcelHorizontalAlignment'
@@ -21,6 +22,9 @@ $types = @(
     'ExcelPivotTableAxis'
     'ExcelPivotShowDataAs'
     'ExcelConditionalTimePeriod'
+    'ExcelConditionalFormatThresholdType'
+    'ExcelDataBarDirection'
+    'ExcelDataBarAxisPosition'
     'ExcelTableTotalsFunction'
     'ExcelVerticalAlignment'
 )

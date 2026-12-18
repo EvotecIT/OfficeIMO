@@ -1,0 +1,233 @@
+#nullable enable
+*REMOVED*OfficeIMO.Excel.ExcelDocument.ReadVbaProject(OfficeIMO.OfficeVbaReadOptions? options = null) -> OfficeIMO.OfficeVbaProject?
+*REMOVED*OfficeIMO.Excel.ExcelMacroProject
+*REMOVED*OfficeIMO.Excel.ExcelMacroProject.Document.get -> OfficeIMO.Excel.ExcelDocument!
+*REMOVED*OfficeIMO.Excel.ExcelMacroProject.PartUri.get -> string!
+*REMOVED*OfficeIMO.Excel.ExcelMacroProject.Remove() -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormatIcon.IconSet.get -> string!
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormatThreshold.Type.get -> string!
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.AboveAverageAbove.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.AboveAverageAbove.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.AboveAverageEqual.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.AboveAverageEqual.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.AboveAverageStdDev.get -> int?
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.AboveAverageStdDev.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.ColorScaleColors.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.ColorScaleColors.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.ColorScaleThresholds.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelConditionalFormatThreshold!>!
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.ColorScaleThresholds.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.CustomIcons.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelConditionalFormatIcon!>!
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.CustomIcons.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DataBarAxisColor.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DataBarAxisColor.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DataBarAxisPosition.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DataBarAxisPosition.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DataBarBorder.get -> bool?
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DataBarBorder.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DataBarBorderColor.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DataBarBorderColor.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DataBarColor.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DataBarColor.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DataBarDirection.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DataBarDirection.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DataBarGradient.get -> bool?
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DataBarGradient.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DataBarMaximumLength.get -> uint?
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DataBarMaximumLength.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DataBarMinimumLength.get -> uint?
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DataBarMinimumLength.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DataBarNegativeBorderColor.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DataBarNegativeBorderColor.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DataBarNegativeBorderColorSameAsPositive.get -> bool?
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DataBarNegativeBorderColorSameAsPositive.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DataBarNegativeColor.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DataBarNegativeColor.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DataBarNegativeColorSameAsPositive.get -> bool?
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DataBarNegativeColorSameAsPositive.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DataBarShowValue.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DataBarShowValue.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DataBarThresholds.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelConditionalFormatThreshold!>!
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DataBarThresholds.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DifferentialBorder.get -> OfficeIMO.Excel.ExcelCellBorderInfo?
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DifferentialBorder.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DifferentialFillColorArgb.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DifferentialFillColorArgb.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DifferentialFontBold.get -> bool?
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DifferentialFontBold.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DifferentialFontColorArgb.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DifferentialFontColorArgb.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DifferentialFontItalic.get -> bool?
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DifferentialFontItalic.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DifferentialFontName.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DifferentialFontName.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DifferentialFontSize.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DifferentialFontSize.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DifferentialFontUnderline.get -> bool?
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DifferentialFontUnderline.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DifferentialFormatId.get -> uint?
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.DifferentialFormatId.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.ExcelConditionalFormattingInfo() -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.ExtensionId.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.Formulas.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.Formulas.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.HasPreservedUnknownMarkup.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.IconSet.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.IconSet.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.IconSetCustom.get -> bool?
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.IconSetCustom.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.IconSetPercent.get -> bool?
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.IconSetPercent.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.IconSetReverse.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.IconSetReverse.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.IconSetShowValue.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.IconSetShowValue.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.IconSetThresholds.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelConditionalIconSetThreshold!>!
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.IconSetThresholds.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.IsDirectRgbSolidFillOnlyDifferentialStyle.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.Operator.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.Operator.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.Priority.get -> int
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.Priority.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.Range.get -> string!
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.Range.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.Source.get -> OfficeIMO.Excel.ExcelConditionalFormattingSource
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.Source.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.StopIfTrue.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.StopIfTrue.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.Text.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.Text.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.TimePeriod.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.TimePeriod.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.TopBottomBottom.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.TopBottomBottom.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.TopBottomPercent.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.TopBottomPercent.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.TopBottomRank.get -> uint?
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.TopBottomRank.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.Type.get -> string!
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfo.Type.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent
+*REMOVED*OfficeIMO.Excel.ExcelConditionalIconSetThreshold.Type.get -> string!
+*REMOVED*OfficeIMO.Excel.ExcelDataValidationInfo
+*REMOVED*OfficeIMO.Excel.ExcelDataValidationInfo.AllowBlank.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelDataValidationInfo.AllowBlank.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelDataValidationInfo.Error.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelDataValidationInfo.Error.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelDataValidationInfo.ErrorStyle.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelDataValidationInfo.ErrorStyle.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelDataValidationInfo.ErrorTitle.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelDataValidationInfo.ErrorTitle.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelDataValidationInfo.ExcelDataValidationInfo() -> void
+*REMOVED*OfficeIMO.Excel.ExcelDataValidationInfo.Formula1.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelDataValidationInfo.Formula1.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelDataValidationInfo.Formula2.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelDataValidationInfo.Formula2.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelDataValidationInfo.Operator.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelDataValidationInfo.Operator.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelDataValidationInfo.Prompt.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelDataValidationInfo.Prompt.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelDataValidationInfo.PromptTitle.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelDataValidationInfo.PromptTitle.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelDataValidationInfo.Range.get -> string!
+*REMOVED*OfficeIMO.Excel.ExcelDataValidationInfo.Range.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelDataValidationInfo.ShowErrorMessage.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelDataValidationInfo.ShowErrorMessage.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelDataValidationInfo.ShowInputMessage.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelDataValidationInfo.ShowInputMessage.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelDataValidationInfo.SuppressDropDown.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelDataValidationInfo.SuppressDropDown.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelDataValidationInfo.Type.get -> string!
+*REMOVED*OfficeIMO.Excel.ExcelDataValidationInfo.Type.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelDataValidationInfoFluent
+*REMOVED*OfficeIMO.Excel.ExcelRangeConditionalFormattingBuilder.AboveAverage(bool aboveAverage = true, bool equalAverage = false, uint? standardDeviation = null, OfficeIMO.OfficeColor? fillColor = null, bool stopIfTrue = false) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*OfficeIMO.Excel.ExcelRangeConditionalFormattingBuilder.Blanks(bool containsBlanks = true, bool stopIfTrue = false) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*OfficeIMO.Excel.ExcelRangeConditionalFormattingBuilder.CellIs(OfficeIMO.Excel.ExcelConditionalFormattingOperator operator, string! formula1, string? formula2 = null, OfficeIMO.OfficeColor? fillColor = null, bool stopIfTrue = false, int? priority = null) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*OfficeIMO.Excel.ExcelRangeConditionalFormattingBuilder.ColorScale(OfficeIMO.OfficeColor startColor, OfficeIMO.OfficeColor endColor) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*OfficeIMO.Excel.ExcelRangeConditionalFormattingBuilder.ColorScale(OfficeIMO.OfficeColor startColor, OfficeIMO.OfficeColor midColor, OfficeIMO.OfficeColor endColor) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*OfficeIMO.Excel.ExcelRangeConditionalFormattingBuilder.DataBar(OfficeIMO.OfficeColor color) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*OfficeIMO.Excel.ExcelRangeConditionalFormattingBuilder.DuplicateValues(OfficeIMO.OfficeColor? fillColor = null) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*OfficeIMO.Excel.ExcelRangeConditionalFormattingBuilder.Errors(bool containsErrors = true, bool stopIfTrue = false) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*OfficeIMO.Excel.ExcelRangeConditionalFormattingBuilder.Formula(string! formula, OfficeIMO.OfficeColor? fillColor = null, bool stopIfTrue = false, int? priority = null) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*OfficeIMO.Excel.ExcelRangeConditionalFormattingBuilder.IconSet(OfficeIMO.Excel.ExcelIconSet iconSet = OfficeIMO.Excel.ExcelIconSet.ThreeTrafficLights1, bool showValue = true, bool reverseIconOrder = false, double[]? percentThresholds = null, double[]? numberThresholds = null) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*OfficeIMO.Excel.ExcelRangeConditionalFormattingBuilder.Text(OfficeIMO.Excel.ExcelConditionalFormatType type, string! text, OfficeIMO.OfficeColor? fillColor = null, bool stopIfTrue = false) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*OfficeIMO.Excel.ExcelRangeConditionalFormattingBuilder.TimePeriod(OfficeIMO.Excel.ExcelConditionalTimePeriod timePeriod, OfficeIMO.OfficeColor? fillColor = null, bool stopIfTrue = false) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*OfficeIMO.Excel.ExcelRangeConditionalFormattingBuilder.TopBottom(uint rank, bool bottom = false, bool percent = false, OfficeIMO.OfficeColor? fillColor = null) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*OfficeIMO.Excel.ExcelRangeConditionalFormattingBuilder.UniqueValues(OfficeIMO.OfficeColor? fillColor = null) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*OfficeIMO.Excel.ExcelSheet.AddConditionalFormattingRule(OfficeIMO.Excel.ExcelConditionalFormattingInfo! definition) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*OfficeIMO.Excel.ExcelSheet.CloneConditionalFormattingRule(OfficeIMO.Excel.ExcelConditionalFormattingInfo! rule, string! targetRange, int? priority = null) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*OfficeIMO.Excel.ExcelSheet.GetConditionalFormattingRules(string? a1Range = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelConditionalFormattingInfo!>!
+*REMOVED*OfficeIMO.Excel.ExcelSheet.GetDataValidations(string? a1Range = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelDataValidationInfo!>!
+*REMOVED*OfficeIMO.Excel.ExcelSheet.RemoveConditionalFormattingRule(OfficeIMO.Excel.ExcelConditionalFormattingInfo! rule) -> void
+*REMOVED*OfficeIMO.Excel.ExcelSheet.ReorderConditionalFormattingRules(System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelConditionalFormattingInfo!>! orderedRules) -> void
+*REMOVED*OfficeIMO.Excel.ExcelSheet.SetConditionalFormattingColors(OfficeIMO.Excel.ExcelConditionalFormattingInfo! rule, OfficeIMO.OfficeColor? color = null, OfficeIMO.OfficeColor? fillColor = null) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*OfficeIMO.Excel.ExcelSheet.UpdateConditionalFormattingRule(OfficeIMO.Excel.ExcelConditionalFormattingInfo! rule) -> void
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormatIconFluent.IconSet(this OfficeIMO.Excel.ExcelConditionalFormatIcon! excelConditionalFormatIcon, string! value) -> OfficeIMO.Excel.ExcelConditionalFormatIcon!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormatThresholdFluent.Type(this OfficeIMO.Excel.ExcelConditionalFormatThreshold! excelConditionalFormatThreshold, string! value) -> OfficeIMO.Excel.ExcelConditionalFormatThreshold!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.AboveAverageAbove(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, bool value = true) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.AboveAverageEqual(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, bool value = true) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.AboveAverageStdDev(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, int? value) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.ColorScaleColors(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, System.Collections.Generic.IReadOnlyList<string!>! value) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.ColorScaleThresholds(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelConditionalFormatThreshold!>! value) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.CustomIcons(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelConditionalFormatIcon!>! value) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.DataBarAxisColor(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, string? value) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.DataBarAxisPosition(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, string? value) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.DataBarBorder(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, bool? value = true) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.DataBarBorderColor(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, string? value) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.DataBarColor(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, string? value) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.DataBarDirection(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, string? value) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.DataBarGradient(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, bool? value = true) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.DataBarMaximumLength(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, uint? value) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.DataBarMinimumLength(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, uint? value) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.DataBarNegativeBorderColor(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, string? value) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.DataBarNegativeBorderColorSameAsPositive(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, bool? value = true) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.DataBarNegativeColor(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, string? value) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.DataBarNegativeColorSameAsPositive(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, bool? value = true) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.DataBarShowValue(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, bool value = true) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.DataBarThresholds(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelConditionalFormatThreshold!>! value) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.DifferentialBorder(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, OfficeIMO.Excel.ExcelCellBorderInfo? value) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.DifferentialFillColorArgb(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, string? value) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.DifferentialFontBold(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, bool? value = true) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.DifferentialFontColorArgb(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, string? value) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.DifferentialFontItalic(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, bool? value = true) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.DifferentialFontName(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, string? value) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.DifferentialFontSize(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, OfficeIMO.OfficeLength? value) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.DifferentialFontUnderline(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, bool? value = true) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.DifferentialFormatId(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, uint? value) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.Formulas(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, System.Collections.Generic.IReadOnlyList<string!>! value) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.IconSet(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, string? value) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.IconSetCustom(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, bool? value = true) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.IconSetPercent(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, bool? value = true) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.IconSetReverse(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, bool value = true) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.IconSetShowValue(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, bool value = true) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.IconSetThresholds(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelConditionalIconSetThreshold!>! value) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.Operator(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, string? value) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.Priority(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, int value) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.Range(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, string! value) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.Source(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, OfficeIMO.Excel.ExcelConditionalFormattingSource value) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.StopIfTrue(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, bool value = true) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.Text(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, string? value) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.TimePeriod(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, string? value) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.TopBottomBottom(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, bool value = true) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.TopBottomPercent(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, bool value = true) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.TopBottomRank(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, uint? value) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalFormattingInfoFluent.Type(this OfficeIMO.Excel.ExcelConditionalFormattingInfo! excelConditionalFormattingInfo, string! value) -> OfficeIMO.Excel.ExcelConditionalFormattingInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelConditionalIconSetThresholdFluent.Type(this OfficeIMO.Excel.ExcelConditionalIconSetThreshold! excelConditionalIconSetThreshold, string! value) -> OfficeIMO.Excel.ExcelConditionalIconSetThreshold!
+*REMOVED*static OfficeIMO.Excel.ExcelDataValidationInfoFluent.AllowBlank(this OfficeIMO.Excel.ExcelDataValidationInfo! excelDataValidationInfo, bool value = true) -> OfficeIMO.Excel.ExcelDataValidationInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelDataValidationInfoFluent.Error(this OfficeIMO.Excel.ExcelDataValidationInfo! excelDataValidationInfo, string? value) -> OfficeIMO.Excel.ExcelDataValidationInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelDataValidationInfoFluent.ErrorStyle(this OfficeIMO.Excel.ExcelDataValidationInfo! excelDataValidationInfo, string? value) -> OfficeIMO.Excel.ExcelDataValidationInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelDataValidationInfoFluent.ErrorTitle(this OfficeIMO.Excel.ExcelDataValidationInfo! excelDataValidationInfo, string? value) -> OfficeIMO.Excel.ExcelDataValidationInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelDataValidationInfoFluent.Formula1(this OfficeIMO.Excel.ExcelDataValidationInfo! excelDataValidationInfo, string? value) -> OfficeIMO.Excel.ExcelDataValidationInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelDataValidationInfoFluent.Formula2(this OfficeIMO.Excel.ExcelDataValidationInfo! excelDataValidationInfo, string? value) -> OfficeIMO.Excel.ExcelDataValidationInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelDataValidationInfoFluent.Operator(this OfficeIMO.Excel.ExcelDataValidationInfo! excelDataValidationInfo, string? value) -> OfficeIMO.Excel.ExcelDataValidationInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelDataValidationInfoFluent.Prompt(this OfficeIMO.Excel.ExcelDataValidationInfo! excelDataValidationInfo, string? value) -> OfficeIMO.Excel.ExcelDataValidationInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelDataValidationInfoFluent.PromptTitle(this OfficeIMO.Excel.ExcelDataValidationInfo! excelDataValidationInfo, string? value) -> OfficeIMO.Excel.ExcelDataValidationInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelDataValidationInfoFluent.Range(this OfficeIMO.Excel.ExcelDataValidationInfo! excelDataValidationInfo, string! value) -> OfficeIMO.Excel.ExcelDataValidationInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelDataValidationInfoFluent.ShowErrorMessage(this OfficeIMO.Excel.ExcelDataValidationInfo! excelDataValidationInfo, bool value = true) -> OfficeIMO.Excel.ExcelDataValidationInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelDataValidationInfoFluent.ShowInputMessage(this OfficeIMO.Excel.ExcelDataValidationInfo! excelDataValidationInfo, bool value = true) -> OfficeIMO.Excel.ExcelDataValidationInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelDataValidationInfoFluent.SuppressDropDown(this OfficeIMO.Excel.ExcelDataValidationInfo! excelDataValidationInfo, bool value = true) -> OfficeIMO.Excel.ExcelDataValidationInfo!
+*REMOVED*static OfficeIMO.Excel.ExcelDataValidationInfoFluent.Type(this OfficeIMO.Excel.ExcelDataValidationInfo! excelDataValidationInfo, string! value) -> OfficeIMO.Excel.ExcelDataValidationInfo!
+*REMOVED*OfficeIMO.Excel.ExcelImage.HyperlinkUri.get -> System.Uri?
+*REMOVED*OfficeIMO.Excel.ExcelImage.HyperlinkUri.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelImageScope.HyperlinkUri(System.Uri? value) -> OfficeIMO.Excel.ExcelImageScope!
+*REMOVED*static OfficeIMO.Excel.ExcelImageFluent.HyperlinkUri(this OfficeIMO.Excel.ExcelImage! excelImage, System.Uri? value) -> OfficeIMO.Excel.ExcelImage!

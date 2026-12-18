@@ -134,7 +134,7 @@ internal static class PdfRichTextRunBuilder
     {
         if (!string.IsNullOrWhiteSpace(linkUri))
         {
-            builder.AddLink(text, linkUri!, color, underline, linkContents);
+            builder.AddHyperlink(text, linkUri!, color, underline, linkContents);
             return;
         }
 

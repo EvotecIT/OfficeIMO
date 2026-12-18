@@ -91,10 +91,10 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.Contains("<rdf:li>pdf/a</rdf:li>", raw, StringComparison.Ordinal);
         Assert.Contains("<rdf:li>ua</rdf:li>", raw, StringComparison.Ordinal);
         Assert.Contains("<rdf:li>xmp</rdf:li>", raw, StringComparison.Ordinal);
-        Assert.Equal("R&D <PDF>", info.Metadata.Title);
-        Assert.Equal("OfficeIMO Team", info.Metadata.Author);
-        Assert.Equal("Compliance & metadata", info.Metadata.Subject);
-        Assert.Equal("pdf/a, ua; xmp", info.Metadata.Keywords);
+        Assert.Equal("R&D <PDF>", info.Properties.Title);
+        Assert.Equal("OfficeIMO Team", info.Properties.Author);
+        Assert.Equal("Compliance & metadata", info.Properties.Subject);
+        Assert.Equal("pdf/a, ua; xmp", info.Properties.Keywords);
         Assert.True(info.HasXmpMetadata);
         Assert.True(preflight.Probe.HasXmpMetadata);
         Assert.True(preflight.CanRewrite);

@@ -44,7 +44,7 @@ public static partial class PdfHtmlConverterExtensions {
         PdfCore.PdfDocumentReadResult document,
         IReadOnlyList<PdfCore.PdfLogicalPage> pages,
         PdfHtmlExportOptions options) {
-        ReportMetadataFidelity(document.Metadata, document.SourceFidelityFacts.HasXmpMetadata, options);
+        ReportMetadataFidelity(document.Properties, document.SourceFidelityFacts.HasXmpMetadata, options);
         int textBlockCount = 0;
         int tableCount = 0;
         int imageCount = 0;

@@ -72,7 +72,6 @@ OfficeIMO.Bibliography.BibliographyDate.Literal.get -> string?
 OfficeIMO.Bibliography.BibliographyDate.Literal.set -> void
 OfficeIMO.Bibliography.BibliographyDate.Month.get -> int?
 OfficeIMO.Bibliography.BibliographyDate.Month.set -> void
-OfficeIMO.Bibliography.BibliographyDate.NativeFields.get -> System.Collections.Generic.IList<OfficeIMO.Bibliography.BibliographyNativeField!>!
 OfficeIMO.Bibliography.BibliographyDate.Role.get -> OfficeIMO.Bibliography.BibliographyDateRole
 OfficeIMO.Bibliography.BibliographyDate.Role.set -> void
 OfficeIMO.Bibliography.BibliographyDate.Year.get -> int?
@@ -104,8 +103,6 @@ OfficeIMO.Bibliography.BibliographyDocument.GetOriginalBytes() -> byte[]?
 OfficeIMO.Bibliography.BibliographyDocument.HasErrors.get -> bool
 OfficeIMO.Bibliography.BibliographyDocument.HasOriginalSource.get -> bool
 OfficeIMO.Bibliography.BibliographyDocument.IsModified.get -> bool
-OfficeIMO.Bibliography.BibliographyDocument.Items.get -> System.Collections.Generic.IList<OfficeIMO.Bibliography.BibliographyItem!>!
-OfficeIMO.Bibliography.BibliographyDocument.NativeEntries.get -> System.Collections.Generic.IList<OfficeIMO.Bibliography.BibliographyNativeEntry!>!
 OfficeIMO.Bibliography.BibliographyDocument.OriginalSourceText.get -> string?
 OfficeIMO.Bibliography.BibliographyDocument.ResolveReferences(OfficeIMO.Bibliography.BibliographyReferenceOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Bibliography.BibliographyReferenceResult!
 OfficeIMO.Bibliography.BibliographyDocument.Save(OfficeIMO.Bibliography.BibliographySaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Bibliography.BibliographyConversionReport!
@@ -148,24 +145,18 @@ OfficeIMO.Bibliography.BibliographyItem.CollectionTitle.get -> string?
 OfficeIMO.Bibliography.BibliographyItem.CollectionTitle.set -> void
 OfficeIMO.Bibliography.BibliographyItem.ContainerTitle.get -> string?
 OfficeIMO.Bibliography.BibliographyItem.ContainerTitle.set -> void
-OfficeIMO.Bibliography.BibliographyItem.Contributors.get -> System.Collections.Generic.IList<OfficeIMO.Bibliography.BibliographyContributor!>!
-OfficeIMO.Bibliography.BibliographyItem.Dates.get -> System.Collections.Generic.IList<OfficeIMO.Bibliography.BibliographyDate!>!
 OfficeIMO.Bibliography.BibliographyItem.Edition.get -> string?
 OfficeIMO.Bibliography.BibliographyItem.Edition.set -> void
 OfficeIMO.Bibliography.BibliographyItem.GetDate(OfficeIMO.Bibliography.BibliographyDateRole role) -> OfficeIMO.Bibliography.BibliographyDate?
 OfficeIMO.Bibliography.BibliographyItem.GetIdentifier(string! scheme) -> string?
-OfficeIMO.Bibliography.BibliographyItem.Identifiers.get -> System.Collections.Generic.IList<OfficeIMO.Bibliography.BibliographyIdentifier!>!
 OfficeIMO.Bibliography.BibliographyItem.Issue.get -> string?
 OfficeIMO.Bibliography.BibliographyItem.Issue.set -> void
 OfficeIMO.Bibliography.BibliographyItem.Key.get -> string!
 OfficeIMO.Bibliography.BibliographyItem.Key.set -> void
-OfficeIMO.Bibliography.BibliographyItem.Keywords.get -> System.Collections.Generic.IList<string!>!
 OfficeIMO.Bibliography.BibliographyItem.Language.get -> string?
 OfficeIMO.Bibliography.BibliographyItem.Language.set -> void
-OfficeIMO.Bibliography.BibliographyItem.NativeFields.get -> System.Collections.Generic.IList<OfficeIMO.Bibliography.BibliographyNativeField!>!
 OfficeIMO.Bibliography.BibliographyItem.NativeType.get -> string?
 OfficeIMO.Bibliography.BibliographyItem.NativeType.set -> void
-OfficeIMO.Bibliography.BibliographyItem.Notes.get -> System.Collections.Generic.IList<string!>!
 OfficeIMO.Bibliography.BibliographyItem.Pages.get -> string?
 OfficeIMO.Bibliography.BibliographyItem.Pages.set -> void
 OfficeIMO.Bibliography.BibliographyItem.Publisher.get -> string?
@@ -263,7 +254,6 @@ OfficeIMO.Bibliography.BibliographyName.Given.get -> string?
 OfficeIMO.Bibliography.BibliographyName.Given.set -> void
 OfficeIMO.Bibliography.BibliographyName.Literal.get -> string?
 OfficeIMO.Bibliography.BibliographyName.Literal.set -> void
-OfficeIMO.Bibliography.BibliographyName.NativeFields.get -> System.Collections.Generic.IList<OfficeIMO.Bibliography.BibliographyNativeField!>!
 OfficeIMO.Bibliography.BibliographyName.NonDroppingParticle.get -> string?
 OfficeIMO.Bibliography.BibliographyName.NonDroppingParticle.set -> void
 OfficeIMO.Bibliography.BibliographyName.Suffix.get -> string?
@@ -337,7 +327,6 @@ OfficeIMO.Bibliography.CslBibliographyLayout.SecondFieldAlignment.get -> OfficeI
 OfficeIMO.Bibliography.CslCitation
 OfficeIMO.Bibliography.CslCitation.CslCitation(string! id) -> void
 OfficeIMO.Bibliography.CslCitation.Id.get -> string!
-OfficeIMO.Bibliography.CslCitation.Items.get -> System.Collections.Generic.IList<OfficeIMO.Bibliography.CslCitationItem!>!
 OfficeIMO.Bibliography.CslCitation.NoteHasPrecedingText.get -> bool
 OfficeIMO.Bibliography.CslCitation.NoteHasPrecedingText.set -> void
 OfficeIMO.Bibliography.CslCitation.NoteIndex.get -> int
@@ -428,8 +417,6 @@ static OfficeIMO.Bibliography.BibliographyDateFluent.EndMonth(this OfficeIMO.Bib
 static OfficeIMO.Bibliography.BibliographyDateFluent.EndYear(this OfficeIMO.Bibliography.BibliographyDate! bibliographyDate, int? value) -> OfficeIMO.Bibliography.BibliographyDate!
 static OfficeIMO.Bibliography.BibliographyDateFluent.Literal(this OfficeIMO.Bibliography.BibliographyDate! bibliographyDate, string? value) -> OfficeIMO.Bibliography.BibliographyDate!
 static OfficeIMO.Bibliography.BibliographyDateFluent.Month(this OfficeIMO.Bibliography.BibliographyDate! bibliographyDate, int? value) -> OfficeIMO.Bibliography.BibliographyDate!
-static OfficeIMO.Bibliography.BibliographyDateFluent.NativeField(this OfficeIMO.Bibliography.BibliographyDate! bibliographyDate, OfficeIMO.Bibliography.BibliographyNativeField! item) -> OfficeIMO.Bibliography.BibliographyDate!
-static OfficeIMO.Bibliography.BibliographyDateFluent.NativeFields(this OfficeIMO.Bibliography.BibliographyDate! bibliographyDate, System.Collections.Generic.IEnumerable<OfficeIMO.Bibliography.BibliographyNativeField!>! items) -> OfficeIMO.Bibliography.BibliographyDate!
 static OfficeIMO.Bibliography.BibliographyDateFluent.Role(this OfficeIMO.Bibliography.BibliographyDate! bibliographyDate, OfficeIMO.Bibliography.BibliographyDateRole value) -> OfficeIMO.Bibliography.BibliographyDate!
 static OfficeIMO.Bibliography.BibliographyDateFluent.Year(this OfficeIMO.Bibliography.BibliographyDate! bibliographyDate, int? value) -> OfficeIMO.Bibliography.BibliographyDate!
 static OfficeIMO.Bibliography.BibliographyDocument.Create(OfficeIMO.Bibliography.BibliographyCreateOptions? options = null) -> OfficeIMO.Bibliography.BibliographyDocument!
@@ -443,24 +430,11 @@ static OfficeIMO.Bibliography.BibliographyIdentifierFluent.Value(this OfficeIMO.
 static OfficeIMO.Bibliography.BibliographyItemFluent.Abstract(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, string? value) -> OfficeIMO.Bibliography.BibliographyItem!
 static OfficeIMO.Bibliography.BibliographyItemFluent.CollectionTitle(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, string? value) -> OfficeIMO.Bibliography.BibliographyItem!
 static OfficeIMO.Bibliography.BibliographyItemFluent.ContainerTitle(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, string? value) -> OfficeIMO.Bibliography.BibliographyItem!
-static OfficeIMO.Bibliography.BibliographyItemFluent.Contributor(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, OfficeIMO.Bibliography.BibliographyContributor! item) -> OfficeIMO.Bibliography.BibliographyItem!
-static OfficeIMO.Bibliography.BibliographyItemFluent.Contributors(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, System.Collections.Generic.IEnumerable<OfficeIMO.Bibliography.BibliographyContributor!>! items) -> OfficeIMO.Bibliography.BibliographyItem!
-static OfficeIMO.Bibliography.BibliographyItemFluent.Date(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, OfficeIMO.Bibliography.BibliographyDate! item) -> OfficeIMO.Bibliography.BibliographyItem!
-static OfficeIMO.Bibliography.BibliographyItemFluent.Date(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, System.Action<OfficeIMO.Bibliography.BibliographyDate!>! configure) -> OfficeIMO.Bibliography.BibliographyItem!
-static OfficeIMO.Bibliography.BibliographyItemFluent.Dates(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, System.Collections.Generic.IEnumerable<OfficeIMO.Bibliography.BibliographyDate!>! items) -> OfficeIMO.Bibliography.BibliographyItem!
 static OfficeIMO.Bibliography.BibliographyItemFluent.Edition(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, string? value) -> OfficeIMO.Bibliography.BibliographyItem!
-static OfficeIMO.Bibliography.BibliographyItemFluent.Identifier(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, OfficeIMO.Bibliography.BibliographyIdentifier! item) -> OfficeIMO.Bibliography.BibliographyItem!
-static OfficeIMO.Bibliography.BibliographyItemFluent.Identifiers(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, System.Collections.Generic.IEnumerable<OfficeIMO.Bibliography.BibliographyIdentifier!>! items) -> OfficeIMO.Bibliography.BibliographyItem!
 static OfficeIMO.Bibliography.BibliographyItemFluent.Issue(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, string? value) -> OfficeIMO.Bibliography.BibliographyItem!
 static OfficeIMO.Bibliography.BibliographyItemFluent.Key(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, string! value) -> OfficeIMO.Bibliography.BibliographyItem!
-static OfficeIMO.Bibliography.BibliographyItemFluent.Keyword(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, string! item) -> OfficeIMO.Bibliography.BibliographyItem!
-static OfficeIMO.Bibliography.BibliographyItemFluent.Keywords(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Bibliography.BibliographyItem!
 static OfficeIMO.Bibliography.BibliographyItemFluent.Language(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, string? value) -> OfficeIMO.Bibliography.BibliographyItem!
-static OfficeIMO.Bibliography.BibliographyItemFluent.NativeField(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, OfficeIMO.Bibliography.BibliographyNativeField! item) -> OfficeIMO.Bibliography.BibliographyItem!
-static OfficeIMO.Bibliography.BibliographyItemFluent.NativeFields(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, System.Collections.Generic.IEnumerable<OfficeIMO.Bibliography.BibliographyNativeField!>! items) -> OfficeIMO.Bibliography.BibliographyItem!
 static OfficeIMO.Bibliography.BibliographyItemFluent.NativeType(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, string? value) -> OfficeIMO.Bibliography.BibliographyItem!
-static OfficeIMO.Bibliography.BibliographyItemFluent.Note(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, string! item) -> OfficeIMO.Bibliography.BibliographyItem!
-static OfficeIMO.Bibliography.BibliographyItemFluent.Notes(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Bibliography.BibliographyItem!
 static OfficeIMO.Bibliography.BibliographyItemFluent.Pages(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, string? value) -> OfficeIMO.Bibliography.BibliographyItem!
 static OfficeIMO.Bibliography.BibliographyItemFluent.Publisher(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, string? value) -> OfficeIMO.Bibliography.BibliographyItem!
 static OfficeIMO.Bibliography.BibliographyItemFluent.PublisherPlace(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, string? value) -> OfficeIMO.Bibliography.BibliographyItem!
@@ -482,8 +456,6 @@ static OfficeIMO.Bibliography.BibliographyNameFluent.DroppingParticle(this Offic
 static OfficeIMO.Bibliography.BibliographyNameFluent.Family(this OfficeIMO.Bibliography.BibliographyName! bibliographyName, string? value) -> OfficeIMO.Bibliography.BibliographyName!
 static OfficeIMO.Bibliography.BibliographyNameFluent.Given(this OfficeIMO.Bibliography.BibliographyName! bibliographyName, string? value) -> OfficeIMO.Bibliography.BibliographyName!
 static OfficeIMO.Bibliography.BibliographyNameFluent.Literal(this OfficeIMO.Bibliography.BibliographyName! bibliographyName, string? value) -> OfficeIMO.Bibliography.BibliographyName!
-static OfficeIMO.Bibliography.BibliographyNameFluent.NativeField(this OfficeIMO.Bibliography.BibliographyName! bibliographyName, OfficeIMO.Bibliography.BibliographyNativeField! item) -> OfficeIMO.Bibliography.BibliographyName!
-static OfficeIMO.Bibliography.BibliographyNameFluent.NativeFields(this OfficeIMO.Bibliography.BibliographyName! bibliographyName, System.Collections.Generic.IEnumerable<OfficeIMO.Bibliography.BibliographyNativeField!>! items) -> OfficeIMO.Bibliography.BibliographyName!
 static OfficeIMO.Bibliography.BibliographyNameFluent.NonDroppingParticle(this OfficeIMO.Bibliography.BibliographyName! bibliographyName, string? value) -> OfficeIMO.Bibliography.BibliographyName!
 static OfficeIMO.Bibliography.BibliographyNameFluent.Suffix(this OfficeIMO.Bibliography.BibliographyName! bibliographyName, string? value) -> OfficeIMO.Bibliography.BibliographyName!
 static OfficeIMO.Bibliography.BibliographyNativeEntryFluent.Value(this OfficeIMO.Bibliography.BibliographyNativeEntry! bibliographyNativeEntry, string! value) -> OfficeIMO.Bibliography.BibliographyNativeEntry!
@@ -506,8 +478,6 @@ static OfficeIMO.Bibliography.BibliographySaveOptionsFluent.MaxOutputBytes(this 
 static OfficeIMO.Bibliography.BibliographySaveOptionsFluent.Mode(this OfficeIMO.Bibliography.BibliographySaveOptions! bibliographySaveOptions, OfficeIMO.Bibliography.BibliographyWriterMode value) -> OfficeIMO.Bibliography.BibliographySaveOptions!
 static OfficeIMO.Bibliography.BibliographySaveOptionsFluent.NewLine(this OfficeIMO.Bibliography.BibliographySaveOptions! bibliographySaveOptions, string! value) -> OfficeIMO.Bibliography.BibliographySaveOptions!
 static OfficeIMO.Bibliography.BibliographySaveOptionsFluent.Progress(this OfficeIMO.Bibliography.BibliographySaveOptions! bibliographySaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Bibliography.BibliographySaveOptions!
-static OfficeIMO.Bibliography.CslCitationFluent.Item(this OfficeIMO.Bibliography.CslCitation! cslCitation, OfficeIMO.Bibliography.CslCitationItem! item) -> OfficeIMO.Bibliography.CslCitation!
-static OfficeIMO.Bibliography.CslCitationFluent.Items(this OfficeIMO.Bibliography.CslCitation! cslCitation, System.Collections.Generic.IEnumerable<OfficeIMO.Bibliography.CslCitationItem!>! items) -> OfficeIMO.Bibliography.CslCitation!
 static OfficeIMO.Bibliography.CslCitationFluent.NoteHasPrecedingText(this OfficeIMO.Bibliography.CslCitation! cslCitation, bool value = true) -> OfficeIMO.Bibliography.CslCitation!
 static OfficeIMO.Bibliography.CslCitationFluent.NoteIndex(this OfficeIMO.Bibliography.CslCitation! cslCitation, int value) -> OfficeIMO.Bibliography.CslCitation!
 static OfficeIMO.Bibliography.CslCitationItemFluent.AuthorOnly(this OfficeIMO.Bibliography.CslCitationItem! cslCitationItem, bool value = true) -> OfficeIMO.Bibliography.CslCitationItem!
@@ -532,3 +502,43 @@ static OfficeIMO.Bibliography.CslStyle.Parse(string! xml, OfficeIMO.Bibliography
 static OfficeIMO.Bibliography.CslStyleLoadOptionsFluent.Configure(this OfficeIMO.Bibliography.CslStyleLoadOptions! cslStyleLoadOptions, System.Action<OfficeIMO.Bibliography.CslStyleLoadOptions!>! configure) -> OfficeIMO.Bibliography.CslStyleLoadOptions!
 static OfficeIMO.Bibliography.CslStyleLoadOptionsFluent.MaxCharacters(this OfficeIMO.Bibliography.CslStyleLoadOptions! cslStyleLoadOptions, int value) -> OfficeIMO.Bibliography.CslStyleLoadOptions!
 static OfficeIMO.Bibliography.CslStyleLoadOptionsFluent.MaxNestingDepth(this OfficeIMO.Bibliography.CslStyleLoadOptions! cslStyleLoadOptions, int value) -> OfficeIMO.Bibliography.CslStyleLoadOptions!
+static OfficeIMO.Bibliography.CslCitationFluent.Item(this OfficeIMO.Bibliography.CslCitation! cslCitation, OfficeIMO.Bibliography.CslCitationItem! item, int? index = null) -> OfficeIMO.Bibliography.CslCitation!
+static OfficeIMO.Bibliography.BibliographyNameFluent.NativeField(this OfficeIMO.Bibliography.BibliographyName! bibliographyName, OfficeIMO.Bibliography.BibliographyNativeField! field, int? index = null) -> OfficeIMO.Bibliography.BibliographyName!
+static OfficeIMO.Bibliography.BibliographyItemFluent.Keywords(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, System.Collections.Generic.IReadOnlyList<string!>! value) -> OfficeIMO.Bibliography.BibliographyItem!
+static OfficeIMO.Bibliography.BibliographyItemFluent.Notes(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, System.Collections.Generic.IReadOnlyList<string!>! value) -> OfficeIMO.Bibliography.BibliographyItem!
+static OfficeIMO.Bibliography.BibliographyItemFluent.NativeField(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, OfficeIMO.Bibliography.BibliographyNativeField! field, int? index = null) -> OfficeIMO.Bibliography.BibliographyItem!
+static OfficeIMO.Bibliography.BibliographyItemFluent.Identifier(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, OfficeIMO.Bibliography.BibliographyIdentifier! identifier, int? index = null) -> OfficeIMO.Bibliography.BibliographyItem!
+static OfficeIMO.Bibliography.BibliographyItemFluent.Date(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, OfficeIMO.Bibliography.BibliographyDate! date, int? index = null) -> OfficeIMO.Bibliography.BibliographyItem!
+static OfficeIMO.Bibliography.BibliographyItemFluent.Contributor(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, OfficeIMO.Bibliography.BibliographyContributor! contributor, int? index = null) -> OfficeIMO.Bibliography.BibliographyItem!
+static OfficeIMO.Bibliography.BibliographyDateFluent.NativeField(this OfficeIMO.Bibliography.BibliographyDate! bibliographyDate, OfficeIMO.Bibliography.BibliographyNativeField! field, int? index = null) -> OfficeIMO.Bibliography.BibliographyDate!
+OfficeIMO.Bibliography.BibliographyDate.AddNativeField(OfficeIMO.Bibliography.BibliographyNativeField! field, int? index = null) -> OfficeIMO.Bibliography.BibliographyNativeField!
+OfficeIMO.Bibliography.BibliographyDate.RemoveNativeField(OfficeIMO.Bibliography.BibliographyNativeField! field) -> bool
+OfficeIMO.Bibliography.BibliographyDate.NativeFields.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Bibliography.BibliographyNativeField!>!
+OfficeIMO.Bibliography.CslCitation.Items.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Bibliography.CslCitationItem!>!
+OfficeIMO.Bibliography.CslCitation.RemoveItem(OfficeIMO.Bibliography.CslCitationItem! item) -> bool
+OfficeIMO.Bibliography.CslCitation.AddItem(OfficeIMO.Bibliography.CslCitationItem! item, int? index = null) -> OfficeIMO.Bibliography.CslCitationItem!
+OfficeIMO.Bibliography.BibliographyName.AddNativeField(OfficeIMO.Bibliography.BibliographyNativeField! field, int? index = null) -> OfficeIMO.Bibliography.BibliographyNativeField!
+OfficeIMO.Bibliography.BibliographyName.RemoveNativeField(OfficeIMO.Bibliography.BibliographyNativeField! field) -> bool
+OfficeIMO.Bibliography.BibliographyName.NativeFields.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Bibliography.BibliographyNativeField!>!
+OfficeIMO.Bibliography.BibliographyItem.Dates.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Bibliography.BibliographyDate!>!
+OfficeIMO.Bibliography.BibliographyItem.Contributors.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Bibliography.BibliographyContributor!>!
+OfficeIMO.Bibliography.BibliographyItem.Identifiers.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Bibliography.BibliographyIdentifier!>!
+OfficeIMO.Bibliography.BibliographyItem.Keywords.set -> void
+OfficeIMO.Bibliography.BibliographyItem.AddContributor(OfficeIMO.Bibliography.BibliographyContributor! contributor, int? index = null) -> OfficeIMO.Bibliography.BibliographyContributor!
+OfficeIMO.Bibliography.BibliographyItem.Keywords.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Bibliography.BibliographyItem.AddIdentifier(OfficeIMO.Bibliography.BibliographyIdentifier! identifier, int? index = null) -> OfficeIMO.Bibliography.BibliographyIdentifier!
+OfficeIMO.Bibliography.BibliographyItem.Notes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Bibliography.BibliographyItem.AddNativeField(OfficeIMO.Bibliography.BibliographyNativeField! field, int? index = null) -> OfficeIMO.Bibliography.BibliographyNativeField!
+OfficeIMO.Bibliography.BibliographyItem.NativeFields.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Bibliography.BibliographyNativeField!>!
+OfficeIMO.Bibliography.BibliographyItem.Notes.set -> void
+OfficeIMO.Bibliography.BibliographyItem.RemoveContributor(OfficeIMO.Bibliography.BibliographyContributor! contributor) -> bool
+OfficeIMO.Bibliography.BibliographyItem.AddDate(OfficeIMO.Bibliography.BibliographyDate! date, int? index = null) -> OfficeIMO.Bibliography.BibliographyDate!
+OfficeIMO.Bibliography.BibliographyItem.RemoveDate(OfficeIMO.Bibliography.BibliographyDate! date) -> bool
+OfficeIMO.Bibliography.BibliographyItem.RemoveNativeField(OfficeIMO.Bibliography.BibliographyNativeField! field) -> bool
+OfficeIMO.Bibliography.BibliographyItem.RemoveIdentifier(OfficeIMO.Bibliography.BibliographyIdentifier! identifier) -> bool
+OfficeIMO.Bibliography.BibliographyDocument.Items.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Bibliography.BibliographyItem!>!
+OfficeIMO.Bibliography.BibliographyDocument.NativeEntries.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Bibliography.BibliographyNativeEntry!>!
+OfficeIMO.Bibliography.BibliographyDocument.AddItem(OfficeIMO.Bibliography.BibliographyItem! item, int? index = null) -> OfficeIMO.Bibliography.BibliographyItem!
+OfficeIMO.Bibliography.BibliographyDocument.RemoveItem(OfficeIMO.Bibliography.BibliographyItem! item) -> bool
+OfficeIMO.Bibliography.BibliographyDocument.AddNativeEntry(OfficeIMO.Bibliography.BibliographyNativeEntry! entry, int? index = null) -> OfficeIMO.Bibliography.BibliographyNativeEntry!
+OfficeIMO.Bibliography.BibliographyDocument.RemoveNativeEntry(OfficeIMO.Bibliography.BibliographyNativeEntry! entry) -> bool

@@ -29,13 +29,13 @@ public static partial class PowerPointOdpConverterExtensions {
         target.Properties.Title = properties.Title;
         target.Properties.Subject = properties.Subject;
         target.Properties.Description = properties.Description;
-        target.Properties.Creator = properties.Author;
+        target.Properties.Author = properties.Author;
         target.Properties.LastModifiedBy = properties.LastModifiedBy;
         target.Properties.Language = source.ReadBuiltinProperty(OfficeXmlNamespaces.DublinCore, "language");
         if (properties.Created.HasValue)
-            target.Properties.CreationDate = properties.Created.Value.ToUniversalTime();
+            target.Properties.Created = properties.Created.Value.ToUniversalTime();
         if (properties.Modified.HasValue)
-            target.Properties.ModifiedDate = properties.Modified.Value.ToUniversalTime();
+            target.Properties.Modified = properties.Modified.Value.ToUniversalTime();
 
         int unsupported = CountNonempty(properties.Keywords, properties.Category,
             properties.Revision, properties.Version);
@@ -61,11 +61,11 @@ public static partial class PowerPointOdpConverterExtensions {
         target.Properties.Title = source.Properties.Title;
         target.Properties.Subject = source.Properties.Subject;
         target.Properties.Description = source.Properties.Description;
-        target.Properties.Author = source.Properties.Creator;
+        target.Properties.Author = source.Properties.Author;
         target.Properties.LastModifiedBy = source.Properties.LastModifiedBy;
         target.WriteBuiltinProperty(OfficeXmlNamespaces.DublinCore, "language", source.Properties.Language);
-        target.Properties.Created = source.Properties.CreationDate?.ToUniversalTime();
-        target.Properties.Modified = source.Properties.ModifiedDate?.ToUniversalTime();
+        target.Properties.Created = source.Properties.Created?.ToUniversalTime();
+        target.Properties.Modified = source.Properties.Modified?.ToUniversalTime();
 
         var mapped = new HashSet<System.Xml.Linq.XName> {
             OdfNamespaces.Dc + "title", OdfNamespaces.Dc + "subject",

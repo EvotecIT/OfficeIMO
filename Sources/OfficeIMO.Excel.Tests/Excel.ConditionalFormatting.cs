@@ -30,9 +30,9 @@ namespace OfficeIMO.Tests {
             }
 
             using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
-                ExcelConditionalFormattingInfo info = Assert.Single(document.Sheets[0].GetConditionalFormattingRules("A1:A3"));
-                Assert.Equal("CellIs", info.Type);
-                Assert.Equal(nameof(ConditionalFormattingOperatorValues.GreaterThan), info.Operator);
+                ExcelConditionalFormat info = Assert.Single(document.Sheets[0].GetConditionalFormattingRules("A1:A3"));
+                Assert.Equal(ExcelConditionalFormatType.CellIs, info.Type);
+                Assert.Equal(ExcelConditionalFormattingOperator.GreaterThan, info.Operator);
                 Assert.Equal(new[] { "10" }, info.Formulas);
                 Assert.Empty(document.ValidateDocument());
             }
@@ -76,31 +76,31 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 var sheet = document.Sheets[0];
                 var rules = sheet.GetConditionalFormattingRules("A1:A3");
-                ExcelConditionalFormattingInfo colorScale = Assert.Single(rules, info => info.Type == "ColorScale");
-                ExcelConditionalFormattingInfo dataBar = Assert.Single(rules, info => info.Type == "DataBar");
-                ExcelConditionalFormattingInfo top = Assert.Single(rules, info => info.Type == "Top10");
-                ExcelConditionalFormattingInfo duplicate = Assert.Single(rules, info => info.Type == "DuplicateValues");
-                ExcelConditionalFormattingInfo unique = Assert.Single(rules, info => info.Type == "UniqueValues");
-                ExcelConditionalFormattingInfo above = Assert.Single(rules, info => info.Type == "AboveAverage" && info.AboveAverageAbove);
-                ExcelConditionalFormattingInfo below = Assert.Single(rules, info => info.Type == "AboveAverage" && !info.AboveAverageAbove);
-                ExcelConditionalFormattingInfo containsText = Assert.Single(rules, info => info.Type == "ContainsText");
-                Assert.Equal(new[] { "FFFF0000", "FF00FF00" }, colorScale.ColorScaleColors);
-                Assert.Equal("FF0000FF", dataBar.DataBarColor);
+                ExcelConditionalFormat colorScale = Assert.Single(rules, info => info.Type == ExcelConditionalFormatType.ColorScale);
+                ExcelConditionalFormat dataBar = Assert.Single(rules, info => info.Type == ExcelConditionalFormatType.DataBar);
+                ExcelConditionalFormat top = Assert.Single(rules, info => info.Type == ExcelConditionalFormatType.Top10);
+                ExcelConditionalFormat duplicate = Assert.Single(rules, info => info.Type == ExcelConditionalFormatType.DuplicateValues);
+                ExcelConditionalFormat unique = Assert.Single(rules, info => info.Type == ExcelConditionalFormatType.UniqueValues);
+                ExcelConditionalFormat above = Assert.Single(rules, info => info.Type == ExcelConditionalFormatType.AboveAverage && info.AboveAverageAbove);
+                ExcelConditionalFormat below = Assert.Single(rules, info => info.Type == ExcelConditionalFormatType.AboveAverage && !info.AboveAverageAbove);
+                ExcelConditionalFormat containsText = Assert.Single(rules, info => info.Type == ExcelConditionalFormatType.ContainsText);
+                Assert.Equal(new OfficeColor?[] { OfficeColor.Parse("#FF0000"), OfficeColor.Parse("#00FF00") }, colorScale.ColorScaleColors);
+                Assert.Equal(OfficeColor.Parse("#0000FF"), dataBar.DataBarColor);
                 Assert.True(top.Priority > 0);
                 Assert.Equal(1U, top.TopBottomRank);
                 Assert.False(top.TopBottomBottom);
                 Assert.False(top.TopBottomPercent);
-                Assert.Equal("FFFCE4D6", duplicate.DifferentialFillColorArgb);
-                Assert.Equal("FFDBEAFE", unique.DifferentialFillColorArgb);
+                Assert.Equal(OfficeColor.Parse("#FCE4D6"), duplicate.DifferentialFillColor);
+                Assert.Equal(OfficeColor.Parse("#DBEAFE"), unique.DifferentialFillColor);
                 Assert.False(above.AboveAverageEqual);
                 Assert.Null(above.AboveAverageStdDev);
-                Assert.Equal("FFC6EFCE", above.DifferentialFillColorArgb);
+                Assert.Equal(OfficeColor.Parse("#C6EFCE"), above.DifferentialFillColor);
                 Assert.True(below.AboveAverageEqual);
                 Assert.Null(below.AboveAverageStdDev);
-                Assert.Equal("FFFEE2E2", below.DifferentialFillColorArgb);
+                Assert.Equal(OfficeColor.Parse("#FEE2E2"), below.DifferentialFillColor);
                 Assert.Equal("2", containsText.Text);
-                Assert.Equal("ContainsText", containsText.Operator);
-                Assert.Equal("FFFFF2CC", containsText.DifferentialFillColorArgb);
+                Assert.Equal(ExcelConditionalFormattingOperator.ContainsText, containsText.Operator);
+                Assert.Equal(OfficeColor.Parse("#FFF2CC"), containsText.DifferentialFillColor);
                 Assert.Empty(document.ValidateDocument());
             }
         }
@@ -143,12 +143,12 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 var rules = document.Sheets[0].GetConditionalFormattingRules();
-                Assert.Contains(rules, info => info.Type == "UniqueValues");
-                Assert.Contains(rules, info => info.Type == "ContainsText" && info.Formulas.Count == 1);
-                Assert.Contains(rules, info => info.Type == "ContainsBlanks");
-                Assert.Contains(rules, info => info.Type == "NotContainsErrors");
-                Assert.Contains(rules, info => info.Type == "AboveAverage");
-                Assert.Contains(rules, info => info.Type == "TimePeriod" && info.TimePeriod == nameof(TimePeriodValues.Today));
+                Assert.Contains(rules, info => info.Type == ExcelConditionalFormatType.UniqueValues);
+                Assert.Contains(rules, info => info.Type == ExcelConditionalFormatType.ContainsText && info.Formulas.Count == 1);
+                Assert.Contains(rules, info => info.Type == ExcelConditionalFormatType.ContainsBlanks);
+                Assert.Contains(rules, info => info.Type == ExcelConditionalFormatType.NotContainsErrors);
+                Assert.Contains(rules, info => info.Type == ExcelConditionalFormatType.AboveAverage);
+                Assert.Contains(rules, info => info.Type == ExcelConditionalFormatType.TimePeriod && info.TimePeriod == ExcelConditionalTimePeriod.Today);
                 Assert.Empty(document.ValidateDocument());
             }
         }
@@ -181,9 +181,9 @@ namespace OfficeIMO.Tests {
             }
 
             using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
-                ExcelConditionalFormattingInfo info = Assert.Single(document.Sheets[0].GetConditionalFormattingRules("A1:A3"));
-                Assert.Equal("IconSet", info.Type);
-                Assert.Equal("ThreeTrafficLights1", info.IconSet);
+                ExcelConditionalFormat info = Assert.Single(document.Sheets[0].GetConditionalFormattingRules("A1:A3"));
+                Assert.Equal(ExcelConditionalFormatType.IconSet, info.Type);
+                Assert.Equal(ExcelIconSet.ThreeTrafficLights1, info.IconSet);
                 Assert.False(info.IconSetShowValue);
                 Assert.True(info.IconSetReverse);
                 Assert.Equal(3, info.IconSetThresholds.Count);

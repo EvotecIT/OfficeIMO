@@ -13,30 +13,31 @@ public sealed partial class RtfLosslessEditor {
     }
 
     /// <summary>
-    /// Adds, replaces, or removes a document information field while preserving the rest of the RTF stream.
+    /// Adds, replaces, or removes a document property while preserving the rest of the RTF stream.
     /// </summary>
     [PowerForge.Fluent.FluentMutator]
-    internal void SetInfo(RtfDocumentInfoField field, string? value) {
+    internal void SetProperty(RtfDocumentPropertyField field, string? value) {
         string destination = GetInfoDestination(field);
         RtfGroup root = SetInfo(_syntaxTree.Root, destination, value);
         _syntaxTree = new RtfSyntaxTree(root, _syntaxTree.Diagnostics);
     }
 
     /// <summary>
-    /// Adds, replaces, or removes a document information timestamp while preserving the rest of the RTF stream.
+    /// Adds, replaces, or removes a document property timestamp while preserving the rest of the RTF stream.
+    /// RTF stores no time zone, so the local date and time of <paramref name="value"/> are written.
     /// </summary>
     [PowerForge.Fluent.FluentMutator]
-    internal void SetInfoTimestamp(RtfDocumentInfoTimestampField field, DateTime? value) {
+    internal void SetPropertyTimestamp(RtfDocumentPropertyTimestampField field, DateTimeOffset? value) {
         string destination = GetInfoTimestampDestination(field);
-        RtfGroup root = SetInfoTimestamp(_syntaxTree.Root, destination, value);
+        RtfGroup root = SetInfoTimestamp(_syntaxTree.Root, destination, value?.DateTime);
         _syntaxTree = new RtfSyntaxTree(root, _syntaxTree.Diagnostics);
     }
 
     /// <summary>
-    /// Adds, replaces, or removes a numeric document information field while preserving the rest of the RTF stream.
+    /// Adds, replaces, or removes a numeric document property while preserving the rest of the RTF stream.
     /// </summary>
     [PowerForge.Fluent.FluentMutator]
-    internal void SetInfoNumber(RtfDocumentInfoNumberField field, int? value) {
+    internal void SetPropertyNumber(RtfDocumentPropertyNumberField field, int? value) {
         string controlName = GetInfoNumberControlName(field);
         RtfGroup root = SetInfoNumber(_syntaxTree.Root, controlName, value);
         _syntaxTree = new RtfSyntaxTree(root, _syntaxTree.Diagnostics);
@@ -240,40 +241,40 @@ public sealed partial class RtfLosslessEditor {
         return children.Any(node => node is RtfGroup || node is RtfControlWord control && control.Name != "info");
     }
 
-    private static string GetInfoDestination(RtfDocumentInfoField field) {
+    private static string GetInfoDestination(RtfDocumentPropertyField field) {
         return field switch {
-            RtfDocumentInfoField.Title => "title",
-            RtfDocumentInfoField.Subject => "subject",
-            RtfDocumentInfoField.Author => "author",
-            RtfDocumentInfoField.Manager => "manager",
-            RtfDocumentInfoField.Company => "company",
-            RtfDocumentInfoField.Operator => "operator",
-            RtfDocumentInfoField.Category => "category",
-            RtfDocumentInfoField.Keywords => "keywords",
-            RtfDocumentInfoField.Comments => "comment",
-            RtfDocumentInfoField.HyperlinkBase => "hlinkbase",
+            RtfDocumentPropertyField.Title => "title",
+            RtfDocumentPropertyField.Subject => "subject",
+            RtfDocumentPropertyField.Author => "author",
+            RtfDocumentPropertyField.Manager => "manager",
+            RtfDocumentPropertyField.Company => "company",
+            RtfDocumentPropertyField.LastModifiedBy => "operator",
+            RtfDocumentPropertyField.Category => "category",
+            RtfDocumentPropertyField.Keywords => "keywords",
+            RtfDocumentPropertyField.Description => "comment",
+            RtfDocumentPropertyField.HyperlinkBase => "hlinkbase",
             _ => throw new ArgumentOutOfRangeException(nameof(field), field, "Unsupported RTF document information field.")
         };
     }
 
-    private static string GetInfoTimestampDestination(RtfDocumentInfoTimestampField field) {
+    private static string GetInfoTimestampDestination(RtfDocumentPropertyTimestampField field) {
         return field switch {
-            RtfDocumentInfoTimestampField.Created => "creatim",
-            RtfDocumentInfoTimestampField.Revised => "revtim",
-            RtfDocumentInfoTimestampField.Printed => "printim",
-            RtfDocumentInfoTimestampField.BackedUp => "buptim",
+            RtfDocumentPropertyTimestampField.Created => "creatim",
+            RtfDocumentPropertyTimestampField.Modified => "revtim",
+            RtfDocumentPropertyTimestampField.LastPrinted => "printim",
+            RtfDocumentPropertyTimestampField.BackedUp => "buptim",
             _ => throw new ArgumentOutOfRangeException(nameof(field), field, "Unsupported RTF document information timestamp field.")
         };
     }
 
-    private static string GetInfoNumberControlName(RtfDocumentInfoNumberField field) {
+    private static string GetInfoNumberControlName(RtfDocumentPropertyNumberField field) {
         return field switch {
-            RtfDocumentInfoNumberField.EditingMinutes => "edmins",
-            RtfDocumentInfoNumberField.NumberOfPages => "nofpages",
-            RtfDocumentInfoNumberField.NumberOfWords => "nofwords",
-            RtfDocumentInfoNumberField.NumberOfCharacters => "nofchars",
-            RtfDocumentInfoNumberField.NumberOfCharactersWithSpaces => "nofcharsws",
-            RtfDocumentInfoNumberField.InternalVersion => "vern",
+            RtfDocumentPropertyNumberField.EditingMinutes => "edmins",
+            RtfDocumentPropertyNumberField.NumberOfPages => "nofpages",
+            RtfDocumentPropertyNumberField.NumberOfWords => "nofwords",
+            RtfDocumentPropertyNumberField.NumberOfCharacters => "nofchars",
+            RtfDocumentPropertyNumberField.NumberOfCharactersWithSpaces => "nofcharsws",
+            RtfDocumentPropertyNumberField.InternalVersion => "vern",
             _ => throw new ArgumentOutOfRangeException(nameof(field), field, "Unsupported RTF document information number field.")
         };
     }

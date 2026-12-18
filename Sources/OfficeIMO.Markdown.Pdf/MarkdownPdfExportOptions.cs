@@ -79,7 +79,7 @@ public sealed class MarkdownPdfExportOptions : OfficeOutputOptions {
 
     /// <summary>
     /// Use common front matter keys such as title, author, subject, description, keywords, and tags as PDF metadata
-    /// where <see cref="PdfCore.PdfCreateOptions.Metadata"/> leaves a value null.
+    /// where <see cref="PdfCore.PdfCreateOptions.Properties"/> leaves a value null.
     /// </summary>
     public bool MetadataFromFrontMatter { get; set; } = true;
 

@@ -68,7 +68,7 @@ public sealed class OfficeDocumentHiddenDataTests {
 
         Assert.Contains(report.Findings, finding => finding.Kind == expected && finding.Outcome == OfficeHiddenDataOutcome.Found);
         OfficeHiddenDataResult removed = OfficeDocument.RemoveHiddenData(data, name);
-        Assert.DoesNotContain(OfficeDocument.InspectHiddenData(removed.ToArray(), name).Findings, finding => finding.Kind == expected);
+        Assert.DoesNotContain(OfficeDocument.InspectHiddenData(removed.ToBytes(), name).Findings, finding => finding.Kind == expected);
     }
 
     private static byte[] CreateBytes(string name) {

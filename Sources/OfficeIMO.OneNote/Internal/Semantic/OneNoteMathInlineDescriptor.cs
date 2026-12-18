@@ -31,7 +31,7 @@ internal static class OneNoteMathRunPreservation {
             StyleObjectId = source.StyleObjectId
         };
         CopyStyle(source.Style, clone.Style);
-        foreach (OneNoteOpaqueProperty property in source.UnknownProperties) clone.UnknownProperties.Add(property);
+        foreach (OneNoteOpaqueProperty property in source.UnknownProperties) clone.UnknownPropertyList.Add(property);
         return clone;
     }
 

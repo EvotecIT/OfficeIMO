@@ -67,8 +67,8 @@ internal static partial class FixtureCorpus {
         for (int number = 1; number <= 2; number++) {
             var page = new OneNotePage { Title = "SERVICE REVIEW " + number };
             var paragraph = new OneNoteParagraph();
-            paragraph.Runs.Add(new OneNoteTextRun { Text = "Completed actions: 9 of 12", Style = { FontFamily = family, FontSize = OfficeLength.Points(12) } });
-            page.DirectContent.Add(paragraph);
+            paragraph.AddRun(new OneNoteTextRun { Text = "Completed actions: 9 of 12", Style = { FontFamily = family, FontSize = OfficeLength.Points(12) } });
+            page.AddDirectContent(paragraph);
             section.AddPage(page);
         }
         section.Save(Path.Combine(output, "service-review.one"));

@@ -18,7 +18,7 @@ internal sealed partial class HtmlToMarkdownConverter {
             }
 
             foreach (var block in ConvertNodesToBlocks(new[] { child }, context)) {
-                details.ChildBlocks.Add(block);
+                details.AddChildBlock(block);
             }
         }
 

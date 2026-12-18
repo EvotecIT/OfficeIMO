@@ -51,10 +51,10 @@ var page = new OneNotePage { Title = "Release checklist" };
 
 foreach (string task in new[] { "Validate the package", "Update the docs", "Publish" }) {
     var item = new OneNoteParagraph {
-        List = new OneNoteListInfo { Ordered = false, Level = 0 }
+        List = new OneNoteListFormat { Ordered = false, Level = 0 }
     };
-    item.Runs.Add(new OneNoteTextRun { Text = task });
-    page.DirectContent.Add(item);
+    item.AddRun(new OneNoteTextRun { Text = task });
+    page.AddDirectContent(item);
 }
 
 section.AddPage(page);
@@ -109,8 +109,8 @@ using OneNoteSection section = OneNoteSection.Load("Planning.one");
 OneNotePage page = section.Pages[0];
 
 var paragraph = new OneNoteParagraph();
-paragraph.Runs.Add(new OneNoteTextRun { Text = "Added offline by OfficeIMO" });
-page.DirectContent.Add(paragraph);
+paragraph.AddRun(new OneNoteTextRun { Text = "Added offline by OfficeIMO" });
+page.AddDirectContent(paragraph);
 
 section.Save("Planning-updated.one");
 ```

@@ -177,7 +177,7 @@ internal static class MarkdownInlineMetadataSourceSpans {
         inline?.TitleSourceSpan;
 
     internal static MarkdownSourceSpan? GetImageLinkTargetSpan(ImageLinkInline? inline) =>
-        inline?.LinkUrlSourceSpan;
+        inline?.HyperlinkSourceSpan;
 
     internal static MarkdownSourceSpan? GetImageLinkTitleSpan(ImageLinkInline? inline) =>
         inline?.LinkTitleSourceSpan;

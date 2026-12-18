@@ -23,7 +23,7 @@ public static partial class MarkdownPdfConverterExtensions {
             image.Height?.ToPoints(),
             image.PlainAltText ?? image.AltText,
             image.Caption,
-            NormalizeAbsoluteLink(image.LinkUrl),
+            NormalizeAbsoluteLink(image.Hyperlink),
             image.LinkTitle ?? image.PlainAltText ?? image.AltText,
             options,
             visualTheme);
@@ -40,7 +40,7 @@ public static partial class MarkdownPdfConverterExtensions {
         }
 
         if (inlines.Nodes[0] is ImageLinkInline imageLink) {
-            RenderInlineImageFigure(pdf, imageLink.ImageUrl, imageLink.PlainAltText.Length == 0 ? imageLink.AltText : imageLink.PlainAltText, imageLink.Title, imageLink.LinkUrl, imageLink.LinkTitle, options, visualTheme);
+            RenderInlineImageFigure(pdf, imageLink.ImageUrl, imageLink.PlainAltText.Length == 0 ? imageLink.AltText : imageLink.PlainAltText, imageLink.Title, imageLink.Hyperlink, imageLink.LinkTitle, options, visualTheme);
             return true;
         }
 

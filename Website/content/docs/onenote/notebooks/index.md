@@ -124,8 +124,8 @@ var section = OneNoteSection.Create();
 section.Name = "Meetings";
 var page = new OneNotePage { Title = "Kickoff" };
 var paragraph = new OneNoteParagraph();
-paragraph.Runs.Add(new OneNoteTextRun { Text = "Agreed scope and timeline." });
-page.DirectContent.Add(paragraph);
+paragraph.AddRun(new OneNoteTextRun { Text = "Agreed scope and timeline." });
+page.AddDirectContent(paragraph);
 section.AddPage(page);
 notebook.AddSection(section);
 

@@ -490,7 +490,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             var toc = new TocBlock {
                 NormalizeLevels = true
             };
-            toc.Entries.Add(new TocBlock.Entry {
+            toc.AddEntry(new TocBlock.Entry {
                 Level = 2,
                 Text = "åHeading",
                 Anchor = "åheading"
@@ -548,8 +548,8 @@ namespace OfficeIMO.Tests.MarkdownSuite {
                 .Link("ålink", "https://example.com/docs", "åLink title")
                 .Image("åImage alt", "https://example.com/image.png", "åImage title")
                 .ImageLink("åBadge", "https://img.example/badge.svg", "https://example.com", "åBadge title", "åBadge link"));
-            var image = new ImageBlock("https://example.com/photo.png", "åBlock alt", "åBlock title", linkUrl: "https://example.com/photo", linkTitle: "åBlock link");
-            image.PictureSources.Add(new ImagePictureSource(
+            var image = new ImageBlock("https://example.com/photo.png", "åBlock alt", "åBlock title", hyperlink: "https://example.com/photo", linkTitle: "åBlock link");
+            image.AddPictureSource(new ImagePictureSource(
                 "https://example.com/photo.webp",
                 "(min-width: 960px)",
                 "image/webp",
@@ -580,7 +580,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
         [Fact]
         public void HtmlOptions_Can_Render_NonAscii_Generated_Attribute_Metadata_Literally_For_Markdig_Style_Output() {
             var toc = new TocBlock();
-            toc.Entries.Add(new TocBlock.Entry {
+            toc.AddEntry(new TocBlock.Entry {
                 Level = 2,
                 Text = "åToc",
                 Anchor = "åtoc"
@@ -727,11 +727,11 @@ namespace OfficeIMO.Tests.MarkdownSuite {
         [Fact]
         public void Linked_Image_Block_Renders_Linked_Markdown_And_Html() {
             var doc = MarkdownDocument.Create();
-            doc.Add(new ImageBlock("images/photo.png", "Alt text", "Title text", linkUrl: "https://example.com/docs", linkTitle: "Read more", linkTarget: "_self", linkRel: "nofollow"));
+            doc.Add(new ImageBlock("images/photo.png", "Alt text", "Title text", hyperlink: "https://example.com/docs", linkTitle: "Read more", linkTarget: "_self", linkRel: "nofollow"));
             doc.Caption("Photo caption");
 
             var block = Assert.IsType<ImageBlock>(Assert.Single(doc.Blocks));
-            Assert.Equal("https://example.com/docs", block.LinkUrl);
+            Assert.Equal("https://example.com/docs", block.Hyperlink);
             Assert.Equal("Read more", block.LinkTitle);
             Assert.Equal("_self", block.LinkTarget);
             Assert.Equal("nofollow", block.LinkRel);
@@ -749,7 +749,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
         [Fact]
         public void Linked_Image_Block_Hardens_TargetBlank_Rel_In_Html() {
             var doc = MarkdownDocument.Create();
-            doc.Add(new ImageBlock("images/photo.png", "Alt text", "Title text", linkUrl: "https://example.com/docs", linkTitle: "Read more", linkTarget: "_blank"));
+            doc.Add(new ImageBlock("images/photo.png", "Alt text", "Title text", hyperlink: "https://example.com/docs", linkTitle: "Read more", linkTarget: "_blank"));
             doc.Caption("Photo caption");
 
             var block = Assert.IsType<ImageBlock>(Assert.Single(doc.Blocks));
@@ -794,13 +794,13 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             var image = new ImageBlock("https://example.com/media/storm-wide.webp", "Flooded street at dawn", "Open full photo", OfficeIMO.OfficeLength.Pixels(1280), OfficeIMO.OfficeLength.Pixels(720)) {
                 PictureFallbackPath = "https://example.com/media/storm-fallback.jpg"
             };
-            image.PictureSources.Add(new ImagePictureSource(
+            image.AddPictureSource(new ImagePictureSource(
                 "https://example.com/media/storm-wide.webp",
                 "(min-width: 960px)",
                 "image/webp",
                 "100vw",
                 "https://example.com/media/storm-wide.webp 1x, https://example.com/media/storm-wide@2x.webp 2x"));
-            image.PictureSources.Add(new ImagePictureSource(
+            image.AddPictureSource(new ImagePictureSource(
                 "https://example.com/media/storm-mobile.webp",
                 "(max-width: 959px)",
                 "image/webp",
@@ -826,13 +826,13 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             var image = new ImageBlock("https://example.com/media/storm-wide.webp?fit=cover&crop=10,20,300,400", "Flooded street at dawn", "Open full photo", OfficeIMO.OfficeLength.Pixels(1280), OfficeIMO.OfficeLength.Pixels(720)) {
                 PictureFallbackPath = "https://example.com/media/storm-fallback.jpg?download=1"
             };
-            image.PictureSources.Add(new ImagePictureSource(
+            image.AddPictureSource(new ImagePictureSource(
                 "https://example.com/media/storm-wide.webp?fit=cover&crop=10,20,300,400",
                 "(min-width: 960px)",
                 "image/webp",
                 "(min-width: 960px) 90vw, 100vw",
                 "https://example.com/media/storm-wide.webp?fit=cover&crop=10,20,300,400 640w, https://example.com/media/storm-wide.webp?fit=cover&crop=20,40,600,800 1280w"));
-            image.PictureSources.Add(new ImagePictureSource(
+            image.AddPictureSource(new ImagePictureSource(
                 "https://example.com/media/storm-mobile.webp?fit=cover&crop=5,10,200,250",
                 "(max-width: 959px)",
                 "image/webp",

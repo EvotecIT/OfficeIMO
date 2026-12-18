@@ -190,7 +190,7 @@ namespace OfficeIMO.Word.Markdown {
                 _runs.Add(CreateDetachedRun(_document, inline.Text, _fmt, _defaultFont));
 
             protected override void VisitImageLinkInline(Omd.ImageLinkInline inline) =>
-                _runs.Add(CreateDetachedRun(_document, inline.AltText ?? inline.ImageUrl ?? inline.LinkUrl ?? string.Empty, _fmt, _defaultFont));
+                _runs.Add(CreateDetachedRun(_document, inline.AltText ?? inline.ImageUrl ?? inline.Hyperlink ?? string.Empty, _fmt, _defaultFont));
 
             protected override void VisitFootnoteRefInline(Omd.FootnoteRefInline inline) =>
                 _runs.Add(CreateDetachedRun(_document, "[^" + inline.Label + "]", _fmt, _defaultFont));
@@ -459,7 +459,7 @@ namespace OfficeIMO.Word.Markdown {
             }
 
             protected override void VisitImageLinkInline(Omd.ImageLinkInline inline) {
-                var linkUrl = inline.LinkUrl ?? string.Empty;
+                var linkUrl = inline.Hyperlink ?? string.Empty;
                 var label = inline.AltText ?? inline.ImageUrl ?? linkUrl;
                 try {
                     if (string.IsNullOrEmpty(linkUrl)) {

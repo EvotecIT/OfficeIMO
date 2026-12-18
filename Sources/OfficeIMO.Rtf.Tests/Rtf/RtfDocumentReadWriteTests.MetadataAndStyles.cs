@@ -270,7 +270,7 @@ public partial class RtfDocumentReadWriteTests {
         Assert.Equal(2, style.LeftBorder.ColorIndex);
         Assert.Equal(RtfBorderStyle.Dotted, style.BottomBorder.Style);
         Assert.Equal(RtfBorderStyle.Dashed, style.RightBorder.Style);
-        Assert.Equal(OfficeAlignment.Center, style.ParagraphAlignment);
+        Assert.Equal(OfficeAlignment.Center, style.Alignment);
         Assert.Equal(3, Assert.Single(result.Paragraphs).StyleId);
     }
 
@@ -336,7 +336,7 @@ public partial class RtfDocumentReadWriteTests {
         const string rtf = @"{\rtf1\ansi{\info{\title Title}{\subject Subject}{\author Author}{\manager Manager}{\company Company}{\operator Operator}{\category Category}{\keywords one,two}{\doccomm Comment}{\hlinkbase https://example.test/}{\creatim\yr2026\mo6\dy15\hr10\min20\sec30}{\revtim\yr2026\mo6\dy16\hr11\min21\sec31}\edmins42\nofpages7\nofwords120\nofchars600\nofcharsws700\vern123}\pard Body\par}";
 
         RtfDocument result = RtfDocument.Parse(rtf);
-        RtfDocumentInfo info = result.Properties;
+        RtfDocumentProperties info = result.Properties;
 
         Assert.Equal(rtf, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
         Assert.Equal("Title", info.Title);
@@ -344,13 +344,13 @@ public partial class RtfDocumentReadWriteTests {
         Assert.Equal("Author", info.Author);
         Assert.Equal("Manager", info.Manager);
         Assert.Equal("Company", info.Company);
-        Assert.Equal("Operator", info.Operator);
+        Assert.Equal("Operator", info.LastModifiedBy);
         Assert.Equal("Category", info.Category);
         Assert.Equal("one,two", info.Keywords);
-        Assert.Equal("Comment", info.Comments);
+        Assert.Equal("Comment", info.Description);
         Assert.Equal("https://example.test/", info.HyperlinkBase);
-        Assert.Equal(new DateTime(2026, 6, 15, 10, 20, 30), info.Created);
-        Assert.Equal(new DateTime(2026, 6, 16, 11, 21, 31), info.Revised);
+        Assert.Equal(new DateTimeOffset(2026, 6, 15, 10, 20, 30, TimeSpan.Zero), info.Created);
+        Assert.Equal(new DateTimeOffset(2026, 6, 16, 11, 21, 31, TimeSpan.Zero), info.Modified);
         Assert.Equal(42, info.EditingMinutes);
         Assert.Equal(7, info.NumberOfPages);
         Assert.Equal(120, info.NumberOfWords);
@@ -359,14 +359,14 @@ public partial class RtfDocumentReadWriteTests {
         Assert.Equal(123, info.InternalVersion);
 
         string written = result.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
-        RtfDocumentInfo writtenInfo = RtfDocument.Parse(written).Properties;
+        RtfDocumentProperties writtenInfo = RtfDocument.Parse(written).Properties;
 
         Assert.Contains(@"{\hlinkbase https://example.test/}", written, StringComparison.Ordinal);
         Assert.Contains(@"{\creatim\yr2026\mo6\dy15\hr10\min20\sec30}", written, StringComparison.Ordinal);
         Assert.Contains(@"\edmins42", written, StringComparison.Ordinal);
         Assert.Equal(info.Title, writtenInfo.Title);
         Assert.Equal(info.Created, writtenInfo.Created);
-        Assert.Equal(info.Revised, writtenInfo.Revised);
+        Assert.Equal(info.Modified, writtenInfo.Modified);
         Assert.Equal(info.NumberOfCharactersWithSpaces, writtenInfo.NumberOfCharactersWithSpaces);
         Assert.Equal(info.InternalVersion, writtenInfo.InternalVersion);
     }

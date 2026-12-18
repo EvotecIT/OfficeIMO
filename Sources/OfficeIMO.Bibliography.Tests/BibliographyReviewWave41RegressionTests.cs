@@ -9,8 +9,8 @@ public sealed class BibliographyReviewWave41RegressionTests {
     public void Canonical_NBIB_output_reopens_through_automatic_detection(BibliographyItemType type) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.Nbib });
         var item = new BibliographyItem { Key = "123", Type = type, Title = "Detected" };
-        item.Identifiers.Add(new BibliographyIdentifier("PMID", "123"));
-        document.Items.Add(item);
+        item.AddIdentifier(new BibliographyIdentifier("PMID", "123"));
+        document.AddItem(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyDocument reopened = BibliographyDocument.Parse(written.Content);

@@ -120,8 +120,8 @@ public partial class PdfDocumentRasterVisualBaselineTests {
         list.SetBullets(
             new[] { "Explicit hanging indent", "Tight but readable prefix" },
             configure: paragraph => {
-                paragraph.LeftMargin(global::OfficeIMO.OfficeLength.Points(22));
-                paragraph.Hanging(global::OfficeIMO.OfficeLength.Points(10));
+                paragraph.IndentStart(global::OfficeIMO.OfficeLength.Points(22));
+                paragraph.HangingIndent(global::OfficeIMO.OfficeLength.Points(10));
             });
 
         PowerPointTable table = slide.AddTable(2, 2, new PowerPointTableOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(118), Width = global::OfficeIMO.OfficeLength.Points(132), Height = global::OfficeIMO.OfficeLength.Points(40) });

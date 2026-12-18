@@ -115,7 +115,7 @@ internal static class CodecMappings {
     }
 
     internal static void AddIdentifier(BibliographyItem item, string scheme, string? value) {
-        if (!string.IsNullOrWhiteSpace(value)) item.Identifiers.Add(new BibliographyIdentifier(scheme, value!));
+        if (!string.IsNullOrWhiteSpace(value)) item.IdentifierList.Add(new BibliographyIdentifier(scheme, value!));
     }
 
     internal static bool IsCslIdentifierScheme(string scheme) =>

@@ -341,11 +341,11 @@ Markdown HTML options use the `OfficeHtmlStyle` that the Word, Excel and PowerPo
 
 ## ADF documents use `Create`, `Load`, `Save` and their options
 
-`AdfDocument.Create(options)` replaces the constructors and, like every other document type, takes only its options (`AdfCreateOptions`, with the schema `Version`); add top-level nodes to `Content`. Documents load with `Load` from a path, stream or bytes and with `Parse` from text, and save with `Save` to their path or stream, `SaveAsync` and `ToBytes`, each returning an `OfficeConversionReport`; `ToJson` still returns the JSON text. `AdfLoadOptions` is a standalone load options type with `MaxInputBytes` (a `long`), the graph and text limits in `Limits` and `OnReport`; it no longer derives from `AdfProcessingOptions`. `AdfSaveOptions` holds the limits in `Limits`, and `AdfSaveOptions.Indented` replaces the `indented` argument.
+`AdfDocument.Create(options)` replaces the constructors and, like every other document type, takes only its options (`AdfCreateOptions`, with the schema `Version`); add top-level nodes with `AddContent`. Documents load with `Load` from a path, stream or bytes and with `Parse` from text, and save with `Save` to their path or stream, `SaveAsync` and `ToBytes`, each returning an `OfficeConversionReport`; `ToJson` still returns the JSON text. `AdfLoadOptions` is a standalone load options type with `MaxInputBytes` (a `long`), the graph and text limits in `Limits` and `OnReport`; it no longer derives from `AdfProcessingOptions`. `AdfSaveOptions` holds the limits in `Limits`, and `AdfSaveOptions.Indented` replaces the `indented` argument.
 
 | Before | After |
 | --- | --- |
-| `new AdfDocument(blocks)` | `AdfDocument.Create().Content(blocks)` |
+| `new AdfDocument(blocks)` | `var document = AdfDocument.Create(); foreach (AdfNode block in blocks) document.AddContent(block);` |
 | `new AdfLoadOptions { MaxDepth = 32 }` | `new AdfLoadOptions { Limits = { MaxDepth = 32 } }` |
 | `File.WriteAllText(path, document.ToJson())` | `document.Save(path)` |
 | `document.ToJson(indented: true)` | `document.ToJson(new AdfSaveOptions { Indented = true })` |

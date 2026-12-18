@@ -228,14 +228,14 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
 
             VisioNetworkZoneRecord zone = new("perimeter", "Perimeter", 0, 0, 3, 1);
-            zone.ShapeData.Add("Owner", "Network Security");
+            zone.SetShapeData("Owner", "Network Security");
             VisioNetworkNodeRecord internet = new("internet", "Internet", 0, 0, VisioNetworkNodeKind.Internet);
             VisioNetworkNodeRecord firewall = new("firewall", "Firewall", 1, 0, VisioNetworkNodeKind.Firewall);
-            firewall.ShapeData.Add("Policy", "Deny inbound");
+            firewall.SetShapeData("Policy", "Deny inbound");
             firewall.HyperlinkAddress = "https://example.org/firewall";
             VisioNetworkNodeRecord core = new("core", "Core", 2, 0, VisioNetworkNodeKind.Switch);
             VisioNetworkLinkRecord wan = new("internet-firewall", "internet", "firewall", VisioNetworkLinkKind.Ethernet, "WAN");
-            wan.ShapeData.Add("Policy", "filtered");
+            wan.SetShapeData("Policy", "filtered");
             VisioNetworkLinkRecord uplink = new("firewall-core", "firewall", "core", VisioNetworkLinkKind.Trunk, "uplink");
             VisioNetworkCalloutRecord callout = new("core-note", "core", "Segmented trunk", VisioSide.Top) {
                 Width = OfficeLength.Inches(2.2),

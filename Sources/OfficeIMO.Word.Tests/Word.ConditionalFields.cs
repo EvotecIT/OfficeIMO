@@ -10,7 +10,7 @@ namespace OfficeIMO.Tests {
         public void Test_UpdateFields_EvaluatesIfFieldsFromNestedResults() {
             string filePath = Path.Combine(_directoryWithFiles, "UpdateFieldsIf.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.DocumentVariables["Status"] = "Active";
+                document.SetDocumentVariable("Status", "Active");
                 WordPartXml.EditBody(document, body => {
                     // The nested DOCVARIABLE result takes part in a wildcard comparison; \* Upper applies to the selected text.
                     body.Append(FieldParagraph(ConditionalField(new object[] {
@@ -103,9 +103,9 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_UpdateFields_IfFieldsTreatNestedResultsAsLiteralText() {
             using WordDocument document = WordDocument.Create();
-            document.DocumentVariables["Share"] = @"\\server\docs";
-            document.DocumentVariables["Name"] = "Ann \"Bee\" Lee";
-            document.DocumentVariables["City"] = "New York";
+            document.SetDocumentVariable("Share", @"\\server\docs");
+            document.SetDocumentVariable("Name", "Ann \"Bee\" Lee");
+            document.SetDocumentVariable("City", "New York");
             WordPartXml.EditBody(document, body => {
                 body.Append(FieldParagraph(ConditionalField(new object[] {
                     " IF 1 = 1 \"", ConditionalField(new object[] { " DOCVARIABLE Share " }, "stale"), "\" \"none\" "
@@ -127,8 +127,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_IfFields_EmptyInstructionRunsDoNotSplitAdjacentNestedResults() {
             using (WordDocument document = WordDocument.Create()) {
-                document.DocumentVariables["Left"] = "1";
-                document.DocumentVariables["Right"] = "2";
+                document.SetDocumentVariable("Left", "1");
+                document.SetDocumentVariable("Right", "2");
                 WordPartXml.EditBody(document, body => body.Append(FieldParagraph(ConditionalField(new object[] {
                     " IF ", ConditionalField(new object[] { " DOCVARIABLE Left " }, "stale"), "",
                     ConditionalField(new object[] { " DOCVARIABLE Right " }, "stale"), " = 12 \"yes\" \"no\" "
@@ -157,8 +157,8 @@ namespace OfficeIMO.Tests {
         public void Test_IfFields_AdjacentNestedResultsFormOneOperand(string suffix) {
             string comparison = suffix + " = \"New York" + suffix + "\" \"yes\" \"no\" ";
             using (WordDocument document = WordDocument.Create()) {
-                document.DocumentVariables["Left"] = "New ";
-                document.DocumentVariables["Right"] = "York";
+                document.SetDocumentVariable("Left", "New ");
+                document.SetDocumentVariable("Right", "York");
                 WordPartXml.EditBody(document, body => body.Append(FieldParagraph(ConditionalField(new object[] {
                     " IF ", ConditionalField(new object[] { " DOCVARIABLE Left " }, "stale"),
                     ConditionalField(new object[] { " DOCVARIABLE Right " }, "stale"), comparison

@@ -18,7 +18,7 @@ internal static class LinkedResourceGuide {
             .H2("Start with a runnable example")
             .Paragraph(p => {
                 p.AddText("Open the ");
-                p.AddLink("OfficeIMO examples directory", repository + "/tree/master/Sources/OfficeIMO.Examples");
+                p.AddHyperlink("OfficeIMO examples directory", repository + "/tree/master/Sources/OfficeIMO.Examples");
                 p.AddText(" and choose a format close to your intended output. Keep the generated file alongside its input data.");
             })
             .H2("Keep these references close")

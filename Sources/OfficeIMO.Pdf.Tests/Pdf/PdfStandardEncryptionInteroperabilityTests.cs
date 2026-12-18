@@ -24,7 +24,7 @@ public sealed class PdfStandardEncryptionInteroperabilityTests {
 
         PdfDocumentInfo info = PdfInspector.Inspect(pdf, new PdfLoadOptions { Password = password });
 
-        Assert.Equal(expected, info.Metadata.Title);
+        Assert.Equal(expected, info.Properties.Title);
         Assert.Equal(PdfPasswordAuthenticationRole.User, info.Security.PasswordAuthenticationRole);
         Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() => PdfInspector.Inspect(pdf, new PdfLoadOptions { Password = "SaSL-prep" })).Reason);
     }
@@ -44,7 +44,7 @@ public sealed class PdfStandardEncryptionInteroperabilityTests {
             var options = new PdfLoadOptions { Password = password, ParsingMode = mode };
             PdfDocumentInfo info = PdfInspector.Inspect(pdf, options);
 
-            Assert.Equal("Padded entries R6", info.Metadata.Title);
+            Assert.Equal("Padded entries R6", info.Properties.Title);
             Assert.Equal(6, info.Security.EncryptionRevision);
             Assert.Equal(-1052, info.Security.EncryptionPermissions);
             Assert.Equal(role, info.Security.PasswordAuthenticationRole);
@@ -97,7 +97,7 @@ public sealed class PdfStandardEncryptionInteroperabilityTests {
             var options = new PdfLoadOptions { Password = password, AesCryptographyProvider = provider };
             PdfDocumentInfo info = PdfInspector.Inspect(pdf, options);
 
-            Assert.Equal("AES-GCM R7", info.Metadata.Title);
+            Assert.Equal("AES-GCM R7", info.Properties.Title);
             Assert.Equal(7, info.Security.EncryptionRevision);
             Assert.Equal(6, info.Security.EncryptionVersion);
             Assert.Equal(role, info.Security.PasswordAuthenticationRole);
@@ -129,7 +129,7 @@ public sealed class PdfStandardEncryptionInteroperabilityTests {
         var options = new PdfLoadOptions { Password = "open" };
 
         Assert.Contains(text, Text(pdf, options), StringComparison.Ordinal);
-        Assert.Equal(text, PdfInspector.Inspect(pdf, options).Metadata.Title);
+        Assert.Equal(text, PdfInspector.Inspect(pdf, options).Properties.Title);
     }
 
     // ISO 32000-2 7.3.10 lets /CF, the crypt filter dictionaries and their entries be indirect objects; they are read before decryption.
@@ -141,7 +141,7 @@ public sealed class PdfStandardEncryptionInteroperabilityTests {
 
         Assert.Contains(text, PdfDocument.Load(pdf).ExtractText(), StringComparison.Ordinal);
         PdfDocumentInfo info = PdfInspector.Inspect(pdf);
-        Assert.Equal(text, info.Metadata.Title);
+        Assert.Equal(text, info.Properties.Title);
         Assert.Equal(-4, info.Security.EncryptionPermissions);
     }
 
@@ -211,7 +211,7 @@ public sealed class PdfStandardEncryptionInteroperabilityTests {
     public void Revision3WithoutLengthOpensWithTheDefaultOrAWrittenKeyLength(string fixture, string expected) {
         byte[] pdf = Fixture(fixture);
 
-        Assert.Equal(expected, PdfInspector.Inspect(pdf, new PdfLoadOptions { Password = "open" }).Metadata.Title);
+        Assert.Equal(expected, PdfInspector.Inspect(pdf, new PdfLoadOptions { Password = "open" }).Properties.Title);
         // The fixtures restrict extraction for the user, so the text is read with the owner password.
         Assert.Contains(expected, Text(pdf, new PdfLoadOptions { Password = "owner" }), StringComparison.Ordinal);
     }

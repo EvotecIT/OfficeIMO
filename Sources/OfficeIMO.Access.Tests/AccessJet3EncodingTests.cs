@@ -20,12 +20,12 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(type, document.Tables[tableName].Columns[columnName].DataType);
             using (AccessDataReader rows = document.Tables[tableName].OpenDataReader()) {
                 int ordinal = rows.GetOrdinal(columnName); Assert.Equal(typeof(AccessOpaqueValue), rows.GetFieldType(ordinal));
-                Assert.True(rows.Read()); Assert.Equal(expected, Assert.IsType<AccessOpaqueValue>(rows.GetValue(ordinal)).GetBytes());
+                Assert.True(rows.Read()); Assert.Equal(expected, Assert.IsType<AccessOpaqueValue>(rows.GetValue(ordinal)).ToBytes());
             }
             using (AccessDataReader rows = document.Tables[tableName].OpenDataReader()) {
                 var table = new DataTable(); table.Load(rows);
                 Assert.Equal(typeof(AccessOpaqueValue), table.Columns[columnName]!.DataType);
-                Assert.Equal(expected, Assert.IsType<AccessOpaqueValue>(table.Rows[0][columnName]).GetBytes());
+                Assert.Equal(expected, Assert.IsType<AccessOpaqueValue>(table.Rows[0][columnName]).ToBytes());
             }
         }
 
@@ -64,7 +64,7 @@ namespace OfficeIMO.Access.Tests {
             using (AccessDocument original = AccessDocument.Load(new MemoryStream(bytes))) {
                 Assert.True(original.Queries["UnionQuery"].HasSql);
                 Assert.Equal("User Name", Assert.Single(original.Queries["UpdateQuery"].Parameters).Name);
-                expectedRecords = original.Queries[queryName].NativeRecords.Select(r => r.NativeBytes.GetBytes()).ToArray();
+                expectedRecords = original.Queries[queryName].NativeRecords.Select(r => r.NativeBytes.ToBytes()).ToArray();
             }
             SetCodePage(bytes, ColumnOffset(bytes, "MSysQueries", columnName), 932);
             using AccessDocument document = AccessDocument.Load(new MemoryStream(bytes));
@@ -72,10 +72,10 @@ namespace OfficeIMO.Access.Tests {
             Assert.False(query.HasSql); Assert.Throws<NotSupportedException>(() => query.Sql);
             Assert.Contains(query.Diagnostics, d => d.Code == "access.query.text-encoding-opaque");
             Assert.Equal(expectedRecords.Length, query.NativeRecords.Count);
-            for (int i = 0; i < expectedRecords.Length; i++) Assert.Equal(expectedRecords[i], query.NativeRecords[i].NativeBytes.GetBytes());
+            for (int i = 0; i < expectedRecords.Length; i++) Assert.Equal(expectedRecords[i], query.NativeRecords[i].NativeBytes.ToBytes());
             using AccessDataReader rows = document.SystemTables["MSysQueries"].OpenDataReader();
             Assert.Equal(typeof(AccessOpaqueValue), rows.GetFieldType(rows.GetOrdinal(columnName)));
-            bool opaque = false; while (rows.Read()) if (rows[columnName] is AccessOpaqueValue value) { Assert.NotEmpty(value.GetBytes()); opaque = true; }
+            bool opaque = false; while (rows.Read()) if (rows[columnName] is AccessOpaqueValue value) { Assert.NotEmpty(value.ToBytes()); opaque = true; }
             Assert.True(opaque);
             if (columnName == "Name1") {
                 Assert.Empty(document.Queries["UpdateQuery"].Parameters);
@@ -88,7 +88,7 @@ namespace OfficeIMO.Access.Tests {
             byte[] bytes = Fixture("testV1997.mdb");
             byte[] row;
             using (AccessDocument original = AccessDocument.Load(new MemoryStream(bytes)))
-                row = original.Catalog.Single(e => e.Name == "Table1" && e.NativeType == 1).NativeRecord!.GetBytes();
+                row = original.Catalog.Single(e => e.Name == "Table1" && e.NativeType == 1).NativeRecord!.ToBytes();
             int rowStart = CatalogRowOffset(bytes, row);
             int foreign = ColumnOffset(bytes, "MSysObjects", "ForeignName"), name = ColumnOffset(bytes, "MSysObjects", "Name"), type = ColumnOffset(bytes, "MSysObjects", "Type");
             CopyVariableIndex(bytes, name, foreign); SetCodePage(bytes, foreign, 932);
@@ -102,15 +102,15 @@ namespace OfficeIMO.Access.Tests {
             Assert.Contains(table.Diagnostics, d => d.Code == "access.linked-table.encoding-opaque");
             Assert.Throws<NotSupportedException>(() => table.OpenDataReader());
             using AccessDataReader rows = document.SystemTables["MSysObjects"].OpenDataReader();
-            while (rows.Read()) if (Equals(rows["Name"], "Table1")) Assert.Equal(Encoding.ASCII.GetBytes("Table1"), Assert.IsType<AccessOpaqueValue>(rows["ForeignName"]).GetBytes());
+            while (rows.Read()) if (Equals(rows["Name"], "Table1")) Assert.Equal(Encoding.ASCII.GetBytes("Table1"), Assert.IsType<AccessOpaqueValue>(rows["ForeignName"]).ToBytes());
         }
 
         private static byte[] ConnectionFixture(bool shortText) {
             byte[] bytes = Fixture("testV1997.mdb");
             byte[] row, properties;
             using (AccessDocument original = AccessDocument.Load(new MemoryStream(bytes))) {
-                row = original.Catalog.Single(e => e.Name == "Table1" && e.NativeType == 1).NativeRecord!.GetBytes();
-                properties = original.Tables["Table1"].NativeProperties!.GetBytes();
+                row = original.Catalog.Single(e => e.Name == "Table1" && e.NativeType == 1).NativeRecord!.ToBytes();
+                properties = original.Tables["Table1"].NativeProperties!.ToBytes();
             }
             int rowStart = CatalogRowOffset(bytes, row);
             int connection = ColumnOffset(bytes, "MSysObjects", "Connect");

@@ -66,7 +66,7 @@ internal static partial class MarkdownReader {
             currentBlock is UnorderedListBlock currentUnordered &&
             nextBlock is UnorderedListBlock nextUnordered &&
             string.Equals(GetFirstListMarkerLiteral(currentSyntax), GetFirstListMarkerLiteral(nextSyntax), StringComparison.Ordinal)) {
-            currentUnordered.Items.AddRange(nextUnordered.Items);
+            currentUnordered.ItemList.AddRange(nextUnordered.ItemList);
             combinedSyntax = CombineDefinitionLazyListSyntax(currentSyntax, nextSyntax, currentUnordered);
             return true;
         }
@@ -78,7 +78,7 @@ internal static partial class MarkdownReader {
                 GetFirstOrderedListMarkerDelimiter(currentSyntax),
                 GetFirstOrderedListMarkerDelimiter(nextSyntax),
                 StringComparison.Ordinal)) {
-            currentOrdered.Items.AddRange(nextOrdered.Items);
+            currentOrdered.ItemList.AddRange(nextOrdered.ItemList);
             combinedSyntax = CombineDefinitionLazyListSyntax(currentSyntax, nextSyntax, currentOrdered);
             return true;
         }
@@ -176,7 +176,7 @@ internal static partial class MarkdownReader {
         }
 
         var item = listBlock.ListItems[listBlock.ListItems.Count - 1];
-        item.NestedBlocks.Add(block);
+        item.NestedBlockList.Add(block);
         return true;
     }
 

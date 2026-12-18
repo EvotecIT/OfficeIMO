@@ -290,7 +290,7 @@ child parts, including Word's final named-module removal. If the backing storage
 also prevents restoration or cleanup, the adapter throws
 an `AggregateException` containing both failures; discard that document instance.
 
-Word, Excel, and PowerPoint expose `ReadVbaProject()` and
+Word, Excel, and PowerPoint expose `GetVbaProject()` and
 `SetVbaProject(OfficeVbaProject, ...)` over this same model. See their package
 READMEs for document usage. This API edits source and preserves existing form
 designers; it does not compile or execute VBA, create form designers, or provide

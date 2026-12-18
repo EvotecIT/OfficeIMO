@@ -32,7 +32,7 @@ internal static partial class RtfHtmlWriter {
             return field.Hyperlink.ToString();
         }
 
-        RtfHyperlinkFieldInfo? data = field.HyperlinkField;
+        RtfHyperlinkField? data = field.HyperlinkField;
         if (data?.Target != null) {
             return data.Target.ToString();
         }
@@ -40,7 +40,7 @@ internal static partial class RtfHtmlWriter {
         return string.IsNullOrWhiteSpace(data?.SubAddress) ? null : "#" + data!.SubAddress;
     }
 
-    private static void AppendHyperlinkFieldAttributes(StringBuilder builder, RtfHyperlinkFieldInfo? data) {
+    private static void AppendHyperlinkFieldAttributes(StringBuilder builder, RtfHyperlinkField? data) {
         if (data == null) {
             return;
         }

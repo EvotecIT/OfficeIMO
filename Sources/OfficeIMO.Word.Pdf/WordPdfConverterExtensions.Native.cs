@@ -226,9 +226,9 @@ namespace OfficeIMO.Word.Pdf {
                     nativeFontMap,
                     listMarkers));
             pdf.UpdateProperties(new PdfCore.PdfDocumentProperties {
-                Title = options?.PdfOptions.Metadata.Title ?? properties.Title,
-                Author = options?.PdfOptions.Metadata.Author ?? properties.Author,
-                Subject = options?.PdfOptions.Metadata.Subject ?? properties.Subject,
+                Title = options?.PdfOptions.Properties.Title ?? properties.Title,
+                Author = options?.PdfOptions.Properties.Author ?? properties.Author,
+                Subject = options?.PdfOptions.Properties.Subject ?? properties.Subject,
                 Keywords = BuildNativeKeywords(options, properties)
             });
 

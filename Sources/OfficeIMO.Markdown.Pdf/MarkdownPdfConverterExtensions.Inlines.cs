@@ -88,7 +88,7 @@ public static partial class MarkdownPdfConverterExtensions {
                 break;
             case ImageInline image when TryAppendInlineImage(builder, image.Src, image.PlainAltText, linkUrl: null, style):
                 break;
-            case ImageLinkInline imageLink when TryAppendInlineImage(builder, imageLink.ImageUrl, imageLink.PlainAltText, imageLink.LinkUrl, style):
+            case ImageLinkInline imageLink when TryAppendInlineImage(builder, imageLink.ImageUrl, imageLink.PlainAltText, imageLink.Hyperlink, style):
                 break;
             case ImageInline image:
                 style.Anchors?.ReportInlineImageAsText(image.Src);
@@ -97,8 +97,8 @@ public static partial class MarkdownPdfConverterExtensions {
             case ImageLinkInline imageLink:
                 // A linked inline image, such as a status badge, keeps its link and reads as its alternative text.
                 style.Anchors?.ReportInlineImageAsText(imageLink.ImageUrl);
-                AppendLinkInline(builder, new LinkInline(imageLink.PlainAltText.Length == 0 ? imageLink.LinkUrl : imageLink.PlainAltText,
-                    imageLink.LinkUrl, imageLink.LinkTitle), style);
+                AppendLinkInline(builder, new LinkInline(imageLink.PlainAltText.Length == 0 ? imageLink.Hyperlink : imageLink.PlainAltText,
+                    imageLink.Hyperlink, imageLink.LinkTitle), style);
                 break;
             case HardBreakInline:
                 builder.AddLineBreak();
@@ -151,7 +151,7 @@ public static partial class MarkdownPdfConverterExtensions {
 
         string? absolute = NormalizeAbsoluteLink(link.Url);
         if (absolute != null) {
-            ApplyStyle(builder, linkStyle).AddLink(label, absolute, color: linkStyle.Color, underline: underline, contents: link.Title ?? label);
+            ApplyStyle(builder, linkStyle).AddHyperlink(label, absolute, color: linkStyle.Color, underline: underline, contents: link.Title ?? label);
             return;
         }
 

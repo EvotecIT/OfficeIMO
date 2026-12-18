@@ -76,7 +76,7 @@ public sealed partial class ProvenanceCoreContracts {
 
         Assert.Contains(result.Before.Evidence, item => !item.IsStructurallyValid);
         Assert.False(result.WasChanged);
-        Assert.Equal(png, result.ToArray());
+        Assert.Equal(png, result.ToBytes());
     }
 
     [Fact]

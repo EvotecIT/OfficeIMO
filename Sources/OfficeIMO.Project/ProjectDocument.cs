@@ -38,6 +38,7 @@ public sealed partial class ProjectDocument : IDisposable, IAsyncDisposable {
     internal int ReadDiagnosticLimit = int.MaxValue;
 
     private ProjectDocument() {
+        Properties = new ProjectDocumentProperties(this);
         Settings = new ProjectSettings(this);
         Tasks = new ProjectTaskCollection(this, null);
         Resources = new ProjectResourceCollection(this);
@@ -48,21 +49,13 @@ public sealed partial class ProjectDocument : IDisposable, IAsyncDisposable {
         LookupTables = new ProjectCollection<ProjectLookupTable>(this, () => new ProjectLookupTable(this));
     }
 
-    private string? _name, _title, _author, _subject, _company, _manager;
+    private string? _name;
     private Guid? _guid;
-    private void SetMetadata<T>(ref T field, T value) { EnsureMutable(); if (EqualityComparer<T>.Default.Equals(field, value)) return; field = value; Touch(false); }
+    internal void SetMetadata<T>(ref T field, T value) { EnsureMutable(); if (EqualityComparer<T>.Default.Equals(field, value)) return; field = value; Touch(false); }
     /// <summary>Project name, separate from the associated file path.</summary>
     public string? Name { get => _name; set => SetMetadata(ref _name, value); }
-    /// <summary>Document title.</summary>
-    public string? Title { get => _title; set => SetMetadata(ref _title, value); }
-    /// <summary>Document author. No machine identity is supplied automatically.</summary>
-    public string? Author { get => _author; set => SetMetadata(ref _author, value); }
-    /// <summary>Document subject.</summary>
-    public string? Subject { get => _subject; set => SetMetadata(ref _subject, value); }
-    /// <summary>Organization metadata.</summary>
-    public string? Company { get => _company; set => SetMetadata(ref _company, value); }
-    /// <summary>Project manager metadata.</summary>
-    public string? Manager { get => _manager; set => SetMetadata(ref _manager, value); }
+    /// <summary>Document properties: title, author, subject, company and manager.</summary>
+    public ProjectDocumentProperties Properties { get; }
     /// <summary>Optional project GUID.</summary>
     public Guid? Guid { get => _guid; set => SetMetadata(ref _guid, value); }
     /// <summary>Document settings and project calendar reference.</summary>

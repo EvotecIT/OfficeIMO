@@ -54,7 +54,7 @@ namespace OfficeIMO.Access {
         private static (AccessNativeDesigner.LayoutState State, byte[] Blob, byte[] Types) RequireReproducibleLayout(
             AccessDesigner host, AccessNativeDatabase native, AccessDesign layout, bool report, bool compact) {
             var blob = native.GetApplicationBlob(host);
-            var types = host.Streams.Single(s => s.Path == host.StoragePath + "TypeInfo").Payload.GetBytes();
+            var types = host.Streams.Single(s => s.Path == host.StoragePath + "TypeInfo").Payload.ToBytes();
             var state = AccessNativeDesigner.RestoreIdentities(host.Definition!, layout, types);
             var original = AccessNativeDesigner.Create(report, layout, compact, state);
             if (!original.Blob.SequenceEqual(blob) || !original.TypeInfo.SequenceEqual(types))

@@ -35,7 +35,7 @@ public sealed partial class ProvenanceCoreContracts {
         Assert.Equal(2, result.Before.Evidence.Count);
         Assert.All(result.Before.Evidence, evidence => Assert.False(evidence.IsStructurallyValid));
         Assert.False(result.WasChanged);
-        Assert.Equal(jpeg, result.ToArray());
+        Assert.Equal(jpeg, result.ToBytes());
     }
 
     [Theory]
@@ -47,7 +47,7 @@ public sealed partial class ProvenanceCoreContracts {
 
         Assert.Empty(report.Evidence);
         Assert.False(result.WasChanged);
-        Assert.Equal(png, result.ToArray());
+        Assert.Equal(png, result.ToBytes());
     }
 
     public static IEnumerable<object[]> RdfXmlLiteralPayloadsAreNotDigitalSourceMetadataCases() {

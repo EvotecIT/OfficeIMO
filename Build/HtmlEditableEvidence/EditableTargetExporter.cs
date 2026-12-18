@@ -73,7 +73,7 @@ internal static class EditableTargetExporter {
                             _ => null
                         };
                         if (extension == null || image.Bytes!.Length > 16 * 1024 * 1024) return null;
-                        byte[] bytes = image.Bytes.ToArray(16 * 1024 * 1024);
+                        byte[] bytes = image.Bytes.ToBytes(16 * 1024 * 1024);
                         string directory = Path.Combine(output, "assets");
                         Directory.CreateDirectory(directory);
                         string fileName = $"image-{++imageIndex:D4}{extension}";

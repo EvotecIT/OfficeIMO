@@ -34,7 +34,7 @@ public class ProjectTimePrecisionTests {
     public void ImportedWorkAcrossOwnersSurvivesAnEditedSave() {
         const string xml = "<Project xmlns='http://schemas.microsoft.com/project'><Tasks><Task><UID>1</UID><Work>PT1S</Work><Baseline><Number>0</Number><Work>PT0.0000001S</Work></Baseline></Task></Tasks><Resources><Resource><UID>1</UID><Work>PT1S</Work><Baseline><Number>0</Number><Work>PT1S</Work></Baseline></Resource></Resources><Assignments><Assignment><UID>1</UID><TaskUID>1</TaskUID><ResourceUID>1</ResourceUID><OvertimeWork>PT1S</OvertimeWork><Baseline><Number>0</Number><Work>PT1S</Work></Baseline></Assignment></Assignments></Project>";
         using var document = ProjectDocument.Load(new MemoryStream(Encoding.UTF8.GetBytes(xml)));
-        document.Title = "Edited"; document.AssessSave().ThrowIfErrors();
+        document.Properties.Title = "Edited"; document.AssessSave().ThrowIfErrors();
         using var output = new MemoryStream(); document.Save(output);
         var root = XDocument.Parse(Encoding.UTF8.GetString(output.ToArray()));
         Assert.Equal(new[] { TimeSpan.FromSeconds(1), TimeSpan.FromTicks(1), TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1) },
@@ -95,7 +95,7 @@ public class ProjectTimePrecisionTests {
     [Fact]
     public void ImportedDayDisplayLagSurvivesXmlAndNativeSave() {
         using var document = ProjectDocument.Parse("<Project xmlns='http://schemas.microsoft.com/project'><MinutesPerDay>480</MinutesPerDay><Tasks><Task><UID>1</UID><Name>First</Name></Task><Task><UID>2</UID><Name>Second</Name><PredecessorLink><PredecessorUID>1</PredecessorUID><Type>1</Type><LinkLag>10</LinkLag><LagFormat>7</LagFormat></PredecessorLink></Task></Tasks></Project>");
-        document.Title = "Edited";
+        document.Properties.Title = "Edited";
         document.Calendar = document.Calendars.AddStandardWorkingWeek();
         document.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
         Assert.Equal("10", XDocument.Parse(document.ToXml()).Descendants(Ns + "LinkLag").Single().Value);

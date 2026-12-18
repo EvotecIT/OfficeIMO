@@ -20,7 +20,7 @@ public sealed partial class ProvenanceDocumentContracts {
     [Fact]
     public void PictureSourceTypeUsesOnlyHtmlAsciiWhitespace() {
         byte[] carrier = CreatePngWithManifest(CreateManifestStore());
-        byte[] plainImage = OfficeProvenanceRemover.Remove(carrier, "image.png").ToArray();
+        byte[] plainImage = OfficeProvenanceRemover.Remove(carrier, "image.png").ToBytes();
         string source = Convert.ToBase64String(plainImage);
         string fallback = Convert.ToBase64String(carrier);
         string html = "<html><body><picture>" +

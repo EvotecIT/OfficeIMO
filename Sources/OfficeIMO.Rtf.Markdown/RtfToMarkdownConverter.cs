@@ -155,7 +155,7 @@ internal static class RtfToMarkdownConverter {
             return;
         }
 
-        frame.LastItem.AdditionalParagraphs.Add(ConvertParagraphInlines(paragraph, context, ref imageIndex));
+        frame.LastItem.AddAdditionalParagraph(ConvertParagraphInlines(paragraph, context, ref imageIndex));
     }
 
     private static ListFrame? FindContinuationFrame(List<ListFrame> frames, int level) {
@@ -252,7 +252,7 @@ internal static class RtfToMarkdownConverter {
         }
 
         IMarkdownListBlock childList = CreateMarkdownListBlock(listStartLookup, paragraph);
-        last.LastItem.NestedBlocks.Add((IMarkdownBlock)childList);
+        last.LastItem.AddNestedBlock((IMarkdownBlock)childList);
         var childFrame = CreateListFrame(listStartLookup, paragraph, level, kind, childList);
         frames.Add(childFrame);
         return childFrame;
@@ -283,9 +283,9 @@ internal static class RtfToMarkdownConverter {
 
     private static void AddListItem(IMarkdownListBlock list, ListItem item) {
         if (list is OrderedListBlock orderedList) {
-            orderedList.Items.Add(item);
+            orderedList.AddItem(item);
         } else {
-            ((UnorderedListBlock)list).Items.Add(item);
+            ((UnorderedListBlock)list).AddItem(item);
         }
     }
 

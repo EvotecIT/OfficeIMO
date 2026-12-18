@@ -18,7 +18,7 @@ public sealed partial class RtfField : IRtfInline {
         set {
             _instruction = value ?? throw new ArgumentNullException(nameof(Instruction));
             FieldCode = RtfFieldCodeSyntax.Parse(_instruction);
-            HyperlinkField = RtfHyperlinkFieldInfo.Parse(FieldCode);
+            HyperlinkField = RtfHyperlinkField.Parse(FieldCode);
         }
     }
 
@@ -29,7 +29,7 @@ public sealed partial class RtfField : IRtfInline {
     public RtfParagraph Result { get; private set; } = new RtfParagraph();
 
     /// <summary>Parsed metadata for <c>HYPERLINK</c> fields. The raw <see cref="Instruction"/> remains authoritative.</summary>
-    public RtfHyperlinkFieldInfo? HyperlinkField { get; set; }
+    public RtfHyperlinkField? HyperlinkField { get; set; }
 
     /// <summary>Gets whether this is a Word <c>EQ</c> mathematical equation field.</summary>
     public bool IsEquation {
@@ -50,14 +50,14 @@ public sealed partial class RtfField : IRtfInline {
                 return;
             }
 
-            HyperlinkField ??= new RtfHyperlinkFieldInfo();
+            HyperlinkField ??= new RtfHyperlinkField();
             HyperlinkField.Target = value;
         }
     }
 
     /// <summary>Creates hyperlink field metadata if it does not already exist and returns it.</summary>
-    public RtfHyperlinkFieldInfo GetOrCreateHyperlinkField() {
-        HyperlinkField ??= new RtfHyperlinkFieldInfo();
+    public RtfHyperlinkField GetOrCreateHyperlinkField() {
+        HyperlinkField ??= new RtfHyperlinkField();
         return HyperlinkField;
     }
 

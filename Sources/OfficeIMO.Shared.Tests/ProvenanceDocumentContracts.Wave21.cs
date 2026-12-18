@@ -93,7 +93,7 @@ public sealed partial class ProvenanceDocumentContracts {
         string html = $"<html><head></head><body><img src=\"{dataUri}\"></body></html>";
 
         OfficeProvenanceRemovalResult result = HtmlProvenance.Remove(html);
-        string output = Encoding.UTF8.GetString(result.ToArray());
+        string output = Encoding.UTF8.GetString(result.ToBytes());
 
         Assert.Single(result.Before.Evidence);
         Assert.Empty(result.After.Evidence);

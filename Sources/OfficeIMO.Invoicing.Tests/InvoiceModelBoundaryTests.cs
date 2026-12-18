@@ -11,7 +11,7 @@ public class InvoiceModelBoundaryTests {
     [InlineData("urn:uuid:00112233-4455-6677-8899-aabbccddeeff")]
     public void AbsoluteSupportingDocumentUrisSurviveBothSyntaxes(string uri) {
         Invoice invoice = InvoiceFixture.Create();
-        invoice.SupportingDocuments.Add(new InvoiceSupportingDocument { Reference = "support", ExternalUri = uri });
+        invoice.AddSupportingDocument(new InvoiceSupportingDocument { Reference = "support", ExternalUri = uri });
         foreach (InvoiceSyntax syntax in new[] { InvoiceSyntax.Cii, InvoiceSyntax.Ubl }) {
             byte[] xml = InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(syntax));
             InvoiceReadResult read = InvoiceParser.Read(xml);
@@ -30,7 +30,7 @@ public class InvoiceModelBoundaryTests {
     [InlineData(" ")]
     public void SupportingDocumentUrisRequireAWellFormedAbsoluteValue(string uri) {
         Invoice invoice = InvoiceFixture.Create();
-        invoice.SupportingDocuments.Add(new InvoiceSupportingDocument { Reference = "support", ExternalUri = uri });
+        invoice.AddSupportingDocument(new InvoiceSupportingDocument { Reference = "support", ExternalUri = uri });
         Assert.Contains(InvoiceModelValidator.Validate(invoice).Diagnostics, d => d.Code == "INV-ATTACHMENT-URI");
     }
 
@@ -43,7 +43,7 @@ public class InvoiceModelBoundaryTests {
     [InlineData("Color", " ", "Value")]
     public void ItemAttributesRequireNameAndValue(string? name, string? value, string missing) {
         Invoice invoice = InvoiceFixture.Create();
-        invoice.Lines[0].Attributes.Add(new InvoiceItemAttribute { Name = name!, Value = value! });
+        invoice.Lines[0].AddAttribute(new InvoiceItemAttribute { Name = name!, Value = value! });
         Assert.Contains(InvoiceModelValidator.Validate(invoice).Diagnostics, d => d.Location == "Lines[0].Attributes." + missing);
         foreach (InvoiceSyntax syntax in new[] { InvoiceSyntax.Cii, InvoiceSyntax.Ubl })
             Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(syntax)));

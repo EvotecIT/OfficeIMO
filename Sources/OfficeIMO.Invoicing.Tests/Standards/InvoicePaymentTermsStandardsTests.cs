@@ -30,7 +30,7 @@ public partial class InvoiceStandardsTests {
     [InlineData("mandate")]
     public async Task FacturXPermitsPaymentDataWithoutInventedPaymentMeans(string field) {
         Invoice invoice = InvoiceFixture.Create();
-        invoice.Payments.Clear();
+        foreach (var removed in invoice.Payments.ToArray()) invoice.RemovePayment(removed);
         if (field == "reference") invoice.PaymentReference = "standalone-reference";
         if (field == "creditor") invoice.CreditorIdentifier = "standalone-creditor";
         if (field == "mandate") invoice.DirectDebitMandateReference = "standalone-mandate";
@@ -51,7 +51,7 @@ public partial class InvoiceStandardsTests {
     [InlineData(InvoiceSyntax.Ubl)]
     public async Task En16931UblPreservesStandaloneSellerCreditorIdentifier(InvoiceSyntax syntax) {
         Invoice invoice = InvoiceFixture.Create();
-        invoice.Payments.Clear();
+        foreach (var removed in invoice.Payments.ToArray()) invoice.RemovePayment(removed);
         invoice.CreditorIdentifier = "standalone-creditor";
         InvoiceXmlOptions options = InvoiceTestContracts.En16931(syntax);
         byte[] xml = InvoiceSerializer.ToBytes(invoice, options);

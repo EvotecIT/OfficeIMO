@@ -140,7 +140,7 @@ internal sealed class IWorkProjectionBudget {
                 count++;
                 if (includeCharacters) {
                     characterCount += run.Text.Length;
-                    characterCount += run.Style.FontName?.Length ?? 0;
+                    characterCount += run.Style.FontFamily?.Length ?? 0;
                     characterCount += run.Hyperlink?.Length ?? 0;
                 }
                 foreach (char character in run.Text) {
@@ -149,7 +149,7 @@ internal sealed class IWorkProjectionBudget {
             }
             if (includeCharacters) {
                 characterCount += paragraph.ListLabel?.Length ?? 0;
-                characterCount += paragraph.ListFontName?.Length ?? 0;
+                characterCount += paragraph.ListFontFamily?.Length ?? 0;
             }
         }
         if (count > int.MaxValue) {

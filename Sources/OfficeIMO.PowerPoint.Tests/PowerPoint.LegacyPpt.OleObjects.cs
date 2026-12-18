@@ -65,7 +65,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(PowerPointShapeContentType.OleObject,
                     ole.ShapeContentType);
                 Assert.Equal("Package", ole.ProgId);
-                Assert.Equal(storageBytes, ole.GetData());
+                Assert.Equal(storageBytes, ole.ToBytes());
                 Assert.Empty(created.ValidateWithSchema());
 
                 PptWritePreflightReport preflight = created
@@ -84,7 +84,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(LegacyPptOleColorFollow.TextAndBackground,
                 embedded.ColorFollow);
             Assert.Equal("Package", embedded.ProgId);
-            Assert.Equal(storageBytes, embedded.GetBytes());
+            Assert.Equal(storageBytes, embedded.ToBytes());
             Assert.Equal(1, neutral.CreateImportReport()
                 .EmbeddedOleObjectCount);
             Assert.Equal(storageBytes.Length, neutral.CreateImportReport()
@@ -109,7 +109,7 @@ namespace OfficeIMO.Tests {
             Assert.True(projectedOle.ShowAsIcon);
             Assert.Equal(PowerPointOleFollowColorScheme.TextAndBackground,
                 projectedOle.FollowColorScheme);
-            Assert.Equal(storageBytes, projectedOle.GetData());
+            Assert.Equal(storageBytes, projectedOle.ToBytes());
             Assert.Empty(projected.ValidateWithSchema());
             PptWritePreflightReport projectedPreflight = projected
                 .AnalyzeLegacyPptWrite();
@@ -187,7 +187,7 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Load(input);
             PowerPointEmbeddedObject projectedOle = Assert.IsType<
                 PowerPointEmbeddedObject>(Assert.Single(projected.Slides[0].Shapes));
-            Assert.Equal(storageBytes, projectedOle.GetData());
+            Assert.Equal(storageBytes, projectedOle.ToBytes());
             var projectedPreview = new P.Picture(Encoding.UTF8.GetString(
                 OleMarkup(projectedOle).Child(OfficeXmlNamespaces.PresentationML, "pic").OuterXml()));
             A.Blip projectedBlip = Assert.IsType<A.Blip>(
@@ -293,7 +293,7 @@ namespace OfficeIMO.Tests {
                 using var storage = new MemoryStream(oleStorage,
                     writable: false);
                 slide.AddEmbeddedObject(storage, "Package");
-                created.VbaProject(vbaProject);
+                created.SetVbaProjectBytes(vbaProject);
                 Assert.Empty(created.ValidateWithSchema());
                 binary = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
@@ -303,14 +303,14 @@ namespace OfficeIMO.Tests {
             LegacyPptVbaProject vba = Assert.IsType<LegacyPptVbaProject>(
                 neutral.VbaProject);
             Assert.NotEqual(ole.PersistId, vba.PersistId);
-            Assert.Equal(oleStorage, ole.GetBytes());
-            Assert.Equal(vbaProject, vba.GetBytes());
+            Assert.Equal(oleStorage, ole.ToBytes());
+            Assert.Equal(vbaProject, vba.ToBytes());
 
             using var input = new MemoryStream(binary);
             using PowerPointDocument projected =
                 PowerPointDocument.Load(input);
             Assert.Equal(oleStorage, Assert.IsType<PowerPointEmbeddedObject>(
-                Assert.Single(projected.Slides[0].Shapes)).GetData());
+                Assert.Single(projected.Slides[0].Shapes)).ToBytes());
             Assert.Equal(vbaProject, projected.GetVbaProjectBytes());
             Assert.Empty(projected.ValidateWithSchema());
         }
@@ -342,7 +342,7 @@ namespace OfficeIMO.Tests {
                     Assert.Single(imported.Slides[0].Shapes));
                 using var replacement = new MemoryStream(replacementStorage,
                     writable: false);
-                ole.UpdateData(replacement);
+                ole.ReplaceData(replacement.ToArray());
                 ole.ProgId = "Word.Document.8";
                 ole.ShowAsIcon = true;
                 ole.FollowColorScheme =
@@ -363,7 +363,7 @@ namespace OfficeIMO.Tests {
                 savedBytes);
             LegacyPptEmbeddedOleObject embedded = Assert.Single(
                 saved.OleObjects);
-            Assert.Equal(replacementStorage, embedded.GetBytes());
+            Assert.Equal(replacementStorage, embedded.ToBytes());
             Assert.Equal("Word.Document.8", embedded.ProgId);
             Assert.Equal(2U, embedded.SubType);
             Assert.Equal(LegacyPptOleDrawAspect.Icon,
@@ -381,7 +381,7 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Load(savedInput);
             PowerPointEmbeddedObject projectedOle = Assert.IsType<
                 PowerPointEmbeddedObject>(Assert.Single(projected.Slides[0].Shapes));
-            Assert.Equal(replacementStorage, projectedOle.GetData());
+            Assert.Equal(replacementStorage, projectedOle.ToBytes());
             Assert.Equal("Word.Document.8", projectedOle.ProgId);
             Assert.True(projectedOle.ShowAsIcon);
             Assert.Equal(PowerPointOleFollowColorScheme.Full,
@@ -400,9 +400,8 @@ namespace OfficeIMO.Tests {
                 writable: false);
             PowerPointEmbeddedObject ole = slide.AddEmbeddedObject(storage, "Package");
 
-            Assert.Throws<InvalidDataException>(() => ole.UpdateData(
-                new MemoryStream(new byte[] { 1, 2, 3, 4 })));
-            Assert.Equal(storageBytes, ole.GetData());
+            Assert.Throws<InvalidDataException>(() => ole.ReplaceData(new byte[] { 1, 2, 3, 4 }));
+            Assert.Equal(storageBytes, ole.ToBytes());
         }
 
         [Fact]
@@ -435,11 +434,10 @@ namespace OfficeIMO.Tests {
             PowerPointEmbeddedObject ole = slide.AddEmbeddedObject(original,
                 "Package");
             InvalidDataException updateException = Assert.Throws<
-                InvalidDataException>(() => ole.UpdateData(
-                new MemoryStream(oversizedLogical, writable: false)));
+                InvalidDataException>(() => ole.ReplaceData(oversizedLogical));
             Assert.Contains("exceeds physical bounds",
                 updateException.Message, StringComparison.OrdinalIgnoreCase);
-            Assert.Equal(valid, ole.GetData());
+            Assert.Equal(valid, ole.ToBytes());
         }
 
         [Fact]
@@ -507,13 +505,13 @@ namespace OfficeIMO.Tests {
             PowerPointEmbeddedObject duplicate = Assert.IsType<PowerPointEmbeddedObject>(
                 original.Duplicate(OfficeIMO.OfficeLength.Emus(12700L), OfficeIMO.OfficeLength.Emus(12700L)));
             Assert.Equal(2, slide.EmbeddedObjects.Count());
-            Assert.Equal(originalStorage, duplicate.GetData());
+            Assert.Equal(originalStorage, duplicate.ToBytes());
             using (var replacement = new MemoryStream(duplicateStorage,
                        writable: false)) {
-                duplicate.UpdateData(replacement);
+                duplicate.ReplaceData(replacement.ToArray());
             }
-            Assert.Equal(originalStorage, original.GetData());
-            Assert.Equal(duplicateStorage, duplicate.GetData());
+            Assert.Equal(originalStorage, original.ToBytes());
+            Assert.Equal(duplicateStorage, duplicate.ToBytes());
             using (var saved = PresentationDocument.Open(new MemoryStream(presentation.ToBytes(), writable: false), false))
                 Assert.Equal(2, saved.PresentationPart!.SlideParts.Single().EmbeddedObjectParts.Count());
 
@@ -554,10 +552,10 @@ namespace OfficeIMO.Tests {
             using var loaded = PowerPointDocument.Load(fixture);
             PowerPointEmbeddedObject[] frames = loaded.Slides[0].EmbeddedObjects.ToArray();
             using var replacement = new MemoryStream(replacementStorage, writable: false);
-            frames[1].UpdateData(replacement);
+            frames[1].ReplaceData(replacement.ToArray());
 
-            Assert.Equal(originalStorage, frames[0].GetData());
-            Assert.Equal(replacementStorage, frames[1].GetData());
+            Assert.Equal(originalStorage, frames[0].ToBytes());
+            Assert.Equal(replacementStorage, frames[1].ToBytes());
             byte[] saved = loaded.ToBytes();
             using var checkedPackage = PresentationDocument.Open(new MemoryStream(saved, writable: false), false);
             SlidePart checkedSlide = Assert.Single(checkedPackage.PresentationPart!.SlideParts);
@@ -604,10 +602,10 @@ namespace OfficeIMO.Tests {
             PowerPointEmbeddedObject reloadedFirst = Assert.Single(reloaded.Slides[0].EmbeddedObjects);
             PowerPointEmbeddedObject reloadedSecond = Assert.Single(reloaded.Slides[1].EmbeddedObjects);
             using var replacement = new MemoryStream(replacementStorage, writable: false);
-            reloadedSecond.UpdateData(replacement);
+            reloadedSecond.ReplaceData(replacement.ToArray());
 
-            Assert.Equal(originalStorage, reloadedFirst.GetData());
-            Assert.Equal(replacementStorage, reloadedSecond.GetData());
+            Assert.Equal(originalStorage, reloadedFirst.ToBytes());
+            Assert.Equal(replacementStorage, reloadedSecond.ToBytes());
             byte[] saved = reloaded.ToBytes();
             using PresentationDocument result = PresentationDocument.Open(new MemoryStream(saved, writable: false), false);
             SlidePart[] slides = result.PresentationPart!.SlideParts.ToArray();
@@ -637,7 +635,7 @@ namespace OfficeIMO.Tests {
             LegacyPptEmbeddedOleObject sourceOle = Assert.Single(
                 source.OleObjects);
             Assert.True(sourceOle.WasCompressed);
-            Assert.Equal(storageBytes, sourceOle.GetBytes());
+            Assert.Equal(storageBytes, sourceOle.ToBytes());
             Assert.Equal(1, source.CreateImportReport()
                 .CompressedEmbeddedOleObjectCount);
 
@@ -668,7 +666,7 @@ namespace OfficeIMO.Tests {
             LegacyPptEmbeddedOleObject savedOle = Assert.Single(
                 saved.OleObjects);
             Assert.True(savedOle.WasCompressed);
-            Assert.Equal(storageBytes, savedOle.GetBytes());
+            Assert.Equal(storageBytes, savedOle.ToBytes());
             Assert.Equal(source.Package.PersistObjects[sourceOle.PersistId]
                     .RecordBytes,
                 saved.Package.PersistObjects[savedOle.PersistId]
@@ -768,7 +766,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(source.Package.PersistObjectOffsets.Values.Max(),
                 persist.StreamOffset);
 
-            byte[] compressed = CompressVbaZlib(ole.GetBytes());
+            byte[] compressed = CompressVbaZlib(ole.ToBytes());
             var payload = new byte[4 + compressed.Length];
             WriteVbaUInt32(payload, 0, checked((uint)ole.Length));
             Buffer.BlockCopy(compressed, 0, payload, 4,

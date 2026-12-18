@@ -683,10 +683,10 @@ public sealed class ProjectNativeBoundaryClosureTests {
     [InlineData(ProjectFileFormat.Mpp14)]
     public void NewNativeOutputDoesNotLeakStagingProperties(ProjectFileFormat format) {
         using var document = ProjectNativeAuthoringTests.Create();
-        document.Name = null; document.Title = null; document.Settings.ScheduleFromStart = null;
+        document.Name = null; document.Properties.Title = null; document.Settings.ScheduleFromStart = null;
         using var output = new MemoryStream(); document.Save(output, Native(format));
         using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));
-        Assert.Null(reopened.Name); Assert.Null(reopened.Title); Assert.Null(reopened.Settings.ScheduleFromStart);
+        Assert.Null(reopened.Name); Assert.Null(reopened.Properties.Title); Assert.Null(reopened.Settings.ScheduleFromStart);
     }
 
     [Fact]

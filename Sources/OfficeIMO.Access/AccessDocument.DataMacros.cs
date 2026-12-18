@@ -27,7 +27,7 @@ namespace OfficeIMO.Access {
             byte[]? expected = definitions.Count == 0 ? null : AccessNativeDataMacro.Map(definitions, native.MaxMetadataBytes);
             if (statements == null && prior == null) {
                 if (entry.NativePayloads.ContainsKey("LvExtra") &&
-                    (expected == null || !entry.NativePayloads["LvExtra"].GetBytes().SequenceEqual(expected)))
+                    (expected == null || !entry.NativePayloads["LvExtra"].ToBytes().SequenceEqual(expected)))
                     throw new NotSupportedException("The stored macro map contains other or unqualified properties.");
                 throw new KeyNotFoundException($"Table '{table.Name}' has no {tableEvent} definition.");
             }

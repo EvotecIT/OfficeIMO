@@ -28,7 +28,7 @@ public sealed class EpubResource {
     public string? Properties { get; internal set; }
 
     /// <summary>Uncompressed resource length.</summary>
-    public long LengthBytes { get; internal set; }
+    public long Length { get; internal set; }
 
     /// <summary>Encryption declaration for this resource, when present.</summary>
     public EpubEncryptionInfo? Encryption { get; internal set; }

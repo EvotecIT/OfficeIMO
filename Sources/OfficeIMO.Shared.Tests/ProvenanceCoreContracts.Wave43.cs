@@ -25,7 +25,7 @@ public sealed partial class ProvenanceCoreContracts {
         Assert.NotEmpty(result.Before.Evidence);
         Assert.All(result.Before.Evidence, evidence => Assert.False(evidence.IsStructurallyValid));
         Assert.False(result.WasChanged);
-        Assert.Equal(tiff, result.ToArray());
+        Assert.Equal(tiff, result.ToBytes());
     }
 
     [Fact]
@@ -45,7 +45,7 @@ public sealed partial class ProvenanceCoreContracts {
         Assert.NotEmpty(result.Before.Evidence);
         Assert.All(result.Before.Evidence, evidence => Assert.False(evidence.IsStructurallyValid));
         Assert.False(result.WasChanged);
-        Assert.Equal(tiff, result.ToArray());
+        Assert.Equal(tiff, result.ToBytes());
     }
 
     [Theory]
@@ -57,7 +57,7 @@ public sealed partial class ProvenanceCoreContracts {
         Assert.Equal(2, result.Before.Evidence.Count);
         Assert.All(result.Before.Evidence, evidence => Assert.False(evidence.IsStructurallyValid));
         Assert.False(result.WasChanged);
-        Assert.Equal(svg, result.ToArray());
+        Assert.Equal(svg, result.ToBytes());
     }
 
     public static IEnumerable<object[]> DuplicateSvgRdfCarrierScopesAreStructurallyAmbiguousCases() {

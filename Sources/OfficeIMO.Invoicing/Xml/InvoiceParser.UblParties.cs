@@ -14,7 +14,7 @@ public static partial class InvoiceParser {
             if (identifier.SchemeId == "SEPA") {
                 if (creditor != null) c.Loss(identification, "Multiple SEPA creditor identifiers are outside the supported mapping.");
                 creditor = identifier.Value;
-            } else c.AddTo(party.Identifiers, identifier);
+            } else c.AddTo(party.IdentifierList, identifier);
         }
         XElement? contact = c.Child(element, Cac + "Contact");
         if (contact != null) party.Contact = new InvoiceContact { Name = c.Text(contact, Cbc + "Name"), Telephone = c.Text(contact, Cbc + "Telephone"), Email = c.Text(contact, Cbc + "ElectronicMail") };
@@ -29,7 +29,7 @@ public static partial class InvoiceParser {
     private static void UblTaxRegistrations(InvoiceXmlReadContext c, XElement? element, InvoiceParty party) {
         foreach (XElement tax in c.Children(element, Cac + "PartyTaxScheme")) {
             string? scheme = c.Text(c.Child(tax, Cac + "TaxScheme"), Cbc + "ID"), identifier = c.Text(tax, Cbc + "CompanyID");
-            if (scheme != null && identifier != null) c.AddTo(party.TaxRegistrations, new InvoiceTaxRegistration(identifier, scheme));
+            if (scheme != null && identifier != null) c.AddTo(party.TaxRegistrationList, new InvoiceTaxRegistration(identifier, scheme));
             else c.Loss(tax, "A tax registration requires both an identifier and a scheme to preserve its meaning.");
         }
     }

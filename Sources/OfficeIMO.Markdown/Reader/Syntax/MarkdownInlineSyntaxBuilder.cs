@@ -111,7 +111,7 @@ internal static class MarkdownInlineSyntaxBuilder {
                 return new MarkdownSyntaxNode(
                     MarkdownSyntaxKind.InlineImageLink,
                     MarkdownGenericAttributeSyntaxNodes.GetContainingSpan(span, imageLinkChildren),
-                    literal: imageLink.LinkUrl,
+                    literal: imageLink.Hyperlink,
                     children: imageLinkChildren,
                     associatedObject: imageLink,
                     attributes: imageLink.Attributes);
@@ -566,7 +566,7 @@ internal static class MarkdownInlineSyntaxBuilder {
         nodes.Add(new MarkdownSyntaxNode(
             MarkdownSyntaxKind.ImageLinkTarget,
             MarkdownInlineMetadataSourceSpans.GetImageLinkTargetSpan(imageLink),
-            literal: imageLink.LinkUrl ?? string.Empty));
+            literal: imageLink.Hyperlink ?? string.Empty));
 
         if (!string.IsNullOrEmpty(imageLink.LinkTitle)) {
             nodes.Add(new MarkdownSyntaxNode(

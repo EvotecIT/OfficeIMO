@@ -22,7 +22,7 @@ public sealed partial class PdfProvenanceTests {
         });
 
         OfficeProvenanceRemovalResult result = PdfProvenance.Remove(withCustomTree);
-        var parsed = PdfSyntax.ParseObjects(result.ToArray());
+        var parsed = PdfSyntax.ParseObjects(result.ToBytes());
         PdfDictionary catalog = Assert.IsType<PdfDictionary>(PdfSyntax.FindCatalog(parsed.Map, parsed.TrailerRaw));
         PdfDictionary tree = Assert.IsType<PdfDictionary>(PdfObjectLookup.Resolve(parsed.Map, catalog.Items["CustomNameTree"]));
 
@@ -60,7 +60,7 @@ public sealed partial class PdfProvenanceTests {
         });
 
         OfficeProvenanceRemovalResult result = PdfProvenance.Remove(withReply);
-        var parsed = PdfSyntax.ParseObjects(result.ToArray());
+        var parsed = PdfSyntax.ParseObjects(result.ToBytes());
 
         Assert.DoesNotContain(attachmentNumber, parsed.Map.Keys);
         Assert.DoesNotContain(replyNumber, parsed.Map.Keys);

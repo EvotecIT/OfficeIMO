@@ -3,7 +3,7 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         /// <summary>Adds a cell-value comparison rule; authored through <see cref="ExcelRangeConditionalFormattingBuilder.CellIs"/>.</summary>
-        internal ExcelConditionalFormattingInfo CreateConditionalCellIsRule(string range, ExcelConditionalFormattingOperator @operator,
+        internal ExcelConditionalFormat CreateConditionalCellIsRule(string range, ExcelConditionalFormattingOperator @operator,
             string formula1, string? formula2, OfficeColor? fillColor, bool stopIfTrue, int? priority) =>
             AuthorStandardConditionalRule(range, ExcelConditionalFormatType.CellIs, priority, rule => {
                 _excelDocument.EnsureWorkbookThemeAndStyles();
@@ -14,13 +14,13 @@ namespace OfficeIMO.Excel {
                 if (fillColor.HasValue) rule.SetUInt32Attribute("dxfId", GetOrCreateDifferentialFillFormatId(fillColor.Value));
             });
 
-        internal ExcelConditionalFormattingInfo CreateConditionalColorScale(string range, OfficeColor startColor, OfficeColor endColor) =>
+        internal ExcelConditionalFormat CreateConditionalColorScale(string range, OfficeColor startColor, OfficeColor endColor) =>
             CreateConditionalColorScaleCore(range, startColor, endColor);
 
-        internal ExcelConditionalFormattingInfo CreateConditionalColorScale(string range, OfficeColor startColor, OfficeColor midColor, OfficeColor endColor) =>
+        internal ExcelConditionalFormat CreateConditionalColorScale(string range, OfficeColor startColor, OfficeColor midColor, OfficeColor endColor) =>
             CreateConditionalColorScaleCore(range, startColor, midColor, endColor);
 
-        private ExcelConditionalFormattingInfo CreateConditionalColorScaleCore(string range, params OfficeColor[] colors) =>
+        private ExcelConditionalFormat CreateConditionalColorScaleCore(string range, params OfficeColor[] colors) =>
             AuthorStandardConditionalRule(range, ExcelConditionalFormatType.ColorScale, null, rule => {
                 OfficeXmlNode scale = AppendConditionalMarkup(rule, "colorScale");
                 AppendConditionalThreshold(scale, "min");
@@ -29,7 +29,7 @@ namespace OfficeIMO.Excel {
                 foreach (OfficeColor color in colors) AppendConditionalColor(scale, color);
             });
 
-        internal ExcelConditionalFormattingInfo CreateConditionalDataBar(string range, OfficeColor color) =>
+        internal ExcelConditionalFormat CreateConditionalDataBar(string range, OfficeColor color) =>
             AuthorStandardConditionalRule(range, ExcelConditionalFormatType.DataBar, null, rule => {
                 OfficeXmlNode dataBar = AppendConditionalMarkup(rule, "dataBar");
                 dataBar.SetBooleanAttribute("showValue", true);
@@ -42,14 +42,18 @@ namespace OfficeIMO.Excel {
         /// Adds an icon set with optional explicit thresholds. Provide either percent thresholds (0..100) or number
         /// thresholds; the count must match the icon count for the selected icon set (3/4/5).
         /// </summary>
-        internal ExcelConditionalFormattingInfo CreateConditionalIconSet(string range, ExcelIconSet iconSet, bool showValue,
-            bool reverseIconOrder, double[]? percentThresholds, double[]? numberThresholds) =>
-            AuthorStandardConditionalRule(range, ExcelConditionalFormatType.IconSet, null, rule => {
+        internal ExcelConditionalFormat CreateConditionalIconSet(string range, ExcelIconSet iconSet, bool showValue,
+            bool reverseIconOrder, double[]? percentThresholds, double[]? numberThresholds) {
+            if (!IsKnownStandardConditionalIconSet(iconSet)) {
+                throw new ArgumentOutOfRangeException(nameof(iconSet), iconSet,
+                    "This icon set is stored only in the Office 2010 extension; author it through AddConditionalFormattingRule with Office2010Extension as the source.");
+            }
+            return AuthorStandardConditionalRule(range, ExcelConditionalFormatType.IconSet, null, rule => {
                 OfficeXmlNode icons = AppendConditionalMarkup(rule, "iconSet");
                 icons.SetAttribute("iconSet", iconSet.ToOpenXmlToken());
                 icons.SetBooleanAttribute("showValue", showValue);
                 icons.SetBooleanAttribute("reverse", reverseIconOrder);
-                int count = ResolveIconSetThresholdCount(iconSet);
+                int count = GetConditionalIconSetCount(iconSet);
                 if (numberThresholds?.Length == count) {
                     foreach (double threshold in numberThresholds) AppendConditionalThreshold(icons, "num", InvariantNumberText.Get(threshold));
                 } else if (percentThresholds?.Length == count) {
@@ -59,12 +63,13 @@ namespace OfficeIMO.Excel {
                     foreach (int threshold in defaults) AppendConditionalThreshold(icons, "percent", InvariantNumberText.Get(threshold));
                 }
             });
+        }
 
-        private ExcelConditionalFormattingInfo AuthorStandardConditionalRule(string range, ExcelConditionalFormatType type, int? priority,
+        private ExcelConditionalFormat AuthorStandardConditionalRule(string range, ExcelConditionalFormatType type, int? priority,
             Action<OfficeXmlNode> configure) {
             if (string.IsNullOrEmpty(range)) throw new ArgumentNullException(nameof(range));
             using var preserveDirectDataSet = _excelDocument.PreserveDirectDataSetSaveCandidateDuringDirtyMarks();
-            ExcelConditionalFormattingInfo? snapshot = null;
+            ExcelConditionalFormat? snapshot = null;
             WriteLockWorksheetPreparationOnly(() => {
                 OfficeXmlNode worksheet = WorksheetMetadataRoot;
                 OfficeXmlNode container = worksheet.CreateElement(WorksheetMarkup, "conditionalFormatting");
@@ -102,29 +107,5 @@ namespace OfficeIMO.Excel {
             ExcelStyleColor value = ExcelStyleColor.From(color, _excelDocument.ColorTheme);
             AppendConditionalMarkup(visual, "color").SetAttribute(value.Attribute, value.Value);
         }
-
-        private static int ResolveIconSetThresholdCount(ExcelIconSet iconSet) {
-            if (iconSet == ExcelIconSet.ThreeArrows ||
-                iconSet == ExcelIconSet.ThreeArrowsGray ||
-                iconSet == ExcelIconSet.ThreeFlags ||
-                iconSet == ExcelIconSet.ThreeSigns ||
-                iconSet == ExcelIconSet.ThreeSymbols ||
-                iconSet == ExcelIconSet.ThreeSymbols2 ||
-                iconSet == ExcelIconSet.ThreeTrafficLights1 ||
-                iconSet == ExcelIconSet.ThreeTrafficLights2) {
-                return 3;
-            }
-
-            if (iconSet == ExcelIconSet.FourArrows ||
-                iconSet == ExcelIconSet.FourArrowsGray ||
-                iconSet == ExcelIconSet.FourRating ||
-                iconSet == ExcelIconSet.FourRedToBlack ||
-                iconSet == ExcelIconSet.FourTrafficLights) {
-                return 4;
-            }
-
-            return 5;
-        }
-
     }
 }

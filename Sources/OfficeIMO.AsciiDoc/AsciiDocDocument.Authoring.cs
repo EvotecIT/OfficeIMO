@@ -5,20 +5,18 @@ public sealed partial class AsciiDocDocument {
     /// <param name="options">Creation settings, or <see langword="null"/>.</param>
     public static AsciiDocDocument Create(AsciiDocCreateOptions? options = null) => Parse(string.Empty);
 
-    /// <summary>Appends parsed AsciiDoc blocks, including their metadata and source trivia.</summary>
-    public AsciiDocDocument Add(string source, AsciiDocLoadOptions? options = null) {
-        Insert(Blocks.Count, source, options);
-        return this;
-    }
-
-    /// <summary>Inserts parsed AsciiDoc blocks at a zero-based source-block index.</summary>
-    public IReadOnlyList<AsciiDocBlock> Insert(int index, string source, AsciiDocLoadOptions? options = null) {
-        ArgumentOutOfRangeException.ThrowIfNegative(index);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(index, Blocks.Count);
-        EnsureInsertionBoundary(index);
+    /// <summary>Adds parsed AsciiDoc blocks, including their metadata and source trivia, at the end or at a zero-based source-block index.</summary>
+    /// <param name="source">AsciiDoc source to parse.</param>
+    /// <param name="options">Parse options.</param>
+    /// <param name="index">Zero-based source-block position, or <c>null</c> to append.</param>
+    public AsciiDocDocument Add(string source, AsciiDocLoadOptions? options = null, int? index = null) {
+        int position = index ?? Blocks.Count;
+        if (position < 0 || position > Blocks.Count) throw new ArgumentOutOfRangeException(nameof(index));
+        EnsureInsertionBoundary(position);
         AsciiDocDocument parsed = Parse(source, options);
-        if (parsed.HasErrors) throw new ArgumentException("Inserted AsciiDoc must parse without recovery errors. Inspect the parsed document's diagnostics before insertion.", nameof(source));
-        return InsertParsed(index, parsed);
+        if (parsed.HasErrors) throw new ArgumentException("Added AsciiDoc must parse without recovery errors. Inspect the parsed document's diagnostics before adding it.", nameof(source));
+        InsertParsed(position, parsed);
+        return this;
     }
 
     private IReadOnlyList<AsciiDocBlock> InsertParsed(int index, AsciiDocDocument fragment) {

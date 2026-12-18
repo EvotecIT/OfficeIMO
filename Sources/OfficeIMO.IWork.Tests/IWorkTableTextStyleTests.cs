@@ -75,7 +75,7 @@ public sealed partial class IWorkBoundaryTests {
                 IWorkTextStyle style = table.GetParagraphStyle(source.Row, source.Column)!.TextStyle;
                 var paragraph = reopened.Tables[index].Rows[source.Row - 1].Cells[source.Column - 1].Paragraphs[0];
                 Assert.Equal(Math.Round(style.FontSizePoints!.Value * 2, MidpointRounding.AwayFromZero) / 2, paragraph.FontSize?.ToPoints());
-                Assert.Equal(style.FontName, paragraph.FontFamily);
+                Assert.Equal(style.FontFamily, paragraph.FontFamily);
             }
         }
     }
@@ -203,7 +203,7 @@ public sealed partial class IWorkBoundaryTests {
             IWorkTestPolicy.ForIncompletePreview(new IWorkConversionOptions { KeepPartialEditableContent = true }));
 
         Assert.True(result.IsVisualFallback);
-        Assert.Equal(name, result.Projection.Sheets[0].Tables[0].GetParagraphStyle(1, 1)!.TextStyle.FontName);
+        Assert.Equal(name, result.Projection.Sheets[0].Tables[0].GetParagraphStyle(1, 1)!.TextStyle.FontFamily);
         Assert.Contains(result.Report.Diagnostics, diagnostic =>
             diagnostic.Message.Contains("font name", StringComparison.OrdinalIgnoreCase));
     }
@@ -217,7 +217,7 @@ public sealed partial class IWorkBoundaryTests {
 
         Assert.True(result.IsVisualFallback);
         Assert.Contains(result.Projection.Sheets[0].Tables[0].GetCell(1, 1)!.RichText!.Paragraphs
-            .SelectMany(paragraph => paragraph.Runs), run => run.Style.FontName == name);
+            .SelectMany(paragraph => paragraph.Runs), run => run.Style.FontFamily == name);
         Assert.Contains(result.Report.Diagnostics, diagnostic =>
             diagnostic.Message.Contains("rich-text font name", StringComparison.OrdinalIgnoreCase));
     }
@@ -326,7 +326,7 @@ public sealed partial class IWorkBoundaryTests {
     private static void AssertNativeTableStyle(JsonElement expected, IWorkParagraphStyle actual) {
         IWorkTextStyle text = actual.TextStyle;
         if (expected.TryGetProperty("font_size", out var size)) Assert.Equal(size.GetDouble(), text.FontSizePoints);
-        if (expected.TryGetProperty("font_name", out var font)) Assert.Equal(font.GetString(), text.FontName);
+        if (expected.TryGetProperty("font_name", out var font)) Assert.Equal(font.GetString(), text.FontFamily);
         if (expected.TryGetProperty("bold", out var bold)) Assert.Equal(bold.GetBoolean(), text.Bold);
         if (expected.TryGetProperty("italic", out var italic)) Assert.Equal(italic.GetBoolean(), text.Italic);
         if (expected.TryGetProperty("underline", out var underline)) Assert.Equal(underline.GetInt32() != 0, text.Underline);

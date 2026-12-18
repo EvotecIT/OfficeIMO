@@ -65,8 +65,8 @@ public sealed class MarkdownToAsciiDocContractTests {
         }));
         var list = new UnorderedListBlock();
         var item = ListItem.Text("item");
-        item.NestedBlocks.Add(new CodeBlock("text", "attached"));
-        list.Items.Add(item);
+        item.AddNestedBlock(new CodeBlock("text", "attached"));
+        list.AddItem(item);
         document.Add(list);
 
         OfficeIMO.OfficeConversionReport conversionReport4 = null!;

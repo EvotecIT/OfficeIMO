@@ -24,7 +24,7 @@ public partial class MarkdownPdfTests {
         IMarkdownBlock block = Assert.Single(body.Blocks);
         if (wrapper == "quote") {
             var quote = new QuoteBlock();
-            quote.ChildBlocks.AddRange(body.Blocks);
+            quote.ChildBlockList.AddRange(body.Blocks);
             block = quote;
         }
         if (wrapper == "footnote") block = new FootnoteDefinitionBlock("note", body.Blocks);

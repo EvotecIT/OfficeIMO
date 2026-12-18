@@ -31,7 +31,7 @@ namespace OfficeIMO.Access.Tests {
             var report = document.Reports["Listing"];
             report.PageSettings(new AccessReportPageSettings(11908, 16840, 100, 100, 100, 100,
                 new AccessReportColumns(2, AccessReportColumnOrder.DownThenAcross, 180, 0, 1200, 450)));
-            var originals = report.Streams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            var originals = report.Streams.ToDictionary(s => s.Path, s => s.Payload.ToBytes());
             Assert.Throws<ArgumentException>(() => report.Controls["Quantity"].Bounds = Bounds(210, 0, 1000, 400));
             Assert.Throws<ArgumentException>(() => report.Controls["Quantity"].Bounds = Bounds(100, 51, 1000, 400));
             Assert.Throws<ArgumentOutOfRangeException>(() => report.Sections[AccessSection.Detail].Height = Twips(399));
@@ -41,7 +41,7 @@ namespace OfficeIMO.Access.Tests {
                 report.Sections[AccessSection.Detail].Height = Twips(450);
                 report.Width = Twips(2300);
             }
-            Assert.All(report.Streams, s => Assert.Equal(originals[s.Path], s.Payload.GetBytes()));
+            Assert.All(report.Streams, s => Assert.Equal(originals[s.Path], s.Payload.ToBytes()));
             report.Controls["Quantity"].Bounds = Bounds(200, 50, 1000, 400);
             report.Sections[AccessSection.Detail].Height = Twips(450);
             report.Width = Twips(2300);
@@ -61,7 +61,7 @@ namespace OfficeIMO.Access.Tests {
             edited.Controls["Quantity"].Bounds = Bounds(100, 0, 1000, 400);
             edited.Sections[AccessSection.Detail].Height = Twips(600);
             edited.Width = Twips(2400);
-            Assert.All(edited.Streams, s => Assert.Equal(originals[s.Path], s.Payload.GetBytes()));
+            Assert.All(edited.Streams, s => Assert.Equal(originals[s.Path], s.Payload.ToBytes()));
         }
 
         [Theory]
@@ -132,7 +132,7 @@ namespace OfficeIMO.Access.Tests {
                 writer.Write(payload.Length);
                 writer.Write(payload);
             }
-            void Copy(AccessDesignerProperty p) => Record(p.NativeId, p.NativeCode, p.NativeType, p.NativeDefaultWidth, p.Payload.GetBytes());
+            void Copy(AccessDesignerProperty p) => Record(p.NativeId, p.NativeCode, p.NativeType, p.NativeDefaultWidth, p.Payload.ToBytes());
             void Root(int code) => Copy(root.Properties.Single(p => p.NativeCode == code));
 
             writer.Write((short)21);

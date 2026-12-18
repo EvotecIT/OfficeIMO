@@ -32,7 +32,7 @@ namespace OfficeIMO.Pdf.Word {
             ArgumentNullException.ThrowIfNull(options);
 
             if (options.IncludeMetadata) {
-                CopyMetadata(source.Metadata, target);
+                CopyMetadata(source.Properties, target);
             }
             ReportDocumentReconstructionBoundaries(source, options);
 

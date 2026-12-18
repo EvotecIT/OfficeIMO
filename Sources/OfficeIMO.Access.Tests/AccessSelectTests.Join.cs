@@ -111,8 +111,8 @@ namespace OfficeIMO.Access.Tests {
             var saved = copy.Queries["Revised"];
             Assert.Equal(id, copy.Catalog[saved.Name].NativeId);
             Assert.Equal(sibling.Sql, saved.Sql);
-            Assert.Equal(sibling.NativeRecords.Select(r => r.NativeBytes.GetBytes()).ToArray(),
-                copy.Queries[sibling.Name].NativeRecords.Select(r => r.NativeBytes.GetBytes()).ToArray());
+            Assert.Equal(sibling.NativeRecords.Select(r => r.NativeBytes.ToBytes()).ToArray(),
+                copy.Queries[sibling.Name].NativeRecords.Select(r => r.NativeBytes.ToBytes()).ToArray());
             Assert.Equal(new Guid?[] { copy.Tables["Other"].Id, copy.Tables["Customers"].Id },
                 copy.Dependencies.Where(d => d.SourceObjectId == saved.Id && d.Kind == "query-table").Select(d => d.TargetObjectId));
             copy.Queries.Remove(saved.Name);
@@ -248,7 +248,7 @@ namespace OfficeIMO.Access.Tests {
         public void UnknownJoinFlagStaysOpaqueAndBlocksBinding(string fixture) {
             using var input = DesktopDatabase(fixture);
             using var original = AccessDocument.Load(input);
-            var record = original.Queries["ByName"].NativeRecords.Single(r => r.Attribute == 7).NativeBytes.GetBytes();
+            var record = original.Queries["ByName"].NativeRecords.Single(r => r.Attribute == 7).NativeBytes.ToBytes();
             var bytes = input.ToArray();
             int offset = bytes.AsSpan().IndexOf(record);
             Assert.True(offset >= 0);

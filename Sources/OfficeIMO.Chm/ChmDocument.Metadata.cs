@@ -7,7 +7,7 @@ public sealed partial class ChmDocument {
         ChmEntry? system = FindEntry("/#SYSTEM");
         var fields = new List<(int Code, byte[] Data)>();
         if (system != null) {
-            byte[] data = system.GetBytes();
+            byte[] data = system.ToBytes();
             ChmBinary.Range(data, 0, 4);
             uint version = ChmBinary.U32(data, 0);
             if (version != 2 && version != 3) throw ChmBinary.Unsupported("METADATA_UNSUPPORTED", "Only #SYSTEM versions 2 and 3 are supported.");

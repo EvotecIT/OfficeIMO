@@ -22,7 +22,7 @@ internal static class NativeEditProof {
             }, new JsonSerializerOptions { WriteIndented = true }));
             Console.WriteLine(name + ": " + report.Diagnostics.Count + " diagnostics");
         }
-        Save("field-growth", d => { d.Tasks.GetByUid(3).Name = "Build revised café / Łódź / 日本語 with a longer label"; d.Title = "Native metadata updated"; }, false);
+        Save("field-growth", d => { d.Tasks.GetByUid(3).Name = "Build revised café / Łódź / 日本語 with a longer label"; d.Properties.Title = "Native metadata updated"; }, false);
         Save("reparent", d => d.Tasks.GetByUid(3).MoveTo(null));
         Save("reparent-xml", d => d.Tasks.GetByUid(3).MoveTo(null), true, ".xml");
         Save("delete-task", d => { var task = d.Tasks.GetByUid(3); (task.Parent?.Children ?? d.Tasks).Remove(task, ProjectRemovalMode.Cascade); });
@@ -73,7 +73,7 @@ internal static class NativeEditProof {
             }
         });
         Save("identities", d => { d.Tasks.GetByUid(1).Guid = Guid.NewGuid(); d.Tasks.GetByUid(3).Guid = Guid.NewGuid(); d.Resources.GetByUid(1).Guid = Guid.NewGuid(); d.Calendar!.Guid = Guid.NewGuid(); });
-        Save("template", d => { d.Title = "Template proof"; }, false, ".mpt");
+        Save("template", d => { d.Properties.Title = "Template proof"; }, false, ".mpt");
         Save("native-to-xml", d => { d.Tasks.GetByUid(3).Name = "Converted native edit"; }, true, ".xml");
         return 0;
     }

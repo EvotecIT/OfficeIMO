@@ -467,7 +467,7 @@ namespace OfficeIMO.Excel {
                 }
                 copy.SetCropRatio(image.CropLeftRatio, image.CropTopRatio, image.CropRightRatio, image.CropBottomRatio);
                 copy.SetFlip(image.FlipHorizontal, image.FlipVertical);
-                copy.HyperlinkUri = image.HyperlinkUri;
+                copy.Hyperlink = image.HyperlinkUri;
             }
             _excelDocument.CleanupCalculationArtifacts(save: false, ExcelCalculationCleanupPolicy.RequestFullCalculationOnOpen);
             ResetMutationCaches();
@@ -560,7 +560,7 @@ namespace OfficeIMO.Excel {
                 Name = image.Name;
                 Title = image.AltTextTitle;
                 Description = image.AltText;
-                HyperlinkUri = image.HyperlinkUri;
+                HyperlinkUri = image.Hyperlink;
                 IsAspectRatioLocked = image.LockAspectRatio;
                 RowIndex = image.RowIndex;
                 ColumnIndex = image.ColumnIndex;

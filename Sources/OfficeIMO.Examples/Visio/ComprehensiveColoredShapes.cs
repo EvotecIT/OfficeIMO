@@ -46,19 +46,19 @@ namespace OfficeIMO.Examples.Visio {
 
             // Row 3: Larger shapes with data
             VisioShape dataShape1 = AddBox(1.5, 4.5, 2, 1.5, "Data Box 1", Color.FromRgb(255, 245, 230), Color.Coral, 0.03);
-            dataShape1.Data["Type"] = "Process";
-            dataShape1.Data["Status"] = "Active";
-            dataShape1.Data["Owner"] = "Team A";
+            dataShape1.SetShapeData("Type", "Process");
+            dataShape1.SetShapeData("Status", "Active");
+            dataShape1.SetShapeData("Owner", "Team A");
 
             VisioShape dataShape2 = AddBox(4.5, 4.5, 2, 1.5, "Data Box 2", Color.FromRgb(240, 255, 240), Color.ForestGreen, 0.03);
-            dataShape2.Data["Type"] = "Database";
-            dataShape2.Data["Status"] = "Online";
-            dataShape2.Data["Size"] = "Large";
+            dataShape2.SetShapeData("Type", "Database");
+            dataShape2.SetShapeData("Status", "Online");
+            dataShape2.SetShapeData("Size", "Large");
 
             VisioShape dataShape3 = AddBox(7.5, 4.5, 2, 1.5, "Data Box 3", Color.FromRgb(255, 240, 245), Color.MediumVioletRed, 0.03);
-            dataShape3.Data["Type"] = "Output";
-            dataShape3.Data["Status"] = "Complete";
-            dataShape3.Data["Format"] = "PDF";
+            dataShape3.SetShapeData("Type", "Output");
+            dataShape3.SetShapeData("Status", "Complete");
+            dataShape3.SetShapeData("Format", "PDF");
 
             // Connectors between the data shapes
             page.AddConnector(dataShape1, dataShape2, new VisioConnectorOptions {

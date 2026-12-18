@@ -353,9 +353,10 @@ internal sealed partial class PstStoreWriterCore {
 
     private void ReportProgress(OfficeProgressStage stage) {
         if (_options.Progress == null) return;
+        // Until the PST is committed, report the size it would have if it were completed now.
         long bytes = stage == OfficeProgressStage.Completed && File.Exists(_destinationPath)
             ? new FileInfo(_destinationPath).Length
-            : _file.Length;
+            : ProjectLength(pendingNodes: 0);
         _options.Progress.Report(new OfficeProgress(stage, _itemCount,
             destinationPath: _destinationPath, completedBytes: bytes));
     }

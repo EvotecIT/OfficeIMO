@@ -6,8 +6,8 @@ public sealed class SharedIdentityWriterTests {
         var definitionId = new OneNoteExtendedGuid(Guid.NewGuid(), 1, 17);
         var section = OneNoteSection.Create().Name("Shared tags");
         var page = new OneNotePage { Title = "Shared tags" };
-        page.DirectContent.Add(TaggedParagraph("First", definitionId));
-        page.DirectContent.Add(TaggedParagraph("Second", definitionId));
+        page.AddDirectContent(TaggedParagraph("First", definitionId));
+        page.AddDirectContent(TaggedParagraph("Second", definitionId));
         section.AddPage(page);
         var options = new OneNoteSaveOptions { PreserveUnknownData = false };
 
@@ -30,8 +30,8 @@ public sealed class SharedIdentityWriterTests {
         Guid fileDataId = Guid.NewGuid();
         var section = OneNoteSection.Create().Name("Shared assets");
         var page = new OneNotePage { Title = "Shared assets" };
-        page.DirectContent.Add(Image("first.png", payloadObjectId, fileDataId, new byte[] { 1, 2, 3 }));
-        page.DirectContent.Add(Image("second.png", payloadObjectId, fileDataId, new byte[] { 1, 2, 3 }));
+        page.AddDirectContent(Image("first.png", payloadObjectId, fileDataId, new byte[] { 1, 2, 3 }));
+        page.AddDirectContent(Image("second.png", payloadObjectId, fileDataId, new byte[] { 1, 2, 3 }));
         section.AddPage(page);
         var options = new OneNoteSaveOptions { PreserveUnknownData = false };
 
@@ -44,16 +44,16 @@ public sealed class SharedIdentityWriterTests {
         OneNoteSection roundTrip = OneNoteSection.Load(new MemoryStream(loaded.ToBytes(options)));
         OneNoteImage[] result = BodyElements<OneNoteImage>(roundTrip);
 
-        Assert.Equal(new byte[] { 1, 2, 3 }, result[0].Bytes!.ToArray(16));
-        Assert.Equal(new byte[] { 4, 5, 6 }, result[1].Bytes!.ToArray(16));
+        Assert.Equal(new byte[] { 1, 2, 3 }, result[0].Bytes!.ToBytes(16));
+        Assert.Equal(new byte[] { 4, 5, 6 }, result[1].Bytes!.ToBytes(16));
         Assert.NotEqual(result[0].PayloadObjectId, result[1].PayloadObjectId);
         Assert.NotEqual(result[0].PayloadFileDataId, result[1].PayloadFileDataId);
     }
 
     private static OneNoteParagraph TaggedParagraph(string text, OneNoteExtendedGuid definitionId) {
         var paragraph = new OneNoteParagraph();
-        paragraph.Runs.Add(new OneNoteTextRun { Text = text });
-        paragraph.Tags.Add(new OneNoteTag {
+        paragraph.AddRun(new OneNoteTextRun { Text = text });
+        paragraph.AddTag(new OneNoteTag {
             DefinitionId = definitionId,
             ActionItemType = 0,
             Label = "Shared tag",

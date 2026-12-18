@@ -98,7 +98,7 @@ public sealed class PowerPointOdpReviewLossTests {
 
         OdfConversionResult<OdpDocument> result = source.ConvertToOdpWithEvidence();
         Assert.Equal("Quarterly slides", result.Value.Properties.Title);
-        Assert.Equal("Ada", result.Value.Properties.Creator);
+        Assert.Equal("Ada", result.Value.Properties.Author);
         Assert.Equal("Forecast", result.Value.Properties.Subject);
         Assert.Equal("Board review", result.Value.Properties.Description);
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "document-metadata" &&

@@ -27,7 +27,7 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
             StyleTable(table);
             Heading("Avoid");
             foreach (string item in new[] { "Copying credentials or private message content", "Assigning an action without an owner", "Closing the record before the handover is acknowledged" })
-                document.AddParagraph(item).List(kind: RtfListKind.Bullet).Indentation(left: OfficeLength.Points(27), firstLine: OfficeLength.Points(-12));
+                document.AddParagraph(item).List(kind: RtfListKind.Bullet).Indentation(indentStart: OfficeLength.Points(27), firstLineIndent: OfficeLength.Points(-12));
             Heading("Use a clear final message");
             document.AddParagraph("Your request is with the access team. They will confirm the next step by Thursday at 15:00. Use the original request identifier if you need to follow up.");
             File.WriteAllText(Path.Combine(folder, "example.rtf"), document.ToRtf());

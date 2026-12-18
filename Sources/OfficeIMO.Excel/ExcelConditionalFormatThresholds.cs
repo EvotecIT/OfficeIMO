@@ -40,6 +40,15 @@ namespace OfficeIMO.Excel {
                 byte.TryParse(argb.Substring(6, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out blue);
         }
 
+        internal static bool TryGetRgb(OfficeColor? value, out byte red, out byte green, out byte blue) {
+            red = green = blue = 0;
+            if (value is not OfficeColor color || color.IsThemeRole) return false;
+            red = color.R;
+            green = color.G;
+            blue = color.B;
+            return true;
+        }
+
         internal static string InterpolateRgbHex(byte startR, byte startG, byte startB, byte endR, byte endG, byte endB, double ratio) {
             byte red = InterpolateByte(startR, endR, ratio);
             byte green = InterpolateByte(startG, endG, ratio);
@@ -59,7 +68,7 @@ namespace OfficeIMO.Excel {
 
         internal static bool HasUnsupportedFormulaThresholds(IReadOnlyList<ExcelConditionalFormatThreshold> thresholds) {
             foreach (ExcelConditionalFormatThreshold threshold in thresholds) {
-                if (string.Equals(threshold.Type, "formula", StringComparison.OrdinalIgnoreCase) &&
+                if (threshold.Type == ExcelConditionalFormatThresholdType.Formula &&
                     !TryParseThresholdNumber(threshold.Value, out _)) {
                     return true;
                 }
@@ -70,7 +79,7 @@ namespace OfficeIMO.Excel {
 
         internal static bool TryCreateColorScaleEvaluator(
             IReadOnlyList<double> values,
-            IReadOnlyList<string> colors,
+            IReadOnlyList<OfficeColor?> colors,
             IReadOnlyList<ExcelConditionalFormatThreshold> thresholds,
             out ColorScaleEvaluator? evaluator) {
             evaluator = null;
@@ -82,7 +91,7 @@ namespace OfficeIMO.Excel {
             double max = values.Max();
             int stopCount = colors.Count;
             IReadOnlyList<double>? sortedValues = thresholds.Any(threshold =>
-                string.Equals(threshold.Type, "percentile", StringComparison.OrdinalIgnoreCase))
+                threshold.Type == ExcelConditionalFormatThresholdType.Percentile)
                 ? values.OrderBy(item => item).ToArray()
                 : null;
             var stops = new List<ColorStop>(stopCount);
@@ -137,33 +146,24 @@ namespace OfficeIMO.Excel {
             double max,
             double fallback,
             IReadOnlyList<double>? sortedValues = null) {
-            string type = threshold.Type ?? string.Empty;
-            if (string.Equals(type, "min", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(type, "minimum", StringComparison.OrdinalIgnoreCase)) {
-                return min;
-            }
-
-            if (string.Equals(type, "max", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(type, "maximum", StringComparison.OrdinalIgnoreCase)) {
-                return max;
-            }
-
-            if (string.Equals(type, "num", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(type, "number", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(type, "formula", StringComparison.OrdinalIgnoreCase)) {
-                return TryParseThresholdNumber(threshold.Value, out double number) ? number : fallback;
-            }
-
-            if (string.Equals(type, "percent", StringComparison.OrdinalIgnoreCase)) {
-                double percent = TryParseThresholdNumber(threshold.Value, out double number) ? Math.Max(0D, Math.Min(100D, number)) : 0D;
-                return min + ((max - min) * percent / 100D);
-            }
-
-            if (string.Equals(type, "percentile", StringComparison.OrdinalIgnoreCase)) {
-                double percentile = TryParseThresholdNumber(threshold.Value, out double number) ? Math.Max(0D, Math.Min(100D, number)) : 0D;
-                return sortedValues == null
-                    ? CalculatePercentile(values, percentile)
-                    : CalculatePercentileSorted(sortedValues, percentile);
+            switch (threshold.Type) {
+                case ExcelConditionalFormatThresholdType.Minimum:
+                    return min;
+                case ExcelConditionalFormatThresholdType.Maximum:
+                    return max;
+                case ExcelConditionalFormatThresholdType.Number:
+                case ExcelConditionalFormatThresholdType.Formula:
+                    return TryParseThresholdNumber(threshold.Value, out double number) ? number : fallback;
+                case ExcelConditionalFormatThresholdType.Percent: {
+                    double percent = TryParseThresholdNumber(threshold.Value, out double value) ? Math.Max(0D, Math.Min(100D, value)) : 0D;
+                    return min + ((max - min) * percent / 100D);
+                }
+                case ExcelConditionalFormatThresholdType.Percentile: {
+                    double percentile = TryParseThresholdNumber(threshold.Value, out double value) ? Math.Max(0D, Math.Min(100D, value)) : 0D;
+                    return sortedValues == null
+                        ? CalculatePercentile(values, percentile)
+                        : CalculatePercentileSorted(sortedValues, percentile);
+                }
             }
 
             return fallback;

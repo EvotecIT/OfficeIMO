@@ -39,14 +39,14 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
 
         using ExcelDocument roundTripped = reopened.ToExcel();
         using ExcelDocument reopenedExcel = ExcelDocument.Load(new MemoryStream(roundTripped.ToBytes()));
-        ExcelConditionalFormattingInfo[] restored = reopenedExcel.Sheets.Single().GetConditionalFormattingRules().ToArray();
+        ExcelConditionalFormat[] restored = reopenedExcel.Sheets.Single().GetConditionalFormattingRules().ToArray();
         Assert.Equal(3, restored.Length);
-        Assert.Equal(new[] { "FFFF0000", "FF0000FF" }, restored
-            .Where(rule => rule.DifferentialFillColorArgb != "FF00FF00")
-            .OrderBy(rule => rule.Priority).Select(rule => rule.DifferentialFillColorArgb));
-        Assert.All(restored.Where(rule => rule.DifferentialFillColorArgb != "FF00FF00"),
+        Assert.Equal(new OfficeColor?[] { OfficeColor.Parse("#FF0000"), OfficeColor.Parse("#0000FF") }, restored
+            .Where(rule => rule.DifferentialFillColor != OfficeColor.Parse("#00FF00"))
+            .OrderBy(rule => rule.Priority).Select(rule => rule.DifferentialFillColor));
+        Assert.All(restored.Where(rule => rule.DifferentialFillColor != OfficeColor.Parse("#00FF00")),
             rule => Assert.Contains("A1", rule.Range));
-        Assert.Contains(restored, rule => rule.DifferentialFillColorArgb == "FF00FF00"
+        Assert.Contains(restored, rule => rule.DifferentialFillColor == OfficeColor.Parse("#00FF00")
             && rule.Range.Contains("C1", StringComparison.Ordinal));
     }
 
@@ -135,11 +135,11 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
 
         using ExcelDocument roundTripped = reopened.ToExcel();
         using ExcelDocument reopenedExcel = ExcelDocument.Load(new MemoryStream(roundTripped.ToBytes()));
-        ExcelConditionalFormattingInfo[] restored = reopenedExcel.Sheets.Single().GetConditionalFormattingRules()
+        ExcelConditionalFormat[] restored = reopenedExcel.Sheets.Single().GetConditionalFormattingRules()
             .OrderBy(rule => rule.Priority).ToArray();
         Assert.Equal(2, restored.Length);
-        Assert.Equal(new[] { "GreaterThan", "Between" }, restored.Select(rule => rule.Operator));
-        Assert.Equal(new[] { "FFFF0000", "FF00FF00" }, restored.Select(rule => rule.DifferentialFillColorArgb));
+        Assert.Equal(new ExcelConditionalFormattingOperator?[] { ExcelConditionalFormattingOperator.GreaterThan, ExcelConditionalFormattingOperator.Between }, restored.Select(rule => rule.Operator));
+        Assert.Equal(new OfficeColor?[] { OfficeColor.Parse("#FF0000"), OfficeColor.Parse("#00FF00") }, restored.Select(rule => rule.DifferentialFillColor));
     }
 
     [Fact]
@@ -213,12 +213,12 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Data");
         sheet.Range("A1:A3").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "0", fillColor: global::OfficeIMO.OfficeColor.FromRgba(0xFF, 0x00, 0x00, 0xFF));
-        sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
+        sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
             Source = ExcelConditionalFormattingSource.Office2010Extension,
             Range = "A1:A3",
-            Type = "Expression",
+            Type = ExcelConditionalFormatType.Expression,
             Formulas = new[] { "A1<0" },
-            DifferentialFillColorArgb = "FFC6EFCE"
+            DifferentialFillColor = OfficeColor.Parse("#C6EFCE")
         });
         Assert.Equal(2, source.Inspect().Worksheets.Single().ConditionalFormattingRuleCount);
 
@@ -228,11 +228,11 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
     }
 
     [Theory]
-    [InlineData("cell-content()>0", "GreaterThan", "0", null)]
-    [InlineData("cell-content()!=0", "NotEqual", "0", null)]
-    [InlineData("cell-content-is-between(-1.5, 3)", "Between", "-1.5", "3")]
-    [InlineData("cell-content-is-not-between(-1.5, 3)", "NotBetween", "-1.5", "3")]
-    public void OdsNumericConditionalFillMapsToExcelRule(string condition, string expectedOperator,
+    [InlineData("cell-content()>0", ExcelConditionalFormattingOperator.GreaterThan, "0", null)]
+    [InlineData("cell-content()!=0", ExcelConditionalFormattingOperator.NotEqual, "0", null)]
+    [InlineData("cell-content-is-between(-1.5, 3)", ExcelConditionalFormattingOperator.Between, "-1.5", "3")]
+    [InlineData("cell-content-is-not-between(-1.5, 3)", ExcelConditionalFormattingOperator.NotBetween, "-1.5", "3")]
+    public void OdsNumericConditionalFillMapsToExcelRule(string condition, ExcelConditionalFormattingOperator expectedOperator,
         string expectedFormula1, string? expectedFormula2) {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");
@@ -251,14 +251,14 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
             && mapping.Status == OdfConversionMappingStatus.Approximated && mapping.Count == 1);
         Assert.DoesNotContain(result.Report.Mappings, mapping => mapping.Feature == "source-conditional-style-maps"
             && mapping.Status == OdfConversionMappingStatus.Unsupported);
-        ExcelConditionalFormattingInfo rule = Assert.Single(reopenedExcel.Sheets.Single().GetConditionalFormattingRules());
+        ExcelConditionalFormat rule = Assert.Single(reopenedExcel.Sheets.Single().GetConditionalFormattingRules());
         Assert.Equal("A1 A2", rule.Range);
-        Assert.Equal("CellIs", rule.Type, ignoreCase: true);
-        Assert.Equal(expectedOperator, rule.Operator, ignoreCase: true);
+        Assert.Equal(ExcelConditionalFormatType.CellIs, rule.Type);
+        Assert.Equal(expectedOperator, rule.Operator);
         Assert.Equal(expectedFormula2 == null
             ? new[] { expectedFormula1 }
             : new[] { expectedFormula1, expectedFormula2 }, rule.Formulas);
-        Assert.Equal("FFFFE699", rule.DifferentialFillColorArgb);
+        Assert.Equal(OfficeColor.Parse("#FFE699"), rule.DifferentialFillColor);
     }
 
     [Fact]
@@ -283,7 +283,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         Assert.Equal("0", Assert.Single(output.Sheets.Single().GetConditionalFormattingRules(),
             rule => rule.Priority == 1).Formulas.Single());
         using ExcelDocument reopenedExcel = ExcelDocument.Load(new MemoryStream(output.ToBytes()));
-        ExcelConditionalFormattingInfo[] rules = reopenedExcel.Sheets.Single().GetConditionalFormattingRules()
+        ExcelConditionalFormat[] rules = reopenedExcel.Sheets.Single().GetConditionalFormattingRules()
             .OrderBy(rule => rule.Priority).ToArray();
 
         Assert.Equal(2, rules.Length);
@@ -291,9 +291,9 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         Assert.All(rules, rule => Assert.True(rule.StopIfTrue));
         Assert.All(rules, rule => Assert.Equal("A1 A2", rule.Range));
         Assert.Equal("0", Assert.Single(rules[0].Formulas));
-        Assert.Equal("FFF4CCCC", rules[0].DifferentialFillColorArgb);
+        Assert.Equal(OfficeColor.Parse("#F4CCCC"), rules[0].DifferentialFillColor);
         Assert.Equal("10", Assert.Single(rules[1].Formulas));
-        Assert.Equal("FFD9EAD3", rules[1].DifferentialFillColorArgb);
+        Assert.Equal(OfficeColor.Parse("#D9EAD3"), rules[1].DifferentialFillColor);
         Assert.Empty(reopenedExcel.ValidateDocument());
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "source-conditional-style-maps"
             && mapping.Status == OdfConversionMappingStatus.Approximated && mapping.Count == 2);
@@ -366,15 +366,15 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         using ExcelDocument output = result.Value;
         using ExcelDocument reopenedExcel = ExcelDocument.Load(new MemoryStream(output.ToBytes()));
 
-        ExcelConditionalFormattingInfo rule = Assert.Single(reopenedExcel.Sheets.Single().GetConditionalFormattingRules());
+        ExcelConditionalFormat rule = Assert.Single(reopenedExcel.Sheets.Single().GetConditionalFormattingRules());
         Assert.Equal("A1", rule.Range);
-        Assert.Equal("GreaterThanOrEqual", rule.Operator, ignoreCase: true);
+        Assert.Equal(ExcelConditionalFormattingOperator.GreaterThanOrEqual, rule.Operator);
         Assert.Equal("2", Assert.Single(rule.Formulas));
-        Assert.Equal("FFC00000", rule.DifferentialFontColorArgb);
+        Assert.Equal(OfficeColor.Parse("#C00000"), rule.DifferentialFontColor);
         Assert.True(rule.DifferentialFontBold);
         Assert.True(rule.DifferentialFontItalic);
         Assert.True(rule.DifferentialFontUnderline);
-        Assert.Equal(includeFill ? "FFFFE699" : null, rule.DifferentialFillColorArgb);
+        Assert.Equal(includeFill ? OfficeColor.Parse("#FFE699") : null, rule.DifferentialFillColor);
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "source-conditional-style-maps"
             && mapping.Status == OdfConversionMappingStatus.Approximated && mapping.Count == 1);
     }
@@ -399,11 +399,11 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         using ExcelDocument output = result.Value;
         using ExcelDocument reopenedExcel = ExcelDocument.Load(new MemoryStream(output.ToBytes()));
 
-        ExcelConditionalFormattingInfo rule = Assert.Single(reopenedExcel.Sheets.Single().GetConditionalFormattingRules());
+        ExcelConditionalFormat rule = Assert.Single(reopenedExcel.Sheets.Single().GetConditionalFormattingRules());
         Assert.False(rule.DifferentialFontBold);
         Assert.False(rule.DifferentialFontItalic);
         Assert.False(rule.DifferentialFontUnderline);
-        Assert.Null(rule.DifferentialFillColorArgb);
+        Assert.Null(rule.DifferentialFillColor);
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "source-conditional-style-maps"
             && mapping.Status == OdfConversionMappingStatus.Approximated && mapping.Count == 1);
     }
@@ -426,9 +426,9 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         using ExcelDocument output = result.Value;
         using ExcelDocument reopenedExcel = ExcelDocument.Load(new MemoryStream(output.ToBytes()));
 
-        ExcelConditionalFormattingInfo rule = Assert.Single(reopenedExcel.Sheets.Single().GetConditionalFormattingRules());
+        ExcelConditionalFormat rule = Assert.Single(reopenedExcel.Sheets.Single().GetConditionalFormattingRules());
         Assert.Equal(strike, rule.DifferentialFontStrikethrough);
-        Assert.Null(rule.DifferentialFillColorArgb);
+        Assert.Null(rule.DifferentialFillColor);
         Assert.Empty(reopenedExcel.ValidateDocument());
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "source-conditional-style-maps"
             && mapping.Status == OdfConversionMappingStatus.Approximated && mapping.Count == 1);
@@ -456,9 +456,9 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         using ExcelDocument output = result.Value;
         using ExcelDocument reopenedExcel = ExcelDocument.Load(new MemoryStream(output.ToBytes()));
 
-        ExcelConditionalFormattingInfo rule = Assert.Single(reopenedExcel.Sheets.Single().GetConditionalFormattingRules());
+        ExcelConditionalFormat rule = Assert.Single(reopenedExcel.Sheets.Single().GetConditionalFormattingRules());
         Assert.Equal("Liberation Serif", rule.DifferentialFontName);
-        Assert.Equal("FFC00000", rule.DifferentialFontColorArgb);
+        Assert.Equal(OfficeColor.Parse("#C00000"), rule.DifferentialFontColor);
         Assert.True(rule.DifferentialFontBold);
         Assert.NotNull(rule.DifferentialFontSize);
         Assert.InRange(rule.DifferentialFontSize.Value.ToPoints(), expectedPoints - 0.001D, expectedPoints + 0.001D);
@@ -513,8 +513,8 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence();
         using ExcelDocument output = result.Value;
         if (includeFill) {
-            ExcelConditionalFormattingInfo rule = Assert.Single(output.Sheets.Single().GetConditionalFormattingRules());
-            Assert.Equal("FFD9EAD3", rule.DifferentialFillColorArgb);
+            ExcelConditionalFormat rule = Assert.Single(output.Sheets.Single().GetConditionalFormattingRules());
+            Assert.Equal(OfficeColor.Parse("#D9EAD3"), rule.DifferentialFillColor);
             Assert.Null(rule.DifferentialFontSize);
             Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "source-conditional-style-maps"
                 && mapping.Status == OdfConversionMappingStatus.Approximated && mapping.Count == 1);
@@ -592,9 +592,9 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence();
         using ExcelDocument output = result.Value;
 
-        ExcelConditionalFormattingInfo rule = Assert.Single(output.Sheets.Single().GetConditionalFormattingRules());
+        ExcelConditionalFormat rule = Assert.Single(output.Sheets.Single().GetConditionalFormattingRules());
         Assert.Equal("A1", rule.Range);
-        Assert.Equal("LessThanOrEqual", rule.Operator, ignoreCase: true);
+        Assert.Equal(ExcelConditionalFormattingOperator.LessThanOrEqual, rule.Operator);
         Assert.Equal("-1.5", Assert.Single(rule.Formulas));
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "source-conditional-style-maps"
             && mapping.Status == OdfConversionMappingStatus.Approximated && mapping.Count == 1);
@@ -620,7 +620,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         using ExcelDocument output = result.Value;
         using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(output.ToBytes()));
 
-        ExcelConditionalFormattingInfo rule = Assert.Single(reopened.Sheets.Single().GetConditionalFormattingRules());
+        ExcelConditionalFormat rule = Assert.Single(reopened.Sheets.Single().GetConditionalFormattingRules());
         Assert.Equal(4096, rule.Range.Split(' ').Length);
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "source-conditional-style-maps"
             && mapping.Status == OdfConversionMappingStatus.Approximated && mapping.Count == 1);

@@ -103,7 +103,7 @@ internal static partial class OneNoteReaderAdapter {
                 if (payload != null && context.LoadOptions.IncludeAssetPayloads && canMaterialize && materializationLimit > 0 &&
                     (!length.HasValue || length.Value <= materializationLimit)) {
                     bytes = length.HasValue
-                        ? payload.ToArray(materializationLimit)
+                        ? payload.ToBytes(materializationLimit)
                         : TryMaterializeUnknownLengthPayload(payload, materializationLimit, cancellationToken);
                     if (bytes != null) {
                         totalMaterialized += bytes.LongLength;

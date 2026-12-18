@@ -69,7 +69,7 @@ namespace OfficeIMO.Visio {
             WriteTextStyleSections(writer, ns, connector.TextStyle, connector.CharacterSectionSource, connector.ParagraphSectionSource, connector.PreservedNonGeometrySections);
             WriteHyperlinkSection(writer, ns, connector.HyperlinkList, VisioHyperlinkRowNames.Inherited(connector, this));
             WriteConnectorGeometry(writer, connector, glue);
-            WriteDataSection(writer, ns, GetConnectorLabelData(connector), connector.PreservedDataRows, connectorOriginalId, connector.ShapeData, connector.ShapeDataSectionName);
+            WriteDataSection(writer, ns, GetConnectorLabelData(connector), connector.PreservedDataRows, connectorOriginalId, connector.ShapeDataList, connector.ShapeDataSectionName);
             WriteTextElement(writer, ns, connector.Label, connector.PreservedTextElement, connector.PreservedTextValue);
         }
 
@@ -125,7 +125,7 @@ namespace OfficeIMO.Visio {
             }
 
             if (string.Equals(token, "Section:Prop", StringComparison.OrdinalIgnoreCase)) {
-                WriteDataSection(writer, ns, GetConnectorLabelData(connector), connector.PreservedDataRows, connectorOriginalId, connector.ShapeData, connector.ShapeDataSectionName);
+                WriteDataSection(writer, ns, GetConnectorLabelData(connector), connector.PreservedDataRows, connectorOriginalId, connector.ShapeDataList, connector.ShapeDataSectionName);
                 return true;
             }
 
@@ -180,7 +180,7 @@ namespace OfficeIMO.Visio {
             }
 
             if (emittedTokens.Add("Section:Prop")) {
-                WriteDataSection(writer, ns, GetConnectorLabelData(connector), connector.PreservedDataRows, connectorOriginalId, connector.ShapeData, connector.ShapeDataSectionName);
+                WriteDataSection(writer, ns, GetConnectorLabelData(connector), connector.PreservedDataRows, connectorOriginalId, connector.ShapeDataList, connector.ShapeDataSectionName);
             }
 
             if (emittedTokens.Add("Text")) {

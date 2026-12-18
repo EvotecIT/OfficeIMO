@@ -76,10 +76,10 @@ public sealed class AddOfficeMarkdownListCommand : PSCmdlet
             using (OfficeDocumentContext.Push(items)) Content.InvokeReturnAsIs();
         } else items.AddRange(NormalizeItems(Items).Select(ListItem.Text));
         IMarkdownBlock list;
-        if (Numbered) { var block = new OrderedListBlock { Start = Start }; foreach (var item in items) block.Items.Add(item); list = block; }
-        else { var block = new UnorderedListBlock(); foreach (var item in items) block.Items.Add(item); list = block; }
+        if (Numbered) { var block = new OrderedListBlock { Start = Start }; foreach (var item in items) block.AddItem(item); list = block; }
+        else { var block = new UnorderedListBlock(); foreach (var item in items) block.AddItem(item); list = block; }
         var parentItem = ParameterSetName.StartsWith("Document", StringComparison.Ordinal) ? null : OfficeDocumentContext.Find<ListItem>();
-        if (parentItem != null) parentItem.NestedBlocks.Add(list);
+        if (parentItem != null) parentItem.AddNestedBlock(list);
         else doc.Add(list);
 
         if (PassThru.IsPresent)

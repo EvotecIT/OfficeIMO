@@ -156,7 +156,7 @@ public sealed partial class ProjectDocument {
             ProjectDiagnostics.Create("PROJECT_VIEW_NATIVE_PRESENTATION", OfficeDiagnosticSeverity.Warning,
                 "Native saved view tables, filters, formatting and graphical indicator tables are not interpreted. This report uses the explicit portable layout options.", "/Project/Views", true)
         };
-        return new ProjectView(Title ?? Name ?? "Project report", Revision, layout, columns, rows.ToArray(), buckets, links, diagnostics);
+        return new ProjectView(Properties.Title ?? Name ?? "Project report", Revision, layout, columns, rows.ToArray(), buckets, links, diagnostics);
     }
 
     private Dictionary<int, (decimal? WorkMinutes, decimal? Cost)> CriticalViewTotals(ProjectScheduleResult schedule,

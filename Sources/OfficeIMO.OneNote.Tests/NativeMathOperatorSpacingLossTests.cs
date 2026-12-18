@@ -15,15 +15,15 @@ public sealed class NativeMathOperatorSpacingLossTests {
         var page = new OneNotePage { Title = "Math" };
         section.AddPage(page);
         if (entryPoint == "block-expression") {
-            page.DirectContent.Add(new OneNoteMath().Expression(expression));
+            page.AddDirectContent(new OneNoteMath().Expression(expression));
         } else if (entryPoint == "block-mathml") {
-            page.DirectContent.Add(new OneNoteMath { MathMl = mathMl });
+            page.AddDirectContent(new OneNoteMath { MathMl = mathMl });
         } else {
             var paragraph = new OneNoteParagraph();
             paragraph.AddMath(entryPoint == "edited-preserved-inline"
                 ? OfficeMathMarkup.FromMathMl(mathMl.Replace(" lspace='.5em'", string.Empty))
                 : expression);
-            page.DirectContent.Add(paragraph);
+            page.AddDirectContent(paragraph);
             if (entryPoint == "edited-preserved-inline") {
                 section = OneNoteSection.Load(new MemoryStream(section.ToBytes()));
                 var loadedParagraph = Assert.IsType<OneNoteParagraph>(Assert.Single(

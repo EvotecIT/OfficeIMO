@@ -15,7 +15,7 @@ public sealed class IWorkPagesMixedFontListTests {
                 new IWorkTextRunData("Same body", "Times New Roman", OfficeLength.Points(12), bold: true)
             });
             byte[] bytes = document.ToBytes(); Assert.Equal(bytes, document.ToBytes());
-            Assert.Equal(markerFont, IWorkDocument.Load(bytes).ReadPages().Body.Paragraphs[0].ListFontName);
+            Assert.Equal(markerFont, IWorkDocument.Load(bytes).ReadPages().Body.Paragraphs[0].ListFontFamily);
             using var package = new System.IO.Compression.ZipArchive(new MemoryStream(bytes));
             using var identifier = new StreamReader(package.GetEntry("Metadata/DocumentIdentifier")!.Open());
             identities.Add(identifier.ReadToEnd());
@@ -41,14 +41,14 @@ public sealed class IWorkPagesMixedFontListTests {
         Assert.Equal(authored.Select(item => item.ListNumber), items.Select(item => item.ListNumber));
         for (int index = 0; index < items.Length; index++) {
             var model = authored[index];
-            Assert.Equal(model.NumberedList!.FontName, items[index].ListFontName);
-            Assert.Equal(model.NumberedList.FontName, items[index].Style.TextStyle.FontName);
+            Assert.Equal(model.NumberedList!.FontFamily, items[index].ListFontFamily);
+            Assert.Equal(model.NumberedList.FontFamily, items[index].Style.TextStyle.FontFamily);
             Assert.Equal(12, items[index].Style.TextStyle.FontSizePoints);
             Assert.Equal("000000", items[index].Style.TextStyle.Color!.Value.ToRgbHex());
             Assert.False(items[index].Style.TextStyle.Bold);
             Assert.False(items[index].Style.TextStyle.Italic);
             Assert.Equal(model.Runs.Select(run => run.Text), items[index].Runs.Select(run => run.Text));
-            Assert.Equal(model.Runs.Select(run => run.FontName), items[index].Runs.Select(run => run.Style.FontName));
+            Assert.Equal(model.Runs.Select(run => run.FontFamily), items[index].Runs.Select(run => run.Style.FontFamily));
             Assert.Equal(model.Runs.Select(run => run.Color.ToRgbHex()), items[index].Runs.Select(run => run.Style.Color!.Value.ToRgbHex()));
         }
         using var result = source.ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
@@ -66,7 +66,7 @@ public sealed class IWorkPagesMixedFontListTests {
         Assert.Equal(items.Length, numbered.Length);
         for (int index = 0; index < numbered.Length; index++) {
             var runs = numbered[index].Elements<W.Run>().Where(run => run.InnerText.Length > 0).ToArray();
-            Assert.Equal(authored[index].Runs.Select(run => run.FontName),
+            Assert.Equal(authored[index].Runs.Select(run => run.FontFamily),
                 runs.Select(run => run.RunProperties!.RunFonts!.Ascii!.Value));
             Assert.Equal(authored[index].Runs.Select(run => run.Color.ToRgbHex()),
                 runs.Select(run => run.RunProperties!.Color!.Val!.Value));

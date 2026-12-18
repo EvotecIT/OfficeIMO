@@ -8,7 +8,7 @@ namespace OfficeIMO.Markdown.Pdf;
 public static partial class MarkdownPdfConverterExtensions {
     private static void RenderQuoteBlock(PdfCore.PdfDocument pdf, QuoteBlock quote, MarkdownDocument document, MarkdownPdfExportOptions options, MarkdownPdfStyle visualTheme) {
         if (quote.ChildBlocks.Count > 0) {
-            RenderBlocksWithPanelRuns(pdf, quote.ChildBlocks.AsReadOnlyList(), document, options, visualTheme, visualTheme.QuotePanelStyleSnapshot);
+            RenderBlocksWithPanelRuns(pdf, quote.ChildBlocks, document, options, visualTheme, visualTheme.QuotePanelStyleSnapshot);
             return;
         }
 
@@ -158,13 +158,13 @@ public static partial class MarkdownPdfConverterExtensions {
             case SemanticFencedBlock semantic:
                 return !IsChartSemanticFence(semantic) && !IsMathSemanticFence(semantic);
             case UnorderedListBlock unordered:
-                return CanRenderListItemsInsidePanel(unordered.Items.AsReadOnlyList());
+                return CanRenderListItemsInsidePanel(unordered.Items);
             case OrderedListBlock ordered:
-                return CanRenderListItemsInsidePanel(ordered.Items.AsReadOnlyList());
+                return CanRenderListItemsInsidePanel(ordered.Items);
             case QuoteBlock quote:
-                return quote.ChildBlocks.Count == 0 || CanRenderBlocksInsidePanel(quote.ChildBlocks.AsReadOnlyList());
+                return quote.ChildBlocks.Count == 0 || CanRenderBlocksInsidePanel(quote.ChildBlocks);
             case DetailsBlock details:
-                return details.ChildBlocks.Count == 0 || CanRenderBlocksInsidePanel(details.ChildBlocks.AsReadOnlyList());
+                return details.ChildBlocks.Count == 0 || CanRenderBlocksInsidePanel(details.ChildBlocks);
             default:
                 return false;
         }
@@ -178,7 +178,7 @@ public static partial class MarkdownPdfConverterExtensions {
                 }
             }
 
-            if (items[i].NestedBlocks.Count > 0 && !CanRenderBlocksInsidePanel(items[i].NestedBlocks.AsReadOnlyList())) {
+            if (items[i].NestedBlocks.Count > 0 && !CanRenderBlocksInsidePanel(items[i].NestedBlocks)) {
                 return false;
             }
         }

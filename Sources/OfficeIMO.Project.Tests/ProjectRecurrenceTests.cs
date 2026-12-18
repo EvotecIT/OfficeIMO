@@ -4,7 +4,7 @@ public sealed class ProjectRecurrenceTests {
     [Fact]
     public void FiniteRulesRespectWeekAnchorsLeapYearsAndMissingMonthDays() {
         var weekly = new ProjectRecurrenceRule { Start = new DateTime(2026, 9, 11, 8, 0, 0), Frequency = ProjectRecurrenceFrequency.Weekly, Count = 3 };
-        weekly.DaysOfWeek.Add(DayOfWeek.Monday);
+        weekly.DaysOfWeek = new[] { DayOfWeek.Monday };
         Assert.Equal(new[] { new DateTime(2026, 9, 14, 8, 0, 0), new DateTime(2026, 9, 21, 8, 0, 0), new DateTime(2026, 9, 28, 8, 0, 0) }, weekly.Expand());
         weekly.Interval = 2;
         Assert.Equal(new DateTime(2026, 9, 21, 8, 0, 0), weekly.Expand()[0]);

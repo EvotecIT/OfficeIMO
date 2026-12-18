@@ -88,7 +88,7 @@ OfficeConversionReport semantic = section.SaveAsPdf("Planning.pdf");
 
 OfficeConversionReport visual = section.SaveAsPdf("Planning-visual.pdf", new OneNotePdfExportOptions {
     Mode = OneNoteProjectionMode.VisualPages,
-    MarkdownOptions = { PdfOptions = { Metadata = { Title = "Planning" } } }
+    MarkdownOptions = { PdfOptions = { Properties = { Title = "Planning" } } }
 });
 
 foreach (OfficeDiagnostic diagnostic in visual.Diagnostics) {

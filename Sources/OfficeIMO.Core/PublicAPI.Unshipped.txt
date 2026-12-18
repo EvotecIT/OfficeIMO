@@ -1598,7 +1598,6 @@ OfficeIMO.Drawing.OfficeDrawing.AddClippedPositionedText(string! text, double x,
 OfficeIMO.Drawing.OfficeDrawing.AddClippedText(string! text, double x, double y, double width, double height, double clipX, double clipY, OfficeIMO.Drawing.OfficeClipPath! clipPath, OfficeIMO.Drawing.OfficeFontInfo? font = null, OfficeIMO.OfficeColor? color = null, OfficeIMO.OfficeAlignment alignment = OfficeIMO.OfficeAlignment.Left, double? lineHeight = null, OfficeIMO.OfficeTextVerticalAlignment verticalAlignment = OfficeIMO.OfficeTextVerticalAlignment.Top, double rotationDegrees = 0, double? rotationCenterX = null, double? rotationCenterY = null, bool wrapText = false, bool shrinkToFit = false, bool stackedText = false, bool flipHorizontal = false, bool flipVertical = false, OfficeIMO.Drawing.OfficeTextPadding? padding = null, OfficeIMO.Drawing.OfficeTextParagraphIndent? paragraphIndent = null) -> OfficeIMO.Drawing.OfficeDrawing!
 OfficeIMO.Drawing.OfficeDrawing.AddImage(byte[]! bytes, string? contentType, OfficeIMO.Drawing.OfficeImageProjection projection, OfficeIMO.Drawing.OfficeDrawingImageOptions? options = null) -> OfficeIMO.Drawing.OfficeDrawing!
 OfficeIMO.Drawing.OfficeDrawing.AddImagePattern(byte[]! bytes, string? contentType, OfficeIMO.Drawing.OfficeImagePatternLayout layout, int maxTileCount = 16384, double opacity = 1) -> OfficeIMO.Drawing.OfficeDrawing!
-OfficeIMO.Drawing.OfficeDrawing.AddLink(string! uri, double x, double y, double width, double height, string? altText = null, string? altTextTitle = null) -> OfficeIMO.Drawing.OfficeDrawing!
 OfficeIMO.Drawing.OfficeDrawing.AddPositionedText(string! text, double x, double y, double width, double height, OfficeIMO.Drawing.OfficeFontInfo? font = null, OfficeIMO.OfficeColor? color = null, OfficeIMO.OfficeAlignment alignment = OfficeIMO.OfficeAlignment.Left, double? lineHeight = null, double? textAdvanceWidth = null) -> OfficeIMO.Drawing.OfficeDrawing!
 OfficeIMO.Drawing.OfficeDrawing.AddPositionedText(string! text, double x, double y, double width, double height, OfficeIMO.Drawing.OfficeFontInfo? font, OfficeIMO.OfficeColor? color, OfficeIMO.OfficeAlignment alignment, double? lineHeight, double? textAdvanceWidth, OfficeIMO.OfficeTextDecorationStyle underlineStyle, OfficeIMO.OfficeTextDecorationStyle strikethroughStyle, OfficeIMO.OfficeTextBaseline baseline) -> OfficeIMO.Drawing.OfficeDrawing!
 OfficeIMO.Drawing.OfficeDrawing.AddPositionedText(string! text, double x, double y, double width, double height, OfficeIMO.Drawing.OfficeFontInfo? font, OfficeIMO.OfficeColor? color, OfficeIMO.OfficeAlignment alignment, double? lineHeight, double? textAdvanceWidth, OfficeIMO.OfficeTextDecorationStyle underlineStyle, OfficeIMO.OfficeTextDecorationStyle strikethroughStyle, OfficeIMO.OfficeTextBaseline baseline, int baselineLevel) -> OfficeIMO.Drawing.OfficeDrawing!
@@ -3050,7 +3049,6 @@ OfficeIMO.OfficeQuarantinedAttachment
 OfficeIMO.OfficeQuarantinedAttachment.ContentType.get -> string?
 OfficeIMO.OfficeQuarantinedAttachment.Length.get -> long
 OfficeIMO.OfficeQuarantinedAttachment.Name.get -> string!
-OfficeIMO.OfficeQuarantinedAttachment.ToArray() -> byte[]!
 OfficeIMO.OfficeRasterOverflowBehavior
 OfficeIMO.OfficeRasterOverflowBehavior.ReduceScale = 0 -> OfficeIMO.OfficeRasterOverflowBehavior
 OfficeIMO.OfficeRasterOverflowBehavior.Throw = 1 -> OfficeIMO.OfficeRasterOverflowBehavior
@@ -3877,8 +3875,6 @@ static OfficeIMO.Drawing.OfficeInkStrokeFluent.Highlighter(this OfficeIMO.Drawin
 static OfficeIMO.Drawing.OfficeInkStrokeFluent.IgnorePressure(this OfficeIMO.Drawing.OfficeInkStroke! officeInkStroke, bool value = true) -> OfficeIMO.Drawing.OfficeInkStroke!
 static OfficeIMO.Drawing.OfficeInkStrokeFluent.LanguageId(this OfficeIMO.Drawing.OfficeInkStroke! officeInkStroke, uint? value) -> OfficeIMO.Drawing.OfficeInkStroke!
 static OfficeIMO.Drawing.OfficeInkStrokeFluent.Opacity(this OfficeIMO.Drawing.OfficeInkStroke! officeInkStroke, double value) -> OfficeIMO.Drawing.OfficeInkStroke!
-static OfficeIMO.Drawing.OfficeInkStrokeFluent.RecognitionAlternative(this OfficeIMO.Drawing.OfficeInkStroke! officeInkStroke, string! item) -> OfficeIMO.Drawing.OfficeInkStroke!
-static OfficeIMO.Drawing.OfficeInkStrokeFluent.RecognitionAlternatives(this OfficeIMO.Drawing.OfficeInkStroke! officeInkStroke, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Drawing.OfficeInkStroke!
 static OfficeIMO.Drawing.OfficeInkStrokeFluent.RecognizedText(this OfficeIMO.Drawing.OfficeInkStroke! officeInkStroke, string? value) -> OfficeIMO.Drawing.OfficeInkStroke!
 static OfficeIMO.Drawing.OfficeInkStrokeFluent.TipShape(this OfficeIMO.Drawing.OfficeInkStroke! officeInkStroke, OfficeIMO.Drawing.OfficeInkTipShape value) -> OfficeIMO.Drawing.OfficeInkStroke!
 static OfficeIMO.Drawing.OfficeInkStrokeFluent.Transform(this OfficeIMO.Drawing.OfficeInkStroke! officeInkStroke, OfficeIMO.Drawing.OfficeTransform? value) -> OfficeIMO.Drawing.OfficeInkStroke!
@@ -4316,3 +4312,17 @@ OfficeIMO.Drawing.OfficeRasterImage.Save(string! path, OfficeIMO.Drawing.OfficeR
 OfficeIMO.Drawing.OfficeRasterImage.SaveAsync(System.IO.Stream! stream, OfficeIMO.OfficeImageExportFormat format, OfficeIMO.Drawing.OfficeRasterEncodingOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
 OfficeIMO.Drawing.OfficeRasterImage.SaveAsync(string! path, OfficeIMO.Drawing.OfficeRasterEncodingOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
 static OfficeIMO.OfficeFile.WriteViaPath(string! path, System.Action<string!>! write, OfficeIMO.OfficeFileConflictPolicy fileConflict = OfficeIMO.OfficeFileConflictPolicy.Replace) -> string!
+*REMOVED*OfficeIMO.OfficeCompatibilitySourcePayload.ToArray() -> byte[]!
+*REMOVED*OfficeIMO.OfficeHiddenDataResult.ToArray() -> byte[]!
+*REMOVED*OfficeIMO.OfficeVbaWriteResult.GetBytes() -> byte[]!
+*REMOVED*OfficeIMO.Provenance.OfficeProvenanceRemovalResult.ToArray() -> byte[]!
+OfficeIMO.OfficeHiddenDataResult.ToBytes() -> byte[]!
+OfficeIMO.OfficeQuarantinedAttachment.ToBytes() -> byte[]!
+OfficeIMO.OfficeVbaWriteResult.ToBytes() -> byte[]!
+OfficeIMO.OfficeCompatibilitySourcePayload.ToBytes() -> byte[]!
+OfficeIMO.Provenance.OfficeProvenanceRemovalResult.ToBytes() -> byte[]!
+*REMOVED*OfficeIMO.Drawing.OfficeInkStroke.RecognitionAlternatives.get -> System.Collections.Generic.IList<string!>!
+static OfficeIMO.Drawing.OfficeInkStrokeFluent.RecognitionAlternatives(this OfficeIMO.Drawing.OfficeInkStroke! officeInkStroke, System.Collections.Generic.IReadOnlyList<string!>! value) -> OfficeIMO.Drawing.OfficeInkStroke!
+OfficeIMO.Drawing.OfficeInkStroke.RecognitionAlternatives.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Drawing.OfficeInkStroke.RecognitionAlternatives.set -> void
+OfficeIMO.Drawing.OfficeDrawing.AddHyperlink(string! uri, double x, double y, double width, double height, string? altText = null, string? altTextTitle = null) -> OfficeIMO.Drawing.OfficeDrawing!

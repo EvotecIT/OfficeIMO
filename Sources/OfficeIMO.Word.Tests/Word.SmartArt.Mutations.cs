@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests {
                 sa.AddNode("C");
                 Assert.Equal(3, sa.NodeCount);
 
-                sa.InsertNodeAt(1, "AB");
+                sa.AddNode("AB", 1);
                 Assert.Equal(4, sa.NodeCount);
 
                 sa.RemoveNodeAt(sa.NodeCount - 1);
@@ -45,7 +45,7 @@ namespace OfficeIMO.Tests {
                 sa.AddNode("C");
                 sa.AddNode("D");
                 Assert.Equal(4, sa.NodeCount);
-                sa.InsertNodeAt(1, "AB");
+                sa.AddNode("AB", 1);
                 Assert.Equal(5, sa.NodeCount);
                 sa.RemoveNodeAt(3);
                 Assert.Equal(4, sa.NodeCount);

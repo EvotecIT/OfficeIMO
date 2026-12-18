@@ -47,7 +47,7 @@ public sealed class IWorkPagesRichNumberedItemWritingTests {
     [Fact]
     public void Rich_runs_are_snapshotted_and_empty_ranges_do_not_change_visible_styling() {
         var document = IWorkPagesDocument.Create(); var list = document.CreateNumberedList();
-        var runs = new List<IWorkTextRunData> { new("", fontName: "Times New Roman"), new("Visible", "Arial", OfficeLength.Points(12), bold: true) };
+        var runs = new List<IWorkTextRunData> { new("", fontFamily: "Times New Roman"), new("Visible", "Arial", OfficeLength.Points(12), bold: true) };
         var paragraph = list.AddRichItem(runs); byte[] baseline = document.ToBytes(); runs.Clear();
         Assert.Single(paragraph.Runs); Assert.Equal("Visible", paragraph.Text); Assert.Equal(baseline, document.ToBytes());
         Assert.Throws<NotSupportedException>(() => ((IList<IWorkTextRunData>)paragraph.Runs).Clear());

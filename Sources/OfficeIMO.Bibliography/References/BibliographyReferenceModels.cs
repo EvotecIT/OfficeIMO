@@ -67,7 +67,7 @@ public sealed class BibliographyReferenceResult {
         Document = document;
         Diagnostics = Array.AsReadOnly(diagnostics.ToArray());
         Provenance = Array.AsReadOnly(provenance.ToArray());
-        CitationItems = Array.AsReadOnly(document.Items.Where(item => !BibliographyReferenceResolver.IsDataContainer(item)).ToArray());
+        CitationItems = Array.AsReadOnly(document.ItemList.Where(item => !BibliographyReferenceResolver.IsDataContainer(item)).ToArray());
     }
     /// <summary>Deep-copied document in source order, including retained data containers and reference fields.</summary>
     public BibliographyDocument Document { get; }

@@ -674,7 +674,7 @@ namespace OfficeIMO.Excel {
                     image.VerticalFlip,
                     isFullyOpaque,
                     source,
-                    image.HyperlinkUri));
+                    image.Hyperlink));
             }
 
             return images;

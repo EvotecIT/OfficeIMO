@@ -30,7 +30,7 @@ internal static class SalesMacroProbe {
         if (vba.Length == 0) throw new InvalidDataException("Missing source VBA storage.");
         foreach (var stream in vba) {
             var retained = saved.ApplicationStreams.Single(s => s.Path == stream.Path);
-            if (!stream.Payload.GetBytes().SequenceEqual(retained.Payload.GetBytes()))
+            if (!stream.Payload.ToBytes().SequenceEqual(retained.Payload.ToBytes()))
                 throw new InvalidDataException("The existing VBA storage changed.");
         }
     }
@@ -57,7 +57,7 @@ internal static class SalesMacroProbe {
             app.VbaProject.Modules.Single().Name != "DesignerModule" ||
             named.Expression != "ReviewOrder" || named.NativeEmbeddedMacro != null ||
             embedded.EmbeddedMacro?.Actions.Count != 2 ||
-            !app.Macros["ReviewOrder"].Streams.Single().Payload.GetBytes().SequenceEqual(embedded.NativeEmbeddedMacro!.GetBytes()) ||
+            !app.Macros["ReviewOrder"].Streams.Single().Payload.ToBytes().SequenceEqual(embedded.NativeEmbeddedMacro!.ToBytes()) ||
             rule.Event != AccessDataMacroEvent.BeforeChange ||
             rule.Statements?.Single() is not AccessDataMacroComparison<int> { FieldName: "Id", Comparison: AccessComparison.LessThan, Value: 1 } test ||
             test.Statements.Single() is not AccessDataMacroError { Number: 5101, Description: "Check the group." } ||

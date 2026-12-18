@@ -82,7 +82,7 @@ public sealed partial class PdfProvenanceTests {
         });
 
         OfficeProvenanceRemovalResult result = PdfProvenance.Remove(pageWithKids);
-        var parsed = PdfSyntax.ParseObjects(result.ToArray());
+        var parsed = PdfSyntax.ParseObjects(result.ToBytes());
 
         Assert.True(Assert.Single(result.Before.Evidence).IsStructurallyValid);
         Assert.True(result.WasChanged);
@@ -105,7 +105,7 @@ public sealed partial class PdfProvenanceTests {
         });
 
         OfficeProvenanceRemovalResult result = PdfProvenance.Remove(alias);
-        var parsed = PdfSyntax.ParseObjects(result.ToArray());
+        var parsed = PdfSyntax.ParseObjects(result.ToBytes());
         PdfDictionary retainedCatalog = Assert.IsType<PdfDictionary>(PdfSyntax.FindCatalog(parsed.Map, parsed.TrailerRaw));
 
         Assert.True(result.WasChanged);
@@ -164,7 +164,7 @@ public sealed partial class PdfProvenanceTests {
         staleReference[offset] = (byte)'1';
 
         OfficeProvenanceRemovalResult result = PdfProvenance.Remove(staleReference);
-        var parsed = PdfSyntax.ParseObjects(result.ToArray());
+        var parsed = PdfSyntax.ParseObjects(result.ToBytes());
         PdfDictionary catalog = Assert.IsType<PdfDictionary>(PdfSyntax.FindCatalog(parsed.Map, parsed.TrailerRaw));
 
         Assert.True(result.WasChanged);
@@ -192,6 +192,6 @@ public sealed partial class PdfProvenanceTests {
 
         Assert.False(Assert.Single(report.Evidence).IsStructurallyValid);
         Assert.False(result.WasChanged);
-        Assert.Equal(structuralCarrier, result.ToArray());
+        Assert.Equal(structuralCarrier, result.ToBytes());
     }
 }

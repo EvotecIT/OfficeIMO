@@ -27,10 +27,10 @@ internal sealed partial class OneNoteWriteGraphBuilder {
         foreach (OneNoteElement child in movable) {
             if (child.Layout?.XHalfInches.HasValue == true) child.Layout.XHalfInches -= DefaultBodyOutlineHorizontalOffset;
             if (child.Layout?.YHalfInches.HasValue == true) child.Layout.YHalfInches -= DefaultBodyOutlineVerticalOffset;
-            outline.Children.Add(child);
-            page.DirectContent.Remove(child);
+            outline.ChildList.Add(child);
+            page.DirectContentList.Remove(child);
         }
-        page.Outlines.Add(outline);
+        page.OutlineList.Add(outline);
     }
 
     private OneNoteExtendedGuid BuildOutline(OneNoteWriteObjectSpace space, OneNoteOutline outline, uint lastModifiedTime) {
@@ -79,7 +79,7 @@ internal sealed partial class OneNoteWriteGraphBuilder {
         if (!string.IsNullOrWhiteSpace(wrapper.Author?.Name)) {
             properties.Add(ObjectReferences(OneNoteSchema.AuthorMostRecent, BuildAuthor(space, wrapper.Author!)));
         }
-        AddTags(space, properties, wrapper.Tags);
+        AddTags(space, properties, wrapper.TagList);
 
         OneNoteExtendedGuid id = IdOrNew(wrapper.Id);
         wrapper.Id = id;
@@ -100,7 +100,7 @@ internal sealed partial class OneNoteWriteGraphBuilder {
     }
 
     private OneNoteExtendedGuid BuildParagraph(OneNoteWriteObjectSpace space, OneNoteParagraph paragraph, uint lastModifiedTime) {
-        IReadOnlyList<OneNoteTextRun> serializedRuns = ExpandMathRuns(paragraph.Runs);
+        IReadOnlyList<OneNoteTextRun> serializedRuns = ExpandMathRuns(paragraph.RunList);
         string text = string.Concat(serializedRuns.Select(run => run.Text ?? string.Empty));
         uint languageId = serializedRuns
             .Where(run => run.Style.LanguageId.HasValue)
@@ -139,7 +139,7 @@ internal sealed partial class OneNoteWriteGraphBuilder {
         paragraph.ContentObjectId = richTextId;
         OneNoteExtendedGuid? paragraphStyleId = BuildParagraphStyle(space, paragraph.Style);
         if (paragraphStyleId != null) richTextProperties.Add(ObjectReferences(OneNoteSchema.ParagraphStyle, paragraphStyleId));
-        AddTags(space, richTextProperties, paragraph.Tags);
+        AddTags(space, richTextProperties, paragraph.TagList);
         space.Objects.Add(new OneNoteWriteObject(richTextId, OneNoteSchema.JcidRichTextNode, richTextProperties));
 
         var nested = new List<OneNoteExtendedGuid>();
@@ -191,7 +191,7 @@ internal sealed partial class OneNoteWriteGraphBuilder {
         properties.Add(Data(OneNoteSchema.TableColumnWidths, TableWidths(table.ColumnWidthsHalfInches)));
         if (table.LockedColumns.Any(locked => locked)) properties.Add(Data(OneNoteSchema.TableColumnsLocked, LockedColumns(table)));
         if (rowIds.Count > 0) properties.Add(ObjectReferences(OneNoteSchema.ElementChildNodes, rowIds));
-        AddTags(space, properties, table.Tags);
+        AddTags(space, properties, table.TagList);
         OneNoteExtendedGuid id = IdOrNew(table.Id);
         table.Id = id;
         space.Objects.Add(new OneNoteWriteObject(id, OneNoteSchema.JcidTableNode, properties));
@@ -214,7 +214,7 @@ internal sealed partial class OneNoteWriteGraphBuilder {
         if (image.UploadState.HasValue) properties.Add(Scalar(OneNoteSchema.ImageUploadState, image.UploadState.Value));
         if (image.WidthHalfInches.HasValue) properties.Add(Float(OneNoteSchema.PictureWidth, image.WidthHalfInches.Value));
         if (image.HeightHalfInches.HasValue) properties.Add(Float(OneNoteSchema.PictureHeight, image.HeightHalfInches.Value));
-        AddTags(space, properties, image.Tags);
+        AddTags(space, properties, image.TagList);
         OneNoteExtendedGuid id = IdOrNew(image.Id);
         image.Id = id;
         space.Objects.Add(new OneNoteWriteObject(id, OneNoteSchema.JcidImageNode, properties));
@@ -273,7 +273,7 @@ internal sealed partial class OneNoteWriteGraphBuilder {
                 }
             }
         }
-        AddTags(space, properties, element.Tags);
+        AddTags(space, properties, element.TagList);
         OneNoteExtendedGuid id = IdOrNew(element.Id);
         element.Id = id;
         space.Objects.Add(new OneNoteWriteObject(id, OneNoteSchema.JcidEmbeddedFileNode, properties));
@@ -337,7 +337,7 @@ internal sealed partial class OneNoteWriteGraphBuilder {
             Layout = math.Layout,
             Author = math.Author
         };
-        foreach (OneNoteTag tag in math.Tags) paragraph.Tags.Add(tag);
+        foreach (OneNoteTag tag in math.Tags) paragraph.TagList.Add(tag);
         paragraph.AddMath(expression);
         OneNoteExtendedGuid id = BuildParagraph(space, paragraph, lastModifiedTime);
         math.Id = id;
@@ -385,7 +385,7 @@ internal sealed partial class OneNoteWriteGraphBuilder {
                 CopyTextStyleForWrite(semantic.Style, native.Style);
                 native.Style.IsMath = true;
                 if (first) {
-                    foreach (OneNoteOpaqueProperty property in semantic.UnknownProperties) native.UnknownProperties.Add(property);
+                    foreach (OneNoteOpaqueProperty property in semantic.UnknownProperties) native.UnknownPropertyList.Add(property);
                     first = false;
                 }
                 output.Add(native);
@@ -422,7 +422,7 @@ internal sealed partial class OneNoteWriteGraphBuilder {
         return properties;
     }
 
-    private OneNoteExtendedGuid BuildList(OneNoteWriteObjectSpace space, OneNoteListInfo list, uint lastModifiedTime) {
+    private OneNoteExtendedGuid BuildList(OneNoteWriteObjectSpace space, OneNoteListFormat list, uint lastModifiedTime) {
         string format = list.Ordered ? "\uFFFD" + (char)(list.Format ?? 0) : "\u2022";
         string encoded = new string((char)format.Length, 1) + format;
         var properties = new List<OneNoteWriteProperty> {
@@ -699,7 +699,7 @@ internal sealed partial class OneNoteWriteGraphBuilder {
     }
 
     private static byte[] LockedColumns(OneNoteTable table) {
-        IList<bool> locked = table.LockedColumns;
+        IList<bool> locked = table.LockedColumnList;
         int columns = Math.Max(table.ColumnWidthsHalfInches.Count, table.Rows.Select(row => row.Cells.Count).DefaultIfEmpty(0).Max());
         int count = Math.Min(byte.MaxValue, Math.Max(columns, locked.Count));
         var data = new byte[1 + (count + 7) / 8];

@@ -288,7 +288,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         WordList list = document.AddCustomBulletList('*', "Arial", OfficeColor.Parse("FF0000"));
         WordListLevel level = list.Numbering.Levels[0];
         WordNodeXml.Edit<Level>(document, level.Node, xml => xml.GetFirstChild<NumberingSymbolRunProperties>()!.Append(new Bold(), new FontSize { Val = "36" }));
-        level.LeftIndent = global::OfficeIMO.OfficeLength.Points(108D);
+        level.IndentStart = global::OfficeIMO.OfficeLength.Points(108D);
         level.HangingIndent= global::OfficeIMO.OfficeLength.Points(18D);
         WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
         table.Width = WordTableWidth.Length(OfficeLength.Points(350));
@@ -599,7 +599,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.None));
-        list.Numbering.Levels[0].LeftIndent = global::OfficeIMO.OfficeLength.Points(108D);
+        list.Numbering.Levels[0].IndentStart = global::OfficeIMO.OfficeLength.Points(108D);
         list.Numbering.Levels[0].HangingIndent= global::OfficeIMO.OfficeLength.Points(18D);
         document.AddParagraph("PlainBody");
         list.AddItem("UnmarkedBody");
@@ -625,7 +625,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.None));
-        list.Numbering.Levels[0].LeftIndent = global::OfficeIMO.OfficeLength.Points(108D);
+        list.Numbering.Levels[0].IndentStart = global::OfficeIMO.OfficeLength.Points(108D);
         list.Numbering.Levels[0].HangingIndent= global::OfficeIMO.OfficeLength.Points(18D);
         document.AddParagraph("Plain image line");
         list.AddItem("Unmarked image line");
@@ -645,7 +645,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         section.PageSetup.Margins.Type = WordMargin.Narrow;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.None));
-        list.Numbering.Levels[0].LeftIndent = global::OfficeIMO.OfficeLength.Points(90D);
+        list.Numbering.Levels[0].IndentStart = global::OfficeIMO.OfficeLength.Points(90D);
         list.Numbering.Levels[0].HangingIndent= global::OfficeIMO.OfficeLength.Points(18D);
         WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
         table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(3600) * 635)));
@@ -678,7 +678,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         section.PageSetup.Margins.Type = WordMargin.Narrow;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.None));
-        list.Numbering.Levels[0].LeftIndent = global::OfficeIMO.OfficeLength.Points(90D);
+        list.Numbering.Levels[0].IndentStart = global::OfficeIMO.OfficeLength.Points(90D);
         WordTable outer = document.AddTable(1, 1, WordTableStyle.TableGrid);
         outer.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(3600) * 635)));
         outer.ColumnWidths = new List<int> { 3600 }.Select(value => (WordTableWidth?)WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(value) * 635)))).ToList();

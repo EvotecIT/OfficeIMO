@@ -115,7 +115,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
             .TaggedPdfCatalogMarkers()
             .Paragraph(paragraph => {
                 paragraph.AddText("Read the ");
-                paragraph.AddLink("project site", "https://officeimo.net/", contents: "Project site");
+                paragraph.AddHyperlink("project site", "https://officeimo.net/", contents: "Project site");
             })
             .ToBytes();
 
@@ -131,7 +131,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
         byte[] pdf = PdfDocument.Create().TaggedPdfCatalogMarkers()
             .Paragraph(paragraph => {
                 paragraph.AddText("Read the ");
-                paragraph.AddLink("project site", "https://officeimo.net/", contents: "Project site");
+                paragraph.AddHyperlink("project site", "https://officeimo.net/", contents: "Project site");
             })
             .ToBytes();
 
@@ -236,7 +236,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
             .TaggedPdfCatalogMarkers()
             .Paragraph(paragraph => {
                 paragraph.AddText("Value ");
-                paragraph.AddLink("2", "https://officeimo.net/sup", underline: false).Superscript();
+                paragraph.AddHyperlink("2", "https://officeimo.net/sup", underline: false).Superscript();
                 paragraph.AddText(" normal");
             })
             .ToBytes();
@@ -254,7 +254,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
             })
             .Paragraph(paragraph => {
                 paragraph.AddText("Read the ");
-                paragraph.AddLink("project site", "https://officeimo.net/", contents: "Project site");
+                paragraph.AddHyperlink("project site", "https://officeimo.net/", contents: "Project site");
             })
             .ToBytes();
 

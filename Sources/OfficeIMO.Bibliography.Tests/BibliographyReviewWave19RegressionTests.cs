@@ -57,8 +57,8 @@ public sealed class BibliographyReviewWave19RegressionTests {
     [InlineData(BibliographyFormat.EndNoteXml)]
     public void Generated_citation_keys_do_not_collide_with_existing_keys(BibliographyFormat format) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
-        document.Items.Add(new BibliographyItem { Type = BibliographyItemType.Book, Title = "Generated" });
-        document.Items.Add(new BibliographyItem { Key = "item-1", Type = BibliographyItemType.Book, Title = "Existing" });
+        document.AddItem(new BibliographyItem { Type = BibliographyItemType.Book, Title = "Generated" });
+        document.AddItem(new BibliographyItem { Key = "item-1", Type = BibliographyItemType.Book, Title = "Existing" });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
         string?[] keys = BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = format }).Items.Select(static item => item.Key).ToArray();

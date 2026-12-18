@@ -33,9 +33,9 @@ public class PdfIncrementalUpdaterTests {
         Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() => PdfInspector.Inspect(updated, new PdfLoadOptions { Password = "wrong" })).Reason);
         PdfDocumentInfo userInfo = PdfInspector.Inspect(updated, userOptions);
         PdfDocumentSecurityInfo after = PdfSyntax.ReadDocumentSecurityInfo(updated, ownerOptions);
-        Assert.Equal("Encrypted updated", userInfo.Metadata.Title);
+        Assert.Equal("Encrypted updated", userInfo.Properties.Title);
         Assert.Equal("Encrypted updated", userInfo.XmpMetadata!.Title);
-        Assert.Equal("Encrypted author", userInfo.Metadata.Author);
+        Assert.Equal("Encrypted author", userInfo.Properties.Author);
         Assert.Contains(
             "Encrypted incremental body",
             PdfTextExtractor.ExtractAllText(updated, (PdfTextLayoutOptions?)null, userOptions),
@@ -67,9 +67,9 @@ public class PdfIncrementalUpdaterTests {
         PdfDocumentInfo info = PdfInspector.Inspect(updated);
 
         Assert.True(updated.AsSpan(0, original.Length).SequenceEqual(original));
-        Assert.Equal("Synchronized XMP", info.Metadata.Title);
-        Assert.Null(info.Metadata.Author);
-        Assert.Equal("third, fourth", info.Metadata.Keywords);
+        Assert.Equal("Synchronized XMP", info.Properties.Title);
+        Assert.Null(info.Properties.Author);
+        Assert.Equal("third, fourth", info.Properties.Keywords);
         Assert.Equal("Synchronized XMP", info.XmpMetadata!.Title);
         Assert.Null(info.XmpMetadata.Creator);
         Assert.Equal(new[] { "third", "fourth" }, info.XmpMetadata.Subjects);
@@ -88,7 +88,7 @@ public class PdfIncrementalUpdaterTests {
         PdfDocument updated = PdfDocument.Load(original).Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "Created XMP", Keywords = "one;two" }, new PdfMetadataUpdateOptions { AppendRevision = true, SynchronizeXmp = true }));
         PdfDocumentInfo info = updated.Inspect();
 
-        Assert.Equal("Created XMP", info.Metadata.Title);
+        Assert.Equal("Created XMP", info.Properties.Title);
         Assert.Equal("Created XMP", info.XmpMetadata!.Title);
         Assert.Equal(new[] { "one", "two" }, info.XmpMetadata.Subjects);
     }
@@ -118,8 +118,8 @@ public class PdfIncrementalUpdaterTests {
         PdfDocumentInfo info = PdfInspector.Inspect(updated);
 
         Assert.True(updated.Length > original.Length);
-        Assert.Equal("Updated title", info.Metadata.Title);
-        Assert.Equal("Original author", info.Metadata.Author);
+        Assert.Equal("Updated title", info.Properties.Title);
+        Assert.Equal("Original author", info.Properties.Author);
         Assert.Contains("Incremental update body text", PdfTextExtractor.ExtractAllText(updated), StringComparison.Ordinal);
         Assert.True(info.Security.HasIncrementalUpdates);
         Assert.True(info.Security.HasPreviousRevision);
@@ -137,7 +137,7 @@ public class PdfIncrementalUpdaterTests {
         int appendedTrailer = updatedText.LastIndexOf("trailer", StringComparison.Ordinal);
         Assert.True(appendedTrailer >= PdfEncoding.Latin1GetString(original).Length);
         Assert.Contains("/Root 1 2 R", updatedText.Substring(appendedTrailer), StringComparison.Ordinal);
-        Assert.Equal("Updated title", PdfInspector.Inspect(updated).Metadata.Title);
+        Assert.Equal("Updated title", PdfInspector.Inspect(updated).Properties.Title);
     }
 
     [Theory]
@@ -188,7 +188,7 @@ public class PdfIncrementalUpdaterTests {
 
         Assert.Contains("/Root " + activeRoot.ToString(CultureInfo.InvariantCulture) + " 0 R", appended, StringComparison.Ordinal);
         Assert.DoesNotContain("/Root " + originalRoot.ToString(CultureInfo.InvariantCulture) + " 0 R", appended, StringComparison.Ordinal);
-        Assert.Equal("Active root retained", PdfInspector.Inspect(updated).Metadata.Title);
+        Assert.Equal("Active root retained", PdfInspector.Inspect(updated).Properties.Title);
     }
 
     private static byte[] BuildMetadataPdfWithCatalogGeneration(

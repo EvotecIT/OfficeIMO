@@ -53,7 +53,7 @@ internal sealed class MarkdownToAdfConverter {
         var document = new AdfDocument();
         for (int i = 0; i < source.Blocks.Count; i++) {
             AdfNode? node = ConvertBlock(source.Blocks[i], "$.blocks[" + i + "]", diagnostics);
-            if (node != null) document.Content.Add(node);
+            if (node != null) document.AddContent(node);
         }
         return document;
     }
@@ -61,15 +61,15 @@ internal sealed class MarkdownToAdfConverter {
     private AdfNode? ConvertBlock(IMarkdownBlock block, string path, List<AdfConversionDiagnostic> diagnostics, string parentType = "doc") {
         switch (block) {
             case ImageBlock imageBlock:
-                if (!string.IsNullOrEmpty(imageBlock.Title) || !string.IsNullOrEmpty(imageBlock.Caption) || imageBlock.Width.HasValue || imageBlock.Height.HasValue || !string.IsNullOrEmpty(imageBlock.LinkUrl) || imageBlock.PictureSources.Count > 0)
+                if (!string.IsNullOrEmpty(imageBlock.Title) || !string.IsNullOrEmpty(imageBlock.Caption) || imageBlock.Width.HasValue || imageBlock.Height.HasValue || !string.IsNullOrEmpty(imageBlock.Hyperlink) || imageBlock.PictureSources.Count > 0)
                     diagnostics.Add(Warning("MARKDOWN_IMAGE_PROPERTIES_DROPPED", path, "ADF image projection retains the source and alternate text; Markdown image title, caption, sizing, picture sources and wrapping link properties were omitted."));
                 var blockMedia = new AdfNode("media").SetAttribute("type", "external").SetAttribute("url", imageBlock.Path).SetAttribute("alt", imageBlock.PlainAltText ?? string.Empty);
-                return new AdfNode("mediaSingle") { Content = { blockMedia } }.SetAttribute("layout", "center");
+                return new AdfNode("mediaSingle", new[] { blockMedia }).SetAttribute("layout", "center");
             case ParagraphBlock paragraph:
                 if (paragraph.Inlines.Nodes.Count == 1 && paragraph.Inlines.Nodes[0] is ImageInline image) {
                     if (!string.IsNullOrEmpty(image.Title)) diagnostics.Add(Warning("MARKDOWN_IMAGE_TITLE_DROPPED", path, "ADF external media does not preserve Markdown image titles."));
                     var media = new AdfNode("media").SetAttribute("type", "external").SetAttribute("url", image.Src).SetAttribute("alt", image.PlainAltText);
-                    return new AdfNode("mediaSingle") { Content = { media } }.SetAttribute("layout", "center");
+                    return new AdfNode("mediaSingle", new[] { media }).SetAttribute("layout", "center");
                 }
                 return WithInlines(new AdfNode("paragraph"), paragraph.Inlines, path, diagnostics);
             case HeadingBlock heading:
@@ -77,23 +77,23 @@ internal sealed class MarkdownToAdfConverter {
             case CodeBlock code:
                 var codeNode = new AdfNode("codeBlock");
                 if (!string.IsNullOrWhiteSpace(code.Language)) codeNode.SetAttribute("language", code.Language);
-                if (!string.IsNullOrEmpty(code.Content)) codeNode.Content.Add(AdfNode.TextNode(code.Content));
+                if (!string.IsNullOrEmpty(code.Content)) codeNode.AddContent(AdfNode.TextNode(code.Content));
                 return codeNode;
             case QuoteBlock quote:
                 var quoteNode = new AdfNode("blockquote");
                 if (quote.ChildBlocks.Count > 0) {
-                    AddBlocks(quoteNode, quote.ChildBlocks.AsReadOnlyList(), path + ".children", diagnostics);
+                    AddBlocks(quoteNode, quote.ChildBlocks, path + ".children", diagnostics);
                 } else {
-                    foreach (string line in quote.Lines) quoteNode.Content.Add(new AdfNode("paragraph") { Content = { AdfNode.TextNode(line) } });
+                    foreach (string line in quote.Lines) quoteNode.AddContent(new AdfNode("paragraph", new[] { AdfNode.TextNode(line) }));
                 }
                 return quoteNode.Content.Count == 0 ? OmitEmptyBlock(path, diagnostics, "quote") : quoteNode;
             case UnorderedListBlock unordered:
                 if (unordered.Items.Count == 0) return OmitEmptyBlock(path, diagnostics, "list");
-                if (parentType != "blockquote" && CanConvertTaskList(unordered.Items.AsReadOnlyList())) return ConvertTaskList(unordered.Items.AsReadOnlyList(), path, diagnostics);
-                return ConvertList("bulletList", unordered.Items.AsReadOnlyList(), path, diagnostics, 1);
+                if (parentType != "blockquote" && CanConvertTaskList(unordered.Items)) return ConvertTaskList(unordered.Items, path, diagnostics);
+                return ConvertList("bulletList", unordered.Items, path, diagnostics, 1);
             case OrderedListBlock ordered:
                 if (ordered.Items.Count == 0) return OmitEmptyBlock(path, diagnostics, "list");
-                return ConvertList("orderedList", ordered.Items.AsReadOnlyList(), path, diagnostics, ordered.Start);
+                return ConvertList("orderedList", ordered.Items, path, diagnostics, ordered.Start);
             case HorizontalRuleBlock:
                 return new AdfNode("rule");
             case TableBlock table:
@@ -119,25 +119,25 @@ internal sealed class MarkdownToAdfConverter {
             var item = new AdfNode("listItem");
             AdfNode listParagraph = WithInlines(new AdfNode("paragraph"), sourceItem.Content, path + ".items[" + i + "]", diagnostics);
             if (sourceItem.IsTask) {
-                listParagraph.Content.Insert(0, AdfNode.TextNode(sourceItem.Checked ? "[x] " : "[ ] "));
+                listParagraph.ContentList.Insert(0, AdfNode.TextNode(sourceItem.Checked ? "[x] " : "[ ] "));
                 diagnostics.Add(Warning(
                     "MARKDOWN_TASK_LIST_FALLBACK",
                     path + ".items[" + i + "]",
                     "Markdown task state is preserved as a visible marker because ADF taskItem nodes require a taskList parent."));
             }
-            item.Content.Add(listParagraph);
+            item.AddContent(listParagraph);
             foreach (InlineSequence paragraph in sourceItem.AdditionalParagraphs) {
-                item.Content.Add(WithInlines(new AdfNode("paragraph"), paragraph, path + ".items[" + i + "]", diagnostics));
+                item.AddContent(WithInlines(new AdfNode("paragraph"), paragraph, path + ".items[" + i + "]", diagnostics));
             }
-            AddBlocks(item, sourceItem.NestedBlocks.AsReadOnlyList(), path + ".items[" + i + "].nested", diagnostics);
-            list.Content.Add(item);
+            AddBlocks(item, sourceItem.NestedBlocks, path + ".items[" + i + "].nested", diagnostics);
+            list.AddContent(item);
         }
         return list;
     }
 
     private bool CanConvertTaskList(IReadOnlyList<ListItem> items) =>
         items.Count > 0 && items.All(item => item.IsTask && item.AdditionalParagraphs.Count == 0 &&
-            item.NestedBlocks.All(block => block is UnorderedListBlock nested && CanConvertTaskList(nested.Items.AsReadOnlyList())));
+            item.NestedBlocks.All(block => block is UnorderedListBlock nested && CanConvertTaskList(nested.Items)));
 
     private AdfNode ConvertTaskList(IReadOnlyList<ListItem> items, string path, List<AdfConversionDiagnostic> diagnostics) {
         var list = new AdfNode("taskList");
@@ -148,10 +148,10 @@ internal sealed class MarkdownToAdfConverter {
                 .SetAttribute("state", sourceItem.Checked ? "DONE" : "TODO");
             _taskIdentities.Add((item, path + ".items[" + i + "]"));
             WithInlines(item, sourceItem.Content, path + ".items[" + i + "]", diagnostics);
-            list.Content.Add(item);
+            list.AddContent(item);
             for (int nestedIndex = 0; nestedIndex < sourceItem.NestedBlocks.Count; nestedIndex++) {
                 var nested = (UnorderedListBlock)sourceItem.NestedBlocks[nestedIndex];
-                list.Content.Add(ConvertTaskList(nested.Items.AsReadOnlyList(), path + ".items[" + i + "].nested[" + nestedIndex + "]", diagnostics));
+                list.AddContent(ConvertTaskList(nested.Items, path + ".items[" + i + "].nested[" + nestedIndex + "]", diagnostics));
             }
         }
         return list;
@@ -177,26 +177,26 @@ internal sealed class MarkdownToAdfConverter {
             var header = new AdfNode("tableRow");
             for (int column = 0; column < table.HeaderInlines.Count; column++) {
                 var cell = new AdfNode("tableHeader");
-                cell.Content.Add(WithInlines(new AdfNode("paragraph"), table.HeaderInlines[column], path + ".header[" + column + "]", diagnostics));
-                header.Content.Add(cell);
+                cell.AddContent(WithInlines(new AdfNode("paragraph"), table.HeaderInlines[column], path + ".header[" + column + "]", diagnostics));
+                header.AddContent(cell);
             }
-            result.Content.Add(header);
+            result.AddContent(header);
         }
 
         for (int row = 0; row < table.RowInlines.Count; row++) {
             var rowNode = new AdfNode("tableRow");
             for (int column = 0; column < table.RowInlines[row].Count; column++) {
                 var cell = new AdfNode("tableCell");
-                cell.Content.Add(WithInlines(new AdfNode("paragraph"), table.RowInlines[row][column], path + ".rows[" + row + "][" + column + "]", diagnostics));
-                rowNode.Content.Add(cell);
+                cell.AddContent(WithInlines(new AdfNode("paragraph"), table.RowInlines[row][column], path + ".rows[" + row + "][" + column + "]", diagnostics));
+                rowNode.AddContent(cell);
             }
-            result.Content.Add(rowNode);
+            result.AddContent(rowNode);
         }
         return result;
     }
 
     private AdfNode WithInlines(AdfNode target, InlineSequence sequence, string path, List<AdfConversionDiagnostic> diagnostics) {
-        AppendInlines(target.Content, sequence, Array.Empty<AdfMark>(), path, diagnostics);
+        AppendInlines(target.ContentList, sequence, Array.Empty<AdfMark>(), path, diagnostics);
         return target;
     }
 
@@ -302,8 +302,8 @@ internal sealed class MarkdownToAdfConverter {
         var result = new List<AdfMark>(marks.Count);
         foreach (AdfMark source in marks) {
             var copy = new AdfMark(source.Type);
-            foreach (var attribute in source.Attributes) copy.Attributes[attribute.Key] = attribute.Value.Clone();
-            foreach (var extension in source.ExtensionData) copy.ExtensionData[extension.Key] = extension.Value.Clone();
+            foreach (var attribute in source.Attributes) copy.SetAttribute(attribute.Key, attribute.Value.Clone());
+            foreach (var extension in source.ExtensionData) copy.SetExtensionData(extension.Key, extension.Value.Clone());
             result.Add(copy);
         }
         return result;
@@ -320,9 +320,9 @@ internal sealed class MarkdownToAdfConverter {
                 target.Type == "blockquote" && converted.Type == "mediaGroup" || target.Type == "listItem" && converted.Type == "taskList";
             if (restricted && !allowed) {
                 diagnostics.Add(Warning("MARKDOWN_CONTEXT_FALLBACK", childPath, "The Markdown block is not allowed in this ADF container and is preserved as visible Markdown source in a paragraph."));
-                converted = new AdfNode("paragraph") { Content = { AdfNode.TextNode(blocks[i].RenderMarkdown()) } };
+                converted = new AdfNode("paragraph", new[] { AdfNode.TextNode(blocks[i].RenderMarkdown()) });
             }
-            target.Content.Add(converted);
+            target.AddContent(converted);
         }
     }
 

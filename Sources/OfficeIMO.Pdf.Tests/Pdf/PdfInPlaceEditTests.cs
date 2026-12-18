@@ -40,7 +40,7 @@ public sealed class PdfInPlaceEditTests {
         pdf.UpdateProperties(new PdfDocumentProperties { Title = "Edited title" });
         pdf.Stamp.Text("STAMPED");
 
-        Assert.Equal("Edited title", pdf.Inspect().Metadata.Title);
+        Assert.Equal("Edited title", pdf.Inspect().Properties.Title);
         Assert.Contains("STAMPED", pdf.ExtractText());
     }
 
@@ -69,8 +69,8 @@ public sealed class PdfInPlaceEditTests {
         pdf.UpdateProperties(new PdfDocumentProperties { Title = "Created title", Author = "Author" });
 
         PdfDocumentInfo info = PdfDocument.Load(pdf.ToBytes()).Inspect();
-        Assert.Equal("Created title", info.Metadata.Title);
-        Assert.Equal("Author", info.Metadata.Author);
+        Assert.Equal("Created title", info.Properties.Title);
+        Assert.Equal("Author", info.Properties.Author);
     }
 
     private static string WriteThreePages() {

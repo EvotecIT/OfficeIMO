@@ -74,7 +74,7 @@ internal static class OfficeProvenancePackageMutation {
             validateOpcMetadata,
             shouldReplacePackageMetadata,
             replacePackageMetadata);
-        OfficeFileCommit.WriteAllBytes(Path.GetFullPath(outputPath), result.ToArray());
+        OfficeFileCommit.WriteAllBytes(Path.GetFullPath(outputPath), result.ToBytes());
         return result;
     }
 
@@ -132,7 +132,7 @@ internal static class OfficeProvenancePackageMutation {
         }
         if (!hadSignatureEvidence) return EnforceFinalOutputLimit(preview, options.EffectiveMaxOutputBytes);
 
-        byte[] previewData = preview.ToArray();
+        byte[] previewData = preview.ToBytes();
         long remainingExpandedBytes = ValidateAggregateRewriteBudget(data, previewData, options.Limits);
         if (remainingExpandedBytes <= 0) {
             throw OfficeProvenanceLimitException.Create("Package mutation exceeds the configured aggregate expanded-byte limit.");

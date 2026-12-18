@@ -130,8 +130,20 @@ public sealed class CslCitation {
     /// <summary>Whether host text precedes this citation in its note. Defaults to false.</summary>
     /// <remarks>Set this for a citation inserted into existing footnote or endnote prose. It prevents automatic note-opening capitalization. Ignored for body citations and in-text styles. An item prefix containing non-whitespace text also prevents automatic capitalization.</remarks>
     public bool NoteHasPrecedingText { get; set; }
+    private readonly List<CslCitationItem> _items = new List<CslCitationItem>();
     /// <summary>References in source order, before style-specific sorting.</summary>
-    public IList<CslCitationItem> Items { get; } = new List<CslCitationItem>();
+    public IReadOnlyList<CslCitationItem> Items => _items;
+    internal List<CslCitationItem> ItemList => _items;
+
+    /// <summary>Adds a reference at the end, or at <paramref name="index"/>.</summary>
+    /// <param name="item">The citation item to add.</param>
+    /// <param name="index">Zero-based position, or null to append.</param>
+    /// <returns>The added item.</returns>
+    [PowerForge.Fluent.FluentMutator("Item")]
+    public CslCitationItem AddItem(CslCitationItem item, int? index = null) => BibliographyChildList.Add(_items, item, index, nameof(item));
+    /// <summary>Removes a reference.</summary>
+    /// <returns>True when the item was found and removed.</returns>
+    public bool RemoveItem(CslCitationItem item) => BibliographyChildList.Remove(_items, item, nameof(item));
 }
 
 /// <summary>A rendered citation or bibliography entry.</summary>

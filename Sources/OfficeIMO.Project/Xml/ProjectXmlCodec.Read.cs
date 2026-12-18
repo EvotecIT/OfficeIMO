@@ -5,11 +5,11 @@ namespace OfficeIMO.Project;
 internal static partial class ProjectXmlCodec {
     private static readonly ProjectXmlField<ProjectDocument>[] DocumentFields = {
         new ProjectXmlField<ProjectDocument>("Name", (m,d) => m.Name, (m,v,d,e) => m.Name = v),
-        new ProjectXmlField<ProjectDocument>("Title", (m,d) => m.Title, (m,v,d,e) => m.Title = v),
-        new ProjectXmlField<ProjectDocument>("Subject", (m,d) => m.Subject, (m,v,d,e) => m.Subject = v),
-        new ProjectXmlField<ProjectDocument>("Company", (m,d) => m.Company, (m,v,d,e) => m.Company = v),
-        new ProjectXmlField<ProjectDocument>("Manager", (m,d) => m.Manager, (m,v,d,e) => m.Manager = v),
-        new ProjectXmlField<ProjectDocument>("Author", (m,d) => m.Author, (m,v,d,e) => m.Author = v),
+        new ProjectXmlField<ProjectDocument>("Title", (m,d) => m.Properties.Title, (m,v,d,e) => m.Properties.Title = v),
+        new ProjectXmlField<ProjectDocument>("Subject", (m,d) => m.Properties.Subject, (m,v,d,e) => m.Properties.Subject = v),
+        new ProjectXmlField<ProjectDocument>("Company", (m,d) => m.Properties.Company, (m,v,d,e) => m.Properties.Company = v),
+        new ProjectXmlField<ProjectDocument>("Manager", (m,d) => m.Properties.Manager, (m,v,d,e) => m.Properties.Manager = v),
+        new ProjectXmlField<ProjectDocument>("Author", (m,d) => m.Properties.Author, (m,v,d,e) => m.Properties.Author = v),
         new ProjectXmlField<ProjectDocument>("GUID", (m,d) => ProjectXmlValue.Identifier(m.Guid), (m,v,d,e) => m.Guid = ProjectXmlValue.ParseGuid(v))
     };
     private static void ReadDocument(ProjectDocument document, XElement root, ProjectLoadOptions options, CancellationToken token) {

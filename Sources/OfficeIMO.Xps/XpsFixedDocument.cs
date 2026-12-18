@@ -11,10 +11,11 @@ public sealed partial class XpsFixedDocument {
     public IReadOnlyList<XpsPage> Pages => Markup.Elements().Select(e => Owner.ResolvePage(PartName, e)).ToArray();
     /// <summary>Returns a detached copy of native fixed-document markup.</summary>
     public XElement GetMarkup() => new(Markup);
-    /// <summary>Appends a new page, including when this fixed document was loaded from a package. The size defaults to US Letter.</summary>
-    public XpsPage AddPage(global::OfficeIMO.OfficePageSize? size = null, string language = "en-US") => InsertPage(Markup.Elements().Count(), size, language);
-    /// <summary>Inserts a new native page at the specified zero-based index. The size defaults to US Letter.</summary>
-    public XpsPage InsertPage(int index, global::OfficeIMO.OfficePageSize? size = null, string language = "en-US") => InsertNewPage(index, size, language);
+    /// <summary>Adds a new page at the end or at a zero-based index, including when this fixed document was loaded from a package. The size defaults to US Letter.</summary>
+    /// <param name="size">Page size; US Letter when null.</param>
+    /// <param name="language">Language of the page.</param>
+    /// <param name="index">Zero-based position, or <c>null</c> to append the page.</param>
+    public XpsPage AddPage(global::OfficeIMO.OfficePageSize? size = null, string language = "en-US", int? index = null) => InsertNewPage(index ?? Markup.Elements().Count(), size, language);
     internal XpsPage InsertNewPage(int index, global::OfficeIMO.OfficePageSize? size, string language, bool attach = false) {
         XpsDocument.CheckIndex(index, Markup.Elements().Count(), true);
         var pageSize = size ?? global::OfficeIMO.OfficePageSizes.Letter;
@@ -26,12 +27,16 @@ public sealed partial class XpsFixedDocument {
         var page = new XpsPage(Owner, name, new XElement(ns + "FixedPage", new XAttribute("Width", XpsPackage.N(width)), new XAttribute("Height", XpsPackage.N(height)), new XAttribute(XNamespace.Xml + "lang", language)));
         InsertPageCore(index, page, true, attach); return page;
     }
-    /// <summary>Inserts another reference to a page owned by this package. The page and its relative resource base are shared.</summary>
-    public void InsertPage(int index, XpsPage page) {
+    /// <summary>Adds another reference to a page owned by this package. The page and its relative resource base are shared.</summary>
+    /// <param name="page">Page of this package.</param>
+    /// <param name="index">Zero-based position, or <c>null</c> to append the reference.</param>
+    public XpsPage AddPage(XpsPage page, int? index = null) {
         ArgumentNullException.ThrowIfNull(page);
         if (page.Document != Owner) throw new ArgumentException("The page belongs to another package.", nameof(page));
-        XpsDocument.CheckIndex(index, Markup.Elements().Count(), true);
-        InsertPageCore(index, page, false);
+        int position = index ?? Markup.Elements().Count();
+        XpsDocument.CheckIndex(position, Markup.Elements().Count(), true);
+        InsertPageCore(position, page, false);
+        return page;
     }
     private void InsertPageCore(int index, XpsPage page, bool pending, bool attach = false) {
         var markup = new XElement(Markup);

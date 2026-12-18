@@ -154,7 +154,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                     result[GoogleWorkspaceCheckpointFormat.Format($"sheet/{sheet.Name}/column/{column.StartIndex}:{column.EndIndex}")] = Hash(GoogleWorkspaceCheckpointFormat.Format($"{(column.Width?.CharacterCount)}|{column.Hidden}|{column.OutlineLevel}"));
                 }
                 for (int validationIndex = 0; validationIndex < sheet.Validations.Count; validationIndex++) {
-                    ExcelDataValidationInfo validation = sheet.Validations[validationIndex];
+                    ExcelDataValidation validation = sheet.Validations[validationIndex];
                     result[GoogleWorkspaceCheckpointFormat.Format($"sheet/{sheet.Name}/validation/{validationIndex}")] = Hash(
                         $"{validation.Type}|{validation.Operator}|{validation.AllowBlank}|{validation.Formula1}|{validation.Formula2}|{string.Join("~", validation.Ranges)}");
                 }
@@ -200,9 +200,9 @@ namespace OfficeIMO.Excel.GoogleSheets {
             ExcelSheet? sourceSheet) {
             if (sourceSheet == null) return;
             int index = 0;
-            foreach (ExcelConditionalFormattingInfo rule in sourceSheet.GetConditionalFormattingRules().OrderBy(rule => rule.Priority)) {
+            foreach (ExcelConditionalFormat rule in sourceSheet.GetConditionalFormattingRules().OrderBy(rule => rule.Priority)) {
                 if (!GoogleSheetsBatchCompiler.TryMapConditionalRule(rule, out string conditionType, out IReadOnlyList<string> values)) continue;
-                string format = GoogleWorkspaceCheckpointFormat.Format($"{rule.DifferentialFontBold == true}|{rule.DifferentialFontItalic == true}|{rule.DifferentialFontStrikethrough?.ToString() ?? string.Empty}|{rule.DifferentialFontColorArgb}|{rule.DifferentialFillColorArgb}");
+                string format = GoogleWorkspaceCheckpointFormat.Format($"{rule.DifferentialFontBold == true}|{rule.DifferentialFontItalic == true}|{rule.DifferentialFontStrikethrough?.ToString() ?? string.Empty}|{GoogleSheetsBatchCompiler.ToLiteralArgb(rule.DifferentialFontColor)}|{GoogleSheetsBatchCompiler.ToLiteralArgb(rule.DifferentialFillColor)}");
                 result[GoogleWorkspaceCheckpointFormat.Format($"sheet/{sheetName}/conditionalFormat/{index++}")] = Hash(
                     $"{rule.Range}|{conditionType}|{string.Join("~", values)}|{format}");
             }

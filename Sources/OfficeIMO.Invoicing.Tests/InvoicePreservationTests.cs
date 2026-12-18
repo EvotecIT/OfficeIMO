@@ -27,7 +27,7 @@ public class InvoicePreservationTests {
     [Fact]
     public void LiteralClassifiedNotePrefixCannotChangeMeaningDuringConversion() {
         Invoice invoice = InvoiceFixture.Create();
-        invoice.Notes.Add(new InvoiceNote("#ADU#This is literal text"));
+        invoice.AddNote(new InvoiceNote("#ADU#This is literal text"));
         var result = InvoiceConverter.Convert(InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931()), InvoiceTestContracts.En16931(InvoiceSyntax.Ubl));
         Assert.False(result.Succeeded);
         Assert.Contains(result.Diagnostics, d => d.Location == "Notes" && d.Code == "INV-TARGET-UNSUPPORTED");
@@ -40,7 +40,7 @@ public class InvoicePreservationTests {
     [InlineData("ADU\n")]
     public void InvalidSubjectCodeCannotProduceAmbiguousUbl(string subject) {
         Invoice invoice = InvoiceFixture.Create();
-        invoice.Notes.Add(new InvoiceNote("A note", subject));
+        invoice.AddNote(new InvoiceNote("A note", subject));
         Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(InvoiceSyntax.Ubl)));
     }
 }

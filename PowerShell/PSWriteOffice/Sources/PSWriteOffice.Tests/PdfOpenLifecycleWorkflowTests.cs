@@ -27,7 +27,7 @@ public sealed class PdfOpenLifecycleWorkflowTests : IDisposable {
         Assert.Single(saved.Pages);
         Assert.Contains("First page", saved.Read().Text);
         Assert.DoesNotContain("Second page", saved.Read().Text);
-        Assert.Equal("Reviewed", saved.Inspect().Metadata.Title);
+        Assert.Equal("Reviewed", saved.Inspect().Properties.Title);
         Assert.Single(Directory.GetFiles(_root));
     }
 
@@ -84,7 +84,7 @@ public sealed class PdfOpenLifecycleWorkflowTests : IDisposable {
         Assert.False(shell.HadErrors, Errors(shell));
         foreach (string path in new[] { first, second }) {
             using var saved = PdfDocument.Load(path);
-            Assert.Equal("Batch reviewed", saved.Inspect().Metadata.Title);
+            Assert.Equal("Batch reviewed", saved.Inspect().Properties.Title);
         }
         Assert.Equal(2, Directory.GetFiles(_root).Length);
     }

@@ -33,16 +33,16 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Lightweight info about a master available inside a Visio package.
         /// </summary>
-        [PowerForge.Fluent.Fluent]
         public sealed class MasterInfo {
+            internal MasterInfo() { }
             /// <summary>Master identifier from masters.xml.</summary>
-            public string Id { get; set; } = string.Empty;
+            public string Id { get; internal set; } = string.Empty;
             /// <summary>Universal (language-independent) master name.</summary>
-            public string NameU { get; set; } = string.Empty;
+            public string NameU { get; internal set; } = string.Empty;
             /// <summary>Localized master name, when present.</summary>
-            public string? Name { get; set; }
+            public string? Name { get; internal set; }
             /// <summary>Relationship Id from masters.xml linking to the master part.</summary>
-            public string RelationshipId { get; set; } = string.Empty;
+            public string RelationshipId { get; internal set; } = string.Empty;
             /// <summary>Returns a readable representation for diagnostics.</summary>
             public override string ToString() => $"{Id}:{NameU} ({Name})";
         }
@@ -61,7 +61,8 @@ namespace OfficeIMO.Visio {
             /// <summary>The corresponding <c>Master</c> element from masters.xml.</summary>
             public XElement MasterElement { get; set; } = new XElement(XName.Get("Master", V));
             /// <summary>Relationships owned by the master part, including copied media payloads.</summary>
-            public IList<MasterRelationshipContent> Relationships { get; } = new List<MasterRelationshipContent>();
+            public IReadOnlyList<MasterRelationshipContent> Relationships => RelationshipList;
+            internal List<MasterRelationshipContent> RelationshipList { get; } = new List<MasterRelationshipContent>();
         }
 
         /// <summary>
@@ -161,7 +162,7 @@ namespace OfficeIMO.Visio {
                 XDocument masterXml = LoadXml(pStream);
                 MasterContent content = new() { Id = id, NameU = nameU, MasterXml = masterXml, MasterElement = new XElement(m) };
                 foreach (MasterRelationshipContent relationship in LoadMasterRelationships(zip, partPath, ref totalRelationshipBytes, ref totalRelationships)) {
-                    content.Relationships.Add(relationship);
+                    content.RelationshipList.Add(relationship);
                 }
 
                 result.Add(content);

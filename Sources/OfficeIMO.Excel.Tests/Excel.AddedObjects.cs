@@ -187,26 +187,20 @@ public partial class Excel {
     }
 
     [Fact]
-    public void AddedMacro_ReturnsTheAttachedOpaqueProjectAndRejectsReplacement() {
+    public void VbaProjectBytes_AttachReplaceAndRemoveTheOpaqueProject() {
         using var document = ExcelDocument.Create();
         document.AddSheet("Data");
-        ExcelMacroProject project = document.AddVbaProject(new byte[] { 1, 2, 3 });
-        Assert.Same(document, project.Document);
-        Assert.EndsWith("vbaProject.bin", project.PartUri, StringComparison.Ordinal);
+        document.SetVbaProjectBytes(new byte[] { 1, 2, 3 });
         using var savedPackage = new MemoryStream();
         document.Save(savedPackage, new ExcelSaveOptions { FastPackageWriter = false });
-        Assert.Equal(new byte[] { 1, 2, 3 }, project.ToBytes());
         using var reopened = ExcelDocument.Load(new MemoryStream(savedPackage.ToArray(), writable: false));
         Assert.Equal(new byte[] { 1, 2, 3 }, reopened.GetVbaProjectBytes());
         using var source = new MemoryStream(new byte[] { 4, 5 });
-        ExcelMacroProject replacement = document.AddVbaProject(source);
+        document.SetVbaProjectBytes(source);
         Assert.True(source.CanRead);
-        Assert.Throws<InvalidOperationException>(() => project.ToBytes());
-        Assert.Throws<InvalidOperationException>(() => project.Remove());
-        Assert.Equal(new byte[] { 4, 5 }, replacement.ToBytes());
-        replacement.Remove();
+        Assert.Equal(new byte[] { 4, 5 }, document.GetVbaProjectBytes());
+        Assert.True(document.RemoveVbaProject());
         Assert.Null(document.GetVbaProjectBytes());
-        Assert.Throws<InvalidOperationException>(() => replacement.ToBytes());
     }
 
     [Fact]

@@ -100,7 +100,7 @@ public sealed class PowerPointPdfExportOptions : OfficeOutputOptions {
     /// PDF writer settings. <see cref="PdfCore.PdfCreateOptions.FontFamily"/> is the body font used instead of the
     /// presentation's own; <see cref="PdfCore.PdfCreateOptions.ResourcePolicy"/> decides whether installed fonts may be
     /// embedded, so a policy that forbids them also turns <see cref="PdfCore.PdfCreateOptions.EmbedDefaultFonts"/> off for the
-    /// conversion; <see cref="PdfCore.PdfCreateOptions.Metadata"/> sets the document information. Page styling is neutral
+    /// conversion; <see cref="PdfCore.PdfCreateOptions.Properties"/> sets the document information. Page styling is neutral
     /// unless <see cref="PdfCore.PdfCreateOptions.Theme"/> is set. A page size applies only to notes and handout pages,
     /// margins are not supported, and <see cref="OfficeOutputOptions.MaxOutputBytes"/> replaces
     /// <see cref="PdfCore.PdfCreateOptions.MaxGeneratedOutputBytes"/>. The options are copied before export.

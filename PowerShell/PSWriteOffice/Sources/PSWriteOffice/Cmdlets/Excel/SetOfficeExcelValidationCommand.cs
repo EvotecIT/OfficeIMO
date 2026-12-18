@@ -49,7 +49,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Accepts amounts from 0 to 25,000 and no longer allows empty cells.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelValidation", DefaultParameterSetName = "Range")]
-[OutputType(typeof(ExcelDataValidationInfo))]
+[OutputType(typeof(ExcelDataValidation))]
 public sealed class SetOfficeExcelValidationCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ValueFromPipeline = true)]
@@ -139,7 +139,7 @@ public sealed class SetOfficeExcelValidationCommand : PSCmdlet {
         string targetRange = ExcelTargetRangeResolver.ResolveOptional(sheet, Range, Header, Table, HeaderRow ?? 0, IncludeHeader) ?? sheet.UsedRange.Address;
         sheet.UpdateDataValidations(targetRange, options => {
             if (IsBound(nameof(Type))) options.Type = NativeType(Type!.Value);
-            if (IsBound(nameof(Operator))) options.Operator = Operator is { } comparison ? char.ToLowerInvariant(comparison.ToString()[0]) + comparison.ToString().Substring(1) : null;
+            if (IsBound(nameof(Operator))) options.Operator = Operator;
             if (IsBound(nameof(Formula1))) options.Formula1 = Formula1;
             if (IsBound(nameof(Formula2))) options.Formula2 = Formula2;
             if (IsBound(nameof(AllowBlank))) options.AllowBlank = AllowBlank.IsPresent;
@@ -178,17 +178,17 @@ public sealed class SetOfficeExcelValidationCommand : PSCmdlet {
     private static bool HasMessageText(string? title, string? message)
         => !string.IsNullOrEmpty(title) || !string.IsNullOrEmpty(message);
 
-    private static IReadOnlyList<ExcelDataValidationInfo> GetDataValidations(ExcelSheet sheet, string targetRange)
+    private static IReadOnlyList<ExcelDataValidation> GetDataValidations(ExcelSheet sheet, string targetRange)
         => sheet.GetDataValidations(targetRange);
 
-    private static string NativeType(ExcelValidationType type) => type switch {
-        ExcelValidationType.List => "list",
-        ExcelValidationType.WholeNumber => "whole",
-        ExcelValidationType.Decimal => "decimal",
-        ExcelValidationType.Date => "date",
-        ExcelValidationType.Time => "time",
-        ExcelValidationType.TextLength => "textLength",
-        ExcelValidationType.Formula => "custom",
-        _ => "none"
+    private static ExcelDataValidationType NativeType(ExcelValidationType type) => type switch {
+        ExcelValidationType.List => ExcelDataValidationType.List,
+        ExcelValidationType.WholeNumber => ExcelDataValidationType.Whole,
+        ExcelValidationType.Decimal => ExcelDataValidationType.Decimal,
+        ExcelValidationType.Date => ExcelDataValidationType.Date,
+        ExcelValidationType.Time => ExcelDataValidationType.Time,
+        ExcelValidationType.TextLength => ExcelDataValidationType.TextLength,
+        ExcelValidationType.Formula => ExcelDataValidationType.Custom,
+        _ => ExcelDataValidationType.None
     };
 }

@@ -113,7 +113,7 @@ Columns:
 | Workbook structure protection | Yes | Yes | Yes | Yes | `ProtectWorkbook`, `UnprotectWorkbook` for structure and windows separately. |
 | Allowed edit ranges | Yes | Yes | Yes | Yes | `SetAllowedEditRange`, `GetAllowedEditRanges`, `RemoveAllowedEditRange`. |
 | Password to open | Yes | Yes | Yes | Yes | Agile encryption on load and save, including `SaveCopy`. Workbooks using the older Standard encryption (AES-128, 192 or 256) open too; they are saved with Agile encryption. |
-| Macros | Yes | Yes | Yes | Yes | `.xlsm` round trips; `ReadVbaProject`, `SetVbaProject`, `RemoveVbaProject`, `GetVbaProjectBytes`, VBA signing and validation. Macros are never executed. |
+| Macros | Yes | Yes | Yes | Yes | `.xlsm` round trips; `GetVbaProject`, `SetVbaProject`, `RemoveVbaProject`, `GetVbaProjectBytes`, VBA signing and validation. Macros are never executed. |
 | Page setup | Yes | Yes | Yes | Yes | Orientation, paper size, margins, scaling, fit to page, centring and page order through `PageSetup` and `ApplyLayout`. |
 | Print headers and footers | Yes | Yes | Yes | Yes | Odd, even and first-page variants, section-level edits and header pictures. |
 | Print area, titles and page breaks | Yes | Yes | Yes | Yes | `PrintArea`, `SetPrintTitles`, manual row and column breaks. |

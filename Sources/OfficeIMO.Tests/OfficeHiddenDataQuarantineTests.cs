@@ -19,10 +19,10 @@ public sealed class OfficeHiddenDataQuarantineTests {
         OfficeQuarantinedAttachment attachment = Assert.Single(result.Quarantined);
         Assert.Equal("payload.txt", attachment.Name);
         Assert.Equal("text/plain", attachment.ContentType);
-        Assert.Equal(Encoding.ASCII.GetBytes(Payload), attachment.ToArray());
+        Assert.Equal(Encoding.ASCII.GetBytes(Payload), attachment.ToBytes());
         Assert.Equal(Payload.Length, attachment.Length);
 
-        byte[] cleaned = result.ToArray();
+        byte[] cleaned = result.ToBytes();
         using PdfDocument saved = PdfDocument.Load(cleaned);
         Assert.Empty(saved.Attachments.Extract());
         Assert.False(saved.Inspect().HasEmbeddedFiles);
@@ -38,7 +38,7 @@ public sealed class OfficeHiddenDataQuarantineTests {
             QuarantineAttachments = true
         });
 
-        using PdfDocument saved = PdfDocument.Load(result.ToArray());
+        using PdfDocument saved = PdfDocument.Load(result.ToBytes());
         PdfDocumentInfo info = saved.Inspect();
         IReadOnlyList<string?> uris = info.LinkAnnotations.Select(link => link.Uri).ToList();
         Assert.Contains("https://example.com/safe", uris);
@@ -56,7 +56,7 @@ public sealed class OfficeHiddenDataQuarantineTests {
         OfficeHiddenDataResult result = pdf.RemoveHiddenData(new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKinds.Attachments });
 
         Assert.Empty(result.Quarantined);
-        using PdfDocument saved = PdfDocument.Load(result.ToArray());
+        using PdfDocument saved = PdfDocument.Load(result.ToBytes());
         Assert.Empty(saved.Attachments.Extract());
     }
 
@@ -79,10 +79,10 @@ public sealed class OfficeHiddenDataQuarantineTests {
 
         Assert.Equal(new[] { "content-credential.c2pa", "keep.txt" }, result.Quarantined.Select(item => item.Name).OrderBy(name => name, StringComparer.Ordinal));
         OfficeQuarantinedAttachment credential = result.Quarantined.Single(item => item.Name == "content-credential.c2pa");
-        Assert.Equal(manifest, credential.ToArray());
+        Assert.Equal(manifest, credential.ToBytes());
         Assert.Equal("application/c2pa", credential.ContentType);
-        Assert.Equal(keep, result.Quarantined.Single(item => item.Name == "keep.txt").ToArray());
-        using PdfDocument saved = PdfDocument.Load(result.ToArray());
+        Assert.Equal(keep, result.Quarantined.Single(item => item.Name == "keep.txt").ToBytes());
+        using PdfDocument saved = PdfDocument.Load(result.ToBytes());
         Assert.Empty(saved.Attachments.Extract());
     }
 

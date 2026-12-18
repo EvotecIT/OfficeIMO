@@ -81,8 +81,8 @@ internal static partial class PdfReaderAdapter {
             Source = new OfficeDocumentSource {
                 Path = source.Path, SourceId = source.SourceId, SourceHash = source.SourceHash,
                 LastWriteUtc = source.LastWriteUtc, Length = source.Length,
-                Title = document.Metadata.Title, Author = document.Metadata.Author,
-                Subject = document.Metadata.Subject, Keywords = document.Metadata.Keywords
+                Title = document.Properties.Title, Author = document.Properties.Author,
+                Subject = document.Properties.Subject, Keywords = document.Properties.Keywords
             },
             CapabilitiesUsed = new[] { "officeimo.reader.pdf", "officeimo.pdf.logical-document", "officeimo.reader.pdf.pages.native", "officeimo.reader.pdf.text-and-metadata" },
             Chunks = chunks, Metadata = metadata.AsReadOnly(),

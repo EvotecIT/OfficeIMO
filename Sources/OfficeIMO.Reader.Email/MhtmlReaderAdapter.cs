@@ -144,7 +144,7 @@ internal static class MhtmlReaderAdapter {
         var visuals = result.Visuals.ToList();
         int resourceIndex = 0;
         foreach (MhtmlResource resource in archive.Resources) {
-            byte[] content = resource.Content;
+            byte[] content = resource.Bytes;
             OfficeDocumentAsset[] matches = assets
                 .Where(asset => MatchesResource(asset.SourceObjectId, resource, archive.BaseUri))
                 .ToArray();

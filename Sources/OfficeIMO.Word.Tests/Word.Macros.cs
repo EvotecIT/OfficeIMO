@@ -56,7 +56,7 @@ namespace OfficeIMO.Tests {
             if (File.Exists(filePath)) File.Delete(filePath);
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddVbaProject(macroPath);
+                document.SetVbaProjectBytes(File.ReadAllBytes(macroPath));
                 Assert.True(document.HasVbaProject);
                 document.Save();
             }
@@ -80,7 +80,7 @@ namespace OfficeIMO.Tests {
             File.Delete(targetPath);
 
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddVbaProject(macroPath);
+                document.SetVbaProjectBytes(File.ReadAllBytes(macroPath));
                 Assert.True(document.HasVbaProject);
                 OfficeConversionException refused = Assert.Throws<OfficeConversionException>(() => document.Save(targetPath));
                 Assert.True(refused.Report.HasLoss);
@@ -103,7 +103,7 @@ namespace OfficeIMO.Tests {
             File.Delete(targetPath);
 
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddVbaProject(macroPath);
+                document.SetVbaProjectBytes(File.ReadAllBytes(macroPath));
                 Assert.True(document.HasVbaProject);
                 document.Save(targetPath);
             }
@@ -126,7 +126,7 @@ namespace OfficeIMO.Tests {
             File.Delete(targetPath);
 
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddVbaProject(macroPath);
+                document.SetVbaProjectBytes(File.ReadAllBytes(macroPath));
                 Assert.True(document.HasVbaProject);
                 await document.SaveAsync(targetPath, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             }
@@ -146,7 +146,7 @@ namespace OfficeIMO.Tests {
             File.Delete(targetPath);
 
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddVbaProject(macroPath);
+                document.SetVbaProjectBytes(File.ReadAllBytes(macroPath));
                 document.Save();
                 await document.SaveCopyAsync(targetPath, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
@@ -168,7 +168,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 byte[] data = File.ReadAllBytes(macroPath);
-                document.AddVbaProject(data);
+                document.SetVbaProjectBytes(data);
                 document.Save();
             }
 
@@ -202,13 +202,12 @@ namespace OfficeIMO.Tests {
             if (File.Exists(filePath)) File.Delete(filePath);
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddVbaProject(vbaPath);
+                document.SetVbaProjectBytes(File.ReadAllBytes(vbaPath));
                 document.Save();
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                WordVbaProject project = document.GetVbaProject()!;
-                Assert.True(project.RemoveModule(Assert.Single(project.Modules)));
+                Assert.True(document.RemoveVbaModule(Assert.Single(document.InspectVbaProject()!.ModuleNames)));
                 Assert.False(document.HasVbaProject);
                 document.Save();
             }
@@ -229,22 +228,21 @@ namespace OfficeIMO.Tests {
             if (File.Exists(filePath)) File.Delete(filePath);
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddVbaProject(vbaPath);
+                document.SetVbaProjectBytes(File.ReadAllBytes(vbaPath));
                 document.Save();
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                WordVbaProject project = document.GetVbaProject()!;
-                Assert.Equal(2, project.Modules.Count);
-                Assert.True(project.RemoveModule("Module1"));
+                Assert.Equal(2, document.InspectVbaProject()!.ModuleNames.Count);
+                Assert.True(document.RemoveVbaModule("Module1"));
                 Assert.True(document.HasVbaProject);
-                Assert.Equal("Module2", Assert.Single(project.Modules));
+                Assert.Equal("Module2", Assert.Single(document.InspectVbaProject()!.ModuleNames));
                 document.Save();
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 Assert.True(document.HasVbaProject);
-                Assert.Equal("Module2", Assert.Single(document.GetVbaProject()!.Modules));
+                Assert.Equal("Module2", Assert.Single(document.InspectVbaProject()!.ModuleNames));
             }
 
             File.Delete(filePath);
@@ -256,7 +254,7 @@ namespace OfficeIMO.Tests {
             string vbaPath = Path.Combine(_directoryDocuments, "dummyVba.bin");
             CreateDummyVba(vbaPath);
             using (WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "MacroNames.docm"))) {
-                document.AddVbaProject(vbaPath);
+                document.SetVbaProjectBytes(File.ReadAllBytes(vbaPath));
                 Assert.Single(document.InspectVbaProject()!.ModuleNames);
                 Assert.Equal("Module1", document.InspectVbaProject()!.ModuleNames[0]);
             }
@@ -275,7 +273,7 @@ namespace OfficeIMO.Tests {
             if (File.Exists(targetPath)) File.Delete(targetPath);
 
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddVbaProject(macroFile);
+                document.SetVbaProjectBytes(File.ReadAllBytes(macroFile));
                 document.Save();
             }
 
@@ -288,7 +286,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document.AddVbaProject(macroData);
+                document.SetVbaProjectBytes(macroData);
                 Assert.True(document.HasVbaProject);
                 document.Save();
             }
@@ -318,7 +316,7 @@ namespace OfficeIMO.Tests {
             if (File.Exists(documentPath)) File.Delete(documentPath);
 
             using (WordDocument document = WordDocument.Create(documentPath)) {
-                document.AddVbaProject(vbaPath);
+                document.SetVbaProjectBytes(File.ReadAllBytes(vbaPath));
                 document.Save();
             }
 
@@ -340,7 +338,7 @@ namespace OfficeIMO.Tests {
             File.Delete(documentPath);
 
             using (WordDocument document = WordDocument.Create(documentPath)) {
-                document.AddVbaProject(vbaPath);
+                document.SetVbaProjectBytes(File.ReadAllBytes(vbaPath));
                 OfficeVbaProjectInfo info = document.InspectVbaProject(includeSha256: true)!;
                 Assert.Equal(new[] { "Module1", "Module2" }, info.ModuleNames);
                 Assert.Equal(new FileInfo(vbaPath).Length, info.Length);

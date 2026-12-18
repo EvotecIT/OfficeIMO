@@ -2141,18 +2141,6 @@
         "before": "using var writer = ExcelDocument.CreateWriter(ExcelFileFormat.Xlsb, stream, leaveOpen: true);",
         "after": "using var writer = ExcelDocument.CreateWriter(stream, new ExcelWriterOptions { Format = ExcelFileFormat.Xlsb, LeaveOpen = true });"
       }
-    },
-    {
-      "id": "excel-macro-project-save-report",
-      "title": "`ExcelMacroProject.Save` returns a report",
-      "action": "change",
-      "old": [
-        "ExcelMacroProject.Save(string, long)"
-      ],
-      "new": [
-        "ExcelMacroProject.Save(string, long) -> OfficeConversionReport"
-      ],
-      "replacement": "`Save` returns an `OfficeConversionReport` with the written path instead of `void`. Calls that ignore the result compile unchanged."
     }
   ]
 }

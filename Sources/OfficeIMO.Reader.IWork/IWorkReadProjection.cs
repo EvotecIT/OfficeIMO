@@ -296,7 +296,7 @@ internal sealed partial class IWorkReadProjection {
             });
         }
         if (!_reportedUnsupportedTextStyles
-            && (paragraph.ListFontName != null || HasUnrepresentedParagraphStyle(paragraph.Style)
+            && (paragraph.ListFontFamily != null || HasUnrepresentedParagraphStyle(paragraph.Style)
                 || HasUnrepresentedRunStyle(paragraph.Style.TextStyle)
                 || paragraph.Runs.Any(run => HasUnrepresentedRunStyle(run.Style)))) {
             _reportedUnsupportedTextStyles = true;
@@ -414,8 +414,8 @@ internal sealed partial class IWorkReadProjection {
         style.Alignment is OfficeAlignment.Center or OfficeAlignment.Right
             or OfficeAlignment.Justify
         || style.FirstLineIndentPoints is not null and not 0d
-        || style.LeftIndentPoints is not null and not 0d
-        || style.RightIndentPoints is not null and not 0d
+        || style.IndentStartPoints is not null and not 0d
+        || style.IndentEndPoints is not null and not 0d
         || style.SpaceBeforePoints is not null and not 0d
         || style.SpaceAfterPoints is not null and not 0d
         || style.LineSpacingMultiplier.HasValue
@@ -425,7 +425,7 @@ internal sealed partial class IWorkReadProjection {
 
     private static bool HasUnrepresentedRunStyle(IWorkTextStyle style) =>
         style.Underline == true || style.FontSizePoints.HasValue
-        || style.FontName != null || style.Color != null
+        || style.FontFamily != null || style.Color != null
         || style.BackgroundColor != null;
 
     private ReaderLocation Location(OfficeDocumentPage page, int? blockIndex = null,

@@ -29,7 +29,11 @@ public sealed class ProjectRecurrenceRule {
     /// <summary>Required finite number of occurrences, from 1 through 100000.</summary>
     public int Count { get; set; } = 1;
     /// <summary>Weekly selections. Empty selects Start's weekday. Other frequencies require an empty list.</summary>
-    public IList<DayOfWeek> DaysOfWeek { get; } = new List<DayOfWeek>();
+    public IReadOnlyList<DayOfWeek> DaysOfWeek {
+        get => _daysOfWeek;
+        set => _daysOfWeek = value?.ToArray() ?? throw new ArgumentNullException(nameof(value));
+    }
+    private DayOfWeek[] _daysOfWeek = Array.Empty<DayOfWeek>();
     /// <summary>Weekly period boundary, Monday by default.</summary>
     public DayOfWeek FirstDayOfWeek { get; set; } = DayOfWeek.Monday;
     /// <summary>Monthly/yearly day number. Null uses Start's day when no ordinal weekday is selected.</summary>

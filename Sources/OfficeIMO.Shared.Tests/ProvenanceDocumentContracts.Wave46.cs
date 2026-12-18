@@ -52,7 +52,7 @@ public sealed partial class ProvenanceDocumentContracts {
 
         Assert.Empty(report.Evidence);
         Assert.False(result.WasChanged);
-        Assert.Equal(html, Encoding.UTF8.GetString(result.ToArray()));
+        Assert.Equal(html, Encoding.UTF8.GetString(result.ToBytes()));
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public sealed partial class ProvenanceDocumentContracts {
 
         Assert.True(result.WasChanged);
         Assert.True(result.WereInvalidatedSignaturesRemoved);
-        Assert.DoesNotContain("DigSig", Encoding.UTF8.GetString(ReadZipEntry(result.ToArray(), "metadata/application.xml")), StringComparison.Ordinal);
+        Assert.DoesNotContain("DigSig", Encoding.UTF8.GetString(ReadZipEntry(result.ToBytes(), "metadata/application.xml")), StringComparison.Ordinal);
     }
 
     [Theory]
@@ -142,7 +142,7 @@ public sealed partial class ProvenanceDocumentContracts {
         OfficeProvenanceRemovalResult result = OdfDocument.RemoveProvenance(package, "document.odt");
 
         Assert.False(result.WasChanged);
-        Assert.Equal(package, result.ToArray());
+        Assert.Equal(package, result.ToBytes());
     }
 
     private static byte[] CreateVisioPackageWithNoncanonicalApplicationSignatureMetadata() {

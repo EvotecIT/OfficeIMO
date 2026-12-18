@@ -18,9 +18,9 @@ internal static class BibliographyFixture {
               </layout></bibliography>
             </style>
             """);
-        var first = new CslCitation("citation-one"); first.Items.Add(new CslCitationItem("source-one"));
-        var second = new CslCitation("citation-two"); second.Items.Add(new CslCitationItem("source-one"));
-        var third = new CslCitation("citation-three"); third.Items.Add(new CslCitationItem("source-two"));
+        var first = new CslCitation("citation-one"); first.AddItem(new CslCitationItem("source-one"));
+        var second = new CslCitation("citation-two"); second.AddItem(new CslCitationItem("source-one"));
+        var third = new CslCitation("citation-three"); third.AddItem(new CslCitationItem("source-two"));
         var rendered = new CslProcessor(document, style, new CslRenderOptions { OutputFormat = CslOutputFormat.Html })
             .Render(new[] { first, second, third });
         if (rendered.Bibliography.Count != 2 || rendered.Bibliography[0].Key != "source-two")

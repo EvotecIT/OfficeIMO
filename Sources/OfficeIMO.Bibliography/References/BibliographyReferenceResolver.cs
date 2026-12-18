@@ -14,12 +14,12 @@ internal sealed partial class BibliographyReferenceResolver {
         _options = options; _cancellationToken = cancellationToken;
         _copy = new BibliographyModelCopy(options, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        if (source.Items.Count > options.MaxItems) throw new InvalidOperationException("Bibliography reference resolution exceeds its item limit.");
-        _references = new List<Reference>[source.Items.Count];
-        _provenance = new Dictionary<string, BibliographyFieldProvenance>[source.Items.Count];
-        for (int index = 0; index < source.Items.Count; index++) {
+        if (source.ItemList.Count > options.MaxItems) throw new InvalidOperationException("Bibliography reference resolution exceeds its item limit.");
+        _references = new List<Reference>[source.ItemList.Count];
+        _provenance = new Dictionary<string, BibliographyFieldProvenance>[source.ItemList.Count];
+        for (int index = 0; index < source.ItemList.Count; index++) {
             cancellationToken.ThrowIfCancellationRequested();
-            _items.Add(_copy.Item(source.Items[index]));
+            _items.Add(_copy.Item(source.ItemList[index]));
             _references[index] = new List<Reference>();
             _provenance[index] = new Dictionary<string, BibliographyFieldProvenance>(StringComparer.Ordinal);
         }
@@ -30,7 +30,7 @@ internal sealed partial class BibliographyReferenceResolver {
         resolver.IndexReferences();
         resolver.ResolveGraph();
         var entries = new List<BibliographyNativeEntry>();
-        foreach (BibliographyNativeEntry entry in source.NativeEntries) {
+        foreach (BibliographyNativeEntry entry in source.NativeEntryList) {
             cancellationToken.ThrowIfCancellationRequested();
             entries.Add(new BibliographyNativeEntry(entry.Format, resolver._copy.Value(entry.Kind)!,
                 resolver._copy.Value(entry.Value)!, resolver._copy.Value(entry.Name)));
@@ -75,7 +75,7 @@ internal sealed partial class BibliographyReferenceResolver {
     private void IndexField(int itemIndex, string relation, bool multiple, IDictionary<string, int> keys, ISet<string> ambiguous) {
         BibliographyNativeField? reference = null;
         bool duplicate = false;
-        foreach (BibliographyNativeField field in _items[itemIndex].NativeFields) {
+        foreach (BibliographyNativeField field in _items[itemIndex].NativeFieldList) {
             _cancellationToken.ThrowIfCancellationRequested();
             if (!IsBib(field.Format) || !string.Equals(field.Name, relation, StringComparison.OrdinalIgnoreCase)) continue;
             if (reference != null) duplicate = true;

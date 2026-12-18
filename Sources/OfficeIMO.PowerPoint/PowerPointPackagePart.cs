@@ -37,7 +37,7 @@ namespace OfficeIMO.PowerPoint {
         public IReadOnlyList<PowerPointPackageRelationship> Relationships => _document.ReadPackageRelationships(Name);
 
         /// <summary>The part's bytes as a save would write them now.</summary>
-        public byte[] ReadBytes() {
+        public byte[] ToBytes() {
             OfficeOpcEditablePackage package = _document.RequireReadablePackage();
             RequireExists(package);
             return package.ReadPartBytesForSave(Name);
@@ -48,7 +48,7 @@ namespace OfficeIMO.PowerPoint {
         /// <exception cref="InvalidDataException">The part has more characters than the load settings' <c>MaxCharactersInPart</c>.</exception>
         public string ReadXml() {
             if (!IsXml) throw new InvalidOperationException("The part '" + Name + "' doesn't hold XML.");
-            byte[] bytes = ReadBytes();
+            byte[] bytes = ToBytes();
             using var reader = new StreamReader(new MemoryStream(bytes, writable: false), DeclaredEncoding(bytes), detectEncodingFromByteOrderMarks: true);
             long limit = _document.MaximumRawXmlCharacters;
             if (limit <= 0 || bytes.Length <= limit) return reader.ReadToEnd();

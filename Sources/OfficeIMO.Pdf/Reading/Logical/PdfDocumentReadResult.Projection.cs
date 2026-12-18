@@ -35,7 +35,7 @@ public sealed partial class PdfDocumentReadResult {
             selectedPageNumbers,
             SourcePageCount);
         return new PdfDocumentReadResult(
-            Metadata,
+            Properties,
             pages,
             Catalog.ForPageNumbers(selectedPageNumbers, SourcePageCount),
             sourceFidelityFacts,

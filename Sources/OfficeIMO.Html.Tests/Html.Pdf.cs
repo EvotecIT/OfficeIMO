@@ -1982,7 +1982,7 @@ public sealed class HtmlPdfTests {
         const string uri = "https://example.com/details";
         byte[] pdf = PdfCore.PdfDocument.Create().Paragraph(paragraph => {
             paragraph.AddText("Details before ");
-            paragraph.AddLink("Details", uri).Bold();
+            paragraph.AddHyperlink("Details", uri).Bold();
             paragraph.AddText(" and Details after.");
         }).ToBytes();
         var options = new PdfHtmlExportOptions();
@@ -2005,7 +2005,7 @@ public sealed class HtmlPdfTests {
         const string description = "Download the \"annual report\" & appendices";
         byte[] bytes = PdfCore.PdfDocument.Create().Paragraph(paragraph => {
             paragraph.AddText("Download it ");
-            paragraph.AddLink("here", uri, contents: description);
+            paragraph.AddHyperlink("here", uri, contents: description);
             paragraph.AddText(" today.");
         }).ToBytes();
         var options = new PdfHtmlExportOptions();
@@ -2061,7 +2061,7 @@ public sealed class HtmlPdfTests {
             });
         } else {
             source.Paragraph(paragraph => {
-                paragraph.AddLink("Open", uri);
+                paragraph.AddHyperlink("Open", uri);
                 paragraph.AddText("AI");
             });
         }

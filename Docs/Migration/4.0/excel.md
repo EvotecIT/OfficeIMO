@@ -972,7 +972,3 @@ using var writer = ExcelDocument.CreateWriter(ExcelFileFormat.Xlsb, stream, leav
 // After
 using var writer = ExcelDocument.CreateWriter(stream, new ExcelWriterOptions { Format = ExcelFileFormat.Xlsb, LeaveOpen = true });
 ```
-
-## `ExcelMacroProject.Save` returns a report
-
-`Save` returns an `OfficeConversionReport` with the written path instead of `void`. Calls that ignore the result compile unchanged.

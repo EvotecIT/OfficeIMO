@@ -136,7 +136,7 @@ internal sealed class ProjectNativeNotes {
         }
         for (int i = first; i < first + lines.Length - common; i++) {
             token.ThrowIfCancellationRequested();
-            var added = document.InsertParagraph(i).AddText(lines[i]);
+            var added = document.AddParagraph(index: i).AddText(lines[i]);
             added.FontId = 0;
             added.FontSize = OfficeLength.Points(10);
         }
@@ -225,8 +225,8 @@ internal sealed class ProjectNativeNotes {
         bool hasStyles = document.Styles.Count != 0;
         RtfParagraph effective = hasStyles ? document.ResolveParagraphFormatting(paragraph) : paragraph;
         if (effective.Alignment != OfficeAlignment.Left || effective.ListId is > 0 || effective.ListText != null
-            || effective.TabStops.Count > 0 || effective.LeftIndent.GetValueOrDefault() != OfficeLength.Zero
-            || effective.RightIndent.GetValueOrDefault() != OfficeLength.Zero || effective.FirstLineIndent.GetValueOrDefault() != OfficeLength.Zero
+            || effective.TabStops.Count > 0 || effective.IndentStart.GetValueOrDefault() != OfficeLength.Zero
+            || effective.IndentEnd.GetValueOrDefault() != OfficeLength.Zero || effective.FirstLineIndent.GetValueOrDefault() != OfficeLength.Zero
             || effective.SpacingBefore.GetValueOrDefault() != OfficeLength.Zero || effective.SpacingAfter.GetValueOrDefault() != OfficeLength.Zero
             || effective.BackgroundColor.HasValue || effective.StyleId is > 0) return true;
 

@@ -10,30 +10,30 @@ namespace OfficeIMO.Visio {
         internal static VisioDocument CreateCiCdInventoryGraph(string path) {
             VisioGraphNodeRecord engineer = CreateNode("engineer", "Engineer", VisioStencils.CollaborationBusiness, "person", "actor");
             engineer.IsRoot = true;
-            engineer.ShapeData.Add("Owner", "Platform Engineering");
+            engineer.SetShapeData("Owner", "Platform Engineering");
 
             VisioGraphNodeRecord repository = CreateNode("repo", "Source Repo", VisioStencils.CollaborationBusiness, "document", "record");
-            repository.ShapeData.Add("System", "Git");
+            repository.SetShapeData("System", "Git");
 
             VisioGraphNodeRecord pipeline = CreateNode("pipeline", "Build Pipeline", VisioStencils.DataPlatform, "pipeline", "job");
-            pipeline.ShapeData.Add("Sla", "15 minutes");
+            pipeline.SetShapeData("Sla", "15 minutes");
             pipeline.HyperlinkAddress = "https://example.org/pipelines/customer-api";
             pipeline.HyperlinkDescription = "Pipeline definition";
 
             VisioGraphNodeRecord agent = CreateNode("agent", "Build Agent", VisioStencils.Infrastructure, "server", "compute");
-            agent.ShapeData.Add("Pool", "Linux");
+            agent.SetShapeData("Pool", "Linux");
 
             VisioGraphNodeRecord registry = CreateNode("registry", "Image Registry", VisioStencils.DataPlatform, "catalog", "metadata");
-            registry.ShapeData.Add("Retention", "90 days");
+            registry.SetShapeData("Retention", "90 days");
 
             VisioGraphNodeRecord cluster = CreateNode("cluster", "AKS Cluster", VisioStencils.ContainersKubernetes, "kubernetes", "aks");
-            cluster.ShapeData.Add("Environment", "Production");
+            cluster.SetShapeData("Environment", "Production");
 
             VisioGraphNodeRecord secrets = CreateNode("secrets", "Secret Store", VisioStencils.Cloud, "secret", "vault");
-            secrets.ShapeData.Add("Rotation", "30 days");
+            secrets.SetShapeData("Rotation", "30 days");
 
             VisioGraphNodeRecord monitor = CreateNode("monitor", "Observability", VisioStencils.Cloud, "monitoring", "metrics");
-            monitor.ShapeData.Add("Signal", "Logs; Metrics; Alerts");
+            monitor.SetShapeData("Signal", "Logs; Metrics; Alerts");
 
             VisioGraphEdgeRecord commit = new("engineer", "repo") {
                 Label = "commit"
@@ -50,13 +50,13 @@ namespace OfficeIMO.Visio {
                 Kind = VisioGraphConnectorKind.Data,
                 Label = "image"
             };
-            publish.ShapeData.Add("Protocol", "OCI");
+            publish.SetShapeData("Protocol", "OCI");
 
             VisioGraphEdgeRecord deploy = new("registry", "cluster") {
                 Kind = VisioGraphConnectorKind.Control,
                 Label = "deploy"
             };
-            deploy.ShapeData.Add("Gate", "signed image");
+            deploy.SetShapeData("Gate", "signed image");
 
             VisioGraphEdgeRecord secretFlow = new("secrets", "cluster") {
                 Kind = VisioGraphConnectorKind.Data,
@@ -72,12 +72,12 @@ namespace OfficeIMO.Visio {
             };
 
             VisioGraphClusterRecord delivery = new("delivery-cluster", "Delivery Control Plane", new[] { "repo", "pipeline", "agent", "registry" });
-            delivery.ShapeData.Add("Owner", "DevEx");
+            delivery.SetShapeData("Owner", "DevEx");
             delivery.HyperlinkAddress = "https://example.org/runbooks/delivery";
             delivery.HyperlinkDescription = "Delivery runbook";
 
             VisioGraphClusterRecord runtime = new("runtime-cluster", "Runtime", new[] { "cluster", "secrets", "monitor" });
-            runtime.ShapeData.Add("Owner", "SRE");
+            runtime.SetShapeData("Owner", "SRE");
             runtime.HyperlinkAddress = "https://example.org/runbooks/runtime";
             runtime.HyperlinkDescription = "Runtime runbook";
 
@@ -105,30 +105,30 @@ namespace OfficeIMO.Visio {
         internal static VisioDocument CreateIdentityAuthenticationGraph(string path) {
             VisioGraphNodeRecord user = CreateNode("user", "User", VisioStencils.SecurityIdentity, "user", "person");
             user.IsRoot = true;
-            user.ShapeData.Add("AuthType", "Interactive");
+            user.SetShapeData("AuthType", "Interactive");
 
             VisioGraphNodeRecord device = CreateNode("device", "Managed Device", VisioStencils.Network, "workstation", "endpoint");
-            device.ShapeData.Add("Compliance", "Required");
+            device.SetShapeData("Compliance", "Required");
 
             VisioGraphNodeRecord app = CreateNode("app", "SaaS App", VisioStencils.CollaborationBusiness, "system", "application");
-            app.ShapeData.Add("Audience", "Employees");
+            app.SetShapeData("Audience", "Employees");
 
             VisioGraphNodeRecord idp = CreateNode("idp", "Identity Provider", VisioStencils.SecurityIdentity, "idp", "entra", "oidc");
-            idp.ShapeData.Add("Protocol", "OIDC");
+            idp.SetShapeData("Protocol", "OIDC");
             idp.HyperlinkAddress = "https://example.org/runbooks/identity-provider";
             idp.HyperlinkDescription = "Identity provider runbook";
 
             VisioGraphNodeRecord policy = CreateNode("policy", "Conditional Access", VisioStencils.SecurityIdentity, "policy", "conditional-access");
-            policy.ShapeData.Add("Decision", "Allow, challenge, or block");
+            policy.SetShapeData("Decision", "Allow, challenge, or block");
 
             VisioGraphNodeRecord mfa = CreateNode("mfa", "MFA Challenge", VisioStencils.SecurityIdentity, "key", "credential");
-            mfa.ShapeData.Add("Factor", "FIDO2 or app approval");
+            mfa.SetShapeData("Factor", "FIDO2 or app approval");
 
             VisioGraphNodeRecord groups = CreateNode("groups", "RBAC Groups", VisioStencils.SecurityIdentity, "group", "role");
-            groups.ShapeData.Add("Source", "Directory groups");
+            groups.SetShapeData("Source", "Directory groups");
 
             VisioGraphNodeRecord audit = CreateNode("audit", "Audit Log", VisioStencils.SecurityIdentity, "audit", "evidence");
-            audit.ShapeData.Add("Retention", "365 days");
+            audit.SetShapeData("Retention", "365 days");
             audit.HyperlinkAddress = "https://example.org/security/audit";
             audit.HyperlinkDescription = "Audit workspace";
 
@@ -142,13 +142,13 @@ namespace OfficeIMO.Visio {
                 Kind = VisioGraphConnectorKind.Control,
                 Label = "redirect"
             };
-            redirect.ShapeData.Add("Protocol", "OIDC");
+            redirect.SetShapeData("Protocol", "OIDC");
 
             VisioGraphEdgeRecord evaluate = new("idp", "policy") {
                 Kind = VisioGraphConnectorKind.Control,
                 Label = "evaluate"
             };
-            evaluate.ShapeData.Add("Signals", "user, device, risk");
+            evaluate.SetShapeData("Signals", "user, device, risk");
 
             VisioGraphEdgeRecord challenge = new("policy", "mfa") {
                 Kind = VisioGraphConnectorKind.Control,
@@ -162,7 +162,7 @@ namespace OfficeIMO.Visio {
                 Kind = VisioGraphConnectorKind.Data,
                 Label = "token"
             };
-            token.ShapeData.Add("Lifetime", "60 minutes");
+            token.SetShapeData("Lifetime", "60 minutes");
 
             VisioGraphEdgeRecord evidence = new("idp", "audit") {
                 Kind = VisioGraphConnectorKind.Data,
@@ -174,10 +174,10 @@ namespace OfficeIMO.Visio {
             };
 
             VisioGraphClusterRecord userContext = new("user-context", "User Context", new[] { "user", "device" });
-            userContext.ShapeData.Add("Boundary", "Managed endpoint");
+            userContext.SetShapeData("Boundary", "Managed endpoint");
 
             VisioGraphClusterRecord trustBoundary = new("trust-boundary", "Identity Trust Boundary", new[] { "idp", "policy", "mfa", "groups", "audit" });
-            trustBoundary.ShapeData.Add("Owner", "Identity Security");
+            trustBoundary.SetShapeData("Owner", "Identity Security");
             trustBoundary.HyperlinkAddress = "https://example.org/runbooks/conditional-access";
             trustBoundary.HyperlinkDescription = "Conditional access runbook";
 
@@ -205,33 +205,33 @@ namespace OfficeIMO.Visio {
         internal static VisioDocument CreateKubernetesServiceMeshGraph(string path) {
             VisioGraphNodeRecord ingress = CreateNode("ingress", "Ingress", VisioStencils.ContainersKubernetes, "ingress", "gateway");
             ingress.IsRoot = true;
-            ingress.ShapeData.Add("Protocol", "HTTPS");
+            ingress.SetShapeData("Protocol", "HTTPS");
 
             VisioGraphNodeRecord frontend = CreateNode("frontend", "Frontend Pod", VisioStencils.ContainersKubernetes, "pod", "workload");
-            frontend.ShapeData.Add("Namespace", "shop");
+            frontend.SetShapeData("Namespace", "shop");
 
             VisioGraphNodeRecord api = CreateNode("api", "API Service", VisioStencils.ContainersKubernetes, "service", "svc");
-            api.ShapeData.Add("MeshPolicy", "mTLS strict");
+            api.SetShapeData("MeshPolicy", "mTLS strict");
             api.HyperlinkAddress = "https://example.org/runbooks/service-mesh-api";
             api.HyperlinkDescription = "API mesh runbook";
 
             VisioGraphNodeRecord worker = CreateNode("worker", "Worker Pod", VisioStencils.ContainersKubernetes, "pod", "container");
-            worker.ShapeData.Add("Replicas", "6");
+            worker.SetShapeData("Replicas", "6");
 
             VisioGraphNodeRecord config = CreateNode("config", "Config Map", VisioStencils.ContainersKubernetes, "config");
-            config.ShapeData.Add("Reload", "Rolling");
+            config.SetShapeData("Reload", "Rolling");
 
             VisioGraphNodeRecord secrets = CreateNode("mesh-secrets", "Mesh Secrets", VisioStencils.ContainersKubernetes, "secret", "credential");
-            secrets.ShapeData.Add("Rotation", "24h");
+            secrets.SetShapeData("Rotation", "24h");
 
             VisioGraphNodeRecord stream = CreateNode("stream", "Event Stream", VisioStencils.DataPlatform, "stream", "event-stream");
-            stream.ShapeData.Add("Topic", "orders");
+            stream.SetShapeData("Topic", "orders");
 
             VisioGraphNodeRecord database = CreateNode("database", "Orders DB", VisioStencils.DataPlatform, "database", "sql");
-            database.ShapeData.Add("Classification", "Confidential");
+            database.SetShapeData("Classification", "Confidential");
 
             VisioGraphNodeRecord monitor = CreateNode("monitor", "Mesh Telemetry", VisioStencils.Cloud, "monitoring", "observability");
-            monitor.ShapeData.Add("Signal", "traces, metrics, logs");
+            monitor.SetShapeData("Signal", "traces, metrics, logs");
 
             VisioGraphEdgeRecord route = new("ingress", "frontend") {
                 Kind = VisioGraphConnectorKind.Control,
@@ -241,13 +241,13 @@ namespace OfficeIMO.Visio {
                 Kind = VisioGraphConnectorKind.Control,
                 Label = "mTLS call"
             };
-            callApi.ShapeData.Add("Protocol", "HTTP/2");
+            callApi.SetShapeData("Protocol", "HTTP/2");
 
             VisioGraphEdgeRecord enqueue = new("api", "stream") {
                 Kind = VisioGraphConnectorKind.Data,
                 Label = "events"
             };
-            enqueue.ShapeData.Add("Format", "CloudEvents");
+            enqueue.SetShapeData("Format", "CloudEvents");
 
             VisioGraphEdgeRecord consume = new("stream", "worker") {
                 Kind = VisioGraphConnectorKind.Control,
@@ -257,7 +257,7 @@ namespace OfficeIMO.Visio {
                 Kind = VisioGraphConnectorKind.Data,
                 Label = "write"
             };
-            write.ShapeData.Add("Port", "5432");
+            write.SetShapeData("Port", "5432");
 
             VisioGraphEdgeRecord configFlow = new("config", "api") {
                 Kind = VisioGraphConnectorKind.Data,
@@ -277,12 +277,12 @@ namespace OfficeIMO.Visio {
             };
 
             VisioGraphClusterRecord mesh = new("mesh-cluster", "Service Mesh", new[] { "frontend", "api", "config", "mesh-secrets" });
-            mesh.ShapeData.Add("Owner", "Platform Mesh");
+            mesh.SetShapeData("Owner", "Platform Mesh");
             mesh.HyperlinkAddress = "https://example.org/runbooks/service-mesh";
             mesh.HyperlinkDescription = "Service mesh runbook";
 
             VisioGraphClusterRecord state = new("state-cluster", "Async State and Telemetry", new[] { "worker", "stream", "database", "monitor" });
-            state.ShapeData.Add("Owner", "SRE");
+            state.SetShapeData("Owner", "SRE");
 
             return VisioDocument.Create(path)
                 .GraphDiagram("Kubernetes Service Mesh Graph", graph => graph
@@ -308,36 +308,36 @@ namespace OfficeIMO.Visio {
         internal static VisioDocument CreateApplicationDependencyGraph(string path) {
             VisioGraphNodeRecord users = CreateNode("users", "Customers", VisioStencils.CollaborationBusiness, "person", "actor");
             users.IsRoot = true;
-            users.ShapeData.Add("Channel", "Web and mobile");
+            users.SetShapeData("Channel", "Web and mobile");
 
             VisioGraphNodeRecord edge = CreateNode("edge", "Front Door", VisioStencils.Cloud, "gateway", "ingress");
-            edge.ShapeData.Add("Tier", "Global edge");
+            edge.SetShapeData("Tier", "Global edge");
 
             VisioGraphNodeRecord waf = CreateNode("waf", "WAF Policy", VisioStencils.SecurityIdentity, "firewall", "waf");
-            waf.ShapeData.Add("Mode", "Prevention");
+            waf.SetShapeData("Mode", "Prevention");
 
             VisioGraphNodeRecord portal = CreateNode("portal", "Portal App", VisioStencils.Cloud, "service", "paas");
-            portal.ShapeData.Add("Owner", "Digital");
+            portal.SetShapeData("Owner", "Digital");
             portal.HyperlinkAddress = "https://example.org/apps/customer-portal";
             portal.HyperlinkDescription = "Portal app runbook";
 
             VisioGraphNodeRecord api = CreateNode("api", "Customer API", VisioStencils.DataPlatform, "api", "endpoint");
-            api.ShapeData.Add("Sla", "99.95%");
+            api.SetShapeData("Sla", "99.95%");
 
             VisioGraphNodeRecord events = CreateNode("events", "Event Bus", VisioStencils.Cloud, "queue", "event");
-            events.ShapeData.Add("Topic", "customer-events");
+            events.SetShapeData("Topic", "customer-events");
 
             VisioGraphNodeRecord worker = CreateNode("worker", "Processor", VisioStencils.Cloud, "function", "serverless");
-            worker.ShapeData.Add("Runtime", "Functions");
+            worker.SetShapeData("Runtime", "Functions");
 
             VisioGraphNodeRecord sql = CreateNode("sql", "Customer SQL", VisioStencils.DataPlatform, "database", "sql");
-            sql.ShapeData.Add("Classification", "Confidential");
+            sql.SetShapeData("Classification", "Confidential");
 
             VisioGraphNodeRecord lake = CreateNode("lake", "Data Lake", VisioStencils.DataPlatform, "lake", "analytics");
-            lake.ShapeData.Add("Retention", "7 years");
+            lake.SetShapeData("Retention", "7 years");
 
             VisioGraphNodeRecord monitor = CreateNode("monitor", "Monitoring", VisioStencils.Cloud, "monitoring", "metrics");
-            monitor.ShapeData.Add("Signal", "Availability, traces, alerts");
+            monitor.SetShapeData("Signal", "Availability, traces, alerts");
 
             VisioGraphEdgeRecord browse = new("users", "edge") {
                 Label = "HTTPS"
@@ -346,7 +346,7 @@ namespace OfficeIMO.Visio {
                 Kind = VisioGraphConnectorKind.Control,
                 Label = "inspect"
             };
-            inspect.ShapeData.Add("Policy", "OWASP managed rules");
+            inspect.SetShapeData("Policy", "OWASP managed rules");
 
             VisioGraphEdgeRecord route = new("waf", "portal") {
                 Kind = VisioGraphConnectorKind.Control,
@@ -356,13 +356,13 @@ namespace OfficeIMO.Visio {
                 Kind = VisioGraphConnectorKind.Control,
                 Label = "REST"
             };
-            call.ShapeData.Add("Protocol", "HTTPS");
+            call.SetShapeData("Protocol", "HTTPS");
 
             VisioGraphEdgeRecord query = new("api", "sql") {
                 Kind = VisioGraphConnectorKind.Data,
                 Label = "query"
             };
-            query.ShapeData.Add("Protocol", "SQL");
+            query.SetShapeData("Protocol", "SQL");
 
             VisioGraphEdgeRecord publish = new("api", "events") {
                 Kind = VisioGraphConnectorKind.Control,
@@ -376,7 +376,7 @@ namespace OfficeIMO.Visio {
                 Kind = VisioGraphConnectorKind.Data,
                 Label = "export"
             };
-            export.ShapeData.Add("Format", "Parquet");
+            export.SetShapeData("Format", "Parquet");
 
             VisioGraphEdgeRecord telemetry = new("api", "monitor") {
                 Kind = VisioGraphConnectorKind.Data,
@@ -388,10 +388,10 @@ namespace OfficeIMO.Visio {
             };
 
             VisioGraphClusterRecord edgeCluster = new("edge-cluster", "Edge Security", new[] { "users", "edge", "waf" });
-            edgeCluster.ShapeData.Add("Owner", "Security");
+            edgeCluster.SetShapeData("Owner", "Security");
 
             VisioGraphClusterRecord runtimeCluster = new("runtime-cluster", "Application Runtime", new[] { "portal", "api", "events", "worker" });
-            runtimeCluster.ShapeData.Add("Owner", "Digital Platform");
+            runtimeCluster.SetShapeData("Owner", "Digital Platform");
 
             return VisioDocument.Create(path)
                 .GraphDiagram("Application Dependency Graph", graph => graph
@@ -479,24 +479,24 @@ namespace OfficeIMO.Visio {
         /// <param name="path">Target VSDX file path.</param>
         internal static VisioDocument CreateNetworkSegmentationDiagram(string path) {
             VisioNetworkZoneRecord perimeter = new("perimeter", "Perimeter", 0, 0, 3, 2);
-            perimeter.ShapeData.Add("Owner", "Network Security");
+            perimeter.SetShapeData("Owner", "Network Security");
             perimeter.HyperlinkAddress = "https://example.org/runbooks/perimeter";
             perimeter.HyperlinkDescription = "Perimeter runbook";
 
             VisioNetworkZoneRecord serverZone = new("server-zone", "Server Zone", 3, 0, 3, 2);
-            serverZone.ShapeData.Add("Owner", "Infrastructure");
+            serverZone.SetShapeData("Owner", "Infrastructure");
 
             VisioNetworkZoneRecord dataZone = new("data-zone", "Data Zone", 6, 0, 2, 2);
-            dataZone.ShapeData.Add("Classification", "Restricted");
+            dataZone.SetShapeData("Classification", "Restricted");
 
             VisioNetworkZoneRecord clientZone = new("client-zone", "Client LAN", 0, 3, 4, 2);
-            clientZone.ShapeData.Add("VLAN", "20, 30");
+            clientZone.SetShapeData("VLAN", "20, 30");
 
             VisioNetworkZoneRecord guestZone = new("guest-zone", "Guest Access", 4, 3, 2, 2);
-            guestZone.ShapeData.Add("Policy", "Internet only");
+            guestZone.SetShapeData("Policy", "Internet only");
 
             VisioNetworkZoneRecord opsZone = new("ops-zone", "Operations", 6, 3, 2, 2);
-            opsZone.ShapeData.Add("Owner", "SRE");
+            opsZone.SetShapeData("Owner", "SRE");
 
             VisioNetworkNodeRecord internet = CreateNetworkNode("internet", "Internet", 0, 1, VisioNetworkNodeKind.Internet, "Zone", "External");
             VisioNetworkNodeRecord edge = CreateNetworkNode("edge", "Edge Firewall", 1, 1, VisioNetworkNodeKind.Firewall, "Policy", "Deny inbound by default");
@@ -553,25 +553,21 @@ namespace OfficeIMO.Visio {
 
         private static VisioNetworkNodeRecord CreateNetworkNode(string id, string text, int column, int row, VisioNetworkNodeKind kind, string dataName, string dataValue) {
             VisioNetworkNodeRecord record = new(id, text, column, row, kind);
-            record.ShapeData.Add(dataName, dataValue);
+            record.SetShapeData(dataName, dataValue);
             return record;
         }
 
         private static VisioNetworkLinkRecord CreateNetworkLink(string id, string fromId, string toId, VisioNetworkLinkKind kind, string label, string dataName, string dataValue) {
             VisioNetworkLinkRecord record = new(id, fromId, toId, kind, label);
-            record.ShapeData.Add(dataName, dataValue);
+            record.SetShapeData(dataName, dataValue);
             return record;
         }
 
         private static VisioGraphNodeRecord CreateNode(string id, string text, VisioStencilCatalog catalog, params string[] queries) {
-            VisioGraphNodeRecord record = new(id, text) {
-                StencilCatalog = catalog
+            return new VisioGraphNodeRecord(id, text) {
+                StencilCatalog = catalog,
+                StencilQueries = queries
             };
-            foreach (string query in queries) {
-                record.StencilQueries.Add(query);
-            }
-
-            return record;
         }
     }
 }

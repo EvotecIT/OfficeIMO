@@ -13,7 +13,7 @@ namespace OfficeIMO.Tests {
             sheet.AddTable("A1:B3", hasHeaderRow: true, name: "BudgetTable");
             sheet.AddImage(5, 1, Png(), new ExcelImageOptions { ContentType = "image/png" }).AltText("Company logo");
             sheet.AddImage(5, 3, Png(), new ExcelImageOptions { ContentType = "image/png" }).Decorative();
-            sheet.SetHyperlink("C1", new Uri("https://officeimo.com"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "OfficeIMO documentation" });
+            sheet.AddHyperlink("C1", new Uri("https://officeimo.com"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "OfficeIMO documentation" });
 
             OfficeAccessibilityReport report = document.InspectAccessibility(ExcelAccessibilityOptions.ForProfile(OfficeAccessibilityPolicyProfile.Strict));
 
@@ -125,9 +125,9 @@ namespace OfficeIMO.Tests {
         public void HyperlinkCellsNeedMeaningfulText() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Links");
-            sheet.SetHyperlink("A1", new Uri("https://officeimo.com"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "click here" });
-            sheet.SetHyperlink("A2", new Uri("https://officeimo.com/docs"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "https://officeimo.com/docs" });
-            sheet.SetHyperlink("A3", new Uri("https://officeimo.com/guide"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "Excel accessibility guide" });
+            sheet.AddHyperlink("A1", new Uri("https://officeimo.com"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "click here" });
+            sheet.AddHyperlink("A2", new Uri("https://officeimo.com/docs"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "https://officeimo.com/docs" });
+            sheet.AddHyperlink("A3", new Uri("https://officeimo.com/guide"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "Excel accessibility guide" });
 
             List<OfficeAccessibilityFinding> findings = Findings(document, OfficeDiagnosticCodes.AccessibilityUnclearLinkLabel);
             Assert.Equal(new[] { "Links!A1", "Links!A2" }, findings.Select(finding => finding.Location));
@@ -150,8 +150,8 @@ namespace OfficeIMO.Tests {
         public void HyperlinkCellsPastTheCellLimitAreNotReportedAsEmpty() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Links");
-            sheet.SetHyperlink("A1", new Uri("https://officeimo.com"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "click here" });
-            sheet.SetHyperlink("A2", new Uri("https://officeimo.com/docs"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "click here" });
+            sheet.AddHyperlink("A1", new Uri("https://officeimo.com"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "click here" });
+            sheet.AddHyperlink("A2", new Uri("https://officeimo.com/docs"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "click here" });
 
             List<OfficeAccessibilityFinding> findings = Findings(document, OfficeDiagnosticCodes.AccessibilityUnclearLinkLabel,
                 options: new ExcelAccessibilityOptions { MaxCellCount = 1 });
@@ -162,7 +162,7 @@ namespace OfficeIMO.Tests {
         public void HyperlinkRangesCheckEveryLinkedCellAndAbsentCellsAreEmpty() {
             using ExcelDocument created = ExcelDocument.Create();
             ExcelSheet sheet = created.AddSheet("Links");
-            sheet.SetHyperlink("A1", new Uri("https://officeimo.com"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "Documentation" });
+            sheet.AddHyperlink("A1", new Uri("https://officeimo.com"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "Documentation" });
             sheet.Cell(2, 1).Value("click here");
             using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package => {
                 DocumentFormat.OpenXml.Spreadsheet.Hyperlinks links = package.WorkbookPart!.WorksheetParts.Single().Worksheet!

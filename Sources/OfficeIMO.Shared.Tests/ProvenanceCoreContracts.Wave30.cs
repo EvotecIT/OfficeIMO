@@ -36,7 +36,7 @@ public sealed partial class ProvenanceCoreContracts {
 
         Assert.Equal(OfficeProvenanceCarrierKind.C2paManifest, report.Evidence[0].Carrier);
         Assert.Equal(OfficeProvenanceCarrierKind.C2paManifest, result.Changes[0].Carrier);
-        byte[] output = result.ToArray();
+        byte[] output = result.ToBytes();
         Assert.Equal(new byte[] { 0xDE, 0xAD }, output.Skip(output.Length - 2).ToArray());
     }
 

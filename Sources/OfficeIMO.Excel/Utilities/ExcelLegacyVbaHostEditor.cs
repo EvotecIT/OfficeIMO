@@ -31,6 +31,6 @@ internal static class ExcelLegacyVbaHostEditor {
             project.AddDocumentModule(name!, string.Empty, WorksheetClass);
             allocatedNames[uri] = name!; newCodeNames[binding.Name] = name!;
         }
-        return project.Write().GetBytes();
+        return project.Write().ToBytes();
     }
 }

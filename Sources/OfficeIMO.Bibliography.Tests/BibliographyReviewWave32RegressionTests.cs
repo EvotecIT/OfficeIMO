@@ -10,9 +10,9 @@ public sealed class BibliographyReviewWave32RegressionTests {
     public void Empty_structured_name_components_are_diagnosed_before_strict_output(BibliographyFormat format) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book };
-        item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Given = string.Empty, Family = "Doe" }));
-        if (format == BibliographyFormat.Nbib) item.Identifiers.Add(new BibliographyIdentifier("PMID", "1"));
-        document.Items.Add(item);
+        item.AddContributor(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Given = string.Empty, Family = "Doe" }));
+        if (format == BibliographyFormat.Nbib) item.AddIdentifier(new BibliographyIdentifier("PMID", "1"));
+        document.AddItem(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -24,8 +24,8 @@ public sealed class BibliographyReviewWave32RegressionTests {
     public void CSL_preserves_empty_structured_name_components() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book };
-        item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Given = string.Empty, Family = "Doe" }));
-        document.Items.Add(item);
+        item.AddContributor(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Given = string.Empty, Family = "Doe" }));
+        document.AddItem(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyName reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }).Items[0].Contributors).Name;
@@ -38,8 +38,8 @@ public sealed class BibliographyReviewWave32RegressionTests {
     public void Lowercase_CSL_identifier_schemes_are_diagnosed_before_strict_output() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book };
-        item.Identifiers.Add(new BibliographyIdentifier("doi", "10.1000/example"));
-        document.Items.Add(item);
+        item.AddIdentifier(new BibliographyIdentifier("doi", "10.1000/example"));
+        document.AddItem(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -55,9 +55,9 @@ public sealed class BibliographyReviewWave32RegressionTests {
     public void Literal_date_trailing_whitespace_round_trips_strictly(BibliographyFormat format) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book };
-        item.Dates.Add(new BibliographyDate { Role = BibliographyDateRole.Issued, Literal = "n.d. " });
-        if (format == BibliographyFormat.Nbib) item.Identifiers.Add(new BibliographyIdentifier("PMID", "1"));
-        document.Items.Add(item);
+        item.AddDate(new BibliographyDate { Role = BibliographyDateRole.Issued, Literal = "n.d. " });
+        if (format == BibliographyFormat.Nbib) item.AddIdentifier(new BibliographyIdentifier("PMID", "1"));
+        document.AddItem(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyDate reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = format }).Items[0].Dates);
@@ -72,9 +72,9 @@ public sealed class BibliographyReviewWave32RegressionTests {
     public void Tagged_whitespace_only_literal_dates_are_diagnosed_when_the_destination_trims_them(BibliographyFormat format) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book };
-        item.Dates.Add(new BibliographyDate { Role = BibliographyDateRole.Issued, Literal = " " });
-        if (format == BibliographyFormat.Nbib) item.Identifiers.Add(new BibliographyIdentifier("PMID", "1"));
-        document.Items.Add(item);
+        item.AddDate(new BibliographyDate { Role = BibliographyDateRole.Issued, Literal = " " });
+        if (format == BibliographyFormat.Nbib) item.AddIdentifier(new BibliographyIdentifier("PMID", "1"));
+        document.AddItem(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -86,8 +86,8 @@ public sealed class BibliographyReviewWave32RegressionTests {
     public void CSL_preserves_literal_date_surrounding_whitespace() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book };
-        item.Dates.Add(new BibliographyDate { Role = BibliographyDateRole.Issued, Literal = " n.d. " });
-        document.Items.Add(item);
+        item.AddDate(new BibliographyDate { Role = BibliographyDateRole.Issued, Literal = " n.d. " });
+        document.AddItem(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyDate reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }).Items[0].Dates);

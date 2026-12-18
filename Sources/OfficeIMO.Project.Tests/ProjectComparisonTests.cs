@@ -95,7 +95,7 @@ public sealed class ProjectComparisonTests {
         }
         Edit(local, "A", 50);
         Edit(incoming, "B", 75);
-        incoming.Title = "Independent";
+        incoming.Properties.Title = "Independent";
         var error = Assert.Throws<ProjectMergeConflictException>(() => local.Merge(ancestor, incoming));
         Assert.Equal(6, error.Conflicts.Count);
         Assert.All(error.Conflicts, c => Assert.Equal(ProjectMergeConflictKind.DivergentValue, c.Kind));
@@ -103,7 +103,7 @@ public sealed class ProjectComparisonTests {
         Assert.Equal("Survey", name.Ancestor);
         Assert.Equal("SurveyA", name.Local);
         Assert.Equal("SurveyB", name.Incoming);
-        Assert.Null(local.Title);
+        Assert.Null(local.Properties.Title);
     }
 
     [Fact]

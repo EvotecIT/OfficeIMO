@@ -309,8 +309,8 @@ namespace OfficeIMO.Word {
             return this;
         }
 
-        /// <summary>Gets or sets the distance from the left margin to the list text.</summary>
-        public OfficeLength LeftIndent {
+        /// <summary>Gets or sets the distance from the leading margin to the list text.</summary>
+        public OfficeLength IndentStart {
             get => ReadTwips(GetIndentationElement().Attribute(W, "left"));
             set {
                 string twips = checked((int)value.ToTwips()).ToString(CultureInfo.InvariantCulture);

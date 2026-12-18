@@ -93,7 +93,6 @@ OfficeIMO.DocBook.DocBookNode.AddImage(string! fileReference, string? caption = 
 OfficeIMO.DocBook.DocBookNode.AddImage(string! fileReference, string? caption, string? alternateText) -> OfficeIMO.DocBook.DocBookNode!
 OfficeIMO.DocBook.DocBookNode.AddIndexTerm(string! primary) -> OfficeIMO.DocBook.DocBookNode!
 OfficeIMO.DocBook.DocBookNode.AddItemizedList() -> OfficeIMO.DocBook.DocBookNode!
-OfficeIMO.DocBook.DocBookNode.AddLink(string! text, string! href) -> OfficeIMO.DocBook.DocBookNode!
 OfficeIMO.DocBook.DocBookNode.AddListItem(string! text) -> OfficeIMO.DocBook.DocBookNode!
 OfficeIMO.DocBook.DocBookNode.AddOrderedList() -> OfficeIMO.DocBook.DocBookNode!
 OfficeIMO.DocBook.DocBookNode.AddParagraph(string! text) -> OfficeIMO.DocBook.DocBookNode!
@@ -222,3 +221,4 @@ static OfficeIMO.DocBook.DocBookSchemaProfiles.DocBook45.get -> OfficeIMO.DocBoo
 static OfficeIMO.DocBook.DocBookSchemaProfiles.DocBook52.get -> OfficeIMO.DocBook.DocBookSchemaProfile!
 static OfficeIMO.DocBook.DocBookSchemaProfiles.Get(OfficeIMO.DocBook.DocBookProfile profile) -> OfficeIMO.DocBook.DocBookSchemaProfile!
 static OfficeIMO.DocBook.DocBookValidationOptionsFluent.MaxDetailedDiagnosticsPerCode(this OfficeIMO.DocBook.DocBookValidationOptions! docBookValidationOptions, int value) -> OfficeIMO.DocBook.DocBookValidationOptions!
+OfficeIMO.DocBook.DocBookNode.AddHyperlink(string! text, string! href) -> OfficeIMO.DocBook.DocBookNode!

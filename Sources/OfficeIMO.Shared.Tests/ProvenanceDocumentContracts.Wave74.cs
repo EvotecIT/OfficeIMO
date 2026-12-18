@@ -43,7 +43,7 @@ public sealed partial class ProvenanceDocumentContracts {
 
         OfficeProvenanceRemovalResult result = OdfDocument.RemoveProvenance(package, "document.odt");
 
-        using var archive = new ZipArchive(new MemoryStream(result.ToArray()), ZipArchiveMode.Read);
+        using var archive = new ZipArchive(new MemoryStream(result.ToBytes()), ZipArchiveMode.Read);
         Assert.False(result.WereInvalidatedSignaturesRemoved);
         Assert.Contains(archive.Entries, entry => entry.FullName == resourcePath);
         Assert.Empty(result.After.Evidence);
@@ -60,9 +60,9 @@ public sealed partial class ProvenanceDocumentContracts {
             SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures
         });
 
-        using var archive = new ZipArchive(new MemoryStream(result.ToArray()), ZipArchiveMode.Read);
+        using var archive = new ZipArchive(new MemoryStream(result.ToBytes()), ZipArchiveMode.Read);
         Assert.False(result.WereInvalidatedSignaturesRemoved);
-        Assert.Equal(resource, ReadZipEntry(result.ToArray(), resourcePath));
+        Assert.Equal(resource, ReadZipEntry(result.ToBytes(), resourcePath));
         Assert.Empty(result.After.Evidence);
     }
 }

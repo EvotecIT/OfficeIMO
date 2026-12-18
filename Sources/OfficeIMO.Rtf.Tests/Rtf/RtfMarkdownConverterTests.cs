@@ -623,8 +623,8 @@ public class RtfMarkdownConverterTests {
     public void MarkdownToRtfDocumentPreservesAdditionalListParagraphsTableHeadersAndEscapedEntities() {
         var list = new UnorderedListBlock();
         var item = ListItem.Text("Lead");
-        item.AdditionalParagraphs.Add(new InlineSequence().Text("Continuation"));
-        list.Items.Add(item);
+        item.AddAdditionalParagraph(new InlineSequence().Text("Continuation"));
+        list.AddItem(item);
         MarkdownDocument markdownDoc = MarkdownDocument.Create();
         markdownDoc.Add(list);
 
@@ -708,7 +708,7 @@ public class RtfMarkdownConverterTests {
     public void RtfDocumentToMarkdownDoesNotAbsorbOrdinaryIndentedParagraphAfterList() {
         RtfDocument document = RtfDocument.Create();
         document.AddParagraph("Item").List(kind: RtfListKind.Bullet);
-        document.AddParagraph("Indented standalone").Indentation(left: OfficeLength.Points(36));
+        document.AddParagraph("Indented standalone").Indentation(indentStart: OfficeLength.Points(36));
 
         string markdown = document.ToMarkdown().ToMarkdown();
         MarkdownDocument parsed = MarkdownDocument.Parse(markdown);

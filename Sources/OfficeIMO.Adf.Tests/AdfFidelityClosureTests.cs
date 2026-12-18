@@ -25,7 +25,7 @@ public sealed class AdfFidelityClosureTests {
     [InlineData("table")]
     [InlineData("blockquote")]
     public void ValidationRejectsEmptyRequiredContainers(string type) {
-        var document = AdfDocument.Create().Content(new[] { new AdfNode(type) });
+        var document = AdfDocuments.Of(new[] { new AdfNode(type) });
         Assert.False(document.Validate().IsValid);
         Assert.Contains(document.Validate().Issues, issue => issue.Code == "ADF_CONTENT_REQUIRED");
     }
@@ -35,7 +35,7 @@ public sealed class AdfFidelityClosureTests {
     [InlineData("emoji", "shortName")]
     public void RequiredInlineAttributesHaveSchemaStringTypes(string type, string attribute) {
         var inline = new AdfNode(type);
-        var document = AdfDocument.Create().Content(new[] { new AdfNode("paragraph") { Content = { inline } } });
+        var document = AdfDocuments.Of(new[] { new AdfNode("paragraph", new[] { inline }) });
         Assert.False(document.Validate().IsValid);
         inline.SetAttribute(attribute, 42);
         Assert.False(document.Validate().IsValid);
@@ -46,8 +46,9 @@ public sealed class AdfFidelityClosureTests {
 
     [Fact]
     public void ParagraphAlignmentIsAValidBlockMarkWithExplicitProjectionLoss() {
-        var paragraph = new AdfNode("paragraph") { Content = { AdfNode.TextNode("Aligned") }, Marks = { new AdfMark("alignment").SetAttribute("align", "center") } };
-        var document = AdfDocument.Create().Content(new[] { paragraph });
+        var paragraph = new AdfNode("paragraph", new[] { AdfNode.TextNode("Aligned") });
+        paragraph.AddMark(new AdfMark("alignment").SetAttribute("align", "center"));
+        var document = AdfDocuments.Of(new[] { paragraph });
         Assert.True(document.Validate().IsValid);
         Assert.Contains(AdfCapture.ToMarkdown(document).Report.Diagnostics, issue => issue.Code == "ADF_BLOCK_MARKS_DROPPED");
     }

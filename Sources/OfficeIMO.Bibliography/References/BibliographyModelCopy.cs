@@ -34,7 +34,7 @@ internal sealed class BibliographyModelCopy {
             Suffix = Value(source.Name.Suffix), DroppingParticle = Value(source.Name.DroppingParticle),
             NonDroppingParticle = Value(source.Name.NonDroppingParticle)
         };
-        foreach (BibliographyNativeField field in source.Name.NativeFields) name.NativeFields.Add(Field(field));
+        foreach (BibliographyNativeField field in source.Name.NativeFieldList) name.NativeFieldList.Add(Field(field));
         return new BibliographyContributor(source.Role, name);
     }
 
@@ -43,7 +43,7 @@ internal sealed class BibliographyModelCopy {
         Value(string.Empty);
         var date = new BibliographyDate { Role = source.Role, Year = source.Year, Month = source.Month, Day = source.Day,
             EndYear = source.EndYear, EndMonth = source.EndMonth, EndDay = source.EndDay, Literal = Value(source.Literal) };
-        foreach (BibliographyNativeField field in source.NativeFields) date.NativeFields.Add(Field(field));
+        foreach (BibliographyNativeField field in source.NativeFieldList) date.NativeFieldList.Add(Field(field));
         return date;
     }
 
@@ -63,26 +63,26 @@ internal sealed class BibliographyModelCopy {
         CopyBindings(source.EndNoteFieldNames, item.EndNoteFieldNames);
         CopyBindings(source.TaggedFieldNames, item.TaggedFieldNames);
         foreach (string binding in source.TaggedScalarBindings) item.TaggedScalarBindings.Add(Value(binding)!);
-        foreach (BibliographyContributor contributor in source.Contributors) {
+        foreach (BibliographyContributor contributor in source.ContributorList) {
             BibliographyContributor copy = Contributor(contributor);
-            item.Contributors.Add(copy);
+            item.ContributorList.Add(copy);
             if (source.TaggedContributorTags.TryGetValue(contributor, out string? tag)) item.TaggedContributorTags[copy] = Value(tag)!;
         }
-        foreach (BibliographyDate date in source.Dates) {
+        foreach (BibliographyDate date in source.DateList) {
             BibliographyDate copy = Date(date);
-            item.Dates.Add(copy);
+            item.DateList.Add(copy);
             if (source.TaggedDateTags.TryGetValue(date, out string? tag)) item.TaggedDateTags[copy] = Value(tag)!;
         }
-        foreach (BibliographyIdentifier identifier in source.Identifiers) {
+        foreach (BibliographyIdentifier identifier in source.IdentifierList) {
             BibliographyIdentifier copy = Identifier(identifier);
-            item.Identifiers.Add(copy);
+            item.IdentifierList.Add(copy);
             if (source.TaggedIdentifierTags.TryGetValue(identifier, out string? tag)) item.TaggedIdentifierTags[copy] = Value(tag)!;
         }
-        foreach (string keyword in source.Keywords) item.Keywords.Add(Value(keyword)!);
-        foreach (string note in source.Notes) item.Notes.Add(Value(note)!);
-        foreach (BibliographyNativeField field in source.NativeFields) {
+        foreach (string keyword in source.KeywordList) item.KeywordList.Add(Value(keyword)!);
+        foreach (string note in source.NoteList) item.NoteList.Add(Value(note)!);
+        foreach (BibliographyNativeField field in source.NativeFieldList) {
             BibliographyNativeField copy = Field(field);
-            item.NativeFields.Add(copy);
+            item.NativeFieldList.Add(copy);
             if (ReferenceEquals(source.NbibTypeBinding, field)) item.NbibTypeBinding = copy;
         }
         return item;

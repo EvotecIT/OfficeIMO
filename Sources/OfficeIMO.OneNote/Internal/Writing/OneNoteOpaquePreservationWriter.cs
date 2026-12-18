@@ -74,7 +74,7 @@ internal static class OneNoteOpaquePreservationWriter {
                 "An opaque TOC object contains a nested property set that cannot yet be regenerated safely.");
         }
 
-        byte[] data = source.GetRawData();
+        byte[] data = source.ToBytes();
         if (data.LongLength > maxPayloadBytes) throw new OfficeIMO.OfficeLimitExceededException(OfficeIMO.OfficeLimitOwners.Output, "MaxOutputBytes", maxPayloadBytes, data.LongLength, "An opaque OneNote property exceeds MaxOutputBytes.");
         OneNoteWriteReferenceKind referenceKind;
         switch (source.ValueType) {

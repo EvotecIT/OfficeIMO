@@ -20,7 +20,7 @@ public class PowerPointVbaSourceBenchmarks {
         }
         using var result = Load(EditSourceAndSave());
         if (result.InspectVbaProjectMetadata()!.HasSignature ||
-            !result.ReadVbaProject()!.Modules.Single().Source.Contains(Edited, StringComparison.Ordinal)) {
+            !result.GetVbaProject()!.Modules.Single().Source.Contains(Edited, StringComparison.Ordinal)) {
             throw new InvalidOperationException("The saved deck did not retain the edited VBA source and remove its signature.");
         }
     }
@@ -28,7 +28,7 @@ public class PowerPointVbaSourceBenchmarks {
     [Benchmark]
     public string ReadSource() {
         using var document = Load(_fixture);
-        return document.ReadVbaProject()!.Modules.Single().Source;
+        return document.GetVbaProject()!.Modules.Single().Source;
     }
 
     [Benchmark]
@@ -39,7 +39,7 @@ public class PowerPointVbaSourceBenchmarks {
     }
 
     internal static void EditSource(PowerPointDocument document) {
-        OfficeVbaProject project = document.ReadVbaProject()!;
+        OfficeVbaProject project = document.GetVbaProject()!;
         project.SetModuleSource(Module, Edited);
         document.VbaProject(project, new OfficeVbaEditOptions { RemoveSignatures = true });
     }
@@ -47,7 +47,7 @@ public class PowerPointVbaSourceBenchmarks {
     internal static byte[] CreateProject() {
         OfficeVbaProject project = OfficeVbaProject.Create("PowerPointSourceFixture");
         project.AddModule(Module, Original);
-        return project.Write().GetBytes();
+        return project.Write().ToBytes();
     }
 
     internal static byte[] CreateFixture() => PowerPointVbaReadBenchmarks.AttachProject(

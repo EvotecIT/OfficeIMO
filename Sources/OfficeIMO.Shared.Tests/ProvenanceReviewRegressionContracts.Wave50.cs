@@ -17,7 +17,7 @@ public sealed partial class ProvenanceReviewRegressionContracts {
         Assert.Equal(2, result.Before.Evidence.Count);
         Assert.All(result.Before.Evidence, evidence => Assert.False(evidence.IsStructurallyValid));
         Assert.False(result.WasChanged);
-        Assert.Equal(input, result.ToArray());
+        Assert.Equal(input, result.ToBytes());
     }
 
     [Fact]
@@ -42,7 +42,7 @@ public sealed partial class ProvenanceReviewRegressionContracts {
         Assert.NotEmpty(result.Before.Evidence);
         Assert.All(result.Before.Evidence, evidence => Assert.False(evidence.IsStructurallyValid));
         Assert.False(result.WasChanged);
-        Assert.Equal(jpeg, result.ToArray());
+        Assert.Equal(jpeg, result.ToBytes());
     }
 
 }

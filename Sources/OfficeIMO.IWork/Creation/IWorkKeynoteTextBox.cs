@@ -3,8 +3,8 @@ namespace OfficeIMO.IWork;
 /// <summary>An immutable positioned text box in a newly created Keynote presentation.</summary>
 public sealed class IWorkKeynoteTextBox : IWorkKeynoteCreationDrawable {
     internal IWorkKeynoteTextBox(string text, float left, float top, float width, float height,
-        string fontName, float fontSize, OfficeColor color)
-        : this(new[] { new IWorkTextRunData(text, fontName, fontSize, color) }, left, top, width, height) { }
+        string fontFamily, float fontSize, OfficeColor color)
+        : this(new[] { new IWorkTextRunData(text, fontFamily, fontSize, color) }, left, top, width, height) { }
 
     internal IWorkKeynoteTextBox(IEnumerable<IWorkTextRunData> runs, float left, float top, float width, float height) {
         ArgumentNullException.ThrowIfNull(runs);
@@ -24,7 +24,7 @@ public sealed class IWorkKeynoteTextBox : IWorkKeynoteCreationDrawable {
         Runs = Array.AsReadOnly(retained);
         Text = string.Concat(retained.Select(run => run.Text));
         Geometry = new IWorkGeometry(left, top, width, height, 0);
-        FontName = retained[0].FontName;
+        FontFamily = retained[0].FontFamily;
         FontSizePoints = retained[0].FontSizePoints;
         Color = retained[0].Color;
     }
@@ -36,7 +36,7 @@ public sealed class IWorkKeynoteTextBox : IWorkKeynoteCreationDrawable {
     /// <summary>Gets the frame geometry.</summary>
     public IWorkGeometry Geometry { get; }
     /// <summary>Gets the first run's font, also used as the paragraph default.</summary>
-    public string FontName { get; }
+    public string FontFamily { get; }
     internal float FontSizePoints { get; }
     /// <summary>Gets the first run's font size, also used as the paragraph default.</summary>
     public OfficeLength FontSize => IWorkUnits.FromPoints(FontSizePoints);

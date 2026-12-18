@@ -265,7 +265,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 summary.Cell(3, 3).Value("On track").Color(global::OfficeIMO.OfficeColor.Parse("2F6F3E"));
                 summary.Cell(4, 1).Value("Margin");
                 summary.Cell(4, 2).Value(0.257).NumberFormat("0.0%");
-                summary.SetHyperlink(4, 3, new Uri("https://officeimo.net/excel-pdf"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "External Link" });
+                summary.AddHyperlink(4, 3, new Uri("https://officeimo.net/excel-pdf"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "External Link" });
                 summary.Cell(5, 1).Value("Drilldown");
                 summary.Cell(6, 1).Value("Visual image");
                 summary.Cell(6, 3).Value("logo above grid");
@@ -312,7 +312,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 summary.PageSetup.Margins(left: OfficeLength.Inches(0.35), right: OfficeLength.Inches(0.35), top: OfficeLength.Inches(0.55), bottom: OfficeLength.Inches(0.55));
 
                 ExcelSheet details = document.AddSheet("Details");
-                summary.SetInternalLink(5, 2, details, "A1", new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "Open Details" });
+                summary.AddHyperlink(5, 2, details, "A1", new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "Open Details" });
                 details.Cell(1, 1).Value("Details Target").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("E2F0D9"));
                 details.Cell(2, 1).Value("Owner");
                 details.Cell(2, 2).Value("OfficeIMO");

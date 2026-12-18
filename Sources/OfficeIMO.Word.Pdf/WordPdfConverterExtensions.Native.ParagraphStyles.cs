@@ -630,7 +630,7 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static string? BuildNativeKeywords(WordPdfExportOptions? options, OfficeDocumentProperties properties) {
-            return options?.PdfOptions.Metadata.Keywords ?? properties.Keywords;
+            return options?.PdfOptions.Properties.Keywords ?? properties.Keywords;
         }
 
         private static global::OfficeIMO.OfficeColor? ParseNativeColor(string? hex) {

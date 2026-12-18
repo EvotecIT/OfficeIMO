@@ -24,8 +24,17 @@ public sealed class DefinitionListEntry : MarkdownObject {
         }
     }
 
-    /// <summary>Structured definition content for this term.</summary>
-    public IList<IMarkdownBlock> DefinitionBlocks => _definition.ChildBlocks;
+    /// <summary>Structured definition content for this term. Use <see cref="AddDefinitionBlock"/> and <see cref="RemoveDefinitionBlock"/> to change it.</summary>
+    public IReadOnlyList<IMarkdownBlock> DefinitionBlocks => _definition.ChildBlocks;
+
+    /// <summary>Adds a block to the definition, or inserts it at <paramref name="index"/>.</summary>
+    /// <returns>The added block.</returns>
+    public IMarkdownBlock AddDefinitionBlock(IMarkdownBlock block, int? index = null) =>
+        _definition.AddChildBlock(block, index);
+
+    /// <summary>Removes a block from the definition.</summary>
+    /// <returns><c>true</c> when the block was part of the definition.</returns>
+    public bool RemoveDefinitionBlock(IMarkdownBlock block) => _definition.RemoveChildBlock(block);
 
     internal DefinitionListDefinition Definition => _definition;
 

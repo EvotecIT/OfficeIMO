@@ -17,7 +17,7 @@ namespace OfficeIMO.Examples.Word {
                 document.Save();
                 var options = new WordPdfExportOptions {
                     PdfOptions = new PdfCreateOptions {
-                        Metadata = new PdfDocumentMetadata {
+                        Properties = new PdfDocumentProperties {
                             Title = "Pdf Title",
                             Author = "Pdf Author",
                             Subject = "Pdf Subject",

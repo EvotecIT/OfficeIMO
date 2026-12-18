@@ -51,8 +51,8 @@ public sealed class CorruptionSafetyTests {
         var section = OneNoteSection.Create().Name("Bounded");
         var page = new OneNotePage { Title = "Page" };
         var paragraph = new OneNoteParagraph();
-        paragraph.Runs.Add(new OneNoteTextRun { Text = "Bounded content" });
-        page.DirectContent.Add(paragraph);
+        paragraph.AddRun(new OneNoteTextRun { Text = "Bounded content" });
+        page.AddDirectContent(paragraph);
         section.AddPage(page);
 
         OneNoteWriteGraph graph = new OneNoteWriteGraphBuilder(1024).BuildSection(section);
@@ -96,9 +96,9 @@ public sealed class CorruptionSafetyTests {
         var section = OneNoteSection.Create().Name("Malformed runs");
         var page = new OneNotePage { Title = "Page" };
         var paragraph = new OneNoteParagraph();
-        paragraph.Runs.Add(new OneNoteTextRun { Text = "first" });
-        paragraph.Runs.Add(new OneNoteTextRun { Text = "second" });
-        page.DirectContent.Add(paragraph);
+        paragraph.AddRun(new OneNoteTextRun { Text = "first" });
+        paragraph.AddRun(new OneNoteTextRun { Text = "second" });
+        page.AddDirectContent(paragraph);
         section.AddPage(page);
         OneNoteWriteGraph graph = new OneNoteWriteGraphBuilder().BuildSection(section);
         OneNoteWriteObjectSpace pageSpace = graph.ObjectSpaces[1];

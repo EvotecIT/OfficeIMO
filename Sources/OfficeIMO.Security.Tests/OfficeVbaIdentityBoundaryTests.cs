@@ -19,7 +19,7 @@ public sealed class OfficeVbaIdentityBoundaryTests {
         string path = Path.Combine(Path.GetTempPath(), "OfficeIMO-vba-identity-" + Guid.NewGuid().ToString("N") + ".xlsm");
         try {
             var original = OfficeVbaProject.Create(); original.AddModule("Original", "'original");
-            byte[] originalBytes = original.Write().GetBytes();
+            byte[] originalBytes = original.Write().ToBytes();
             var candidate = kind == OfficeVbaModuleKind.Designer
                 ? OfficeVbaProject.Load(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestData", "Vba", "Excel-nested-form.bin")))
                 : OfficeVbaProject.Create();
@@ -44,7 +44,7 @@ public sealed class OfficeVbaIdentityBoundaryTests {
             }
             using (var excel = ExcelDocument.Load(path)) {
                 Assert.Throws<ArgumentException>(() => excel.VbaProject(candidate));
-                Assert.Equal(originalBytes, excel.ReadVbaProject()!.Write().GetBytes());
+                Assert.Equal(originalBytes, excel.GetVbaProject()!.Write().ToBytes());
                 excel.Save();
             }
             using var saved = SpreadsheetDocument.Open(path, false);
@@ -67,7 +67,7 @@ public sealed class OfficeVbaIdentityBoundaryTests {
             else project.AddModule("fOo", "", kind);
         });
         Assert.False(project.HasChanges);
-        Assert.Equal(bytes, project.Write().GetBytes());
+        Assert.Equal(bytes, project.Write().ToBytes());
     }
 
     [Fact]
@@ -76,7 +76,7 @@ public sealed class OfficeVbaIdentityBoundaryTests {
         var project = OfficeVbaProject.Load(bytes);
         Assert.Throws<ArgumentException>(() => project.RenameModule("Stable", "fOo"));
         Assert.False(project.HasChanges);
-        Assert.Equal(bytes, project.Write().GetBytes());
+        Assert.Equal(bytes, project.Write().ToBytes());
     }
 
     [Fact]
@@ -89,7 +89,7 @@ public sealed class OfficeVbaIdentityBoundaryTests {
             donor.ExportSources(path);
             Assert.Throws<ArgumentException>(() => project.ImportSources(path));
             Assert.False(project.HasChanges);
-            Assert.Equal(bytes, project.Write().GetBytes());
+            Assert.Equal(bytes, project.Write().ToBytes());
         } finally { if (Directory.Exists(path)) Directory.Delete(path, true); }
     }
 
@@ -99,13 +99,13 @@ public sealed class OfficeVbaIdentityBoundaryTests {
     [InlineData(0, -1, "minorVersion")]
     [InlineData(0, 65536, "minorVersion")]
     public void RegisteredReferenceVersionsRejectInvalidFieldsBeforeMutation(int major, int minor, string parameter) {
-        byte[] bytes = OfficeVbaProject.Create().Write().GetBytes();
+        byte[] bytes = OfficeVbaProject.Create().Write().ToBytes();
         var project = OfficeVbaProject.Load(bytes);
         var error = Assert.Throws<ArgumentOutOfRangeException>(() => project.AddRegisteredReference("Library", Guid.NewGuid(), major, minor));
         Assert.Equal(parameter, error.ParamName);
         Assert.Empty(project.References);
         Assert.False(project.HasChanges);
-        Assert.Equal(bytes, project.Write().GetBytes());
+        Assert.Equal(bytes, project.Write().ToBytes());
     }
 
     [Fact]
@@ -113,7 +113,7 @@ public sealed class OfficeVbaIdentityBoundaryTests {
         var project = OfficeVbaProject.Create();
         project.AddRegisteredReference("Maximum", Guid.NewGuid(), ushort.MaxValue, ushort.MaxValue);
         project.AddRegisteredReference("Minimum", Guid.NewGuid(), 0, 0);
-        var loaded = OfficeVbaProject.Load(project.Write().GetBytes());
+        var loaded = OfficeVbaProject.Load(project.Write().ToBytes());
         Assert.Contains("#ffff.ffff#", loaded.References.Single(reference => reference.Name == "Maximum").LibraryId);
         Assert.Contains("#0.0#", loaded.References.Single(reference => reference.Name == "Minimum").LibraryId);
     }
@@ -126,21 +126,21 @@ public sealed class OfficeVbaIdentityBoundaryTests {
         Guid second = new("22222222-3333-4444-5555-666666666666");
         var project = OfficeVbaProject.Create();
         project.AddRegisteredReference("First", first, path: "C:\\Libraries\\" + second.ToString("B") + "\\first.tlb");
-        if (reload) project = OfficeVbaProject.Load(project.Write().GetBytes());
+        if (reload) project = OfficeVbaProject.Load(project.Write().ToBytes());
         project.AddRegisteredReference("Second", second);
         Assert.Equal(new[] { "First", "Second" }, project.References.Select(reference => reference.Name));
-        byte[] bytes = project.Write().GetBytes();
+        byte[] bytes = project.Write().ToBytes();
         project = OfficeVbaProject.Load(bytes);
         Assert.Equal(new[] { "First", "Second" }, project.References.Select(reference => reference.Name));
         OfficeVbaReference original = project.References[0];
         Assert.Same(original, project.AddRegisteredReference("AlreadyPresent", first, path: "C:\\another.tlb"));
         Assert.False(project.HasChanges);
-        Assert.Equal(bytes, project.Write().GetBytes());
+        Assert.Equal(bytes, project.Write().ToBytes());
     }
 
     private static byte[] ProjectWithOpaqueStorage() {
         var project = OfficeVbaProject.Create(); project.AddModule("Stable", "'original");
-        Assert.True(OfficeCompoundFileReader.TryRead(project.Write().GetBytes(), out OfficeCompoundFile? compound, out _));
+        Assert.True(OfficeCompoundFileReader.TryRead(project.Write().ToBytes(), out OfficeCompoundFile? compound, out _));
         var storage = new OfficeCompoundFileEntry("Foo", "VBA/Foo", 1, 0, classId: Guid.NewGuid(), stateBits: 7, creationTime: 123, modifiedTime: 456);
         var preserved = new OfficeCompoundFile(compound!.Streams, compound.Entries.Concat(new[] { storage }).ToArray(), compound.RootEntry);
         byte[] bytes = OfficeCompoundFileWriter.Rewrite(preserved, new Dictionary<string, byte[]>());

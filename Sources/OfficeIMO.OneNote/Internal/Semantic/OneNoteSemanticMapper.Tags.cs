@@ -22,7 +22,7 @@ internal static partial class OneNoteSemanticMapper {
 
         foreach (OneNotePropertySet state in states.ChildPropertySets.Take(9)) {
             OneNoteTag tag = MapTagState(state, space.GetObject);
-            target.Tags.Add(tag);
+            target.TagList.Add(tag);
         }
     }
 

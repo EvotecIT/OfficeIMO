@@ -572,7 +572,6 @@ OfficeIMO.Epub.EpubResource.Encryption.get -> OfficeIMO.Epub.EpubEncryptionInfo?
 OfficeIMO.Epub.EpubResource.Href.get -> string?
 OfficeIMO.Epub.EpubResource.Id.get -> string!
 OfficeIMO.Epub.EpubResource.IsRemote.get -> bool
-OfficeIMO.Epub.EpubResource.LengthBytes.get -> long
 OfficeIMO.Epub.EpubResource.MediaType.get -> string?
 OfficeIMO.Epub.EpubResource.Path.get -> string!
 OfficeIMO.Epub.EpubResource.Properties.get -> string?
@@ -843,3 +842,4 @@ const OfficeIMO.Epub.EpubManuscriptOptions.MaxAllowedInputBytes = 67108864 -> lo
 static OfficeIMO.Epub.EpubManuscriptOptionsFluent.HtmlLoad(this OfficeIMO.Epub.EpubManuscriptOptions! epubManuscriptOptions, OfficeIMO.Html.HtmlLoadOptions? value) -> OfficeIMO.Epub.EpubManuscriptOptions!
 static OfficeIMO.Epub.EpubManuscriptOptionsFluent.HtmlLoad(this OfficeIMO.Epub.EpubManuscriptOptions! epubManuscriptOptions, System.Action<OfficeIMO.Html.HtmlLoadOptions!>! configure) -> OfficeIMO.Epub.EpubManuscriptOptions!
 static OfficeIMO.Epub.EpubManuscriptOptionsFluent.MaxInputBytes(this OfficeIMO.Epub.EpubManuscriptOptions! epubManuscriptOptions, long value) -> OfficeIMO.Epub.EpubManuscriptOptions!
+OfficeIMO.Epub.EpubResource.Length.get -> long

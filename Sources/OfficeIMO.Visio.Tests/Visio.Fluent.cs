@@ -158,8 +158,8 @@ namespace OfficeIMO.Tests {
 
             VisioShape left = document.Pages[0].Shapes[0];
             VisioShape right = document.Pages[0].Shapes[1];
-            left.ConnectionPoints.Add(new VisioConnectionPoint(0.25, 0.25, 0, 0));
-            right.ConnectionPoints.Add(new VisioConnectionPoint(1.75, 1.75, 0, 0));
+            left.AddConnectionPoint(new VisioConnectionPoint(0.25, 0.25, 0, 0));
+            right.AddConnectionPoint(new VisioConnectionPoint(1.75, 1.75, 0, 0));
 
             VisioConnector connector = document.Pages[0].AddConnector(left, right, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left);
             Assert.Equal(left.Width.ToInches(), connector.FromConnectionPoint!.X.ToInches(), 5);

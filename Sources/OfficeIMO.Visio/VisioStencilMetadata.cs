@@ -276,7 +276,7 @@ namespace OfficeIMO.Visio {
                     string.Equals(name, VisioSemanticUserCells.StencilPreviewImageContentType, StringComparison.OrdinalIgnoreCase) ||
                     string.Equals(name, VisioSemanticUserCells.StencilPreviewImageExtension, StringComparison.OrdinalIgnoreCase) ||
                     string.Equals(name, VisioSemanticUserCells.StencilPreviewImageLength, StringComparison.OrdinalIgnoreCase)) {
-                    shape.UserCells.RemoveAt(i);
+                    shape.UserCellList.RemoveAt(i);
                 }
             }
         }
@@ -456,7 +456,7 @@ namespace OfficeIMO.Visio {
                 double baseHeight = point.SourceHeightInches ?? stencil.DefaultHeightInches;
                 double scaleX = baseWidth > 0 ? shape.WidthInches / baseWidth : 1D;
                 double scaleY = baseHeight > 0 ? shape.HeightInches / baseHeight : 1D;
-                shape.ConnectionPoints.Add(new VisioConnectionPoint(point.XInches * scaleX, point.YInches * scaleY, point.DirX, point.DirY) {
+                shape.ConnectionPointList.Add(new VisioConnectionPoint(point.XInches * scaleX, point.YInches * scaleY, point.DirX, point.DirY) {
                     SectionIndex = point.SectionIndex
                 });
             }

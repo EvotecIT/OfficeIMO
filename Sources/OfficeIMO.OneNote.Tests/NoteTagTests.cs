@@ -100,22 +100,22 @@ public sealed class NoteTagTests {
         var section = OneNoteSection.Create().Name("Tags");
         var page = new OneNotePage { Title = "Tasks" };
         var outline = new OneNoteOutline();
-        outline.Children.Add(Paragraph("Ship it", new OneNoteTag { ActionItemType = 0, Shape = 3, Label = "To Do", IsCheckable = true, IsCompleted = true }));
-        outline.Children.Add(Paragraph("Follow up", new OneNoteTag { ActionItemType = 40, Shape = 21, Label = "Follow up" }));
+        outline.AddChild(Paragraph("Ship it", new OneNoteTag { ActionItemType = 0, Shape = 3, Label = "To Do", IsCheckable = true, IsCompleted = true }));
+        outline.AddChild(Paragraph("Follow up", new OneNoteTag { ActionItemType = 40, Shape = 21, Label = "Follow up" }));
         var table = new OneNoteTable();
         var cell = new OneNoteTableCell();
-        cell.Content.Add(Paragraph("First", new OneNoteTag { ActionItemType = 0, Shape = 3, Label = "To Do", IsCheckable = true }));
-        cell.Content.Add(Paragraph("Second"));
+        cell.AddContent(Paragraph("First", new OneNoteTag { ActionItemType = 0, Shape = 3, Label = "To Do", IsCheckable = true }));
+        cell.AddContent(Paragraph("Second"));
         var row = new OneNoteTableRow();
-        row.Cells.Add(cell);
-        table.Rows.Add(row);
-        outline.Children.Add(table);
-        page.Outlines.Add(outline);
+        row.AddCell(cell);
+        table.AddRow(row);
+        outline.AddChild(table);
+        page.AddOutline(outline);
         section.AddPage(page);
 
         OneNoteSection roundTrip = OneNoteSection.Load(new MemoryStream(section.ToBytes()));
 
-        IList<OneNoteElement> children = Assert.Single(Assert.Single(roundTrip.Pages).Outlines).Children;
+        IList<OneNoteElement> children = Assert.Single(Assert.Single(roundTrip.Pages).OutlineList).ChildList;
         OneNoteTag todo = Assert.Single(children[0].Tags);
         Assert.Equal((OneNoteTagKind.ToDo, true, "☑"), (todo.Kind, todo.IsCompleted, todo.Symbol));
         OneNoteTag custom = Assert.Single(children[1].Tags);
@@ -136,8 +136,8 @@ public sealed class NoteTagTests {
         var section = OneNoteSection.Create().Name("Tags");
         var page = new OneNotePage { Title = "Tasks" };
         var outline = new OneNoteOutline();
-        outline.Children.Add(Paragraph("Call back", new OneNoteTag { ActionItemType = 40, Shape = 13, Label = "Urgent customer escalation" }));
-        page.Outlines.Add(outline);
+        outline.AddChild(Paragraph("Call back", new OneNoteTag { ActionItemType = 40, Shape = 13, Label = "Urgent customer escalation" }));
+        page.AddOutline(outline);
         section.AddPage(page);
 
         string markdown = section.ToMarkdown(new OneNoteMarkdownExportOptions(), out OfficeConversionReport report).ToMarkdown();
@@ -148,8 +148,8 @@ public sealed class NoteTagTests {
 
     private static OneNoteParagraph Paragraph(string text, OneNoteTag? tag = null) {
         var paragraph = new OneNoteParagraph();
-        paragraph.Runs.Add(new OneNoteTextRun { Text = text });
-        if (tag != null) paragraph.Tags.Add(tag);
+        paragraph.AddRun(new OneNoteTextRun { Text = text });
+        if (tag != null) paragraph.AddTag(tag);
         return paragraph;
     }
 

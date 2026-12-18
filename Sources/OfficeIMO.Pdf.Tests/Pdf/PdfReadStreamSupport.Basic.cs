@@ -13,9 +13,9 @@ public partial class PdfReadStreamTests {
 
     private static byte[] BuildTwoPageLinkAnnotationPdf() {
         return PdfDocument.Create()
-            .Paragraph(p => p.AddLink("First", "https://evotec.xyz/first", contents: "First link metadata"))
+            .Paragraph(p => p.AddHyperlink("First", "https://evotec.xyz/first", contents: "First link metadata"))
             .PageBreak()
-            .Paragraph(p => p.AddLink("Second", "https://evotec.xyz/second", contents: "Second link metadata"))
+            .Paragraph(p => p.AddHyperlink("Second", "https://evotec.xyz/second", contents: "Second link metadata"))
             .ToBytes();
     }
 

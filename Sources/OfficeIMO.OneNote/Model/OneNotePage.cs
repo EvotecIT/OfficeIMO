@@ -68,27 +68,70 @@ public sealed class OneNotePage {
     /// <summary>Whether OneNote resolves collisions between freely positioned outlines.</summary>
     public bool? ResolveChildCollisions { get; set; }
 
+    private readonly List<OneNoteOutline> _outlines = new List<OneNoteOutline>();
     /// <summary>Page-level outlines in source order.</summary>
-    public IList<OneNoteOutline> Outlines { get; } = new List<OneNoteOutline>();
+    public IReadOnlyList<OneNoteOutline> Outlines => _outlines;
+    internal List<OneNoteOutline> OutlineList => _outlines;
 
+    /// <summary>Adds an item to <see cref="Outlines"/> at the end, or at <paramref name="index"/>.</summary>
+    /// <param name="outline">The item to add.</param>
+    /// <param name="index">Zero-based position, or null to append.</param>
+    /// <returns>The added item.</returns>
+    [PowerForge.Fluent.FluentMutator("Outline")]
+    public OneNoteOutline AddOutline(OneNoteOutline outline, int? index = null) => OneNoteChildList.Add(_outlines, outline, index, nameof(outline));
+    /// <summary>Removes an item from <see cref="Outlines"/>.</summary>
+    /// <returns>True when the item was found and removed.</returns>
+    public bool RemoveOutline(OneNoteOutline outline) => OneNoteChildList.Remove(_outlines, outline, nameof(outline));
+
+    private readonly List<OneNoteElement> _directContent = new List<OneNoteElement>();
     /// <summary>Content placed directly on the page outside outlines.</summary>
-    public IList<OneNoteElement> DirectContent { get; } = new List<OneNoteElement>();
+    public IReadOnlyList<OneNoteElement> DirectContent => _directContent;
+    internal List<OneNoteElement> DirectContentList => _directContent;
 
+    /// <summary>Adds an item to <see cref="DirectContent"/> at the end, or at <paramref name="index"/>.</summary>
+    /// <param name="directContent">The item to add.</param>
+    /// <param name="index">Zero-based position, or null to append.</param>
+    /// <returns>The added item.</returns>
+    [PowerForge.Fluent.FluentMutator("DirectContent")]
+    public OneNoteElement AddDirectContent(OneNoteElement directContent, int? index = null) => OneNoteChildList.Add(_directContent, directContent, index, nameof(directContent));
+    /// <summary>Removes an item from <see cref="DirectContent"/>.</summary>
+    /// <returns>True when the item was found and removed.</returns>
+    public bool RemoveDirectContent(OneNoteElement directContent) => OneNoteChildList.Remove(_directContent, directContent, nameof(directContent));
+
+    private readonly List<OneNotePage> _conflictPages = new List<OneNotePage>();
     /// <summary>Conflict pages associated with this page.</summary>
-    [PowerForge.Fluent.Child("AddConflictPage")]
-    public IList<OneNotePage> ConflictPages { get; } = new List<OneNotePage>();
+    public IReadOnlyList<OneNotePage> ConflictPages => _conflictPages;
+    internal List<OneNotePage> ConflictPageList => _conflictPages;
+
+    /// <summary>Adds an item to <see cref="ConflictPages"/> at the end, or at <paramref name="index"/>.</summary>
+    /// <param name="conflictPage">The item to add.</param>
+    /// <param name="index">Zero-based position, or null to append.</param>
+    /// <returns>The added item.</returns>
+    [PowerForge.Fluent.FluentMutator("ConflictPage")]
+    public OneNotePage AddConflictPage(OneNotePage conflictPage, int? index = null) => OneNoteChildList.Add(_conflictPages, conflictPage, index, nameof(conflictPage));
+    /// <summary>Removes an item from <see cref="ConflictPages"/>.</summary>
+    /// <returns>True when the item was found and removed.</returns>
+    public bool RemoveConflictPage(OneNotePage conflictPage) => OneNoteChildList.Remove(_conflictPages, conflictPage, nameof(conflictPage));
 
     /// <summary>Version-history snapshots associated with this page.</summary>
-    public IList<OneNotePage> VersionHistory { get; } = new List<OneNotePage>();
+    public IReadOnlyList<OneNotePage> VersionHistory => VersionHistoryList;
+
+    internal List<OneNotePage> VersionHistoryList { get; } = new List<OneNotePage>();
 
     /// <summary>Revision metadata associated with the page object space.</summary>
-    public IList<OneNoteRevision> Revisions { get; } = new List<OneNoteRevision>();
+    public IReadOnlyList<OneNoteRevision> Revisions => RevisionList;
+
+    internal List<OneNoteRevision> RevisionList { get; } = new List<OneNoteRevision>();
 
     /// <summary>Opaque page objects preserved for loss-aware writing.</summary>
-    public IList<OneNoteOpaqueObject> UnknownObjects { get; } = new List<OneNoteOpaqueObject>();
+    public IReadOnlyList<OneNoteOpaqueObject> UnknownObjects => UnknownObjectList;
+
+    internal List<OneNoteOpaqueObject> UnknownObjectList { get; } = new List<OneNoteOpaqueObject>();
 
     /// <summary>Diagnostics produced while loading the page.</summary>
-    public IList<OneNoteDiagnostic> Diagnostics { get; } = new List<OneNoteDiagnostic>();
+    public IReadOnlyList<OneNoteDiagnostic> Diagnostics => DiagnosticList;
+
+    internal List<OneNoteDiagnostic> DiagnosticList { get; } = new List<OneNoteDiagnostic>();
 }
 
 /// <summary>Native OneNote page-size identifiers.</summary>

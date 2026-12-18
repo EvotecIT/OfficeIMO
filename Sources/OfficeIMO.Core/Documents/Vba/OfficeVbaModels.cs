@@ -72,7 +72,7 @@ public sealed class OfficeVbaWriteResult {
     }
     private readonly byte[] _bytes;
     /// <summary>Gets a caller-owned copy of the complete vbaProject.bin bytes.</summary>
-    public byte[] GetBytes() => (byte[])_bytes.Clone();
+    public byte[] ToBytes() => (byte[])_bytes.Clone();
     /// <summary>Gets whether the result changes the loaded artifact.</summary>
     public bool Changed { get; }
     /// <summary>Gets the edited, added, renamed, deleted, and compression-normalized module names.</summary>

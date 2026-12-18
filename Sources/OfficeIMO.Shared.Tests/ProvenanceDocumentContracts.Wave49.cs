@@ -17,7 +17,7 @@ public sealed partial class ProvenanceDocumentContracts {
         OfficeProvenanceRemovalResult result = ExcelDocument.RemoveProvenance(package, "workbook.xlsb", options);
 
         using var archive = new System.IO.Compression.ZipArchive(
-            new System.IO.MemoryStream(result.ToArray()), System.IO.Compression.ZipArchiveMode.Read);
+            new System.IO.MemoryStream(result.ToBytes()), System.IO.Compression.ZipArchiveMode.Read);
         Assert.True(result.WereInvalidatedSignaturesRemoved);
         Assert.DoesNotContain(archive.Entries, entry => entry.FullName == "_xmlsignatures/cert1.cer");
         Assert.DoesNotContain(archive.Entries, entry => entry.FullName == "_xmlsignatures/_rels/cert1.cer.rels");
@@ -55,7 +55,7 @@ public sealed partial class ProvenanceDocumentContracts {
         };
 
         OfficeProvenanceRemovalResult result = ExcelDocument.RemoveProvenance(package, "workbook.xlsb", options);
-        string contentTypes = Encoding.UTF8.GetString(ReadZipEntry(result.ToArray(), "[Content_Types].xml"));
+        string contentTypes = Encoding.UTF8.GetString(ReadZipEntry(result.ToBytes(), "[Content_Types].xml"));
 
         Assert.True(result.WereInvalidatedSignaturesRemoved);
         Assert.Contains("/custom/unrelated.bin", contentTypes, StringComparison.Ordinal);

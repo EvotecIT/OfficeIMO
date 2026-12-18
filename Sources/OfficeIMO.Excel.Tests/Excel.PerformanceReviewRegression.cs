@@ -1403,7 +1403,7 @@ namespace OfficeIMO.Tests
             using var document = ExcelDocument.Create(new MemoryStream());
             OfficeIMO.Tests.ExcelPackageWriterFixtures.WithoutOptionalTheme(document);
             var sheet = document.AddSheet("Links");
-            sheet.SetHyperlink(1, 1, new Uri("https://github.com/EvotecIT/OfficeIMO"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "OfficeIMO" });
+            sheet.AddHyperlink(1, 1, new Uri("https://github.com/EvotecIT/OfficeIMO"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "OfficeIMO" });
             sheet.SetInternalLink(2, 1, "'Links'!A1", "Back");
 
             document.Save(memory);

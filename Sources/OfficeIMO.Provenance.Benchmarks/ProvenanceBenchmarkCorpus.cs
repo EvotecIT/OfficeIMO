@@ -76,7 +76,7 @@ internal static class ProvenanceBenchmarkCorpus {
     private static ProvenanceBenchmarkFixture CreateZip(string scale, byte[] manifest) {
         byte[] keep = CreateDeterministicBytes(scale == "Large" ? 1024 * 1024 : 4 * 1024);
         byte[] asset = WriteZip(("META-INF/content_credential.c2pa", manifest), ("payload.bin", keep));
-        int expectedOutputBytes = OfficeProvenanceRemover.Remove(asset, "fixture.zip").ToArray().Length;
+        int expectedOutputBytes = OfficeProvenanceRemover.Remove(asset, "fixture.zip").ToBytes().Length;
         return new ProvenanceBenchmarkFixture("ZIP", scale, "fixture.zip", asset, manifest.Length, expectedOutputBytes, null, keep);
     }
 

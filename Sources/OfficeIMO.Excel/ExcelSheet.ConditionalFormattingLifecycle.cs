@@ -4,12 +4,12 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         /// <summary>Adds a conditional formatting rule from its editable definition.</summary>
-        public ExcelConditionalFormattingInfo AddConditionalFormattingRule(ExcelConditionalFormattingInfo definition) {
+        public ExcelConditionalFormat AddConditionalFormattingRule(ExcelConditionalFormat definition) {
             ArgumentNullException.ThrowIfNull(definition);
             string range = ValidateConditionalFormattingRange(definition.Range);
             ValidateConditionalFormattingDefinition(definition, validateFormulas: true, validateVisual: true, validateStyle: true, allowUnknownType: false, updatingExisting: false);
             using var preserveDirectDataSet = _excelDocument.PreserveDirectDataSetSaveCandidateDuringDirtyMarks();
-            ExcelConditionalFormattingInfo? result = null;
+            ExcelConditionalFormat? result = null;
             WriteLockWorksheetPreparationOnly(() => {
                 _excelDocument.EnsureWorkbookThemeAndStyles();
                 bool extended = definition.Source == ExcelConditionalFormattingSource.Office2010Extension;
@@ -27,18 +27,18 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Updates an attached conditional-formatting rule while retaining its unrecognized markup.</summary>
-        public void UpdateConditionalFormattingRule(ExcelConditionalFormattingInfo rule) {
+        public void UpdateConditionalFormattingRule(ExcelConditionalFormat rule) {
             ArgumentNullException.ThrowIfNull(rule);
             string range = ValidateConditionalFormattingRange(rule.Range);
             bool replaceFormulas = !string.Equals(
                 rule.ProjectedFormulaSignature, CreateConditionalFormattingFormulaSignature(rule), StringComparison.Ordinal)
-                || !string.Equals(rule.ProjectedType, rule.Type, StringComparison.OrdinalIgnoreCase);
+                || !string.Equals(rule.ProjectedType, rule.TypeToken, StringComparison.Ordinal);
             bool replaceVisual = !string.Equals(
                 rule.ProjectedVisualSignature, CreateConditionalFormattingVisualSignature(rule), StringComparison.Ordinal);
             bool replaceStyle = !string.Equals(
                 rule.ProjectedStyleSignature, CreateConditionalFormattingStyleSignature(rule), StringComparison.Ordinal);
-            bool unchangedImportedUnknownType = !IsKnownConditionalFormattingType(rule.Type)
-                && string.Equals(rule.ProjectedType, rule.Type, StringComparison.Ordinal);
+            bool unchangedImportedUnknownType = !rule.Type.HasValue
+                && string.Equals(rule.ProjectedType, rule.TypeToken, StringComparison.Ordinal);
             ValidateConditionalFormattingDefinition(rule, replaceFormulas, replaceVisual, replaceStyle,
                 allowUnknownType: unchangedImportedUnknownType, updatingExisting: true);
             using var preserveDirectDataSet = _excelDocument.PreserveDirectDataSetSaveCandidateDuringDirtyMarks();
@@ -62,12 +62,12 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Clones a rule and its unrecognized attributes and children to another range.</summary>
-        public ExcelConditionalFormattingInfo CloneConditionalFormattingRule(
-            ExcelConditionalFormattingInfo rule, string targetRange, int? priority = null) {
+        public ExcelConditionalFormat CloneConditionalFormattingRule(
+            ExcelConditionalFormat rule, string targetRange, int? priority = null) {
             ArgumentNullException.ThrowIfNull(rule);
             string range = ValidateConditionalFormattingRange(targetRange);
             using var preserveDirectDataSet = _excelDocument.PreserveDirectDataSetSaveCandidateDuringDirtyMarks();
-            ExcelConditionalFormattingInfo? result = null;
+            ExcelConditionalFormat? result = null;
             WriteLock(() => {
                 OfficeXmlNode backing = RequireAttachedConditionalFormattingRule(rule);
                 bool extended = backing.Is(Spreadsheet2010Namespace, "cfRule");
@@ -83,7 +83,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Removes one attached conditional-formatting rule.</summary>
-        public void RemoveConditionalFormattingRule(ExcelConditionalFormattingInfo rule) {
+        public void RemoveConditionalFormattingRule(ExcelConditionalFormat rule) {
             ArgumentNullException.ThrowIfNull(rule);
             WriteLock(() => {
                 OfficeXmlNode backing = RequireAttachedConditionalFormattingRule(rule);
@@ -102,7 +102,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Reassigns consecutive priorities to the supplied list of every attached rule.</summary>
-        public void ReorderConditionalFormattingRules(IReadOnlyList<ExcelConditionalFormattingInfo> orderedRules) {
+        public void ReorderConditionalFormattingRules(IReadOnlyList<ExcelConditionalFormat> orderedRules) {
             ArgumentNullException.ThrowIfNull(orderedRules);
             WriteLock(() => {
                 var current = new HashSet<OfficeXmlNode>(EnumerateAttachedConditionalFormattingRules());
@@ -110,7 +110,7 @@ namespace OfficeIMO.Excel {
                     throw new ArgumentException("The ordered rule list must contain every worksheet conditional-formatting rule exactly once.", nameof(orderedRules));
                 }
                 var orderedBacking = new List<OfficeXmlNode>(orderedRules.Count);
-                foreach (ExcelConditionalFormattingInfo rule in orderedRules) {
+                foreach (ExcelConditionalFormat rule in orderedRules) {
                     OfficeXmlNode backing = RequireAttachedConditionalFormattingRule(rule);
                     if (!current.Remove(backing)) {
                         throw new ArgumentException("The ordered rule list contains a duplicate or detached rule.", nameof(orderedRules));
@@ -125,12 +125,12 @@ namespace OfficeIMO.Excel {
             });
         }
 
-        private void ApplyConditionalFormattingRule(OfficeXmlNode rule, ExcelConditionalFormattingInfo definition, bool extended,
+        private void ApplyConditionalFormattingRule(OfficeXmlNode rule, ExcelConditionalFormat definition, bool extended,
             bool creating, bool replaceFormulas, bool replaceVisual, bool replaceStyle) {
-            SetRuleAttribute(rule, "type", ToConditionalFormattingToken(definition.Type));
-            SetRuleAttribute(rule, "operator", ToConditionalFormattingToken(definition.Operator));
+            SetRuleAttribute(rule, "type", definition.TypeToken);
+            SetRuleAttribute(rule, "operator", definition.Operator?.ToOpenXmlToken() ?? definition.UnrecognizedOperatorToken);
             SetRuleAttribute(rule, "text", definition.Text);
-            SetRuleAttribute(rule, "timePeriod", ToConditionalFormattingToken(definition.TimePeriod));
+            SetRuleAttribute(rule, "timePeriod", definition.TimePeriod?.ToOpenXmlToken() ?? definition.UnrecognizedTimePeriodToken);
             rule.SetInt32Attribute("priority", definition.Priority > 0 ? definition.Priority : creating ? GetNextConditionalFormattingPriority() : 1);
             rule.SetBooleanAttribute("stopIfTrue", definition.StopIfTrue);
             if (!extended) {
@@ -145,8 +145,8 @@ namespace OfficeIMO.Excel {
             rule.SetAttribute("equalAverage", definition.AboveAverageEqual ? "1" : null);
             rule.SetInt32Attribute("stdDev", definition.AboveAverageStdDev);
             if (replaceFormulas) ReplaceRuleFormulas(rule, definition.Formulas, extended);
-            if (replaceVisual) SynchronizeRuleVisual(rule, definition, extended);
-            if (extended && replaceStyle) ApplyOffice2010ConditionalDifferentialFormat(rule, definition);
+            if (replaceVisual) SynchronizeRuleVisual(rule, definition, extended, _excelDocument.ColorTheme);
+            if (extended && replaceStyle) ApplyOffice2010ConditionalDifferentialFormat(rule, definition, _excelDocument.ColorTheme);
         }
 
         private static void ReplaceRuleFormulas(OfficeXmlNode rule, IReadOnlyList<string> formulas, bool extended) {
@@ -164,8 +164,8 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static void SynchronizeRuleVisual(OfficeXmlNode rule, ExcelConditionalFormattingInfo definition, bool extended) {
-            string? kind = ToConditionalFormattingToken(definition.Type);
+        private static void SynchronizeRuleVisual(OfficeXmlNode rule, ExcelConditionalFormat definition, bool extended, OfficeTheme? theme) {
+            string? kind = definition.TypeToken;
             OfficeXmlNode visual = ConditionalChild(rule, kind ?? string.Empty, extended);
             foreach (OfficeXmlNode other in rule.Children().ToList()) {
                 if (other != visual && other.NamespaceUri == rule.NamespaceUri && other.LocalName is ("colorScale" or "dataBar" or "iconSet"))
@@ -175,7 +175,7 @@ namespace OfficeIMO.Excel {
             if (visual.IsNone) visual = rule.InsertBefore(CreateConditionalElement(rule, kind, extended), FindRuleExtension(rule));
             if (kind == "colorScale") {
                 SynchronizeConditionalThresholds(visual, definition.ColorScaleThresholds, null, extended);
-                SynchronizeConditionalColors(visual, definition.ColorScaleColors, extended);
+                SynchronizeConditionalColors(visual, definition.ColorScaleColors, extended, theme);
             } else if (kind == "dataBar") {
                 visual.SetBooleanAttribute("showValue", definition.DataBarShowValue);
                 if (extended) {
@@ -183,8 +183,8 @@ namespace OfficeIMO.Excel {
                     visual.SetUInt32Attribute("maxLength", definition.DataBarMaximumLength);
                     visual.SetBooleanAttribute("border", definition.DataBarBorder);
                     visual.SetBooleanAttribute("gradient", definition.DataBarGradient);
-                    SetRuleAttribute(visual, "direction", ToConditionalFormattingToken(definition.DataBarDirection));
-                    SetRuleAttribute(visual, "axisPosition", ToConditionalFormattingToken(definition.DataBarAxisPosition));
+                    SetRuleAttribute(visual, "direction", definition.DataBarDirection?.ToOpenXmlToken());
+                    SetRuleAttribute(visual, "axisPosition", definition.DataBarAxisPosition?.ToOpenXmlToken());
                     visual.SetBooleanAttribute("negativeBarColorSameAsPositive", definition.DataBarNegativeColorSameAsPositive);
                     visual.SetBooleanAttribute("negativeBarBorderColorSameAsPositive", definition.DataBarNegativeBorderColorSameAsPositive);
                 }
@@ -192,11 +192,11 @@ namespace OfficeIMO.Excel {
                 if (extended) {
                     foreach (var color in new[] { ("fillColor", definition.DataBarColor), ("borderColor", definition.DataBarBorderColor),
                         ("negativeFillColor", definition.DataBarNegativeColor), ("negativeBorderColor", definition.DataBarNegativeBorderColor),
-                        ("axisColor", definition.DataBarAxisColor) }) SetOffice2010DataBarColor(visual, color.Item1, color.Item2);
-                } else if (!string.IsNullOrWhiteSpace(definition.DataBarColor)) {
+                        ("axisColor", definition.DataBarAxisColor) }) SetOffice2010DataBarColor(visual, color.Item1, color.Item2, theme);
+                } else if (definition.DataBarColor is OfficeColor barColor) {
                     OfficeXmlNode color = ConditionalChild(visual, "color", extended);
                     if (color.IsNone) color = visual.Append(CreateConditionalElement(visual, "color", extended));
-                    SetConditionalFormattingColor(color, definition.DataBarColor!);
+                    SetConditionalFormattingColor(color, barColor, theme);
                 }
             } else {
                 visual.SetBooleanAttribute("showValue", definition.IconSetShowValue);
@@ -205,7 +205,7 @@ namespace OfficeIMO.Excel {
                     visual.SetBooleanAttribute("percent", definition.IconSetPercent);
                     visual.SetBooleanAttribute("custom", definition.IconSetCustom);
                 }
-                SetRuleAttribute(visual, "iconSet", ToConditionalIconSetToken(definition.IconSet));
+                SetRuleAttribute(visual, "iconSet", definition.IconSet?.ToOpenXmlToken() ?? definition.UnrecognizedIconSetToken);
                 SynchronizeConditionalThresholds(visual, null, definition.IconSetThresholds, extended);
                 if (extended) SynchronizeOffice2010CustomIcons(visual, definition.CustomIcons);
             }
@@ -237,11 +237,11 @@ namespace OfficeIMO.Excel {
             }
             for (int index = 0; index < count; index++) {
                 OfficeXmlNode element = elements[index];
-                string? type = thresholds != null ? thresholds[index].Type : icons![index].Type;
+                ExcelConditionalFormatThresholdType type = thresholds != null ? thresholds[index].Type : icons![index].Type;
                 string? text = thresholds != null ? thresholds[index].Value : icons![index].Value;
                 if (!extended) SetRuleAttribute(element, "val", text);
                 element.SetBooleanAttribute("gte", icons?[index].GreaterThanOrEqual);
-                SetRuleAttribute(element, "type", ToConditionalFormatValueToken(type));
+                SetRuleAttribute(element, "type", type.ToOpenXmlToken());
                 if (extended) {
                     OfficeXmlNode formula = element.Child(ExcelFormulaNamespace, "f");
                     if (string.IsNullOrWhiteSpace(text)) formula.RemoveKeepingLeadingMarkup();
@@ -253,33 +253,38 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static void SynchronizeConditionalColors(OfficeXmlNode scale, IReadOnlyList<string> colors, bool extended) {
+        private static void SynchronizeConditionalColors(OfficeXmlNode scale, IReadOnlyList<OfficeColor?> colors, bool extended, OfficeTheme? theme) {
             if (colors.Count == 0) return;
             List<OfficeXmlNode> existing = ConditionalChildren(scale, "color", extended).ToList();
             if (existing.Count != colors.Count) {
-                if (colors.Any(string.IsNullOrWhiteSpace)) {
+                if (colors.Any(color => !color.HasValue)) {
                     throw new ArgumentException("Imported theme, indexed, or automatic color slots can only be preserved in their original positions.", nameof(colors));
                 }
                 foreach (OfficeXmlNode color in existing) color.RemoveKeepingLeadingMarkup();
                 existing.Clear();
-                foreach (string _ in colors) existing.Add(scale.Append(CreateConditionalElement(scale, "color", extended)));
+                foreach (OfficeColor? _ in colors) existing.Add(scale.Append(CreateConditionalElement(scale, "color", extended)));
             }
             for (int index = 0; index < colors.Count; index++) {
-                if (!string.IsNullOrWhiteSpace(colors[index])) SetConditionalFormattingColor(existing[index], colors[index]);
+                if (colors[index] is OfficeColor value) SetConditionalFormattingColor(existing[index], value, theme);
             }
         }
 
-        private static void SetConditionalFormattingColor(OfficeXmlNode color, string value) {
-            string normalized = NormalizeHexColor(value);
-            if (string.Equals(color.Attribute("rgb"), normalized, StringComparison.OrdinalIgnoreCase)) return;
-            foreach (string attr in new[] { "auto", "indexed", "theme", "tint" }) color.SetAttribute(attr, null);
-            color.SetAttribute("rgb", normalized);
+        private static void SetConditionalFormattingColor(OfficeXmlNode color, OfficeColor value, OfficeTheme? theme) {
+            ExcelStyleColor native = ExcelStyleColor.From(value, theme);
+            // An unchanged RGB value reads back without its tint, so a matching RGB keeps the stored tint. Theme slots
+            // read back as null, so a theme color here was set explicitly and replaces any tint on the same slot.
+            if (string.Equals(color.Attribute(native.Attribute), native.Value, StringComparison.OrdinalIgnoreCase)
+                && (native.Attribute == "rgb" || color.Attribute("tint") == null)) return;
+            foreach (string attr in ConditionalColorAttributes) color.SetAttribute(attr, null);
+            color.SetAttribute(native.Attribute, native.Value);
         }
+
+        private static readonly string[] ConditionalColorAttributes = { "auto", "indexed", "theme", "tint", "rgb" };
 
         private static readonly string[] Office2010DataBarColors = { "fillColor", "borderColor", "negativeFillColor", "negativeBorderColor", "axisColor" };
 
-        private static void SetOffice2010DataBarColor(OfficeXmlNode bar, string name, string? value) {
-            if (string.IsNullOrWhiteSpace(value)) return;
+        private static void SetOffice2010DataBarColor(OfficeXmlNode bar, string name, OfficeColor? value, OfficeTheme? theme) {
+            if (value is not OfficeColor literal) return;
             OfficeXmlNode color = bar.Child(Spreadsheet2010Namespace, name);
             if (color.IsNone) {
                 int rank = Array.IndexOf(Office2010DataBarColors, name);
@@ -287,7 +292,7 @@ namespace OfficeIMO.Excel {
                     && (child.LocalName == "extLst" || Array.IndexOf(Office2010DataBarColors, child.LocalName) > rank));
                 color = bar.InsertBefore(CreateConditionalElement(bar, name, extended: true), before);
             }
-            SetConditionalFormattingColor(color, value!);
+            SetConditionalFormattingColor(color, literal, theme);
         }
 
         private static void SynchronizeOffice2010CustomIcons(OfficeXmlNode iconSet, IReadOnlyList<ExcelConditionalFormatIcon> icons) {
@@ -299,7 +304,7 @@ namespace OfficeIMO.Excel {
             }
             for (int index = 0; index < icons.Count; index++) {
                 existing[index].SetUInt32Attribute("iconId", icons[index].IconId);
-                SetRuleAttribute(existing[index], "iconSet", ToConditionalIconSetToken(icons[index].IconSet));
+                SetRuleAttribute(existing[index], "iconSet", icons[index].IconSet.ToOpenXmlToken());
             }
         }
 
@@ -321,7 +326,7 @@ namespace OfficeIMO.Excel {
             return group.Exists ? group : extension.Append(CreateConditionalElement(extension, "conditionalFormattings", extended: true));
         }
 
-        private OfficeXmlNode RequireAttachedConditionalFormattingRule(ExcelConditionalFormattingInfo rule) {
+        private OfficeXmlNode RequireAttachedConditionalFormattingRule(ExcelConditionalFormat rule) {
             OfficeXmlNode backing = rule.BackingRule;
             OfficeXmlNode owner = rule.OwnerContainer;
             ExcelSheet? sourceSheet = rule.OwnerSheet;
@@ -413,28 +418,5 @@ namespace OfficeIMO.Excel {
 
         private static void SetRuleAttribute(OfficeXmlNode element, string name, string? value) =>
             element.SetAttribute(name, string.IsNullOrWhiteSpace(value) ? null : value);
-
-        private static string? ToConditionalFormattingToken(string? value) {
-            if (string.IsNullOrWhiteSpace(value)) return null;
-            return char.ToLowerInvariant(value![0]) + value.Substring(1);
-        }
-
-        private static string? ToConditionalFormatValueToken(string? value) {
-            if (string.IsNullOrWhiteSpace(value)) return null;
-            if (string.Equals(value, "Minimum", StringComparison.OrdinalIgnoreCase)) return "min";
-            if (string.Equals(value, "Maximum", StringComparison.OrdinalIgnoreCase)) return "max";
-            if (string.Equals(value, "Number", StringComparison.OrdinalIgnoreCase)) return "num";
-            return ToConditionalFormattingToken(value);
-        }
-
-        private static string? ToConditionalIconSetToken(string? value) {
-            string? normalized = NormalizeConditionalIconSetName(value);
-            if (string.IsNullOrWhiteSpace(normalized)) return null;
-            if (normalized!.StartsWith("Three", StringComparison.Ordinal)) return "3" + normalized.Substring(5);
-            if (normalized.StartsWith("Four", StringComparison.Ordinal)) return "4" + normalized.Substring(4);
-            if (normalized.StartsWith("Five", StringComparison.Ordinal)) return "5" + normalized.Substring(4);
-            return ToConditionalFormattingToken(normalized);
-        }
-
     }
 }

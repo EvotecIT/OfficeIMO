@@ -11,7 +11,7 @@ public sealed class ZstandardDictionaryTrainingTests {
 
         Assert.True(dictionary.HasEntropyTables);
         Assert.True(dictionary.Id >= 32768);
-        Assert.True(dictionary.ToArray().Length <= 16 * 1024);
+        Assert.True(dictionary.ToBytes().Length <= 16 * 1024);
         long plain = 0, trained = 0;
         foreach (byte[] record in records.Skip(500)) {
             plain += Compress(record, null).Length;
@@ -26,13 +26,13 @@ public sealed class ZstandardDictionaryTrainingTests {
     [Fact]
     public void TrainingGivesTheSameDictionaryForTheSameSamples() {
         List<byte[]> records = Records(300, seed: 2);
-        byte[] first = ZstandardDictionary.Train(records, maxSize: 4096).ToArray();
-        byte[] second = ZstandardDictionary.Train(records, maxSize: 4096).ToArray();
+        byte[] first = ZstandardDictionary.Train(records, maxSize: 4096).ToBytes();
+        byte[] second = ZstandardDictionary.Train(records, maxSize: 4096).ToBytes();
         Assert.Equal(first, second);
 
         ZstandardDictionary loaded = ZstandardDictionary.Load(first);
         Assert.True(loaded.HasEntropyTables);
-        Assert.Equal(first, loaded.ToArray());
+        Assert.Equal(first, loaded.ToBytes());
     }
 
     [Fact]
@@ -98,7 +98,7 @@ public sealed class ZstandardDictionaryTrainingTests {
     public void ADictionaryRepeatOffsetBeyondTheWindowIsNotUsedOnceOutputPassesIt() {
         // The trained dictionary's tables, then repeat offsets whose first reaches back past Fastest's 64 KiB window.
         ZstandardDictionary source = ZstandardDictionary.Train(Records(200, seed: 9), maxSize: 2048);
-        byte[] trained = source.ToArray();
+        byte[] trained = source.ToBytes();
         int tables = trained.Length - source.ContentLength - 12;
         var content = new byte[65537];
         new Random(10).NextBytes(content);
@@ -116,7 +116,7 @@ public sealed class ZstandardDictionaryTrainingTests {
     public void TrainingOnSamplesWithNoLiteralsStillGivesADictionary() {
         var samples = Enumerable.Range(0, 8).Select(index => new[] { (byte)index }).ToList();
         ZstandardDictionary dictionary = ZstandardDictionary.Train(samples, maxSize: 1024);
-        Assert.Equal(dictionary.ToArray(), ZstandardDictionary.Load(dictionary.ToArray()).ToArray());
+        Assert.Equal(dictionary.ToBytes(), ZstandardDictionary.Load(dictionary.ToBytes()).ToBytes());
     }
 
     [Theory]

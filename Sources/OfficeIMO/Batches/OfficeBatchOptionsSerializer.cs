@@ -146,6 +146,6 @@ internal sealed record OfficeBatchDefinition(string Schema, OfficeBatchOptions B
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, GenerationMode = JsonSourceGenerationMode.Metadata,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow)]
 [JsonSerializable(typeof(OfficeBatchDefinition))]
-[JsonSerializable(typeof(PdfDocumentMetadata))]
+[JsonSerializable(typeof(PdfDocumentProperties))]
 [JsonSerializable(typeof(PdfResourcePolicy))]
 internal sealed partial class OfficeBatchDefinitionJsonContext : JsonSerializerContext;

@@ -34,12 +34,12 @@ public sealed class BibliographyReviewWave26RegressionTests {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "x", Type = format == BibliographyFormat.Nbib ? BibliographyItemType.ArticleJournal : BibliographyItemType.Book };
         string value = new string('x', 64 * 1024 * 1024);
-        if (collection == "contributors") item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Family = value }));
-        else if (collection == "identifiers") item.Identifiers.Add(new BibliographyIdentifier("custom", value));
-        else if (collection == "keywords") item.Keywords.Add(value);
-        else item.Notes.Add(value);
-        if (format == BibliographyFormat.Nbib) item.Identifiers.Insert(0, new BibliographyIdentifier("PMID", "x"));
-        document.Items.Add(item);
+        if (collection == "contributors") item.AddContributor(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Family = value }));
+        else if (collection == "identifiers") item.AddIdentifier(new BibliographyIdentifier("custom", value));
+        else if (collection == "keywords") item.Keywords = item.Keywords.Append(value).ToArray();
+        else item.Notes = item.Notes.Append(value).ToArray();
+        if (format == BibliographyFormat.Nbib) item.AddIdentifier(new BibliographyIdentifier("PMID", "x"), 0);
+        document.AddItem(item);
         BibliographyCancellationTest.AssertObserved(token => {
             if (format == BibliographyFormat.Ris) TaggedCodec.WriteRis(document, new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical }, new BibliographyConversionReport(), token);
             else TaggedCodec.WriteNbib(document, new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical }, new BibliographyConversionReport(), token);
@@ -54,9 +54,9 @@ public sealed class BibliographyReviewWave26RegressionTests {
     public void Null_valued_empty_dates_are_diagnosed_before_strict_output(BibliographyFormat format) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "1", Type = format == BibliographyFormat.Nbib ? BibliographyItemType.ArticleJournal : BibliographyItemType.Book };
-        item.Dates.Add(new BibliographyDate { Role = BibliographyDateRole.Issued });
-        if (format == BibliographyFormat.Nbib) item.Identifiers.Add(new BibliographyIdentifier("PMID", "1"));
-        document.Items.Add(item);
+        item.AddDate(new BibliographyDate { Role = BibliographyDateRole.Issued });
+        if (format == BibliographyFormat.Nbib) item.AddIdentifier(new BibliographyIdentifier("PMID", "1"));
+        document.AddItem(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));

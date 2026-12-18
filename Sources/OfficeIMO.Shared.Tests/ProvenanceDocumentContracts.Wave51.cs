@@ -32,8 +32,8 @@ public sealed partial class ProvenanceDocumentContracts {
 
         Assert.True(result.WereInvalidatedSignaturesRemoved);
         Assert.Equal("<unrelated>keep</unrelated>", Encoding.UTF8.GetString(
-            ReadZipEntry(result.ToArray(), "docProps/app.xml")));
+            ReadZipEntry(result.ToBytes(), "docProps/app.xml")));
         Assert.DoesNotContain("DigSig", Encoding.UTF8.GetString(
-            ReadZipEntry(result.ToArray(), "metadata/application.xml")), StringComparison.Ordinal);
+            ReadZipEntry(result.ToBytes(), "metadata/application.xml")), StringComparison.Ordinal);
     }
 }

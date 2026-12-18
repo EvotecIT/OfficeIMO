@@ -346,7 +346,7 @@ public static partial class WordIWorkConverter {
                 }
                 nativeLists.Apply(paragraph, sourceParagraph.ListLevel,
                     sourceParagraph.ListLabel, qualifiedLayout
-                        ? IWorkDecimalListLayout.MarkerFontName(sourceParagraph) : sourceParagraph.ListFontName,
+                        ? IWorkDecimalListLayout.MarkerFontFamily(sourceParagraph) : sourceParagraph.ListFontFamily,
                     sourceParagraph.ListMarkerKind, startsNewList, sourceParagraph.ListNumber,
                     qualifiedLayout ? checked((int?)(paragraph.IndentStart?.ToTwips())) : null,
                     qualifiedLayout ? checked((int?)(paragraph.HangingIndent?.ToTwips())) : null,
@@ -425,8 +425,8 @@ public static partial class WordIWorkConverter {
             };
         }
         if (style.FirstLineIndentPoints.HasValue) if ((style.FirstLineIndentPoints) is { } wordLength30336) { paragraph.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(wordLength30336); }
-        if (style.LeftIndentPoints.HasValue) if ((style.LeftIndentPoints) is { } wordLength30446) { paragraph.IndentStart = global::OfficeIMO.OfficeLength.Points(wordLength30446); }
-        if (style.RightIndentPoints.HasValue) if ((style.RightIndentPoints) is { } wordLength30551) { paragraph.IndentEnd = global::OfficeIMO.OfficeLength.Points(wordLength30551); }
+        if (style.IndentStartPoints.HasValue) if ((style.IndentStartPoints) is { } wordLength30446) { paragraph.IndentStart = global::OfficeIMO.OfficeLength.Points(wordLength30446); }
+        if (style.IndentEndPoints.HasValue) if ((style.IndentEndPoints) is { } wordLength30551) { paragraph.IndentEnd = global::OfficeIMO.OfficeLength.Points(wordLength30551); }
         if (style.SpaceBeforePoints.HasValue) if ((style.SpaceBeforePoints) is { } wordLength30658) { paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Points(wordLength30658); }
         if (style.SpaceAfterPoints.HasValue) if ((style.SpaceAfterPoints) is { } wordLength30763) { paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Points(wordLength30763); }
         if (style.LineSpacingMultiplier is double multiplier) {
@@ -459,7 +459,7 @@ public static partial class WordIWorkConverter {
         if (style.Strikethrough.HasValue) run.Strikethrough = style.Strikethrough.Value;
         if (style.FontSizePoints.HasValue) run.FontSize = global::OfficeIMO.OfficeLength.Points(style.FontSizePoints.Value);
         if (style.CharacterSpacingPoints is double spacing) run.CharacterSpacing = OfficeLength.Emus((long)ToCharacterSpacingTwips(spacing) * 635);
-        if (!string.IsNullOrWhiteSpace(style.FontName)) run.FontFamily = style.FontName;
+        if (!string.IsNullOrWhiteSpace(style.FontFamily)) run.FontFamily = style.FontFamily;
         if (style.Color is { } color) run.RunColorValue = color.ToRgbHex();
         if (style.BackgroundColor is { } background) run.RunShadingFillValue = background.ToRgbHex();
     }

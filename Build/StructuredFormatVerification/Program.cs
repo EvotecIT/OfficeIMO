@@ -7,6 +7,11 @@ if (args.Length != 1) throw new ArgumentException("Supply an explicit output dir
 string output = Path.GetFullPath(args[0]);
 Directory.CreateDirectory(output);
 var cases = new List<object>();
+AdfDocument Adf(IEnumerable<AdfNode> content) {
+    AdfDocument document = AdfDocument.Create();
+    foreach (AdfNode node in content) document.AddContent(node);
+    return document;
+}
 void AdfCase(string name, AdfDocument document, bool valid) {
     string file = name + ".json";
     File.WriteAllText(Path.Combine(output, file), document.ToJson());
@@ -27,14 +32,14 @@ NativeAdf("native-empty-row", "[{\"type\":\"table\",\"content\":[{\"type\":\"tab
 NativeAdf("native-alignment", "[{\"type\":\"paragraph\",\"marks\":[{\"type\":\"alignment\",\"attrs\":{\"align\":\"center\"}}],\"content\":[{\"type\":\"text\",\"text\":\"Visible\"}]}]", true);
 NativeAdf("native-media-link", "[{\"type\":\"mediaSingle\",\"marks\":[{\"type\":\"link\",\"attrs\":{\"href\":\"https://example.com\"}}],\"content\":[{\"type\":\"media\",\"attrs\":{\"type\":\"external\",\"url\":\"https://example.com/a.png\"}}]}]", true);
 var media = new AdfNode("media").SetAttribute("type", "external").SetAttribute("url", "https://example.com/a.png");
-var caption = new AdfNode("caption") { Content = { AdfNode.TextNode("Caption", new[] { new AdfMark("strong") }) } };
-AdfCase("native-media-caption", AdfDocument.Create().Content(new[] { new AdfNode("mediaSingle") { Content = { media, caption } } }), true);
-AdfCase("invalid-media-duplicate", AdfDocument.Create().Content(new[] { new AdfNode("mediaSingle") { Content = { media, media } } }), false);
-AdfCase("invalid-media-caption-order", AdfDocument.Create().Content(new[] { new AdfNode("mediaSingle") { Content = { caption, media } } }), false);
-AdfCase("invalid-caption-block", AdfDocument.Create().Content(new[] { new AdfNode("mediaSingle") { Content = { media, new AdfNode("caption") { Content = { new AdfNode("paragraph") } } } } }), false);
+var caption = new AdfNode("caption", new[] { AdfNode.TextNode("Caption", new[] { new AdfMark("strong") }) });
+AdfCase("native-media-caption", Adf(new[] { new AdfNode("mediaSingle", new[] { media, caption }) }), true);
+AdfCase("invalid-media-duplicate", Adf(new[] { new AdfNode("mediaSingle", new[] { media, media }) }), false);
+AdfCase("invalid-media-caption-order", Adf(new[] { new AdfNode("mediaSingle", new[] { caption, media }) }), false);
+AdfCase("invalid-caption-block", Adf(new[] { new AdfNode("mediaSingle", new[] { media, new AdfNode("caption", new[] { new AdfNode("paragraph") }) }) }), false);
 var inlineExtension = new AdfNode("inlineExtension").SetAttribute("extensionType", "com.example").SetAttribute("extensionKey", "widget");
-AdfCase("invalid-caption-inline-extension", AdfDocument.Create().Content(new[] { new AdfNode("mediaSingle") { Content = { media, new AdfNode("caption") { Content = { inlineExtension } } } } }), false);
-AdfCase("native-paragraph-inline-extension", AdfDocument.Create().Content(new[] { new AdfNode("paragraph") { Content = { inlineExtension } } }), true);
+AdfCase("invalid-caption-inline-extension", Adf(new[] { new AdfNode("mediaSingle", new[] { media, new AdfNode("caption", new[] { inlineExtension }) }) }), false);
+AdfCase("native-paragraph-inline-extension", Adf(new[] { new AdfNode("paragraph", new[] { inlineExtension }) }), true);
 NativeAdf("invalid-empty-list", "[{\"type\":\"bulletList\",\"content\":[]}]", false);
 NativeAdf("invalid-empty-table", "[{\"type\":\"table\",\"content\":[]}]", false);
 NativeAdf("invalid-empty-cell", "[{\"type\":\"table\",\"content\":[{\"type\":\"tableRow\",\"content\":[{\"type\":\"tableCell\",\"content\":[]}]}]}]", false);

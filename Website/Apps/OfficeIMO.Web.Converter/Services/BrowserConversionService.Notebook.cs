@@ -31,8 +31,8 @@ public sealed partial class BrowserConversionService {
         pdf.RenderingProfile(NotebookFonts.Value, OfficeRenderingProfileApplyMode.Overlay);
         pdf.EmbedStandardFontSnapshot(PdfStandardFont.Courier, NotebookFontAssets.MonospaceBytes, "LiberationMono");
         pdf.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
-        pdf.Metadata.Title = string.IsNullOrWhiteSpace(settings.Title) ? null : settings.Title;
-        pdf.Metadata.Author = string.IsNullOrWhiteSpace(settings.Author) ? null : settings.Author;
+        pdf.Properties.Title = string.IsNullOrWhiteSpace(settings.Title) ? null : settings.Title;
+        pdf.Properties.Author = string.IsNullOrWhiteSpace(settings.Author) ? null : settings.Author;
         var options = new JupyterPdfExportOptions {
             IncludeCode = !settings.HideCode,
             IncludeOutputs = !settings.HideOutputs,

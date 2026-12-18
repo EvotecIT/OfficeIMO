@@ -32,7 +32,7 @@ public sealed class PdfManagedInspectionEvidenceTests {
         });
         Assert.False(inspection.CompletedAllSelectedPages);
         Assert.Equal(3, inspection.SourceInfo.PageCount);
-        Assert.Equal("Inspection fixture", inspection.SourceInfo.Metadata.Title);
+        Assert.Equal("Inspection fixture", inspection.SourceInfo.Properties.Title);
         Assert.Equal(new[] { 3, 2, 1, 3 }, inspection.PageOutcomes.Select(outcome => outcome.PageNumber));
         Assert.Equal(new[] { 3, 1, 3 }, inspection.Document.Pages.Select(page => page.PageNumber));
         Assert.Equal(new[] { 0, 1, 2, 3 }, inspection.PageOutcomes.Select(outcome => outcome.SelectionIndex));

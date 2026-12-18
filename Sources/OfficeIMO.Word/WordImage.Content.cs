@@ -77,6 +77,10 @@ namespace OfficeIMO.Word {
         public byte[] ToBytes() => ResolveImagePart()?.ReadBytes()
             ?? throw new InvalidOperationException("Image is linked externally and cannot be extracted.");
 
+        /// <summary>Gets the size of the embedded image in bytes.</summary>
+        /// <exception cref="InvalidOperationException">The image is linked externally.</exception>
+        public long Length => ToBytes().LongLength;
+
         /// <summary>Saves the image to a file.</summary>
         /// <param name="path">Target file path.</param>
         /// <returns>The save report.</returns>

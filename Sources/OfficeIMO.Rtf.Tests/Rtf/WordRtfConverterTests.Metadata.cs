@@ -11,9 +11,9 @@ public partial class WordRtfConverterTests {
     [Fact]
     public void Word_Rtf_Bridge_Carries_Document_Metadata() {
         using WordDocument word = WordDocument.Create();
-        var created = new DateTime(2026, 6, 15, 10, 20, 30);
-        var modified = new DateTime(2026, 6, 16, 11, 21, 31);
-        var printed = new DateTime(2026, 6, 17, 12, 22, 32);
+        var created = new DateTimeOffset(2026, 6, 15, 10, 20, 30, TimeSpan.Zero);
+        var modified = new DateTimeOffset(2026, 6, 16, 11, 21, 31, TimeSpan.Zero);
+        var printed = new DateTimeOffset(2026, 6, 17, 12, 22, 32, TimeSpan.Zero);
         word.Properties.Title = "Bridge Title";
         word.Properties.Subject = "Bridge Subject";
         word.Properties.Author = "Bridge Author";
@@ -41,12 +41,12 @@ public partial class WordRtfConverterTests {
         Assert.Equal("Bridge Author", rtfDocument.Properties.Author);
         Assert.Equal("Bridge Company", rtfDocument.Properties.Company);
         Assert.Equal("Bridge Manager", rtfDocument.Properties.Manager);
-        Assert.Equal("Bridge Operator", rtfDocument.Properties.Operator);
-        Assert.Equal("Bridge Comments", rtfDocument.Properties.Comments);
+        Assert.Equal("Bridge Operator", rtfDocument.Properties.LastModifiedBy);
+        Assert.Equal("Bridge Comments", rtfDocument.Properties.Description);
         Assert.Equal("https://example.test/", rtfDocument.Properties.HyperlinkBase);
         Assert.Equal(created, rtfDocument.Properties.Created);
-        Assert.Equal(modified, rtfDocument.Properties.Revised);
-        Assert.Equal(printed, rtfDocument.Properties.Printed);
+        Assert.Equal(modified, rtfDocument.Properties.Modified);
+        Assert.Equal(printed, rtfDocument.Properties.LastPrinted);
         Assert.Equal(9, rtfDocument.Properties.NumberOfPages);
         Assert.Equal(123, rtfDocument.Properties.NumberOfCharacters);
         Assert.Equal(150, rtfDocument.Properties.NumberOfCharactersWithSpaces);
@@ -124,8 +124,8 @@ public partial class WordRtfConverterTests {
         Assert.Equal(42, roundTrip.CustomProperties["Ticket"].NumberInteger);
         Assert.Equal(98.5, roundTrip.CustomProperties["Score"].NumberDouble);
         Assert.Equal(due, roundTrip.CustomProperties["Due"].Date);
-        Assert.Equal("Draft", roundTrip.GetDocumentVariable("Mode"));
-        Assert.Equal("EMEA", roundTrip.GetDocumentVariable("Region"));
+        Assert.Equal("Draft", roundTrip.DocumentVariables["Mode"]);
+        Assert.Equal("EMEA", roundTrip.DocumentVariables["Region"]);
     }
 
     [Fact]

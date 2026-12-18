@@ -111,7 +111,7 @@ public sealed class MarkdownNativeOptionsTests {
             "| --- | --- |\n| Body *detail* | Data |\n\n| Header only |\n| --- |\n\nFollowing body.\n\n[^cell]: Cell note.\n");
         var definitions = new DefinitionListBlock();
         definitions.AddEntry("Term", "Definition");
-        tableRoles.Blocks.OfType<TableBlock>().First().GetHeaderCell(0)!.ChildBlocks.Add(definitions);
+        tableRoles.Blocks.OfType<TableBlock>().First().GetHeaderCell(0)!.AddChildBlock(definitions);
         foreach (var sample in new[] {
             (Theme: OfficeTheme.Boardroom, Fill: "14335C", Foreground: "FFFFFF", Body: "16202E"),
             (Theme: OfficeTheme.Dark, Fill: "1E2A39", Foreground: "E7ECF2", Body: "0F1620")

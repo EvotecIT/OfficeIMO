@@ -71,7 +71,7 @@ internal static partial class LatexToMarkdownConverter {
                 item.ItemCommand.Syntax.Span));
         }
         var result = new ListItem(content);
-        for (int index = firstChild; index < blocks.Count; index++) result.NestedBlocks.Add(blocks[index]);
+        for (int index = firstChild; index < blocks.Count; index++) result.AddNestedBlock(blocks[index]);
         result.ForceLoose = blocks.Count(block => block is ParagraphBlock) > 1;
         return result;
     }

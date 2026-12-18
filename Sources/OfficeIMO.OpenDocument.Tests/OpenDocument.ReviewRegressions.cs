@@ -143,7 +143,7 @@ public sealed class OpenDocumentReviewRegressionTests {
 
         Assert.Equal(OfficeLength.Centimeters(21), document.PageLayout.Width);
         Assert.Equal(OfficeLength.Centimeters(29.7), document.PageLayout.Height);
-        Assert.Equal(OfficeLength.Centimeters(2), document.PageLayout.MarginLeft);
+        Assert.Equal(OfficeLength.Centimeters(2), document.PageLayout.Margins.Left);
     }
 
     [Fact]

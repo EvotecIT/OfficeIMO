@@ -41,7 +41,7 @@ public sealed class ProvenanceAiGeneratorMetadataContracts {
 
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(source, "generated.png", new OfficeProvenanceRemovalOptions());
 
-        Assert.Equal(CreatePng(title, density), result.ToArray());
+        Assert.Equal(CreatePng(title, density), result.ToBytes());
         Assert.Equal(new[] { "prompt", "workflow" }, result.Changes.Select(change => change.Location.Split('-', '@')[1]));
         Assert.All(result.Changes, change => Assert.Equal(OfficeProvenanceCarrierKind.AiGeneratorMetadata, change.Carrier));
         Assert.Equal(prompt.Length + workflow.Length, result.Changes.Sum(change => change.RemovedBytes));
@@ -56,7 +56,7 @@ public sealed class ProvenanceAiGeneratorMetadataContracts {
             source, "generated.png", new OfficeProvenanceRemovalOptions { RemoveAiSourceMetadata = false });
 
         Assert.False(result.WasChanged);
-        Assert.Equal(source, result.ToArray());
+        Assert.Equal(source, result.ToBytes());
     }
 
     [Theory]
@@ -80,10 +80,10 @@ public sealed class ProvenanceAiGeneratorMetadataContracts {
         Assert.False(evidence.IsStructurallyValid);
 
         OfficeProvenanceRemovalResult strict = OfficeProvenanceRemover.Remove(source, "generated.png", new OfficeProvenanceRemovalOptions());
-        Assert.Equal(source, strict.ToArray());
+        Assert.Equal(source, strict.ToBytes());
 
         var destructive = new OfficeProvenanceRemovalOptions { RequireStructurallyValidCarrier = false };
-        Assert.Equal(CreatePng(), OfficeProvenanceRemover.Remove(source, "generated.png", destructive).ToArray());
+        Assert.Equal(CreatePng(), OfficeProvenanceRemover.Remove(source, "generated.png", destructive).ToBytes());
     }
 
     [Fact]
@@ -179,7 +179,7 @@ public sealed class ProvenanceAiGeneratorMetadataContracts {
         Assert.Equal(new[] { "xmp:CreatorTool", "tiff:Software" },
             result.Changes.Select(change => change.Location.Substring(change.Location.LastIndexOf('/') + 1).Split('[')[0]));
         Assert.Empty(result.After.Evidence);
-        string text = Encoding.UTF8.GetString(result.ToArray());
+        string text = Encoding.UTF8.GetString(result.ToBytes());
         Assert.DoesNotContain("Midjourney", text);
         Assert.DoesNotContain("DALL-E", text);
         Assert.Contains("2026-11-01", text);
@@ -217,7 +217,7 @@ public sealed class ProvenanceAiGeneratorMetadataContracts {
 
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(source, "generated.png", new OfficeProvenanceRemovalOptions());
 
-        byte[] output = result.ToArray();
+        byte[] output = result.ToBytes();
         Assert.Equal(source.Length, output.Length);
         Assert.Equal(2, result.Changes.Count);
         Assert.Empty(result.After.Evidence);
@@ -275,7 +275,7 @@ public sealed class ProvenanceAiGeneratorMetadataContracts {
         OfficeProvenanceRemovalResult destructive = OfficeProvenanceRemover.Remove(
             source, "generated.png", new OfficeProvenanceRemovalOptions { RequireStructurallyValidCarrier = false });
         Assert.Single(destructive.Changes);
-        Assert.DoesNotContain("Midjourney", Encoding.ASCII.GetString(destructive.ToArray()));
+        Assert.DoesNotContain("Midjourney", Encoding.ASCII.GetString(destructive.ToBytes()));
     }
 
     [Fact]
@@ -454,7 +454,7 @@ public sealed class ProvenanceAiGeneratorMetadataContracts {
 
         Assert.Equal("ComfyUI", Assert.Single(OfficeProvenanceInspector.Inspect(tiff, "image.tif").Evidence).Value);
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(tiff, "image.tif", new OfficeProvenanceRemovalOptions());
-        Assert.Equal(tiff, result.ToArray());
+        Assert.Equal(tiff, result.ToBytes());
     }
 
     [Theory]
@@ -498,7 +498,7 @@ public sealed class ProvenanceAiGeneratorMetadataContracts {
         OfficeProvenanceRemovalResult destructive = OfficeProvenanceRemover.Remove(
             source, "generated.png", new OfficeProvenanceRemovalOptions { RequireStructurallyValidCarrier = false });
         Assert.Single(destructive.Changes);
-        Assert.Contains("Midjourney", Encoding.ASCII.GetString(destructive.ToArray()));
+        Assert.Contains("Midjourney", Encoding.ASCII.GetString(destructive.ToBytes()));
     }
 
     /// <summary>

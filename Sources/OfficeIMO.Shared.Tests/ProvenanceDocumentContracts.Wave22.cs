@@ -13,7 +13,7 @@ public sealed partial class ProvenanceDocumentContracts {
 
         OfficeProvenanceReport report = HtmlProvenance.Inspect(html);
         OfficeProvenanceRemovalResult result = HtmlProvenance.Remove(html);
-        string output = Encoding.UTF8.GetString(result.ToArray());
+        string output = Encoding.UTF8.GetString(result.ToBytes());
 
         Assert.Single(report.Evidence);
         Assert.Empty(result.After.Evidence);
@@ -75,6 +75,6 @@ public sealed partial class ProvenanceDocumentContracts {
 
         Assert.Empty(report.Evidence);
         Assert.False(result.WasChanged);
-        Assert.Equal(Encoding.UTF8.GetBytes(html), result.ToArray());
+        Assert.Equal(Encoding.UTF8.GetBytes(html), result.ToBytes());
     }
 }

@@ -3,20 +3,20 @@ namespace OfficeIMO.IWork.Internal;
 /// <summary>Shared immutable scalar table snapshot consumed by the native table graph owner.</summary>
 internal sealed class IWorkNativeTableData {
     internal IWorkNativeTableData(IWorkTableData data, float left, float top, float width, float height,
-        string name, string fontName, float fontSize, OfficeColor color) {
+        string name, string fontFamily, float fontSize, OfficeColor color) {
         ArgumentNullException.ThrowIfNull(data);
         IWorkCreationValidation.ValidateFinite(left, nameof(left));
         IWorkCreationValidation.ValidateFinite(top, nameof(top));
         IWorkCreationValidation.ValidatePositive(width, nameof(width));
         IWorkCreationValidation.ValidatePositive(height, nameof(height));
-        IWorkCreationValidation.ValidateFontName(fontName);
+        IWorkCreationValidation.ValidateFontName(fontFamily);
         IWorkCreationValidation.ValidatePositive(fontSize, nameof(fontSize));
         IWorkCreationValidation.ValidateName(name, nameof(name));
         Name = IWorkCreationValidation.NormalizeText(name);
         RowCount = data.RowCount; ColumnCount = data.ColumnCount;
         Cells = Array.AsReadOnly(data.Snapshot());
         Geometry = new IWorkGeometry(left, top, width, height, 0);
-        FontName = fontName; FontSizePoints = fontSize; Color = color;
+        FontFamily = fontFamily; FontSizePoints = fontSize; Color = color;
     }
 
     internal string Name { get; }
@@ -24,7 +24,7 @@ internal sealed class IWorkNativeTableData {
     internal int ColumnCount { get; }
     internal IReadOnlyList<IWorkTableCell> Cells { get; }
     internal IWorkGeometry Geometry { get; }
-    internal string FontName { get; }
+    internal string FontFamily { get; }
     internal float FontSizePoints { get; }
     internal OfficeColor Color { get; }
 
@@ -33,7 +33,7 @@ internal sealed class IWorkNativeTableData {
         var data = P().UInt(1, (uint)RowCount).UInt(2, (uint)ColumnCount).String(3, Name)
             .Float(4, (float)Geometry.LeftPoints).Float(5, (float)Geometry.TopPoints)
             .Float(6, (float)Geometry.WidthPoints).Float(7, (float)Geometry.HeightPoints)
-            .String(8, FontName).Float(9, FontSizePoints).String(10, Color.ToRgbHex());
+            .String(8, FontFamily).Float(9, FontSizePoints).String(10, Color.ToRgbHex());
         foreach (IWorkTableCell cell in Cells) {
             cancellationToken.ThrowIfCancellationRequested();
             var value = P().UInt(1, (uint)cell.Row).UInt(2, (uint)cell.Column).UInt(3, (uint)cell.Kind);

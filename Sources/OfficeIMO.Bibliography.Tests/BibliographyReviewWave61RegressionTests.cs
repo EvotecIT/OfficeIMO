@@ -7,10 +7,10 @@ public sealed class BibliographyReviewWave61RegressionTests {
     public void EndNote_interleaved_additional_URLs_keep_native_field_order(string? primaryUrl) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.EndNoteXml });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Title", Url = primaryUrl };
-        item.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.EndNoteXml, "url", "https://one.example"));
-        item.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.EndNoteXml, "custom", "middle"));
-        item.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.EndNoteXml, "url", "https://two.example"));
-        document.Items.Add(item);
+        item.AddNativeField(new BibliographyNativeField(BibliographyFormat.EndNoteXml, "url", "https://one.example"));
+        item.AddNativeField(new BibliographyNativeField(BibliographyFormat.EndNoteXml, "custom", "middle"));
+        item.AddNativeField(new BibliographyNativeField(BibliographyFormat.EndNoteXml, "url", "https://two.example"));
+        document.AddItem(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items);

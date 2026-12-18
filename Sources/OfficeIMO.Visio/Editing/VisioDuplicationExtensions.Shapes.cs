@@ -60,8 +60,8 @@ namespace OfficeIMO.Visio {
             CopyDictionary(source.Data, clone.Data);
             CopyConnectionPoints(source, clone, connectionPointMap);
             CopyHyperlinks(source.HyperlinkList, clone.HyperlinkList, VisioHyperlinkRowNames.Inherited(source, sourceDocument));
-            CopyUserCells(source.UserCells, clone.UserCells);
-            CopyShapeData(source.ShapeData, clone.ShapeData, clone.Data);
+            CopyUserCells(source.UserCells, clone.UserCellList);
+            CopyShapeData(source.ShapeData, clone.ShapeDataList, clone.Data);
             CopyProtection(source.Protection, clone.Protection);
             CopyElements(source.PreservedGeometrySections, clone.PreservedGeometrySections);
             CopyElements(source.PreservedCellElements, clone.PreservedCellElements);

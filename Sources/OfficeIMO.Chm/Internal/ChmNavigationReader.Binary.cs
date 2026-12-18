@@ -11,7 +11,7 @@ internal sealed partial class ChmNavigationReader {
         var pending = new Stack<(int Offset, List<Item> Output, int Depth)>();
         var visited = new HashSet<int>();
         pending.Push((first, roots, 1));
-        byte[]? names = _book.FindEntry("/#STRINGS")?.GetBytes();
+        byte[]? names = _book.FindEntry("/#STRINGS")?.ToBytes();
         while (pending.Count != 0) {
             var current = pending.Pop();
             _token.ThrowIfCancellationRequested();

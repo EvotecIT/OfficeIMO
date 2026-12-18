@@ -9,7 +9,7 @@ internal sealed partial class IWorkPagesArchiveBuilder {
         if (_numberedListStyles.TryGetValue(list, out ulong id)) return id;
         id = Allocate(); _numberedListStyles.Add(list, id);
         var style = P().Message(1, Style(id, "OfficeIMO Decimal List")).UInt(10, 9)
-            .Bool(18, true).Bool(20, true).Bool(22, false).String(23, list.FontName);
+            .Bool(18, true).Bool(20, true).Bool(22, false).String(23, list.FontFamily);
         // Native list vectors carry all nine slots. Retain the established two-level
         // graph for existing models; enable deeper slots when they are authored.
         // At scale one the first retained character run determines marker size.

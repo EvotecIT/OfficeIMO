@@ -18,7 +18,7 @@ public sealed partial class ProvenanceDocumentContracts {
 
         Assert.True(result.WasChanged);
         Assert.Empty(result.After.Evidence);
-        Assert.Contains("profile=&quot;a;b&quot;", Encoding.UTF8.GetString(result.ToArray()), StringComparison.Ordinal);
+        Assert.Contains("profile=&quot;a;b&quot;", Encoding.UTF8.GetString(result.ToBytes()), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -34,7 +34,7 @@ public sealed partial class ProvenanceDocumentContracts {
 
         Assert.True(result.WasChanged);
         Assert.Empty(result.After.Evidence);
-        Assert.Contains("profile=&quot;a;b&quot;", Encoding.UTF8.GetString(result.ToArray()), StringComparison.Ordinal);
+        Assert.Contains("profile=&quot;a;b&quot;", Encoding.UTF8.GetString(result.ToBytes()), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -47,7 +47,7 @@ public sealed partial class ProvenanceDocumentContracts {
 
         Assert.True(result.WasChanged);
         Assert.Empty(result.After.Evidence);
-        Assert.Contains("profile=\\\"a;b\\\"", Encoding.UTF8.GetString(result.ToArray()), StringComparison.Ordinal);
+        Assert.Contains("profile=\\\"a;b\\\"", Encoding.UTF8.GetString(result.ToBytes()), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public sealed partial class ProvenanceDocumentContracts {
 
         Assert.NotEmpty(result.Before.Evidence);
         Assert.False(result.WasChanged);
-        Assert.Contains(carrier, Encoding.UTF8.GetString(result.ToArray()), StringComparison.Ordinal);
+        Assert.Contains(carrier, Encoding.UTF8.GetString(result.ToBytes()), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -81,6 +81,6 @@ public sealed partial class ProvenanceDocumentContracts {
 
         Assert.NotEmpty(result.Before.Evidence);
         Assert.False(result.WasChanged);
-        Assert.Contains(carrier, Encoding.UTF8.GetString(result.ToArray()), StringComparison.Ordinal);
+        Assert.Contains(carrier, Encoding.UTF8.GetString(result.ToBytes()), StringComparison.Ordinal);
     }
 }

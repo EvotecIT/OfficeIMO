@@ -69,7 +69,7 @@ public partial class Word {
 
         // The level is built on its own and becomes the numbering part's element when it is added; the part writes
         // w:left, as Word does, and the getters read it back.
-        Assert.Equal(720, level.LeftIndent.ToTwips());
+        Assert.Equal(720, level.IndentStart.ToTwips());
         Assert.Equal(360, level.HangingIndent.ToTwips());
         Level added = level.ReadOpenXmlLevel();
         Assert.Equal(level.Node, list.Numbering.Levels[0].Node);
@@ -97,7 +97,7 @@ public partial class Word {
         Assert.Equal(WordNumberFormat.None, level.NumberFormat);
         // 200 million points is a valid length, but its four billion twips don't fit the attribute.
         OfficeIMO.OfficeLength tooWide = OfficeIMO.OfficeLength.Points(200_000_000);
-        Assert.Throws<OverflowException>(() => level.LeftIndent = tooWide);
+        Assert.Throws<OverflowException>(() => level.IndentStart = tooWide);
         Assert.Null(level.ReadOpenXmlLevel().PreviousParagraphProperties);
     }
 
@@ -118,9 +118,9 @@ public partial class Word {
 
         // The level reads and edits its own w:start and w:pPr/w:ind, which it adds, and leaves the extension alone.
         Assert.Equal(1, level.StartNumberingValue);
-        Assert.Equal(0, level.LeftIndent.ToTwips());
+        Assert.Equal(0, level.IndentStart.ToTwips());
         level.StartNumberingValue = 3;
-        level.LeftIndent = OfficeIMO.OfficeLength.Points(36);
+        level.IndentStart = OfficeIMO.OfficeLength.Points(36);
         Level edited = WordNodeXml.Read<Level>(level.Node);
         Assert.Equal("3", edited.GetFirstChild<StartNumberingValue>()!.Val!.InnerText);
         Indentation indentation = edited.PreviousParagraphProperties!.Indentation!;

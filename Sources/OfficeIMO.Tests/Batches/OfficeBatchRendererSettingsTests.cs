@@ -17,7 +17,7 @@ public sealed class OfficeBatchRendererSettingsTests {
                 Margins = new OfficeInsets(OfficeLength.Points(30), OfficeLength.Points(40), OfficeLength.Points(50), OfficeLength.Points(60)),
                 IncludePageNumbers = true, PageNumberFormat = "Page {PAGE}",
                 PdfOptions = new PdfCreateOptions {
-                    Metadata = new PdfDocumentMetadata { Title = "Saved renderer" }, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
+                    Properties = new PdfDocumentProperties { Title = "Saved renderer" }, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
                 }
             };
             new OfficeBatchOptions { InputPaths = [input], OutputDirectory = output, ConversionOptions = new() { WordPdf = renderer } }.Save(path);

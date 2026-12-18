@@ -39,6 +39,14 @@ internal sealed class PstWriterNodeJournal : IDisposable {
         if (index > _maximumIndexes[type]) _maximumIndexes[type] = index;
     }
 
+    /// <summary>Drops the nodes added after the first <paramref name="count"/>.</summary>
+    internal void Truncate(int count) {
+        _writer.Flush();
+        long length = checked(count * (long)RecordLength);
+        if (length > _stream.Length) throw new ArgumentOutOfRangeException(nameof(count));
+        _stream.SetLength(length);
+    }
+
     internal IEnumerable<PstWriterNode> ReadSorted(int maximumRecordsInMemory) {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumRecordsInMemory);
         _writer.Flush();

@@ -33,7 +33,7 @@ public static partial class OfficeDocument {
             throw new ArgumentException("The output must keep the input's extension.", nameof(outputPath));
         }
         OfficeHiddenDataResult result = RemoveHiddenData(File.ReadAllBytes(input), input, options, signatureMutationPolicy);
-        byte[] cleaned = result.ToArray();
+        byte[] cleaned = result.ToBytes();
         string written = OfficeFile.Write(output, stream => stream.Write(cleaned, 0, cleaned.Length), fileConflict);
         result.Report.Path = input;
         result.Report.OutputPath = written;

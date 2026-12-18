@@ -41,7 +41,7 @@ internal static class NativeLifecycleProof {
         Save("field-growth", d => {
             var task = d.AllTasks.FirstOrDefault(t => t.Uid > 0);
             if (task != null) task.Name = "Native edit café / Łódź / 日本語 with a longer label";
-            d.Title = "Native metadata edit";
+            d.Properties.Title = "Native metadata edit";
         });
         Save("add-entities", d => {
             var predecessor = d.AllTasks.LastOrDefault(t => t.Uid > 0 && !t.IsSummary);
@@ -69,7 +69,7 @@ internal static class NativeLifecycleProof {
             foreach (var day in d.Calendar!.Exceptions.ToArray()) d.Calendar.Exceptions.Remove(day);
             foreach (var week in d.Calendar.WorkWeeks.ToArray()) d.Calendar.WorkWeeks.Remove(week);
         });
-        Save("template", d => d.Title = "Native template proof", ".mpt");
+        Save("template", d => d.Properties.Title = "Native template proof", ".mpt");
         return 0;
     }
 }

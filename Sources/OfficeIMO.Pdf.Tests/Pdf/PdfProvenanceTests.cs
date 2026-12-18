@@ -53,7 +53,7 @@ public sealed partial class PdfProvenanceTests {
 
         OfficeProvenanceReport report = PdfProvenance.Inspect(pdf);
         OfficeProvenanceRemovalResult result = PdfProvenance.Remove(pdf);
-        IReadOnlyList<PdfExtractedAttachment> attachments = PdfAttachmentExtractor.ExtractAttachments(result.ToArray());
+        IReadOnlyList<PdfExtractedAttachment> attachments = PdfAttachmentExtractor.ExtractAttachments(result.ToBytes());
 
         OfficeProvenanceEvidence evidence = Assert.Single(report.Evidence);
         Assert.True(evidence.IsStructurallyValid);
@@ -82,7 +82,7 @@ public sealed partial class PdfProvenanceTests {
         Assert.False(result.WasChanged);
         Assert.Single(result.Before.Evidence);
         Assert.False(result.Before.Evidence[0].IsStructurallyValid);
-        Assert.Equal(pdf, result.ToArray());
+        Assert.Equal(pdf, result.ToBytes());
     }
 
     [Fact]
@@ -100,7 +100,7 @@ public sealed partial class PdfProvenanceTests {
         OfficeProvenanceRemovalResult result = PdfProvenance.Remove(pdf, options);
 
         Assert.True(result.WasChanged);
-        Assert.Empty(PdfAttachmentExtractor.ExtractAttachments(result.ToArray()));
+        Assert.Empty(PdfAttachmentExtractor.ExtractAttachments(result.ToBytes()));
     }
 
     [Fact]
@@ -136,7 +136,7 @@ public sealed partial class PdfProvenanceTests {
         Assert.Single(result.Before.Evidence);
         Assert.False(result.Before.Evidence[0].IsStructurallyValid);
         Assert.False(result.WasChanged);
-        Assert.Equal(detached, result.ToArray());
+        Assert.Equal(detached, result.ToBytes());
     }
 
     [Fact]
@@ -500,7 +500,7 @@ public sealed partial class PdfProvenanceTests {
 
         Assert.False(Assert.Single(report.Evidence).IsStructurallyValid);
         Assert.False(result.WasChanged);
-        Assert.Equal(mixedVariants, result.ToArray());
+        Assert.Equal(mixedVariants, result.ToBytes());
     }
 
     [Fact]
@@ -542,7 +542,7 @@ public sealed partial class PdfProvenanceTests {
         });
 
         OfficeProvenanceRemovalResult result = PdfProvenance.Remove(objectAssociated);
-        var parsed = PdfSyntax.ParseObjects(result.ToArray());
+        var parsed = PdfSyntax.ParseObjects(result.ToBytes());
         PdfDictionary rewrittenCatalog = Assert.IsType<PdfDictionary>(PdfSyntax.FindCatalog(parsed.Map, parsed.TrailerRaw));
         Assert.False(rewrittenCatalog.Items.ContainsKey("AF"));
         PdfStream rewrittenContent = parsed.Map.Values.Select(item => item.Value).OfType<PdfStream>()
@@ -586,7 +586,7 @@ public sealed partial class PdfProvenanceTests {
         });
 
         OfficeProvenanceRemovalResult result = PdfProvenance.Remove(hierarchical);
-        var parsed = PdfSyntax.ParseObjects(result.ToArray());
+        var parsed = PdfSyntax.ParseObjects(result.ToBytes());
         PdfDictionary catalog = Assert.IsType<PdfDictionary>(PdfSyntax.FindCatalog(parsed.Map, parsed.TrailerRaw));
         PdfDictionary names = Assert.IsType<PdfDictionary>(PdfObjectLookup.Resolve(parsed.Map, catalog.Items["Names"]));
         PdfDictionary rootTree = Assert.IsType<PdfDictionary>(PdfObjectLookup.Resolve(parsed.Map, names.Items["EmbeddedFiles"]));
@@ -615,7 +615,7 @@ public sealed partial class PdfProvenanceTests {
         });
 
         OfficeProvenanceRemovalResult result = PdfProvenance.Remove(danglingKey);
-        var parsed = PdfSyntax.ParseObjects(result.ToArray());
+        var parsed = PdfSyntax.ParseObjects(result.ToBytes());
         PdfDictionary catalog = Assert.IsType<PdfDictionary>(PdfSyntax.FindCatalog(parsed.Map, parsed.TrailerRaw));
         PdfDictionary names = Assert.IsType<PdfDictionary>(PdfObjectLookup.Resolve(parsed.Map, catalog.Items["Names"]));
         PdfDictionary embeddedFiles = Assert.IsType<PdfDictionary>(PdfObjectLookup.Resolve(parsed.Map, names.Items["EmbeddedFiles"]));
@@ -642,7 +642,7 @@ public sealed partial class PdfProvenanceTests {
         });
 
         OfficeProvenanceRemovalResult result = PdfProvenance.Remove(malformed);
-        var parsed = PdfSyntax.ParseObjects(result.ToArray());
+        var parsed = PdfSyntax.ParseObjects(result.ToBytes());
         PdfDictionary catalog = Assert.IsType<PdfDictionary>(PdfSyntax.FindCatalog(parsed.Map, parsed.TrailerRaw));
         PdfDictionary names = Assert.IsType<PdfDictionary>(PdfObjectLookup.Resolve(parsed.Map, catalog.Items["Names"]));
         PdfDictionary embeddedFiles = Assert.IsType<PdfDictionary>(PdfObjectLookup.Resolve(parsed.Map, names.Items["EmbeddedFiles"]));
@@ -685,7 +685,7 @@ public sealed partial class PdfProvenanceTests {
         });
 
         OfficeProvenanceRemovalResult result = PdfProvenance.Remove(withPopup);
-        var parsed = PdfSyntax.ParseObjects(result.ToArray());
+        var parsed = PdfSyntax.ParseObjects(result.ToBytes());
 
         Assert.DoesNotContain(attachmentNumber, parsed.Map.Keys);
         Assert.DoesNotContain(popupNumber, parsed.Map.Keys);
@@ -724,7 +724,7 @@ public sealed partial class PdfProvenanceTests {
         });
 
         OfficeProvenanceRemovalResult result = PdfProvenance.Remove(malformedPopup);
-        var parsed = PdfSyntax.ParseObjects(result.ToArray());
+        var parsed = PdfSyntax.ParseObjects(result.ToBytes());
 
         PdfDictionary retainedPage = Assert.IsType<PdfDictionary>(parsed.Map.Values.Select(item => item.Value)
             .First(value => value is PdfDictionary dictionary && dictionary.Get<PdfName>("Type")?.Name == "Page"));
@@ -755,7 +755,7 @@ public sealed partial class PdfProvenanceTests {
         });
 
         OfficeProvenanceRemovalResult result = PdfProvenance.Remove(untypedPage);
-        var parsed = PdfSyntax.ParseObjects(result.ToArray());
+        var parsed = PdfSyntax.ParseObjects(result.ToBytes());
 
         Assert.True(Assert.Single(result.Before.Evidence).IsStructurallyValid);
         Assert.DoesNotContain(annotationNumber, parsed.Map.Keys);
@@ -770,7 +770,7 @@ public sealed partial class PdfProvenanceTests {
         byte[] duplicated = DuplicateCandidateAroundRetainedAttachment(CreatePdfWithCandidateAndRetainedAttachment(), copies: 2);
 
         OfficeProvenanceRemovalResult result = PdfProvenance.Remove(duplicated);
-        IReadOnlyList<PdfExtractedAttachment> retained = PdfAttachmentExtractor.ExtractAttachments(result.ToArray());
+        IReadOnlyList<PdfExtractedAttachment> retained = PdfAttachmentExtractor.ExtractAttachments(result.ToBytes());
 
         Assert.Equal(2, result.Before.Evidence.Count);
         PdfExtractedAttachment attachment = Assert.Single(retained);
@@ -1088,7 +1088,7 @@ public sealed partial class PdfProvenanceTests {
 
         Assert.False(Assert.Single(report.Evidence).IsStructurallyValid);
         Assert.False(result.WasChanged);
-        Assert.Equal(infoFileSpecification, result.ToArray());
+        Assert.Equal(infoFileSpecification, result.ToBytes());
     }
 
     [Fact]
@@ -1223,7 +1223,7 @@ public sealed partial class PdfProvenanceTests {
         });
 
         OfficeProvenanceRemovalResult result = PdfProvenance.Remove(directFileSpecification);
-        var parsed = PdfSyntax.ParseObjects(result.ToArray());
+        var parsed = PdfSyntax.ParseObjects(result.ToBytes());
         PdfDictionary catalog = Assert.IsType<PdfDictionary>(PdfSyntax.FindCatalog(parsed.Map, parsed.TrailerRaw));
         PdfDictionary names = Assert.IsType<PdfDictionary>(PdfObjectLookup.Resolve(parsed.Map, catalog.Items["Names"]));
         PdfDictionary embeddedFiles = Assert.IsType<PdfDictionary>(PdfObjectLookup.Resolve(parsed.Map, names.Items["EmbeddedFiles"]));
@@ -1251,7 +1251,7 @@ public sealed partial class PdfProvenanceTests {
         });
 
         OfficeProvenanceRemovalResult result = PdfProvenance.Remove(indirectAssociatedFiles);
-        var parsed = PdfSyntax.ParseObjects(result.ToArray());
+        var parsed = PdfSyntax.ParseObjects(result.ToBytes());
         PdfDictionary catalog = Assert.IsType<PdfDictionary>(PdfSyntax.FindCatalog(parsed.Map, parsed.TrailerRaw));
 
         Assert.False(catalog.Items.ContainsKey("AF"));

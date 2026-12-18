@@ -82,7 +82,6 @@ OfficeIMO.Mhtml.MhtmlRemoteResourceResponse.ContentType.get -> string!
 OfficeIMO.Mhtml.MhtmlRemoteResourceResponse.MhtmlRemoteResourceResponse(byte[]! bytes, string! contentType) -> void
 OfficeIMO.Mhtml.MhtmlRemoteResourceResponse.RedirectLocation.get -> System.Uri?
 OfficeIMO.Mhtml.MhtmlResource
-OfficeIMO.Mhtml.MhtmlResource.Content.get -> byte[]!
 OfficeIMO.Mhtml.MhtmlResource.ContentId.get -> string?
 OfficeIMO.Mhtml.MhtmlResource.ContentLocation.get -> string?
 OfficeIMO.Mhtml.MhtmlResource.ContentType.get -> string!
@@ -147,3 +146,4 @@ static OfficeIMO.Mhtml.MhtmlSaveOptionsFluent.PreserveRawSource(this OfficeIMO.M
 static OfficeIMO.Mhtml.MhtmlSaveOptionsFluent.Progress(this OfficeIMO.Mhtml.MhtmlSaveOptions! mhtmlSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Mhtml.MhtmlSaveOptions!
 static OfficeIMO.Mhtml.MhtmlSaveOptionsFluent.SignatureMutationPolicy(this OfficeIMO.Mhtml.MhtmlSaveOptions! mhtmlSaveOptions, OfficeIMO.OfficeSignatureMutationPolicy value) -> OfficeIMO.Mhtml.MhtmlSaveOptions!
 virtual OfficeIMO.Mhtml.MhtmlRemoteResourceFetcher.Invoke(OfficeIMO.Mhtml.MhtmlRemoteResourceRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<OfficeIMO.Mhtml.MhtmlRemoteResourceResponse?>!
+OfficeIMO.Mhtml.MhtmlResource.Bytes.get -> byte[]!

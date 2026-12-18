@@ -132,7 +132,7 @@ namespace OfficeIMO.Tests {
                 sheet.ColumnWidth(1, ExcelColumnWidth.Characters(30));
                 sheet.Range("E1:F2").Merge();
                 sheet.AddComment(1, 1, "note");
-                sheet.SetHyperlink(90, 1, new Uri("https://example.org"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "Home" });
+                sheet.AddHyperlink(90, 1, new Uri("https://example.org"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "Home" });
                 Assert.True(document.HasPendingDirectCellValues);
             }, options: null);
 
@@ -336,11 +336,11 @@ namespace OfficeIMO.Tests {
                 sheet.RowHeight(150, OfficeLength.Points(45));
                 sheet.RowHidden(151, true);
                 sheet.AddTable("A1:C201", true, "Sales", ExcelTableStyle.TableStyleMedium2);
-                sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
+                sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
                     Range = "B2:B201",
-                    Type = "expression",
+                    Type = ExcelConditionalFormatType.Expression,
                     Formulas = new[] { "B2>10" },
-                    DifferentialFillColorArgb = "C6EFCE"
+                    DifferentialFillColor = OfficeColor.Parse("#C6EFCE")
                 });
                 sheet.AddChart(OfficeChartType.Line, new ExcelChartDataRange("Data", 1, 2, 200, 1, true), new ExcelChartOptions { Row = 1, Column = 6 });
                 document.Properties.Title = "Sales report";

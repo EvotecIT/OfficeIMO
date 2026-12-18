@@ -30,8 +30,8 @@ public class PdfModernEncryptedReadTests {
         Assert.Equal(256, userInfo.Security.EncryptionLengthBits);
         Assert.Equal(-4, userInfo.Security.EncryptionPermissions);
         Assert.Equal(PdfStandardPermissions.All, userInfo.Security.AllowedStandardPermissions);
-        Assert.Equal(title, userInfo.Metadata.Title);
-        Assert.Equal(title, ownerInfo.Metadata.Title);
+        Assert.Equal(title, userInfo.Properties.Title);
+        Assert.Equal(title, ownerInfo.Properties.Title);
         Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() => PdfInspector.Inspect(pdf, new PdfLoadOptions { Password = "wrong" })).Reason);
     }
 
@@ -45,7 +45,7 @@ public class PdfModernEncryptedReadTests {
         text = System.Text.RegularExpressions.Regex.Replace(text, @"startxref\n\d+", "startxref\n" + xref);
         byte[] pdf = System.Text.Encoding.ASCII.GetBytes(text);
 
-        Assert.Equal("External R6 Fixture", PdfInspector.Inspect(pdf, new PdfLoadOptions { Password = "open" }).Metadata.Title);
-        Assert.Equal("External R6 Fixture", PdfInspector.Inspect(pdf, new PdfLoadOptions { Password = "owner" }).Metadata.Title);
+        Assert.Equal("External R6 Fixture", PdfInspector.Inspect(pdf, new PdfLoadOptions { Password = "open" }).Properties.Title);
+        Assert.Equal("External R6 Fixture", PdfInspector.Inspect(pdf, new PdfLoadOptions { Password = "owner" }).Properties.Title);
     }
 }

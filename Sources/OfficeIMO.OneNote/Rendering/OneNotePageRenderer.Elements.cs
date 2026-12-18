@@ -230,7 +230,7 @@ internal static partial class OneNotePageRenderer {
             OfficeTextParagraphIndent indent = CreateParagraphIndent(paragraph) ?? OfficeTextParagraphIndent.Empty;
             var items = new List<InlineMathItem>();
             if (prefix.Length > 0) AddInlineTextItems(items, paragraph.Runs[0], prefix, Math.Max(1D, width - indent.MaximumOffset));
-            foreach (OneNoteTextRun run in OneNoteFieldCodes.ResolveRuns(paragraph.Runs)) {
+            foreach (OneNoteTextRun run in OneNoteFieldCodes.ResolveRuns(paragraph.RunList)) {
                 if (run.MathExpression != null && _options.Includes(OneNotePageContent.Math)) {
                     OfficeMathRenderOptions mathOptions = CreateMathOptions(run);
                     OfficeMathLayoutMetrics metrics = OfficeMathRenderer.Measure(run.MathExpression, mathOptions);
@@ -281,7 +281,7 @@ internal static partial class OneNotePageRenderer {
                     ? Array.Empty<OfficeRichTextRun>()
                     : new[] { CreateRichTextRun(new OneNoteTextRun(), prefix) };
             }
-            IReadOnlyList<OneNoteTextRun> displayRuns = OneNoteFieldCodes.ResolveRuns(paragraph.Runs);
+            IReadOnlyList<OneNoteTextRun> displayRuns = OneNoteFieldCodes.ResolveRuns(paragraph.RunList);
             var runs = new List<OfficeRichTextRun>(displayRuns.Count);
             for (int index = 0; index < displayRuns.Count; index++) {
                 OneNoteTextRun run = displayRuns[index];
@@ -516,7 +516,7 @@ internal static partial class OneNotePageRenderer {
                     "A OneNote image could not be rendered because its payload is unresolved.");
             } else {
                 try {
-                    bytes = image.Bytes.ToArray(_options.MaxImageBytes);
+                    bytes = image.Bytes.ToBytes(_options.MaxImageBytes);
                 } catch (Exception exception) when (exception is IOException || exception is InvalidOperationException) {
                     failure = new ImageRenderData("ONENOTE_RENDER_IMAGE_PAYLOAD_FAILED", exception.Message);
                 }
@@ -749,7 +749,7 @@ internal static partial class OneNotePageRenderer {
             return builder.ToString();
         }
 
-        private int ResolveListIndex(OneNoteListInfo list, bool advanceListState) {
+        private int ResolveListIndex(OneNoteListFormat list, bool advanceListState) {
             string key = list.Level.ToString(System.Globalization.CultureInfo.InvariantCulture)
                 + "|" + (list.Format ?? 0U).ToString(System.Globalization.CultureInfo.InvariantCulture)
                 + "|" + (list.FontFamily ?? string.Empty);

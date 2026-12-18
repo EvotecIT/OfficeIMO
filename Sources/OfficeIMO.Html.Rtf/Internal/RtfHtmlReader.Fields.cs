@@ -237,7 +237,7 @@ internal static partial class RtfHtmlReader {
                 return;
             }
 
-            RtfHyperlinkFieldInfo data = field.GetOrCreateHyperlinkField();
+            RtfHyperlinkField data = field.GetOrCreateHyperlinkField();
             data.SubAddress = subAddress ?? data.SubAddress;
             data.ScreenTip = screenTip ?? data.ScreenTip;
             data.TargetFrame = targetFrame ?? data.TargetFrame;

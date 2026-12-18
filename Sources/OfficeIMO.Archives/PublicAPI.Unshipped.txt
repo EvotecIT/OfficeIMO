@@ -583,7 +583,6 @@ OfficeIMO.Archives.ZstandardDictionary
 OfficeIMO.Archives.ZstandardDictionary.ContentLength.get -> int
 OfficeIMO.Archives.ZstandardDictionary.HasEntropyTables.get -> bool
 OfficeIMO.Archives.ZstandardDictionary.Id.get -> uint
-OfficeIMO.Archives.ZstandardDictionary.ToArray() -> byte[]!
 const OfficeIMO.Archives.ArchiveTimestamp.SourceDateEpochVariable = "SOURCE_DATE_EPOCH" -> string!
 const OfficeIMO.Archives.ArchiveWriterOptions.MinimumVolumeSize = 65536 -> long
 override OfficeIMO.Archives.ArchiveFormat.Equals(object? obj) -> bool
@@ -774,3 +773,4 @@ static OfficeIMO.Archives.ArchiveCodec.CreateCompressionStream(System.IO.Stream!
 static OfficeIMO.Archives.ArchiveCompressionOptionsFluent.LeaveOpen(this OfficeIMO.Archives.ArchiveCompressionOptions! archiveCompressionOptions, bool value = true) -> OfficeIMO.Archives.ArchiveCompressionOptions!
 static OfficeIMO.Archives.ArchiveWriter.Create(System.IO.Stream! stream, OfficeIMO.Archives.ArchiveFormat format, OfficeIMO.Archives.ArchiveWriterOptions? options = null) -> OfficeIMO.Archives.ArchiveWriter!
 static OfficeIMO.Archives.ArchiveWriterOptionsFluent.LeaveOpen<TSelf>(this TSelf! archiveWriterOptions, bool value = true) -> TSelf!
+OfficeIMO.Archives.ZstandardDictionary.ToBytes() -> byte[]!

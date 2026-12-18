@@ -693,10 +693,10 @@ namespace OfficeIMO.Visio {
             };
 
             if (definition?.GeometryKind != BuiltinGeometryKind.DynamicConnector) {
-                blueprint.ConnectionPoints.Add(new VisioConnectionPoint(0.0, 0.5, 1, 0));
-                blueprint.ConnectionPoints.Add(new VisioConnectionPoint(1.0, 0.5, -1, 0));
-                blueprint.ConnectionPoints.Add(new VisioConnectionPoint(0.5, 0.0, 0, 1));
-                blueprint.ConnectionPoints.Add(new VisioConnectionPoint(0.5, 1.0, 0, -1));
+                blueprint.ConnectionPointList.Add(new VisioConnectionPoint(0.0, 0.5, 1, 0));
+                blueprint.ConnectionPointList.Add(new VisioConnectionPoint(1.0, 0.5, -1, 0));
+                blueprint.ConnectionPointList.Add(new VisioConnectionPoint(0.5, 0.0, 0, 1));
+                blueprint.ConnectionPointList.Add(new VisioConnectionPoint(0.5, 1.0, 0, -1));
             }
 
             return blueprint;

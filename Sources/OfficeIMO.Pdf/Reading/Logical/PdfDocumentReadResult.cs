@@ -85,7 +85,7 @@ public sealed partial class PdfDocumentReadResult {
         PdfDocumentSourceFidelityFacts sourceFidelityFacts,
         int sourcePageCount,
         PdfReadProfile profile, bool includesImages = true, bool includesFormWidgets = true) {
-        Metadata = metadata;
+        Properties = metadata;
         Pages = pages;
         Catalog = catalog;
         SourceFidelityFacts = sourceFidelityFacts;
@@ -95,8 +95,8 @@ public sealed partial class PdfDocumentReadResult {
         IncludesFormWidgets = includesFormWidgets;
     }
 
-    /// <summary>Document metadata read from the PDF Info dictionary when available.</summary>
-    public PdfDocumentProperties Metadata { get; }
+    /// <summary>Document properties read from the PDF Info dictionary when available.</summary>
+    public PdfDocumentProperties Properties { get; }
 
     /// <summary>Semantic reconstruction profile used to produce this result.</summary>
     public PdfReadProfile Profile { get; }

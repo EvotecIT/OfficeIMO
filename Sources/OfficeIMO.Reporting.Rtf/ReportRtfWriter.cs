@@ -45,7 +45,7 @@ internal sealed partial class ReportRtfWriter {
         if (sections.Any(section => section.HasDetailColumns)) _diagnostics.Add(ReportFlowSection.ColumnLayoutLoss);
         if (sections.Count == 1) {
             WritePageSetup(_document.PageSetup, sections[0].PageSetup, "Section 1");
-            WriteSection(sections[0], _document.AddParagraph, _document.AddTable, "Section 1");
+            WriteSection(sections[0], text => _document.AddParagraph(text), (rows, columns) => _document.AddTable(rows, columns), "Section 1");
             return;
         }
 
@@ -96,10 +96,10 @@ internal sealed partial class ReportRtfWriter {
         }
         destination.PaperWidth = FromTwips(width);
         destination.PaperHeight = FromTwips(height);
-        destination.MarginLeft = FromTwips(left);
-        destination.MarginRight = FromTwips(right);
-        destination.MarginTop = FromTwips(top);
-        destination.MarginBottom = FromTwips(bottom);
+        destination.Margins.Left = FromTwips(left);
+        destination.Margins.Right = FromTwips(right);
+        destination.Margins.Top = FromTwips(top);
+        destination.Margins.Bottom = FromTwips(bottom);
         destination.Landscape = width > height;
     }
 
@@ -149,7 +149,7 @@ internal sealed partial class ReportRtfWriter {
 
     private static RtfParagraph LinkResult(PlacedReportItem source, RtfParagraph destination, string location) {
         if (source.Hyperlink is not { } target) return destination;
-        var link = new RtfHyperlinkFieldInfo {
+        var link = new RtfHyperlinkField {
             Target = new Uri(Text(target, location), UriKind.Absolute),
             ScreenTip = source.ToolTip is { } hint ? Text(hint, location) : null
         };

@@ -21,7 +21,7 @@ public sealed partial class ProvenanceCoreContracts {
         Assert.NotEmpty(result.Before.Evidence);
         Assert.All(result.Before.Evidence, evidence => Assert.False(evidence.IsStructurallyValid));
         Assert.False(result.WasChanged);
-        Assert.Equal(webp, result.ToArray());
+        Assert.Equal(webp, result.ToBytes());
     }
 
     [Fact]
@@ -41,6 +41,6 @@ public sealed partial class ProvenanceCoreContracts {
 
         Assert.False(Assert.Single(result.Before.Evidence, evidence => evidence.Carrier == OfficeProvenanceCarrierKind.C2paManifest).IsStructurallyValid);
         Assert.False(result.WasChanged);
-        Assert.Equal(tiff, result.ToArray());
+        Assert.Equal(tiff, result.ToBytes());
     }
 }

@@ -26,7 +26,7 @@ public sealed class XpsMicrosoftProducerTests {
             name.EndsWith("_PT.xml", StringComparison.OrdinalIgnoreCase) ||
             name.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase))
             .ToDictionary(name => name, document.GetPartBytes);
-        document.Documents[0].InsertPage(0, new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(100), global::OfficeIMO.OfficeLength.Pixels(80))).AddPath("M0,0H20V20Z");
+        document.Documents[0].AddPage(new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Pixels(100), global::OfficeIMO.OfficeLength.Pixels(80)), index: 0).AddPath("M0,0H20V20Z");
         var reopened = XpsDocument.Load(document.ToBytes());
         Assert.Equal(2, reopened.Pages.Count);
         Assert.True(XNode.DeepEquals(markup, reopened.Pages[1].GetMarkup()));

@@ -31,8 +31,8 @@ public sealed class AdfProjectionIntegrityTests {
     [InlineData("rule")]
     public void ProjectedNodeMetadataIsReportedAsOmission(string type) {
         var node = new AdfNode(type).SetAttribute("localId", "source-id");
-        if (type == "paragraph") node.Content.Add(AdfNode.TextNode("Visible"));
-        var result = AdfCapture.ToMarkdown(AdfDocument.Create().Content(new[] { node }));
+        if (type == "paragraph") node.AddContent(AdfNode.TextNode("Visible"));
+        var result = AdfCapture.ToMarkdown(AdfDocuments.Of(new[] { node }));
         Assert.True(result.Report.HasLoss);
         Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "ADF_NODE_PROPERTIES_DROPPED" && diagnostic.LossKind == OfficeConversionLossKind.Omission);
         Assert.ThrowsAny<OfficeConversionException>(() => result.Report.ThrowIfLoss());
@@ -41,7 +41,7 @@ public sealed class AdfProjectionIntegrityTests {
     [Fact]
     public void ParagraphAlignmentIsValidAndItsProjectionReportsTheLostMark() {
         var document = Paragraph(AdfNode.TextNode("Visible"));
-        document.Content[0].Marks.Add(new AdfMark("alignment").SetAttribute("align", "center"));
+        document.Content[0].AddMark(new AdfMark("alignment").SetAttribute("align", "center"));
         Assert.True(document.Validate().IsValid);
         var result = AdfCapture.ToMarkdown(document);
         Assert.Equal("Visible", result.Value);
@@ -79,7 +79,7 @@ public sealed class AdfProjectionIntegrityTests {
             Assert.Equal(0, content[index].GetProperty("content").GetArrayLength());
             Assert.Equal(0, content[index].GetProperty("marks").GetArrayLength());
         }
-        using var created = JsonDocument.Parse(AdfDocument.Create().Content(new[] { new AdfNode("tableRow") }).ToJson());
+        using var created = JsonDocument.Parse(AdfDocuments.Of(new[] { new AdfNode("tableRow") }).ToJson());
         Assert.Equal(0, created.RootElement.GetProperty("content")[0].GetProperty("content").GetArrayLength());
     }
 
@@ -90,7 +90,7 @@ public sealed class AdfProjectionIntegrityTests {
     [InlineData("tableCell")]
     [InlineData("panel")]
     public void KnownRequiredContentCannotBeEmpty(string type) {
-        var result = AdfDocument.Create().Content(new[] { new AdfNode(type) }).Validate();
+        var result = AdfDocuments.Of(new[] { new AdfNode(type) }).Validate();
         Assert.False(result.IsValid);
         Assert.Contains(result.Issues, issue => issue.Code == "ADF_CONTENT_REQUIRED");
     }
@@ -99,12 +99,12 @@ public sealed class AdfProjectionIntegrityTests {
     public void MediaSingleLinkMarksAndPanelTypesFollowNativeShape() {
         var media = new AdfNode("media").SetAttribute("type", "external").SetAttribute("url", "https://example.com/a.png");
         var container = new AdfNode("mediaSingle");
-        container.Content.Add(media);
-        container.Marks.Add(new AdfMark("link").SetAttribute("href", "https://example.com"));
-        Assert.True(AdfDocument.Create().Content(new[] { container }).Validate().IsValid);
+        container.AddContent(media);
+        container.AddMark(new AdfMark("link").SetAttribute("href", "https://example.com"));
+        Assert.True(AdfDocuments.Of(new[] { container }).Validate().IsValid);
         var panel = new AdfNode("panel");
-        panel.Content.Add(new AdfNode("paragraph"));
-        var document = AdfDocument.Create().Content(new[] { panel });
+        panel.AddContent(new AdfNode("paragraph"));
+        var document = AdfDocuments.Of(new[] { panel });
         Assert.Contains(document.Validate().Issues, issue => issue.Code == "ADF_PANEL_TYPE");
         panel.SetAttribute("panelType", "info");
         Assert.True(document.Validate().IsValid);
@@ -153,7 +153,7 @@ public sealed class AdfProjectionIntegrityTests {
 
     private static AdfDocument Paragraph(params AdfNode[] nodes) {
         var paragraph = new AdfNode("paragraph");
-        foreach (AdfNode node in nodes) paragraph.Content.Add(node);
-        return AdfDocument.Create().Content(new[] { paragraph });
+        foreach (AdfNode node in nodes) paragraph.AddContent(node);
+        return AdfDocuments.Of(new[] { paragraph });
     }
 }

@@ -196,10 +196,10 @@ public sealed class PdfReverseAttachmentLossTests {
     [Fact]
     public void VisualPageReportsOnlySelectedPageInteractionsAsOmitted() {
         byte[] source = PdfDocument.Create()
-            .Paragraph(paragraph => paragraph.AddLink("First", "https://example.com/first"))
+            .Paragraph(paragraph => paragraph.AddHyperlink("First", "https://example.com/first"))
             .TextAnnotation("First note")
             .PageBreak()
-            .Paragraph(paragraph => paragraph.AddLink("Second", "https://example.com/second"))
+            .Paragraph(paragraph => paragraph.AddHyperlink("Second", "https://example.com/second"))
             .TextAnnotation("Second note")
             .ToBytes();
         PdfDocument opened = PdfDocument.Load(new System.IO.MemoryStream(source));
@@ -239,7 +239,7 @@ public sealed class PdfReverseAttachmentLossTests {
     [Fact]
     public void VisualPageReportsUnsupportedLinkActionThatTypedLinkReaderSkips() {
         byte[] source = PdfDocument.Create()
-            .Paragraph(paragraph => paragraph.AddLink("Invoice link", "https://example.com/invoice"))
+            .Paragraph(paragraph => paragraph.AddHyperlink("Invoice link", "https://example.com/invoice"))
             .ToBytes();
         byte[] marker = Encoding.ASCII.GetBytes("/S /URI");
         int actionOffset = -1;

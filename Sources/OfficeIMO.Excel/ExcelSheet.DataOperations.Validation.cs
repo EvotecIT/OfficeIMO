@@ -18,7 +18,7 @@ namespace OfficeIMO.Excel {
 
             string formula = BuildInlineValidationListFormula(items);
 
-            AppendStandardDataValidation(a1Range, "list", null, formula, null, allowBlank, null, null);
+            AppendStandardDataValidation(a1Range, ExcelDataValidationType.List, null, formula, null, allowBlank, null, null);
         }
 
         /// <summary>
@@ -38,7 +38,7 @@ namespace OfficeIMO.Excel {
                     nameof(namedRange));
             }
 
-            AppendStandardDataValidation(a1Range, "list", null, normalizedNamedRange, null, allowBlank, null, null);
+            AppendStandardDataValidation(a1Range, ExcelDataValidationType.List, null, normalizedNamedRange, null, allowBlank, null, null);
         }
 
         /// <summary>
@@ -68,7 +68,7 @@ namespace OfficeIMO.Excel {
                     nameof(sourceA1Range));
             }
 
-            AppendStandardDataValidation(a1Range, "list", null, formula, null, allowBlank, null, null);
+            AppendStandardDataValidation(a1Range, ExcelDataValidationType.List, null, formula, null, allowBlank, null, null);
         }
 
         /// <summary>
@@ -77,7 +77,7 @@ namespace OfficeIMO.Excel {
         internal void CreateDataValidationWholeNumber(string a1Range, ExcelDataValidationOperator @operator, int formula1, int? formula2 = null, bool allowBlank = true, string? errorTitle = null, string? errorMessage = null) {
             string f1 = InvariantNumberText.Get(formula1);
             string? f2 = formula2.HasValue ? InvariantNumberText.Get(formula2.Value) : null;
-            ValidationAdd(a1Range, "whole", @operator, f1, f2, allowBlank, errorTitle, errorMessage);
+            ValidationAdd(a1Range, ExcelDataValidationType.Whole, @operator, f1, f2, allowBlank, errorTitle, errorMessage);
         }
 
         /// <summary>
@@ -86,7 +86,7 @@ namespace OfficeIMO.Excel {
         internal void CreateDataValidationDecimal(string a1Range, ExcelDataValidationOperator @operator, double formula1, double? formula2 = null, bool allowBlank = true, string? errorTitle = null, string? errorMessage = null) {
             string f1 = InvariantNumberText.Get(formula1);
             string? f2 = formula2.HasValue ? InvariantNumberText.Get(formula2.Value) : null;
-            ValidationAdd(a1Range, "decimal", @operator, f1, f2, allowBlank, errorTitle, errorMessage);
+            ValidationAdd(a1Range, ExcelDataValidationType.Decimal, @operator, f1, f2, allowBlank, errorTitle, errorMessage);
         }
 
         /// <summary>
@@ -95,7 +95,7 @@ namespace OfficeIMO.Excel {
         internal void CreateDataValidationDate(string a1Range, ExcelDataValidationOperator @operator, DateTime formula1, DateTime? formula2 = null, bool allowBlank = true, string? errorTitle = null, string? errorMessage = null) {
             string f1 = InvariantNumberText.Get(ExcelDateSystemConverter.ToSerial(formula1, _excelDocument.DateSystem));
             string? f2 = formula2.HasValue ? InvariantNumberText.Get(ExcelDateSystemConverter.ToSerial(formula2.Value, _excelDocument.DateSystem)) : null;
-            ValidationAdd(a1Range, "date", @operator, f1, f2, allowBlank, errorTitle, errorMessage);
+            ValidationAdd(a1Range, ExcelDataValidationType.Date, @operator, f1, f2, allowBlank, errorTitle, errorMessage);
         }
 
         /// <summary>
@@ -104,7 +104,7 @@ namespace OfficeIMO.Excel {
         internal void CreateDataValidationTime(string a1Range, ExcelDataValidationOperator @operator, TimeSpan formula1, TimeSpan? formula2 = null, bool allowBlank = true, string? errorTitle = null, string? errorMessage = null) {
             string f1 = InvariantNumberText.Get(ExcelDateSystemConverter.ToSerial(formula1));
             string? f2 = formula2.HasValue ? InvariantNumberText.Get(ExcelDateSystemConverter.ToSerial(formula2.Value)) : null;
-            ValidationAdd(a1Range, "time", @operator, f1, f2, allowBlank, errorTitle, errorMessage);
+            ValidationAdd(a1Range, ExcelDataValidationType.Time, @operator, f1, f2, allowBlank, errorTitle, errorMessage);
         }
 
         /// <summary>
@@ -113,7 +113,7 @@ namespace OfficeIMO.Excel {
         internal void CreateDataValidationTextLength(string a1Range, ExcelDataValidationOperator @operator, int formula1, int? formula2 = null, bool allowBlank = true, string? errorTitle = null, string? errorMessage = null) {
             string f1 = formula1.ToString(System.Globalization.CultureInfo.InvariantCulture);
             string? f2 = formula2?.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            ValidationAdd(a1Range, "textLength", @operator, f1, f2, allowBlank, errorTitle, errorMessage);
+            ValidationAdd(a1Range, ExcelDataValidationType.TextLength, @operator, f1, f2, allowBlank, errorTitle, errorMessage);
         }
 
         /// <summary>
@@ -121,10 +121,10 @@ namespace OfficeIMO.Excel {
         /// </summary>
         internal void CreateDataValidationCustomFormula(string a1Range, string formula, bool allowBlank = true, string? errorTitle = null, string? errorMessage = null) {
             if (string.IsNullOrWhiteSpace(formula)) throw new ArgumentNullException(nameof(formula));
-            ValidationAdd(a1Range, "custom", null, formula, null, allowBlank, errorTitle, errorMessage);
+            ValidationAdd(a1Range, ExcelDataValidationType.Custom, null, formula, null, allowBlank, errorTitle, errorMessage);
         }
 
-        private void ValidationAdd(string a1Range, string type, ExcelDataValidationOperator? @operator, string formula1, string? formula2, bool allowBlank, string? errorTitle, string? errorMessage) {
+        private void ValidationAdd(string a1Range, ExcelDataValidationType type, ExcelDataValidationOperator? @operator, string formula1, string? formula2, bool allowBlank, string? errorTitle, string? errorMessage) {
             if (string.IsNullOrWhiteSpace(a1Range)) throw new ArgumentNullException(nameof(a1Range));
             if (string.IsNullOrWhiteSpace(formula1)) throw new ArgumentNullException(nameof(formula1));
             if (formula1.Length > MaxDataValidationFormulaLength) {
@@ -144,13 +144,13 @@ namespace OfficeIMO.Excel {
             AppendStandardDataValidation(a1Range, type, @operator, formula1, formula2, allowBlank, errorTitle, errorMessage);
         }
 
-        private void AppendStandardDataValidation(string range, string type, ExcelDataValidationOperator? @operator,
+        private void AppendStandardDataValidation(string range, ExcelDataValidationType type, ExcelDataValidationOperator? @operator,
             string formula1, string? formula2, bool allowBlank, string? errorTitle, string? errorMessage) {
             bool showError = !string.IsNullOrEmpty(errorTitle) || !string.IsNullOrEmpty(errorMessage);
-            AppendDataValidationRule(new ExcelDataValidationInfo {
+            AppendDataValidationRule(new ExcelDataValidation {
                 Range = range,
                 Type = type,
-                Operator = @operator?.ToOpenXmlToken(),
+                Operator = @operator,
                 AllowBlank = allowBlank,
                 ShowErrorMessage = showError,
                 ErrorTitle = showError ? errorTitle : null,

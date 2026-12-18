@@ -87,7 +87,7 @@ public sealed class PowerPointVbaProjectReadTests {
             Assert.False(presentation.HasVbaProject);
         } else {
             byte[] callerOwned = (byte[])bytes.Clone();
-            presentation.VbaProject(callerOwned);
+            presentation.SetVbaProjectBytes(callerOwned);
             callerOwned[callerOwned.Length - 1] ^= 0xFF;
             Assert.Equal(bytes, presentation.GetVbaProjectBytes());
             Assert.False(presentation.InspectVbaProjectMetadata()!.HasSignature);
@@ -137,7 +137,7 @@ public sealed class PowerPointVbaProjectReadTests {
             VbaProjectPart expected = baselinePart.AddNewPart<VbaProjectPart>();
             using var input = new MemoryStream(bytes, writable: false);
             expected.FeedData(input);
-            presentation.VbaProject(bytes);
+            presentation.SetVbaProjectBytes(bytes);
 
             Assert.Equal(bytes, presentation.GetVbaProjectBytes());
             Assert.Equal(expected.Uri.OriginalString, presentation.InspectVbaProjectMetadata()!.PartUri);
@@ -151,7 +151,7 @@ public sealed class PowerPointVbaProjectReadTests {
         using var original = PowerPointDocument.Create();
         using var presentation = PowerPointDocument.Load(new MemoryStream(original.ToBytes(), writable: false));
         byte[] bytes = ReadInertProject();
-        presentation.VbaProject(bytes);
+        presentation.SetVbaProjectBytes(bytes);
 
         using var refused = new MemoryStream();
         OfficeConversionReport report = Assert.Throws<OfficeConversionException>(() => presentation.Save(refused)).Report;
@@ -216,7 +216,7 @@ public sealed class PowerPointVbaProjectReadTests {
 
         using var presentation = PowerPointDocument.Load(modified);
         if (remove) Assert.True(presentation.RemoveVbaProject());
-        else presentation.VbaProject(bytes);
+        else presentation.SetVbaProjectBytes(bytes);
         byte[] saved = presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptm });
 
         using var actual = OfficeOpcPackage.Open(new MemoryStream(saved, writable: false));
@@ -244,7 +244,7 @@ public sealed class PowerPointVbaProjectReadTests {
         fixture.Position = 0;
 
         using var presentation = PowerPointDocument.Load(fixture);
-        presentation.VbaProject(project);
+        presentation.SetVbaProjectBytes(project);
         byte[] saved = presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptm });
 
         using var sdk = PresentationDocument.Open(new MemoryStream(saved, writable: false), false);
@@ -327,7 +327,7 @@ public sealed class PowerPointVbaProjectReadTests {
         const string projectRelationship = "http://schemas.microsoft.com/office/2006/relationships/vbaProject";
         OfficeVbaProject project = OfficeVbaProject.Create("SourceFixture");
         project.AddModule("Helpers", "' original source");
-        byte[] original = project.Write().GetBytes();
+        byte[] original = project.Write().ToBytes();
         byte[] fixture = CreateFixture(original, includeSignature: true);
         if (hasCache) {
             using var reader = OfficeOpcPackage.Open(new MemoryStream(fixture, writable: false));
@@ -345,8 +345,8 @@ public sealed class PowerPointVbaProjectReadTests {
         }
 
         using var presentation = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
-        Assert.Throws<InvalidDataException>(() => presentation.ReadVbaProject(new OfficeVbaReadOptions { MaxProjectBytes = 1 }));
-        OfficeVbaProject source = presentation.ReadVbaProject()!;
+        Assert.Throws<InvalidDataException>(() => presentation.GetVbaProject(new OfficeVbaReadOptions { MaxProjectBytes = 1 }));
+        OfficeVbaProject source = presentation.GetVbaProject()!;
         Assert.Contains("original source", Assert.Single(source.Modules).Source);
         presentation.VbaProject(source, new OfficeVbaEditOptions { MaxRecoveryBytes = 1 });
         Assert.True(presentation.InspectVbaProjectMetadata()!.HasSignature);
@@ -359,14 +359,14 @@ public sealed class PowerPointVbaProjectReadTests {
         Assert.Equal(original, presentation.GetVbaProjectBytes());
 
         var options = new OfficeVbaEditOptions { RemoveSignatures = true };
-        byte[] expected = source.Write(options).GetBytes();
+        byte[] expected = source.Write(options).ToBytes();
         presentation.VbaProject(source, options);
         Assert.Equal(expected, presentation.GetVbaProjectBytes());
         byte[] saved = presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptm });
 
         using var reopened = PowerPointDocument.Load(new MemoryStream(saved, writable: false));
         Assert.False(reopened.InspectVbaProjectMetadata()!.HasSignature);
-        Assert.Contains("revised source", Assert.Single(reopened.ReadVbaProject()!.Modules).Source);
+        Assert.Contains("revised source", Assert.Single(reopened.GetVbaProject()!.Modules).Source);
         using var package = OfficeOpcPackage.Open(new MemoryStream(saved, writable: false));
         Assert.Equal(hasCache, package.PartExists(cachePart));
         Assert.Equal(hasCache, package.PartExists(olePart));
@@ -379,7 +379,7 @@ public sealed class PowerPointVbaProjectReadTests {
     [Fact]
     public void AddsADetachedSourceProjectToAnOwnedPresentation() {
         using var presentation = PowerPointDocument.Create();
-        Assert.Null(presentation.ReadVbaProject());
+        Assert.Null(presentation.GetVbaProject());
         OfficeVbaProject project = OfficeVbaProject.Create();
         project.AddModule("Helpers", "' source only");
 
@@ -387,7 +387,7 @@ public sealed class PowerPointVbaProjectReadTests {
         byte[] saved = presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptm });
 
         using var reopened = PowerPointDocument.Load(new MemoryStream(saved, writable: false));
-        Assert.Contains("source only", Assert.Single(reopened.ReadVbaProject()!.Modules).Source);
+        Assert.Contains("source only", Assert.Single(reopened.GetVbaProject()!.Modules).Source);
     }
 
     [Theory]
@@ -398,7 +398,7 @@ public sealed class PowerPointVbaProjectReadTests {
     public void DetachedVbaSourceOperationsRejectMalformedPackageRelationships(string defect) {
         OfficeVbaProject source = OfficeVbaProject.Create();
         source.AddModule("Helpers", "' original source");
-        byte[] original = source.Write().GetBytes();
+        byte[] original = source.Write().ToBytes();
         byte[] seed = CreateFixture(original, includeSignature: false);
         using var info = OfficeOpcPackage.Open(new MemoryStream(seed, writable: false));
         string main = info.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType)!;
@@ -423,7 +423,7 @@ public sealed class PowerPointVbaProjectReadTests {
         byte[] fixture = output.ToArray();
 
         using var reader = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
-        Assert.Throws<InvalidDataException>(() => reader.ReadVbaProject());
+        Assert.Throws<InvalidDataException>(() => reader.GetVbaProject());
 
         using var writer = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
         source.SetModuleSource("Helpers", "' changed source");

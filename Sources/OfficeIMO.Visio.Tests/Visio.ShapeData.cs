@@ -81,7 +81,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("$#,##0", loadedServer.FindShapeData("MonthlyCost")!.Format);
             Assert.True(loadedServer.FindShapeData("MonthlyCost")!.Verify);
 
-            loadedServer.Data["Owner"] = "Platform";
+            loadedServer.SetShapeData("Owner", "Platform");
             Assert.Equal("Platform", loadedServer.GetShapeDataValue("Owner"));
             loaded.Save(updatedPath);
 
@@ -221,7 +221,7 @@ namespace OfficeIMO.Tests {
             VisioShapeDataSchema schema = VisioShapeDataSchema.Create()
                 .Field("Owner", "Owner", VisioShapeDataType.String, "Unassigned");
             VisioShape shape = new("shape", OfficeLength.Inches(0), OfficeLength.Inches(0), OfficeLength.Inches(1), OfficeLength.Inches(1), "Shape");
-            shape.Data["Owner"] = "Ops";
+            shape.SetShapeData("Owner", "Ops");
 
             schema.ApplyTo(shape);
 

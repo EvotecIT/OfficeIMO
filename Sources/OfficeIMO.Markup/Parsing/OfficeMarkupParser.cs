@@ -48,7 +48,7 @@ public static partial class OfficeMarkupParser {
         var markdownOptions = CreateMarkdownOptions(options);
         if (!TryMapOfficeSyntax(source, document, profile, diagnostics, markdownOptions)) {
             var markdownDocument = MarkdownReader.ParseProjectionWithBlockSpans(source, markdownOptions);
-            MapMarkdownBlocks(markdownDocument.Blocks, document.Blocks, profile, diagnostics, markdownOptions);
+            MapMarkdownBlocks(markdownDocument.Blocks, document.BlockList, profile, diagnostics, markdownOptions);
         }
 
         if (options.Validate) {

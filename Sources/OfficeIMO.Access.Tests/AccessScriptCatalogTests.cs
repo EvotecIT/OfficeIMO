@@ -23,7 +23,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.True(document.Capabilities.Single(c => c.Operation == "application.macro.create").IsSupported);
             Assert.False(document.Capabilities.Single(c => c.Operation == "application.macro.edit").IsSupported);
             Assert.Throws<ArgumentException>(() => document.Macros.Add("AutoKeys", AccessMacroAction.Beep));
-            var original = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            var original = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.ToBytes());
             var count = document.Macros.Count;
             using (document.BeginUpdate()) {
                 document.Macros.Add("ReviewOrder", AccessMacroAction.StopMacro);
@@ -43,7 +43,7 @@ namespace OfficeIMO.Access.Tests {
                 Assert.Throws<NotSupportedException>(() => copy.Macros["StopHere"].Actions(AccessMacroAction.Beep));
                 Assert.False(copy.Macros["AutoExec"].HasDefinition);
             }
-            var saved = copy.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            var saved = copy.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.ToBytes());
             Assert.Equal(original.Count + 1, saved.Count);
             foreach (var entry in original) {
                 var bytes = saved[entry.Key];
@@ -67,7 +67,7 @@ namespace OfficeIMO.Access.Tests {
                 removeStorage: keepFolder ? null : "Scripts"));
             Assert.Empty(app.Macros);
             Assert.True(app.Capabilities.Single(c => c.Operation == "application.macro.create").IsSupported);
-            var before = app.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            var before = app.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.ToBytes());
             using (app.BeginUpdate()) {
                 app.Macros.Add("Review", AccessMacroAction.Beep);
                 Assert.Single(app.Macros);
@@ -83,7 +83,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(2, saved.Macros.Count);
             Assert.Single(saved.Macros["Review"].Definition!.Actions, AccessMacroAction.StopMacro);
             Assert.Single(saved.Macros["Another"].Definition!.Actions, AccessMacroAction.Beep);
-            var after = saved.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            var after = saved.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.ToBytes());
             Assert.Equal(before.Count + 3, after.Count);
             foreach (var entry in before) Assert.Equal(entry.Value, after[entry.Key]);
         }
@@ -115,7 +115,7 @@ namespace OfficeIMO.Access.Tests {
         }
 
         private static AccessDocument OpaqueScripts(AccessDocument source) {
-            var changes = source.Macros.Select(m => m.Streams.Single()).ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            var changes = source.Macros.Select(m => m.Streams.Single()).ToDictionary(s => s.Path, s => s.Payload.ToBytes());
             foreach (var bytes in changes.Values) bytes[40] = 255;
             return Open(source.NativeDatabase!.BuildApplicationStreamReplacement(changes, 16 * 1024 * 1024, default));
         }

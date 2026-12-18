@@ -982,7 +982,7 @@ namespace OfficeIMO.Tests {
 
             VisioDocument loaded = VisioDocument.Load(filePath);
             VisioShape shape = Assert.Single(loaded.Pages[0].Shapes);
-            shape.Data["Status"] = "Closed";
+            shape.SetShapeData("Status", "Closed");
 
             string savedPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             loaded.Save(savedPath);
@@ -1021,7 +1021,7 @@ namespace OfficeIMO.Tests {
 
             VisioDocument loaded = VisioDocument.Load(filePath);
             VisioShape shape = Assert.Single(loaded.Pages[0].Shapes);
-            shape.Data["Status"] = "Closed";
+            shape.SetShapeData("Status", "Closed");
 
             string savedPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             loaded.Save(savedPath);

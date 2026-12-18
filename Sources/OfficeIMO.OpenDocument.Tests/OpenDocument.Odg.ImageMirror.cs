@@ -22,7 +22,7 @@ public class OpenDocumentOdgImageMirrorTests {
             for (int i = 0; i < 2; i++) {
                 var page = read.Pages[i];
                 Assert.Equal(mirror, page.Shapes[0].Mirror);
-                Assert.Equal(bytes, page.Shapes[0].GetImageBytes());
+                Assert.Equal(bytes, page.Shapes[0].ToBytes());
                 var drawing = page.ProjectDrawing().RequireSupported().Value;
                 var projection = Assert.Single(drawing.Elements.OfType<OfficeDrawingImage>()).Projection;
                 var parity = i == 0 ? OdfImageMirror.HorizontalOnOddPages : OdfImageMirror.HorizontalOnEvenPages;
@@ -53,7 +53,7 @@ public class OpenDocumentOdgImageMirrorTests {
             var raster = OfficeDrawingRasterRenderer.Render(drawing);
             Assert.Equal(OfficeColor.FromRgb(0, 0, 255), raster.GetPixel(45, 70));
             Assert.Equal(OfficeColor.FromRgb(255, 0, 0), raster.GetPixel(150, 70));
-            Assert.Equal(bytes, read.Pages[0].Shapes[0].GetImageBytes());
+            Assert.Equal(bytes, read.Pages[0].Shapes[0].ToBytes());
             Assert.Contains("scale(-1 1)", OfficeDrawingSvgExporter.ToSvg(drawing));
         }
     }
@@ -85,7 +85,7 @@ public class OpenDocumentOdgImageMirrorTests {
         var sibling = page.Shapes.AddImage(bytes, image.Bounds, new OdfImageOptions { FileName = "sibling.png" }); sibling.Element.SetAttributeValue(OdfNamespaces.Draw+"style-name",parent.Name);
         Assert.Equal(OdfImageMirror.Horizontal,image.Mirror); image.Mirror = OdfImageMirror.None;
         Assert.Equal(OdfImageMirror.Horizontal,sibling.Mirror); Assert.Equal(OdfImageMirror.None,image.Mirror);
-        image.Mirror = null; Assert.Equal(OdfImageMirror.Horizontal,image.Mirror); Assert.Equal(bytes,image.GetImageBytes());
+        image.Mirror = null; Assert.Equal(OdfImageMirror.Horizontal,image.Mirror); Assert.Equal(bytes,image.ToBytes());
     }
 
     [Theory]
@@ -101,7 +101,7 @@ public class OpenDocumentOdgImageMirrorTests {
         var result = page.ProjectDrawing(); var projected = Assert.Single(result.Value.Elements.OfType<OfficeDrawingImage>());
         Assert.False(projected.Projection.FlipHorizontal); Assert.Equal(.25,projected.Projection.SourceCrop.Right,4);
         Assert.Contains(result.Report.Mappings,m=>m.Feature.EndsWith(":image-mirror") && m.Status==OdfConversionMappingStatus.Unsupported);
-        Assert.Equal(bytes,image.GetImageBytes()); Assert.Equal(before,document.GetXml("content.xml").ToString());
+        Assert.Equal(bytes,image.ToBytes()); Assert.Equal(before,document.GetXml("content.xml").ToString());
         Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
     }
 

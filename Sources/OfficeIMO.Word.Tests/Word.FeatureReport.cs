@@ -28,7 +28,7 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Choice").AddCheckBox(true, "Approval", "ApprovalTag");
                 document.AddParagraph("External ").AddHyperlink("site", new Uri("https://example.com"));
                 document.AddEmbeddedFragment("<html><body><p>Imported</p></body></html>", WordAlternativeFormatImportPartType.Html);
-                document.AddVbaProject(System.Text.Encoding.ASCII.GetBytes("OfficeIMO macro placeholder"));
+                document.SetVbaProjectBytes(System.Text.Encoding.ASCII.GetBytes("OfficeIMO macro placeholder"));
                 document.ApplicationProperties.HasDigitalSignatureMetadata = true;
                 document.Save(new WordSaveOptions { SignatureMutationPolicy = OfficeSignatureMutationPolicy.PreserveSignatureMarkup });
             }
@@ -226,7 +226,7 @@ namespace OfficeIMO.Tests {
                     Author = "OfficeIMO",
                     Year = "2026"
                 };
-                document.BibliographySources[source.Tag!] = source;
+                document.AddBibliographySource(source);
                 document.AddCitation(source.Tag!);
                 document.Save();
             }

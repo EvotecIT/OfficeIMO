@@ -126,8 +126,19 @@ public abstract class OfficeMarkupNode {
 
     /// <summary>Gets the semantic category of this node.</summary>
     public OfficeMarkupNodeKind Kind { get; }
-    /// <summary>Gets mutable, case-insensitively keyed directive attributes.</summary>
-    public IDictionary<string, string> Attributes => _attributes;
+    /// <summary>Gets the case-insensitively keyed directive attributes. Use <see cref="SetAttribute"/> and <see cref="RemoveAttribute"/> to change them.</summary>
+    public IReadOnlyDictionary<string, string> Attributes => _attributes;
+    internal Dictionary<string, string> AttributeMap => _attributes;
+
+    /// <summary>Sets a directive attribute, replacing any value with the same case-insensitive name.</summary>
+    public void SetAttribute(string name, string value) {
+        if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Attribute name is required.", nameof(name));
+        _attributes[name] = value ?? throw new ArgumentNullException(nameof(value));
+    }
+
+    /// <summary>Removes a directive attribute.</summary>
+    /// <returns><c>true</c> when the attribute was present.</returns>
+    public bool RemoveAttribute(string name) => _attributes.Remove(name);
     /// <summary>Gets or sets the original markup for this node, when retained.</summary>
     /// <remarks>For parser-produced nodes, the getter may render a retained Markdown block on first access.</remarks>
     public string? SourceText {
@@ -200,8 +211,17 @@ public sealed class OfficeMarkupDocument {
     /// except in paths. <see langword="null"/> when the markup has none.
     /// </summary>
     public FrontMatterBlock? FrontMatter { get; set; }
-    /// <summary>Gets the mutable top-level block sequence.</summary>
-    public IList<OfficeMarkupBlock> Blocks => _blocks;
+    /// <summary>Gets the top-level block sequence. Use <see cref="AddBlock"/> and <see cref="RemoveBlock"/> to change it.</summary>
+    public IReadOnlyList<OfficeMarkupBlock> Blocks => _blocks;
+    internal List<OfficeMarkupBlock> BlockList => _blocks;
+
+    /// <summary>Adds a block, or inserts it at <paramref name="index"/>.</summary>
+    /// <returns>The added block.</returns>
+    public OfficeMarkupBlock AddBlock(OfficeMarkupBlock block, int? index = null) => _blocks.AddChild(block, index, nameof(block));
+
+    /// <summary>Removes a block.</summary>
+    /// <returns><c>true</c> when the block was removed.</returns>
+    public bool RemoveBlock(OfficeMarkupBlock block) => _blocks.Remove(block);
 
     /// <summary>Enumerates top-level blocks and blocks nested in slides, sections, lists or columns in depth-first order.</summary>
     public IEnumerable<OfficeMarkupBlock> DescendantsAndSelf() {
@@ -293,8 +313,17 @@ public sealed class OfficeMarkupListBlock : OfficeMarkupBlock {
     public bool Ordered { get; }
     /// <summary>Gets the supplied starting number; unordered lists retain it too.</summary>
     public int Start { get; }
-    /// <summary>Gets the mutable list of items.</summary>
-    public IList<OfficeMarkupListItem> Items => _items;
+    /// <summary>Gets the list items. Use <see cref="AddItem"/> and <see cref="RemoveItem"/> to change them.</summary>
+    public IReadOnlyList<OfficeMarkupListItem> Items => _items;
+    internal List<OfficeMarkupListItem> ItemList => _items;
+
+    /// <summary>Adds an item, or inserts it at <paramref name="index"/>.</summary>
+    /// <returns>The added item.</returns>
+    public OfficeMarkupListItem AddItem(OfficeMarkupListItem item, int? index = null) => _items.AddChild(item, index);
+
+    /// <summary>Removes an item.</summary>
+    /// <returns><c>true</c> when the item was removed.</returns>
+    public bool RemoveItem(OfficeMarkupListItem item) => _items.Remove(item);
 }
 
 /// <summary>A list item with optional task state and nested blocks.</summary>
@@ -314,8 +343,17 @@ public sealed class OfficeMarkupListItem {
     public bool IsTask { get; }
     /// <summary>Gets the supplied checked state.</summary>
     public bool IsChecked { get; }
-    /// <summary>Gets mutable blocks nested under the item.</summary>
-    public IList<OfficeMarkupBlock> Blocks => _blocks;
+    /// <summary>Gets the blocks nested under the item. Use <see cref="AddBlock"/> and <see cref="RemoveBlock"/> to change them.</summary>
+    public IReadOnlyList<OfficeMarkupBlock> Blocks => _blocks;
+    internal List<OfficeMarkupBlock> BlockList => _blocks;
+
+    /// <summary>Adds a block, or inserts it at <paramref name="index"/>.</summary>
+    /// <returns>The added block.</returns>
+    public OfficeMarkupBlock AddBlock(OfficeMarkupBlock block, int? index = null) => _blocks.AddChild(block, index, nameof(block));
+
+    /// <summary>Removes a block.</summary>
+    /// <returns><c>true</c> when the block was removed.</returns>
+    public bool RemoveBlock(OfficeMarkupBlock block) => _blocks.Remove(block);
 }
 
 /// <summary>A fenced code block with a language label and source content.</summary>
@@ -363,17 +401,25 @@ public sealed class OfficeMarkupImageBlock : OfficeMarkupBlock {
 
 /// <summary>A table represented by header strings and rows of string cells.</summary>
 public sealed class OfficeMarkupTableBlock : OfficeMarkupBlock {
-    private readonly List<string> _headers = new List<string>();
-    private readonly List<IReadOnlyList<string>> _rows = new List<IReadOnlyList<string>>();
+    private List<string> _headers = new List<string>();
+    private List<IReadOnlyList<string>> _rows = new List<IReadOnlyList<string>>();
 
     /// <summary>Creates an empty table.</summary>
     public OfficeMarkupTableBlock() : base(OfficeMarkupNodeKind.Table) {
     }
 
-    /// <summary>Gets the mutable header cells.</summary>
-    public IList<string> Headers => _headers;
-    /// <summary>Gets the mutable row sequence; each row is exposed as a read-only list.</summary>
-    public IList<IReadOnlyList<string>> Rows => _rows;
+    /// <summary>Gets or sets the header cells. Setting it copies the cells.</summary>
+    public IReadOnlyList<string> Headers {
+        get => _headers;
+        set => _headers = new List<string>(value ?? throw new ArgumentNullException(nameof(value)));
+    }
+    internal List<string> HeaderList => _headers;
+    /// <summary>Gets or sets the rows of cells. Setting it copies the rows.</summary>
+    public IReadOnlyList<IReadOnlyList<string>> Rows {
+        get => _rows;
+        set => _rows = OfficeMarkupCells.CopyRows(value, nameof(value));
+    }
+    internal List<IReadOnlyList<string>> RowList => _rows;
 }
 
 /// <summary>A diagram source block with a renderer hint.</summary>
@@ -424,8 +470,17 @@ public sealed class OfficeMarkupSlideBlock : OfficeMarkupBlock {
     public string? Placement { get; set; }
     /// <summary>Gets or sets an optional column-count hint.</summary>
     public int? Columns { get; set; }
-    /// <summary>Gets the mutable sequence of slide blocks.</summary>
-    public IList<OfficeMarkupBlock> Blocks => _blocks;
+    /// <summary>Gets the slide blocks. Use <see cref="AddBlock"/> and <see cref="RemoveBlock"/> to change them.</summary>
+    public IReadOnlyList<OfficeMarkupBlock> Blocks => _blocks;
+    internal List<OfficeMarkupBlock> BlockList => _blocks;
+
+    /// <summary>Adds a block, or inserts it at <paramref name="index"/>.</summary>
+    /// <returns>The added block.</returns>
+    public OfficeMarkupBlock AddBlock(OfficeMarkupBlock block, int? index = null) => _blocks.AddChild(block, index, nameof(block));
+
+    /// <summary>Removes a block.</summary>
+    /// <returns><c>true</c> when the block was removed.</returns>
+    public bool RemoveBlock(OfficeMarkupBlock block) => _blocks.Remove(block);
 }
 
 /// <summary>A document page-break request.</summary>
@@ -451,8 +506,17 @@ public sealed class OfficeMarkupSectionBlock : OfficeMarkupBlock {
     public string? PageSize { get; set; }
     /// <summary>Gets or sets the requested page orientation.</summary>
     public string? Orientation { get; set; }
-    /// <summary>Gets the mutable sequence of section blocks.</summary>
-    public IList<OfficeMarkupBlock> Blocks => _blocks;
+    /// <summary>Gets the section blocks. Use <see cref="AddBlock"/> and <see cref="RemoveBlock"/> to change them.</summary>
+    public IReadOnlyList<OfficeMarkupBlock> Blocks => _blocks;
+    internal List<OfficeMarkupBlock> BlockList => _blocks;
+
+    /// <summary>Adds a block, or inserts it at <paramref name="index"/>.</summary>
+    /// <returns>The added block.</returns>
+    public OfficeMarkupBlock AddBlock(OfficeMarkupBlock block, int? index = null) => _blocks.AddChild(block, index, nameof(block));
+
+    /// <summary>Removes a block.</summary>
+    /// <returns><c>true</c> when the block was removed.</returns>
+    public bool RemoveBlock(OfficeMarkupBlock block) => _blocks.Remove(block);
 }
 
 /// <summary>Text requested for a document header or footer.</summary>
@@ -498,7 +562,7 @@ public sealed class OfficeMarkupSheetBlock : OfficeMarkupBlock {
 /// <summary>A workbook range address and rows of cell values.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class OfficeMarkupRangeBlock : OfficeMarkupBlock {
-    private readonly List<IReadOnlyList<string>> _values = new List<IReadOnlyList<string>>();
+    private List<IReadOnlyList<string>> _values = new List<IReadOnlyList<string>>();
 
     /// <summary>Creates a range block, treating a null address as empty.</summary>
     public OfficeMarkupRangeBlock(string address) : base(OfficeMarkupNodeKind.Range) {
@@ -509,8 +573,12 @@ public sealed class OfficeMarkupRangeBlock : OfficeMarkupBlock {
     public string Address { get; }
     /// <summary>Gets or sets an optional sheet name.</summary>
     public string? Sheet { get; set; }
-    /// <summary>Gets the mutable row sequence of cell values.</summary>
-    public IList<IReadOnlyList<string>> Values => _values;
+    /// <summary>Gets or sets the rows of cell values. Setting it copies the rows.</summary>
+    public IReadOnlyList<IReadOnlyList<string>> Values {
+        get => _values;
+        set => _values = OfficeMarkupCells.CopyRows(value, nameof(value));
+    }
+    internal List<IReadOnlyList<string>> ValueList => _values;
 }
 
 /// <summary>A formula expression associated with a workbook cell.</summary>
@@ -627,7 +695,16 @@ public sealed class OfficeMarkupColumnBlock : OfficeMarkupBlock {
     public string Body { get; }
     /// <summary>Gets the parsed body blocks, including caller-applied Markdown transforms.</summary>
     /// <remarks>Parser-produced blocks remain authoritative when empty. Manually constructed Body-only columns use default Markdown parsing.</remarks>
-    public IList<OfficeMarkupBlock> Blocks => _blocks;
+    public IReadOnlyList<OfficeMarkupBlock> Blocks => _blocks;
+    internal List<OfficeMarkupBlock> BlockList => _blocks;
+
+    /// <summary>Adds a block, or inserts it at <paramref name="index"/>.</summary>
+    /// <returns>The added block.</returns>
+    public OfficeMarkupBlock AddBlock(OfficeMarkupBlock block, int? index = null) => _blocks.AddChild(block, index, nameof(block));
+
+    /// <summary>Removes a block.</summary>
+    /// <returns><c>true</c> when the block was removed.</returns>
+    public bool RemoveBlock(OfficeMarkupBlock block) => _blocks.Remove(block);
     // An empty transform result is different from an unparsed, manually authored Body.
     internal bool HasParsedBody { get; set; }
     /// <summary>Gets or sets an optional width expression.</summary>
@@ -673,17 +750,17 @@ public sealed class OfficeMarkupExtensionBlock : OfficeMarkupBlock {
     private readonly ReadOnlyDictionary<string, string> _readOnlyAttributes;
 
     /// <summary>Creates an extension block and snapshots the supplied attributes.</summary>
-    public OfficeMarkupExtensionBlock(string command, IDictionary<string, string> attributes, string body)
+    public OfficeMarkupExtensionBlock(string command, IReadOnlyDictionary<string, string> attributes, string body)
         : base(OfficeMarkupNodeKind.Extension) {
         Command = command ?? string.Empty;
         Body = body ?? string.Empty;
         if (attributes != null) {
             foreach (var pair in attributes) {
-                Attributes[pair.Key] = pair.Value;
+                AttributeMap[pair.Key] = pair.Value;
             }
         }
 
-        _readOnlyAttributes = new ReadOnlyDictionary<string, string>(new Dictionary<string, string>(Attributes, StringComparer.OrdinalIgnoreCase));
+        _readOnlyAttributes = new ReadOnlyDictionary<string, string>(new Dictionary<string, string>(AttributeMap, StringComparer.OrdinalIgnoreCase));
     }
 
     /// <summary>Gets the directive command, or empty when null was supplied.</summary>
@@ -691,7 +768,7 @@ public sealed class OfficeMarkupExtensionBlock : OfficeMarkupBlock {
     /// <summary>Gets the directive body, or empty when null was supplied.</summary>
     public string Body { get; }
     /// <summary>Gets the read-only snapshot of attributes supplied at construction.</summary>
-    /// <remarks>The inherited <see cref="OfficeMarkupNode.Attributes"/> dictionary remains independently mutable.</remarks>
+    /// <remarks>The inherited <see cref="OfficeMarkupNode.Attributes"/> can still be changed through <see cref="OfficeMarkupNode.SetAttribute"/>.</remarks>
     public IReadOnlyDictionary<string, string> ExtensionAttributes => _readOnlyAttributes;
 }
 
@@ -704,4 +781,15 @@ public sealed class OfficeMarkupRawMarkdownBlock : OfficeMarkupBlock {
 
     /// <summary>Gets the retained Markdown text.</summary>
     public string Markdown { get; }
+}
+
+internal static class OfficeMarkupCells {
+    internal static List<IReadOnlyList<string>> CopyRows(IEnumerable<IReadOnlyList<string>>? rows, string parameterName) {
+        if (rows == null) throw new ArgumentNullException(parameterName);
+        var copy = new List<IReadOnlyList<string>>();
+        foreach (var row in rows) {
+            copy.Add((row ?? throw new ArgumentException("Rows cannot be null.", parameterName)).ToArray());
+        }
+        return copy;
+    }
 }

@@ -665,7 +665,7 @@ namespace OfficeIMO.Tests {
                 sheet.AddComment(3, 1, "Footer note");
                 sheet.Cell(4, 1).Value("Trailing");
                 sheet.AddComment(4, 1, "Trailing note");
-                sheet.SetHyperlink(3, 1, new Uri("https://example.org"));
+                sheet.AddHyperlink(3, 1, new Uri("https://example.org"));
                 sheet.Range("C3").ConditionalFormat().Formula("C3>0");
                 document.Save();
             }
@@ -851,7 +851,7 @@ namespace OfficeIMO.Tests {
                     sourceTable.Save();
                 });
                 var sheet = document["Region Template"];
-                sheet.SetHyperlink("A9", new Uri("https://example.com/help"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "Help" });
+                sheet.AddHyperlink("A9", new Uri("https://example.com/help"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "Help" });
                 sheet.SetInternalLink(11, 1, "'Region Template'!A1", "Back to top");
                 sheet.AddComment("A10", "Template note", author: "Template");
                 sheet.AddImage(10, 3, png, new OfficeIMO.Excel.ExcelImageOptions {
@@ -1025,7 +1025,7 @@ namespace OfficeIMO.Tests {
                 template.Range("A1:B1").Merge();
                 template.ColumnWidth(1, ExcelColumnWidth.Characters(18));
                 template.Range("A3").ConditionalFormat().Formula("A3>0");
-                template.SetHyperlink("B3", new Uri("https://example.com/help"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "Help" });
+                template.AddHyperlink("B3", new Uri("https://example.com/help"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "Help" });
                 template.Cell("A4").Value("Name");
                 template.Cell("A5").Value("Sample");
                 template.AddTable("A4:A5", hasHeaderRow: true, name: "TemplateTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);

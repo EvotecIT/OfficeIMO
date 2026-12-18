@@ -10,9 +10,9 @@ public sealed class BibliographyReviewWave56RegressionTests {
         string carrier = "<" + (owner == "record" ? "record" : field) + " custom=\"" + value + "\" />";
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.EndNoteXml });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Title" };
-        document.Items.Add(item);
-        if (owner == "record") item.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.EndNoteXml, field, carrier));
-        else document.NativeEntries.Add(new BibliographyNativeEntry(BibliographyFormat.EndNoteXml, "attributes", carrier, field));
+        document.AddItem(item);
+        if (owner == "record") item.AddNativeField(new BibliographyNativeField(BibliographyFormat.EndNoteXml, field, carrier));
+        else document.AddNativeEntry(new BibliographyNativeEntry(BibliographyFormat.EndNoteXml, "attributes", carrier, field));
 
         BibliographyWriteResult permissive = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
         BibliographyConversionLossException strict = Assert.Throws<BibliographyConversionLossException>(() =>
@@ -30,8 +30,8 @@ public sealed class BibliographyReviewWave56RegressionTests {
     [Fact]
     public void EndNote_attribute_character_references_remain_exact() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.EndNoteXml });
-        document.NativeEntries.Add(new BibliographyNativeEntry(BibliographyFormat.EndNoteXml, "attributes", "<xml custom=\"A&#x9;B&#xA;C&#xD;D\" />", "xml"));
-        document.Items.Add(new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Title" });
+        document.AddNativeEntry(new BibliographyNativeEntry(BibliographyFormat.EndNoteXml, "attributes", "<xml custom=\"A&#x9;B&#xA;C&#xD;D\" />", "xml"));
+        document.AddItem(new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Title" });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyNativeEntry reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).NativeEntries,

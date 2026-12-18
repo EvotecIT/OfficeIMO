@@ -341,10 +341,10 @@ notes.StartNumber = 1;
 notes.NumberingRestart = WordNoteNumberRestart.EachSection;
 ```
 
-`AddVbaProject(path, bytes or stream)` returns the attached `WordVbaProject`.
-Use its `ToBytes`, `Save`, `Modules` and `Remove` members while the document is
-open. Replacing or removing the project invalidates earlier project handles.
-Reading and attaching a project never executes its code.
+`SetVbaProjectBytes(bytes or stream)` attaches a `vbaProject.bin` payload,
+`GetVbaProjectBytes()` reads it back, `GetVbaProject()` returns its modules as an
+editable `OfficeVbaProject`, and `RemoveVbaProject()` removes it. Reading and
+attaching a project never executes its code.
 
 ## Editable list levels
 
@@ -1006,7 +1006,7 @@ and `offclearsig.exe` are not runtime dependencies. OfficeIMO does not execute V
 
 ### VBA source editing
 
-`ReadVbaProject()` returns a detached [native VBA model](officeimo.core-guide.md#native-vba-projects),
+`GetVbaProject()` returns a detached [native VBA model](officeimo.core-guide.md#native-vba-projects),
 or `null` when the document has no project. Apply edits explicitly:
 
 ```csharp
@@ -1014,7 +1014,7 @@ using OfficeIMO;
 using OfficeIMO.Word;
 
 using var document = WordDocument.Load("automation.docm");
-OfficeVbaProject project = document.ReadVbaProject()!;
+OfficeVbaProject project = document.GetVbaProject()!;
 project.SetModuleSource("Helpers",
     "Public Function Value() As Long\r\nValue = 73\r\nEnd Function\r\n");
 document.VbaProject(project);

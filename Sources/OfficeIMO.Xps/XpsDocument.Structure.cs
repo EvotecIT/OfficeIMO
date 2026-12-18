@@ -4,23 +4,26 @@ public sealed partial class XpsDocument {
     /// <summary>Fixed documents in sequence order. Repeated references share the same editable document.</summary>
     public IReadOnlyList<XpsFixedDocument> Documents => _documents.AsReadOnly();
 
-    /// <summary>Appends an empty fixed document to this sequence.</summary>
-    public XpsFixedDocument AddDocument() => InsertDocument(_documents.Count);
-
-    /// <summary>Inserts a new empty fixed document. Existing parts and relationships are retained.</summary>
-    public XpsFixedDocument InsertDocument(int index) {
-        CheckIndex(index, _documents.Count, true);
+    /// <summary>Adds an empty fixed document to this sequence, at the end or at a zero-based index. Existing parts and relationships are retained.</summary>
+    /// <param name="index">Zero-based position, or <c>null</c> to append the document.</param>
+    public XpsFixedDocument AddDocument(int? index = null) {
+        int position = index ?? _documents.Count;
+        CheckIndex(position, _documents.Count, true);
         string name = NewPartName("Documents/", "/FixedDocument.fdoc");
         var document = new XpsFixedDocument(this, name, new XElement(XName.Get("FixedDocument", XpsPackage.Namespace(Format))));
-        InsertDocumentCore(index, document);
+        InsertDocumentCore(position, document);
         return document;
     }
-    /// <summary>Inserts another reference to a fixed document owned by this package, including a removed document.</summary>
-    public void InsertDocument(int index, XpsFixedDocument document) {
+    /// <summary>Adds another reference to a fixed document owned by this package, including a removed document.</summary>
+    /// <param name="document">Fixed document of this package.</param>
+    /// <param name="index">Zero-based position, or <c>null</c> to append the reference.</param>
+    public XpsFixedDocument AddDocument(XpsFixedDocument document, int? index = null) {
         ArgumentNullException.ThrowIfNull(document);
         if (document.Owner != this) throw new ArgumentException("The fixed document belongs to another package.", nameof(document));
-        CheckIndex(index, _documents.Count, true);
-        InsertDocumentCore(index, document);
+        int position = index ?? _documents.Count;
+        CheckIndex(position, _documents.Count, true);
+        InsertDocumentCore(position, document);
+        return document;
     }
     private void InsertDocumentCore(int index, XpsFixedDocument document) {
         var sequence = new XElement(_sequenceMarkup);

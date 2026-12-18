@@ -911,7 +911,7 @@ presentation.AddCustomShow("Executive review", new[] { titleSlide, summarySlide 
 ```
 
 `GetVbaProjectBytes()`, `SetVbaProject(byte[], ...)`, and `RemoveVbaProject()` handle
-validated, bounded compound-storage content. `ReadVbaProject()` and the typed
+validated, bounded compound-storage content. `GetVbaProject()` and the typed
 `SetVbaProject(OfficeVbaProject, ...)` overload use the
 [shared native VBA source model](officeimo.core-guide.md#native-vba-projects):
 

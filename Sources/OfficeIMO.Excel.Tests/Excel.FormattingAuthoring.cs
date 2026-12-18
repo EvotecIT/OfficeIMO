@@ -204,9 +204,9 @@ public sealed class ExcelFormattingAuthoringTests {
             .WithSurfaces(OfficeTheme.Modern.Surfaces.With(dangerFill: OfficeColor.Parse("#FFEEDD")));
         using var document = ExcelDocument.Create(new ExcelCreateOptions { Theme = theme });
         var sheet = document.AddSheet("Rules");
-        var rule = sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
-            Source = source, Range = "A1:A3", Type = "Expression", Formulas = new[] { "A1>0" },
-            DifferentialFontBold = true, DifferentialFontColorArgb = "FF112233", DifferentialFillColorArgb = "FF445566"
+        var rule = sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
+            Source = source, Range = "A1:A3", Type = ExcelConditionalFormatType.Expression, Formulas = new[] { "A1>0" },
+            DifferentialFontBold = true, DifferentialFontColor = OfficeColor.Parse("#112233"), DifferentialFillColor = OfficeColor.Parse("#445566")
         });
         var sibling = sheet.CloneConditionalFormattingRule(rule, "B1:B3");
         rule.StopIfTrue = true;
@@ -214,12 +214,12 @@ public sealed class ExcelFormattingAuthoringTests {
         var updated = sheet.SetConditionalFormattingColors(rule, OfficeColor.Accent4, OfficeColor.FromRgba(0x12, 0x34, 0x56, 0x80));
         Assert.True(updated.StopIfTrue);
         Assert.True(updated.DifferentialFontBold);
-        Assert.Equal("FFA1B2C3", updated.DifferentialFontColorArgb);
-        Assert.Equal("80123456", updated.DifferentialFillColorArgb);
-        Assert.Equal("FF112233", sheet.GetConditionalFormattingRules("B1:B3").Single().DifferentialFontColorArgb);
+        Assert.Equal(OfficeColor.Parse("#A1B2C3"), updated.DifferentialFontColor);
+        Assert.Equal(OfficeColor.Parse("#12345680"), updated.DifferentialFillColor);
+        Assert.Equal(OfficeColor.Parse("#112233"), sheet.GetConditionalFormattingRules("B1:B3").Single().DifferentialFontColor);
         var defaults = sheet.SetConditionalFormattingColors(sibling);
-        Assert.Equal("FF1122AA", defaults.DifferentialFontColorArgb);
-        Assert.Equal("FFFFEEDD", defaults.DifferentialFillColorArgb);
+        Assert.Equal(OfficeColor.Parse("#1122AA"), defaults.DifferentialFontColor);
+        Assert.Equal(OfficeColor.Parse("#FFEEDD"), defaults.DifferentialFillColor);
         Assert.True(defaults.DifferentialFontBold);
         Assert.Throws<InvalidOperationException>(() => document.AddSheet("Other").SetConditionalFormattingColors(rule, OfficeColor.Red));
         using var package = SpreadsheetDocument.Open(new MemoryStream(document.ToBytes()), false);

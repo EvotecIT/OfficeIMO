@@ -54,7 +54,7 @@ internal static partial class OneNoteSemanticMapper {
                         ?? version.LastModifiedUtc;
                     version.MostRecentAuthor = ReadReferencedAuthor(historySpace, proxy, AuthorMostRecent)
                         ?? version.MostRecentAuthor;
-                    page.VersionHistory.Add(version);
+                    page.VersionHistoryList.Add(version);
                 }
             }
         }

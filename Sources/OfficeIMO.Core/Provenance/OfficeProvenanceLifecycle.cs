@@ -120,7 +120,7 @@ public static class OfficeProvenanceLifecycle {
 
             case OfficeProvenanceTransformationPolicy.RemoveInvalidated:
                 OfficeProvenanceRemovalResult removal = OfficeProvenanceRemover.Remove(candidateBytes, candidate, options.Removal);
-                OfficeFileCommit.WriteAllBytes(output, removal.ToArray());
+                OfficeFileCommit.WriteAllBytes(output, removal.ToBytes());
                 return new OfficeProvenanceTransformationResult(
                     options.Policy,
                     changed,

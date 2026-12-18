@@ -68,8 +68,8 @@ public sealed class JupyterPdfExportOptions : OfficeOutputOptions {
         IncludeOutputs = IncludeOutputs,
         IncludeExecutionCounts = IncludeExecutionCounts,
         // A notebook shows its document title and author above the first cell, as it always has.
-        Title = MarkdownOptions.PdfOptions.Metadata.Title,
-        Author = MarkdownOptions.PdfOptions.Metadata.Author,
+        Title = MarkdownOptions.PdfOptions.Properties.Title,
+        Author = MarkdownOptions.PdfOptions.Properties.Author,
         MaxImageBytes = MarkdownOptions.MaxDataUriImageBytes
     };
 }

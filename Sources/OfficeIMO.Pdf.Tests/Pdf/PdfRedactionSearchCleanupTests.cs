@@ -66,7 +66,7 @@ public class PdfRedactionSearchCleanupTests {
         Assert.True(plan.Areas.Count >= 2);
         Assert.Empty(info.FormFields);
         Assert.Empty(info.Attachments);
-        Assert.Null(info.Metadata.Title);
+        Assert.Null(info.Properties.Title);
         Assert.True(verification.IsVerified);
         Assert.True(verification.ManagedRenderingChecked);
         Assert.Equal(2, verification.ExternalValidationResults.Count);

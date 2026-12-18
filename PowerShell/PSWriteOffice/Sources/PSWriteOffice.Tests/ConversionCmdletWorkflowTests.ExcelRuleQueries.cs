@@ -36,12 +36,12 @@ public sealed partial class ConversionCmdletWorkflowTests {
         Assert.Equal("Data", item.Properties["SheetName"].Value);
         Assert.Equal("Data", item.Properties["Sheet"].Value);
         if (command == "Get-OfficeExcelValidation") {
-            var rule = Assert.IsType<ExcelDataValidationInfo>(item.BaseObject);
+            var rule = Assert.IsType<ExcelDataValidation>(item.BaseObject);
             Assert.Equal("A2:A3", rule.Range);
             Assert.Contains("Open", rule.Formula1, StringComparison.Ordinal);
             Assert.Null(Assert.Single(sheet.GetDataValidations("A2")).PromptTitle);
         } else {
-            var rule = Assert.IsType<ExcelConditionalFormattingInfo>(item.BaseObject);
+            var rule = Assert.IsType<ExcelConditionalFormat>(item.BaseObject);
             Assert.Equal("A2:A3", rule.Range);
             Assert.True(Assert.Single(sheet.GetConditionalFormattingRules("A2")).StopIfTrue);
         }

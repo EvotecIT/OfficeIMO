@@ -30,7 +30,7 @@ public sealed class CslPunctuationBoundaryTests {
         BibliographyDocument document = BibliographyDocument.Parse(json, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         CslStyle style = CslStyle.Parse("<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"in-text\"><citation><layout>" + layout + "</layout></citation></style>");
         var citation = new CslCitation("cite");
-        citation.Items.Add(new CslCitationItem("one"));
+        citation.AddItem(new CslCitationItem("one"));
         return new CslProcessor(document, style, new CslRenderOptions { OutputFormat = html ? CslOutputFormat.Html : CslOutputFormat.PlainText }).Render(new[] { citation }).Citations.Single().Content;
     }
 }

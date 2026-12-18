@@ -5,7 +5,7 @@ public class InvoiceTaxGroupingScaleTests {
     public void ManyDistinctRatesPreserveAmountsAndDeclaredBreakdownMatches() {
         Invoice invoice = InvoiceFixture.Create();
         for (int index = 1; index <= 15000; index++)
-            invoice.AllowancesAndCharges.Add(new InvoiceAllowanceCharge {
+            invoice.AddAllowanceCharge(new InvoiceAllowanceCharge {
                 IsCharge = true, Amount = 0m, Reason = "Rate group",
                 Tax = new InvoiceTaxCategory { Code = "S", Rate = 1m + index / 10000m }
             });

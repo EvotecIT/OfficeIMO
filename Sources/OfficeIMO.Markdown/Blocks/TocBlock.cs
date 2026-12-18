@@ -42,8 +42,17 @@ public sealed class TocBlock : MarkdownBlock, IMarkdownBlock, ISyntaxMarkdownBlo
     public bool RequireTopLevel { get; set; } = true;
     /// <summary>True when a TOC builder already emitted the title as the preceding heading.</summary>
     public bool TitleHeadingAlreadyRendered { get; set; }
-    /// <summary>Entries included in the TOC.</summary>
-    public IList<Entry> Entries { get; } = new List<Entry>();
+    /// <summary>Entries included in the TOC. Use <see cref="AddEntry"/> and <see cref="RemoveEntry"/> to change them.</summary>
+    public IReadOnlyList<Entry> Entries => EntryList;
+    internal List<Entry> EntryList { get; } = new List<Entry>();
+
+    /// <summary>Adds an entry to the TOC, or inserts it at <paramref name="index"/>.</summary>
+    /// <returns>The added entry.</returns>
+    public Entry AddEntry(Entry entry, int? index = null) => EntryList.AddChild(entry, index, nameof(entry));
+
+    /// <summary>Removes an entry from the TOC.</summary>
+    /// <returns><c>true</c> when the entry was part of the TOC.</returns>
+    public bool RemoveEntry(Entry entry) => EntryList.Remove(entry);
 
     /// <inheritdoc />
     string IMarkdownBlock.RenderMarkdown() {

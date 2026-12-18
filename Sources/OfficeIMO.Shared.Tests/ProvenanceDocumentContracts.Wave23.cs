@@ -17,7 +17,7 @@ public sealed partial class ProvenanceDocumentContracts {
             Convert.ToBase64String(CreateManifestStore()) + "</script></head><body>café</body></html>";
 
         OfficeProvenanceRemovalResult result = HtmlProvenance.Remove(html);
-        string output = Encoding.UTF8.GetString(result.ToArray());
+        string output = Encoding.UTF8.GetString(result.ToBytes());
 
         Assert.Contains("charset=\"utf-8\"", output, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("windows-1252", output, StringComparison.OrdinalIgnoreCase);
@@ -44,7 +44,7 @@ public sealed partial class ProvenanceDocumentContracts {
         OfficeProvenanceRemovalResult result = OdfDocument.RemoveProvenance(package, "document.odt", new OfficeProvenanceRemovalOptions {
             SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures
         });
-        XDocument manifest = XDocument.Parse(Encoding.UTF8.GetString(ReadZipEntry(result.ToArray(), "META-INF/manifest.xml")));
+        XDocument manifest = XDocument.Parse(Encoding.UTF8.GetString(ReadZipEntry(result.ToBytes(), "META-INF/manifest.xml")));
 
         Assert.DoesNotContain(manifest.Descendants(), element =>
             string.Equals((string?)element.Attribute(XName.Get("full-path", "urn:oasis:names:tc:opendocument:xmlns:manifest:1.0")), signaturePath, StringComparison.Ordinal));
@@ -64,7 +64,7 @@ public sealed partial class ProvenanceDocumentContracts {
 
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(package, "document.docx");
 
-        Assert.DoesNotContain("content_credential.c2pa", Encoding.UTF8.GetString(ReadZipEntry(result.ToArray(), "_rels/.rels")), StringComparison.Ordinal);
-        Assert.DoesNotContain("content_credential.c2pa", Encoding.UTF8.GetString(ReadZipEntry(result.ToArray(), "[Content_Types].xml")), StringComparison.Ordinal);
+        Assert.DoesNotContain("content_credential.c2pa", Encoding.UTF8.GetString(ReadZipEntry(result.ToBytes(), "_rels/.rels")), StringComparison.Ordinal);
+        Assert.DoesNotContain("content_credential.c2pa", Encoding.UTF8.GetString(ReadZipEntry(result.ToBytes(), "[Content_Types].xml")), StringComparison.Ordinal);
     }
 }

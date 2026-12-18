@@ -175,15 +175,15 @@ public sealed class SpreadsheetTemporalValidationConversionTests {
         using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(converted.ToBytes()));
         var validations = reopened.Sheets.Single().GetDataValidations();
         Assert.Equal(2, validations.Count);
-        var date = Assert.Single(validations, validation => validation.Type == "date");
-        Assert.Equal("between", date.Operator);
+        var date = Assert.Single(validations, validation => validation.Type == ExcelDataValidationType.Date);
+        Assert.Equal(ExcelDataValidationOperator.Between, date.Operator);
         Assert.False(date.AllowBlank);
         Assert.Equal(ExcelDateSystemConverter.ToSerial(firstDate, ExcelDateSystem.NineteenHundred),
             double.Parse(date.Formula1!, CultureInfo.InvariantCulture), 8);
         Assert.Equal(ExcelDateSystemConverter.ToSerial(secondDate, ExcelDateSystem.NineteenHundred),
             double.Parse(date.Formula2!, CultureInfo.InvariantCulture), 8);
-        var clock = Assert.Single(validations, validation => validation.Type == "time");
-        Assert.Equal("equal", clock.Operator);
+        var clock = Assert.Single(validations, validation => validation.Type == ExcelDataValidationType.Time);
+        Assert.Equal(ExcelDataValidationOperator.Equal, clock.Operator);
         Assert.Equal(time.TotalDays, double.Parse(clock.Formula1!, CultureInfo.InvariantCulture), 12);
         Assert.DoesNotContain(toExcel.Report.Mappings, mapping => mapping.Feature == "validations"
             && mapping.Status == OdfConversionMappingStatus.Unsupported);
@@ -207,10 +207,10 @@ public sealed class SpreadsheetTemporalValidationConversionTests {
         using ExcelDocument target = conversion.Value;
         var validations = target.Sheets.Single().GetDataValidations();
         Assert.Equal(2, validations.Count);
-        Assert.Contains(validations, validation => validation.Type == "date"
-            && validation.Operator == "between");
-        Assert.Contains(validations, validation => validation.Type == "time"
-            && validation.Operator == "greaterThanOrEqual");
+        Assert.Contains(validations, validation => validation.Type == ExcelDataValidationType.Date
+            && validation.Operator == ExcelDataValidationOperator.Between);
+        Assert.Contains(validations, validation => validation.Type == ExcelDataValidationType.Time
+            && validation.Operator == ExcelDataValidationOperator.GreaterThanOrEqual);
         Assert.DoesNotContain(conversion.Report.Mappings, mapping => mapping.Feature == "validations"
             && mapping.Status == OdfConversionMappingStatus.Unsupported);
     }

@@ -20,8 +20,8 @@ public sealed class AttachmentTests {
             Assert.Equal(large, File.ReadAllBytes(external));
 
             OneNoteEmbeddedFile[] fromPath = Attachments(OneNoteSection.Load(path));
-            Assert.Equal(large, fromPath[0].Bytes!.ToArray(long.MaxValue));
-            Assert.Equal(small, fromPath[1].Bytes!.ToArray(long.MaxValue));
+            Assert.Equal(large, fromPath[0].Bytes!.ToBytes(long.MaxValue));
+            Assert.Equal(small, fromPath[1].Bytes!.ToBytes(long.MaxValue));
 
             using var stream = new MemoryStream(File.ReadAllBytes(path));
             OneNoteSection detached = OneNoteSection.Load(stream);
@@ -29,7 +29,7 @@ public sealed class AttachmentTests {
             Assert.Contains(detached.Diagnostics, diagnostic => diagnostic.Code == "ONENOTE_EXTERNAL_FILE_UNAVAILABLE");
             stream.Position = 0;
             OneNoteSection pointed = OneNoteSection.Load(stream, new OneNoteLoadOptions { ExternalFileFolder = Path.Combine(folder, "Files_onefiles") });
-            Assert.Equal(large, Attachments(pointed)[0].Bytes!.ToArray(long.MaxValue));
+            Assert.Equal(large, Attachments(pointed)[0].Bytes!.ToBytes(long.MaxValue));
         } finally {
             Directory.Delete(folder, true);
         }
@@ -78,7 +78,7 @@ public sealed class AttachmentTests {
                 ExternalFilePathFilter = candidate => !candidate.EndsWith("private.bin", StringComparison.Ordinal)
             });
             OneNoteBinaryPayload payload = Attachments(loaded)[0].Bytes!;
-            Assert.Equal(large, payload.ToArray(long.MaxValue));
+            Assert.Equal(large, payload.ToBytes(long.MaxValue));
 
             string target = Path.Combine(Path.GetDirectoryName(external)!, "private.bin");
             File.Move(external, target);
@@ -88,7 +88,7 @@ public sealed class AttachmentTests {
                 return; // Creating symbolic links needs a privilege this machine does not grant.
             }
 
-            Assert.Throws<UnauthorizedAccessException>(() => payload.ToArray(long.MaxValue));
+            Assert.Throws<UnauthorizedAccessException>(() => payload.ToBytes(long.MaxValue));
         } finally {
             Directory.Delete(folder, true);
         }
@@ -113,7 +113,7 @@ public sealed class AttachmentTests {
             loaded.Save(path, options);
 
             Assert.Equal(original, File.ReadAllBytes(external));
-            Assert.Equal(changed, Attachments(OneNoteSection.Load(path))[0].Bytes!.ToArray(long.MaxValue));
+            Assert.Equal(changed, Attachments(OneNoteSection.Load(path))[0].Bytes!.ToBytes(long.MaxValue));
         } finally {
             Directory.Delete(folder, true);
         }
@@ -157,14 +157,14 @@ public sealed class AttachmentTests {
         var options = new OneNoteSaveOptions { ExternalFileMinimumBytes = 1024 };
 
         OneNoteNotebook package = OneNotePackageReader.Read(new MemoryStream(notebook.ToBytes(options)), "Files.onepkg");
-        Assert.Equal(large, Attachments(Assert.Single(package.Sections))[0].Bytes!.ToArray(long.MaxValue));
+        Assert.Equal(large, Attachments(Assert.Single(package.Sections))[0].Bytes!.ToBytes(long.MaxValue));
 
         string folder = Path.Combine(Path.GetTempPath(), "officeimo-onenote-" + Guid.NewGuid().ToString("N"));
         try {
             notebook.SaveToDirectory(folder, options);
             Assert.Single(Directory.GetFiles(Path.Combine(folder, "Files_onefiles"), "*.onebin"));
             OneNoteNotebook reread = OneNoteNotebook.Load(Path.Combine(folder, "Open Notebook.onetoc2"));
-            Assert.Equal(large, Attachments(Assert.Single(reread.Sections))[0].Bytes!.ToArray(long.MaxValue));
+            Assert.Equal(large, Attachments(Assert.Single(reread.Sections))[0].Bytes!.ToBytes(long.MaxValue));
         } finally {
             if (Directory.Exists(folder)) Directory.Delete(folder, true);
         }
@@ -180,7 +180,7 @@ public sealed class AttachmentTests {
 
             Assert.Equal("attachment", file.Kind);
             Assert.Null(file.SkipReason);
-            Assert.Equal(file.Element.Bytes!.ToArray(long.MaxValue), written);
+            Assert.Equal(file.Element.Bytes!.ToBytes(long.MaxValue), written);
             using (SHA256 sha = SHA256.Create()) Assert.Equal(file.Sha256, BitConverter.ToString(sha.ComputeHash(written)).Replace("-", "").ToLowerInvariant());
             Assert.Equal(file.Sha256 + Path.GetExtension(file.FileName)!.ToLowerInvariant(), file.OutputName);
             Assert.Single(OneNoteFileExtractor.Extract(section, folder));
@@ -199,8 +199,8 @@ public sealed class AttachmentTests {
     private static OneNoteSection Section(byte[] large, byte[] small) {
         var section = OneNoteSection.Create().Name("Files");
         var page = new OneNotePage { Title = "Attachments" };
-        page.DirectContent.Add(new OneNoteEmbeddedFile { FileName = "large.bin", Bytes = OneNoteBinaryPayload.FromBytes(large) });
-        page.DirectContent.Add(new OneNoteEmbeddedFile { FileName = "small.bin", Bytes = OneNoteBinaryPayload.FromBytes(small) });
+        page.AddDirectContent(new OneNoteEmbeddedFile { FileName = "large.bin", Bytes = OneNoteBinaryPayload.FromBytes(large) });
+        page.AddDirectContent(new OneNoteEmbeddedFile { FileName = "small.bin", Bytes = OneNoteBinaryPayload.FromBytes(small) });
         section.AddPage(page);
         return section;
     }

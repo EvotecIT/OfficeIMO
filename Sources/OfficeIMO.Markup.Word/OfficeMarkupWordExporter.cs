@@ -287,7 +287,7 @@ internal sealed class OfficeMarkupWordExporter {
             _ => WordParagraphStyle.Heading9
         };
 
-    private static WordSectionBreakType ParseSectionMark(IDictionary<string, string> attributes) {
+    private static WordSectionBreakType ParseSectionMark(IReadOnlyDictionary<string, string> attributes) {
         var value = GetAttribute(attributes, "break") ?? GetAttribute(attributes, "sectionBreak");
         return Normalize(value) switch {
             "continuous" => WordSectionBreakType.Continuous,
@@ -297,7 +297,7 @@ internal sealed class OfficeMarkupWordExporter {
         };
     }
 
-    private static OfficeHeaderFooterKind ParseHeaderFooterType(IDictionary<string, string> attributes) {
+    private static OfficeHeaderFooterKind ParseHeaderFooterType(IReadOnlyDictionary<string, string> attributes) {
         var value = Normalize(GetAttribute(attributes, "type") ?? GetAttribute(attributes, "kind"));
         return value switch {
             "first" or "firstpage" => OfficeHeaderFooterKind.First,
@@ -374,7 +374,7 @@ internal sealed class OfficeMarkupWordExporter {
         return normalizedPath.StartsWith(normalizedDirectory, StringComparison.OrdinalIgnoreCase);
     }
 
-    private static int? GetInt(IDictionary<string, string> attributes, string name) {
+    private static int? GetInt(IReadOnlyDictionary<string, string> attributes, string name) {
         var value = GetAttribute(attributes, name);
         if (string.IsNullOrWhiteSpace(value) || value!.IndexOf('%') >= 0) {
             return null;
@@ -383,7 +383,7 @@ internal sealed class OfficeMarkupWordExporter {
         return int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var result) ? result : null;
     }
 
-    private static string? GetAttribute(IDictionary<string, string> attributes, string name) =>
+    private static string? GetAttribute(IReadOnlyDictionary<string, string> attributes, string name) =>
         attributes.TryGetValue(name, out var value) ? value : null;
 
     private static string Normalize(string? value) =>

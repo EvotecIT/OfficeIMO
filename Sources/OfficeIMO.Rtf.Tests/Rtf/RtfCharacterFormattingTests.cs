@@ -14,9 +14,9 @@ public class RtfCharacterFormattingTests {
         paragraph.Alignment = OfficeAlignment.Distribute;
         paragraph.AddHyperlink("Link", new Uri("https://example.org/")).TargetFrame = "reportPane";
         var document = word.ToRtf();
-        document.AddStyle(71, "Distributed").ParagraphAlignment = OfficeAlignment.Distribute;
+        document.AddStyle(71, "Distributed").Alignment = OfficeAlignment.Distribute;
         var parsed = RtfDocument.Parse(document.ToRtf());
-        Assert.Equal(OfficeAlignment.Distribute, parsed.Styles.Single(s => s.Name == "Distributed").ParagraphAlignment);
+        Assert.Equal(OfficeAlignment.Distribute, parsed.Styles.Single(s => s.Name == "Distributed").Alignment);
         using var reopened = parsed.ToWord();
         Assert.Equal("reportPane", Assert.Single(reopened.Hyperlinks).TargetFrame);
         Assert.Equal(OfficeAlignment.Distribute, reopened.Paragraphs.First().Alignment);

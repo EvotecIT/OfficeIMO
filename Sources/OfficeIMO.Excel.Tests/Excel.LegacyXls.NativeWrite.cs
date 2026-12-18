@@ -3331,26 +3331,26 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(TimeSpan.FromHours(9).TotalDays.ToString(CultureInfo.InvariantCulture), timeValidation.Formula1);
 
                 ExcelSheet projectedSheet = result.Document.Sheets[0];
-                ExcelDataValidationInfo projectedList = Assert.Single(projectedSheet.GetDataValidations("B2:B5"));
-                Assert.Equal("list", projectedList.Type);
+                ExcelDataValidation projectedList = Assert.Single(projectedSheet.GetDataValidations("B2:B5"));
+                Assert.Equal(ExcelDataValidationType.List, projectedList.Type);
                 Assert.Equal("\"Open,Closed,Pending\"", projectedList.Formula1);
                 Assert.True(projectedList.SuppressDropDown);
-                Assert.Equal("warning", projectedList.ErrorStyle);
+                Assert.Equal(ExcelDataValidationErrorStyle.Warning, projectedList.ErrorStyle);
 
-                ExcelDataValidationInfo projectedWhole = Assert.Single(projectedSheet.GetDataValidations("C2:C5"));
-                Assert.Equal("whole", projectedWhole.Type);
-                Assert.Equal("between", projectedWhole.Operator);
+                ExcelDataValidation projectedWhole = Assert.Single(projectedSheet.GetDataValidations("C2:C5"));
+                Assert.Equal(ExcelDataValidationType.Whole, projectedWhole.Type);
+                Assert.Equal(ExcelDataValidationOperator.Between, projectedWhole.Operator);
                 Assert.Equal("1", projectedWhole.Formula1);
                 Assert.Equal("10", projectedWhole.Formula2);
 
-                ExcelDataValidationInfo projectedDecimal = Assert.Single(projectedSheet.GetDataValidations("D2:D5"));
-                Assert.Equal("decimal", projectedDecimal.Type);
-                Assert.Equal("greaterThan", projectedDecimal.Operator);
+                ExcelDataValidation projectedDecimal = Assert.Single(projectedSheet.GetDataValidations("D2:D5"));
+                Assert.Equal(ExcelDataValidationType.Decimal, projectedDecimal.Type);
+                Assert.Equal(ExcelDataValidationOperator.GreaterThan, projectedDecimal.Operator);
                 Assert.Equal("5.5", projectedDecimal.Formula1);
 
-                ExcelDataValidationInfo projectedTime = Assert.Single(projectedSheet.GetDataValidations("E2:E5"));
-                Assert.Equal("time", projectedTime.Type);
-                Assert.Equal("equal", projectedTime.Operator);
+                ExcelDataValidation projectedTime = Assert.Single(projectedSheet.GetDataValidations("E2:E5"));
+                Assert.Equal(ExcelDataValidationType.Time, projectedTime.Type);
+                Assert.Equal(ExcelDataValidationOperator.Equal, projectedTime.Operator);
             } finally {
                 TryDelete(openXmlPath);
                 TryDelete(xlsOutputPath);
@@ -3439,18 +3439,18 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("D2>0", expressionRule.Formula1);
 
                 ExcelSheet projectedSheet = result.Document.Sheets[0];
-                ExcelConditionalFormattingInfo projectedGreaterThan = Assert.Single(projectedSheet.GetConditionalFormattingRules("B2:B5"));
-                Assert.Equal("CellIs", projectedGreaterThan.Type);
-                Assert.Equal(nameof(OpenXmlConditionalFormattingOperatorValues.GreaterThan), projectedGreaterThan.Operator);
+                ExcelConditionalFormat projectedGreaterThan = Assert.Single(projectedSheet.GetConditionalFormattingRules("B2:B5"));
+                Assert.Equal(ExcelConditionalFormatType.CellIs, projectedGreaterThan.Type);
+                Assert.Equal(ExcelConditionalFormattingOperator.GreaterThan, projectedGreaterThan.Operator);
                 Assert.Equal(new[] { "10" }, projectedGreaterThan.Formulas);
 
-                ExcelConditionalFormattingInfo projectedBetween = Assert.Single(projectedSheet.GetConditionalFormattingRules("C2:C5"));
-                Assert.Equal("CellIs", projectedBetween.Type);
-                Assert.Equal(nameof(OpenXmlConditionalFormattingOperatorValues.Between), projectedBetween.Operator);
+                ExcelConditionalFormat projectedBetween = Assert.Single(projectedSheet.GetConditionalFormattingRules("C2:C5"));
+                Assert.Equal(ExcelConditionalFormatType.CellIs, projectedBetween.Type);
+                Assert.Equal(ExcelConditionalFormattingOperator.Between, projectedBetween.Operator);
                 Assert.Equal(new[] { "1", "5" }, projectedBetween.Formulas);
 
-                ExcelConditionalFormattingInfo projectedExpression = Assert.Single(projectedSheet.GetConditionalFormattingRules("D2:D5"));
-                Assert.Equal("Expression", projectedExpression.Type);
+                ExcelConditionalFormat projectedExpression = Assert.Single(projectedSheet.GetConditionalFormattingRules("D2:D5"));
+                Assert.Equal(ExcelConditionalFormatType.Expression, projectedExpression.Type);
                 Assert.Equal(new[] { "D2>0" }, projectedExpression.Formulas);
             } finally {
                 TryDelete(openXmlPath);

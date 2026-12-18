@@ -33,7 +33,7 @@ namespace OfficeIMO.Excel {
             }
 
             int maximumRules = (int)Math.Min(MaxConditionalRules, maximumRulesForWork);
-            IReadOnlyList<ExcelConditionalFormattingInfo> rules = sheet.GetConditionalFormattingRules(
+            IReadOnlyList<ExcelConditionalFormat> rules = sheet.GetConditionalFormattingRules(
                 range,
                 maximumRules,
                 out bool rulesTruncated);
@@ -67,13 +67,13 @@ namespace OfficeIMO.Excel {
                 : new ExcelConditionalVisualState(cellFormats, dataBars, icons);
         }
 
-        private static IReadOnlyList<ExcelConditionalFormattingInfo> ExcludeOversizedConditionalRules(
+        private static IReadOnlyList<ExcelConditionalFormat> ExcludeOversizedConditionalRules(
             ExcelSheet sheet,
-            IReadOnlyList<ExcelConditionalFormattingInfo> rules,
+            IReadOnlyList<ExcelConditionalFormat> rules,
             List<OfficeDiagnostic> diagnostics) {
-            var retained = new List<ExcelConditionalFormattingInfo>(rules.Count);
+            var retained = new List<ExcelConditionalFormat>(rules.Count);
             int remainingReferenceCells = MaxConditionalReferenceCells;
-            foreach (ExcelConditionalFormattingInfo rule in rules) {
+            foreach (ExcelConditionalFormat rule in rules) {
                 int inspectedCells = EnumerateReferenceCells(rule.Range, remainingReferenceCells + 1).Count();
                 if (inspectedCells <= remainingReferenceCells) {
                     remainingReferenceCells -= inspectedCells;
@@ -94,11 +94,11 @@ namespace OfficeIMO.Excel {
         private static List<ExcelVisualConditionalDataBar> BuildConditionalDataBars(
             ExcelSheet sheet,
             IReadOnlyList<ExcelVisualCell> cells,
-            IReadOnlyList<ExcelConditionalFormattingInfo> rules,
+            IReadOnlyList<ExcelConditionalFormat> rules,
             IReadOnlyDictionary<string, int> firstStoppingPriorityByCell) {
             var dataBars = new List<ExcelVisualConditionalDataBar>();
-            foreach (ExcelConditionalFormattingInfo rule in rules
-                .Where(rule => string.Equals(rule.Type, "DataBar", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(rule.DataBarColor))
+            foreach (ExcelConditionalFormat rule in rules
+                .Where(rule => rule.Type == ExcelConditionalFormatType.DataBar && rule.DataBarColor.HasValue)
                 .OrderBy(rule => NormalizePriority(rule.Priority))) {
                 if (!TryNormalizeArgb(rule.DataBarColor, out string? colorArgb) || colorArgb == null) {
                     continue;
@@ -141,14 +141,14 @@ namespace OfficeIMO.Excel {
         private static IReadOnlyDictionary<string, int> BuildFirstStoppingPriorityByCell(
             ExcelSheet sheet,
             IReadOnlyList<ExcelVisualCell> cells,
-            IReadOnlyList<ExcelConditionalFormattingInfo> rules,
+            IReadOnlyList<ExcelConditionalFormat> rules,
             DateTime conditionalFormattingDate) {
             var stoppedCells = new HashSet<string>(StringComparer.Ordinal);
             var result = new Dictionary<string, int>(StringComparer.Ordinal);
-            foreach (IGrouping<int, ExcelConditionalFormattingInfo> priorityGroup in rules
+            foreach (IGrouping<int, ExcelConditionalFormat> priorityGroup in rules
                 .OrderBy(rule => NormalizePriority(rule.Priority))
                 .GroupBy(rule => NormalizePriority(rule.Priority))) {
-                foreach (ExcelConditionalFormattingInfo stopRule in priorityGroup.Where(rule => rule.StopIfTrue)) {
+                foreach (ExcelConditionalFormat stopRule in priorityGroup.Where(rule => rule.StopIfTrue)) {
                     Dictionary<string, ExcelConditionalCellFormat> newlyStopped = BuildConditionalCellFormats(
                         sheet,
                         cells,
@@ -174,10 +174,10 @@ namespace OfficeIMO.Excel {
         private static void ReportUnsupportedConditionalRules(
             ExcelSheet sheet,
             IReadOnlyList<ExcelVisualCell> cells,
-            IReadOnlyList<ExcelConditionalFormattingInfo> rules,
+            IReadOnlyList<ExcelConditionalFormat> rules,
             DateTime conditionalFormattingDate,
             List<OfficeDiagnostic> diagnostics) {
-            foreach (ExcelConditionalFormattingInfo rule in rules) {
+            foreach (ExcelConditionalFormat rule in rules) {
                 string source = sheet.Name + "!" + rule.Range;
                 if (rule.Source == ExcelConditionalFormattingSource.Office2010Extension) {
                     diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
@@ -186,7 +186,7 @@ namespace OfficeIMO.Excel {
                         "Office extension conditional formatting is projected through the dependency-free renderer; Excel-specific extension details such as advanced data-bar geometry, custom icons, and inline extension styling may be approximated.",
                         source));
                 }
-                if (string.Equals(rule.Type, "IconSet", StringComparison.OrdinalIgnoreCase)) {
+                if (rule.Type == ExcelConditionalFormatType.IconSet) {
                     if (CanRenderIconSet(rule)) {
                         diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
                             OfficeDiagnosticSeverity.Information,
@@ -204,7 +204,7 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                if (string.Equals(rule.Type, "ColorScale", StringComparison.OrdinalIgnoreCase)) {
+                if (rule.Type == ExcelConditionalFormatType.ColorScale) {
                     if (rule.ColorScaleColors.Count < 2 ||
                         !TryNormalizeArgb(rule.ColorScaleColors[0], out _) ||
                         !TryNormalizeArgb(rule.ColorScaleColors[rule.ColorScaleColors.Count - 1], out _)) {
@@ -226,7 +226,7 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                if (string.Equals(rule.Type, "DataBar", StringComparison.OrdinalIgnoreCase)) {
+                if (rule.Type == ExcelConditionalFormatType.DataBar) {
                     if (!TryNormalizeArgb(rule.DataBarColor, out _)) {
                         diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
                             OfficeDiagnosticSeverity.Warning,
@@ -246,7 +246,7 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                if (string.Equals(rule.Type, "CellIs", StringComparison.OrdinalIgnoreCase)) {
+                if (rule.Type == ExcelConditionalFormatType.CellIs) {
                     if (ReportUnsupportedDifferentialFormat(rule, diagnostics, source)) {
                         continue;
                     }
@@ -263,7 +263,7 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                if (string.Equals(rule.Type, "Expression", StringComparison.OrdinalIgnoreCase)) {
+                if (rule.Type == ExcelConditionalFormatType.Expression) {
                     if (ReportUnsupportedDifferentialFormat(rule, diagnostics, source)) {
                         continue;
                     }
@@ -280,7 +280,7 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                if (string.Equals(rule.Type, "Top10", StringComparison.OrdinalIgnoreCase)) {
+                if (rule.Type == ExcelConditionalFormatType.Top10) {
                     if (ReportUnsupportedDifferentialFormat(rule, diagnostics, source)) {
                         continue;
                     }
@@ -297,8 +297,8 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                if (string.Equals(rule.Type, "DuplicateValues", StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(rule.Type, "UniqueValues", StringComparison.OrdinalIgnoreCase)) {
+                if (rule.Type == ExcelConditionalFormatType.DuplicateValues ||
+                    rule.Type == ExcelConditionalFormatType.UniqueValues) {
                     if (ReportUnsupportedDifferentialFormat(rule, diagnostics, source)) {
                         continue;
                     }
@@ -306,7 +306,7 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                if (string.Equals(rule.Type, "AboveAverage", StringComparison.OrdinalIgnoreCase)) {
+                if (rule.Type == ExcelConditionalFormatType.AboveAverage) {
                     if (ReportUnsupportedDifferentialFormat(rule, diagnostics, source)) {
                         continue;
                     }
@@ -366,7 +366,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static bool ReportUnsupportedDifferentialFormat(
-            ExcelConditionalFormattingInfo rule,
+            ExcelConditionalFormat rule,
             List<OfficeDiagnostic> diagnostics,
             string source) {
             if (!rule.DifferentialFormatId.HasValue || HasSupportedDifferentialFormat(rule)) {
@@ -384,43 +384,43 @@ namespace OfficeIMO.Excel {
         private static Dictionary<string, ExcelConditionalCellFormat> BuildConditionalCellFormats(
             ExcelSheet sheet,
             IReadOnlyList<ExcelVisualCell> cells,
-            IReadOnlyList<ExcelConditionalFormattingInfo> rules,
+            IReadOnlyList<ExcelConditionalFormat> rules,
             DateTime conditionalFormattingDate,
             HashSet<string> stoppedCells) {
             var formats = new Dictionary<string, ExcelConditionalCellFormat>(StringComparer.Ordinal);
-            foreach (ExcelConditionalFormattingInfo rule in rules.OrderBy(rule => NormalizePriority(rule.Priority))) {
-                if (string.Equals(rule.Type, "ColorScale", StringComparison.OrdinalIgnoreCase)) {
+            foreach (ExcelConditionalFormat rule in rules.OrderBy(rule => NormalizePriority(rule.Priority))) {
+                if (rule.Type == ExcelConditionalFormatType.ColorScale) {
                     ApplyColorScaleFill(sheet, cells, rule, formats, stoppedCells);
                     continue;
                 }
 
-                if (!string.Equals(rule.Type, "CellIs", StringComparison.OrdinalIgnoreCase) &&
-                    !string.Equals(rule.Type, "Expression", StringComparison.OrdinalIgnoreCase) &&
-                    !string.Equals(rule.Type, "Top10", StringComparison.OrdinalIgnoreCase) &&
-                    !string.Equals(rule.Type, "DuplicateValues", StringComparison.OrdinalIgnoreCase) &&
-                    !string.Equals(rule.Type, "UniqueValues", StringComparison.OrdinalIgnoreCase) &&
-                    !string.Equals(rule.Type, "AboveAverage", StringComparison.OrdinalIgnoreCase) &&
+                if (rule.Type != ExcelConditionalFormatType.CellIs &&
+                    rule.Type != ExcelConditionalFormatType.Expression &&
+                    rule.Type != ExcelConditionalFormatType.Top10 &&
+                    rule.Type != ExcelConditionalFormatType.DuplicateValues &&
+                    rule.Type != ExcelConditionalFormatType.UniqueValues &&
+                    rule.Type != ExcelConditionalFormatType.AboveAverage &&
                     !IsTextRule(rule) &&
                     !IsTimePeriodRule(rule)) {
                     continue;
                 }
 
-                if (string.Equals(rule.Type, "Top10", StringComparison.OrdinalIgnoreCase)) {
+                if (rule.Type == ExcelConditionalFormatType.Top10) {
                     ApplyTopBottomFormat(sheet, cells, rule, formats, stoppedCells);
                     continue;
                 }
 
-                if (string.Equals(rule.Type, "DuplicateValues", StringComparison.OrdinalIgnoreCase)) {
+                if (rule.Type == ExcelConditionalFormatType.DuplicateValues) {
                     ApplyDistinctValueFormat(sheet, cells, rule, formats, stoppedCells, selectDuplicates: true);
                     continue;
                 }
 
-                if (string.Equals(rule.Type, "UniqueValues", StringComparison.OrdinalIgnoreCase)) {
+                if (rule.Type == ExcelConditionalFormatType.UniqueValues) {
                     ApplyDistinctValueFormat(sheet, cells, rule, formats, stoppedCells, selectDuplicates: false);
                     continue;
                 }
 
-                if (string.Equals(rule.Type, "AboveAverage", StringComparison.OrdinalIgnoreCase)) {
+                if (rule.Type == ExcelConditionalFormatType.AboveAverage) {
                     ApplyAboveAverageFormat(sheet, cells, rule, formats, stoppedCells);
                     continue;
                 }
@@ -457,7 +457,7 @@ namespace OfficeIMO.Excel {
         private static void ApplyColorScaleFill(
             ExcelSheet sheet,
             IReadOnlyList<ExcelVisualCell> cells,
-            ExcelConditionalFormattingInfo rule,
+            ExcelConditionalFormat rule,
             Dictionary<string, ExcelConditionalCellFormat> formats,
             HashSet<string> stoppedCells) {
             if (rule.ColorScaleColors.Count < 2 ||
@@ -497,18 +497,18 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static bool RuleMatchesCell(ExcelSheet sheet, ExcelVisualCell cell, ExcelConditionalFormattingInfo rule) {
-            if (string.Equals(rule.Type, "CellIs", StringComparison.OrdinalIgnoreCase)) {
+        private static bool RuleMatchesCell(ExcelSheet sheet, ExcelVisualCell cell, ExcelConditionalFormat rule) {
+            if (rule.Type == ExcelConditionalFormatType.CellIs) {
                 return MatchesCellIsRule(sheet, cell, rule);
             }
 
-            return string.Equals(rule.Type, "Expression", StringComparison.OrdinalIgnoreCase) &&
+            return rule.Type == ExcelConditionalFormatType.Expression &&
                 rule.Formulas.Count > 0 &&
                 TryEvaluateComparisonExpression(sheet, cell, rule.Range, rule.Formulas[0], out bool result) &&
                 result;
         }
 
-        private static bool CanEvaluateTopBottomRule(ExcelSheet sheet, IReadOnlyList<ExcelVisualCell> cells, ExcelConditionalFormattingInfo rule) {
+        private static bool CanEvaluateTopBottomRule(ExcelSheet sheet, IReadOnlyList<ExcelVisualCell> cells, ExcelConditionalFormat rule) {
             if (!rule.TopBottomRank.HasValue || rule.TopBottomRank.Value == 0U) {
                 return false;
             }
@@ -524,7 +524,7 @@ namespace OfficeIMO.Excel {
         private static void ApplyTopBottomFormat(
             ExcelSheet sheet,
             IReadOnlyList<ExcelVisualCell> cells,
-            ExcelConditionalFormattingInfo rule,
+            ExcelConditionalFormat rule,
             Dictionary<string, ExcelConditionalCellFormat> formats,
             HashSet<string> stoppedCells) {
             if (!rule.TopBottomRank.HasValue ||
@@ -570,7 +570,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static int CalculateTopBottomSelectionCount(ExcelConditionalFormattingInfo rule, int candidateCount) {
+        private static int CalculateTopBottomSelectionCount(ExcelConditionalFormat rule, int candidateCount) {
             if (candidateCount <= 0 || !rule.TopBottomRank.HasValue || rule.TopBottomRank.Value == 0U) {
                 return 0;
             }
@@ -584,7 +584,7 @@ namespace OfficeIMO.Excel {
             return Math.Max(1, Math.Min(candidateCount, count));
         }
 
-        private static bool CanEvaluateAboveAverageRule(ExcelSheet sheet, IReadOnlyList<ExcelVisualCell> cells, ExcelConditionalFormattingInfo rule) {
+        private static bool CanEvaluateAboveAverageRule(ExcelSheet sheet, IReadOnlyList<ExcelVisualCell> cells, ExcelConditionalFormat rule) {
             if (rule.AboveAverageStdDev.HasValue) {
                 return false;
             }
@@ -600,7 +600,7 @@ namespace OfficeIMO.Excel {
         private static void ApplyAboveAverageFormat(
             ExcelSheet sheet,
             IReadOnlyList<ExcelVisualCell> cells,
-            ExcelConditionalFormattingInfo rule,
+            ExcelConditionalFormat rule,
             Dictionary<string, ExcelConditionalCellFormat> formats,
             HashSet<string> stoppedCells) {
             if (rule.AboveAverageStdDev.HasValue) {
@@ -642,7 +642,7 @@ namespace OfficeIMO.Excel {
         private static void ApplyDistinctValueFormat(
             ExcelSheet sheet,
             IReadOnlyList<ExcelVisualCell> cells,
-            ExcelConditionalFormattingInfo rule,
+            ExcelConditionalFormat rule,
             Dictionary<string, ExcelConditionalCellFormat> formats,
             HashSet<string> stoppedCells,
             bool selectDuplicates) {
@@ -692,8 +692,8 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static bool MatchesCellIsRule(ExcelSheet sheet, ExcelVisualCell cell, ExcelConditionalFormattingInfo rule) {
-            if (rule.Formulas.Count == 0 || string.IsNullOrWhiteSpace(rule.Operator)) {
+        private static bool MatchesCellIsRule(ExcelSheet sheet, ExcelVisualCell cell, ExcelConditionalFormat rule) {
+            if (rule.Formulas.Count == 0 || !rule.Operator.HasValue) {
                 return false;
             }
 
@@ -702,24 +702,24 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            if (string.Equals(rule.Operator, "Between", StringComparison.OrdinalIgnoreCase)) {
+            if (rule.Operator == ExcelConditionalFormattingOperator.Between) {
                 return rule.Formulas.Count > 1 &&
                     TryResolveNumericOperand(sheet, cell, rule.Range, rule.Formulas[1], out double secondValue) &&
                     cellValue >= Math.Min(firstValue, secondValue) &&
                     cellValue <= Math.Max(firstValue, secondValue);
             }
 
-            if (string.Equals(rule.Operator, "NotBetween", StringComparison.OrdinalIgnoreCase)) {
+            if (rule.Operator == ExcelConditionalFormattingOperator.NotBetween) {
                 return rule.Formulas.Count > 1 &&
                     TryResolveNumericOperand(sheet, cell, rule.Range, rule.Formulas[1], out double secondValue) &&
                     (cellValue < Math.Min(firstValue, secondValue) || cellValue > Math.Max(firstValue, secondValue));
             }
 
-            return Compare(cellValue, firstValue, rule.Operator!);
+            return Compare(cellValue, firstValue, rule.Operator.Value.ToString());
         }
 
-        private static bool CanEvaluateAnyCellIsRule(ExcelSheet sheet, IReadOnlyList<ExcelVisualCell> cells, ExcelConditionalFormattingInfo rule) {
-            if (rule.Formulas.Count == 0 || string.IsNullOrWhiteSpace(rule.Operator) || !IsSupportedCellIsOperator(rule.Operator!)) {
+        private static bool CanEvaluateAnyCellIsRule(ExcelSheet sheet, IReadOnlyList<ExcelVisualCell> cells, ExcelConditionalFormat rule) {
+            if (rule.Formulas.Count == 0 || !rule.Operator.HasValue || !IsSupportedCellIsOperator(rule.Operator.Value.ToString())) {
                 return false;
             }
 
@@ -729,8 +729,8 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                if (string.Equals(rule.Operator, "Between", StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(rule.Operator, "NotBetween", StringComparison.OrdinalIgnoreCase)) {
+                if (rule.Operator == ExcelConditionalFormattingOperator.Between ||
+                    rule.Operator == ExcelConditionalFormattingOperator.NotBetween) {
                     if (rule.Formulas.Count > 1 &&
                         TryResolveNumericOperand(sheet, cell, rule.Range, rule.Formulas[1], out _)) {
                         return true;
@@ -745,7 +745,7 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
-        private static bool CanEvaluateAnyExpressionRule(ExcelSheet sheet, IReadOnlyList<ExcelVisualCell> cells, ExcelConditionalFormattingInfo rule) {
+        private static bool CanEvaluateAnyExpressionRule(ExcelSheet sheet, IReadOnlyList<ExcelVisualCell> cells, ExcelConditionalFormat rule) {
             if (rule.Formulas.Count == 0) {
                 return false;
             }
@@ -1040,9 +1040,16 @@ namespace OfficeIMO.Excel {
         private static bool TryNormalizeArgb(string? value, out string? argb) =>
             ExcelConditionalFormatThresholds.TryNormalizeArgb(value, out argb);
 
-        private static bool HasSupportedDifferentialFormat(ExcelConditionalFormattingInfo rule) =>
-            !string.IsNullOrWhiteSpace(rule.DifferentialFillColorArgb) ||
-            !string.IsNullOrWhiteSpace(rule.DifferentialFontColorArgb) ||
+        private static bool TryNormalizeArgb(OfficeColor? value, out string? argb) =>
+            ExcelConditionalFormatThresholds.TryNormalizeArgb(ToLiteralArgb(value), out argb);
+
+        /// <summary>Native AARRGGBB text for a literal color; null for missing colors and unresolved theme roles.</summary>
+        private static string? ToLiteralArgb(OfficeColor? value) =>
+            value is OfficeColor color && !color.IsThemeRole ? color.ToArgbHex() : null;
+
+        private static bool HasSupportedDifferentialFormat(ExcelConditionalFormat rule) =>
+            rule.DifferentialFillColor.HasValue ||
+            rule.DifferentialFontColor.HasValue ||
             rule.DifferentialFontBold.HasValue ||
             rule.DifferentialFontItalic.HasValue ||
             rule.DifferentialFontStrikethrough.HasValue ||
@@ -1052,7 +1059,7 @@ namespace OfficeIMO.Excel {
             rule.DifferentialBorder != null;
 
         private static void ApplyDifferentialFormat(
-            ExcelConditionalFormattingInfo rule,
+            ExcelConditionalFormat rule,
             string key,
             Dictionary<string, ExcelConditionalCellFormat> formats) {
             if (!formats.TryGetValue(key, out ExcelConditionalCellFormat? format)) {
@@ -1060,12 +1067,12 @@ namespace OfficeIMO.Excel {
                 formats[key] = format;
             }
 
-            if (string.IsNullOrWhiteSpace(format.FillColorArgb) && !string.IsNullOrWhiteSpace(rule.DifferentialFillColorArgb)) {
-                format.FillColorArgb = rule.DifferentialFillColorArgb;
+            if (string.IsNullOrWhiteSpace(format.FillColorArgb) && ToLiteralArgb(rule.DifferentialFillColor) is string fill) {
+                format.FillColorArgb = fill;
             }
 
-            if (string.IsNullOrWhiteSpace(format.FontColorArgb) && !string.IsNullOrWhiteSpace(rule.DifferentialFontColorArgb)) {
-                format.FontColorArgb = rule.DifferentialFontColorArgb;
+            if (string.IsNullOrWhiteSpace(format.FontColorArgb) && ToLiteralArgb(rule.DifferentialFontColor) is string font) {
+                format.FontColorArgb = font;
             }
 
             format.FontBold ??= rule.DifferentialFontBold;

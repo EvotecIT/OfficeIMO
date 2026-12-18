@@ -55,7 +55,7 @@ public sealed class OpenDocumentOdgMasterEditingTests {
             Assert.Equal(100, saved.X2.ToPoints(), 6); Assert.Equal(20, saved.Y2.ToPoints(), 6);
             var children = read.Pages[0].MasterShapes[0].Children;
             Assert.Equal("M0 0 L30 0 L15 20 Z", children[0].PathData);
-            Assert.Equal(Image(), children[1].GetImageBytes());
+            Assert.Equal(Image(), children[1].ToBytes());
             Assert.False(read.Pages[0].ProjectDrawing().Report.HasSkippedOrUnsupported);
         }
     }
@@ -119,7 +119,7 @@ public sealed class OpenDocumentOdgMasterEditingTests {
         foreach (var read in RoundTrips(document)) {
             var master = read.Pages[0].MasterShapes;
             Assert.Equal("Edited native master", master.Single(s => s.Name == text.Name).Text);
-            Assert.Equal(Image(), master.Single(s => s.Name == added.Name).GetImageBytes());
+            Assert.Equal(Image(), master.Single(s => s.Name == added.Name).ToBytes());
             Assert.Equal(opaque, master.Where(s => s.ElementName == "custom-shape").Select(s => s.ToXml().ToString()));
             Assert.True(read.Pages[0].ProjectDrawing().Report.HasSkippedOrUnsupported);
         }

@@ -96,7 +96,7 @@ public sealed class CslNumericScanContractTests {
         CslStyle style = CslStyle.Parse("<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"in-text\" " +
             styleOptions + ">" + locale + "<citation><layout>" + layout + "</layout></citation></style>");
         var citation = new CslCitation("cite");
-        citation.Items.Add(new CslCitationItem("one") { Locator = variable == "locator" ? value : null });
+        citation.AddItem(new CslCitationItem("one") { Locator = variable == "locator" ? value : null });
         return new CslProcessor(data, style, new CslRenderOptions { MaxIntermediateCharacters = maximum }).Render(new[] { citation }).Citations.Single().Content;
     }
 }

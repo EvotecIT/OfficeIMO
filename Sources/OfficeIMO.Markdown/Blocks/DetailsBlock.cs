@@ -8,8 +8,18 @@ public sealed class DetailsBlock : MarkdownBlock, IMarkdownBlock, IChildMarkdown
     /// <summary>Optional summary displayed in the disclosure header.</summary>
     public SummaryBlock? Summary { get; set; }
 
-    /// <summary>Nested blocks rendered inside the details body.</summary>
-    public System.Collections.Generic.IList<IMarkdownBlock> ChildBlocks { get; } = new System.Collections.Generic.List<IMarkdownBlock>();
+    /// <summary>Nested blocks rendered inside the details body. Use <see cref="AddChildBlock"/> and <see cref="RemoveChildBlock"/> to change them.</summary>
+    public IReadOnlyList<IMarkdownBlock> ChildBlocks => ChildBlockList;
+    internal List<IMarkdownBlock> ChildBlockList { get; } = new List<IMarkdownBlock>();
+
+    /// <summary>Adds a block to the details body, or inserts it at <paramref name="index"/>.</summary>
+    /// <returns>The added block.</returns>
+    public IMarkdownBlock AddChildBlock(IMarkdownBlock block, int? index = null) =>
+        ChildBlockList.AddChild(block, index, nameof(block));
+
+    /// <summary>Removes a block from the details body.</summary>
+    /// <returns><c>true</c> when the block was part of the details body.</returns>
+    public bool RemoveChildBlock(IMarkdownBlock block) => ChildBlockList.Remove(block);
     /// <summary>Nested syntax nodes captured during parsing, when available.</summary>
     internal IReadOnlyList<MarkdownSyntaxNode>? SyntaxChildren { get => ReadSourceInformation(ref field); set => WriteSourceInformation(ref field, value); }
 
@@ -42,7 +52,7 @@ public sealed class DetailsBlock : MarkdownBlock, IMarkdownBlock, IChildMarkdown
     public DetailsBlock(SummaryBlock? summary, System.Collections.Generic.IEnumerable<IMarkdownBlock>? children = null, bool open = false) {
         Summary = summary;
         Open = open;
-        if (children != null) ChildBlocks.AddRange(children);
+        if (children != null) ChildBlockList.AddRange(children);
     }
 
     internal void ClearSyntaxCache() {
@@ -97,7 +107,7 @@ public sealed class DetailsBlock : MarkdownBlock, IMarkdownBlock, IChildMarkdown
         return sb.ToString();
     }
 
-    IReadOnlyList<IMarkdownBlock> IChildMarkdownBlockContainer.ChildBlocks => ChildBlocks.AsReadOnlyList();
+    IReadOnlyList<IMarkdownBlock> IChildMarkdownBlockContainer.ChildBlocks => ChildBlocks;
     IReadOnlyList<MarkdownSyntaxNode>? ISyntaxChildrenMarkdownBlock.ProvidedSyntaxChildren => SyntaxChildren;
 
     IReadOnlyList<MarkdownSyntaxNode> IOwnedSyntaxChildrenMarkdownBlock.BuildOwnedSyntaxChildren() {
@@ -110,7 +120,7 @@ public sealed class DetailsBlock : MarkdownBlock, IMarkdownBlock, IChildMarkdown
             nodes.Add(MarkdownBlockSyntaxBuilder.BuildBlock(Summary));
         }
 
-        var bodyChildren = MarkdownBlockSyntaxBuilder.BuildCanonicalChildSyntaxNodes(SyntaxChildren, ChildBlocks.AsReadOnlyList());
+        var bodyChildren = MarkdownBlockSyntaxBuilder.BuildCanonicalChildSyntaxNodes(SyntaxChildren, ChildBlocks);
         for (int i = 0; i < bodyChildren.Count; i++) {
             nodes.Add(bodyChildren[i]);
         }

@@ -5,13 +5,13 @@ namespace OfficeIMO.Excel {
         private static List<ExcelVisualConditionalIcon> BuildConditionalIcons(
             ExcelSheet sheet,
             IReadOnlyList<ExcelVisualCell> cells,
-            IReadOnlyList<ExcelConditionalFormattingInfo> rules,
+            IReadOnlyList<ExcelConditionalFormat> rules,
             IReadOnlyDictionary<string, int> firstStoppingPriorityByCell,
             List<OfficeDiagnostic> diagnostics) {
             var icons = new List<ExcelVisualConditionalIcon>();
             var resolvedCells = new HashSet<string>(StringComparer.Ordinal);
-            foreach (ExcelConditionalFormattingInfo rule in rules
-                .Where(rule => string.Equals(rule.Type, "IconSet", StringComparison.OrdinalIgnoreCase))
+            foreach (ExcelConditionalFormat rule in rules
+                .Where(rule => rule.Type == ExcelConditionalFormatType.IconSet)
                 .OrderBy(rule => NormalizePriority(rule.Priority))) {
                 if (!TryGetIconCount(rule, out int iconCount) || !TryResolveIconSetFamily(rule, iconCount, out ExcelConditionalIconFamily family)) {
                     continue;
@@ -62,7 +62,7 @@ namespace OfficeIMO.Excel {
             GetRuleNumericValues(sheet, range);
 
         internal static bool TryResolveConditionalIcon(
-            ExcelConditionalFormattingInfo rule, double value, IReadOnlyList<double> values, double min, double max,
+            ExcelConditionalFormat rule, double value, IReadOnlyList<double> values, double min, double max,
             out OfficeConditionalIconKind? kind) {
             kind = null;
             if (values.Count == 0 || !TryGetIconCount(rule, out int count) ||
@@ -72,8 +72,8 @@ namespace OfficeIMO.Excel {
             if (rule.IconSetReverse) index = count - 1 - index;
             if (rule.CustomIcons.Count == count) {
                 ExcelConditionalFormatIcon custom = rule.CustomIcons[index];
-                if (string.Equals(custom.IconSet, "NoIcons", StringComparison.OrdinalIgnoreCase)) return true;
-                var customRule = new ExcelConditionalFormattingInfo { IconSet = custom.IconSet };
+                if (custom.IconSet == ExcelIconSet.NoIcons) return true;
+                var customRule = new ExcelConditionalFormat { IconSet = custom.IconSet };
                 if (!TryGetIconCount(customRule, out int customCount) || custom.IconId >= customCount ||
                     !TryResolveIconSetFamily(customRule, customCount, out family)) return false;
                 kind = MapIconKind(family, (int)custom.IconId, customCount);
@@ -84,11 +84,11 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private static bool CanRenderIconSet(ExcelConditionalFormattingInfo rule) =>
+        private static bool CanRenderIconSet(ExcelConditionalFormat rule) =>
             TryGetIconCount(rule, out int count) && count >= 3 && count <= 5 && TryResolveIconSetFamily(rule, count, out _);
 
-        private static bool TryResolveIconSetFamily(ExcelConditionalFormattingInfo rule, int iconCount, out ExcelConditionalIconFamily family) {
-            string name = rule.IconSet ?? string.Empty;
+        private static bool TryResolveIconSetFamily(ExcelConditionalFormat rule, int iconCount, out ExcelConditionalIconFamily family) {
+            string name = rule.IconSet?.ToString() ?? string.Empty;
             if (name.IndexOf("Arrow", StringComparison.OrdinalIgnoreCase) >= 0) {
                 family = ExcelConditionalIconFamily.Arrows;
                 return true;
@@ -124,8 +124,8 @@ namespace OfficeIMO.Excel {
             return string.IsNullOrWhiteSpace(name);
         }
 
-        private static bool TryGetIconCount(ExcelConditionalFormattingInfo rule, out int count) {
-            string name = rule.IconSet ?? string.Empty;
+        private static bool TryGetIconCount(ExcelConditionalFormat rule, out int count) {
+            string name = rule.IconSet?.ToString() ?? string.Empty;
             if (name.StartsWith("Four", StringComparison.OrdinalIgnoreCase) ||
                 name.StartsWith("4", StringComparison.OrdinalIgnoreCase)) {
                 count = 4;
@@ -163,20 +163,18 @@ namespace OfficeIMO.Excel {
         private static double ResolveIconThreshold(IReadOnlyList<double> values, double min, double max, int iconCount, IReadOnlyList<ExcelConditionalIconSetThreshold> thresholds, int index) {
             if (thresholds.Count == iconCount && index < thresholds.Count) {
                 ExcelConditionalIconSetThreshold threshold = thresholds[index];
-                if (string.Equals(threshold.Type, "num", StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(threshold.Type, "Number", StringComparison.OrdinalIgnoreCase)) {
+                if (threshold.Type == ExcelConditionalFormatThresholdType.Number) {
                     if (ExcelConditionalFormatThresholds.TryParseThresholdNumber(threshold.Value, out double numeric)) {
                         return numeric;
                     }
                 }
 
-                if ((string.Equals(threshold.Type, "percent", StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(threshold.Type, "Percent", StringComparison.OrdinalIgnoreCase)) &&
+                if ((threshold.Type == ExcelConditionalFormatThresholdType.Percent) &&
                     ExcelConditionalFormatThresholds.TryParseThresholdNumber(threshold.Value, out double percent)) {
                     return min + ((max - min) * Math.Max(0D, Math.Min(100D, percent)) / 100D);
                 }
 
-                if (string.Equals(threshold.Type, "percentile", StringComparison.OrdinalIgnoreCase) &&
+                if (threshold.Type == ExcelConditionalFormatThresholdType.Percentile &&
                     ExcelConditionalFormatThresholds.TryParseThresholdNumber(threshold.Value, out double percentile)) {
                     return ExcelConditionalFormatThresholds.CalculatePercentile(values, Math.Max(0D, Math.Min(100D, percentile)));
                 }

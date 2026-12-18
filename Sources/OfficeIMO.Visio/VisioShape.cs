@@ -36,7 +36,7 @@ namespace OfficeIMO.Visio {
         /// </summary>
         /// <param name="id">Identifier of the shape.</param>
         internal VisioShape(string id) {
-            Data = new VisioShapeDataDictionary(ShapeData);
+            Data = new VisioShapeDataDictionary(_shapeData);
             Id = id;
             LineWeight = DefaultLineWeight;
             Angle = 0;
@@ -211,10 +211,25 @@ namespace OfficeIMO.Visio {
         // Ownership-tracking view used by the engine while it builds and edits groups.
         internal IList<VisioShape> ChildList => _childCollection;
 
+        private readonly List<VisioConnectionPoint> _connectionPoints = new List<VisioConnectionPoint>();
+
         /// <summary>
         /// Connection points associated with the shape.
         /// </summary>
-        public IList<VisioConnectionPoint> ConnectionPoints { get; } = new List<VisioConnectionPoint>();
+        public IReadOnlyList<VisioConnectionPoint> ConnectionPoints => _connectionPoints;
+
+        internal List<VisioConnectionPoint> ConnectionPointList => _connectionPoints;
+
+        /// <summary>Adds a connection point at the end, or at <paramref name="index"/>.</summary>
+        /// <param name="point">The connection point to add.</param>
+        /// <param name="index">Zero-based position, or null to append.</param>
+        /// <returns>The added connection point.</returns>
+        [PowerForge.Fluent.FluentMutator("ConnectionPoint")]
+        public VisioConnectionPoint AddConnectionPoint(VisioConnectionPoint point, int? index = null) => VisioChildList.Add(_connectionPoints, point, index, nameof(point));
+
+        /// <summary>Removes a connection point.</summary>
+        /// <returns>True when the connection point was found and removed.</returns>
+        public bool RemoveConnectionPoint(VisioConnectionPoint point) => VisioChildList.Remove(_connectionPoints, point, nameof(point));
 
         /// <summary>
         /// Page layer names this shape belongs to.
@@ -228,15 +243,45 @@ namespace OfficeIMO.Visio {
 
         internal List<VisioHyperlink> HyperlinkList { get; } = new List<VisioHyperlink>();
 
-        /// <summary>
-        /// User-defined ShapeSheet cells attached to this shape.
-        /// </summary>
-        public IList<VisioUserCell> UserCells { get; } = new List<VisioUserCell>();
+        private readonly List<VisioUserCell> _userCells = new List<VisioUserCell>();
 
         /// <summary>
-        /// Visio Shape Data rows attached to this shape.
+        /// User-defined ShapeSheet cells attached to this shape. Use <see cref="SetUserCell"/> to add or change one.
         /// </summary>
-        public IList<VisioShapeDataRow> ShapeData { get; } = new List<VisioShapeDataRow>();
+        public IReadOnlyList<VisioUserCell> UserCells => _userCells;
+
+        internal List<VisioUserCell> UserCellList => _userCells;
+
+        /// <summary>Removes a user-defined cell.</summary>
+        /// <returns>True when the cell was found and removed.</returns>
+        public bool RemoveUserCell(VisioUserCell cell) => VisioChildList.Remove(_userCells, cell, nameof(cell));
+
+        private readonly List<VisioShapeDataRow> _shapeData = new List<VisioShapeDataRow>();
+
+        /// <summary>
+        /// Visio Shape Data rows attached to this shape. Use <see cref="SetShapeData"/> to set a value by row name.
+        /// </summary>
+        public IReadOnlyList<VisioShapeDataRow> ShapeData => _shapeData;
+
+        internal List<VisioShapeDataRow> ShapeDataList => _shapeData;
+
+        /// <summary>Adds a Shape Data row at the end, or at <paramref name="index"/>.</summary>
+        /// <param name="row">The row to add.</param>
+        /// <param name="index">Zero-based position, or null to append.</param>
+        /// <returns>The added row.</returns>
+        public VisioShapeDataRow AddShapeData(VisioShapeDataRow row, int? index = null) => VisioChildList.Add(_shapeData, row, index, nameof(row));
+
+        /// <summary>Removes a Shape Data row and its value.</summary>
+        /// <param name="row">The row to remove.</param>
+        /// <returns>True when the row was found and removed.</returns>
+        public bool RemoveShapeData(VisioShapeDataRow row) {
+            if (!VisioChildList.Remove(_shapeData, row, nameof(row))) return false;
+            if (!_shapeData.Any(other => string.Equals(other.Name, row.Name, StringComparison.Ordinal))) Data.Remove(row.Name);
+            return true;
+        }
+
+        // Value mirror of the Shape Data section, including rows read without a typed row.
+        internal IDictionary<string, string> Data { get; }
 
         /// <summary>
         /// Visio ShapeSheet protection cells controlling interactive editing in Visio.
@@ -363,10 +408,6 @@ namespace OfficeIMO.Visio {
 
         internal string ShapeDataSectionName { get; set; } = "Prop";
 
-        /// <summary>
-        /// Arbitrary data associated with the shape.
-        /// </summary>
-        public IDictionary<string, string> Data { get; }
 
         /// <summary>
         /// Adds a hyperlink to this shape.
@@ -446,7 +487,7 @@ namespace OfficeIMO.Visio {
             VisioUserCell? cell = FindUserCell(name);
             if (cell == null) {
                 cell = new VisioUserCell(name);
-                UserCells.Add(cell);
+                _userCells.Add(cell);
             }
 
             cell.Value = value;
@@ -504,7 +545,7 @@ namespace OfficeIMO.Visio {
             VisioShapeDataRow? row = FindShapeData(name);
             if (row == null) {
                 row = new VisioShapeDataRow(name);
-                ShapeData.Add(row);
+                _shapeData.Add(row);
             }
 
             row.Value = value ?? string.Empty;
@@ -609,10 +650,10 @@ namespace OfficeIMO.Visio {
         /// </summary>
         internal void EnsureSideConnectionPoints() {
             if (ConnectionPoints.Count >= 4) return;
-            ConnectionPoints.Add(new VisioConnectionPoint(0,       HeightInches / 2,  1, 0));   // Left
-            ConnectionPoints.Add(new VisioConnectionPoint(WidthInches,   HeightInches / 2, -1, 0));   // Right
-            ConnectionPoints.Add(new VisioConnectionPoint(WidthInches/2, 0,           0, 1));   // Bottom
-            ConnectionPoints.Add(new VisioConnectionPoint(WidthInches/2, HeightInches,      0,-1));   // Top
+            _connectionPoints.Add(new VisioConnectionPoint(0,       HeightInches / 2,  1, 0));   // Left
+            _connectionPoints.Add(new VisioConnectionPoint(WidthInches,   HeightInches / 2, -1, 0));   // Right
+            _connectionPoints.Add(new VisioConnectionPoint(WidthInches/2, 0,           0, 1));   // Bottom
+            _connectionPoints.Add(new VisioConnectionPoint(WidthInches/2, HeightInches,      0,-1));   // Top
         }
 
         internal VisioConnectionPoint EnsureSideConnectionPoint(VisioSide side) {
@@ -629,7 +670,7 @@ namespace OfficeIMO.Visio {
                 VisioSide.Top => new VisioConnectionPoint(WidthInches / 2, HeightInches, 0, -1),
                 _ => throw new ArgumentOutOfRangeException(nameof(side))
             };
-            ConnectionPoints.Add(created);
+            _connectionPoints.Add(created);
             return created;
         }
 

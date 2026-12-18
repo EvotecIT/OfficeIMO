@@ -152,7 +152,7 @@ public static class OneNoteFileExtractor {
         }
         byte[] bytes;
         try {
-            bytes = element.Bytes.ToArray(maxBytes);
+            bytes = element.Bytes.ToBytes(maxBytes);
         } catch (Exception exception) when (exception is IOException || exception is InvalidDataException || exception is UnauthorizedAccessException) {
             skipReason = "The payload could not be read: " + exception.Message;
             return null;

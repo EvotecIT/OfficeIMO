@@ -16,8 +16,8 @@ public sealed class BibliographyReviewWave50RegressionTests {
         }
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book };
-        item.Dates.Add(date);
-        document.Items.Add(item);
+        item.AddDate(date);
+        document.AddItem(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -31,8 +31,8 @@ public sealed class BibliographyReviewWave50RegressionTests {
     public void EndNote_serial_identifiers_replace_invalid_XML_characters_only_in_permissive_output(string scheme) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.EndNoteXml });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book };
-        item.Identifiers.Add(new BibliographyIdentifier(scheme, "before\u0001after"));
-        document.Items.Add(item);
+        item.AddIdentifier(new BibliographyIdentifier(scheme, "before\u0001after"));
+        document.AddItem(item);
 
         BibliographyWriteResult permissive = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
         BibliographyConversionLossException strict = Assert.Throws<BibliographyConversionLossException>(() =>

@@ -26,7 +26,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         if (route == "bent") shape.ConnectorRoute(new[] { OfficePathCommand.MoveTo(start), OfficePathCommand.LineTo(100, 240),
             OfficePathCommand.LineTo(180, 240), OfficePathCommand.LineTo(end) });
         shape.Name = "Caption"; AddLabel(document, shape);
-        if (route == "margin") shape.Paragraphs[0].MarginLeft = OfficeLength.Points(90);
+        if (route == "margin") shape.Paragraphs[0].IndentStart = OfficeLength.Points(90);
         shape.Paragraphs[0].Text = "Alpha Beta Gamma Delta Epsilon Zeta Eta Theta Iota Kappa Lambda Mu";
         Graphic(document, shape).SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Fo + "wrap-option", "wrap");
         if (route == "vertical") {

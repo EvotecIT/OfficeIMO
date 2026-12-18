@@ -13,7 +13,7 @@ public sealed class XpsPdfStreamTests {
         using (var single = new MemoryStream())
             Assert.Equal(1, document.SaveAsPdf(single, options).ItemsWritten);
 
-        document.Documents[0].InsertPage(1, page);
+        document.Documents[0].AddPage(page, 1);
         using var output = new MemoryStream(new byte[] { 1, 2, 3 }, true);
         output.Position = 2;
 

@@ -4,23 +4,23 @@ namespace OfficeIMO.IWork;
 public sealed class IWorkTextRunData {
     /// <summary>Creates a run with one font, size, opaque sRGB color and character decoration.</summary>
     /// <remarks>CR and CRLF normalize to LF. Native font availability and wrapping depend on the application. An unset font size is 32 points.</remarks>
-    public IWorkTextRunData(string text, string fontName = "Arial", OfficeLength? fontSize = null,
+    public IWorkTextRunData(string text, string fontFamily = "Arial", OfficeLength? fontSize = null,
         OfficeColor? color = null, bool bold = false, bool italic = false, bool underline = false, bool strikethrough = false)
-        : this(text, fontName, IWorkUnits.ToPoints(fontSize, 32f), IWorkCreationValidation.ValidateColor(color, OfficeColor.Black, nameof(color)), bold, italic, underline, strikethrough) { }
+        : this(text, fontFamily, IWorkUnits.ToPoints(fontSize, 32f), IWorkCreationValidation.ValidateColor(color, OfficeColor.Black, nameof(color)), bold, italic, underline, strikethrough) { }
 
-    internal IWorkTextRunData(string text, string fontName, float fontSizePoints, OfficeColor color,
+    internal IWorkTextRunData(string text, string fontFamily, float fontSizePoints, OfficeColor color,
         bool bold = false, bool italic = false, bool underline = false, bool strikethrough = false, bool allowTabs = false) {
         Text = IWorkCreationValidation.NormalizeText(text, allowTabs);
-        IWorkCreationValidation.ValidateFontName(fontName);
+        IWorkCreationValidation.ValidateFontName(fontFamily);
         IWorkCreationValidation.ValidatePositive(fontSizePoints, nameof(fontSizePoints));
-        FontName = fontName; FontSizePoints = fontSizePoints; Color = color;
+        FontFamily = fontFamily; FontSizePoints = fontSizePoints; Color = color;
         Bold = bold; Italic = italic; Underline = underline; Strikethrough = strikethrough;
     }
 
     /// <summary>Gets text with normalized LF line breaks.</summary>
     public string Text { get; }
     /// <summary>Gets the requested native font name.</summary>
-    public string FontName { get; }
+    public string FontFamily { get; }
     internal float FontSizePoints { get; }
     /// <summary>Gets the font size.</summary>
     public OfficeLength FontSize => IWorkUnits.FromPoints(FontSizePoints);

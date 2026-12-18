@@ -70,7 +70,7 @@ public sealed class AsciiDocAuthoringTests {
     [Fact]
     public void InsertionCannotSplitMetadataOrImportMalformedRecovery() {
         AsciiDocDocument document = AsciiDocDocument.Parse(".Caption\nParagraph\n");
-        Assert.Throws<ArgumentException>(() => document.Insert(1, "Inserted"));
+        Assert.Throws<ArgumentException>(() => document.Add("Inserted", index: 1));
         Assert.Throws<ArgumentException>(() => document.Add("----\nunterminated"));
         Assert.False(document.IsModified);
         Assert.Equal(".Caption\nParagraph\n", document.ToAsciiDoc());

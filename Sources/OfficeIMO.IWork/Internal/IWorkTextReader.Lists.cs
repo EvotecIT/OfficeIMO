@@ -1,17 +1,17 @@
 namespace OfficeIMO.IWork.Internal;
 
 internal static partial class IWorkTextReader {
-    private static (int Level, string? Label, string? FontName, IWorkListMarkerKind Kind, IWorkListLayout? Layout) ResolveList(IWorkObjectIndex index,
+    private static (int Level, string? Label, string? FontFamily, IWorkListMarkerKind Kind, IWorkListLayout? Layout) ResolveList(IWorkObjectIndex index,
         ulong? identifier, double? paragraphLeftIndentPoints, int? explicitLevel,
         IWorkProjectionBudget projectionBudget,
-        Dictionary<(ulong Identifier, double? LeftIndentPoints, int? ExplicitLevel), Cached<(int Level, string? Label, string? FontName, IWorkListMarkerKind Kind, IWorkListLayout? Layout)>> cache,
+        Dictionary<(ulong Identifier, double? IndentStartPoints, int? ExplicitLevel), Cached<(int Level, string? Label, string? FontFamily, IWorkListMarkerKind Kind, IWorkListLayout? Layout)>> cache,
         Dictionary<ulong, Cached<ListStyleData>> decodedStyles,
         bool tolerateStyleDepth,
         IWorkSourceReferenceIssueCollector references,
         ref bool complete) {
         if (!identifier.HasValue) return (-1, null, null, IWorkListMarkerKind.None, null);
         var cacheKey = (identifier.Value, paragraphLeftIndentPoints, explicitLevel);
-        if (cache.TryGetValue(cacheKey, out Cached<(int Level, string? Label, string? FontName, IWorkListMarkerKind Kind, IWorkListLayout? Layout)> cached)) {
+        if (cache.TryGetValue(cacheKey, out Cached<(int Level, string? Label, string? FontFamily, IWorkListMarkerKind Kind, IWorkListLayout? Layout)> cached)) {
             if (!cached.IsComplete) complete = false;
             return cached.Value;
         }
@@ -56,11 +56,11 @@ internal static partial class IWorkTextReader {
             if (!HasQualifiedDecimalProfile(data, level)) resolvedCompletely = false;
         }
         if (labelType != 0 && selectedLabel == null) resolvedCompletely = false;
-        (int Level, string? Label, string? FontName, IWorkListMarkerKind Kind, IWorkListLayout? Layout) result = labelType == 0
+        (int Level, string? Label, string? FontFamily, IWorkListMarkerKind Kind, IWorkListLayout? Layout) result = labelType == 0
             || string.Equals(data.Name, "None", StringComparison.OrdinalIgnoreCase)
             ? (-1, null, null, IWorkListMarkerKind.None, null)
-            : (level, selectedLabel, data.FontName, (IWorkListMarkerKind)labelType, ResolveListLayout(data, level, ref resolvedCompletely));
-        cache.Add(cacheKey, new Cached<(int Level, string? Label, string? FontName, IWorkListMarkerKind Kind, IWorkListLayout? Layout)>(result, resolvedCompletely));
+            : (level, selectedLabel, data.FontFamily, (IWorkListMarkerKind)labelType, ResolveListLayout(data, level, ref resolvedCompletely));
+        cache.Add(cacheKey, new Cached<(int Level, string? Label, string? FontFamily, IWorkListMarkerKind Kind, IWorkListLayout? Layout)>(result, resolvedCompletely));
         if (!resolvedCompletely) complete = false;
         return result;
     }
@@ -123,19 +123,19 @@ internal static partial class IWorkTextReader {
 
         bool? clearFont = ReadBoolean(message, 22, evidence, ref complete);
         if (clearFont == true) {
-            data.FontName = null;
+            data.FontFamily = null;
             if (message.HasField(23)) { evidence.Record(message, 23); complete = false; }
         } else if ((!message.HasField(22) || clearFont.HasValue) && message.HasField(23)) {
             // A rejected child font must not silently reuse the parent's marker font.
-            data.FontName = null;
+            data.FontFamily = null;
             if (message.FieldCount(23) != 1
                 || message.HasUnexpectedWireKind(23, IWorkWireKind.Bytes)
-                || !TryDecodeUtf8(message.GetBytes(23)!, projectionBudget, out string fontName)
-                || string.IsNullOrWhiteSpace(fontName)) {
+                || !TryDecodeUtf8(message.GetBytes(23)!, projectionBudget, out string fontFamily)
+                || string.IsNullOrWhiteSpace(fontFamily)) {
                 evidence.Record(message, 23); complete = false;
-            } else data.FontName = fontName;
+            } else data.FontFamily = fontFamily;
         } else if (message.HasField(22) && !clearFont.HasValue) {
-            data.FontName = null;
+            data.FontFamily = null;
         }
 
         IReadOnlyList<float> indents = message.GetRepeatedFloat(13);
@@ -193,7 +193,7 @@ internal static partial class IWorkTextReader {
 
     private sealed class ListStyleData {
         internal string? Name;
-        internal string? FontName;
+        internal string? FontFamily;
         internal IWorkWireMessage? LabelDeclaration;
         internal StylePropertyEvidence LabelEvidence;
         internal IReadOnlyList<ulong> LabelTypes = Array.Empty<ulong>();

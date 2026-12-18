@@ -21,7 +21,7 @@ public sealed class PdfDocumentViewingTests {
         var owner = PdfDocument.Load(bytes, new PdfLoadOptions { Password = "owner" });
         PdfDocumentViewInfo authorized = owner.InspectForViewing();
         Assert.True(authorized.CanExtractContent);
-        Assert.Equal("Private metadata", owner.Inspect().Metadata.Title);
+        Assert.Equal("Private metadata", owner.Inspect().Properties.Title);
         Assert.Equal(authorized.Pages[0].Width, view.Pages[0].Width);
         PdfPageRenderResult raster = restricted.Render.Page(1);
         Assert.True(raster.Succeeded); Assert.Equal(global::OfficeIMO.OfficeImageExportFormat.Png, raster.Format);

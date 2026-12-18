@@ -106,7 +106,7 @@ PdfDocument.Create(pdf => pdf.Page(page => page
             },
             DefaultFont = PdfStandardFont.Helvetica,
             DefaultFontSize = OfficeIMO.OfficeLength.Points(10),
-            Metadata = { Title = "Service report", Author = "OfficeIMO", Subject = "Generated PDF" }
+            Properties = { Title = "Service report", Author = "OfficeIMO", Subject = "Generated PDF" }
         })
     .Save("service-report.pdf");
 ```
@@ -205,7 +205,7 @@ PdfDocument.Create(pdf => pdf.Content(content => content
                 Opacity = 0.12,
                 RotationDegrees = -35
             },
-            Metadata = { Title = "Draft report", Author = "OfficeIMO" }
+            Properties = { Title = "Draft report", Author = "OfficeIMO" }
         })
     .Save("draft.pdf");
 ```
@@ -881,7 +881,7 @@ foreach (PdfLogicalPage page in result.Pages) {
 }
 
 string markdown = result.ExtractMarkdown();
-PdfDocumentProperties metadata = result.Metadata;
+PdfDocumentProperties properties = result.Properties;
 PdfDocumentInfo info = pdf.Inspect();
 IReadOnlyList<PdfBookmarkItem> bookmarks = info.Bookmarks;
 IReadOnlyList<PdfLogicalLinkAnnotation> links = result.Links;
@@ -2284,7 +2284,7 @@ using OfficeIMO.Pdf;
 PdfComplianceArtifact artifact = PdfDocument.Create(pdf => pdf.Content(content => content
         .H1("Archive copy")
         .Paragraph("Retained for seven years.")),
-        new PdfCreateOptions { Metadata = { Title = "Archive copy" } }.PdfA(PdfComplianceProfile.PdfA2B))
+        new PdfCreateOptions { Properties = { Title = "Archive copy" } }.PdfA(PdfComplianceProfile.PdfA2B))
     .CreateComplianceArtifact(PdfComplianceProfile.PdfA2B);
 File.WriteAllBytes("archive.pdf", artifact.ToBytes());
 ```
@@ -2299,7 +2299,7 @@ using OfficeIMO.Pdf;
 var options = new PdfCreateOptions()
     .PdfA(PdfComplianceProfile.PdfA2B)
     .EmbedStandardFont(PdfStandardFont.Helvetica, "SourceSerif4-Regular.otf", "Source Serif 4");
-options.Metadata.Title = "Archive copy";
+options.Properties.Title = "Archive copy";
 
 PdfComplianceArtifact artifact = PdfDocument.Create(pdf => pdf.Content(content => content
         .Paragraph(paragraph => paragraph.AddText("This artifact is ready for external validation."))), options)
@@ -2380,7 +2380,7 @@ var options = new PdfCreateOptions()
         "FOGRA51",
         PdfTrappingStatus.False)
     .EmbedStandardFont(PdfStandardFont.Helvetica, fontBytes, "Source Serif 4");
-options.Metadata.Title = "Print-ready report";
+options.Properties.Title = "Print-ready report";
 
 PdfComplianceArtifact artifact = PdfDocument.Create(pdf => pdf.Content(content => content
         .Paragraph(paragraph => paragraph.AddText("Generated colors are converted through the CMYK print condition."))),

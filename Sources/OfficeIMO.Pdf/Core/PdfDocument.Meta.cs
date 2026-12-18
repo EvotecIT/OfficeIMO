@@ -51,7 +51,10 @@ public sealed partial class PdfDocument : IOfficeDocument {
     private PdfDocument(PdfCreateOptions? options = null, bool useThemeDefaults = true) {
         _optionsStorage = (options ?? PdfCreateOptions.CreateNeutralOptions()).CreateDocumentSnapshot(useThemeDefaults);
         _optionsStorage.MaterializeAutomaticPdfXProductionMetadata();
-        PdfDocumentMetadata metadata = _optionsStorage.Metadata;
+        PdfDocumentProperties metadata = _optionsStorage.Properties;
+        if (!metadata.HasOnlyDocumentInformationText) {
+            throw new ArgumentException("A new PDF takes the title, author, subject and keywords from PdfCreateOptions.Properties. Use ReplaceProperties on the saved PDF to set the other properties.", nameof(options));
+        }
         _title = string.IsNullOrEmpty(metadata.Title) ? null : metadata.Title;
         _author = string.IsNullOrEmpty(metadata.Author) ? null : metadata.Author;
         _subject = string.IsNullOrEmpty(metadata.Subject) ? null : metadata.Subject;

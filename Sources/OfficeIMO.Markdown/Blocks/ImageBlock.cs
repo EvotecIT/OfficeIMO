@@ -8,7 +8,7 @@ public sealed class ImageBlock : MarkdownBlock, IMarkdownBlock, ICaptionable, IS
     /// <summary>Image source path or URL.</summary>
     public string Path { get; }
     /// <summary>Optional hyperlink target wrapping the image.</summary>
-    public string? LinkUrl { get; set; }
+    public string? Hyperlink { get; set; }
     /// <summary>Optional hyperlink title wrapping the image.</summary>
     public string? LinkTitle { get; set; }
     /// <summary>Optional hyperlink target attribute wrapping the image in HTML.</summary>
@@ -26,7 +26,7 @@ public sealed class ImageBlock : MarkdownBlock, IMarkdownBlock, ICaptionable, IS
     /// <summary>Source span for the image title token when parsed from markdown.</summary>
     public MarkdownSourceSpan? TitleSourceSpan => TitleSyntaxSpan;
     /// <summary>Source span for the wrapping link URL token when parsed from markdown.</summary>
-    public MarkdownSourceSpan? LinkUrlSourceSpan => LinkTargetSyntaxSpan;
+    public MarkdownSourceSpan? HyperlinkSourceSpan => LinkTargetSyntaxSpan;
     /// <summary>Source span for the wrapping link title token when parsed from markdown.</summary>
     public MarkdownSourceSpan? LinkTitleSourceSpan => LinkTitleSyntaxSpan;
     /// <summary>Optional title attribute.</summary>
@@ -37,8 +37,18 @@ public sealed class ImageBlock : MarkdownBlock, IMarkdownBlock, ICaptionable, IS
     public OfficeLength? Height { get; set; }
     /// <summary>Optional fallback image URL used when rendering preserved picture sources back to HTML.</summary>
     public string? PictureFallbackPath { get; set; }
-    /// <summary>HTML-only responsive picture source metadata preserved from imported &lt;picture&gt; elements.</summary>
-    public IList<ImagePictureSource> PictureSources { get; } = new List<ImagePictureSource>();
+    /// <summary>HTML-only responsive picture source metadata preserved from imported &lt;picture&gt; elements. Use <see cref="AddPictureSource"/> and <see cref="RemovePictureSource"/> to change it.</summary>
+    public IReadOnlyList<ImagePictureSource> PictureSources => PictureSourceList;
+    internal List<ImagePictureSource> PictureSourceList { get; } = new List<ImagePictureSource>();
+
+    /// <summary>Adds a responsive picture source, or inserts it at <paramref name="index"/>.</summary>
+    /// <returns>The added source.</returns>
+    public ImagePictureSource AddPictureSource(ImagePictureSource source, int? index = null) =>
+        PictureSourceList.AddChild(source, index, nameof(source));
+
+    /// <summary>Removes a responsive picture source.</summary>
+    /// <returns><c>true</c> when the source was part of the image.</returns>
+    public bool RemovePictureSource(ImagePictureSource source) => PictureSourceList.Remove(source);
     /// <inheritdoc />
     public string? Caption { get; set; }
     internal MarkdownSourceSpan? AltSyntaxSpan { get => ReadSourceInformation(ref field); private set => WriteSourceInformation(ref field, value); }
@@ -48,14 +58,14 @@ public sealed class ImageBlock : MarkdownBlock, IMarkdownBlock, ICaptionable, IS
     internal MarkdownSourceSpan? LinkTitleSyntaxSpan { get => ReadSourceInformation(ref field); private set => WriteSourceInformation(ref field, value); }
 
     /// <summary>Create an image block with optional size hints.</summary>
-    public ImageBlock(string path, string? altText = null, string? title = null, OfficeLength? width = null, OfficeLength? height = null, string? linkUrl = null, string? linkTitle = null, string? linkTarget = null, string? linkRel = null, string? plainAltText = null) {
+    public ImageBlock(string path, string? altText = null, string? title = null, OfficeLength? width = null, OfficeLength? height = null, string? hyperlink = null, string? linkTitle = null, string? linkTarget = null, string? linkRel = null, string? plainAltText = null) {
         Path = path;
         AltText = altText;
         PlainAltText = plainAltText ?? altText;
         Title = title;
         Width = width;
         Height = height;
-        LinkUrl = linkUrl;
+        Hyperlink = hyperlink;
         LinkTitle = linkTitle;
         LinkTarget = linkTarget;
         LinkRel = linkRel;
@@ -73,8 +83,8 @@ public sealed class ImageBlock : MarkdownBlock, IMarkdownBlock, ICaptionable, IS
         string title = MarkdownEscaper.FormatOptionalTitle(Title);
         System.Text.StringBuilder sb = new System.Text.StringBuilder();
         string imageMarkdown = $"![{alt}]({MarkdownEscaper.EscapeImageSrc(Path)}{title})";
-        if (!string.IsNullOrWhiteSpace(LinkUrl)) {
-            sb.Append($"[{imageMarkdown}]({MarkdownEscaper.EscapeLinkUrl(LinkUrl!)}{MarkdownEscaper.FormatOptionalTitle(LinkTitle)})");
+        if (!string.IsNullOrWhiteSpace(Hyperlink)) {
+            sb.Append($"[{imageMarkdown}]({MarkdownEscaper.EscapeLinkUrl(Hyperlink!)}{MarkdownEscaper.FormatOptionalTitle(LinkTitle)})");
         } else {
             sb.Append(imageMarkdown);
         }
@@ -122,10 +132,10 @@ public sealed class ImageBlock : MarkdownBlock, IMarkdownBlock, ICaptionable, IS
         if (PictureSources.Count > 0) {
             img = BuildPictureHtml(o, img);
         }
-        if (!string.IsNullOrWhiteSpace(LinkUrl) && UrlOriginPolicy.IsAllowedHttpLink(o, LinkUrl!)) {
-            string linkExtra = BuildLinkHtmlAttributes(o, LinkUrl!, LinkTarget, LinkRel);
+        if (!string.IsNullOrWhiteSpace(Hyperlink) && UrlOriginPolicy.IsAllowedHttpLink(o, Hyperlink!)) {
+            string linkExtra = BuildLinkHtmlAttributes(o, Hyperlink!, LinkTarget, LinkRel);
             string linkTitle = string.IsNullOrEmpty(LinkTitle) ? string.Empty : $" title=\"{HtmlTextEncoder.Encode(LinkTitle!, o)}\"";
-            img = $"<a href=\"{HtmlAttributeUrlEncoder.Encode(LinkUrl!, o)}\"{linkTitle}{linkExtra}>{img}</a>";
+            img = $"<a href=\"{HtmlAttributeUrlEncoder.Encode(Hyperlink!, o)}\"{linkTitle}{linkExtra}>{img}</a>";
         }
         string caption = string.IsNullOrWhiteSpace(Caption) ? string.Empty : $"<div class=\"caption\">{HtmlTextEncoder.Encode(Caption!, o)}</div>";
         return img + caption;
@@ -188,8 +198,8 @@ public sealed class ImageBlock : MarkdownBlock, IMarkdownBlock, ICaptionable, IS
 
         nodes.Add(new MarkdownSyntaxNode(MarkdownSyntaxKind.ImageSource, SourceSyntaxSpan, Path));
 
-        if (!string.IsNullOrEmpty(LinkUrl)) {
-            nodes.Add(new MarkdownSyntaxNode(MarkdownSyntaxKind.ImageLinkTarget, LinkTargetSyntaxSpan, LinkUrl));
+        if (!string.IsNullOrEmpty(Hyperlink)) {
+            nodes.Add(new MarkdownSyntaxNode(MarkdownSyntaxKind.ImageLinkTarget, LinkTargetSyntaxSpan, Hyperlink));
         }
 
         if (!string.IsNullOrEmpty(LinkTitle)) {

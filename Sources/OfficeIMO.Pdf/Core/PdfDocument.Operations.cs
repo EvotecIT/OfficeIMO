@@ -861,7 +861,7 @@ public sealed partial class PdfDocument {
 
     /// <summary>
     /// Removes the selected hidden data through one verified full rewrite and returns the cleaned bytes with a report of every finding.
-    /// This document is not changed; load <see cref="OfficeHiddenDataResult.ToArray"/> to keep working with the cleaned copy.
+    /// This document is not changed; load <see cref="OfficeHiddenDataResult.ToBytes"/> to keep working with the cleaned copy.
     /// </summary>
     /// <remarks>
     /// The rewritten PDF is inspected again before it is returned, and the call throws when a selected item remains or when anything

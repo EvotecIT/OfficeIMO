@@ -16,7 +16,7 @@ public sealed class ProjectCalendarRotationTests {
         closure.IsWorking = false;
         closure.SetRecurrence(new ProjectRecurrenceRule {
             Start = start, Count = 65536, Interval = 1, Frequency = ProjectRecurrenceFrequency.Weekly,
-            DaysOfWeek = { DayOfWeek.Sunday, DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday,
+            DaysOfWeek = new[] { DayOfWeek.Sunday, DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday,
                 DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday }
         });
         using var output = new MemoryStream();
@@ -97,7 +97,7 @@ public sealed class ProjectCalendarRotationTests {
         var exception = Assert.Single(document.Calendars.Single(c => c.Name == "Rotation 6").Exceptions);
         var replacement = exception.GetRecurrence()!;
         replacement.Start = replacement.Start.AddDays(1);
-        replacement.DaysOfWeek[0] = DayOfWeek.Tuesday;
+        replacement.DaysOfWeek = new[] { DayOfWeek.Tuesday }.Concat(replacement.DaysOfWeek.Skip(1)).ToArray();
         var revision = document.Revision;
         Assert.Throws<NotSupportedException>(() => exception.SetRecurrence(replacement));
         Assert.Equal(revision, document.Revision);
@@ -284,7 +284,7 @@ public sealed class ProjectCalendarRotationTests {
         shift.To = TimeSpan.FromHours(12);
         rule.SetRecurrence(new ProjectRecurrenceRule {
             Start = new DateTime(2026, 10, 5), Count = 6, Frequency = ProjectRecurrenceFrequency.Weekly,
-            Interval = 3, DaysOfWeek = { DayOfWeek.Monday, DayOfWeek.Wednesday }
+            Interval = 3, DaysOfWeek = new[] { DayOfWeek.Monday, DayOfWeek.Wednesday }
         });
         Assert.Throws<ArgumentException>(() => rule.SetRecurrence(new ProjectRecurrenceRule { Count = 0 }));
         var task = project.Tasks.Add("Rotation task");

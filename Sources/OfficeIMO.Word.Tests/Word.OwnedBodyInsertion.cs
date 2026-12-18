@@ -21,7 +21,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         using WordDocument document = WordDocument.Load(fixture);
         Assert.True(document.StyleExists("Normal"));
         Assert.False(document.StyleExists("normal"));
-        WordParagraph inserted = document.InsertParagraphAt(0);
+        WordParagraph inserted = document.AddParagraph(index: 0);
         WordParagraph page = document.AddPageBreak();
         document.AddSection();
         WordParagraph column = document.AddBreak(WordBreakType.Column);

@@ -10,7 +10,7 @@ public class Fa3InvoiceAuthoringTests {
         options.Order = new Fa3Order(123, new[] { line });
         Assert.NotSame(line, options.Clone().Order!.Lines[0]);
 
-        for (int index = 0; index < 100; index++) line.Attributes.Add(new InvoiceItemAttribute { Name = "Size", Value = "1" });
+        for (int index = 0; index < 100; index++) line.AddAttribute(new InvoiceItemAttribute { Name = "Size", Value = "1" });
         options.Order = new Fa3Order(123, Enumerable.Repeat(line, 10_000));
         Assert.Same(options.Order, options.Clone().Order);
     }
@@ -60,7 +60,7 @@ public class Fa3InvoiceAuthoringTests {
         switch (scenario) {
             case "signed-order":
                 options = Fa3InvoiceFixture.Options(Fa3InvoiceKind.AdvanceCorrection); invoice.TypeCode = "384";
-                invoice.Lines.Clear(); invoice.PrecedingInvoices.Add(new InvoiceReference("original", invoice.IssueDate));
+                foreach (var removed in invoice.Lines.ToArray()) invoice.RemoveLine(removed); invoice.AddPrecedingInvoice(new InvoiceReference("original", invoice.IssueDate));
                 options.FiscalAmounts = new Fa3FiscalAmounts(-0.50m, new[] { new Fa3TaxSummary("1", -0.40m, -0.10m) });
                 var rows = new[] { 23m, 5m, 3m }.Select((rate, index) => new InvoiceLine { Id = (index + 1).ToString(), Name = "Difference", UnitCode = "HUR", Quantity = -1, UnitPrice = 0.50m, Tax = new InvoiceTaxCategory { Code = "S", Rate = rate } }).ToArray();
                 options.Order = Fa3Order.CorrectionDifferences(10, 8.33m, rows, new decimal?[] { -0.12m, -0.03m, -0.02m }); break;
@@ -78,7 +78,7 @@ public class Fa3InvoiceAuthoringTests {
             case "period-payment":
                 invoice.Period = new InvoicePeriod { Start = invoice.IssueDate.AddDays(-30), End = invoice.IssueDate };
                 invoice.DueDate = invoice.IssueDate.AddDays(30);
-                invoice.Payments.Add(new InvoicePayment { MeansCode = "30", Account = new InvoiceBankAccount { Identifier = "PL61109010140000071219812874", ProviderIdentifier = "WBKPPLPP" } }); break;
+                invoice.AddPayment(new InvoicePayment { MeansCode = "30", Account = new InvoiceBankAccount { Identifier = "PL61109010140000071219812874", ProviderIdentifier = "WBKPPLPP" } }); break;
         }
         byte[] xml = InvoiceSerializer.ToBytes(invoice, Fa3InvoiceFixture.Target(options));
         var validator = new Fa3SchemaValidator(Fa3SchemaBundle.LoadDirectory(Path.Combine(AppContext.BaseDirectory, "Fixtures", "FA3", "Schemas")));
@@ -108,13 +108,13 @@ public class Fa3InvoiceAuthoringTests {
             options.FiscalAmounts = new Fa3FiscalAmounts(correction ? -12.30m : 61.50m, new[] { new Fa3TaxSummary("1", correction ? -10m : 50m, correction ? -2.30m : 11.50m) });
         }
         if (correction) {
-            invoice.TypeCode = "384"; invoice.PrecedingInvoices.Add(new InvoiceReference("original-FA", new DateTime(2026, 9, 10)));
+            invoice.TypeCode = "384"; invoice.AddPrecedingInvoice(new InvoiceReference("original-FA", new DateTime(2026, 9, 10)));
             options.CorrectionReason = "Explicit price correction"; options.CorrectionTimingCode = 3;
             invoice.Lines[0].Quantity = -0.1m;
         }
         if (kind is Fa3InvoiceKind.Advance or Fa3InvoiceKind.AdvanceCorrection) {
             options.Order = new Fa3Order(123, Fa3InvoiceFixture.Create().Lines);
-            if (kind == Fa3InvoiceKind.Advance) { invoice.TypeCode = "386"; invoice.Lines.Clear(); }
+            if (kind == Fa3InvoiceKind.Advance) { invoice.TypeCode = "386"; foreach (var removed in invoice.Lines.ToArray()) invoice.RemoveLine(removed); }
             else {
                 options.PreviousAdvanceOrSettlementTotal = 61.50m;
                 var differenceRows = Fa3InvoiceFixture.Create().Lines; differenceRows[0].Quantity = -0.1m;
@@ -122,8 +122,8 @@ public class Fa3InvoiceAuthoringTests {
             }
         }
         if (kind is Fa3InvoiceKind.Settlement or Fa3InvoiceKind.SettlementCorrection)
-            options.AdvanceInvoiceReferences.Add(new Fa3AdvanceInvoiceReference("advance-FA"));
-        if (kind == Fa3InvoiceKind.Simplified) { invoice.Buyer.Name = string.Empty; invoice.Buyer.Address = new InvoiceAddress(); invoice.Lines.Clear(); }
+            options.AddAdvanceInvoiceReference(new Fa3AdvanceInvoiceReference("advance-FA"));
+        if (kind == Fa3InvoiceKind.Simplified) { invoice.Buyer.Name = string.Empty; invoice.Buyer.Address = new InvoiceAddress(); foreach (var removed in invoice.Lines.ToArray()) invoice.RemoveLine(removed); }
         byte[] xml = InvoiceSerializer.ToBytes(invoice, Fa3InvoiceFixture.Target(options));
         var validator = new Fa3SchemaValidator(Fa3SchemaBundle.LoadDirectory(Path.Combine(AppContext.BaseDirectory, "Fixtures", "FA3", "Schemas")));
         Fa3SchemaValidationResult validation = validator.Validate(xml);
@@ -143,7 +143,7 @@ public class Fa3InvoiceAuthoringTests {
             Assert.Contains(InvoiceSerializer.InspectTarget(invoice, Fa3InvoiceFixture.Target(options)), diagnostic => diagnostic.Location == "Order.Total");
         }
         if (correction) {
-            invoice.PrecedingInvoices.Clear(); invoice.PrecedingInvoices.Add(new InvoiceReference("original-FA", new DateTime(2005, 1, 1)));
+            foreach (var removed in invoice.PrecedingInvoices.ToArray()) invoice.RemovePrecedingInvoice(removed); invoice.AddPrecedingInvoice(new InvoiceReference("original-FA", new DateTime(2005, 1, 1)));
             Assert.Contains(InvoiceSerializer.InspectTarget(invoice, Fa3InvoiceFixture.Target(options)), diagnostic => diagnostic.Location == "PrecedingInvoices.IssueDate");
             var document = System.Xml.Linq.XDocument.Parse(System.Text.Encoding.UTF8.GetString(xml));
             document.Descendants().Single(element => element.Name.LocalName == "DataWystFaKorygowanej").Value = "2005-01-01";

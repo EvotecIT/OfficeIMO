@@ -31,15 +31,15 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Lists conditional formatting rules on the worksheet.
         /// </summary>
-        public IReadOnlyList<ExcelConditionalFormattingInfo> GetConditionalFormattingRules(string? a1Range = null) =>
+        public IReadOnlyList<ExcelConditionalFormat> GetConditionalFormattingRules(string? a1Range = null) =>
             GetConditionalFormattingRules(a1Range, int.MaxValue, out _);
 
-        internal IReadOnlyList<ExcelConditionalFormattingInfo> GetConditionalFormattingRules(
+        internal IReadOnlyList<ExcelConditionalFormat> GetConditionalFormattingRules(
             string? a1Range,
             int maximumRules,
             out bool truncated) {
             var result = Locking.ExecuteRead(_excelDocument.EnsureLock(), () => {
-                IReadOnlyList<ExcelConditionalFormattingInfo> rules = GetConditionalFormattingRulesCore(
+                IReadOnlyList<ExcelConditionalFormat> rules = GetConditionalFormattingRulesCore(
                     a1Range,
                     maximumRules,
                     out bool wasTruncated);
@@ -49,7 +49,7 @@ namespace OfficeIMO.Excel {
             return result.Rules;
         }
 
-        private IReadOnlyList<ExcelConditionalFormattingInfo> GetConditionalFormattingRulesCore(
+        private IReadOnlyList<ExcelConditionalFormat> GetConditionalFormattingRulesCore(
             string? a1Range,
             int maximumRules,
             out bool truncated) {
@@ -59,7 +59,7 @@ namespace OfficeIMO.Excel {
             (int r1, int c1, int r2, int c2)? filter = string.IsNullOrWhiteSpace(a1Range) ? null : ParseReferenceArgument(a1Range!);
             ExcelPartRef workbook = ExcelPartRef.Workbook(_excelDocument);
             OfficeXmlNode stylesheet = ExcelDocument.ReadWorkbookStyles(workbook);
-            var list = new List<ExcelConditionalFormattingInfo>();
+            var list = new List<ExcelConditionalFormat>();
             SortedSet<ConditionalFormattingCandidate>? retained = maximumRules == int.MaxValue
                 ? null
                 : new SortedSet<ConditionalFormattingCandidate>(ConditionalFormattingCandidateComparer.Instance);
@@ -136,7 +136,7 @@ namespace OfficeIMO.Excel {
             return list;
         }
 
-        private ExcelConditionalFormattingInfo ReadConditionalRuleMarkup(OfficeXmlNode rule, string range) {
+        private ExcelConditionalFormat ReadConditionalRuleMarkup(OfficeXmlNode rule, string range) {
             ExcelPartRef workbook = ExcelPartRef.Workbook(_excelDocument);
             if (rule.Is(WorksheetMarkup, "cfRule") && rule.UInt32Attribute("dxfId") is uint id) {
                 OfficeXmlNode format = _excelDocument.ReadConditionalDifferentialFormat(id, out OfficeXmlNode styles);
@@ -145,11 +145,7 @@ namespace OfficeIMO.Excel {
             return ReadConditionalFormattingInfo(rule, range, default, workbook);
         }
 
-        private static string? ReadStandardConditionalToken<T>(string? value) where T : struct, Enum =>
-            Enum.TryParse(value, ignoreCase: true, out T parsed)
-                && string.Equals(value, parsed.ToString(), StringComparison.OrdinalIgnoreCase) ? parsed.ToString() : value;
-
-        private ExcelConditionalFormattingInfo ReadConditionalFormattingInfo(OfficeXmlNode rule, string range,
+        private ExcelConditionalFormat ReadConditionalFormattingInfo(OfficeXmlNode rule, string range,
             OfficeXmlNode stylesheet, ExcelPartRef workbook, OfficeXmlNode? indexedFormat = null) {
             if (rule.Is(Spreadsheet2010Namespace, "cfRule")) {
                 return ReadOffice2010ConditionalFormattingInfo(rule, range, worksheetStyles: stylesheet, workbook);
@@ -172,23 +168,20 @@ namespace OfficeIMO.Excel {
             string? fontName = ExcelStylesheet.StyleCollection(font, "name").Attribute("val");
             double? fontSize = ExcelStylesheet.StyleCollection(font, "sz").DoubleAttribute("val");
             OfficeXmlNode owner = FindConditionalRuleOwner(rule);
-            var info = new ExcelConditionalFormattingInfo {
+            var info = new ExcelConditionalFormat {
                 Source = ExcelConditionalFormattingSource.Standard,
                 OwnerSheet = this,
                 OwnerContainer = owner,
                 BackingRule = rule,
                 HasPreservedUnknownMarkup = HasUnprojectedConditionalFormattingMarkup(rule, owner),
                 Range = range,
-                Type = NormalizeConditionalFormatType(rule.Attribute("type")),
-                Operator = ReadStandardConditionalToken<ExcelConditionalFormattingOperator>(rule.Attribute("operator")),
                 Text = rule.Attribute("text"),
-                TimePeriod = ReadStandardConditionalToken<ExcelConditionalTimePeriod>(rule.Attribute("timePeriod")),
                 Priority = rule.Int32Attribute("priority") ?? 0,
                 StopIfTrue = rule.BooleanAttribute("stopIfTrue") ?? false,
                 DifferentialFormatId = differentialFormatId,
                 IsDirectRgbSolidFillOnlyDifferentialStyle = solid && IsDirectRgbSolidFillOnlyDifferentialStyle(differential, fill, pattern, foreground),
-                DifferentialFillColorArgb = solid ? ResolveColor(foreground) ?? ResolveColor(background) : null,
-                DifferentialFontColorArgb = ResolveColor(ExcelStylesheet.StyleCollection(font, "color")),
+                DifferentialFillColor = solid ? ExcelColor.TryFromArgb(ResolveColor(foreground) ?? ResolveColor(background)) : null,
+                DifferentialFontColor = ExcelColor.TryFromArgb(ResolveColor(ExcelStylesheet.StyleCollection(font, "color"))),
                 DifferentialFontBold = ReadDifferentialBoolean(ExcelStylesheet.StyleCollection(font, "b")),
                 DifferentialFontItalic = ReadDifferentialBoolean(ExcelStylesheet.StyleCollection(font, "i")),
                 DifferentialFontStrikethrough = ReadDifferentialBoolean(ExcelStylesheet.StyleCollection(font, "strike")),
@@ -198,13 +191,12 @@ namespace OfficeIMO.Excel {
                 DifferentialBorder = RemoveDifferentialColorOnlyBorderSides(BuildBorderSnapshot(border, ResolveColor)),
                 Formulas = rule.Children(WorksheetMarkup, "formula").ToList().Select(formula => formula.InnerText).ToArray(),
                 ColorScaleColors = ConditionalChildren(rule.Child(WorksheetMarkup, "colorScale"), "color", extended: false)
-                    .Select(color => color.Attribute("rgb") ?? string.Empty).ToArray(),
+                    .Select(color => ExcelColor.TryFromArgb(color.Attribute("rgb"))).ToArray(),
                 ColorScaleThresholds = ReadConditionalThresholds(rule.Child(WorksheetMarkup, "colorScale"), extended: false),
                 DataBarColor = ConditionalChildren(rule.Child(WorksheetMarkup, "dataBar"), "color", extended: false)
-                    .Select(color => color.Attribute("rgb")).FirstOrDefault(color => !string.IsNullOrWhiteSpace(color)),
+                    .Select(color => ExcelColor.TryFromArgb(color.Attribute("rgb"))).FirstOrDefault(color => color.HasValue),
                 DataBarThresholds = ReadConditionalThresholds(rule.Child(WorksheetMarkup, "dataBar"), extended: false),
                 DataBarShowValue = rule.Child(WorksheetMarkup, "dataBar").BooleanAttribute("showValue") ?? true,
-                IconSet = NormalizeConditionalIconSetName(rule.Child(WorksheetMarkup, "iconSet").Attribute("iconSet")),
                 IconSetShowValue = rule.Child(WorksheetMarkup, "iconSet").BooleanAttribute("showValue") ?? true,
                 IconSetReverse = rule.Child(WorksheetMarkup, "iconSet").BooleanAttribute("reverse") ?? false,
                 IconSetThresholds = ReadConditionalIconThresholds(rule.Child(WorksheetMarkup, "iconSet"), extended: false),
@@ -215,6 +207,7 @@ namespace OfficeIMO.Excel {
                 AboveAverageEqual = rule.BooleanAttribute("equalAverage") ?? false,
                 AboveAverageStdDev = rule.Int32Attribute("stdDev")
             };
+            ReadConditionalFormattingTokens(info, rule, rule.Child(WorksheetMarkup, "iconSet"));
             CaptureConditionalFormattingProjectionSignatures(info);
             return info;
         }
@@ -258,19 +251,19 @@ namespace OfficeIMO.Excel {
             WriteLock(() => ClearConditionalFormattingCore(a1Range));
         }
 
-        internal ExcelConditionalFormattingInfo CreateConditionalFormulaRule(string range, string formula, OfficeColor? fillColor, bool stopIfTrue, int? priority) {
+        internal ExcelConditionalFormat CreateConditionalFormulaRule(string range, string formula, OfficeColor? fillColor, bool stopIfTrue, int? priority) {
             return AddConditionalRuleCore(range, ExcelConditionalFormatType.Expression, null, new[] { formula }, stopIfTrue, fillColor, priority);
         }
 
-        internal ExcelConditionalFormattingInfo CreateConditionalDuplicateValuesRule(string range, OfficeColor? fillColor) {
+        internal ExcelConditionalFormat CreateConditionalDuplicateValuesRule(string range, OfficeColor? fillColor) {
             return AddConditionalRuleCore(range, ExcelConditionalFormatType.DuplicateValues, null, Array.Empty<string>(), stopIfTrue: false, fillColor: fillColor, priority: null);
         }
 
-        internal ExcelConditionalFormattingInfo CreateConditionalUniqueValuesRule(string range, OfficeColor? fillColor) {
+        internal ExcelConditionalFormat CreateConditionalUniqueValuesRule(string range, OfficeColor? fillColor) {
             return AddConditionalRuleCore(range, ExcelConditionalFormatType.UniqueValues, null, Array.Empty<string>(), stopIfTrue: false, fillColor: fillColor, priority: null);
         }
 
-        internal ExcelConditionalFormattingInfo CreateConditionalAboveAverageRule(
+        internal ExcelConditionalFormat CreateConditionalAboveAverageRule(
             string range,
             bool aboveAverage,
             bool equalAverage,
@@ -286,7 +279,7 @@ namespace OfficeIMO.Excel {
             }, Array.Empty<string>(), stopIfTrue, fillColor: fillColor);
         }
 
-        internal ExcelConditionalFormattingInfo CreateConditionalTopBottomRule(string range, uint rank, bool bottom, bool percent, OfficeColor? fillColor) {
+        internal ExcelConditionalFormat CreateConditionalTopBottomRule(string range, uint rank, bool bottom, bool percent, OfficeColor? fillColor) {
             if (rank == 0) throw new ArgumentOutOfRangeException(nameof(rank));
             return AddConditionalRuleCore(range, ExcelConditionalFormatType.Top10, rule => {
                 rule.SetUInt32Attribute("rank", rank);
@@ -295,7 +288,7 @@ namespace OfficeIMO.Excel {
             }, Array.Empty<string>(), stopIfTrue: false, fillColor: fillColor);
         }
 
-        internal ExcelConditionalFormattingInfo CreateConditionalTextRule(string range, ExcelConditionalFormatType type, string text, OfficeColor? fillColor, bool stopIfTrue) {
+        internal ExcelConditionalFormat CreateConditionalTextRule(string range, ExcelConditionalFormatType type, string text, OfficeColor? fillColor, bool stopIfTrue) {
             if (string.IsNullOrEmpty(text)) throw new ArgumentNullException(nameof(text));
             string firstCell = GetFirstCellReference(range);
             string literal = EscapeFormulaString(text);
@@ -323,21 +316,21 @@ namespace OfficeIMO.Excel {
             }, new[] { formula }, stopIfTrue, fillColor);
         }
 
-        internal ExcelConditionalFormattingInfo CreateConditionalBlanksRule(string range, bool containsBlanks, bool stopIfTrue) {
+        internal ExcelConditionalFormat CreateConditionalBlanksRule(string range, bool containsBlanks, bool stopIfTrue) {
             string firstCell = GetFirstCellReference(range);
             ExcelConditionalFormatType type = containsBlanks ? ExcelConditionalFormatType.ContainsBlanks : ExcelConditionalFormatType.NotContainsBlanks;
             string formula = containsBlanks ? $"LEN(TRIM({firstCell}))=0" : $"LEN(TRIM({firstCell}))>0";
             return AddConditionalRuleCore(range, type, null, new[] { formula }, stopIfTrue, fillColor: null);
         }
 
-        internal ExcelConditionalFormattingInfo CreateConditionalErrorsRule(string range, bool containsErrors, bool stopIfTrue) {
+        internal ExcelConditionalFormat CreateConditionalErrorsRule(string range, bool containsErrors, bool stopIfTrue) {
             string firstCell = GetFirstCellReference(range);
             ExcelConditionalFormatType type = containsErrors ? ExcelConditionalFormatType.ContainsErrors : ExcelConditionalFormatType.NotContainsErrors;
             string formula = containsErrors ? $"ISERROR({firstCell})" : $"NOT(ISERROR({firstCell}))";
             return AddConditionalRuleCore(range, type, null, new[] { formula }, stopIfTrue, fillColor: null);
         }
 
-        internal ExcelConditionalFormattingInfo CreateConditionalTimePeriodRule(string range, ExcelConditionalTimePeriod timePeriod, OfficeColor? fillColor, bool stopIfTrue) {
+        internal ExcelConditionalFormat CreateConditionalTimePeriodRule(string range, ExcelConditionalTimePeriod timePeriod, OfficeColor? fillColor, bool stopIfTrue) {
             string firstCell = GetFirstCellReference(range);
             return AddConditionalRuleCore(range, ExcelConditionalFormatType.TimePeriod, rule => {
                 rule.SetAttribute("timePeriod", timePeriod.ToOpenXmlToken());
@@ -347,13 +340,13 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Lists data validation rules on the worksheet.
         /// </summary>
-        public IReadOnlyList<ExcelDataValidationInfo> GetDataValidations(string? a1Range = null) {
+        public IReadOnlyList<ExcelDataValidation> GetDataValidations(string? a1Range = null) {
             (int r1, int c1, int r2, int c2)? filter = string.IsNullOrWhiteSpace(a1Range) ? null : ParseReferenceArgument(a1Range!);
             return _excelDocument.ReadWorksheetGridMarkup(this, worksheet => ReadDataValidations(worksheet, filter));
         }
 
-        private static IReadOnlyList<ExcelDataValidationInfo> ReadDataValidations(OfficeXmlNode worksheet, (int r1, int c1, int r2, int c2)? filter) {
-            var result = new List<ExcelDataValidationInfo>();
+        private static IReadOnlyList<ExcelDataValidation> ReadDataValidations(OfficeXmlNode worksheet, (int r1, int c1, int r2, int c2)? filter) {
+            var result = new List<ExcelDataValidation>();
             foreach ((OfficeXmlNode validation, bool extended) in EnumerateDataValidationRules(worksheet)) {
                 if (filter.HasValue && !ReferenceListOverlaps(ReadDataValidationReferences(validation, extended), filter.Value)) continue;
                 result.Add(ReadDataValidationInfo(validation, extended));
@@ -383,7 +376,7 @@ namespace OfficeIMO.Excel {
                     && (!string.IsNullOrEmpty(options.Prompt) || !string.IsNullOrEmpty(options.PromptTitle));
                 rule.ShowErrorMessage = options.ShowErrorMessage || !options.PreserveShowMessageFlags
                     && (!string.IsNullOrEmpty(options.Error) || !string.IsNullOrEmpty(options.ErrorTitle));
-                if (options.ErrorStyle.HasValue) rule.ErrorStyle = options.ErrorStyle.Value.ToOpenXmlToken();
+                if (options.ErrorStyle.HasValue) rule.ErrorStyle = options.ErrorStyle.Value;
                 if (options.SuppressDropDown.HasValue) rule.SuppressDropDown = options.SuppressDropDown.Value;
             });
         }
@@ -392,40 +385,38 @@ namespace OfficeIMO.Excel {
         /// Changes existing data validation rules in place. Each rule that overlaps <paramref name="a1Range"/> is passed
         /// to <paramref name="update"/> with its current settings; change any of its type, operator, formulas,
         /// allow-blank and drop-down flags, error style and messages. The rule keeps the cells it covers
-        /// (<see cref="ExcelDataValidationInfo.Range"/> is not applied), and fields the callback leaves alone keep their values.
+        /// (<see cref="ExcelDataValidation.Range"/> is not applied), and fields the callback leaves alone keep their values.
         /// </summary>
         /// <remarks>
-        /// Type, operator and error style take the Open XML tokens <see cref="GetDataValidations"/> reports, for example
-        /// <c>whole</c>, <c>list</c>, <c>between</c> or <c>warning</c>. Formulas may start with <c>=</c>. A rule whose
+        /// Formulas may start with <c>=</c>. A rule whose
         /// formulas refer to another worksheet is stored in the Office 2010 worksheet extension, as Excel stores it.
         /// </remarks>
         /// <param name="a1Range">A1 range overlapping the rules to update.</param>
         /// <param name="update">Synchronous mutation of each rule's current settings.</param>
         /// <exception cref="ArgumentException">An updated rule has an unknown token, a missing formula or a formula over 255 characters.</exception>
-        public void UpdateDataValidations(string a1Range, Action<ExcelDataValidationInfo> update) {
+        public void UpdateDataValidations(string a1Range, Action<ExcelDataValidation> update) {
             ArgumentNullException.ThrowIfNull(update);
             UpdateDataValidationsCore(a1Range, update);
         }
 
-        private void UpdateDataValidationsCore(string a1Range, Action<ExcelDataValidationInfo> update) {
+        private void UpdateDataValidationsCore(string a1Range, Action<ExcelDataValidation> update) {
             var filter = ParseReferenceArgument(a1Range);
             WriteLock(() => {
                 ExcelPartRef part = ExcelPartRef.WorksheetForMetadata(this);
                 OfficeXmlNode worksheet = WorksheetMetadataRoot;
-                var pending = new List<(OfficeXmlNode Rule, bool Extended, ExcelDataValidationInfo Updated)>();
+                var pending = new List<(OfficeXmlNode Rule, bool Extended, ExcelDataValidation Updated)>();
                 foreach ((OfficeXmlNode validation, bool extended) in EnumerateDataValidationRules(worksheet)) {
                     if (!ReferenceListOverlaps(ReadDataValidationReferences(validation, extended), filter)) continue;
-                    ExcelDataValidationInfo current = ReadDataValidationInfo(validation, extended);
-                    ExcelDataValidationInfo updated = ReadDataValidationInfo(validation, extended);
+                    ExcelDataValidation current = ReadDataValidationInfo(validation, extended);
+                    ExcelDataValidation updated = ReadDataValidationInfo(validation, extended);
                     update(updated);
-                    if (string.IsNullOrEmpty(updated.Type)) updated.Type = "none";
                     if (SameDataValidationRule(current, updated)) continue;
                     ValidateDataValidationRule(updated, current);
                     pending.Add((validation, extended, updated));
                 }
 
                 if (pending.Count == 0) return;
-                foreach ((OfficeXmlNode validation, bool extended, ExcelDataValidationInfo updated) in pending) {
+                foreach ((OfficeXmlNode validation, bool extended, ExcelDataValidation updated) in pending) {
                     ReplaceDataValidationRule(validation, extended, updated);
                 }
                 RemoveEmptyDataValidationContainers(worksheet);
@@ -433,7 +424,7 @@ namespace OfficeIMO.Excel {
             });
         }
 
-        private ExcelConditionalFormattingInfo AddConditionalRuleCore(string range, ExcelConditionalFormatType type,
+        private ExcelConditionalFormat AddConditionalRuleCore(string range, ExcelConditionalFormatType type,
             Action<OfficeXmlNode>? configure, IReadOnlyList<string> formulas, bool stopIfTrue, OfficeColor? fillColor = null, int? priority = null) {
             if (string.IsNullOrWhiteSpace(range)) throw new ArgumentNullException(nameof(range));
             return AuthorStandardConditionalRule(range, type, priority, rule => {

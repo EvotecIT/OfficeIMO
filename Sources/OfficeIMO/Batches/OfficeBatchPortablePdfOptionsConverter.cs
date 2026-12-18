@@ -17,8 +17,8 @@ internal sealed class OfficeBatchPortablePdfOptionsConverter : JsonConverter<Pdf
             string name = reader.GetString() ?? string.Empty;
             reader.Read();
             if (name == "metadata") {
-                result.Metadata = JsonSerializer.Deserialize(ref reader, (System.Text.Json.Serialization.Metadata.JsonTypeInfo<PdfDocumentMetadata>)options.GetTypeInfo(typeof(PdfDocumentMetadata)))
-                    ?? new PdfDocumentMetadata();
+                result.Properties = JsonSerializer.Deserialize(ref reader, (System.Text.Json.Serialization.Metadata.JsonTypeInfo<PdfDocumentProperties>)options.GetTypeInfo(typeof(PdfDocumentProperties)))
+                    ?? new PdfDocumentProperties();
             } else if (name == "resourcePolicy") {
                 result.ResourcePolicy = JsonSerializer.Deserialize(ref reader, (System.Text.Json.Serialization.Metadata.JsonTypeInfo<PdfResourcePolicy>)options.GetTypeInfo(typeof(PdfResourcePolicy)))
                     ?? throw new JsonException("The PDF resource policy cannot be null.");
@@ -37,7 +37,7 @@ internal sealed class OfficeBatchPortablePdfOptionsConverter : JsonConverter<Pdf
     public override void Write(Utf8JsonWriter writer, PdfCreateOptions value, JsonSerializerOptions options) {
         writer.WriteStartObject();
         writer.WritePropertyName("metadata");
-        JsonSerializer.Serialize(writer, value.Metadata, (System.Text.Json.Serialization.Metadata.JsonTypeInfo<PdfDocumentMetadata>)options.GetTypeInfo(typeof(PdfDocumentMetadata)));
+        JsonSerializer.Serialize(writer, value.Properties, (System.Text.Json.Serialization.Metadata.JsonTypeInfo<PdfDocumentProperties>)options.GetTypeInfo(typeof(PdfDocumentProperties)));
         writer.WritePropertyName("resourcePolicy");
         JsonSerializer.Serialize(writer, value.ResourcePolicy, (System.Text.Json.Serialization.Metadata.JsonTypeInfo<PdfResourcePolicy>)options.GetTypeInfo(typeof(PdfResourcePolicy)));
         if (value.FontFamily != null) writer.WriteString("fontFamily", value.FontFamily);

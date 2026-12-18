@@ -273,7 +273,7 @@ public sealed class FssHttpPackageTests {
 
         OneNoteSection section = OneNoteSection.Load(new MemoryStream(data));
         OneNoteEmbeddedFile file = Assert.Single(section.Pages.SelectMany(page => page.Outlines).SelectMany(outline => outline.Children).OfType<OneNoteEmbeddedFile>());
-        Assert.Equal(payload, file.Bytes!.ToArray(payload.Length));
+        Assert.Equal(payload, file.Bytes!.ToBytes(payload.Length));
     }
 
     [Fact]
@@ -284,7 +284,7 @@ public sealed class FssHttpPackageTests {
 
         OneNoteSection section = OneNoteSection.Load(new MemoryStream(data), new OneNoteLoadOptions { MaxAssetBytes = 300, MaxTotalAssetBytes = 600 });
 
-        Assert.Equal(new[] { first, second }, section.Pages.SelectMany(page => page.Outlines).SelectMany(outline => outline.Children).OfType<OneNoteEmbeddedFile>().Select(file => file.Bytes!.ToArray(300)).ToArray());
+        Assert.Equal(new[] { first, second }, section.Pages.SelectMany(page => page.Outlines).SelectMany(outline => outline.Children).OfType<OneNoteEmbeddedFile>().Select(file => file.Bytes!.ToBytes(300)).ToArray());
         Assert.Equal("ONENOTE_ASSET_LIMIT", Assert.Throws<OfficeLimitExceededException>(() => OneNoteRevisionStore.Load(
             new MemoryStream(data),
             new OneNoteLoadOptions { MaxAssetBytes = 299 })).Code);
@@ -471,7 +471,7 @@ public sealed class FssHttpPackageTests {
         var section = OneNoteSection.Create().Name("Attachments");
         var page = new OneNotePage { Title = "Attachment page" };
         for (int index = 0; index < payloads.Length; index++) {
-            page.DirectContent.Add(new OneNoteEmbeddedFile {
+            page.AddDirectContent(new OneNoteEmbeddedFile {
                 FileName = "attachment-" + index + ".bin",
                 Bytes = OneNoteBinaryPayload.FromBytes(payloads[index])
             });

@@ -24,9 +24,9 @@ public class RtfMarkdownSecurityLimitTests {
         var table = new TableBlock();
         table.AddColumn("A").AddColumn("B").AddRow("1", "2");
         ListItem item = ListItem.Text("Item");
-        item.NestedBlocks.Add(table);
+        item.AddNestedBlock(table);
         MarkdownDocument markdown = MarkdownDocument.Create();
-        markdown.Add(new UnorderedListBlock { Items = { item } });
+        markdown.Add(new UnorderedListBlock(new[] { item }));
 
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
             markdown.ToRtf(new MarkdownRtfExportOptions { MaxTableCells = 3 }));
@@ -48,12 +48,12 @@ public class RtfMarkdownSecurityLimitTests {
     public void MarkdownListConversionPreservesDepthFirstOrderWhenFlatteningCappedLists() {
         ListItem nested = ListItem.Text("AlphaChild");
         ListItem first = ListItem.Text("AlphaParent");
-        first.NestedBlocks.Add(new UnorderedListBlock { Items = { nested } });
+        first.AddNestedBlock(new UnorderedListBlock(new[] { nested }));
         ListItem second = ListItem.Text("BetaSibling");
         ListItem root = ListItem.Text("Root");
-        root.NestedBlocks.Add(new UnorderedListBlock { Items = { first, second } });
+        root.AddNestedBlock(new UnorderedListBlock(new[] { first, second }));
         MarkdownDocument markdown = MarkdownDocument.Create();
-        markdown.Add(new UnorderedListBlock { Items = { root } });
+        markdown.Add(new UnorderedListBlock(new[] { root }));
 
         string roundTrip = markdown.ToRtf(new MarkdownRtfExportOptions { MaxListNestingDepth = 1 }).ToMarkdown().ToMarkdown();
 
@@ -66,14 +66,12 @@ public class RtfMarkdownSecurityLimitTests {
     [Fact]
     public void MarkdownListConversionPreservesTaskMarkersWhenFlatteningCappedLists() {
         ListItem root = ListItem.Text("Root");
-        root.NestedBlocks.Add(new UnorderedListBlock {
-            Items = {
+        root.AddNestedBlock(new UnorderedListBlock(new[] {
                 ListItem.Task("Finished", done: true),
                 ListItem.Task("Pending")
-            }
-        });
+            }));
         MarkdownDocument markdown = MarkdownDocument.Create();
-        markdown.Add(new UnorderedListBlock { Items = { root } });
+        markdown.Add(new UnorderedListBlock(new[] { root }));
 
         RtfDocument rtf = markdown.ToRtf(new MarkdownRtfExportOptions { MaxListNestingDepth = 1 });
         string plainText = string.Join("\n", rtf.Paragraphs.Select(paragraph => paragraph.ToPlainText()));
@@ -88,15 +86,12 @@ public class RtfMarkdownSecurityLimitTests {
     [Fact]
     public void MarkdownListConversionPreservesOrderedMarkersWhenFlatteningCappedLists() {
         ListItem root = ListItem.Text("Root");
-        root.NestedBlocks.Add(new OrderedListBlock {
-            Start = 3,
-            Items = {
+        root.AddNestedBlock(new OrderedListBlock(new[] {
                 ListItem.Text("Third"),
                 ListItem.Text("Fourth")
-            }
-        });
+            }) { Start = 3 });
         MarkdownDocument markdown = MarkdownDocument.Create();
-        markdown.Add(new UnorderedListBlock { Items = { root } });
+        markdown.Add(new UnorderedListBlock(new[] { root }));
 
         RtfDocument rtf = markdown.ToRtf(new MarkdownRtfExportOptions { MaxListNestingDepth = 1 });
         string plainText = string.Join("\n", rtf.Paragraphs.Select(paragraph => paragraph.ToPlainText()));
@@ -108,14 +103,12 @@ public class RtfMarkdownSecurityLimitTests {
     [Fact]
     public void MarkdownListConversionPreservesUnorderedMarkersWhenFlatteningCappedLists() {
         ListItem root = ListItem.Text("Root");
-        root.NestedBlocks.Add(new UnorderedListBlock {
-            Items = {
+        root.AddNestedBlock(new UnorderedListBlock(new[] {
                 ListItem.Text("First child"),
                 ListItem.Text("Second child")
-            }
-        });
+            }));
         MarkdownDocument markdown = MarkdownDocument.Create();
-        markdown.Add(new UnorderedListBlock { Items = { root } });
+        markdown.Add(new UnorderedListBlock(new[] { root }));
 
         RtfDocument rtf = markdown.ToRtf(new MarkdownRtfExportOptions { MaxListNestingDepth = 1 });
         string plainText = string.Join("\n", rtf.Paragraphs.Select(paragraph => paragraph.ToPlainText()));

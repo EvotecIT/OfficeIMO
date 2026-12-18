@@ -19,7 +19,7 @@ public sealed partial class CslProcessor {
         _style = style ?? throw new ArgumentNullException(nameof(style));
         _options = (options ?? new CslRenderOptions()).Clone();
         _options.Validate();
-        if (document.Items.Any(item => string.IsNullOrWhiteSpace(item.Key)) || document.Items.Select(item => item.Key).Distinct(StringComparer.Ordinal).Count() != document.Items.Count)
+        if (document.ItemList.Any(item => string.IsNullOrWhiteSpace(item.Key)) || document.ItemList.Select(item => item.Key).Distinct(StringComparer.Ordinal).Count() != document.ItemList.Count)
             throw new ArgumentException("CSL rendering requires nonempty, unique bibliography keys.", nameof(document));
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Format = BibliographyFormat.CslJson, Mode = BibliographyWriterMode.Canonical, LossPolicy = _options.LossPolicy }, cancellationToken);
         DataConversionReport = written.Report;
@@ -60,7 +60,7 @@ public sealed partial class CslProcessor {
         for (int clusterIndex = 0; clusterIndex < clusters.Length; clusterIndex++) {
             cancellationToken.ThrowIfCancellationRequested();
             CslCitation cluster = clusters[clusterIndex];
-            CslCitationItem[] items = SortCites(cluster.Items, records, citation, evaluator);
+            CslCitationItem[] items = SortCites(cluster.ItemList, records, citation, evaluator);
             var values = new List<CiteRendering>();
             CslCitationItem? preceding = positions.Preceding(cluster);
             foreach (CslCitationItem item in items) {
@@ -138,13 +138,13 @@ public sealed partial class CslProcessor {
             token.ThrowIfCancellationRequested();
             if (source == null || !ids.Add(source.Id) || source.NoteIndex < 0) throw new ArgumentException("Citation clusters require unique identifiers and nonnegative note numbers.", nameof(citations));
             var copy = new CslCitation(source.Id) { NoteIndex = source.NoteIndex, NoteHasPrecedingText = source.NoteHasPrecedingText };
-            foreach (CslCitationItem item in source.Items) {
+            foreach (CslCitationItem item in source.ItemList) {
                 if (item == null || !records.ContainsKey(item.Key)) throw new ArgumentException("Citation refers to an unknown bibliography key.", nameof(citations));
                 if (item.AuthorOnly && item.SuppressAuthor) throw new ArgumentException("AuthorOnly and SuppressAuthor cannot both be enabled for one citation item.", nameof(citations));
                 if (!string.IsNullOrEmpty(item.Locator) && string.IsNullOrWhiteSpace(item.LocatorType))
                     throw new ArgumentException("A nonempty locator requires a locator type.", nameof(citations));
                 if (++itemCount > _options.MaxCitationItems) throw new InvalidDataException("CSL citations exceed MaxCitationItems.");
-                copy.Items.Add(new CslCitationItem(item.Key) { Locator = item.Locator, LocatorType = item.LocatorType, Prefix = item.Prefix, Suffix = item.Suffix, AuthorOnly = item.AuthorOnly, SuppressAuthor = item.SuppressAuthor });
+                copy.ItemList.Add(new CslCitationItem(item.Key) { Locator = item.Locator, LocatorType = item.LocatorType, Prefix = item.Prefix, Suffix = item.Suffix, AuthorOnly = item.AuthorOnly, SuppressAuthor = item.SuppressAuthor });
             }
             result.Add(copy);
             if (result.Count > _options.MaxCitationItems) throw new InvalidDataException("CSL clusters exceed MaxCitationItems.");
@@ -155,7 +155,7 @@ public sealed partial class CslProcessor {
     private static CslRecord[] AssignNumbers(IDictionary<string, CslRecord> records, IEnumerable<CslCitation> citations, bool uncited) {
         var ordered = new List<CslRecord>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (CslCitation citation in citations) foreach (CslCitationItem cite in citation.Items) {
+        foreach (CslCitation citation in citations) foreach (CslCitationItem cite in citation.ItemList) {
             CslRecord record = records[cite.Key];
             if (seen.Add(cite.Key)) ordered.Add(record);
             if (record.FirstNote == 0 && citation.NoteIndex > 0) record.FirstNote = citation.NoteIndex;
