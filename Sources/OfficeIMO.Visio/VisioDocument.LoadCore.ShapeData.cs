@@ -12,7 +12,7 @@ namespace OfficeIMO.Visio {
 
         private static void ParseShapeDataRows(XElement propSection, XNamespace ns, VisioShape shape) {
             shape.ShapeDataSectionName = propSection.Attribute("N")?.Value ?? "Prop";
-            ParseShapeDataRows(propSection, ns, shape.ShapeData, shape.PreservedDataRows, shape.Data);
+            ParseShapeDataRows(propSection, ns, shape.ShapeDataList, shape.PreservedDataRows, shape.Data);
         }
 
         private static void ParseShapeDataRows(

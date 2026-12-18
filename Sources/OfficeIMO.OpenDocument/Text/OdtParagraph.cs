@@ -257,35 +257,35 @@ public sealed class OdtParagraph {
     /// <summary>Explicit or inherited paragraph start indentation.</summary>
     public OfficeLength? IndentStart {
         get => OdfLength.ToOfficeLength(ResolveStyleValue(style => style.MarginLeftValue));
-        set => EnsureStyle().MarginLeft = value;
+        set => EnsureStyle().IndentStart = value;
     }
 
     internal OdfLength? IndentEndValue => ResolveStyleValue(style => style.MarginRightValue);
     /// <summary>Explicit or inherited paragraph end indentation.</summary>
     public OfficeLength? IndentEnd {
         get => OdfLength.ToOfficeLength(ResolveStyleValue(style => style.MarginRightValue));
-        set => EnsureStyle().MarginRight = value;
+        set => EnsureStyle().IndentEnd = value;
     }
 
     internal OdfLength? FirstLineIndentValue => ResolveStyleValue(style => style.TextIndentValue);
     /// <summary>Explicit or inherited first-line indentation.</summary>
     public OfficeLength? FirstLineIndent {
         get => OdfLength.ToOfficeLength(ResolveStyleValue(style => style.TextIndentValue));
-        set => EnsureStyle().TextIndent = value;
+        set => EnsureStyle().FirstLineIndent = value;
     }
 
-    internal OdfLength? SpaceAboveValue => ResolveStyleValue(style => style.MarginTopValue);
-    /// <summary>Explicit or inherited spacing above the paragraph.</summary>
-    public OfficeLength? SpaceAbove {
+    internal OdfLength? SpacingBeforeValue => ResolveStyleValue(style => style.MarginTopValue);
+    /// <summary>Explicit or inherited spacing before the paragraph.</summary>
+    public OfficeLength? SpacingBefore {
         get => OdfLength.ToOfficeLength(ResolveStyleValue(style => style.MarginTopValue));
-        set => EnsureStyle().MarginTop = value;
+        set => EnsureStyle().SpacingBefore = value;
     }
 
-    internal OdfLength? SpaceBelowValue => ResolveStyleValue(style => style.MarginBottomValue);
-    /// <summary>Explicit or inherited spacing below the paragraph.</summary>
-    public OfficeLength? SpaceBelow {
+    internal OdfLength? SpacingAfterValue => ResolveStyleValue(style => style.MarginBottomValue);
+    /// <summary>Explicit or inherited spacing after the paragraph.</summary>
+    public OfficeLength? SpacingAfter {
         get => OdfLength.ToOfficeLength(ResolveStyleValue(style => style.MarginBottomValue));
-        set => EnsureStyle().MarginBottom = value;
+        set => EnsureStyle().SpacingAfter = value;
     }
 
     /// <summary>Appends plain text while encoding ODF whitespace semantics.</summary>

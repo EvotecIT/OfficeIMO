@@ -57,7 +57,7 @@ public partial class Word {
 
         static WordParagraph InsertFirst(WordDocument document, WordParagraph paragraph) {
             document.AddParagraph("Following");
-            return document.InsertParagraphAt(0, paragraph);
+            return document.AddParagraph(paragraph, 0);
         }
     }
 
@@ -71,7 +71,7 @@ public partial class Word {
         table.Rows[1].Cells[0].AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Nested";
         document.AddParagraph().AddImage(new MemoryStream(DetachedPng), null, null, new OfficeIMO.Word.WordImageOptions { FileName = "body.png" });
 
-        Assert.Same(table, document.InsertTableAfter(anchor, table));
+        Assert.Same(table, anchor.AddTableAfter(table));
         cellText.Bold = true;
         table.Rows[1].Cells[1].Paragraphs[0].Text = "After insertion";
 
@@ -101,7 +101,7 @@ public partial class Word {
         first.Text = "First";
         table.Rows[0].Cells[1].AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Nested";
 
-        document.InsertTableAfter(anchor, table);
+        anchor.AddTableAfter(table);
         first.Italic = true;
         table.Rows[0].Cells[1].AddParagraph("Added after insertion");
 

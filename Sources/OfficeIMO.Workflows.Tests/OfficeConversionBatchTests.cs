@@ -23,11 +23,11 @@ public sealed class OfficeConversionBatchTests {
         var items = new Items();
         var builder = (((new OfficeBatchOptions { InputDirectory = scope.Input } with { OutputDirectory = scope.Output }) with { ResumeFrom = Path.Combine(scope.State, "plan.json"), RetryFailed = false }) with {
             ConversionOptions = new OfficeConversionOptions {
-                WordPdf = new OfficeIMO.Word.Pdf.WordPdfExportOptions { PdfOptions = { Metadata = { Title = "Batch Word" } } },
+                WordPdf = new OfficeIMO.Word.Pdf.WordPdfExportOptions { PdfOptions = { Properties = { Title = "Batch Word" } } },
                 ExcelPdf = new OfficeIMO.Excel.Pdf.ExcelPdfExportOptions { PdfOptions = new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12) } },
                 PowerPointPdf = new OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions { PdfOptions = new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12) } },
                 HtmlPdf = new OfficeIMO.Html.Pdf.HtmlPdfExportOptions(),
-                MarkdownPdf = new OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions { PdfOptions = { Metadata = { Title = "Batch Markdown" } } },
+                MarkdownPdf = new OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions { PdfOptions = { Properties = { Title = "Batch Markdown" } } },
                 RouteOptions = new OfficeWorkflowRouteOptions { Rtf = new OfficeIMO.Rtf.Pdf.RtfPdfExportOptions() }
             }.Clone()
         });

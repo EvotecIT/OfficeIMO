@@ -41,7 +41,7 @@ public static class OfficeProvenanceBufferWorkflow {
         long remainingBytes = options.Limits.MaxExpandedContainerBytes;
         OfficeWorkflowRunner.ConsumeExpandedProcessingBytes(ref remainingBytes, result.ExpandedInspectionBytes);
         outputLimits.MaxExpandedContainerBytes = Math.Max(1, remainingBytes);
-        var reopened = Inspect(result.ToArray(), fileName, outputLimits);
+        var reopened = Inspect(result.ToBytes(), fileName, outputLimits);
         OfficeWorkflowRunner.ConsumeExpandedProcessingBytes(ref remainingBytes, reopened.ExpandedInspectionBytes);
         OfficeWorkflowRunner.EnsureEquivalent(result.After, reopened);
         return result;

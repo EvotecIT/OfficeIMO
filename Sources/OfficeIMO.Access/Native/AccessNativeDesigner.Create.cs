@@ -98,7 +98,7 @@ namespace OfficeIMO.Access {
                 if (state == null || !state.Events.TryGetValue(key, out var bindings)) return;
                 foreach (var binding in bindings)
                     if (binding.NativeId >= start && binding.NativeId < end)
-                        Property((int)binding.NativeId, (short)binding.NativeCode, 12, 4, binding.Payload.GetBytes());
+                        Property((int)binding.NativeId, (short)binding.NativeCode, 12, 4, binding.Payload.ToBytes());
             }
             void Marker(byte value) {
                 if (compact) writer.Write(value);

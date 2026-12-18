@@ -31,7 +31,7 @@ public sealed class CslAdjacentQuoteContractTests {
     private static string Render(string title, CslStyle style, CslOutputFormat format) {
         BibliographyDocument data = BibliographyDocument.Parse(JsonSerializer.Serialize(new[] { new { id = "one", type = "book", title } }), new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         var cite = new CslCitation("cite");
-        cite.Items.Add(new CslCitationItem("one"));
+        cite.AddItem(new CslCitationItem("one"));
         return new CslProcessor(data, style, new CslRenderOptions { OutputFormat = format }).Render(new[] { cite }).Citations.Single().Content;
     }
 }

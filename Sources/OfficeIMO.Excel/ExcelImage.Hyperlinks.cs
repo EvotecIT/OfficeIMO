@@ -13,8 +13,10 @@ namespace OfficeIMO.Excel {
         /// Image handles remain usable after saving while the picture belongs to the workbook.
         /// Removing the picture or its worksheet invalidates its handles.
         /// Reading is supported on read-only workbooks; changing the link requires a writable workbook.
+        /// Fluent chains and image scopes set the link through <c>Hyperlink(target, toolTip)</c>.
         /// </remarks>
-        public Uri? HyperlinkUri {
+        [PowerForge.Fluent.NoFluent]
+        public Uri? Hyperlink {
             get => Locking.ExecuteRead(_document.EnsureLock(), () => {
                 RequireCurrentHyperlinkOwner();
                 string? id = DrawingProperties.Child(A, "hlinkClick").RelationshipAttribute("id");
@@ -27,7 +29,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>
         /// Sets the picture's external click target together with the tooltip shown for it, replacing any existing
-        /// link and tooltip. Use <see cref="HyperlinkUri"/> to change only the target or to remove the link.
+        /// link and tooltip. Use <see cref="Hyperlink"/> to change only the target or to remove the link.
         /// </summary>
         /// <param name="target">The external hyperlink target. It is stored in the workbook and never opened by OfficeIMO.</param>
         /// <param name="toolTip">The tooltip text, or <see langword="null"/> for no tooltip.</param>

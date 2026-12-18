@@ -174,7 +174,7 @@ namespace OfficeIMO.Access.Tests {
             // Change only the orientation and paper code in both public headers.
             // Retain the native storage, including the compact Jet designer overlay.
             var offsets = modes.Select(mode => {
-                var prefix = mode.Payload.GetBytes().AsSpan(0, 100);
+                var prefix = mode.Payload.ToBytes().AsSpan(0, 100);
                 int start = bytes.AsSpan().IndexOf(prefix);
                 Assert.True(start >= 0);
                 Assert.Equal(start, bytes.AsSpan().LastIndexOf(prefix));
@@ -212,7 +212,7 @@ namespace OfficeIMO.Access.Tests {
             var report = document.Reports[0];
             SetModes(report, Mode(false, 13, 2, 0, 1000, 1500), Mode(true, 13, 2, 0, 1000, 1500));
             var root = report.Definition!;
-            var margins = root.Properties.Single(p => p.NativeCode == 189).Payload.GetBytes();
+            var margins = root.Properties.Single(p => p.NativeCode == 189).Payload.ToBytes();
             using (var writer = new BinaryWriter(new MemoryStream(margins))) {
                 foreach (int value in new[] { 200, 400, 600, 800 }) writer.Write(value);
             }
@@ -280,7 +280,7 @@ namespace OfficeIMO.Access.Tests {
             var report = document.Reports[0];
             var root = report.Definition!;
             void Grid(int count, int direction, int spacing) {
-                var data = root.Properties.Single(p => p.NativeCode == 189).Payload.GetBytes();
+                var data = root.Properties.Single(p => p.NativeCode == 189).Payload.ToBytes();
                 using var writer = new BinaryWriter(new MemoryStream(data));
                 writer.BaseStream.Position = 20;
                 foreach (int value in new[] { 2000, 600, defaults, count, spacing, 80, direction })
@@ -371,7 +371,7 @@ namespace OfficeIMO.Access.Tests {
         public void DesktopReportLabelBoundsStaySynchronizedThroughRollbackSaveAndRestore(string file) {
             using var document = Load(file);
             var report = Assert.Single(document.Reports);
-            var original = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            var original = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.ToBytes());
             void AssertBounds(AccessDesigner host, int x, int y, int w, int h) {
                 var page = host.CreateUnboundReportPage(host.ReadPageSettings());
                 var label = Assert.Single(page.Sections[1].Content.Layout.Children);
@@ -394,7 +394,7 @@ namespace OfficeIMO.Access.Tests {
             AssertBounds(saved, 300, 128, 3500, 500);
             saved.Controls["Label0"].Bounds = Bounds(100, 100, 4000, 400);
             Assert.Equal(original.Count, copy.ApplicationStreams.Count);
-            foreach (var stream in copy.ApplicationStreams) Assert.Equal(original[stream.Path], stream.Payload.GetBytes());
+            foreach (var stream in copy.ApplicationStreams) Assert.Equal(original[stream.Path], stream.Payload.ToBytes());
         }
 
         [Fact]
@@ -402,7 +402,7 @@ namespace OfficeIMO.Access.Tests {
             using var document = Load("Application/objects-jet4.mdb");
             var form = document.Forms["FixtureForm"];
             var report = document.Reports["FixtureReport"];
-            var original = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            var original = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.ToBytes());
             var assessment = document.AssessSave("copy.accdb");
             foreach (var host in new[] { form, report })
                 Assert.Contains(assessment.Diagnostics, d => d.Code == "access.conversion.blocked.designer-delta" &&
@@ -415,7 +415,7 @@ namespace OfficeIMO.Access.Tests {
             }
             Assert.False(document.IsModified);
             foreach (var stream in document.ApplicationStreams)
-                Assert.Equal(original[stream.Path], stream.Payload.GetBytes());
+                Assert.Equal(original[stream.Path], stream.Payload.ToBytes());
 
             form.Caption = "Orders";
             report.Caption = "Orders by month";
@@ -432,14 +432,14 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(original.Count, copy.ApplicationStreams.Count);
             foreach (var stream in copy.ApplicationStreams)
                 if (stream.Path != form.StoragePath + "Blob" && stream.Path != report.StoragePath + "Blob")
-                    Assert.Equal(original[stream.Path], stream.Payload.GetBytes());
+                    Assert.Equal(original[stream.Path], stream.Payload.ToBytes());
             saved.Width = Twips(8000);
             saved.Width = Twips(6994);
             saved.Caption = "Synthetic OfficeIMO report";
             saved.Controls["Label0"].Caption = "Synthetic report output";
             copy.Forms["FixtureForm"].Caption = "Synthetic OfficeIMO form";
             foreach (var stream in copy.ApplicationStreams)
-                Assert.Equal(original[stream.Path], stream.Payload.GetBytes());
+                Assert.Equal(original[stream.Path], stream.Payload.ToBytes());
         }
 
         [Fact]
@@ -450,7 +450,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(5952, Assert.Single(form.Definition.Children).HeightTwips);
             Assert.Throws<NotSupportedException>(() => form.SetEventBinding(AccessEventKind.Open, "=1"));
             var report = document.Reports["FixtureReport"];
-            byte[] Bytes(string name) => report.Streams.Single(s => s.Path == report.StoragePath + name).Payload.GetBytes();
+            byte[] Bytes(string name) => report.Streams.Single(s => s.Path == report.StoragePath + name).Payload.ToBytes();
             var original = AccessNativeDesigner.Read(Bytes("Blob"), 1000, default)!;
             var delta = Bytes("BlobDelta");
             var combined = report.Definition!;

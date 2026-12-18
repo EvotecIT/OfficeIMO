@@ -192,7 +192,7 @@ Describe 'Authenticated PDF automation' {
             (Get-OfficeDocumentInfo -Detailed -Path $output).PdfPreflight.Probe.Security.HasEncryption | Should -BeTrue
             ((Get-OfficeDocumentInfo -Detailed -Path $output -Password 'owner').Details).Security.HasEncryption | Should -BeTrue
         }
-        ((Get-OfficeDocumentInfo -Detailed -Path $metadata -Password 'owner').Details).Metadata.Title | Should -Be 'Authenticated metadata'
+        ((Get-OfficeDocumentInfo -Detailed -Path $metadata -Password 'owner').Details).Properties.Title | Should -Be 'Authenticated metadata'
         Read-OfficeDocument -As Text -Path $sanitized -Password 'owner' | Should -Match 'Restricted rewrite source'
     }
 

@@ -17,7 +17,7 @@ public sealed class IWorkNumbersSheetBuilder {
     /// Cells share the specified font/color, white fill, black solid grid, wrapping and four-point padding. Unset lengths place the table at the sheet origin with 100 by 24 point cells and a 12-point font.</remarks>
     public IWorkNumbersTable AddTable(IWorkTableData data, string name = "Table 1", OfficeLength? left = null,
         OfficeLength? top = null, OfficeLength? columnWidth = null, OfficeLength? rowHeight = null,
-        string fontName = "Arial", OfficeLength? fontSize = null, OfficeColor? color = null) {
+        string fontFamily = "Arial", OfficeLength? fontSize = null, OfficeColor? color = null) {
         ArgumentNullException.ThrowIfNull(data);
         IWorkCreationValidation.ValidatePositive(IWorkUnits.ToPoints(columnWidth, 100f), nameof(columnWidth));
         IWorkCreationValidation.ValidatePositive(IWorkUnits.ToPoints(rowHeight, 24f), nameof(rowHeight));
@@ -25,7 +25,7 @@ public sealed class IWorkNumbersSheetBuilder {
             throw new ArgumentException("Table names on a sheet must be unique without regard to case.", nameof(name));
         var snapshot = new IWorkNativeTableData(data, IWorkUnits.ToPoints(left, 0f), IWorkUnits.ToPoints(top, 0f),
             IWorkUnits.ToPoints(columnWidth, 100f) * data.ColumnCount, IWorkUnits.ToPoints(rowHeight, 24f) * data.RowCount,
-            name, fontName, IWorkUnits.ToPoints(fontSize, 12f), IWorkCreationValidation.ValidateColor(color, OfficeColor.Black, nameof(color)));
+            name, fontFamily, IWorkUnits.ToPoints(fontSize, 12f), IWorkCreationValidation.ValidateColor(color, OfficeColor.Black, nameof(color)));
         var table = new IWorkNumbersTable(snapshot); _tables.Add(table); return table;
     }
 }

@@ -78,8 +78,8 @@ public sealed class CslNameOptionContractTests {
     }
 
     private static CslRenderResult Render(string json, string style, bool repeated = false) {
-        var first = new CslCitation("first"); first.Items.Add(new CslCitationItem("a"));
-        var second = new CslCitation("second"); second.Items.Add(new CslCitationItem("a"));
+        var first = new CslCitation("first"); first.AddItem(new CslCitationItem("a"));
+        var second = new CslCitation("second"); second.AddItem(new CslCitationItem("a"));
         return new CslProcessor(BibliographyDocument.Parse(json, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }), CslStyle.Parse(style)).Render(repeated ? new[] { first, second } : new[] { first }, includeUncitedItems: true);
     }
 }

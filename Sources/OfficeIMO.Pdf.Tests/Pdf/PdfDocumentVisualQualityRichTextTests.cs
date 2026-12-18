@@ -210,7 +210,7 @@ public partial class PdfDocumentVisualQualityTests {
             })
             .Paragraph(p => {
                 p.AddText("Base");
-                p.AddLink("SUP", "https://example.com/sup").Superscript();
+                p.AddHyperlink("SUP", "https://example.com/sup").Superscript();
                 p.AddText("Mid");
                 p.AddText("SUB").Subscript();
                 p.AddText("End");

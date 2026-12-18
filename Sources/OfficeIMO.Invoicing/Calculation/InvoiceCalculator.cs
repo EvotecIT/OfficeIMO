@@ -34,8 +34,8 @@ public static partial class InvoiceCalculator {
             LineNetTotal = calculation.LineNetTotal, AllowanceTotal = calculation.AllowanceTotal, ChargeTotal = calculation.ChargeTotal,
             TaxExclusiveTotal = calculation.TaxExclusiveTotal, TaxTotal = calculation.TaxTotal, TaxInclusiveTotal = calculation.TaxInclusiveTotal, PayableAmount = calculation.PayableAmount
         };
-        invoice.DeclaredTaxes.Clear();
-        foreach (InvoiceCalculatedTax tax in calculation.Taxes) invoice.DeclaredTaxes.Add(new InvoiceDeclaredTax {
+        invoice.DeclaredTaxList.Clear();
+        foreach (InvoiceCalculatedTax tax in calculation.Taxes) invoice.DeclaredTaxList.Add(new InvoiceDeclaredTax {
             Category = new InvoiceTaxCategory { Code = tax.CategoryCode, Rate = tax.Rate, ExemptionReason = tax.ExemptionReason, ExemptionReasonCode = tax.ExemptionReasonCode },
             TaxableAmount = tax.TaxableAmount, TaxAmount = tax.TaxAmount
         });

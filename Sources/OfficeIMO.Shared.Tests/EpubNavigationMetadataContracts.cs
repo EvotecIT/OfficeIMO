@@ -85,7 +85,7 @@ public sealed class EpubNavigationMetadataContractTests {
         Assert.True(remoteCover.IsRemote);
         Assert.Equal("https://cdn.example/cover.png", remoteCover.Href);
         Assert.Equal("https://cdn.example/cover.png", remoteCover.RemoteUri);
-        Assert.Equal(0, remoteCover.LengthBytes);
+        Assert.Equal(0, remoteCover.Length);
         Assert.Null(remoteCover.Bytes);
         Assert.Contains(document.Diagnostics, item => item.Code == "epub.resource.remote" && item.Path == remoteCover.RemoteUri);
         Assert.Contains(document.Diagnostics, item => item.Code == "epub.navigation.remote-target");

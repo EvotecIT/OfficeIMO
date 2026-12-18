@@ -103,7 +103,7 @@ public partial class Word {
         });
 
         using WordDocument document = WordDocument.Load(source);
-        Assert.Null(document.GetDocumentVariable("Owner"));
+        Assert.False(document.DocumentVariables.ContainsKey("Owner"));
         document.SetDocumentVariable("Owner", "Document");
         using var saved = new MemoryStream(document.ToBytes());
 
@@ -128,7 +128,7 @@ public partial class Word {
         });
 
         using WordDocument document = WordDocument.Load(source);
-        Assert.True(document.DocumentVariables.Remove("Remove"));
+        Assert.True(document.RemoveDocumentVariable("Remove"));
         using var archive = new ZipArchive(new MemoryStream(document.ToBytes()), ZipArchiveMode.Read);
         using Stream part = archive.GetEntry("word/settings.xml")!.Open();
         XElement variables = XElement.Load(part).Element(w + "docVars")!;

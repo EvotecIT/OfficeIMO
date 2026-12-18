@@ -35,7 +35,7 @@ public partial class PdfPageExtractorTests {
         byte[] source = PdfDocument.Create()
             .Paragraph(p => p.AddText("Cover page"))
             .PageBreak()
-            .Paragraph(p => p.AddLink("OfficeIMO link", "https://evotec.xyz"))
+            .Paragraph(p => p.AddHyperlink("OfficeIMO link", "https://evotec.xyz"))
             .ToBytes();
 
         byte[] extracted = PdfPageExtractor.ExtractPages(source, 2);
@@ -58,7 +58,7 @@ public partial class PdfPageExtractorTests {
         byte[] source = PdfDocument.Create()
             .Paragraph(p => p.AddText("Cover page"))
             .PageBreak()
-            .Paragraph(p => p.AddLink("OfficeIMO link", "https://evotec.xyz"))
+            .Paragraph(p => p.AddHyperlink("OfficeIMO link", "https://evotec.xyz"))
             .ToBytes();
 
         byte[] extracted = PdfPageExtractor.ExtractPages(source, 2, 2);

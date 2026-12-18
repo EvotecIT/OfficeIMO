@@ -22,7 +22,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             LegacyPptPartView embeddedPart = EmbeddedPart(slidePart, ole);
             EmbeddedPartUri = embeddedPart.Name;
             EmbeddedContentType = embeddedPart.ContentType ?? string.Empty;
-            _storageBytes = source.GetBytes();
+            _storageBytes = source.ToBytes();
             _progId = ole.Attribute("progId");
             _showAsIcon = ole.Bool("showAsIcon") == true;
             _colorFollow = FollowColorScheme(ole);

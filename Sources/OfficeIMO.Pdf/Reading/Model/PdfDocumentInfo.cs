@@ -32,7 +32,7 @@ public sealed partial class PdfDocumentInfo {
 
     internal PdfDocumentInfo(IReadOnlyList<PdfPageInfo> pages, PdfDocumentProperties metadata, IReadOnlyList<PdfBookmarkItem> outlines, IReadOnlyList<PdfPageLabel> pageLabels, IReadOnlyList<PdfNamedDestination> namedDestinations, IReadOnlyList<PdfCatalogAction> catalogActions, IReadOnlyList<PdfAttachmentInfo> attachments, IReadOnlyList<PdfOutputIntentInfo> outputIntents, bool outputIntentsAreComplete, PdfXmpMetadataInfo? xmpMetadata, PdfTaggedContentInfo? taggedContent, PdfOptionalContentProperties? optionalContent, PdfDocumentOpenAction? openAction, PdfViewerPreferences? viewerPreferences, IReadOnlyList<PdfFormField> formFields, string? acroFormDefaultAppearance, int? acroFormQuadding, PdfAcroFormXfaInfo? acroFormXfa, bool? acroFormNeedAppearances, int? acroFormSignatureFlags, PdfDocumentSecurityInfo security, string? headerVersion, string? catalogPageMode, string? catalogPageLayout, string? catalogVersion, string? catalogLanguage, bool hasSignatures, bool hasForms, bool hasAnnotations, bool hasOutlines, bool hasCatalogViewSettings, bool hasPageLabels, bool hasCatalogNameTrees, bool hasNamedDestinations, bool hasOpenActions, bool hasViewerPreferences, bool hasTaggedContent, bool hasXmpMetadata, bool hasCatalogUri, bool hasOutputIntents, bool hasEmbeddedFiles, bool hasOptionalContent, bool hasActiveContent, bool hasOnlyFormOwnedActiveContent, PdfPortfolioInfo? portfolio) {
         Pages = pages;
-        Metadata = metadata;
+        Properties = metadata;
         Bookmarks = outlines;
         PageLabels = pageLabels;
         NamedDestinations = namedDestinations;
@@ -746,8 +746,8 @@ public sealed partial class PdfDocumentInfo {
             : Array.Empty<PdfLinkAnnotation>();
     }
 
-    /// <summary>Document metadata from the PDF Info dictionary when available.</summary>
-    public PdfDocumentProperties Metadata { get; }
+    /// <summary>Document properties from the PDF Info dictionary when available.</summary>
+    public PdfDocumentProperties Properties { get; }
 
     /// <summary>Top-level document outline/bookmark entries.</summary>
     public IReadOnlyList<PdfBookmarkItem> Bookmarks { get; }

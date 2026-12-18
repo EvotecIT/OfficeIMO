@@ -64,11 +64,11 @@ public sealed class ProjectLegacyNativeTests {
         using var output = new MemoryStream(); document.Save(output);
         Assert.Equal(File.ReadAllBytes(path), output.ToArray());
         Assert.All(document.AllTasks, task => { Assert.False(task.IsManual); Assert.True(task.IsActive); });
-        document.Title = "MPP12 metadata edit";
+        document.Properties.Title = "MPP12 metadata edit";
         document.Save(output);
         using var reopened = ProjectDocument.Load(new MemoryStream(output.ToArray()));
         Assert.Equal("MPP12", reopened.NativeInfo!.Generation);
-        Assert.Equal("MPP12 metadata edit", reopened.Title);
+        Assert.Equal("MPP12 metadata edit", reopened.Properties.Title);
         Assert.Equal(document.AllTasks.Select(t => (t.Uid, t.Name, t.Parent?.Uid, t.Start, t.Finish)),
             reopened.AllTasks.Select(t => (t.Uid, t.Name, t.Parent?.Uid, t.Start, t.Finish)));
     }

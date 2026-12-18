@@ -7,8 +7,8 @@ public static partial class InvoiceParser {
         var party = new InvoiceParty { Name = c.Required(element, Ram + "Name"), LegalInformation = c.Text(element, Ram + "Description"),
             Address = CiiAddress(c, c.Child(element, Ram + "PostalTradeAddress")),
             ElectronicAddress = c.Identifier(c.Child(c.Child(element, Ram + "URIUniversalCommunication"), Ram + "URIID")) };
-        foreach (XElement identifier in c.Children(element, Ram + "ID")) c.AddTo(party.Identifiers, c.Identifier(identifier)!);
-        foreach (XElement identifier in c.Children(element, Ram + "GlobalID")) c.AddTo(party.Identifiers, c.Identifier(identifier)!);
+        foreach (XElement identifier in c.Children(element, Ram + "ID")) c.AddTo(party.IdentifierList, c.Identifier(identifier)!);
+        foreach (XElement identifier in c.Children(element, Ram + "GlobalID")) c.AddTo(party.IdentifierList, c.Identifier(identifier)!);
         XElement? legal = c.Child(element, Ram + "SpecifiedLegalOrganization");
         party.LegalRegistration = c.Identifier(c.Child(legal, Ram + "ID")); party.TradingName = c.Text(legal, Ram + "TradingBusinessName");
         XElement? contact = c.Child(element, Ram + "DefinedTradeContact");
@@ -17,7 +17,7 @@ public static partial class InvoiceParser {
         foreach (XElement tax in c.Children(element, Ram + "SpecifiedTaxRegistration")) {
             XElement? identifier = c.Child(tax, Ram + "ID");
             string? value = c.Value(identifier), scheme = c.Attribute(identifier, "schemeID");
-            if (value != null && scheme != null) c.AddTo(party.TaxRegistrations, scheme switch {
+            if (value != null && scheme != null) c.AddTo(party.TaxRegistrationList, scheme switch {
                 "VA" => new InvoiceTaxRegistration(value, InvoiceTaxRegistration.VatScheme, InvoiceTaxRegistrationKind.Vat),
                 "FC" => new InvoiceTaxRegistration(value, InvoiceTaxRegistration.TaxScheme, InvoiceTaxRegistrationKind.Fiscal),
                 _ => new InvoiceTaxRegistration(value, scheme, InvoiceTaxRegistrationKind.Other)

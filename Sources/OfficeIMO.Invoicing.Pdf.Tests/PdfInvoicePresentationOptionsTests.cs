@@ -39,7 +39,7 @@ public sealed class PdfInvoicePresentationOptionsTests {
     [InlineData(true)]
     public void InvoiceIdentityAndPageCountsAppearOnEveryPageWithoutExpandingNumberTokens(bool modern) {
         Invoice invoice = InvoiceFixture.Create(); invoice.Number = "INV-{page}-{pages}-LITERAL";
-        for (int index = 2; index <= 65; index++) invoice.Lines.Add(new InvoiceLine {
+        for (int index = 2; index <= 65; index++) invoice.AddLine(new InvoiceLine {
             Id = index.ToString(System.Globalization.CultureInfo.InvariantCulture), Name = "Consulting line " + index,
             Quantity = 1, UnitPrice = 100, Tax = new InvoiceTaxCategory { Code = "S", Rate = 19 }
         });

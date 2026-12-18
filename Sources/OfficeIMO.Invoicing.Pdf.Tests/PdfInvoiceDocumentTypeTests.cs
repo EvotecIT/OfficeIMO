@@ -17,7 +17,7 @@ public sealed class PdfInvoiceDocumentTypeTests {
     [InlineData("389", "Self-billed invoice", true)]
     public void DocumentTypeHeadingMatchesCapturedXmlInBothLayouts(string code, string heading, bool modern) {
         var invoice = InvoiceFixture.Create(); invoice.TypeCode = code;
-        if (code == InvoiceDocumentTypes.CorrectedInvoice) invoice.PrecedingInvoices.Add(new("ORIGINAL-001", invoice.IssueDate.AddDays(-1)));
+        if (code == InvoiceDocumentTypes.CorrectedInvoice) invoice.AddPrecedingInvoice(new("ORIGINAL-001", invoice.IssueDate.AddDays(-1)));
         var layout = new InvoicePdfLayoutOptions { Theme = modern ? new InvoicePdfTheme() : null };
         var contract = new InvoiceXmlOptions { Release = InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, Syntax = InvoiceSyntax.Cii, Profile = InvoiceProfile.En16931 };
         var snapshot = PdfInvoiceDocument.Create(invoice, contract, layout);

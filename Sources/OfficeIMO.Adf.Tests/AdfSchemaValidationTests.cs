@@ -7,7 +7,7 @@ public sealed class AdfSchemaValidationTests {
     [Fact]
     public void Validation_RejectsEmptyListItems() {
         var listItem = new AdfNode("listItem");
-        var list = new AdfNode("bulletList") { Content = { listItem } };
+        var list = new AdfNode("bulletList", new[] { listItem });
         var document = AdfDocument.Create(new[] { list });
 
         AdfValidationResult result = document.Validate();
@@ -19,9 +19,9 @@ public sealed class AdfSchemaValidationTests {
 
     [Fact]
     public void Validation_AllowsSchemaDefinedListItemWithoutLeadingParagraph() {
-        var codeBlock = new AdfNode("codeBlock") { Content = { AdfNode.TextNode("Get-Date") } };
-        var listItem = new AdfNode("listItem") { Content = { codeBlock } };
-        var list = new AdfNode("bulletList") { Content = { listItem } };
+        var codeBlock = new AdfNode("codeBlock", new[] { AdfNode.TextNode("Get-Date") });
+        var listItem = new AdfNode("listItem", new[] { codeBlock });
+        var list = new AdfNode("bulletList", new[] { listItem });
         var document = AdfDocument.Create(new[] { list });
 
         AdfValidationResult result = document.Validate();

@@ -46,8 +46,8 @@ internal static class OneNoteInkGroups {
                 Author = inks.Select(ink => ink.Author).FirstOrDefault(author => author != null)
             };
             foreach (OneNoteInk ink in inks) {
-                foreach (OneNoteTag tag in ink.Tags) merged.Tags.Add(tag);
-                foreach (OneNoteOpaqueProperty property in ink.UnknownProperties) merged.UnknownProperties.Add(property);
+                foreach (OneNoteTag tag in ink.Tags) merged.AddTag(tag);
+                foreach (OneNoteOpaqueProperty property in ink.UnknownProperties) merged.UnknownPropertyList.Add(property);
                 OfficeTransform offset = OfficeTransform.Translate(ink.Layout!.XHalfInches!.Value - left, ink.Layout.YHalfInches!.Value - top);
                 foreach (OfficeInkStroke stroke in ink.Strokes) {
                     OfficeInkStroke clone = stroke.Clone();

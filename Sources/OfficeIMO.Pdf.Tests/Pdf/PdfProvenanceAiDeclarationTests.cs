@@ -35,7 +35,7 @@ public sealed class PdfProvenanceAiDeclarationTests {
         Assert.True(result.WasChanged);
         Assert.Equal(4, result.Changes.Count);
         Assert.Empty(result.After.Evidence);
-        byte[] output = result.ToArray();
+        byte[] output = result.ToBytes();
         PdfReadDocument document = PdfReadDocument.Open(output);
         Assert.Equal("Kept title", document.Metadata.Title);
         PdfDictionary info = Assert.IsType<PdfDictionary>(document.Objects[document.Security.InfoObjectNumber!.Value].Value);
@@ -62,7 +62,7 @@ public sealed class PdfProvenanceAiDeclarationTests {
         });
 
         Assert.False(result.WasChanged);
-        Assert.Equal(source, result.ToArray());
+        Assert.Equal(source, result.ToBytes());
     }
 
     [Fact]
@@ -73,12 +73,12 @@ public sealed class PdfProvenanceAiDeclarationTests {
         OfficeHiddenDataFinding image = Assert.Single(defaults.Report.GetFindings(OfficeHiddenDataKinds.Provenance),
             finding => finding.Location.Contains("/Image/", StringComparison.Ordinal));
         Assert.Equal(OfficeHiddenDataOutcome.Retained, image.Outcome);
-        Assert.Contains(PdfProvenance.Inspect(defaults.ToArray()).Evidence, item => item.Location.Contains("/Image/", StringComparison.Ordinal));
+        Assert.Contains(PdfProvenance.Inspect(defaults.ToBytes()).Evidence, item => item.Location.Contains("/Image/", StringComparison.Ordinal));
 
         using var selected = PdfDocument.Load(source);
         OfficeHiddenDataResult removed = selected.RemoveHiddenData(new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKinds.Provenance });
         Assert.All(removed.Report.GetFindings(OfficeHiddenDataKinds.Provenance), finding => Assert.Equal(OfficeHiddenDataOutcome.Removed, finding.Outcome));
-        Assert.Empty(PdfProvenance.Inspect(removed.ToArray()).Evidence);
+        Assert.Empty(PdfProvenance.Inspect(removed.ToBytes()).Evidence);
     }
 
     [Fact]
@@ -89,7 +89,7 @@ public sealed class PdfProvenanceAiDeclarationTests {
 
         OfficeProvenanceRemovalResult result = PdfProvenance.Remove(source);
         Assert.Empty(result.After.Evidence);
-        PdfReadDocument document = PdfReadDocument.Open(result.ToArray());
+        PdfReadDocument document = PdfReadDocument.Open(result.ToBytes());
         PdfStream image = Assert.Single(document.Objects.Values.Select(item => item.Value).OfType<PdfStream>(),
             stream => stream.Dictionary.Items.TryGetValue("Subtype", out PdfObject? subtype) && subtype is PdfName { Name: "Image" });
         Assert.Equal("DCTDecode", Assert.IsType<PdfName>(image.Dictionary.Items["Filter"]).Name);
@@ -107,7 +107,7 @@ public sealed class PdfProvenanceAiDeclarationTests {
     public void OneEntryFilterArrayKeepsDctDecodeParametersAsADictionary() {
         byte[] source = CreatePdf(out _, singleFilterArray: true);
 
-        PdfReadDocument document = PdfReadDocument.Open(PdfProvenance.Remove(source).ToArray());
+        PdfReadDocument document = PdfReadDocument.Open(PdfProvenance.Remove(source).ToBytes());
         PdfStream image = Assert.Single(document.Objects.Values.Select(item => item.Value).OfType<PdfStream>(),
             stream => stream.Dictionary.Items.TryGetValue("Subtype", out PdfObject? subtype) && subtype is PdfName { Name: "Image" });
         PdfDictionary parameters = Assert.IsType<PdfDictionary>(image.Dictionary.Items["DecodeParms"]);
@@ -130,7 +130,7 @@ public sealed class PdfProvenanceAiDeclarationTests {
     public void CatalogGetsItsOwnCleanedCopyWhenAnExcludedImageSharesItsMetadata() {
         byte[] source = CreatePdf(out _, sharedMetadata: true);
 
-        byte[] output = PdfProvenance.Remove(source, new OfficeProvenanceRemovalOptions { ProcessEmbeddedAssets = false }).ToArray();
+        byte[] output = PdfProvenance.Remove(source, new OfficeProvenanceRemovalOptions { ProcessEmbeddedAssets = false }).ToBytes();
 
         PdfReadDocument document = PdfReadDocument.Open(output);
         Assert.DoesNotContain("trainedAlgorithmicMedia", document.XmpMetadata!.RawXml!);
@@ -149,7 +149,7 @@ public sealed class PdfProvenanceAiDeclarationTests {
         OfficeProvenanceRemovalResult result = PdfProvenance.Remove(source, options);
 
         Assert.DoesNotContain(result.Changes, change => change.Location.StartsWith("PDF/Object[", StringComparison.Ordinal));
-        PdfReadDocument document = PdfReadDocument.Open(result.ToArray());
+        PdfReadDocument document = PdfReadDocument.Open(result.ToBytes());
         Assert.Contains("trainedAlgorithmicMedia", Encoding.UTF8.GetString(ImageMetadata(document).Data));
     }
 
@@ -162,7 +162,7 @@ public sealed class PdfProvenanceAiDeclarationTests {
 
         OfficeHiddenDataResult result = document.RemoveHiddenData(new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKinds.DocumentProperties });
 
-        PdfReadDocument output = PdfReadDocument.Open(result.ToArray());
+        PdfReadDocument output = PdfReadDocument.Open(result.ToBytes());
         Assert.Contains("trainedAlgorithmicMedia", Encoding.UTF8.GetString(ImageMetadata(output).Data));
         OfficeHiddenDataFinding[] findings = result.Report.GetFindings(OfficeHiddenDataKinds.Provenance)
             .Where(finding => finding.Provenance!.Carrier == OfficeProvenanceCarrierKind.IptcDigitalSourceType).ToArray();
@@ -176,7 +176,7 @@ public sealed class PdfProvenanceAiDeclarationTests {
     public void ReferencedDctDecodeParametersAreKept() {
         byte[] source = CreatePdf(out _, singleFilterArray: true, referencedParameters: true);
 
-        PdfReadDocument document = PdfReadDocument.Open(PdfProvenance.Remove(source).ToArray());
+        PdfReadDocument document = PdfReadDocument.Open(PdfProvenance.Remove(source).ToBytes());
         PdfStream image = Assert.Single(document.Objects.Values.Select(item => item.Value).OfType<PdfStream>(),
             stream => stream.Dictionary.Items.TryGetValue("Subtype", out PdfObject? subtype) && subtype is PdfName { Name: "Image" });
         PdfDictionary parameters = Assert.IsType<PdfDictionary>(PdfObjectLookup.ResolveChain(document.Objects, image.Dictionary.Items["DecodeParms"]));

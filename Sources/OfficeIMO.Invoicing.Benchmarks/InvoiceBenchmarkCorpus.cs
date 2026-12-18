@@ -39,14 +39,14 @@ internal sealed class InvoiceBenchmarkCorpus {
             },
             PaymentTerms = "Thirty days / trzydzieści dni"
         };
-        invoice.Seller.TaxRegistrations.Add(new InvoiceTaxRegistration("DE123456789", InvoiceTaxRegistration.VatScheme));
-        invoice.Payments.Add(new InvoicePayment {
+        invoice.Seller.AddTaxRegistration(new InvoiceTaxRegistration("DE123456789", InvoiceTaxRegistration.VatScheme));
+        invoice.AddPayment(new InvoicePayment {
             MeansCode = "58",
             Reference = invoice.Number,
             Account = new InvoiceBankAccount { Identifier = "DE79000000001234567890" }
         });
         for (int index = 1; index <= LineCount; index++) {
-            invoice.Lines.Add(new InvoiceLine {
+            invoice.AddLine(new InvoiceLine {
                 Id = index.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 Name = "Consulting / Doradztwo 日本語 العربية हिन्दी " + index,
                 Description = string.Join(" ", Enumerable.Repeat("Long multilingual service description", 8)) +
@@ -56,7 +56,7 @@ internal sealed class InvoiceBenchmarkCorpus {
                 Tax = new InvoiceTaxCategory { Code = "S", Rate = 19m }
             });
         }
-        invoice.Notes.Add(new InvoiceNote("Benchmark corpus uses one deterministic semantic invoice across every operation."));
+        invoice.AddNote(new InvoiceNote("Benchmark corpus uses one deterministic semantic invoice across every operation."));
         InvoiceModelValidator.Validate(invoice).ThrowIfInvalid();
         byte[] xml = InvoiceSerializer.ToBytes(invoice, Contract);
         return new InvoiceBenchmarkCorpus(invoice, xml, CreatePdfOptions());

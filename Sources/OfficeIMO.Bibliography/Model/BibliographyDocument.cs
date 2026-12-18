@@ -25,8 +25,8 @@ public sealed partial class BibliographyDocument : IDisposable {
     internal BibliographyDocument(BibliographyFormat format, IList<BibliographyItem> items, IList<BibliographyNativeEntry> nativeEntries, string originalText, byte[]? originalBytes, IReadOnlyList<BibliographyDiagnostic> diagnostics, bool cslJsonSingleObjectRoot = false, bool endNoteRecordsRoot = false, string? endNoteRootElementName = null, string? endNoteRecordsElementName = null, CancellationToken cancellationToken = default) {
         ValidateFormat(format);
         SourceFormat = format;
-        Items = items ?? throw new ArgumentNullException(nameof(items));
-        NativeEntries = nativeEntries ?? throw new ArgumentNullException(nameof(nativeEntries));
+        _items.AddRange(items ?? throw new ArgumentNullException(nameof(items)));
+        _nativeEntries.AddRange(nativeEntries ?? throw new ArgumentNullException(nameof(nativeEntries)));
         _originalText = originalText ?? throw new ArgumentNullException(nameof(originalText));
         _originalBytes = originalBytes;
         Diagnostics = diagnostics ?? Array.Empty<BibliographyDiagnostic>();
@@ -39,12 +39,36 @@ public sealed partial class BibliographyDocument : IDisposable {
 
     /// <summary>Source format, or intended format for a new document.</summary>
     public BibliographyFormat SourceFormat { get; }
+    private readonly List<BibliographyItem> _items = new List<BibliographyItem>();
+    private readonly List<BibliographyNativeEntry> _nativeEntries = new List<BibliographyNativeEntry>();
+
     /// <summary>Editable citation records in source order.</summary>
-    public IList<BibliographyItem> Items { get; private set; } = new List<BibliographyItem>();
+    public IReadOnlyList<BibliographyItem> Items => _items;
     /// <summary>Parser and recovery diagnostics.</summary>
     public IReadOnlyList<BibliographyDiagnostic> Diagnostics { get; private set; } = Array.Empty<BibliographyDiagnostic>();
     /// <summary>Document-level native directives retained in source order.</summary>
-    public IList<BibliographyNativeEntry> NativeEntries { get; private set; } = new List<BibliographyNativeEntry>();
+    public IReadOnlyList<BibliographyNativeEntry> NativeEntries => _nativeEntries;
+
+    internal List<BibliographyItem> ItemList => _items;
+    internal List<BibliographyNativeEntry> NativeEntryList => _nativeEntries;
+
+    /// <summary>Adds a citation record at the end, or at <paramref name="index"/>.</summary>
+    /// <param name="item">The record to add.</param>
+    /// <param name="index">Zero-based position, or null to append.</param>
+    /// <returns>The added record.</returns>
+    public BibliographyItem AddItem(BibliographyItem item, int? index = null) => BibliographyChildList.Add(_items, item, index, nameof(item));
+    /// <summary>Removes a citation record.</summary>
+    /// <returns>True when the record was found and removed.</returns>
+    public bool RemoveItem(BibliographyItem item) => BibliographyChildList.Remove(_items, item, nameof(item));
+
+    /// <summary>Adds a document-level native directive at the end, or at <paramref name="index"/>.</summary>
+    /// <param name="entry">The directive to add.</param>
+    /// <param name="index">Zero-based position, or null to append.</param>
+    /// <returns>The added directive.</returns>
+    public BibliographyNativeEntry AddNativeEntry(BibliographyNativeEntry entry, int? index = null) => BibliographyChildList.Add(_nativeEntries, entry, index, nameof(entry));
+    /// <summary>Removes a document-level native directive.</summary>
+    /// <returns>True when the directive was found and removed.</returns>
+    public bool RemoveNativeEntry(BibliographyNativeEntry entry) => BibliographyChildList.Remove(_nativeEntries, entry, nameof(entry));
     /// <summary>True when the semantic model differs from the parsed baseline.</summary>
     public bool IsModified => !string.Equals(_baselineFingerprint, BibliographyFingerprint.Create(this), StringComparison.Ordinal);
     /// <summary>True when exact original text is available.</summary>

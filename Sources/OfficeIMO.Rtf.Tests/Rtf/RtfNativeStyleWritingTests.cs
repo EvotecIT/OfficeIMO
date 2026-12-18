@@ -13,7 +13,7 @@ public sealed class RtfNativeStyleWritingTests {
         OfficeAlignment alignment, RtfTextDirection direction, OfficeAlignment expected) {
         var document = RtfDocument.Create();
         var original = document.AddStyle(11, "Logical");
-        original.ParagraphAlignment = alignment;
+        original.Alignment = alignment;
         original.ParagraphDirection = direction;
         var reversed = direction == RtfTextDirection.LeftToRight ? RtfTextDirection.RightToLeft : RtfTextDirection.LeftToRight;
         var derived = document.AddStyle(12, "Reversed");

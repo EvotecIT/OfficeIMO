@@ -362,7 +362,7 @@ public partial class RtfHtmlConverterTests {
     [Fact]
     public void RtfDocument_ToHtml_Renders_Paragraph_Indentation_Styles() {
         RtfDocument document = RtfDocument.Create();
-        document.AddParagraph("Indented").Indentation(left: OfficeLength.Points(36), right: OfficeLength.Points(18), firstLine: OfficeLength.Points(-12));
+        document.AddParagraph("Indented").Indentation(indentStart: OfficeLength.Points(36), indentEnd: OfficeLength.Points(18), firstLineIndent: OfficeLength.Points(-12));
 
         string html = document.ToHtml(RtfHtmlTestOptions.CreateRoundTripFragment());
 

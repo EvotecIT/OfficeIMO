@@ -71,7 +71,7 @@ public class InvoiceSpecificationContractTests {
     [InlineData(InvoiceProfile.Extended)]
     public void AggregateOnlyModelCannotBePromotedToALineBearingFacturXProfile(InvoiceProfile profile) {
         Invoice invoice = InvoiceFixture.Create();
-        invoice.Lines.Clear();
+        foreach (var removed in invoice.Lines.ToArray()) invoice.RemoveLine(removed);
         InvoiceXmlOptions options = InvoiceTestContracts.FacturX(profile);
 
         Assert.Contains(InvoiceSerializer.InspectTarget(invoice, options), item => item.Code == "INV-LINES");
@@ -119,11 +119,11 @@ public class InvoiceSpecificationContractTests {
             case "RoundingAmount": invoice.RoundingAmount = 0.01m; break;
             case "PriceBaseQuantity": invoice.Lines[0].PriceBaseQuantity = 2m; location = "Lines[0].PriceBaseQuantity"; break;
             case "LineAllowancesAndCharges":
-                invoice.Lines[0].AllowancesAndCharges.Add(new InvoiceAllowanceCharge { Amount = 1m, Reason = "Discount" });
+                invoice.Lines[0].AddAllowanceCharge(new InvoiceAllowanceCharge { Amount = 1m, Reason = "Discount" });
                 location = "Lines[0].AllowancesAndCharges";
                 break;
             case "DocumentAllowancesAndCharges":
-                invoice.AllowancesAndCharges.Add(new InvoiceAllowanceCharge {
+                invoice.AddAllowanceCharge(new InvoiceAllowanceCharge {
                     Amount = 1m, Reason = "Discount", Tax = new InvoiceTaxCategory { Code = "S", Rate = 19m }
                 });
                 location = "AllowancesAndCharges";
@@ -145,7 +145,7 @@ public class InvoiceSpecificationContractTests {
             OfficeLossPolicy.Report);
         Invoice invoice = InvoiceParser.Read(InvoiceSerializer.ToBytes(CreateProjectionSafeInvoice(InvoiceProfile.BasicWithoutLines), options)).Invoice;
         InvoiceDeclaredTax source = Assert.Single(invoice.DeclaredTaxes);
-        invoice.DeclaredTaxes.Add(new InvoiceDeclaredTax {
+        invoice.AddDeclaredTax(new InvoiceDeclaredTax {
             Category = new InvoiceTaxCategory { Code = source.Category.Code, Rate = source.Category.Rate },
             TaxableAmount = 0m,
             TaxAmount = 0m
@@ -180,10 +180,10 @@ public class InvoiceSpecificationContractTests {
     [InlineData(InvoiceProfile.Basic)]
     public void LowerProfileProjectionCannotRemoveTheSellersOnlyQualifyingIdentity(InvoiceProfile profile) {
         Invoice invoice = CreateProjectionSafeInvoice(profile);
-        invoice.Seller.TaxRegistrations.Clear();
-        invoice.Seller.TaxRegistrations.Add(new InvoiceTaxRegistration("local-tax-id", InvoiceTaxRegistration.TaxScheme));
+        foreach (var removed in invoice.Seller.TaxRegistrations.ToArray()) invoice.Seller.RemoveTaxRegistration(removed);
+        invoice.Seller.AddTaxRegistration(new InvoiceTaxRegistration("local-tax-id", InvoiceTaxRegistration.TaxScheme));
         invoice.Seller.LegalRegistration = null;
-        invoice.Seller.Identifiers.Add(new InvoiceIdentifier("seller-business-id"));
+        invoice.Seller.AddIdentifier(new InvoiceIdentifier("seller-business-id"));
         InvoiceXmlOptions options = InvoiceTestContracts.FacturX(profile, OfficeLossPolicy.Report);
 
         Assert.True(InvoiceModelValidator.Validate(invoice).IsValid);
@@ -214,10 +214,10 @@ public class InvoiceSpecificationContractTests {
     [InlineData(InvoiceProfile.Basic, "G")]
     public void LowerProfileProjectionCannotRemoveARequiredTaxRepresentative(InvoiceProfile profile, string categoryCode) {
         Invoice invoice = CreateProjectionSafeInvoice(profile);
-        invoice.Seller.TaxRegistrations.Clear();
+        foreach (var removed in invoice.Seller.TaxRegistrations.ToArray()) invoice.Seller.RemoveTaxRegistration(removed);
         invoice.Seller.LegalRegistration = new InvoiceIdentifier("seller-register");
         if (categoryCode == "G")
-            invoice.Seller.TaxRegistrations.Add(new InvoiceTaxRegistration("seller-tax", InvoiceTaxRegistration.TaxScheme));
+            invoice.Seller.AddTaxRegistration(new InvoiceTaxRegistration("seller-tax", InvoiceTaxRegistration.TaxScheme));
         invoice.Lines[0].Tax = new InvoiceTaxCategory {
             Code = categoryCode,
             Rate = categoryCode == "G" ? 0m : 19m,
@@ -227,7 +227,7 @@ public class InvoiceSpecificationContractTests {
             Name = "Tax representative",
             Address = new InvoiceAddress { CountryCode = "DE" }
         };
-        invoice.TaxRepresentative.TaxRegistrations.Add(
+        invoice.TaxRepresentative.AddTaxRegistration(
             new InvoiceTaxRegistration("DE999999999", InvoiceTaxRegistration.VatScheme));
         InvoiceCalculator.UpdateDeclaredAmounts(invoice);
         InvoiceXmlOptions options = InvoiceTestContracts.FacturX(profile, OfficeLossPolicy.Report);
@@ -245,7 +245,7 @@ public class InvoiceSpecificationContractTests {
     [InlineData(InvoiceProfile.Basic)]
     public void LowerProfileProjectionPolicyCanOmitAnArbitrarySellerTaxScheme(InvoiceProfile profile) {
         Invoice invoice = CreateProjectionSafeInvoice(profile);
-        invoice.Seller.TaxRegistrations.Add(new InvoiceTaxRegistration("NATIONAL-123", "PL-KRS"));
+        invoice.Seller.AddTaxRegistration(new InvoiceTaxRegistration("NATIONAL-123", "PL-KRS"));
         InvoiceXmlOptions options = InvoiceTestContracts.FacturX(profile, OfficeLossPolicy.Report);
 
         InvoiceDiagnostic diagnostic = Assert.Single(InvoiceSerializer.InspectTarget(invoice, options),
@@ -268,9 +268,9 @@ public class InvoiceSpecificationContractTests {
     [InlineData(InvoiceProfile.Basic)]
     public void LowerProfileProjectionCannotOmitTheOnlySellerTaxRegistration(InvoiceProfile profile) {
         Invoice invoice = CreateProjectionSafeInvoice(profile);
-        invoice.Seller.TaxRegistrations.Clear();
+        foreach (var removed in invoice.Seller.TaxRegistrations.ToArray()) invoice.Seller.RemoveTaxRegistration(removed);
         invoice.Seller.LegalRegistration = new InvoiceIdentifier("seller-register");
-        invoice.Seller.TaxRegistrations.Add(new InvoiceTaxRegistration("NATIONAL-123", "PL-KRS"));
+        invoice.Seller.AddTaxRegistration(new InvoiceTaxRegistration("NATIONAL-123", "PL-KRS"));
         InvoiceXmlOptions options = InvoiceTestContracts.FacturX(profile, OfficeLossPolicy.Report);
 
         Assert.True(InvoiceModelValidator.Validate(invoice).IsValid);
@@ -285,11 +285,11 @@ public class InvoiceSpecificationContractTests {
     [InlineData(InvoiceProfile.Basic)]
     public void LowerProfileProjectionOmitsAllPaymentOnlyMappingsUnderTheSelectedPolicy(InvoiceProfile profile) {
         Invoice invoice = CreateProjectionSafeInvoice(profile);
-        invoice.Payments.Clear();
-        invoice.Payments.Add(new InvoicePayment {
+        foreach (var removed in invoice.Payments.ToArray()) invoice.RemovePayment(removed);
+        invoice.AddPayment(new InvoicePayment {
             MeansCode = "48", Reference = "first", CardNumber = "1234", CardNetworkId = "VISA"
         });
-        invoice.Payments.Add(new InvoicePayment {
+        invoice.AddPayment(new InvoicePayment {
             MeansCode = "48", Reference = "second", CardNumber = "5678", CardNetworkId = "MASTERCARD"
         });
         InvoiceXmlOptions options = InvoiceTestContracts.FacturX(profile, OfficeLossPolicy.Report);
@@ -337,10 +337,10 @@ public class InvoiceSpecificationContractTests {
         invoice.RoundingAmount = 0m;
         if (profile == InvoiceProfile.Minimum) invoice.PrepaidAmount = 0m;
         if (profile == InvoiceProfile.Basic) {
-            invoice.AllowancesAndCharges.Clear();
+            foreach (var removed in invoice.AllowancesAndCharges.ToArray()) invoice.RemoveAllowanceCharge(removed);
             foreach (InvoiceLine line in invoice.Lines) {
                 line.PriceBaseQuantity = 1m;
-                line.AllowancesAndCharges.Clear();
+                foreach (var removed in line.AllowancesAndCharges.ToArray()) line.RemoveAllowanceCharge(removed);
             }
         }
         InvoiceCalculator.UpdateDeclaredAmounts(invoice);

@@ -6,11 +6,11 @@ internal sealed partial class ProjectThreeWayMerge {
     private static bool CopyField(object source, object destination, string field) {
         switch (source, destination, field) {
             case (ProjectDocument s, ProjectDocument d, "Name"): d.Name = s.Name; break;
-            case (ProjectDocument s, ProjectDocument d, "Title"): d.Title = s.Title; break;
-            case (ProjectDocument s, ProjectDocument d, "Author"): d.Author = s.Author; break;
-            case (ProjectDocument s, ProjectDocument d, "Subject"): d.Subject = s.Subject; break;
-            case (ProjectDocument s, ProjectDocument d, "Manager"): d.Manager = s.Manager; break;
-            case (ProjectDocument s, ProjectDocument d, "Company"): d.Company = s.Company; break;
+            case (ProjectDocument s, ProjectDocument d, "Title"): d.Properties.Title = s.Properties.Title; break;
+            case (ProjectDocument s, ProjectDocument d, "Author"): d.Properties.Author = s.Properties.Author; break;
+            case (ProjectDocument s, ProjectDocument d, "Subject"): d.Properties.Subject = s.Properties.Subject; break;
+            case (ProjectDocument s, ProjectDocument d, "Manager"): d.Properties.Manager = s.Properties.Manager; break;
+            case (ProjectDocument s, ProjectDocument d, "Company"): d.Properties.Company = s.Properties.Company; break;
             case (ProjectSettings s, ProjectSettings d, "StartDate"): d.StartDate = s.StartDate; break;
             case (ProjectSettings s, ProjectSettings d, "FinishDate"): d.FinishDate = s.FinishDate; break;
             case (ProjectSettings s, ProjectSettings d, "StatusDate"): d.StatusDate = s.StatusDate; break;

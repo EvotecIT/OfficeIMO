@@ -177,7 +177,7 @@ public sealed class PowerPointConversionTests {
         Assert.NotNull(payload);
         Assert.Equal("PowerPoint.Pptx", payload!.FormatId);
         Assert.Equal(OfficeCompatibilityMode.PreservationOnly, payload.Mode);
-        Assert.Equal(sourceBytes, payload.ToArray());
+        Assert.Equal(sourceBytes, payload.ToBytes());
     }
 
     [Fact]
@@ -204,7 +204,7 @@ public sealed class PowerPointConversionTests {
         Assert.True(reopened.TryGetCompatibilitySourcePayload(out OfficeCompatibilitySourcePayload? payload, out string? error), error);
         Assert.NotNull(payload);
         Assert.Equal("PowerPoint.Ppt", payload!.FormatId);
-        Assert.Equal(legacyBytes, payload.ToArray());
+        Assert.Equal(legacyBytes, payload.ToBytes());
     }
 
     [Fact]

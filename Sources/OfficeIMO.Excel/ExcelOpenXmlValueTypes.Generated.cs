@@ -243,6 +243,26 @@ public enum ExcelDataValidationOperator {
 }
 
 /// <summary>Defines values used in Open XML spreadsheet markup.</summary>
+public enum ExcelDataValidationType {
+    /// <summary>Represents the Open XML value <c>none</c>.</summary>
+    None,
+    /// <summary>Represents the Open XML value <c>whole</c>.</summary>
+    Whole,
+    /// <summary>Represents the Open XML value <c>decimal</c>.</summary>
+    Decimal,
+    /// <summary>Represents the Open XML value <c>list</c>.</summary>
+    List,
+    /// <summary>Represents the Open XML value <c>date</c>.</summary>
+    Date,
+    /// <summary>Represents the Open XML value <c>time</c>.</summary>
+    Time,
+    /// <summary>Represents the Open XML value <c>textLength</c>.</summary>
+    TextLength,
+    /// <summary>Represents the Open XML value <c>custom</c>.</summary>
+    Custom,
+}
+
+/// <summary>Defines values used in Open XML spreadsheet markup.</summary>
 public enum ExcelPivotFieldSort {
     /// <summary>Represents the Open XML value <c>manual</c>.</summary>
     Manual,
@@ -328,6 +348,14 @@ public enum ExcelIconSet {
     FiveRating,
     /// <summary>Represents the Open XML value <c>5Quarters</c>.</summary>
     FiveQuarters,
+    /// <summary>Represents the Open XML value <c>3Stars</c>.</summary>
+    ThreeStars,
+    /// <summary>Represents the Open XML value <c>3Triangles</c>.</summary>
+    ThreeTriangles,
+    /// <summary>Represents the Open XML value <c>5Boxes</c>.</summary>
+    FiveBoxes,
+    /// <summary>Represents the Open XML value <c>NoIcons</c>.</summary>
+    NoIcons,
 }
 
 /// <summary>Defines values used in Open XML spreadsheet markup.</summary>
@@ -522,6 +550,46 @@ public enum ExcelConditionalTimePeriod {
     LastWeek,
     /// <summary>Represents the Open XML value <c>nextWeek</c>.</summary>
     NextWeek,
+}
+
+/// <summary>Defines values used in Open XML spreadsheet markup.</summary>
+public enum ExcelConditionalFormatThresholdType {
+    /// <summary>Represents the Open XML value <c>num</c>.</summary>
+    Number,
+    /// <summary>Represents the Open XML value <c>percent</c>.</summary>
+    Percent,
+    /// <summary>Represents the Open XML value <c>max</c>.</summary>
+    Maximum,
+    /// <summary>Represents the Open XML value <c>min</c>.</summary>
+    Minimum,
+    /// <summary>Represents the Open XML value <c>formula</c>.</summary>
+    Formula,
+    /// <summary>Represents the Open XML value <c>percentile</c>.</summary>
+    Percentile,
+    /// <summary>Represents the Open XML value <c>autoMin</c>.</summary>
+    AutoMinimum,
+    /// <summary>Represents the Open XML value <c>autoMax</c>.</summary>
+    AutoMaximum,
+}
+
+/// <summary>Defines values used in Open XML spreadsheet markup.</summary>
+public enum ExcelDataBarDirection {
+    /// <summary>Represents the Open XML value <c>context</c>.</summary>
+    Context,
+    /// <summary>Represents the Open XML value <c>leftToRight</c>.</summary>
+    LeftToRight,
+    /// <summary>Represents the Open XML value <c>rightToLeft</c>.</summary>
+    RightToLeft,
+}
+
+/// <summary>Defines values used in Open XML spreadsheet markup.</summary>
+public enum ExcelDataBarAxisPosition {
+    /// <summary>Represents the Open XML value <c>automatic</c>.</summary>
+    Automatic,
+    /// <summary>Represents the Open XML value <c>middle</c>.</summary>
+    Middle,
+    /// <summary>Represents the Open XML value <c>none</c>.</summary>
+    None,
 }
 
 /// <summary>Defines values used in Open XML spreadsheet markup.</summary>
@@ -782,6 +850,26 @@ internal static class ExcelOpenXmlValueTypeExtensions {
     internal static string ToOpenXmlToken(this ExcelDataValidationOperator value) =>
         (uint)(int)value < (uint)ExcelDataValidationOperatorTokens.Length ? ExcelDataValidationOperatorTokens[(int)value] : throw UnsupportedValue(value);
 
+    private static readonly string[] ExcelDataValidationTypeTokens = {
+        "none",
+        "whole",
+        "decimal",
+        "list",
+        "date",
+        "time",
+        "textLength",
+        "custom",
+    };
+
+    internal static bool TryParseOpenXmlValue(string token, out ExcelDataValidationType value) {
+        int index = Array.IndexOf(ExcelDataValidationTypeTokens, token);
+        value = index < 0 ? default : (ExcelDataValidationType)index;
+        return index >= 0;
+    }
+
+    internal static string ToOpenXmlToken(this ExcelDataValidationType value) =>
+        (uint)(int)value < (uint)ExcelDataValidationTypeTokens.Length ? ExcelDataValidationTypeTokens[(int)value] : throw UnsupportedValue(value);
+
     private static readonly string[] ExcelPivotFieldSortTokens = {
         "manual",
         "ascending",
@@ -855,6 +943,10 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         "5ArrowsGray",
         "5Rating",
         "5Quarters",
+        "3Stars",
+        "3Triangles",
+        "5Boxes",
+        "NoIcons",
     };
 
     internal static bool TryParseOpenXmlValue(string token, out ExcelIconSet value) {
@@ -1002,6 +1094,56 @@ internal static class ExcelOpenXmlValueTypeExtensions {
 
     internal static string ToOpenXmlToken(this ExcelConditionalTimePeriod value) =>
         (uint)(int)value < (uint)ExcelConditionalTimePeriodTokens.Length ? ExcelConditionalTimePeriodTokens[(int)value] : throw UnsupportedValue(value);
+
+    private static readonly string[] ExcelConditionalFormatThresholdTypeTokens = {
+        "num",
+        "percent",
+        "max",
+        "min",
+        "formula",
+        "percentile",
+        "autoMin",
+        "autoMax",
+    };
+
+    internal static bool TryParseOpenXmlValue(string token, out ExcelConditionalFormatThresholdType value) {
+        int index = Array.IndexOf(ExcelConditionalFormatThresholdTypeTokens, token);
+        value = index < 0 ? default : (ExcelConditionalFormatThresholdType)index;
+        return index >= 0;
+    }
+
+    internal static string ToOpenXmlToken(this ExcelConditionalFormatThresholdType value) =>
+        (uint)(int)value < (uint)ExcelConditionalFormatThresholdTypeTokens.Length ? ExcelConditionalFormatThresholdTypeTokens[(int)value] : throw UnsupportedValue(value);
+
+    private static readonly string[] ExcelDataBarDirectionTokens = {
+        "context",
+        "leftToRight",
+        "rightToLeft",
+    };
+
+    internal static bool TryParseOpenXmlValue(string token, out ExcelDataBarDirection value) {
+        int index = Array.IndexOf(ExcelDataBarDirectionTokens, token);
+        value = index < 0 ? default : (ExcelDataBarDirection)index;
+        return index >= 0;
+    }
+
+    internal static string ToOpenXmlToken(this ExcelDataBarDirection value) =>
+        (uint)(int)value < (uint)ExcelDataBarDirectionTokens.Length ? ExcelDataBarDirectionTokens[(int)value] : throw UnsupportedValue(value);
+
+    private static readonly string[] ExcelDataBarAxisPositionTokens = {
+        "automatic",
+        "middle",
+        "none",
+    };
+
+    internal static bool TryParseOpenXmlValue(string token, out ExcelDataBarAxisPosition value) {
+        int index = Array.IndexOf(ExcelDataBarAxisPositionTokens, token);
+        value = index < 0 ? default : (ExcelDataBarAxisPosition)index;
+        return index >= 0;
+    }
+
+    internal static string ToOpenXmlToken(this ExcelDataBarAxisPosition value) =>
+        (uint)(int)value < (uint)ExcelDataBarAxisPositionTokens.Length ? ExcelDataBarAxisPositionTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] ExcelTableTotalsFunctionTokens = {
         "none",

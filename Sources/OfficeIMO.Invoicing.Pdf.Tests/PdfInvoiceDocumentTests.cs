@@ -11,7 +11,7 @@ public class PdfInvoiceDocumentTests {
     [Fact]
     public void StandalonePaymentDataIsVisibleAndMatchesTheEmbeddedXml() {
         Invoice invoice = InvoiceFixture.Create();
-        invoice.Payments.Clear();
+        foreach (var removed in invoice.Payments.ToArray()) invoice.RemovePayment(removed);
         invoice.PaymentReference = "standalone-reference";
         invoice.CreditorIdentifier = "standalone-creditor";
         invoice.DirectDebitMandateReference = "standalone-mandate";
@@ -126,11 +126,11 @@ public class PdfInvoiceDocumentTests {
         Invoice invoice = InvoiceFixture.Create();
         InvoicePayment existing = invoice.Payments[0];
         existing.Reference = "SECOND-PAYMENT-REFERENCE";
-        invoice.Payments.Insert(0, new InvoicePayment {
+        invoice.AddPayment(new InvoicePayment {
             MeansCode = existing.MeansCode,
             MeansText = existing.MeansText,
             Account = existing.Account
-        });
+        }, 0);
         var layout = InvoicePdfLayoutOptions.ForCultures("en-GB");
         layout.Theme = InvoicePdfTheme.Modern(global::OfficeIMO.OfficeColor.FromRgb(63, 92, 255));
 
@@ -339,7 +339,7 @@ public class PdfInvoiceDocumentTests {
     public void BusinessIdentifiersAndPriceDiscountRemainVisible() {
         Invoice invoice = InvoiceFixture.Rich();
         invoice.Seller.Identifiers[0].SchemeId = "0088";
-        invoice.Buyer.Identifiers.Add(new InvoiceIdentifier("buyer-id", "0088"));
+        invoice.Buyer.AddIdentifier(new InvoiceIdentifier("buyer-id", "0088"));
         invoice.Seller.LegalRegistration!.SchemeId = "0002";
         invoice.Payee!.Identifiers[0].SchemeId = "0088";
         invoice.Payee.LegalRegistration!.SchemeId = "0002";
@@ -391,8 +391,8 @@ public class PdfInvoiceDocumentTests {
         var adjustment = new InvoiceAllowanceCharge { IsCharge = charge, Amount = 1m, BaseAmount = 100m,
             Percentage = 1.00001m, Reason = "Adjusted service", ReasonCode = charge ? "FC" : "95",
             Tax = documentLevel ? invoice.Lines[0].Tax : null };
-        if (documentLevel) invoice.AllowancesAndCharges.Add(adjustment);
-        else invoice.Lines[0].AllowancesAndCharges.Add(adjustment);
+        if (documentLevel) invoice.AddAllowanceCharge(adjustment);
+        else invoice.Lines[0].AddAllowanceCharge(adjustment);
         PdfInvoiceDocument snapshot = PdfInvoiceDocument.Create(invoice, Contract());
         byte[] pdf = snapshot.ToPdf(new InvoicePdfExportOptions { PdfOptions = Options() }).ToBytes();
         string text = string.Join(" ", PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractUnwrappedText().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
@@ -435,10 +435,10 @@ public class PdfInvoiceDocumentTests {
     [InlineData(true)]
     public void OutsideScopeAdjustmentsPreserveAbsentTaxRate(bool charge) {
         Invoice invoice = InvoiceFixture.Create();
-        invoice.Seller.TaxRegistrations.Clear();
+        foreach (var removed in invoice.Seller.TaxRegistrations.ToArray()) invoice.Seller.RemoveTaxRegistration(removed);
         invoice.Seller.LegalRegistration = new InvoiceIdentifier("HRB 12345");
         invoice.Lines[0].Tax = new InvoiceTaxCategory { Code = "O", ExemptionReason = "Outside scope" };
-        invoice.AllowancesAndCharges.Add(new InvoiceAllowanceCharge {
+        invoice.AddAllowanceCharge(new InvoiceAllowanceCharge {
             IsCharge = charge, Amount = 2m, Reason = "Outside scope adjustment",
             Tax = new InvoiceTaxCategory { Code = "O", ExemptionReason = "Outside scope" }
         });
@@ -464,7 +464,7 @@ public class PdfInvoiceDocumentTests {
     public void VisiblePdfAndAttachmentUseTheCapturedInvoice(bool credit, bool longInvoice, bool rich) {
         Invoice invoice = rich ? InvoiceFixture.Rich(credit) : InvoiceFixture.Create();
         if (longInvoice) {
-            for (int index = 3; index <= 35; index++) invoice.Lines.Add(new InvoiceLine {
+            for (int index = 3; index <= 35; index++) invoice.AddLine(new InvoiceLine {
                 Id = index.ToString(System.Globalization.CultureInfo.InvariantCulture), Name = "Service line " + index,
                 Quantity = index, UnitPrice = 5.25m, Tax = new InvoiceTaxCategory { Code = "S", Rate = 19m }
             });

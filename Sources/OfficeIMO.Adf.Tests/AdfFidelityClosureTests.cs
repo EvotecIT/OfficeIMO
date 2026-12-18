@@ -35,7 +35,7 @@ public sealed class AdfFidelityClosureTests {
     [InlineData("emoji", "shortName")]
     public void RequiredInlineAttributesHaveSchemaStringTypes(string type, string attribute) {
         var inline = new AdfNode(type);
-        var document = AdfDocument.Create(new[] { new AdfNode("paragraph") { Content = { inline } } });
+        var document = AdfDocument.Create(new[] { new AdfNode("paragraph", new[] { inline }) });
         Assert.False(document.Validate().IsValid);
         inline.SetAttribute(attribute, 42);
         Assert.False(document.Validate().IsValid);
@@ -46,7 +46,8 @@ public sealed class AdfFidelityClosureTests {
 
     [Fact]
     public void ParagraphAlignmentIsAValidBlockMarkWithExplicitProjectionLoss() {
-        var paragraph = new AdfNode("paragraph") { Content = { AdfNode.TextNode("Aligned") }, Marks = { new AdfMark("alignment").SetAttribute("align", "center") } };
+        var paragraph = new AdfNode("paragraph", new[] { AdfNode.TextNode("Aligned") });
+        paragraph.AddMark(new AdfMark("alignment").SetAttribute("align", "center"));
         var document = AdfDocument.Create(new[] { paragraph });
         Assert.True(document.Validate().IsValid);
         Assert.Contains(AdfCapture.ToMarkdown(document).Report.Diagnostics, issue => issue.Code == "ADF_BLOCK_MARKS_DROPPED");

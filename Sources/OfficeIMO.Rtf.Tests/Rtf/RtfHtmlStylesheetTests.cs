@@ -41,7 +41,7 @@ public class RtfHtmlStylesheetTests {
         heading.FontId = fontId;
         heading.ForegroundColorIndex = red;
         heading.HighlightColorIndex = yellow;
-        heading.ParagraphAlignment = OfficeAlignment.Justify;
+        heading.Alignment = OfficeAlignment.Justify;
         heading.ParagraphDirection = RtfTextDirection.RightToLeft;
         heading.LeftIndentTwips = 720;
         heading.RightIndentTwips = 360;
@@ -115,7 +115,7 @@ public class RtfHtmlStylesheetTests {
         Assert.Equal(fontId, roundTripHeading.FontId);
         Assert.Equal(red, roundTripHeading.ForegroundColorIndex);
         Assert.Equal(yellow, roundTripHeading.HighlightColorIndex);
-        Assert.Equal(OfficeAlignment.Justify, roundTripHeading.ParagraphAlignment);
+        Assert.Equal(OfficeAlignment.Justify, roundTripHeading.Alignment);
         Assert.Equal(RtfTextDirection.RightToLeft, roundTripHeading.ParagraphDirection);
         Assert.Equal(720, roundTripHeading.LeftIndentTwips);
         Assert.Equal(360, roundTripHeading.RightIndentTwips);

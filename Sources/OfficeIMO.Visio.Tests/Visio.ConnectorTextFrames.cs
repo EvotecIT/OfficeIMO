@@ -106,7 +106,7 @@ public sealed class VisioConnectorTextFrameTests {
     [Fact]
     public void UnknownReservedRowRemainsDataAndCannotBeOverwrittenByPlacementMetadata() {
         var document = Producer(); var connector = Callout(document);
-        connector.Data["OfficeIMOConnectorLabelPlacement"] = "future-version";
+        connector.SetShapeData("OfficeIMOConnectorLabelPlacement", "future-version");
         Assert.Equal("future-version", Callout(Reopen(document, "vdx")).Data["OfficeIMOConnectorLabelPlacement"]);
         connector.PlaceLabelAt(OfficeLength.Inches(5), OfficeLength.Inches(8));
         Assert.Throws<NotSupportedException>(() => document.ToVdx());

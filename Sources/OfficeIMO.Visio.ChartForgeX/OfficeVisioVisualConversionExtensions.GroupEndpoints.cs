@@ -45,7 +45,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
             }
             var group = shapes[pair.Key.Trim()];
             replacements.Add(anchor, group);
-            if (preserve) foreach (var point in anchor.ConnectionPoints) group.ConnectionPoints.Add(point);
+            if (preserve) foreach (var point in anchor.ConnectionPoints) group.AddConnectionPoint(point);
         }
         int routeIndex = 0;
         foreach (var connector in page.Connectors) {

@@ -68,11 +68,11 @@ public static partial class OfficeMarkupParser {
         }
 
         if (profile == OfficeMarkupProfile.Presentation && (ContainsAtDirective(markup, "slide") || HasSlideSeparators(markup))) {
-            MapPresentationSyntax(markup, document.Blocks, profile, diagnostics, markdownOptions);
+            MapPresentationSyntax(markup, document.BlockList, profile, diagnostics, markdownOptions);
             return true;
         }
 
-        MapOfficeAwareText(markup, document.Blocks, profile, diagnostics, null, markdownOptions);
+        MapOfficeAwareText(markup, document.BlockList, profile, diagnostics, null, markdownOptions);
         return true;
     }
 
@@ -173,9 +173,9 @@ public static partial class OfficeMarkupParser {
 
             var slide = new OfficeMarkupSlideBlock(GetAttribute(attributes, "title"));
             ApplySlideAttributes(slide, attributes);
-            MapOfficeAwareText(slideSource, slide.Blocks, profile, diagnostics, slide, markdownOptions);
+            MapOfficeAwareText(slideSource, slide.BlockList, profile, diagnostics, slide, markdownOptions);
             PromoteLeadingHeadingToSlideTitle(slide);
-            CopyAttributes(attributes, slide.Attributes);
+            CopyAttributes(attributes, slide.AttributeMap);
             target.Add(slide);
         }
     }
@@ -223,10 +223,10 @@ public static partial class OfficeMarkupParser {
             slide.Title = heading.Text;
         }
 
-        slide.Blocks.RemoveAt(0);
+        slide.BlockList.RemoveAt(0);
     }
 
-    private static void ApplySlideAttributes(OfficeMarkupSlideBlock slide, IDictionary<string, string> attributes) {
+    private static void ApplySlideAttributes(OfficeMarkupSlideBlock slide, IReadOnlyDictionary<string, string> attributes) {
         slide.Layout = GetAttribute(attributes, "layout");
         slide.Section = GetAttribute(attributes, "section");
         slide.Transition = GetAttribute(attributes, "transition");
@@ -393,7 +393,7 @@ public static partial class OfficeMarkupParser {
 
     private static OfficeMarkupBlock? CreateBlockFromDirective(
         string command,
-        IDictionary<string, string> attributes,
+        Dictionary<string, string> attributes,
         string body,
         string sourceText,
         IList<OfficeMarkupDiagnostic> diagnostics,
@@ -463,7 +463,7 @@ public static partial class OfficeMarkupParser {
                     Sheet = GetAttribute(attributes, "sheet")
                 };
                 foreach (var row in ParseDelimitedRows(body)) {
-                    range.Values.Add(row);
+                    range.ValueList.Add(row);
                 }
 
                 block = range;
@@ -529,7 +529,7 @@ public static partial class OfficeMarkupParser {
         if (block is OfficeMarkupColumnBlock column) PopulateColumn(column, profile, diagnostics, markdownOptions);
         block.SourceText = sourceText;
         ApplyPlacement(block, attributes);
-        CopyAttributes(attributes, block.Attributes);
+        CopyAttributes(attributes, block.AttributeMap);
         return block;
     }
 
@@ -560,7 +560,7 @@ public static partial class OfficeMarkupParser {
         return new OfficeSyntaxDirective(command, attributes, body.ToString().Trim('\r', '\n'), sourceText);
     }
 
-    private static bool ShouldReadColonDirectiveBody(string command, IDictionary<string, string> attributes) {
+    private static bool ShouldReadColonDirectiveBody(string command, IReadOnlyDictionary<string, string> attributes) {
         switch (NormalizeCommand(command)) {
             case "notes":
             case "mermaid":
@@ -719,15 +719,15 @@ public static partial class OfficeMarkupParser {
         }
     }
 
-    private static string? GetAttribute(IDictionary<string, string> attributes, string name) =>
+    private static string? GetAttribute(IReadOnlyDictionary<string, string> attributes, string name) =>
         attributes.TryGetValue(name, out var value) ? value : null;
 
-    private static bool TryGetInt32(IDictionary<string, string> attributes, string name, out int value) {
+    private static bool TryGetInt32(IReadOnlyDictionary<string, string> attributes, string name, out int value) {
         value = 0;
         return attributes.TryGetValue(name, out var text) && !string.IsNullOrWhiteSpace(text) && int.TryParse(text, out value);
     }
 
-    private static bool TryGetBoolean(IDictionary<string, string> attributes, string name, out bool value) {
+    private static bool TryGetBoolean(IReadOnlyDictionary<string, string> attributes, string name, out bool value) {
         value = false;
         if (!attributes.TryGetValue(name, out var text) || string.IsNullOrWhiteSpace(text)) {
             return false;

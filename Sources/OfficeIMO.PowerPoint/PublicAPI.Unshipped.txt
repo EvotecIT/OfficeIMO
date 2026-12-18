@@ -1715,21 +1715,16 @@ OfficeIMO.PowerPoint.PowerPointDocumentScope.ThemeColorForAllMasters(OfficeIMO.O
 OfficeIMO.PowerPoint.PowerPointDocumentScope.ThemeColors(System.Collections.Generic.IReadOnlyDictionary<OfficeIMO.OfficeColorRole, OfficeIMO.OfficeColor>! colors, int masterIndex = 0) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
 OfficeIMO.PowerPoint.PowerPointDocumentScope.ThemeColorsForAllMasters(System.Collections.Generic.IReadOnlyDictionary<OfficeIMO.OfficeColorRole, OfficeIMO.OfficeColor>! colors) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
 OfficeIMO.PowerPoint.PowerPointDocumentScope.VbaProject(OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaEditOptions? options = null) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
-OfficeIMO.PowerPoint.PowerPointDocumentScope.VbaProject(System.IO.Stream! project, long maxBytes = 67108864) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
-OfficeIMO.PowerPoint.PowerPointDocumentScope.VbaProject(byte[]! project, long maxBytes = 67108864) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
 OfficeIMO.PowerPoint.PowerPointEmbeddedFont
-OfficeIMO.PowerPoint.PowerPointEmbeddedFont.GetFontData() -> byte[]?
 OfficeIMO.PowerPoint.PowerPointEmbeddedFont.Style.get -> OfficeIMO.PowerPoint.PowerPointFontStyle
 OfficeIMO.PowerPoint.PowerPointEmbeddedFont.Typeface.get -> string!
 OfficeIMO.PowerPoint.PowerPointEmbeddedObject
 OfficeIMO.PowerPoint.PowerPointEmbeddedObject.AutoUpdate.get -> bool
 OfficeIMO.PowerPoint.PowerPointEmbeddedObject.AutoUpdate.set -> void
 OfficeIMO.PowerPoint.PowerPointEmbeddedObject.ContentType.get -> string!
-OfficeIMO.PowerPoint.PowerPointEmbeddedObject.CopyDataTo(System.IO.Stream! destination) -> void
 OfficeIMO.PowerPoint.PowerPointEmbeddedObject.EmbeddedContentType.get -> string?
 OfficeIMO.PowerPoint.PowerPointEmbeddedObject.FollowColorScheme.get -> OfficeIMO.PowerPoint.PowerPointOleFollowColorScheme
 OfficeIMO.PowerPoint.PowerPointEmbeddedObject.FollowColorScheme.set -> void
-OfficeIMO.PowerPoint.PowerPointEmbeddedObject.GetData() -> byte[]!
 OfficeIMO.PowerPoint.PowerPointEmbeddedObject.IsEmbedded.get -> bool
 OfficeIMO.PowerPoint.PowerPointEmbeddedObject.IsLinked.get -> bool
 OfficeIMO.PowerPoint.PowerPointEmbeddedObject.LinkUri.get -> System.Uri?
@@ -1738,7 +1733,6 @@ OfficeIMO.PowerPoint.PowerPointEmbeddedObject.ProgId.get -> string?
 OfficeIMO.PowerPoint.PowerPointEmbeddedObject.ProgId.set -> void
 OfficeIMO.PowerPoint.PowerPointEmbeddedObject.ShowAsIcon.get -> bool
 OfficeIMO.PowerPoint.PowerPointEmbeddedObject.ShowAsIcon.set -> void
-OfficeIMO.PowerPoint.PowerPointEmbeddedObject.UpdateData(System.IO.Stream! storage) -> void
 OfficeIMO.PowerPoint.PowerPointEmbeddedObject.UpdateLink(System.Uri! uri) -> OfficeIMO.PowerPoint.PowerPointEmbeddedObject!
 OfficeIMO.PowerPoint.PowerPointEmbeddedObjectFluent
 OfficeIMO.PowerPoint.PowerPointEmphasisEffect
@@ -1884,7 +1878,6 @@ OfficeIMO.PowerPoint.PowerPointPackagePart.AddRelationship(OfficeIMO.PowerPoint.
 OfficeIMO.PowerPoint.PowerPointPackagePart.ContentType.get -> string?
 OfficeIMO.PowerPoint.PowerPointPackagePart.IsXml.get -> bool
 OfficeIMO.PowerPoint.PowerPointPackagePart.Name.get -> string!
-OfficeIMO.PowerPoint.PowerPointPackagePart.ReadBytes() -> byte[]!
 OfficeIMO.PowerPoint.PowerPointPackagePart.ReadXml() -> string!
 OfficeIMO.PowerPoint.PowerPointPackagePart.Relationships.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.PowerPointPackageRelationship!>!
 OfficeIMO.PowerPoint.PowerPointPackagePart.RemoveRelationship(string! id) -> bool
@@ -1914,7 +1907,6 @@ OfficeIMO.PowerPoint.PowerPointParagraphScope.Strikethrough(bool value = true) -
 OfficeIMO.PowerPoint.PowerPointParagraphScope.Underline(bool value = true) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
 OfficeIMO.PowerPoint.PowerPointParagraphStyle.Alignment.get -> OfficeIMO.OfficeAlignment?
 OfficeIMO.PowerPoint.PowerPointParagraphStyle.LineSpacing.get -> OfficeIMO.OfficeLineSpacing?
-OfficeIMO.PowerPoint.PowerPointParagraphStyle.PowerPointParagraphStyle(OfficeIMO.OfficeAlignment? alignment = null, int? level = null, OfficeIMO.OfficeLength? indent = null, OfficeIMO.OfficeLength? leftMargin = null, OfficeIMO.OfficeLength? hanging = null, OfficeIMO.OfficeLineSpacing? lineSpacing = null, OfficeIMO.OfficeLength? spacingBefore = null, OfficeIMO.OfficeLength? spacingAfter = null) -> void
 OfficeIMO.PowerPoint.PowerPointParagraphStyle.SpacingAfter.get -> OfficeIMO.OfficeLength?
 OfficeIMO.PowerPoint.PowerPointParagraphStyle.SpacingBefore.get -> OfficeIMO.OfficeLength?
 OfficeIMO.PowerPoint.PowerPointParagraphStyle.WithAlignment(OfficeIMO.OfficeAlignment alignment) -> OfficeIMO.PowerPoint.PowerPointParagraphStyle
@@ -2229,7 +2221,6 @@ OfficeIMO.PowerPoint.PowerPointTextStyle.UnderlineStyle.get -> OfficeIMO.OfficeT
 OfficeIMO.PowerPoint.PowerPointTextStyle.WithUnderlineStyle(OfficeIMO.OfficeTextDecorationStyle? underlineStyle) -> OfficeIMO.PowerPoint.PowerPointTextStyle
 OfficeIMO.PowerPoint.PowerPointTimelineOptions.Trigger.get -> OfficeIMO.PowerPoint.PowerPointShape?
 OfficeIMO.PowerPoint.PowerPointTimelineOptions.Trigger.set -> void
-const OfficeIMO.PowerPoint.PowerPointDocument.DefaultMaxVbaProjectBytes = 67108864 -> long
 override OfficeIMO.PowerPoint.Legacy.PptImportDiagnostic.ToString() -> string!
 override OfficeIMO.PowerPoint.Legacy.PptWriteFinding.ToString() -> string!
 override OfficeIMO.PowerPoint.Legacy.PptWritePreflightReport.HasLoss.get -> bool
@@ -2362,8 +2353,6 @@ static OfficeIMO.PowerPoint.PowerPointDocumentFluent.ThemeColorForAllMasters(thi
 static OfficeIMO.PowerPoint.PowerPointDocumentFluent.ThemeColors(this OfficeIMO.PowerPoint.PowerPointDocument! powerPointDocument, System.Collections.Generic.IReadOnlyDictionary<OfficeIMO.OfficeColorRole, OfficeIMO.OfficeColor>! colors, int masterIndex = 0) -> OfficeIMO.PowerPoint.PowerPointDocument!
 static OfficeIMO.PowerPoint.PowerPointDocumentFluent.ThemeColorsForAllMasters(this OfficeIMO.PowerPoint.PowerPointDocument! powerPointDocument, System.Collections.Generic.IReadOnlyDictionary<OfficeIMO.OfficeColorRole, OfficeIMO.OfficeColor>! colors) -> OfficeIMO.PowerPoint.PowerPointDocument!
 static OfficeIMO.PowerPoint.PowerPointDocumentFluent.VbaProject(this OfficeIMO.PowerPoint.PowerPointDocument! powerPointDocument, OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaEditOptions? options = null) -> OfficeIMO.PowerPoint.PowerPointDocument!
-static OfficeIMO.PowerPoint.PowerPointDocumentFluent.VbaProject(this OfficeIMO.PowerPoint.PowerPointDocument! powerPointDocument, System.IO.Stream! project, long maxBytes = 67108864) -> OfficeIMO.PowerPoint.PowerPointDocument!
-static OfficeIMO.PowerPoint.PowerPointDocumentFluent.VbaProject(this OfficeIMO.PowerPoint.PowerPointDocument! powerPointDocument, byte[]! project, long maxBytes = 67108864) -> OfficeIMO.PowerPoint.PowerPointDocument!
 static OfficeIMO.PowerPoint.PowerPointEmbeddedObjectFluent.AutoUpdate(this OfficeIMO.PowerPoint.PowerPointEmbeddedObject! powerPointEmbeddedObject, bool value = true) -> OfficeIMO.PowerPoint.PowerPointEmbeddedObject!
 static OfficeIMO.PowerPoint.PowerPointEmbeddedObjectFluent.FollowColorScheme(this OfficeIMO.PowerPoint.PowerPointEmbeddedObject! powerPointEmbeddedObject, OfficeIMO.PowerPoint.PowerPointOleFollowColorScheme value) -> OfficeIMO.PowerPoint.PowerPointEmbeddedObject!
 static OfficeIMO.PowerPoint.PowerPointEmbeddedObjectFluent.PreviewImage(this OfficeIMO.PowerPoint.PowerPointEmbeddedObject! powerPointEmbeddedObject, byte[]! image, OfficeIMO.OfficeImageFormat format) -> OfficeIMO.PowerPoint.PowerPointEmbeddedObject!
@@ -2506,3 +2495,51 @@ OfficeIMO.PowerPoint.PowerPointTextStyle.StrikethroughStyle.get -> OfficeIMO.Off
 OfficeIMO.PowerPoint.PowerPointTextStyle.WithStrikethroughStyle(OfficeIMO.OfficeTextDecorationStyle? strikethroughStyle) -> OfficeIMO.PowerPoint.PowerPointTextStyle
 static OfficeIMO.PowerPoint.PowerPointParagraphFluent.StrikethroughStyle(this OfficeIMO.PowerPoint.PowerPointParagraph! powerPointParagraph, OfficeIMO.OfficeTextDecorationStyle? value) -> OfficeIMO.PowerPoint.PowerPointParagraph!
 static OfficeIMO.PowerPoint.PowerPointParagraphFluent.UnderlineStyle(this OfficeIMO.PowerPoint.PowerPointParagraph! powerPointParagraph, OfficeIMO.OfficeTextDecorationStyle? value) -> OfficeIMO.PowerPoint.PowerPointParagraph!
+*REMOVED*OfficeIMO.PowerPoint.PowerPointDocument.ReadVbaProject(OfficeIMO.OfficeVbaReadOptions? options = null) -> OfficeIMO.OfficeVbaProject?
+*REMOVED*OfficeIMO.PowerPoint.PowerPointParagraph.Indent.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.PowerPoint.PowerPointParagraph.Indent.set -> void
+*REMOVED*OfficeIMO.PowerPoint.PowerPointParagraph.LeftMargin.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.PowerPoint.PowerPointParagraph.LeftMargin.set -> void
+*REMOVED*OfficeIMO.PowerPoint.PowerPointParagraphScope.Hanging(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+*REMOVED*OfficeIMO.PowerPoint.PowerPointParagraphScope.Indent(OfficeIMO.OfficeLength? value) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+*REMOVED*OfficeIMO.PowerPoint.PowerPointParagraphScope.LeftMargin(OfficeIMO.OfficeLength? value) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+*REMOVED*OfficeIMO.PowerPoint.PowerPointParagraphStyle.Hanging.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.PowerPoint.PowerPointParagraphStyle.Indent.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.PowerPoint.PowerPointParagraphStyle.LeftMargin.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.PowerPoint.PowerPointParagraphStyle.WithHanging(OfficeIMO.OfficeLength? hanging) -> OfficeIMO.PowerPoint.PowerPointParagraphStyle
+*REMOVED*OfficeIMO.PowerPoint.PowerPointParagraphStyle.WithIndent(OfficeIMO.OfficeLength? indent) -> OfficeIMO.PowerPoint.PowerPointParagraphStyle
+*REMOVED*OfficeIMO.PowerPoint.PowerPointParagraphStyle.WithLeftMargin(OfficeIMO.OfficeLength? leftMargin) -> OfficeIMO.PowerPoint.PowerPointParagraphStyle
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointParagraphFluent.Hanging(this OfficeIMO.PowerPoint.PowerPointParagraph! powerPointParagraph, OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointParagraph!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointParagraphFluent.Indent(this OfficeIMO.PowerPoint.PowerPointParagraph! powerPointParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.PowerPoint.PowerPointParagraph!
+*REMOVED*static OfficeIMO.PowerPoint.PowerPointParagraphFluent.LeftMargin(this OfficeIMO.PowerPoint.PowerPointParagraph! powerPointParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.PowerPoint.PowerPointParagraph!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.FirstLineIndent(OfficeIMO.OfficeLength? value) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.IndentStart(OfficeIMO.OfficeLength? value) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointParagraphScope.HangingIndent(OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointParagraphScope!
+OfficeIMO.PowerPoint.PowerPointDocument.SetVbaProjectBytes(System.IO.Stream! stream, long maxBytes = 67108864) -> void
+OfficeIMO.PowerPoint.PowerPointDocument.SetVbaProjectBytes(byte[]! project) -> void
+OfficeIMO.PowerPoint.PowerPointDocument.GetVbaProject(OfficeIMO.OfficeVbaReadOptions? options = null) -> OfficeIMO.OfficeVbaProject?
+OfficeIMO.PowerPoint.PowerPointDocument.SetVbaProject(OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaEditOptions? options = null) -> void
+static OfficeIMO.PowerPoint.PowerPointParagraphFluent.HangingIndent(this OfficeIMO.PowerPoint.PowerPointParagraph! powerPointParagraph, OfficeIMO.OfficeLength value) -> OfficeIMO.PowerPoint.PowerPointParagraph!
+static OfficeIMO.PowerPoint.PowerPointParagraphFluent.FirstLineIndent(this OfficeIMO.PowerPoint.PowerPointParagraph! powerPointParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.PowerPoint.PowerPointParagraph!
+static OfficeIMO.PowerPoint.PowerPointParagraphFluent.IndentStart(this OfficeIMO.PowerPoint.PowerPointParagraph! powerPointParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.PowerPoint.PowerPointParagraph!
+OfficeIMO.PowerPoint.PowerPointParagraphStyle.PowerPointParagraphStyle(OfficeIMO.OfficeAlignment? alignment = null, int? level = null, OfficeIMO.OfficeLength? firstLineIndent = null, OfficeIMO.OfficeLength? indentStart = null, OfficeIMO.OfficeLength? hangingIndent = null, OfficeIMO.OfficeLineSpacing? lineSpacing = null, OfficeIMO.OfficeLength? spacingBefore = null, OfficeIMO.OfficeLength? spacingAfter = null) -> void
+OfficeIMO.PowerPoint.PowerPointParagraphStyle.FirstLineIndent.get -> OfficeIMO.OfficeLength?
+OfficeIMO.PowerPoint.PowerPointParagraphStyle.IndentStart.get -> OfficeIMO.OfficeLength?
+OfficeIMO.PowerPoint.PowerPointParagraphStyle.HangingIndent.get -> OfficeIMO.OfficeLength?
+OfficeIMO.PowerPoint.PowerPointParagraphStyle.WithFirstLineIndent(OfficeIMO.OfficeLength? firstLineIndent) -> OfficeIMO.PowerPoint.PowerPointParagraphStyle
+OfficeIMO.PowerPoint.PowerPointParagraphStyle.WithIndentStart(OfficeIMO.OfficeLength? indentStart) -> OfficeIMO.PowerPoint.PowerPointParagraphStyle
+OfficeIMO.PowerPoint.PowerPointParagraphStyle.WithHangingIndent(OfficeIMO.OfficeLength? hangingIndent) -> OfficeIMO.PowerPoint.PowerPointParagraphStyle
+OfficeIMO.PowerPoint.PowerPointPackagePart.ToBytes() -> byte[]!
+OfficeIMO.PowerPoint.PowerPointParagraph.FirstLineIndent.set -> void
+OfficeIMO.PowerPoint.PowerPointParagraph.IndentStart.get -> OfficeIMO.OfficeLength?
+OfficeIMO.PowerPoint.PowerPointParagraph.IndentStart.set -> void
+OfficeIMO.PowerPoint.PowerPointParagraph.FirstLineIndent.get -> OfficeIMO.OfficeLength?
+OfficeIMO.PowerPoint.PowerPointEmbeddedFont.ToBytes() -> byte[]?
+OfficeIMO.PowerPoint.PowerPointEmbeddedObject.ToBytes() -> byte[]!
+OfficeIMO.PowerPoint.PowerPointEmbeddedObject.OpenRead() -> System.IO.Stream!
+OfficeIMO.PowerPoint.PowerPointEmbeddedObject.Length.get -> long
+OfficeIMO.PowerPoint.PowerPointEmbeddedObject.ReplaceData(byte[]! data) -> void
+OfficeIMO.PowerPoint.PowerPointImage.Length.get -> long
+*REMOVED*OfficeIMO.PowerPoint.PowerPointCustomShow.AddSlide(OfficeIMO.PowerPoint.PowerPointSlide! slide) -> OfficeIMO.PowerPoint.PowerPointCustomShow!
+*REMOVED*OfficeIMO.PowerPoint.PowerPointCustomShow.InsertSlide(int index, OfficeIMO.PowerPoint.PowerPointSlide! slide) -> OfficeIMO.PowerPoint.PowerPointCustomShow!
+OfficeIMO.PowerPoint.PowerPointCustomShow.AddSlide(OfficeIMO.PowerPoint.PowerPointSlide! slide, int? index = null) -> OfficeIMO.PowerPoint.PowerPointCustomShow!

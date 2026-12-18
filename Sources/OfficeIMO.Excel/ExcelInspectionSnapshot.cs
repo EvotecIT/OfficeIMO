@@ -157,7 +157,7 @@ namespace OfficeIMO.Excel {
         private readonly List<ExcelMergedRangeInfo> _mergedRanges = new List<ExcelMergedRangeInfo>();
         private readonly List<ExcelColumnInfo> _columns = new List<ExcelColumnInfo>();
         private readonly List<ExcelRowInfo> _rows = new List<ExcelRowInfo>();
-        private readonly List<ExcelDataValidationInfo> _validations = new List<ExcelDataValidationInfo>();
+        private readonly List<ExcelDataValidation> _validations = new List<ExcelDataValidation>();
         private readonly List<ExcelTableInfo> _tables = new List<ExcelTableInfo>();
         private readonly List<ExcelThreadedCommentInfo> _threadedComments = new List<ExcelThreadedCommentInfo>();
 
@@ -269,7 +269,7 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Worksheet data validations discovered during inspection.
         /// </summary>
-        public IReadOnlyList<ExcelDataValidationInfo> Validations => _validations;
+        public IReadOnlyList<ExcelDataValidation> Validations => _validations;
 
         /// <summary>
         /// Worksheet and table AutoFilters discovered during inspection; table filters carry <see cref="ExcelAutoFilterInfo.TableName"/>.
@@ -316,7 +316,7 @@ namespace OfficeIMO.Excel {
             _rows.Add(row);
         }
 
-        internal void AddValidation(ExcelDataValidationInfo validation) {
+        internal void AddValidation(ExcelDataValidation validation) {
             ArgumentNullException.ThrowIfNull(validation);
             _validations.Add(validation);
         }

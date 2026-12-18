@@ -294,7 +294,7 @@ public class RtfPdfConverterTests {
         Assert.Contains(result.Warnings, warning => warning.Code == "TableSkipped");
         PdfCore.PdfConversionWarning imageWarning = Assert.Single(result.Warnings, warning => warning.Code == "unsupported-image");
         Assert.Equal("Emf", imageWarning.Details["Format"]);
-        Assert.Equal("Processed RTF PDF", processed.Inspect().Metadata.Title);
+        Assert.Equal("Processed RTF PDF", processed.Inspect().Properties.Title);
 
         string text = PdfCore.PdfReadDocument.Open(result.ToBytes()).ExtractText();
         Assert.Contains("Visible", text, StringComparison.Ordinal);

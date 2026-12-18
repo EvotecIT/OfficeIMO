@@ -38,7 +38,7 @@ public class InvoiceArithmeticBoundaryTests {
         InvoiceModelValidationResult tax = InvoiceModelValidator.Validate(invoice);
         Assert.True(tax.IsValid, string.Join("; ", tax.Diagnostics.Select(d => d.Message)));
         Assert.Equal(5000000000000000000000000000m, tax.Calculation!.TaxTotal);
-        invoice.AllowancesAndCharges.Add(new InvoiceAllowanceCharge {
+        invoice.AddAllowanceCharge(new InvoiceAllowanceCharge {
             IsCharge = true, Amount = basis, BaseAmount = basis, Percentage = 100m, Reason = "Additional service",
             Tax = new InvoiceTaxCategory { Code = "S", Rate = 50m }
         });
@@ -64,7 +64,7 @@ public class InvoiceArithmeticBoundaryTests {
         invoice.Lines[0].UnitPrice = 10000000000000000000000000000m;
         invoice.Lines[0].Tax = new InvoiceTaxCategory { Code = "Z", Rate = 0m };
         if (prepaid) invoice.PrepaidAmount = 0.01m;
-        else invoice.Lines.Add(new InvoiceLine { Id = "2", Name = "Small fee", Quantity = 1m, UnitPrice = 0.01m, Tax = invoice.Lines[0].Tax });
+        else invoice.AddLine(new InvoiceLine { Id = "2", Name = "Small fee", Quantity = 1m, UnitPrice = 0.01m, Tax = invoice.Lines[0].Tax });
         Assert.Contains(InvoiceModelValidator.Validate(invoice).Diagnostics, d => d.Code == "INV-CALCULATION");
     }
 

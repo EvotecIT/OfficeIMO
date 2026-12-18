@@ -6,7 +6,7 @@ public sealed class BibliographyReviewWave54RegressionTests {
     [InlineData("records-element")]
     public void EndNote_document_extensions_diagnose_carriage_return_normalization(string kind) {
         BibliographyDocument document = CreateEndNoteDocument();
-        document.NativeEntries.Add(new BibliographyNativeEntry(BibliographyFormat.EndNoteXml, kind, "<metadata>A\rB</metadata>", "metadata"));
+        document.AddNativeEntry(new BibliographyNativeEntry(BibliographyFormat.EndNoteXml, kind, "<metadata>A\rB</metadata>", "metadata"));
 
         BibliographyWriteResult permissive = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
         BibliographyConversionLossException strict = Assert.Throws<BibliographyConversionLossException>(() =>
@@ -25,7 +25,7 @@ public sealed class BibliographyReviewWave54RegressionTests {
     [InlineData("records-element")]
     public void EndNote_document_extension_parsing_and_writing_observe_cancellation(string kind) {
         BibliographyDocument document = CreateEndNoteDocument();
-        document.NativeEntries.Add(new BibliographyNativeEntry(BibliographyFormat.EndNoteXml, kind, "<metadata>" + new string('x', 64 * 1024 * 1024) + "</metadata>", "metadata"));
+        document.AddNativeEntry(new BibliographyNativeEntry(BibliographyFormat.EndNoteXml, kind, "<metadata>" + new string('x', 64 * 1024 * 1024) + "</metadata>", "metadata"));
         using var cancellation = new CancellationTokenSource();
         var cancellationThread = new Thread(() => { Thread.Sleep(1); cancellation.Cancel(); });
         cancellationThread.Start();
@@ -40,7 +40,7 @@ public sealed class BibliographyReviewWave54RegressionTests {
 
     private static BibliographyDocument CreateEndNoteDocument() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.EndNoteXml });
-        document.Items.Add(new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Title" });
+        document.AddItem(new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Title" });
         return document;
     }
 }

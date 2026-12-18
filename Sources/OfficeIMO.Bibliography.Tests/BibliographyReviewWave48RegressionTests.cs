@@ -135,7 +135,7 @@ public sealed class BibliographyReviewWave48RegressionTests {
     [InlineData(" ")]
     public void Unpreservable_CSL_native_types_block_strict_output(string nativeType) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
-        document.Items.Add(new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, NativeType = nativeType });
+        document.AddItem(new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, NativeType = nativeType });
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -146,7 +146,7 @@ public sealed class BibliographyReviewWave48RegressionTests {
     [Fact]
     public void Canonical_CSL_native_type_values_remain_exact_for_created_items() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibTex });
-        document.Items.Add(new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, NativeType = "book" });
+        document.AddItem(new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, NativeType = "book" });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Format = BibliographyFormat.CslJson, Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
 
@@ -157,17 +157,17 @@ public sealed class BibliographyReviewWave48RegressionTests {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "After" };
         var field = new BibliographyNativeField(BibliographyFormat.CslJson, "custom", raw, raw);
-        if (owner == "item") item.NativeFields.Add(field);
+        if (owner == "item") item.AddNativeField(field);
         else if (owner == "name") {
             var name = new BibliographyName { Family = "Smith" };
-            name.NativeFields.Add(field);
-            item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, name));
+            name.AddNativeField(field);
+            item.AddContributor(new BibliographyContributor(BibliographyContributorRole.Author, name));
         } else {
             var date = new BibliographyDate { Role = BibliographyDateRole.Issued, Year = 2026 };
-            date.NativeFields.Add(field);
-            item.Dates.Add(date);
+            date.AddNativeField(field);
+            item.AddDate(date);
         }
-        document.Items.Add(item);
+        document.AddItem(item);
         return document;
     }
 }

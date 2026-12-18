@@ -105,8 +105,8 @@ public static partial class PowerPointIWorkConverter {
         foreach (IWorkParagraphStyle style in TableParagraphStyles(table)) {
             if (!allowPartial && (style.PageBreakBefore == true || style.KeepWithNext == true || style.KeepLinesTogether == true))
                 return $"Keynote table '{table.Name}' contains paragraph pagination formatting that the PPTX owner cannot preserve.";
-            if (!FitsTextCoordinate(style.FirstLineIndentPoints) || !FitsTextCoordinate(style.LeftIndentPoints)
-                || !FitsTextCoordinate(style.RightIndentPoints) || Math.Abs(style.RightIndentPoints.GetValueOrDefault()) > 0.000001d
+            if (!FitsTextCoordinate(style.FirstLineIndentPoints) || !FitsTextCoordinate(style.IndentStartPoints)
+                || !FitsTextCoordinate(style.IndentEndPoints) || Math.Abs(style.IndentEndPoints.GetValueOrDefault()) > 0.000001d
                 || !FitsSpacing(style.SpaceBeforePoints) || !FitsSpacing(style.SpaceAfterPoints) || !FitsLineSpacing(style.LineSpacingMultiplier)
                 || style.TabStops != null && style.TabStops.Any(tab => !FitsTextCoordinate(tab.PositionPoints)))
                 return $"Keynote table '{table.Name}' contains paragraph formatting outside the PPTX range.";

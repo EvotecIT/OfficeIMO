@@ -46,7 +46,7 @@ public sealed class WordMarkdownTemplatePathTests {
         try {
             string path = Path.Combine(root, "template.docm"), target = Path.Combine(root, "result.docx");
             using (WordDocument template = WordDocument.Create(path)) {
-                template.AddVbaProject(Path.Combine(AppContext.BaseDirectory, "Documents", "vbaProject.bin"));
+                template.SetVbaProjectBytes(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Documents", "vbaProject.bin")));
                 template.Save();
             }
             using MarkdownDocument markdown = MarkdownDocument.Parse("Text");

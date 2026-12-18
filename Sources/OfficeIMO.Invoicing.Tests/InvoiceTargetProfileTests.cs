@@ -12,10 +12,10 @@ public class InvoiceTargetProfileTests {
     [Fact]
     public void CiiBuyerIdentifiersCannotBeSilentlyReducedForUbl() {
         Invoice invoice = InvoiceFixture.Create();
-        invoice.Seller.Identifiers.Add(new InvoiceIdentifier("seller-1"));
-        invoice.Seller.Identifiers.Add(new InvoiceIdentifier("seller-2"));
-        invoice.Buyer.Identifiers.Add(new InvoiceIdentifier("buyer-1"));
-        invoice.Buyer.Identifiers.Add(new InvoiceIdentifier("buyer-2"));
+        invoice.Seller.AddIdentifier(new InvoiceIdentifier("seller-1"));
+        invoice.Seller.AddIdentifier(new InvoiceIdentifier("seller-2"));
+        invoice.Buyer.AddIdentifier(new InvoiceIdentifier("buyer-1"));
+        invoice.Buyer.AddIdentifier(new InvoiceIdentifier("buyer-2"));
         byte[] cii = InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931());
         InvoiceReadResult read = InvoiceParser.Read(cii);
         Assert.True(read.HasCompleteMapping);
@@ -27,7 +27,7 @@ public class InvoiceTargetProfileTests {
         InvoiceConversionResult conversion = InvoiceConverter.Convert(cii, ubl);
         Assert.False(conversion.Succeeded);
         Assert.Null(conversion.Xml);
-        invoice.Buyer.Identifiers.RemoveAt(1);
+        invoice.Buyer.RemoveIdentifier(invoice.Buyer.Identifiers[1]);
         read = InvoiceParser.Read(InvoiceSerializer.ToBytes(invoice, ubl));
         Assert.Equal(2, read.Invoice.Seller.Identifiers.Count);
         Assert.Single(read.Invoice.Buyer.Identifiers);

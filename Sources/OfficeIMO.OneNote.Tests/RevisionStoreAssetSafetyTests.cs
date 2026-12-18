@@ -38,7 +38,7 @@ public sealed class RevisionStoreAssetSafetyTests {
 
         OneNoteFileDataStoreObject fileData = Assert.Single(result.FileDataObjects);
         Assert.Equal(referenceId, fileData.Id);
-        Assert.Equal(payload, fileData.Payload.ToArray(16));
+        Assert.Equal(payload, fileData.Payload.ToBytes(16));
         Assert.True(stream.MaxReadRequest <= 36, "The reader requested " + stream.MaxReadRequest + " bytes at once.");
         Assert.Equal(55, stream.TotalBytesRead);
     }

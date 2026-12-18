@@ -50,7 +50,7 @@ internal static class CslVocabulary {
     internal static bool TryContributorOrder(BibliographyContributorRole role, out int order) => NameOrder.TryGetValue(role, out order);
     internal static Dictionary<BibliographyContributorRole, List<BibliographyContributor>> GroupContributors(BibliographyItem item, CancellationToken cancellationToken) {
         var groups = new Dictionary<BibliographyContributorRole, List<BibliographyContributor>>();
-        foreach (BibliographyContributor contributor in item.Contributors) {
+        foreach (BibliographyContributor contributor in item.ContributorList) {
             cancellationToken.ThrowIfCancellationRequested();
             if (!SupportsContributor(contributor.Role)) continue;
             if (!groups.TryGetValue(contributor.Role, out List<BibliographyContributor>? group)) {

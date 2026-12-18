@@ -19,7 +19,7 @@ public sealed class ProjectionBoundaryTests {
     [InlineData("srcset", true)]
     [InlineData("data-srcset", true)]
     public void ReaderImageAssetsHonorTheResourcePolicy(string attribute, bool chm) {
-        string pixel = "data:image/png;base64," + System.Convert.ToBase64String(ChmDocument.Load(ChmFixture.Book()).FindEntry("/pixel.png")!.GetBytes());
+        string pixel = "data:image/png;base64," + System.Convert.ToBase64String(ChmDocument.Load(ChmFixture.Book()).FindEntry("/pixel.png")!.ToBytes());
         string value = pixel + (attribute.EndsWith("srcset", StringComparison.Ordinal) ? " 1x" : "");
         string html = "<p>Text</p><img " + attribute + "='" + value + "' alt='Pixel'>";
         var options = ReaderHtmlOptions.CreateOfficeIMOProfile();

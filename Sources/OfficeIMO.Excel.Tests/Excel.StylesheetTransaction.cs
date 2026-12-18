@@ -72,8 +72,8 @@ public sealed partial class ExcelStylesheetTransactionTests {
 
         using var output = new MemoryStream(document.ToBytes(options));
         using ExcelDocument reopened = ExcelDocument.Load(output);
-        ExcelConditionalFormattingInfo rule = Assert.Single(reopened.Sheets[0].GetConditionalFormattingRules());
-        Assert.Equal("FF123456", rule.DifferentialFontColorArgb);
+        ExcelConditionalFormat rule = Assert.Single(reopened.Sheets[0].GetConditionalFormattingRules());
+        Assert.Equal(OfficeColor.Parse("#123456"), rule.DifferentialFontColor);
         Assert.Equal("A1>0", Assert.Single(rule.Formulas));
     }
 
@@ -96,9 +96,9 @@ public sealed partial class ExcelStylesheetTransactionTests {
 
         using var output = new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
         using ExcelDocument reopened = ExcelDocument.Load(output);
-        ExcelConditionalFormattingInfo rule = Assert.Single(reopened.Sheets[0].GetConditionalFormattingRules());
+        ExcelConditionalFormat rule = Assert.Single(reopened.Sheets[0].GetConditionalFormattingRules());
         Assert.True(rule.DifferentialFontBold);
-        Assert.Equal("FF123456", rule.DifferentialFontColorArgb);
+        Assert.Equal(OfficeColor.Parse("#123456"), rule.DifferentialFontColor);
         Assert.Equal("A1>0", Assert.Single(rule.Formulas));
     }
 
@@ -297,14 +297,14 @@ public sealed partial class ExcelStylesheetTransactionTests {
                     new XAttribute("priority", 1), new XElement(Spreadsheet + "formula", "A1>0")))));
         using ExcelDocument document = OpenUnprocessed(input);
         ExcelSheet sheet = document.Sheets[0];
-        ExcelConditionalFormattingInfo initial = Assert.Single(sheet.GetConditionalFormattingRules("A1"));
-        Assert.Equal("FFFF0000", initial.DifferentialFontColorArgb);
+        ExcelConditionalFormat initial = Assert.Single(sheet.GetConditionalFormattingRules("A1"));
+        Assert.Equal(OfficeColor.Parse("#FF0000"), initial.DifferentialFontColor);
 
         sheet.SetConditionalFormattingColors(initial, OfficeColor.Parse("#0000FF"));
 
         using ExcelDocument reopened = OpenUnprocessed(new MemoryStream(document.ToBytes()));
-        ExcelConditionalFormattingInfo edited = Assert.Single(reopened.Sheets[0].GetConditionalFormattingRules("A1"));
-        Assert.Equal("FF0000FF", edited.DifferentialFontColorArgb);
+        ExcelConditionalFormat edited = Assert.Single(reopened.Sheets[0].GetConditionalFormattingRules("A1"));
+        Assert.Equal(OfficeColor.Parse("#0000FF"), edited.DifferentialFontColor);
         Assert.True(edited.DifferentialFontBold);
     }
 
@@ -397,10 +397,10 @@ public sealed partial class ExcelStylesheetTransactionTests {
             long before = GC.GetAllocatedBytesForCurrentThread();
             sheet.Batch(batch => {
                 for (int i = 0; i < count; i++) {
-                    string color = (0xFF000000U + (uint)i).ToString("X8");
-                    ExcelConditionalFormattingInfo rule = AddSolidFill(batch, color, i + 1);
+                    OfficeColor color = OfficeColor.FromRgb((byte)(i >> 16), (byte)(i >> 8), (byte)i);
+                    ExcelConditionalFormat rule = AddSolidFill(batch, color, i + 1);
                     Assert.Equal((uint)i, rule.DifferentialFormatId);
-                    Assert.Equal(color, rule.DifferentialFillColorArgb);
+                    Assert.Equal(color, rule.DifferentialFillColor);
                 }
             });
             return GC.GetAllocatedBytesForCurrentThread() - before;
@@ -417,15 +417,15 @@ public sealed partial class ExcelStylesheetTransactionTests {
                     new XAttribute("patternType", "solid"), new XElement(Spreadsheet + "fgColor", new XAttribute("rgb", "FF00FF00"))))))));
         using ExcelDocument document = OpenUnprocessed(input);
 
-        ExcelConditionalFormattingInfo applied = AddSolidFill(document.Sheets[0]);
+        ExcelConditionalFormat applied = AddSolidFill(document.Sheets[0]);
         Assert.Equal(1U, applied.DifferentialFormatId);
-        Assert.Equal("FFFF0000", applied.DifferentialFillColorArgb);
+        Assert.Equal(OfficeColor.Parse("#FF0000"), applied.DifferentialFillColor);
 
         using var saved = new MemoryStream(document.ToBytes());
         using ExcelDocument reopened = OpenUnprocessed(saved);
-        ExcelConditionalFormattingInfo rule = Assert.Single(reopened.Sheets[0].GetConditionalFormattingRules());
+        ExcelConditionalFormat rule = Assert.Single(reopened.Sheets[0].GetConditionalFormattingRules());
         Assert.Equal(1U, rule.DifferentialFormatId);
-        Assert.Equal("FFFF0000", rule.DifferentialFillColorArgb);
+        Assert.Equal(OfficeColor.Parse("#FF0000"), rule.DifferentialFillColor);
     }
 
     [Theory]
@@ -665,13 +665,13 @@ public sealed partial class ExcelStylesheetTransactionTests {
             }
         });
 
-    private static ExcelConditionalFormattingInfo AddSolidFill(ExcelSheet sheet, string color = "FFFF0000", int priority = 1) =>
-        sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
+    private static ExcelConditionalFormat AddSolidFill(ExcelSheet sheet, OfficeColor? color = null, int priority = 1) =>
+        sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
             Range = $"A{priority}",
-            Type = "Expression",
+            Type = ExcelConditionalFormatType.Expression,
             Formulas = new[] { "A1>0" },
             Priority = priority,
-            DifferentialFillColorArgb = color
+            DifferentialFillColor = color ?? OfficeColor.Parse("#FF0000")
         });
 
     private static XElement Alternate(params XElement[] selected) =>

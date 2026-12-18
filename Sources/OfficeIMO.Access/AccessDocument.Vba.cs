@@ -36,7 +36,7 @@ namespace OfficeIMO.Access {
             const string prefix = "VBA/VBAProject/";
             AccessStorageStream[] original = ApplicationStreams.Where(x => x.Path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)).ToArray();
             if (project.Modules.All(module => VbaModuleSourceName(module, appliedNames) != null)
-                && original.Length == compound.Streams.Count && original.All(x => compound.Streams.TryGetValue(x.Path.Substring(prefix.Length), out byte[]? value) && x.Payload.GetBytes().SequenceEqual(value))
+                && original.Length == compound.Streams.Count && original.All(x => compound.Streams.TryGetValue(x.Path.Substring(prefix.Length), out byte[]? value) && x.Payload.ToBytes().SequenceEqual(value))
                 && (hostStreams == null || hostStreams.All(x => source.ApplicationStreamEquals(x.Key, x.Value)))) {
                 // Acceptance records the visible identities even when no native bytes change,
                 // just as GetVbaProject does. Identities discarded by rollback remain stale.
@@ -64,7 +64,7 @@ namespace OfficeIMO.Access {
 
         private static (byte[] Bytes, OfficeCompoundFile Compound) WriteVbaProject(OfficeVbaProject project,
             OfficeVbaEditOptions options, CancellationToken cancellationToken) {
-            byte[] bytes = project.Write(options).GetBytes();
+            byte[] bytes = project.Write(options).ToBytes();
             var limits = new OfficeCompoundReadOptions(maxStreamBytes: options.MaxProjectBytes, maxTotalStreamBytes: options.MaxProjectBytes);
             if (!OfficeCompoundFileReader.TryRead(bytes, limits, cancellationToken, out OfficeCompoundFile? compound, out string? error) || compound == null)
                 throw new InvalidDataException(error ?? "The VBA writer did not produce a valid project.");

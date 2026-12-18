@@ -11,8 +11,8 @@ internal abstract partial class IWorkNativeCreationGraph {
         ulong infoId = Allocate(), modelId = Allocate(), tableStyleId = Allocate(), cellStyleId = Allocate();
         ulong characterId = Allocate(), paragraphId = Allocate(), frameStyleId = Allocate();
         ulong rowHeaderId = Allocate(), columnHeaderId = Allocate(), tileId = Allocate(), stringsId = Allocate();
-        AddTextStyles(characterId, paragraphId, frameStyleId, table.FontName, table.FontSizePoints, table.Color);
-        AddTableStyles(tableStyleId, cellStyleId, table.FontName);
+        AddTextStyles(characterId, paragraphId, frameStyleId, table.FontFamily, table.FontSizePoints, table.Color);
+        AddTableStyles(tableStyleId, cellStyleId, table.FontFamily);
         ulong presetId = AddTablePreset(tableStyleId, cellStyleId, paragraphId, frameStyleId);
         var drawable = P().Message(1, P().Message(1, Point(table.Geometry.LeftPoints, table.Geometry.TopPoints))
             .Message(2, Size(table.Geometry.WidthPoints, table.Geometry.HeightPoints)).UInt(3, 3).Float(4, 0)).Reference(2, parentId);
@@ -117,9 +117,9 @@ internal abstract partial class IWorkNativeCreationGraph {
         return tile;
     }
 
-    private void AddTableStyles(ulong tableStyleId, ulong cellStyleId, string fontName) {
+    private void AddTableStyles(ulong tableStyleId, ulong cellStyleId, string fontFamily) {
         var properties = P().Bool(1, false).Bool(21, false).Bool(22, false).Bool(33, true).Bool(34, true)
-            .Bool(35, true).Bool(36, true).Bool(37, true).Bool(38, true).Bool(39, true).String(41, fontName);
+            .Bool(35, true).Bool(36, true).Bool(37, true).Bool(38, true).Bool(39, true).String(41, fontFamily);
         var stroke = P().Message(1, Color(OfficeColor.FromRgba(0, 0, 0, 255))).Float(2, 1)
             .UInt(3, 0).UInt(4, 0).Float(5, 10).Message(6, P().UInt(1, 1));
         for (int field = 46; field <= 61; field++) properties.Message(field, stroke);

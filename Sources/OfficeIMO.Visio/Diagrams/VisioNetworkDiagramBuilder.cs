@@ -8,7 +8,7 @@ namespace OfficeIMO.Visio.Diagrams {
     [PowerForge.Fluent.Fluent]
     public sealed class VisioNetworkDiagramBuilder {
         private sealed class NodeItem {
-            public NodeItem(string id, string text, int column, int row, VisioNetworkNodeKind kind, IDictionary<string, string?>? shapeData = null, string? hyperlinkAddress = null, string? hyperlinkDescription = null) {
+            public NodeItem(string id, string text, int column, int row, VisioNetworkNodeKind kind, IReadOnlyDictionary<string, string?>? shapeData = null, string? hyperlinkAddress = null, string? hyperlinkDescription = null) {
                 Id = id;
                 Text = text;
                 Column = column;
@@ -39,7 +39,7 @@ namespace OfficeIMO.Visio.Diagrams {
         }
 
         private sealed class ZoneItem {
-            public ZoneItem(string id, string text, int column, int row, int columnSpan, int rowSpan, IDictionary<string, string?>? shapeData = null, string? hyperlinkAddress = null, string? hyperlinkDescription = null) {
+            public ZoneItem(string id, string text, int column, int row, int columnSpan, int rowSpan, IReadOnlyDictionary<string, string?>? shapeData = null, string? hyperlinkAddress = null, string? hyperlinkDescription = null) {
                 Id = id;
                 Text = text;
                 Column = column;
@@ -71,7 +71,7 @@ namespace OfficeIMO.Visio.Diagrams {
         }
 
         private sealed class LinkItem {
-            public LinkItem(string? id, string fromId, string toId, VisioNetworkLinkKind kind, string? label, IDictionary<string, string?>? shapeData = null, string? hyperlinkAddress = null, string? hyperlinkDescription = null) {
+            public LinkItem(string? id, string fromId, string toId, VisioNetworkLinkKind kind, string? label, IReadOnlyDictionary<string, string?>? shapeData = null, string? hyperlinkAddress = null, string? hyperlinkDescription = null) {
                 Id = id;
                 FromId = fromId;
                 ToId = toId;
@@ -704,7 +704,7 @@ namespace OfficeIMO.Visio.Diagrams {
             }
         }
 
-        private static IReadOnlyDictionary<string, string?> CopyShapeData(IDictionary<string, string?>? shapeData) {
+        private static IReadOnlyDictionary<string, string?> CopyShapeData(IReadOnlyDictionary<string, string?>? shapeData) {
             if (shapeData == null || shapeData.Count == 0) {
                 return new Dictionary<string, string?>(StringComparer.Ordinal);
             }

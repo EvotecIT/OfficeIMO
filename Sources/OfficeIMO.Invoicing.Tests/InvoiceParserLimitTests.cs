@@ -43,7 +43,7 @@ public class InvoiceParserLimitTests {
     [InlineData(InvoiceSyntax.Ubl, true)]
     public void ParsedTextMustFitTheSameModelBudgetsAsAuthoredText(InvoiceSyntax syntax, bool combined) {
         Invoice invoice = InvoiceFixture.Create();
-        invoice.Notes.Add(new InvoiceNote("placeholder"));
+        invoice.AddNote(new InvoiceNote("placeholder"));
         XDocument document = XDocument.Parse(Encoding.UTF8.GetString(InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(syntax))));
         XElement note = document.Descendants().Single(e => e.Name.LocalName == (syntax == InvoiceSyntax.Cii ? "IncludedNote" : "Note"));
         (syntax == InvoiceSyntax.Cii ? note.Elements().Single() : note).Value = new string('x', combined ? 900000 : 1048577);
@@ -57,7 +57,7 @@ public class InvoiceParserLimitTests {
     [InlineData(InvoiceSyntax.Ubl)]
     public void ParsedCollectionBudgetIncludesAllGroupsAndAllowsTheBoundary(InvoiceSyntax syntax) {
         Invoice invoice = InvoiceFixture.Create();
-        for (int index = 0; index < 49996; index++) invoice.Notes.Add(new InvoiceNote("Note"));
+        for (int index = 0; index < 49996; index++) invoice.AddNote(new InvoiceNote("Note"));
         byte[] xml = InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(syntax));
         InvoiceReadResult boundary = InvoiceParser.Read(xml);
         Assert.True(boundary.HasCompleteMapping);
@@ -69,7 +69,7 @@ public class InvoiceParserLimitTests {
         note.AddAfterSelf(new XElement(note));
         Assert.Contains("50,000", Assert.Throws<InvalidDataException>(() =>
             InvoiceParser.Read(Encoding.UTF8.GetBytes(document.ToString()))).Message);
-        invoice.Notes.Add(new InvoiceNote("Over budget"));
+        invoice.AddNote(new InvoiceNote("Over budget"));
         Assert.Contains(InvoiceModelValidator.Validate(invoice).Diagnostics, d => d.Code == "INV-MODEL-LIMIT");
     }
 

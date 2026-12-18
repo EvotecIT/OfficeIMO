@@ -17,8 +17,8 @@ namespace OfficeIMO.Examples.Word {
                 if (openWord) document.OpenInApplication();
             }
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Console.WriteLine($"Author: {document.GetDocumentVariable("Author")}");
-                Console.WriteLine($"Year: {document.GetDocumentVariable("Year")}");
+                Console.WriteLine($"Author: {document.DocumentVariables["Author"]}");
+                Console.WriteLine($"Year: {document.DocumentVariables["Year"]}");
                 if (document.HasDocumentVariables) {
                     foreach (var pair in document.DocumentVariables) {
                         Console.WriteLine($"{pair.Key} -> {pair.Value}");

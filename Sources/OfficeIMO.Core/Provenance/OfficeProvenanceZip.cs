@@ -189,7 +189,7 @@ internal static class OfficeProvenanceZip {
             if (nested.Changes.Count > options.Limits.MaxCarriers - changes.Count) {
                 throw new InvalidDataException($"The asset exceeds the configured carrier limit of {options.Limits.MaxCarriers}.");
             }
-            embeddedRewrites.Add(entry, nested.ToArray());
+            embeddedRewrites.Add(entry, nested.ToBytes());
             foreach (OfficeProvenanceChange change in nested.Changes) {
                 changes.Add(new OfficeProvenanceChange(change.Carrier, $"ZIP/{entryName}/{change.Location}", 0));
             }

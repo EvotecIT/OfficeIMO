@@ -44,10 +44,35 @@ namespace OfficeIMO.Visio.Diagrams {
         public VisioStencilCatalog? StencilCatalog { get; set; }
 
         /// <summary>Ordered stencil lookup/search queries used when <see cref="StencilCatalog"/> is set.</summary>
-        public IList<string> StencilQueries { get; } = new List<string>();
+        public IReadOnlyList<string> StencilQueries {
+            get => _stencilQueries;
+            set => _stencilQueries = (value ?? throw new ArgumentNullException(nameof(value))).ToArray();
+        }
+
+        private IReadOnlyList<string> _stencilQueries = Array.Empty<string>();
 
         /// <summary>Shape Data rows to apply to the generated node.</summary>
-        public IDictionary<string, string?> ShapeData { get; } = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+        public IReadOnlyDictionary<string, string?> ShapeData => _shapeData;
+
+        internal IDictionary<string, string?> ShapeDataMap => _shapeData;
+
+        private readonly Dictionary<string, string?> _shapeData = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Sets or replaces a Shape Data value.</summary>
+        /// <param name="name">Shape Data row name.</param>
+        /// <param name="value">Shape Data value, or null for an empty row.</param>
+        [PowerForge.Fluent.FluentMutator("ShapeData")]
+        public void SetShapeData(string name, string? value) {
+            ArgumentException.ThrowIfNullOrWhiteSpace(name);
+            _shapeData[name] = value;
+        }
+
+        /// <summary>Removes a Shape Data value.</summary>
+        /// <returns>True when the value was found and removed.</returns>
+        public bool RemoveShapeData(string name) {
+            ArgumentNullException.ThrowIfNull(name);
+            return _shapeData.Remove(name);
+        }
 
         /// <summary>Optional hyperlink address to attach to the generated node.</summary>
         public string? HyperlinkAddress { get; set; }
@@ -115,7 +140,27 @@ namespace OfficeIMO.Visio.Diagrams {
         public OfficeColor? StrokeColor { get; set; }
 
         /// <summary>Shape Data rows to apply to the generated connector.</summary>
-        public IDictionary<string, string?> ShapeData { get; } = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+        public IReadOnlyDictionary<string, string?> ShapeData => _shapeData;
+
+        internal IDictionary<string, string?> ShapeDataMap => _shapeData;
+
+        private readonly Dictionary<string, string?> _shapeData = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Sets or replaces a Shape Data value.</summary>
+        /// <param name="name">Shape Data row name.</param>
+        /// <param name="value">Shape Data value, or null for an empty row.</param>
+        [PowerForge.Fluent.FluentMutator("ShapeData")]
+        public void SetShapeData(string name, string? value) {
+            ArgumentException.ThrowIfNullOrWhiteSpace(name);
+            _shapeData[name] = value;
+        }
+
+        /// <summary>Removes a Shape Data value.</summary>
+        /// <returns>True when the value was found and removed.</returns>
+        public bool RemoveShapeData(string name) {
+            ArgumentNullException.ThrowIfNull(name);
+            return _shapeData.Remove(name);
+        }
 
         /// <summary>Optional hyperlink address to attach to the generated connector.</summary>
         public string? HyperlinkAddress { get; set; }
@@ -141,14 +186,16 @@ namespace OfficeIMO.Visio.Diagrams {
 
             Id = id;
             Text = text ?? string.Empty;
+            var ids = new List<string>();
             foreach (string nodeId in nodeIds) {
                 if (string.IsNullOrWhiteSpace(nodeId)) {
                     throw new ArgumentException("Cluster node ids cannot contain null or whitespace values.", nameof(nodeIds));
                 }
 
-                NodeIds.Add(nodeId);
+                ids.Add(nodeId);
             }
 
+            NodeIds = ids.ToArray();
             if (NodeIds.Count == 0) {
                 throw new ArgumentException("A graph cluster requires at least one node id.", nameof(nodeIds));
             }
@@ -164,7 +211,7 @@ namespace OfficeIMO.Visio.Diagrams {
         public string Text { get; }
 
         /// <summary>Node ids contained by the cluster.</summary>
-        public IList<string> NodeIds { get; } = new List<string>();
+        public IReadOnlyList<string> NodeIds { get; }
 
         /// <summary>Optional native background fill color. Null keeps the theme-derived fill.</summary>
         public OfficeColor? FillColor { get; set; }
@@ -173,7 +220,27 @@ namespace OfficeIMO.Visio.Diagrams {
         public OfficeColor? StrokeColor { get; set; }
 
         /// <summary>Shape Data rows to apply to the generated cluster background.</summary>
-        public IDictionary<string, string?> ShapeData { get; } = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+        public IReadOnlyDictionary<string, string?> ShapeData => _shapeData;
+
+        internal IDictionary<string, string?> ShapeDataMap => _shapeData;
+
+        private readonly Dictionary<string, string?> _shapeData = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Sets or replaces a Shape Data value.</summary>
+        /// <param name="name">Shape Data row name.</param>
+        /// <param name="value">Shape Data value, or null for an empty row.</param>
+        [PowerForge.Fluent.FluentMutator("ShapeData")]
+        public void SetShapeData(string name, string? value) {
+            ArgumentException.ThrowIfNullOrWhiteSpace(name);
+            _shapeData[name] = value;
+        }
+
+        /// <summary>Removes a Shape Data value.</summary>
+        /// <returns>True when the value was found and removed.</returns>
+        public bool RemoveShapeData(string name) {
+            ArgumentNullException.ThrowIfNull(name);
+            return _shapeData.Remove(name);
+        }
 
         /// <summary>Optional hyperlink address to attach to the generated cluster background.</summary>
         public string? HyperlinkAddress { get; set; }

@@ -299,7 +299,7 @@ namespace OfficeIMO.Access {
         private static string Indexed(string name, int ordinal) => name + "[" + ordinal.ToString(CultureInfo.InvariantCulture) + "]";
 
         private static string? DigestText(string? value) => value == null ? null : Digest(Encoding.UTF8.GetBytes(value));
-        private static string? DigestOpaque(AccessOpaqueValue? value) => value == null ? null : Digest(value.GetBytes());
+        private static string? DigestOpaque(AccessOpaqueValue? value) => value == null ? null : Digest(value.ToBytes());
         private static string Digest(byte[] bytes) {
             using var hash = SHA256.Create();
             return FormatHash(hash.ComputeHash(bytes));

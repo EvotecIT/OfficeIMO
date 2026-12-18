@@ -108,7 +108,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(2, table.Cells.Count);
         foreach (IWorkTableCell cell in table.Cells) {
             Assert.False(cell.RichText!.IsFormattingComplete);
-            Assert.Equal("Arial", Assert.Single(Assert.Single(cell.RichText.Paragraphs).Runs).Style.FontName);
+            Assert.Equal("Arial", Assert.Single(Assert.Single(cell.RichText.Paragraphs).Runs).Style.FontFamily);
         }
         package.Position = 0;
         IWorkSourceDeclarationIssue issue = Assert.Single(ConvertUnitReport(package, kind,

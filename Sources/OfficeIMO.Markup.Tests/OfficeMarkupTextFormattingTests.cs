@@ -64,19 +64,19 @@ public class OfficeMarkupTextFormattingTests {
     [Fact]
     public void NativeMarkupAdapters_ClassifyOmittedBlocksAsOmissions() {
         var excelSource = new OfficeMarkupDocument(OfficeMarkupProfile.Workbook);
-        excelSource.Blocks.Add(new OfficeMarkupCodeBlock("text", "omitted"));
+        excelSource.AddBlock(new OfficeMarkupCodeBlock("text", "omitted"));
         OfficeIMO.OfficeConversionReport conversionReport1 = null!;
         var excel = excelSource.ToExcel(new() { OnReport = r => conversionReport1 = r });
         var excelReport = (OfficeMarkupConversionReport)conversionReport1;
 
         var powerPointSource = new OfficeMarkupDocument(OfficeMarkupProfile.Presentation);
-        powerPointSource.Blocks.Add(new OfficeMarkupCodeBlock("text", "omitted"));
+        powerPointSource.AddBlock(new OfficeMarkupCodeBlock("text", "omitted"));
         OfficeIMO.OfficeConversionReport conversionReport2 = null!;
         var powerPoint = powerPointSource.ToPowerPoint(new MarkupPowerPointExportOptions { MermaidDiagramsAsImages = false, OnReport = r => conversionReport2 = r });
         var powerPointReport = (OfficeMarkupPowerPointConversionReport)conversionReport2;
 
         var wordSource = new OfficeMarkupDocument(OfficeMarkupProfile.Document);
-        wordSource.Blocks.Add(new OfficeMarkupExtensionBlock("custom", new Dictionary<string, string>(), "omitted"));
+        wordSource.AddBlock(new OfficeMarkupExtensionBlock("custom", new Dictionary<string, string>(), "omitted"));
         OfficeIMO.OfficeConversionReport conversionReport3 = null!;
         var word = wordSource.ToWord(new MarkupWordExportOptions { IncludeUnsupportedBlocksAsText = false, OnReport = r => conversionReport3 = r });
         var wordReport = (OfficeMarkupConversionReport)conversionReport3;
@@ -96,7 +96,7 @@ public class OfficeMarkupTextFormattingTests {
     [Fact]
     public void PowerPointConversion_PreservesTypedMarkupFailure() {
         var source = new OfficeMarkupDocument(OfficeMarkupProfile.Presentation);
-        source.Blocks.Add(new OfficeMarkupSheetBlock("Invalid for presentations"));
+        source.AddBlock(new OfficeMarkupSheetBlock("Invalid for presentations"));
 
         OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>
             source.ToPowerPoint(new MarkupPowerPointExportOptions { MermaidDiagramsAsImages = false }));
@@ -108,13 +108,13 @@ public class OfficeMarkupTextFormattingTests {
     [Fact]
     public void PowerPointThemePreservesHeadingBodyAndExplicitFonts() {
         var slide = new OfficeMarkupSlideBlock("Theme title");
-        slide.Blocks.Add(new OfficeMarkupHeadingBlock(2, "Content heading"));
+        slide.AddBlock(new OfficeMarkupHeadingBlock(2, "Content heading"));
         var custom = new OfficeMarkupHeadingBlock(2, "Explicit heading");
-        custom.Attributes["font-family"] = "Consolas";
-        slide.Blocks.Add(custom);
-        slide.Blocks.Add(new OfficeMarkupParagraphBlock("Body marker"));
+        custom.SetAttribute("font-family", "Consolas");
+        slide.AddBlock(custom);
+        slide.AddBlock(new OfficeMarkupParagraphBlock("Body marker"));
         var source = new OfficeMarkupDocument(OfficeMarkupProfile.Presentation);
-        source.Blocks.Add(slide);
+        source.AddBlock(slide);
         using PowerPointDocument presentation = source.ToPowerPoint(new MarkupPowerPointExportOptions { Theme = OfficeTheme.Boardroom });
         using var saved = new MemoryStream();
         presentation.Save(saved);
@@ -129,17 +129,17 @@ public class OfficeMarkupTextFormattingTests {
     [Fact]
     public void StyleResolver_ParsesCompleteTypographyAttributes() {
         var block = new OfficeMarkupTextBoxBlock("Mixed case");
-        block.Attributes["font-family"] = "Aptos";
-        block.Attributes["font-size"] = "18pt";
-        block.Attributes["bold"] = "true";
-        block.Attributes["italic"] = "true";
-        block.Attributes["underline"] = "wavy";
-        block.Attributes["strikethrough"] = "double";
-        block.Attributes["baseline"] = "superscript";
-        block.Attributes["text-case"] = "toggle";
-        block.Attributes["small-caps"] = "true";
-        block.Attributes["color"] = "336699";
-        block.Attributes["highlight"] = "#FFF2CC";
+        block.SetAttribute("font-family", "Aptos");
+        block.SetAttribute("font-size", "18pt");
+        block.SetAttribute("bold", "true");
+        block.SetAttribute("italic", "true");
+        block.SetAttribute("underline", "wavy");
+        block.SetAttribute("strikethrough", "double");
+        block.SetAttribute("baseline", "superscript");
+        block.SetAttribute("text-case", "toggle");
+        block.SetAttribute("small-caps", "true");
+        block.SetAttribute("color", "336699");
+        block.SetAttribute("highlight", "#FFF2CC");
 
         var document = new OfficeMarkupDocument(OfficeMarkupProfile.Presentation);
         OfficeMarkupResolvedStyle style = Assert.IsType<OfficeMarkupResolvedStyle>(
@@ -162,23 +162,23 @@ public class OfficeMarkupTextFormattingTests {
     public void WordExporter_AppliesRootAndNestedListTypographyInsideAndOutsideSections() {
         static OfficeMarkupListBlock CreateList() {
             var root = new OfficeMarkupListBlock(ordered: false);
-            root.Attributes["font-family"] = "Consolas";
-            root.Attributes["underline"] = "double";
+            root.SetAttribute("font-family", "Consolas");
+            root.SetAttribute("underline", "double");
             var rootItem = new OfficeMarkupListItem("Root item");
             var nested = new OfficeMarkupListBlock(ordered: false);
-            nested.Attributes["italic"] = "true";
-            nested.Attributes["color"] = "336699";
-            nested.Items.Add(new OfficeMarkupListItem("Nested item"));
-            rootItem.Blocks.Add(nested);
-            root.Items.Add(rootItem);
+            nested.SetAttribute("italic", "true");
+            nested.SetAttribute("color", "336699");
+            nested.AddItem(new OfficeMarkupListItem("Nested item"));
+            rootItem.AddBlock(nested);
+            root.AddItem(rootItem);
             return root;
         }
 
         var source = new OfficeMarkupDocument(OfficeMarkupProfile.Document);
-        source.Blocks.Add(CreateList());
+        source.AddBlock(CreateList());
         var section = new OfficeMarkupSectionBlock("Section");
-        section.Blocks.Add(CreateList());
-        source.Blocks.Add(section);
+        section.AddBlock(CreateList());
+        source.AddBlock(section);
 
         OfficeIMO.OfficeConversionReport conversionReport5 = null!;
         using WordDocument word = source.ToWord(new() { OnReport = r => conversionReport5 = r });
@@ -205,11 +205,11 @@ public class OfficeMarkupTextFormattingTests {
     [InlineData(true)]
     public async Task WordExporter_AppliesBlockTypographyAndCase(bool asynchronous) {
         var paragraph = new OfficeMarkupParagraphBlock("Mixed case");
-        AddCommonStyle(paragraph.Attributes, "double", "superscript", "uppercase");
+        AddCommonStyle(paragraph, "double", "superscript", "uppercase");
         var source = new OfficeMarkupDocument(OfficeMarkupProfile.Document);
-        source.Blocks.Add(paragraph);
+        source.AddBlock(paragraph);
 
-        source.Blocks.Add(new OfficeMarkupExtensionBlock("custom", new Dictionary<string, string>(), "omitted"));
+        source.AddBlock(new OfficeMarkupExtensionBlock("custom", new Dictionary<string, string>(), "omitted"));
         var options = new MarkupWordExportOptions { IncludeUnsupportedBlocksAsText = false };
         string directory = Path.Combine(Path.GetTempPath(), "officeimo-markup-word-report-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
@@ -260,25 +260,25 @@ public class OfficeMarkupTextFormattingTests {
     [InlineData(true)]
     public async Task ExcelExporter_AppliesNativeAccountingUnderlineScriptsAndCase(bool asynchronous) {
         var source = new OfficeMarkupDocument(OfficeMarkupProfile.Workbook);
-        source.Blocks.Add(new OfficeMarkupSheetBlock("Data"));
+        source.AddBlock(new OfficeMarkupSheetBlock("Data"));
         var range = new OfficeMarkupRangeBlock("A1") { Sheet = "Data" };
-        range.Values.Add(new[] { "Mixed case" });
-        source.Blocks.Add(range);
+        range.Values = new[] { new[] { "Mixed case" } };
+        source.AddBlock(range);
         var formatting = new OfficeMarkupFormattingBlock("A1");
-        formatting.Attributes["sheet"] = "Data";
-        formatting.Attributes["font"] = "Aptos";
-        formatting.Attributes["font-size"] = "17pt";
-        formatting.Attributes["bold"] = "true";
-        formatting.Attributes["italic"] = "true";
-        formatting.Attributes["underline"] = "double-accounting";
-        formatting.Attributes["strikethrough"] = "true";
-        formatting.Attributes["baseline"] = "subscript";
-        formatting.Attributes["text-case"] = "toggle";
-        formatting.Attributes["color"] = "336699";
-        formatting.Attributes["highlight"] = "FFF2CC";
-        source.Blocks.Add(formatting);
+        formatting.SetAttribute("sheet", "Data");
+        formatting.SetAttribute("font", "Aptos");
+        formatting.SetAttribute("font-size", "17pt");
+        formatting.SetAttribute("bold", "true");
+        formatting.SetAttribute("italic", "true");
+        formatting.SetAttribute("underline", "double-accounting");
+        formatting.SetAttribute("strikethrough", "true");
+        formatting.SetAttribute("baseline", "subscript");
+        formatting.SetAttribute("text-case", "toggle");
+        formatting.SetAttribute("color", "336699");
+        formatting.SetAttribute("highlight", "FFF2CC");
+        source.AddBlock(formatting);
 
-        source.Blocks.Add(new OfficeMarkupCodeBlock("text", "omitted"));
+        source.AddBlock(new OfficeMarkupCodeBlock("text", "omitted"));
         var options = new MarkupExcelExportOptions();
         string directory = Path.Combine(Path.GetTempPath(), "officeimo-markup-excel-report-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
@@ -327,11 +327,11 @@ public class OfficeMarkupTextFormattingTests {
     [Fact]
     public void PowerPointExporter_AppliesRunTypographyAndCase() {
         var textBox = new OfficeMarkupTextBoxBlock("Mixed case");
-        AddCommonStyle(textBox.Attributes, "wavy", "subscript", "lowercase");
+        AddCommonStyle(textBox, "wavy", "subscript", "lowercase");
         var slide = new OfficeMarkupSlideBlock();
-        slide.Blocks.Add(textBox);
+        slide.AddBlock(textBox);
         var source = new OfficeMarkupDocument(OfficeMarkupProfile.Presentation);
-        source.Blocks.Add(slide);
+        source.AddBlock(slide);
 
         OfficeIMO.OfficeConversionReport conversionReport8 = null!;
         using PowerPointDocument presentation = source.ToPowerPoint(new() { OnReport = r => conversionReport8 = r });
@@ -350,17 +350,17 @@ public class OfficeMarkupTextFormattingTests {
         Assert.Equal(OfficeColor.Parse("FFF2CC"), run.BackgroundColor);
     }
 
-    private static void AddCommonStyle(IDictionary<string, string> attributes, string underline, string baseline, string textCase) {
-        attributes["font"] = "Aptos";
-        attributes["font-size"] = "18";
-        attributes["bold"] = "true";
-        attributes["italic"] = "true";
-        attributes["underline"] = underline;
-        attributes["strikethrough"] = "double";
-        attributes["baseline"] = baseline;
-        attributes["text-case"] = textCase;
-        attributes["small-caps"] = "true";
-        attributes["color"] = "336699";
-        attributes["highlight"] = "FFF2CC";
+    private static void AddCommonStyle(OfficeMarkupNode node, string underline, string baseline, string textCase) {
+        node.SetAttribute("font", "Aptos");
+        node.SetAttribute("font-size", "18");
+        node.SetAttribute("bold", "true");
+        node.SetAttribute("italic", "true");
+        node.SetAttribute("underline", underline);
+        node.SetAttribute("strikethrough", "double");
+        node.SetAttribute("baseline", baseline);
+        node.SetAttribute("text-case", textCase);
+        node.SetAttribute("small-caps", "true");
+        node.SetAttribute("color", "336699");
+        node.SetAttribute("highlight", "FFF2CC");
     }
 }

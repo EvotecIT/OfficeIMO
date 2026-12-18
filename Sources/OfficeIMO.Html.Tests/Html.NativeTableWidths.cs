@@ -178,7 +178,7 @@ public class HtmlNativeTableWidths {
         last.PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points(75D);
         WordParagraph anchor = word.AddParagraph("Second section anchor");
         table.Remove();
-        word.InsertTableAfter(anchor, table);
+        anchor.AddTableAfter(table);
         using MemoryStream saved = new System.IO.MemoryStream(word.ToBytes());
         using WordDocument reopened = WordDocument.Load(saved);
         Assert.Equal(9000, Assert.Single(reopened.Tables).GridColumnWidths.Select(width => checked((int)width.ToTwips())).ToList().Sum());

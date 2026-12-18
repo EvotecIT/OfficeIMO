@@ -25,7 +25,7 @@ public sealed class CslNamelessCollapseContractTests {
         string names = emptyNameExpression ? "<names variable=\"author\"><name form=\"short\"/></names>" : string.Empty;
         var style = CslStyle.Parse("<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"in-text\"><citation collapse=\"" + mode + "\" disambiguate-add-year-suffix=\"true\" year-suffix-delimiter=\",\" cite-group-delimiter=\", \"><layout delimiter=\"; \">" + names + "<date variable=\"issued\"><date-part name=\"year\"/></date></layout></citation></style>");
         var cite = new CslCitation("one");
-        for (int index = 0; index < count; index++) cite.Items.Add(new CslCitationItem("item-" + index) { Prefix = index == prefixIndex ? "see " : null });
+        for (int index = 0; index < count; index++) cite.AddItem(new CslCitationItem("item-" + index) { Prefix = index == prefixIndex ? "see " : null });
         var html = new CslProcessor(data, style, new CslRenderOptions { OutputFormat = CslOutputFormat.Html }).Render(new[] { cite }).Citations.Single().Content;
         var plain = new CslProcessor(data, style, new CslRenderOptions { OutputFormat = CslOutputFormat.PlainText }).Render(new[] { cite }).Citations.Single().Content;
         Assert.Equal(html, plain);

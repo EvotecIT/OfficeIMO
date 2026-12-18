@@ -118,7 +118,7 @@ Describe 'PDF readback and compliance cmdlets' {
         { Get-OfficePdfAttachment -Path $pdfPath } | Should -Throw
         (Get-OfficePdfDiagnostic -Type Preflight -Path $pdfPath -Password 'open').CanRead | Should -BeTrue
         (Get-OfficePdfAttachment -Path $pdfPath -Password 'open').FileName | Should -Be 'encrypted-payload.txt'
-        ((Get-OfficeDocumentInfo -Detailed -Path $pdfPath -Password 'open').Details).Metadata.Title | Should -Be 'Encrypted attachment report'
+        ((Get-OfficeDocumentInfo -Detailed -Path $pdfPath -Password 'open').Details).Properties.Title | Should -Be 'Encrypted attachment report'
     }
 
     It 'always returns the replacement document for explicit attachment rewrites' {

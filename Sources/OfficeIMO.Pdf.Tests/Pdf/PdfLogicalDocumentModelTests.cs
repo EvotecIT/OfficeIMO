@@ -137,7 +137,7 @@ public partial class PdfDocumentReadResultTests {
     public void Read_AssignsLinksAndFormWidgetsToHeadingOwnedSections() {
         byte[] source = PdfDocument.Create()
             .H1("Interactive section")
-            .Paragraph(paragraph => paragraph.AddLink("Section link", "https://example.com/section"))
+            .Paragraph(paragraph => paragraph.AddHyperlink("Section link", "https://example.com/section"))
             .ToBytes();
         PdfDocument document = PdfDocument.Load(source).Forms.Edit(edit => edit.Create(new PdfFormFieldCreateOptions {
             Name = "section-note",
@@ -370,7 +370,7 @@ public partial class PdfDocumentReadResultTests {
         PdfDocumentInfo logicalInfo = PdfDocument.Load(pdf).Inspect();
 
         PdfLogicalPage page = Assert.Single(logical.Pages);
-        Assert.Equal("Logical sample", logical.Metadata.Title);
+        Assert.Equal("Logical sample", logical.Properties.Title);
         Assert.False(logicalInfo.HasCatalogActions);
         Assert.Equal(0, logicalInfo.CatalogActionCount);
         Assert.Empty(logicalInfo.CatalogActions);

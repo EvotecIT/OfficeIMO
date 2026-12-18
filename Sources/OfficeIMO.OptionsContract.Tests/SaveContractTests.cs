@@ -11,11 +11,9 @@ public sealed class SaveContractTests {
         "OfficeIMO.OfficeImageExportResult",
         "OfficeIMO.Html.HtmlRenderArchiveResult",
         // One payload taken out of a document, written as stored.
-        "OfficeIMO.Excel.ExcelMacroProject",
         "OfficeIMO.Visio.Stencils.VisioStencilPreviewImageData",
         "OfficeIMO.Word.WordEmbeddedDocument",
         "OfficeIMO.Word.WordImage",
-        "OfficeIMO.Word.WordVbaProject",
         // Settings, a run log and a stencil index, stored as JSON.
         "OfficeIMO.OfficeBatchOptions",
         "OfficeIMO.OfficeBatchReport",

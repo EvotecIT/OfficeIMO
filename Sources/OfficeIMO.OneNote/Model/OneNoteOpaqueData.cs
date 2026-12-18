@@ -21,20 +21,30 @@ public sealed class OneNoteOpaqueProperty {
     /// <summary>Unsigned scalar value, when this is a fixed-width numeric property.</summary>
     public ulong? ScalarValue { get; set; }
 
-    /// <summary>Resolved object, object-space, or context references.</summary>
-    public IList<OneNoteExtendedGuid> ReferencedIds { get; } = new List<OneNoteExtendedGuid>();
+    private List<OneNoteExtendedGuid> _referencedIds = new List<OneNoteExtendedGuid>();
 
-    /// <summary>Replaces the retained encoded data with a defensive copy.</summary>
-    public void SetRawData(byte[] rawData) {
-        ArgumentNullException.ThrowIfNull(rawData);
-        _rawData = new byte[rawData.Length];
-        Buffer.BlockCopy(rawData, 0, _rawData, 0, rawData.Length);
+    /// <summary>Resolved object, object-space, or context references. Setting the property copies the values.</summary>
+    public IReadOnlyList<OneNoteExtendedGuid> ReferencedIds {
+        get => _referencedIds;
+        set => _referencedIds = new List<OneNoteExtendedGuid>(value ?? throw new ArgumentNullException(nameof(value)));
+    }
+
+    internal List<OneNoteExtendedGuid> ReferencedIdList => _referencedIds;
+
+    /// <summary>Number of bytes in the retained encoded data.</summary>
+    public long Length => _rawData.Length;
+
+    /// <summary>Replaces the retained encoded data with a copy of <paramref name="data"/>.</summary>
+    public void ReplaceData(byte[] data) {
+        ArgumentNullException.ThrowIfNull(data);
+        _rawData = new byte[data.Length];
+        Buffer.BlockCopy(data, 0, _rawData, 0, data.Length);
     }
 
     internal void SetOwnedRawData(byte[] rawData) => _rawData = rawData;
 
-    /// <summary>Returns a defensive copy of the retained encoded data.</summary>
-    public byte[] GetRawData() {
+    /// <summary>Returns a copy of the retained encoded data.</summary>
+    public byte[] ToBytes() {
         var copy = new byte[_rawData.Length];
         Buffer.BlockCopy(_rawData, 0, copy, 0, copy.Length);
         return copy;
@@ -57,19 +67,24 @@ public sealed class OneNoteOpaqueObject {
     public int Ordinal { get; set; }
 
     /// <summary>Unsupported properties decoded from the object.</summary>
-    public IList<OneNoteOpaqueProperty> Properties { get; } = new List<OneNoteOpaqueProperty>();
+    public IReadOnlyList<OneNoteOpaqueProperty> Properties => PropertyList;
 
-    /// <summary>Replaces the retained encoded object data with a defensive copy.</summary>
-    public void SetRawData(byte[] rawData) {
-        ArgumentNullException.ThrowIfNull(rawData);
-        _rawData = new byte[rawData.Length];
-        Buffer.BlockCopy(rawData, 0, _rawData, 0, rawData.Length);
+    internal List<OneNoteOpaqueProperty> PropertyList { get; } = new List<OneNoteOpaqueProperty>();
+
+    /// <summary>Number of bytes in the retained encoded object data.</summary>
+    public long Length => _rawData.Length;
+
+    /// <summary>Replaces the retained encoded object data with a copy of <paramref name="data"/>.</summary>
+    public void ReplaceData(byte[] data) {
+        ArgumentNullException.ThrowIfNull(data);
+        _rawData = new byte[data.Length];
+        Buffer.BlockCopy(data, 0, _rawData, 0, data.Length);
     }
 
     internal void SetOwnedRawData(byte[] rawData) => _rawData = rawData;
 
-    /// <summary>Returns a defensive copy of the retained encoded object data.</summary>
-    public byte[] GetRawData() {
+    /// <summary>Returns a copy of the retained encoded object data.</summary>
+    public byte[] ToBytes() {
         var copy = new byte[_rawData.Length];
         Buffer.BlockCopy(_rawData, 0, copy, 0, copy.Length);
         return copy;

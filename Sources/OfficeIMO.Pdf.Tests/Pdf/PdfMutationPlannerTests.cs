@@ -87,7 +87,7 @@ public class PdfMutationPlannerTests {
         byte[] updated = result.RequireValue().ToBytes();
         Assert.True(updated.AsSpan(0, source.Length).SequenceEqual(source));
         PdfDocumentInfo updatedInfo = PdfInspector.Inspect(updated);
-        Assert.Equal("Planner tagged update", updatedInfo.Metadata.Title);
+        Assert.Equal("Planner tagged update", updatedInfo.Properties.Title);
         Assert.True(updatedInfo.Security.RevisionCount > originalRevisionCount);
         Assert.True(updatedInfo.HasReadableTaggedContent);
         Assert.Contains("Document", updatedInfo.TaggedContent!.StructureTypes);

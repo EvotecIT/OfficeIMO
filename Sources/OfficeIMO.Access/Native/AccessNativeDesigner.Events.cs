@@ -140,7 +140,7 @@ namespace OfficeIMO.Access {
                         if (kind == 100 && property.NativeId == binding.Id(kind) && property.NativeType == 12 && property.NativeDefaultWidth == 4 &&
                             embedded.NativeId == 275 && embedded.NativeType == 17 && embedded.NativeDefaultWidth == 4 &&
                             properties.Count(p => p.NativeId == 275) == 1 && properties.Count(p => p.NativeId == property.NativeId) == 1)
-                            actions = AccessNativeActionMacro.Read(embedded.Payload.GetBytes());
+                            actions = AccessNativeActionMacro.Read(embedded.Payload.ToBytes());
                     }
                     (events ??= new List<AccessDesignerEvent>()).Add(new AccessDesignerEvent(binding.Event, value, embedded?.Payload, actions));
                     break;

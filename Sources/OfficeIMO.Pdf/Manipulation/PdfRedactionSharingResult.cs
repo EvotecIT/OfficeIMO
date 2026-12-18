@@ -20,7 +20,7 @@ public sealed class PdfRedactionSharingResult {
     /// <summary>Exportable evidence containing counts and fingerprints, without content or free-form descriptions.</summary>
     public PdfRedactionShareableSummary Summary { get; }
     /// <summary>Returns a copy of the final PDF bytes.</summary>
-    public byte[] ToBytes() => HiddenData.ToArray();
+    public byte[] ToBytes() => HiddenData.ToBytes();
 }
 
 /// <summary>Content-free redaction evidence suitable for serializing alongside a shared PDF.</summary>

@@ -51,7 +51,7 @@ public sealed class PdfStudioConsolidationRegressionTests {
         var catalog = (PdfDictionary)read.Objects[read.Security.RootObjectNumber!.Value].Value;
         var custom = Assert.IsType<PdfDictionary>(PdfObjectLookup.Resolve(read.Objects, catalog.Items["StudioExtension"]));
         Assert.Equal("preserve me", Assert.IsType<PdfStringObj>(custom.Items["Payload"]).Value);
-        Assert.Equal("Preserved title", PdfDocument.Load(output).Inspect().Metadata.Title);
+        Assert.Equal("Preserved title", PdfDocument.Load(output).Inspect().Properties.Title);
         Assert.Contains("Keep document state", PdfDocument.Load(output).Reader.Text());
     }
 

@@ -67,7 +67,7 @@ public static partial class WordRtfConverterExtensions {
 
         OfficeXmlNode paragraph = source.ModelChild("pPr");
         if (paragraph.IsNone) return;
-        destination.ParagraphAlignment = ToRtfTextAlignment(paragraph.ChildVal("jc"));
+        destination.Alignment = ToRtfTextAlignment(paragraph.ChildVal("jc"));
         destination.ParagraphDirection = ReadParagraphDirection(paragraph);
         OfficeXmlNode numberingProperties = paragraph.ModelChild("numPr");
         destination.ListId = WordXml.ParseInt32(numberingProperties.ChildVal("numId"));
@@ -252,7 +252,7 @@ public static partial class WordRtfConverterExtensions {
             AppendValueChild(numberingProperties, "numId", FormatInt(source.ListId.Value)!);
         }
         WriteParagraphDirection(paragraph, source.ParagraphDirection);
-        if (source.ParagraphAlignment.HasValue) paragraph.AddOrdered(WordXml.W, "jc", WPPrView.Order).SetAttribute(WordXml.W, "val", ToWordTextAlignment(source.ParagraphAlignment.Value));
+        if (source.Alignment.HasValue) paragraph.AddOrdered(WordXml.W, "jc", WPPrView.Order).SetAttribute(WordXml.W, "val", ToWordTextAlignment(source.Alignment.Value));
         if (source.LeftIndentTwips.HasValue || source.RightIndentTwips.HasValue || source.FirstLineIndentTwips.HasValue) {
             OfficeXmlNode indentation = paragraph.AddOrdered(WordXml.W, "ind", WPPrView.Order);
             indentation.SetAttribute(WordXml.W, "left", FormatInt(source.LeftIndentTwips));

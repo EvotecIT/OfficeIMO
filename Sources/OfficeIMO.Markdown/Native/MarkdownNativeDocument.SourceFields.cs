@@ -552,8 +552,8 @@ public sealed partial class MarkdownNativeDocument {
             yield return new MarkdownNativeBlockSourceField("title", image.Title, image.TitleSourceSpan.Value, image);
         }
 
-        if (image.LinkUrlSourceSpan.HasValue) {
-            yield return new MarkdownNativeBlockSourceField("linkUrl", image.LinkUrl, image.LinkUrlSourceSpan.Value, image);
+        if (image.HyperlinkSourceSpan.HasValue) {
+            yield return new MarkdownNativeBlockSourceField("linkUrl", image.Hyperlink, image.HyperlinkSourceSpan.Value, image);
         }
 
         if (image.LinkTitleSourceSpan.HasValue) {

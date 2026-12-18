@@ -69,7 +69,7 @@ public static partial class WordIWorkConverter {
             if (firstObservation && qualifiedMarkerFontSize.HasValue) list.FontSize = qualifiedMarkerFontSize.HasValue ? global::OfficeIMO.OfficeLength.Points(qualifiedMarkerFontSize.Value) : null;
             if (qualifiedLeftOffset.HasValue && qualifiedHangingOffset.HasValue) {
                 WordListLevel numberingLevel = list.Numbering.Levels[level];
-                numberingLevel.LeftIndent = global::OfficeIMO.OfficeLength.Points((qualifiedLeftOffset.Value) / 20D);
+                numberingLevel.IndentStart = global::OfficeIMO.OfficeLength.Points((qualifiedLeftOffset.Value) / 20D);
                 numberingLevel.HangingIndent= global::OfficeIMO.OfficeLength.Points((qualifiedHangingOffset.Value) / 20D);
                 numberingLevel.LevelSuffix = WordListLevelSuffix.Tab;
             }

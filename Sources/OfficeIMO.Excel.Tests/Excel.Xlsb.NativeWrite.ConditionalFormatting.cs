@@ -13,64 +13,64 @@ public sealed class ExcelXlsbConditionalFormattingTests {
     private static readonly OfficeColor Fill = OfficeColor.Parse("#FFC7CE");
 
     // Each case adds one rule to C3:D12 (data starts at A1) and checks the reloaded rule.
-    private static readonly Dictionary<string, (Action<ExcelRangeConditionalFormattingBuilder> Add, Action<ExcelConditionalFormattingInfo> Check)> Cases = new() {
+    private static readonly Dictionary<string, (Action<ExcelRangeConditionalFormattingBuilder> Add, Action<ExcelConditionalFormat> Check)> Cases = new() {
         ["cellIs between"] = (cf => cf.CellIs(ExcelConditionalFormattingOperator.Between, "3", "7", Fill), rule => {
-            Assert.Equal("CellIs", rule.Type);
-            Assert.Equal("Between", rule.Operator);
+            Assert.Equal(ExcelConditionalFormatType.CellIs, rule.Type);
+            Assert.Equal(ExcelConditionalFormattingOperator.Between, rule.Operator);
             Assert.Equal(new[] { "3", "7" }, rule.Formulas);
-            Assert.Equal("FFFFC7CE", rule.DifferentialFillColorArgb);
+            Assert.Equal(OfficeColor.Parse("#FFC7CE"), rule.DifferentialFillColor);
         }),
         ["cellIs notEqual absolute stopIfTrue"] = (cf => cf.CellIs(ExcelConditionalFormattingOperator.NotEqual, "$A$1", null, Fill, stopIfTrue: true), rule => {
-            Assert.Equal("NotEqual", rule.Operator);
+            Assert.Equal(ExcelConditionalFormattingOperator.NotEqual, rule.Operator);
             Assert.Equal(new[] { "$A$1" }, rule.Formulas);
             Assert.True(rule.StopIfTrue);
         }),
         ["cellIs lessThanOrEqual"] = (cf => cf.CellIs(ExcelConditionalFormattingOperator.LessThanOrEqual, "A1*2", null, Fill), rule => {
-            Assert.Equal("LessThanOrEqual", rule.Operator);
+            Assert.Equal(ExcelConditionalFormattingOperator.LessThanOrEqual, rule.Operator);
             Assert.Equal(new[] { "A1*2" }, rule.Formulas);
         }),
         ["expression with relative and mixed references"] = (cf => cf.Formula("AND(C3>A3,$B3<D$1)", Fill), rule => {
-            Assert.Equal("Expression", rule.Type);
+            Assert.Equal(ExcelConditionalFormatType.Expression, rule.Type);
             Assert.Equal(new[] { "AND(C3>A3,$B3<D$1)" }, rule.Formulas);
         }),
         ["containsText"] = (cf => cf.Text(ExcelConditionalFormatType.ContainsText, "ab", Fill), rule => {
-            Assert.Equal("ContainsText", rule.Type);
+            Assert.Equal(ExcelConditionalFormatType.ContainsText, rule.Type);
             Assert.Equal("ab", rule.Text);
             Assert.Equal(new[] { "NOT(ISERROR(SEARCH(\"ab\",C3)))" }, rule.Formulas);
         }),
         ["notContainsText"] = (cf => cf.Text(ExcelConditionalFormatType.NotContainsText, "ab", Fill), rule => {
-            Assert.Equal("NotContainsText", rule.Type);
-            Assert.Equal("NotContains", rule.Operator);
+            Assert.Equal(ExcelConditionalFormatType.NotContainsText, rule.Type);
+            Assert.Equal(ExcelConditionalFormattingOperator.NotContains, rule.Operator);
             Assert.Equal("ab", rule.Text);
         }),
         ["beginsWith"] = (cf => cf.Text(ExcelConditionalFormatType.BeginsWith, "x", Fill), rule => {
-            Assert.Equal("BeginsWith", rule.Type);
+            Assert.Equal(ExcelConditionalFormatType.BeginsWith, rule.Type);
             Assert.Equal("x", rule.Text);
         }),
         ["endsWith"] = (cf => cf.Text(ExcelConditionalFormatType.EndsWith, "z", Fill), rule => {
-            Assert.Equal("EndsWith", rule.Type);
+            Assert.Equal(ExcelConditionalFormatType.EndsWith, rule.Type);
             Assert.Equal("z", rule.Text);
         }),
         ["containsBlanks"] = (cf => cf.Blanks(true), rule => {
-            Assert.Equal("ContainsBlanks", rule.Type);
+            Assert.Equal(ExcelConditionalFormatType.ContainsBlanks, rule.Type);
             Assert.Equal(new[] { "LEN(TRIM(C3))=0" }, rule.Formulas);
             Assert.Null(rule.DifferentialFormatId);
         }),
-        ["notContainsBlanks"] = (cf => cf.Blanks(false), rule => Assert.Equal("NotContainsBlanks", rule.Type)),
-        ["containsErrors"] = (cf => cf.Errors(true), rule => Assert.Equal("ContainsErrors", rule.Type)),
+        ["notContainsBlanks"] = (cf => cf.Blanks(false), rule => Assert.Equal(ExcelConditionalFormatType.NotContainsBlanks, rule.Type)),
+        ["containsErrors"] = (cf => cf.Errors(true), rule => Assert.Equal(ExcelConditionalFormatType.ContainsErrors, rule.Type)),
         ["notContainsErrors"] = (cf => cf.Errors(false), rule => {
-            Assert.Equal("NotContainsErrors", rule.Type);
+            Assert.Equal(ExcelConditionalFormatType.NotContainsErrors, rule.Type);
             Assert.Equal(new[] { "NOT(ISERROR(C3))" }, rule.Formulas);
         }),
         ["timePeriod"] = (cf => cf.TimePeriod(ExcelConditionalTimePeriod.NextMonth, Fill), rule => {
-            Assert.Equal("TimePeriod", rule.Type);
-            Assert.Equal("NextMonth", rule.TimePeriod);
+            Assert.Equal(ExcelConditionalFormatType.TimePeriod, rule.Type);
+            Assert.Equal(ExcelConditionalTimePeriod.NextMonth, rule.TimePeriod);
             Assert.Single(rule.Formulas);
         }),
-        ["duplicateValues"] = (cf => cf.DuplicateValues(Fill), rule => Assert.Equal("DuplicateValues", rule.Type)),
-        ["uniqueValues"] = (cf => cf.UniqueValues(Fill), rule => Assert.Equal("UniqueValues", rule.Type)),
+        ["duplicateValues"] = (cf => cf.DuplicateValues(Fill), rule => Assert.Equal(ExcelConditionalFormatType.DuplicateValues, rule.Type)),
+        ["uniqueValues"] = (cf => cf.UniqueValues(Fill), rule => Assert.Equal(ExcelConditionalFormatType.UniqueValues, rule.Type)),
         ["aboveAverage with standard deviations"] = (cf => cf.AboveAverage(true, false, 2, Fill), rule => {
-            Assert.Equal("AboveAverage", rule.Type);
+            Assert.Equal(ExcelConditionalFormatType.AboveAverage, rule.Type);
             Assert.True(rule.AboveAverageAbove);
             Assert.False(rule.AboveAverageEqual);
             Assert.Equal(2, rule.AboveAverageStdDev);
@@ -81,7 +81,7 @@ public sealed class ExcelXlsbConditionalFormattingTests {
             Assert.Null(rule.AboveAverageStdDev);
         }),
         ["top items"] = (cf => cf.TopBottom(3, bottom: false, percent: false, Fill), rule => {
-            Assert.Equal("Top10", rule.Type);
+            Assert.Equal(ExcelConditionalFormatType.Top10, rule.Type);
             Assert.Equal(3U, rule.TopBottomRank);
             Assert.False(rule.TopBottomBottom);
             Assert.False(rule.TopBottomPercent);
@@ -92,28 +92,28 @@ public sealed class ExcelXlsbConditionalFormattingTests {
             Assert.True(rule.TopBottomPercent);
         }),
         ["two-color scale"] = (cf => cf.ColorScale(OfficeColor.Parse("#F8696B"), OfficeColor.Parse("#63BE7B")), rule => {
-            Assert.Equal("ColorScale", rule.Type);
-            Assert.Equal(new[] { "FFF8696B", "FF63BE7B" }, rule.ColorScaleColors);
-            Assert.Equal(new[] { "min", "max" }, rule.ColorScaleThresholds.Select(threshold => threshold.Type));
+            Assert.Equal(ExcelConditionalFormatType.ColorScale, rule.Type);
+            Assert.Equal(new OfficeColor?[] { OfficeColor.Parse("#F8696B"), OfficeColor.Parse("#63BE7B") }, rule.ColorScaleColors);
+            Assert.Equal(new[] { ExcelConditionalFormatThresholdType.Minimum, ExcelConditionalFormatThresholdType.Maximum }, rule.ColorScaleThresholds.Select(threshold => threshold.Type));
         }),
         ["three-color scale"] = (cf => cf.ColorScale(OfficeColor.Parse("#F8696B"), OfficeColor.Parse("#FFEB84"), OfficeColor.Parse("#63BE7B")), rule => {
             Assert.Equal(3, rule.ColorScaleColors.Count);
-            Assert.Equal("percentile", rule.ColorScaleThresholds[1].Type);
+            Assert.Equal(ExcelConditionalFormatThresholdType.Percentile, rule.ColorScaleThresholds[1].Type);
             Assert.Equal("50", rule.ColorScaleThresholds[1].Value);
         }),
         ["data bar"] = (cf => cf.DataBar(OfficeColor.Parse("#638EC6")), rule => {
-            Assert.Equal("DataBar", rule.Type);
-            Assert.Equal("FF638EC6", rule.DataBarColor);
+            Assert.Equal(ExcelConditionalFormatType.DataBar, rule.Type);
+            Assert.Equal(OfficeColor.Parse("#638EC6"), rule.DataBarColor);
             Assert.True(rule.DataBarShowValue);
-            Assert.Equal(new[] { "min", "max" }, rule.DataBarThresholds.Select(threshold => threshold.Type));
+            Assert.Equal(new[] { ExcelConditionalFormatThresholdType.Minimum, ExcelConditionalFormatThresholdType.Maximum }, rule.DataBarThresholds.Select(threshold => threshold.Type));
         }),
         ["icon set"] = (cf => cf.IconSet(ExcelIconSet.FourArrows, showValue: false, reverseIconOrder: true, numberThresholds: new[] { 0D, 2.5, 5, 7.5 }), rule => {
-            Assert.Equal("IconSet", rule.Type);
-            Assert.Equal("FourArrows", rule.IconSet);
+            Assert.Equal(ExcelConditionalFormatType.IconSet, rule.Type);
+            Assert.Equal(ExcelIconSet.FourArrows, rule.IconSet);
             Assert.False(rule.IconSetShowValue);
             Assert.True(rule.IconSetReverse);
             Assert.Equal(new[] { "0", "2.5", "5", "7.5" }, rule.IconSetThresholds.Select(threshold => threshold.Value));
-            Assert.All(rule.IconSetThresholds, threshold => Assert.Equal("num", threshold.Type));
+            Assert.All(rule.IconSetThresholds, threshold => Assert.Equal(ExcelConditionalFormatThresholdType.Number, threshold.Type));
         }),
     };
 
@@ -128,7 +128,7 @@ public sealed class ExcelXlsbConditionalFormattingTests {
         });
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx)));
-        ExcelConditionalFormattingInfo rule = Assert.Single(reloaded["Data"].GetConditionalFormattingRules());
+        ExcelConditionalFormat rule = Assert.Single(reloaded["Data"].GetConditionalFormattingRules());
         Assert.Equal("C3:D12", rule.Range);
         Assert.Equal(1, rule.Priority);
         Cases[name].Check(rule);
@@ -139,28 +139,28 @@ public sealed class ExcelXlsbConditionalFormattingTests {
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet sheet = AddData(document);
             sheet.Range("A1:A5").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "4", null, Fill, priority: 7);
-            sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
-                Range = "B2:B4 D6:E8", Type = "expression", Formulas = new[] { "B2=D6" }, Priority = 3, DifferentialFillColorArgb = "FFFFEB9C"
+            sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
+                Range = "B2:B4 D6:E8", Type = ExcelConditionalFormatType.Expression, Formulas = new[] { "B2=D6" }, Priority = 3, DifferentialFillColor = OfficeColor.Parse("#FFEB9C")
             });
         });
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx)));
-        ExcelConditionalFormattingInfo[] rules = reloaded["Data"].GetConditionalFormattingRules().OrderBy(rule => rule.Priority).ToArray();
+        ExcelConditionalFormat[] rules = reloaded["Data"].GetConditionalFormattingRules().OrderBy(rule => rule.Priority).ToArray();
         Assert.Equal(new[] { "B2:B4 D6:E8", "A1:A5" }, rules.Select(rule => rule.Range));
         // Relative references are stored as offsets from B2, the top-left cell of the first area.
         Assert.Equal(new[] { "B2=D6" }, rules[0].Formulas);
-        Assert.Equal("FFFFEB9C", rules[0].DifferentialFillColorArgb);
+        Assert.Equal(OfficeColor.Parse("#FFEB9C"), rules[0].DifferentialFillColor);
     }
 
     [Fact]
     public void Differential_format_properties_survive_native_xlsb_save() {
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet sheet = AddData(document);
-            sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
-                Range = "A1:B4", Type = "expression", Formulas = new[] { "A1>2" },
+            sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
+                Range = "A1:B4", Type = ExcelConditionalFormatType.Expression, Formulas = new[] { "A1>2" },
                 DifferentialFontBold = true, DifferentialFontItalic = true, DifferentialFontUnderline = true, DifferentialFontStrikethrough = true,
-                DifferentialFontColorArgb = "FF9C0006", DifferentialFontName = "Arial", DifferentialFontSize = OfficeLength.Points(14),
-                DifferentialFillColorArgb = "FFFFEB9C",
+                DifferentialFontColor = OfficeColor.Parse("#9C0006"), DifferentialFontName = "Arial", DifferentialFontSize = OfficeLength.Points(14),
+                DifferentialFillColor = OfficeColor.Parse("#FFEB9C"),
                 DifferentialBorder = new ExcelCellBorderInfo(left: ExcelBorderSideInfo.FromArgb("thin", "FF0000FF"), top: ExcelBorderSideInfo.FromArgb("double", "FF00B050"))
             });
         });
@@ -175,23 +175,23 @@ public sealed class ExcelXlsbConditionalFormattingTests {
             addedFormat = (uint)styles.DifferentialFormats.Elements<DifferentialFormat>().Count() - 1;
         })))) {
             ExcelSheet sheet = document["Data"];
-            ExcelConditionalFormattingInfo second = sheet.Range("C1:C4").ConditionalFormat().Formula("C1<0");
+            ExcelConditionalFormat second = sheet.Range("C1:C4").ConditionalFormat().Formula("C1<0");
             second.DifferentialFormatId = addedFormat;
             sheet.UpdateConditionalFormattingRule(second);
             xlsx = document.ToBytes();
         }
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx)));
-        ExcelConditionalFormattingInfo[] rules = reloaded["Data"].GetConditionalFormattingRules().OrderBy(rule => rule.Range).ToArray();
-        ExcelConditionalFormattingInfo styled = rules[0];
+        ExcelConditionalFormat[] rules = reloaded["Data"].GetConditionalFormattingRules().OrderBy(rule => rule.Range).ToArray();
+        ExcelConditionalFormat styled = rules[0];
         Assert.True(styled.DifferentialFontBold);
         Assert.True(styled.DifferentialFontItalic);
         Assert.True(styled.DifferentialFontUnderline);
         Assert.True(styled.DifferentialFontStrikethrough);
-        Assert.Equal("FF9C0006", styled.DifferentialFontColorArgb);
+        Assert.Equal(OfficeColor.Parse("#9C0006"), styled.DifferentialFontColor);
         Assert.Equal("Arial", styled.DifferentialFontName);
         Assert.Equal(14D, styled.DifferentialFontSize!.Value.ToPoints(), 3);
-        Assert.Equal("FFFFEB9C", styled.DifferentialFillColorArgb);
+        Assert.Equal(OfficeColor.Parse("#FFEB9C"), styled.DifferentialFillColor);
         Assert.Equal("thin", styled.DifferentialBorder!.Left!.Style);
         Assert.Equal("FF0000FF", styled.DifferentialBorder.Left.ColorArgb);
         Assert.Equal("double", styled.DifferentialBorder.Top!.Style);
@@ -263,12 +263,12 @@ public sealed class ExcelXlsbConditionalFormattingTests {
         }
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(edited));
-        ExcelConditionalFormattingInfo[] rules = reloaded["Data"].GetConditionalFormattingRules().OrderBy(rule => rule.Range).ToArray();
+        ExcelConditionalFormat[] rules = reloaded["Data"].GetConditionalFormattingRules().OrderBy(rule => rule.Range).ToArray();
         Assert.Equal(new[] { "A1:A10", "B1:B10", "C2:C10" }, rules.Select(rule => rule.Range));
-        Assert.Equal("FFFFC7CE", rules[0].DifferentialFillColorArgb);
-        Assert.Equal("FF638EC6", rules[1].DataBarColor);
+        Assert.Equal(OfficeColor.Parse("#FFC7CE"), rules[0].DifferentialFillColor);
+        Assert.Equal(OfficeColor.Parse("#638EC6"), rules[1].DataBarColor);
         Assert.Equal(new[] { "C2>B2" }, rules[2].Formulas);
-        Assert.Equal("FFC6EFCE", rules[2].DifferentialFillColorArgb);
+        Assert.Equal(OfficeColor.Parse("#C6EFCE"), rules[2].DifferentialFillColor);
         // The page breaks and the source differential format are copied record for record.
         Assert.Equal(ReadRecords(source, "xl/worksheets/sheet1.bin", 392, 393), ReadRecords(edited, "xl/worksheets/sheet1.bin", 392, 393));
         Assert.Equal(ReadRecords(source, "xl/styles.bin", 507, 507), ReadRecords(edited, "xl/styles.bin", 507, 507).Take(1));
@@ -295,10 +295,10 @@ public sealed class ExcelXlsbConditionalFormattingTests {
     public void Office_2010_extension_rules_are_refused_by_native_xlsb_save() {
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet sheet = AddData(document);
-            sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
+            sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
                 Source = ExcelConditionalFormattingSource.Office2010Extension,
-                Range = "A1:A10", Type = "dataBar", DataBarColor = "FF638EC6", DataBarGradient = false,
-                DataBarThresholds = new[] { new ExcelConditionalFormatThreshold { Type = "autoMin" }, new ExcelConditionalFormatThreshold { Type = "autoMax" } }
+                Range = "A1:A10", Type = ExcelConditionalFormatType.DataBar, DataBarColor = OfficeColor.Parse("#638EC6"), DataBarGradient = false,
+                DataBarThresholds = new[] { new ExcelConditionalFormatThreshold { Type = ExcelConditionalFormatThresholdType.AutoMinimum }, new ExcelConditionalFormatThreshold { Type = ExcelConditionalFormatThresholdType.AutoMaximum } }
             });
         });
 
@@ -341,8 +341,8 @@ public sealed class ExcelXlsbConditionalFormattingTests {
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(patched));
 
-        ExcelConditionalFormattingInfo rule = Assert.Single(reloaded["Data"].GetConditionalFormattingRules());
-        Assert.Equal("DataBar", rule.Type);
+        ExcelConditionalFormat rule = Assert.Single(reloaded["Data"].GetConditionalFormattingRules());
+        Assert.Equal(ExcelConditionalFormatType.DataBar, rule.Type);
     }
 
     private static byte[] PatchUInt32(byte[] data, int offset, uint value) {

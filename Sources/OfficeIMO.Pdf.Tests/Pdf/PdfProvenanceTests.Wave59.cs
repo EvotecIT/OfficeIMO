@@ -39,7 +39,7 @@ public sealed partial class PdfProvenanceTests {
         (byte[] permanentBefore, string identifiersBefore) = ReadTrailerIdentifiers(pdf);
 
         OfficeProvenanceRemovalResult result = PdfProvenance.Remove(pdf);
-        (byte[] permanentAfter, string identifiersAfter) = ReadTrailerIdentifiers(result.ToArray());
+        (byte[] permanentAfter, string identifiersAfter) = ReadTrailerIdentifiers(result.ToBytes());
 
         Assert.True(result.WasChanged);
         Assert.Equal(permanentBefore, permanentAfter);

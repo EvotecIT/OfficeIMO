@@ -26,13 +26,13 @@ internal sealed partial class ChmNavigationReader {
 
     internal IReadOnlyList<ChmNavigationItem> ReadContents(string? declaredPath) {
         ChmEntry? binary = _book.FindEntry("/#TOCIDX");
-        if (binary != null && binary.Length != 0 && _topics.Count != 0) return ReadBinaryContents(binary.GetBytes());
+        if (binary != null && binary.Length != 0 && _topics.Count != 0) return ReadBinaryContents(binary.ToBytes());
         if (binary != null && binary.Length != 0) _book.Diagnostic("CHM_BINARY_NAVIGATION_TABLES_MISSING", "Compiled contents require the topic, string, and URL tables; an HTML sitemap is used when available.");
         return ReadSitemap(declaredPath, ".hhc");
     }
     internal IReadOnlyList<ChmNavigationItem> ReadIndex(string? declaredPath) {
         ChmEntry? binary = _book.FindEntry("/$WWKeywordLinks/BTree");
-        if (binary != null && binary.Length != 0 && _topics.Count != 0) return ReadBinaryIndex(binary.GetBytes());
+        if (binary != null && binary.Length != 0 && _topics.Count != 0) return ReadBinaryIndex(binary.ToBytes());
         if (binary != null && binary.Length != 0) _book.Diagnostic("CHM_BINARY_NAVIGATION_TABLES_MISSING", "Compiled index requires the topic, string, and URL tables; an HTML sitemap is used when available.");
         return ReadSitemap(declaredPath, ".hhk");
     }
@@ -116,7 +116,7 @@ internal sealed partial class ChmNavigationReader {
     private void ReadTopicTable() {
         ChmEntry? topics = _book.FindEntry("/#TOPICS"), strings = _book.FindEntry("/#STRINGS"), urls = _book.FindEntry("/#URLTBL"), urlStrings = _book.FindEntry("/#URLSTR");
         if (topics == null || strings == null || urls == null || urlStrings == null) return;
-        byte[] records = topics.GetBytes(), names = strings.GetBytes(), locations = urls.GetBytes(), references = urlStrings.GetBytes();
+        byte[] records = topics.ToBytes(), names = strings.ToBytes(), locations = urls.ToBytes(), references = urlStrings.ToBytes();
         if (records.Length % 16 != 0) throw ChmBinary.Error("TOPIC_TABLE", "The compiled topic table is not a sequence of 16-byte records.");
         if (records.Length / 16 > _options.MaxNavigationItems) throw ChmBinary.Limit("NAVIGATION_LIMIT", nameof(ChmLoadOptions.MaxNavigationItems), _options.MaxNavigationItems, "The compiled topic table exceeds MaxNavigationItems.");
         for (int position = 0; position < records.Length; position += 16) {

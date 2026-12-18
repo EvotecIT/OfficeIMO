@@ -10,77 +10,77 @@ namespace OfficeIMO.Visio {
         internal static VisioDocument CreateHybridNetworkOperationsGraph(string path) {
             VisioGraphNodeRecord users = CreateNode("users", "Remote Users", VisioStencils.CollaborationBusiness, "person", "actor");
             users.IsRoot = true;
-            users.ShapeData.Add("Population", "Hybrid workforce");
+            users.SetShapeData("Population", "Hybrid workforce");
 
             VisioGraphNodeRecord internet = CreateNode("internet", "Internet", VisioStencils.Network, "internet", "wan");
-            internet.ShapeData.Add("Zone", "External");
+            internet.SetShapeData("Zone", "External");
 
             VisioGraphNodeRecord edgeFirewall = CreateNode("edge-firewall", "Edge Firewall", VisioStencils.Network, "firewall", "security", "edge");
-            edgeFirewall.ShapeData.Add("Policy", "Deny inbound by default");
+            edgeFirewall.SetShapeData("Policy", "Deny inbound by default");
             edgeFirewall.HyperlinkAddress = "https://example.org/runbooks/edge-firewall";
             edgeFirewall.HyperlinkDescription = "Edge firewall runbook";
 
             VisioGraphNodeRecord wanRouter = CreateNode("wan-router", "WAN Router", VisioStencils.Network, "router", "gateway");
-            wanRouter.ShapeData.Add("Carrier", "Dual ISP");
+            wanRouter.SetShapeData("Carrier", "Dual ISP");
 
             VisioGraphNodeRecord coreSwitch = CreateNode("core-switch", "Core Switch", VisioStencils.Network, "switch", "lan");
-            coreSwitch.ShapeData.Add("Role", "L3 aggregation");
+            coreSwitch.SetShapeData("Role", "L3 aggregation");
 
             VisioGraphNodeRecord rackA = CreateNode("rack-a", "Rack A", VisioStencils.Infrastructure, "rack", "cabinet", "datacenter");
-            rackA.ShapeData.Add("Power", "A feed");
+            rackA.SetShapeData("Power", "A feed");
 
             VisioGraphNodeRecord rackB = CreateNode("rack-b", "Rack B", VisioStencils.Infrastructure, "rack", "cabinet", "datacenter");
-            rackB.ShapeData.Add("Power", "B feed");
+            rackB.SetShapeData("Power", "B feed");
 
             VisioGraphNodeRecord hypervisorA = CreateNode("hypervisor-a", "Hypervisor A", VisioStencils.Infrastructure, "server", "host", "compute");
-            hypervisorA.ShapeData.Add("Cluster", "Compute-01");
+            hypervisorA.SetShapeData("Cluster", "Compute-01");
 
             VisioGraphNodeRecord hypervisorB = CreateNode("hypervisor-b", "Hypervisor B", VisioStencils.Infrastructure, "server", "host", "compute");
-            hypervisorB.ShapeData.Add("Cluster", "Compute-01");
+            hypervisorB.SetShapeData("Cluster", "Compute-01");
 
             VisioGraphNodeRecord storageArray = CreateNode("storage-array", "Storage Array", VisioStencils.Infrastructure, "storage-array", "san", "disk");
-            storageArray.ShapeData.Add("Tier", "Replication target");
+            storageArray.SetShapeData("Tier", "Replication target");
 
             VisioGraphNodeRecord loadBalancer = CreateNode("load-balancer", "Load Balancer", VisioStencils.Cloud, "gateway", "ingress", "load-balancer");
-            loadBalancer.ShapeData.Add("Mode", "Active/active");
+            loadBalancer.SetShapeData("Mode", "Active/active");
 
             VisioGraphNodeRecord appTier = CreateNode("app-tier", "App Tier", VisioStencils.Infrastructure, "server", "compute", "node");
-            appTier.ShapeData.Add("Service", "Customer portal");
+            appTier.SetShapeData("Service", "Customer portal");
 
             VisioGraphNodeRecord database = CreateNode("database", "Database", VisioStencils.DataPlatform, "database", "sql");
-            database.ShapeData.Add("Classification", "Confidential");
+            database.SetShapeData("Classification", "Confidential");
 
             VisioGraphNodeRecord backup = CreateNode("backup", "Backup NAS", VisioStencils.Network, "storage", "nas", "backup");
-            backup.ShapeData.Add("Retention", "35 days");
+            backup.SetShapeData("Retention", "35 days");
 
             VisioGraphNodeRecord monitor = CreateNode("monitor", "Operations Monitor", VisioStencils.Cloud, "monitoring", "metrics", "logs");
-            monitor.ShapeData.Add("Signals", "SNMP, syslog, metrics");
+            monitor.SetShapeData("Signals", "SNMP, syslog, metrics");
 
             VisioGraphNodeRecord noc = CreateNode("noc", "NOC Review", VisioStencils.CollaborationBusiness, "person", "actor");
-            noc.ShapeData.Add("Cadence", "24x7");
+            noc.SetShapeData("Cadence", "24x7");
 
             VisioGraphEdgeRecord remoteAccess = new("users", "internet") {
                 Label = "VPN"
             };
-            remoteAccess.ShapeData.Add("Auth", "MFA");
+            remoteAccess.SetShapeData("Auth", "MFA");
 
             VisioGraphEdgeRecord ingress = new("internet", "edge-firewall") {
                 Kind = VisioGraphConnectorKind.Control,
                 Label = "ingress"
             };
-            ingress.ShapeData.Add("Policy", "filtered inbound");
+            ingress.SetShapeData("Policy", "filtered inbound");
 
             VisioGraphEdgeRecord route = new("edge-firewall", "wan-router") {
                 Kind = VisioGraphConnectorKind.Control,
                 Label = "route"
             };
-            route.ShapeData.Add("Inspection", "IPS");
+            route.SetShapeData("Inspection", "IPS");
 
             VisioGraphEdgeRecord uplink = new("wan-router", "core-switch") {
                 Kind = VisioGraphConnectorKind.Data,
                 Label = "10Gb uplink"
             };
-            uplink.ShapeData.Add("Protocol", "802.1Q");
+            uplink.SetShapeData("Protocol", "802.1Q");
 
             VisioGraphEdgeRecord rackAFeed = new("core-switch", "rack-a") {
                 Kind = VisioGraphConnectorKind.Data,
@@ -96,43 +96,43 @@ namespace OfficeIMO.Visio {
                 Kind = VisioGraphConnectorKind.Control,
                 Label = "hosts"
             };
-            hostA.ShapeData.Add("Role", "compute");
+            hostA.SetShapeData("Role", "compute");
 
             VisioGraphEdgeRecord hostB = new("rack-b", "hypervisor-b") {
                 Kind = VisioGraphConnectorKind.Control,
                 Label = "hosts"
             };
-            hostB.ShapeData.Add("Role", "compute");
+            hostB.SetShapeData("Role", "compute");
 
             VisioGraphEdgeRecord balance = new("load-balancer", "app-tier") {
                 Kind = VisioGraphConnectorKind.Control,
                 Label = "HTTPS"
             };
-            balance.ShapeData.Add("Port", "443");
+            balance.SetShapeData("Port", "443");
 
             VisioGraphEdgeRecord appToDb = new("app-tier", "database") {
                 Kind = VisioGraphConnectorKind.Data,
                 Label = "SQL"
             };
-            appToDb.ShapeData.Add("Port", "1433");
+            appToDb.SetShapeData("Port", "1433");
 
             VisioGraphEdgeRecord appToStorage = new("app-tier", "storage-array") {
                 Kind = VisioGraphConnectorKind.Data,
                 Label = "block IO"
             };
-            appToStorage.ShapeData.Add("Protocol", "iSCSI");
+            appToStorage.SetShapeData("Protocol", "iSCSI");
 
             VisioGraphEdgeRecord backupFlow = new("database", "backup") {
                 Kind = VisioGraphConnectorKind.Data,
                 Label = "backup"
             };
-            backupFlow.ShapeData.Add("Schedule", "nightly");
+            backupFlow.SetShapeData("Schedule", "nightly");
 
             VisioGraphEdgeRecord telemetryCore = new("core-switch", "monitor") {
                 Kind = VisioGraphConnectorKind.Data,
                 Label = "telemetry"
             };
-            telemetryCore.ShapeData.Add("Protocol", "SNMP");
+            telemetryCore.SetShapeData("Protocol", "SNMP");
 
             VisioGraphEdgeRecord telemetryHosts = new("hypervisor-a", "monitor") {
                 Kind = VisioGraphConnectorKind.Data,
@@ -145,15 +145,15 @@ namespace OfficeIMO.Visio {
             };
 
             VisioGraphClusterRecord edgeCluster = new("edge-cluster", "Edge and WAN", new[] { "users", "internet", "edge-firewall", "wan-router" });
-            edgeCluster.ShapeData.Add("Owner", "Network Security");
+            edgeCluster.SetShapeData("Owner", "Network Security");
 
             VisioGraphClusterRecord datacenterCluster = new("datacenter-cluster", "Datacenter Racks and Services", new[] { "core-switch", "rack-a", "rack-b", "hypervisor-a", "hypervisor-b", "storage-array", "load-balancer", "app-tier", "database", "backup" });
-            datacenterCluster.ShapeData.Add("Owner", "Infrastructure");
+            datacenterCluster.SetShapeData("Owner", "Infrastructure");
             datacenterCluster.HyperlinkAddress = "https://example.org/runbooks/datacenter";
             datacenterCluster.HyperlinkDescription = "Datacenter operations runbook";
 
             VisioGraphClusterRecord operationsCluster = new("operations-cluster", "Operations Review", new[] { "monitor", "noc" });
-            operationsCluster.ShapeData.Add("Owner", "SRE");
+            operationsCluster.SetShapeData("Owner", "SRE");
 
             return VisioDocument.Create(path)
                 .GraphDiagram("Hybrid Network Operations Graph", graph => graph

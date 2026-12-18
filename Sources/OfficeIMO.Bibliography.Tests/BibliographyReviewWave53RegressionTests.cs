@@ -9,8 +9,8 @@ public sealed class BibliographyReviewWave53RegressionTests {
     public void Bib_whitespace_only_literal_names_round_trip(BibliographyFormat format) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book };
-        item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Literal = "  " }));
-        document.Items.Add(item);
+        item.AddContributor(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Literal = "  " }));
+        document.AddItem(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyName reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = format }).Items[0].Contributors).Name;
@@ -24,8 +24,8 @@ public sealed class BibliographyReviewWave53RegressionTests {
     public void Bib_literal_names_with_structured_components_report_their_omission(BibliographyFormat format) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book };
-        item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Literal = "Organization", Family = "Hidden" }));
-        document.Items.Add(item);
+        item.AddContributor(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Literal = "Organization", Family = "Hidden" }));
+        document.AddItem(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -43,11 +43,11 @@ public sealed class BibliographyReviewWave53RegressionTests {
             : new string('x', 64 * 1024 * 1024) + "}";
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibLatex });
         if (owner == "native-entry") {
-            document.NativeEntries.Add(new BibliographyNativeEntry(BibliographyFormat.BibLatex, "comment", value));
+            document.AddNativeEntry(new BibliographyNativeEntry(BibliographyFormat.BibLatex, "comment", value));
         } else {
             var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = owner == "typed" ? value : "Title" };
-            if (owner == "native-field") item.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.BibLatex, "custom", value));
-            document.Items.Add(item);
+            if (owner == "native-field") item.AddNativeField(new BibliographyNativeField(BibliographyFormat.BibLatex, "custom", value));
+            document.AddItem(item);
         }
         using var cancellation = new CancellationTokenSource();
         var cancellationThread = new Thread(() => { Thread.Sleep(1); cancellation.Cancel(); });

@@ -10,7 +10,7 @@ public partial class VisioConnector {
 
     /// <summary>Creates a connector between free page points expressed in inches.</summary>
     internal VisioConnector(string id, OfficePoint start, OfficePoint end) {
-        Data = new VisioShapeDataDictionary(ShapeData);
+        Data = new VisioShapeDataDictionary(_shapeData);
         Id = id;
         StartPoint = start;
         EndPoint = end;

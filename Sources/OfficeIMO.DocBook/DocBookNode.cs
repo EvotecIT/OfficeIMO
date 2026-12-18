@@ -77,7 +77,7 @@ public sealed class DocBookNode {
         return listing;
     }
     /// <summary>Adds an external link.</summary>
-    public DocBookNode AddLink(string text, string href) {
+    public DocBookNode AddHyperlink(string text, string href) {
         ArgumentException.ThrowIfNullOrWhiteSpace(href);
         DocBookNode inlineParent = this;
         if (!_document.CanContainInlineContent(Element)) {

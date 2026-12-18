@@ -533,8 +533,8 @@
     {
       "id": "source-officeimo-examples-showcase-realworldworkflowshowcase-cs",
       "path": "/downloads/showcase/source/Showcase/RealWorldWorkflowShowcase.cs.txt",
-      "bytes": 18323,
-      "sha256": "7f1a1e4d82353b9578f61cc9853b1e8dad81c5e5c8b23ff7847ba1aec5722618",
+      "bytes": 18336,
+      "sha256": "df96cd308996b666d3dedfdad07c390bb0cb9a5c6978648bc9936efa545b5fcc",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -565,8 +565,8 @@
     {
       "id": "source-officeimo-examples-onenote-offlineonenoteexample-cs",
       "path": "/downloads/showcase/source/OneNote/OfflineOneNoteExample.cs.txt",
-      "bytes": 3296,
-      "sha256": "df1e0084d4b862392c8beb6fb983cb691598eb7f8b46781dc023595ed627f864",
+      "bytes": 3286,
+      "sha256": "af39497c8602fea29b4254d5fbbd960b993e12c23d300c2115914cf1fe391372",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -789,8 +789,8 @@
     {
       "id": "source-officeimo-examples-word-reviewreports-reviewreports-workflow-cs",
       "path": "/downloads/showcase/source/Word/ReviewReports/ReviewReports.Workflow.cs.txt",
-      "bytes": 1981,
-      "sha256": "fb495f76df3d417868a9ae43ff7e144c677f1c3658402979e9e97c648a80a0ff",
+      "bytes": 1987,
+      "sha256": "86a3b69434f61731a0219896117c29fa2b8fa23ffcdacc339195f51ac7d0cd26",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -845,8 +845,8 @@
     {
       "id": "source-officeimo-examples-word-comparedocuments-comparedocuments-reports-cs",
       "path": "/downloads/showcase/source/Word/CompareDocuments/CompareDocuments.Reports.cs.txt",
-      "bytes": 8214,
-      "sha256": "4f14b13450afead32d2da3c8da2bce9ef5fb56b0485ed8c65553d4122515b2a6",
+      "bytes": 8232,
+      "sha256": "7c6d3336aa0690337d129092eb403b04b6791b4a721b06855345cedfe35925aa",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -1077,8 +1077,8 @@
     {
       "id": "source-officeimo-examples-powerpoint-themeandlayoutpowerpoint-cs",
       "path": "/downloads/showcase/source/PowerPoint/ThemeAndLayoutPowerPoint.cs.txt",
-      "bytes": 8314,
-      "sha256": "af65de74ff0073bd87db03072043153348e51de89badd79a72b069acb805bfd4",
+      "bytes": 8353,
+      "sha256": "956fc47006949c4b98eb73ffe4dab2ccdc83171f5928af56a6bd97e20541dab6",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -1573,8 +1573,8 @@
     {
       "id": "pdf-branded-invoice-source",
       "path": "/downloads/showcase/workflows/pdf-branded-invoice/BrandedInvoice.cs.txt",
-      "bytes": 5226,
-      "sha256": "72121abcf5354336c55310f801fed02376127c028362695d7057759c291f842e",
+      "bytes": 5218,
+      "sha256": "2d618a5fb3be34e73d89a5e6af2cb798c4be66943f8ab1a71c4ba52fb76be7bf",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2149,8 +2149,8 @@
     {
       "id": "pdf-linked-resource-guide-source",
       "path": "/downloads/showcase/workflows/pdf-linked-resource-guide/LinkedResourceGuide.cs.txt",
-      "bytes": 2385,
-      "sha256": "9d0297f4310beef49062e49bfffc064ec2dabdc2992e38350b6f467b75ec679d",
+      "bytes": 2390,
+      "sha256": "32d9ba80c0082f1903c79c042f960ffbccac0450d782766ed19210fa9655f3b2",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2429,8 +2429,8 @@
     {
       "id": "opendocument-service-proposal-source",
       "path": "/downloads/showcase/workflows/opendocument-service-proposal/OpenProposal.cs.txt",
-      "bytes": 2698,
-      "sha256": "7033c2aa3e5218d2de3ce11b7f72f597335f8be229bda11b044db03c125e1a2e",
+      "bytes": 2703,
+      "sha256": "b96da4a082315bec8c11af0afbc687b3c44d517a8186a342a6e7dca297ccc48c",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2469,8 +2469,8 @@
     {
       "id": "opendocument-workshop-agenda-source",
       "path": "/downloads/showcase/workflows/opendocument-workshop-agenda/OpenWorkshopAgenda.cs.txt",
-      "bytes": 2788,
-      "sha256": "b61adf13ffd2e0b1d23556511169e0d4dc5f4194a7d4bf460910f2969130abb7",
+      "bytes": 2793,
+      "sha256": "3ef5b352bb488c28a317b6f477420de40c54794a1c4aac42ac2f42e5cfe44067",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2501,8 +2501,8 @@
     {
       "id": "rtf-support-bulletin-source",
       "path": "/downloads/showcase/workflows/rtf-support-bulletin/SupportBulletin.cs.txt",
-      "bytes": 3781,
-      "sha256": "dae08d3f0f71fc2425e33dceb50d0d462ff75728fb0b036d07d6cb579e687120",
+      "bytes": 3794,
+      "sha256": "0c6e73f0bb9b2ee71559ec1cf91bbe3cba3766f0761854f0e583787d4daa7a84",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -3309,8 +3309,8 @@
     {
       "id": "opendocument-client-letter-source",
       "path": "/downloads/showcase/workflows/opendocument-client-letter/ClientLetter.cs.txt",
-      "bytes": 2343,
-      "sha256": "af56d902ea7e466cf82d4851a3938cebee4e3ac0e4352217edd29810788c82c2",
+      "bytes": 2348,
+      "sha256": "fe101066638ff4e3cb02f3a497dc1316a0381ffdc19902a987f77d74dc6ac9ff",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -3341,8 +3341,8 @@
     {
       "id": "rtf-desk-reference-source",
       "path": "/downloads/showcase/workflows/rtf-desk-reference/DeskReference.cs.txt",
-      "bytes": 3865,
-      "sha256": "3350682a1a1525db2f676aa8dc7317091cf4628199cf2d122a35d46f35ced72d",
+      "bytes": 3878,
+      "sha256": "34bdc436e17f970facad62e7714bcf5c119266134fe6b911cd7681ece3005045",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },

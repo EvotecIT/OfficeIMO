@@ -15,7 +15,7 @@ public sealed partial class ProvenanceDocumentContracts {
             "<script type=\"application/c2pa\">" + manifest + "</script></head><body></body></html>";
 
         OfficeProvenanceRemovalResult result = HtmlProvenance.Remove(html);
-        string output = Encoding.UTF8.GetString(result.ToArray());
+        string output = Encoding.UTF8.GetString(result.ToBytes());
 
         Assert.True(result.WasChanged);
         Assert.Contains("xcharset=windows-1252", output, StringComparison.OrdinalIgnoreCase);
@@ -69,7 +69,7 @@ public sealed partial class ProvenanceDocumentContracts {
         };
 
         OfficeProvenanceRemovalResult result = ExcelDocument.RemoveProvenance(package, "workbook.xlsb", options);
-        using var archive = new ZipArchive(new MemoryStream(result.ToArray()), ZipArchiveMode.Read);
+        using var archive = new ZipArchive(new MemoryStream(result.ToBytes()), ZipArchiveMode.Read);
 
         Assert.True(result.WereInvalidatedSignaturesRemoved);
         Assert.DoesNotContain("DigSig", ReadWave33Entry(archive, "docProps/app.xml"), StringComparison.Ordinal);

@@ -19,8 +19,6 @@ OfficeIMO.Adf.AdfDestinationPolicy.AllowedMarkTypes.get -> System.Collections.Ge
 OfficeIMO.Adf.AdfDestinationPolicy.AllowedNodeTypes.get -> System.Collections.Generic.IReadOnlyList<string!>?
 OfficeIMO.Adf.AdfDestinationPolicy.Name.get -> string!
 OfficeIMO.Adf.AdfDocument
-OfficeIMO.Adf.AdfDocument.Content.get -> System.Collections.Generic.IList<OfficeIMO.Adf.AdfNode!>!
-OfficeIMO.Adf.AdfDocument.ExtensionData.get -> System.Collections.Generic.IDictionary<string!, System.Text.Json.JsonElement>!
 OfficeIMO.Adf.AdfDocument.ToHtml(OfficeIMO.Adf.AdfHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
 OfficeIMO.Adf.AdfDocument.ToJson(OfficeIMO.Adf.AdfSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
 OfficeIMO.Adf.AdfDocument.ToMarkdown(OfficeIMO.Adf.AdfMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Markdown.MarkdownDocument!
@@ -50,8 +48,6 @@ OfficeIMO.Adf.AdfLoadOptions.OnReport.set -> void
 OfficeIMO.Adf.AdfLoadOptionsFluent
 OfficeIMO.Adf.AdfMark
 OfficeIMO.Adf.AdfMark.AdfMark(string! type) -> void
-OfficeIMO.Adf.AdfMark.Attributes.get -> System.Collections.Generic.IDictionary<string!, System.Text.Json.JsonElement>!
-OfficeIMO.Adf.AdfMark.ExtensionData.get -> System.Collections.Generic.IDictionary<string!, System.Text.Json.JsonElement>!
 OfficeIMO.Adf.AdfMark.GetStringAttribute(string! name) -> string?
 OfficeIMO.Adf.AdfMark.IncludeEmptyAttributes.get -> bool
 OfficeIMO.Adf.AdfMark.IncludeEmptyAttributes.set -> void
@@ -71,10 +67,6 @@ OfficeIMO.Adf.AdfMarkdownExportOptions.UnsupportedContent.get -> OfficeIMO.Offic
 OfficeIMO.Adf.AdfMarkdownExportOptions.UnsupportedContent.set -> void
 OfficeIMO.Adf.AdfMarkdownExportOptionsFluent
 OfficeIMO.Adf.AdfNode
-OfficeIMO.Adf.AdfNode.AdfNode(string! type) -> void
-OfficeIMO.Adf.AdfNode.Attributes.get -> System.Collections.Generic.IDictionary<string!, System.Text.Json.JsonElement>!
-OfficeIMO.Adf.AdfNode.Content.get -> System.Collections.Generic.IList<OfficeIMO.Adf.AdfNode!>!
-OfficeIMO.Adf.AdfNode.ExtensionData.get -> System.Collections.Generic.IDictionary<string!, System.Text.Json.JsonElement>!
 OfficeIMO.Adf.AdfNode.GetInt32Attribute(string! name) -> int?
 OfficeIMO.Adf.AdfNode.GetStringAttribute(string! name) -> string?
 OfficeIMO.Adf.AdfNode.IncludeEmptyAttributes.get -> bool
@@ -83,7 +75,6 @@ OfficeIMO.Adf.AdfNode.IncludeEmptyContent.get -> bool
 OfficeIMO.Adf.AdfNode.IncludeEmptyContent.set -> void
 OfficeIMO.Adf.AdfNode.IncludeEmptyMarks.get -> bool
 OfficeIMO.Adf.AdfNode.IncludeEmptyMarks.set -> void
-OfficeIMO.Adf.AdfNode.Marks.get -> System.Collections.Generic.IList<OfficeIMO.Adf.AdfMark!>!
 OfficeIMO.Adf.AdfNode.SetAttribute<T>(string! name, T value) -> OfficeIMO.Adf.AdfNode!
 OfficeIMO.Adf.AdfNode.SetAttribute<T>(string! name, T value, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T>! typeInfo) -> OfficeIMO.Adf.AdfNode!
 OfficeIMO.Adf.AdfNode.Text.get -> string?
@@ -164,8 +155,6 @@ static OfficeIMO.Adf.AdfConversionExtensions.ToAdf(this OfficeIMO.Markdown.Markd
 static OfficeIMO.Adf.AdfConversionReport.Empty.get -> OfficeIMO.Adf.AdfConversionReport!
 static OfficeIMO.Adf.AdfDocument.Create(System.Collections.Generic.IEnumerable<OfficeIMO.Adf.AdfNode!>? content = null) -> OfficeIMO.Adf.AdfDocument!
 static OfficeIMO.Adf.AdfDocument.Parse(string! text, OfficeIMO.Adf.AdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Adf.AdfDocument!
-static OfficeIMO.Adf.AdfDocumentFluent.Content(this OfficeIMO.Adf.AdfDocument! adfDocument, OfficeIMO.Adf.AdfNode! item) -> OfficeIMO.Adf.AdfDocument!
-static OfficeIMO.Adf.AdfDocumentFluent.Content(this OfficeIMO.Adf.AdfDocument! adfDocument, System.Collections.Generic.IEnumerable<OfficeIMO.Adf.AdfNode!>! items) -> OfficeIMO.Adf.AdfDocument!
 static OfficeIMO.Adf.AdfDocumentFluent.Type(this OfficeIMO.Adf.AdfDocument! adfDocument, string! value) -> OfficeIMO.Adf.AdfDocument!
 static OfficeIMO.Adf.AdfDocumentFluent.Version(this OfficeIMO.Adf.AdfDocument! adfDocument, int value) -> OfficeIMO.Adf.AdfDocument!
 static OfficeIMO.Adf.AdfHtmlExportOptionsFluent.Configure(this OfficeIMO.Adf.AdfHtmlExportOptions! adfHtmlExportOptions, System.Action<OfficeIMO.Adf.AdfHtmlExportOptions!>! configure) -> OfficeIMO.Adf.AdfHtmlExportOptions!
@@ -190,13 +179,9 @@ static OfficeIMO.Adf.AdfMarkdownExportOptionsFluent.MaxOutputBytes(this OfficeIM
 static OfficeIMO.Adf.AdfMarkdownExportOptionsFluent.Progress(this OfficeIMO.Adf.AdfMarkdownExportOptions! adfMarkdownExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Adf.AdfMarkdownExportOptions!
 static OfficeIMO.Adf.AdfMarkdownExportOptionsFluent.UnsupportedContent(this OfficeIMO.Adf.AdfMarkdownExportOptions! adfMarkdownExportOptions, OfficeIMO.OfficeUnsupportedContentMode value) -> OfficeIMO.Adf.AdfMarkdownExportOptions!
 static OfficeIMO.Adf.AdfNode.TextNode(string! text, System.Collections.Generic.IEnumerable<OfficeIMO.Adf.AdfMark!>? marks = null) -> OfficeIMO.Adf.AdfNode!
-static OfficeIMO.Adf.AdfNodeFluent.Content(this OfficeIMO.Adf.AdfNode! adfNode, OfficeIMO.Adf.AdfNode! item) -> OfficeIMO.Adf.AdfNode!
-static OfficeIMO.Adf.AdfNodeFluent.Content(this OfficeIMO.Adf.AdfNode! adfNode, System.Collections.Generic.IEnumerable<OfficeIMO.Adf.AdfNode!>! items) -> OfficeIMO.Adf.AdfNode!
 static OfficeIMO.Adf.AdfNodeFluent.IncludeEmptyAttributes(this OfficeIMO.Adf.AdfNode! adfNode, bool value = true) -> OfficeIMO.Adf.AdfNode!
 static OfficeIMO.Adf.AdfNodeFluent.IncludeEmptyContent(this OfficeIMO.Adf.AdfNode! adfNode, bool value = true) -> OfficeIMO.Adf.AdfNode!
 static OfficeIMO.Adf.AdfNodeFluent.IncludeEmptyMarks(this OfficeIMO.Adf.AdfNode! adfNode, bool value = true) -> OfficeIMO.Adf.AdfNode!
-static OfficeIMO.Adf.AdfNodeFluent.Mark(this OfficeIMO.Adf.AdfNode! adfNode, OfficeIMO.Adf.AdfMark! item) -> OfficeIMO.Adf.AdfNode!
-static OfficeIMO.Adf.AdfNodeFluent.Marks(this OfficeIMO.Adf.AdfNode! adfNode, System.Collections.Generic.IEnumerable<OfficeIMO.Adf.AdfMark!>! items) -> OfficeIMO.Adf.AdfNode!
 static OfficeIMO.Adf.AdfNodeFluent.Text(this OfficeIMO.Adf.AdfNode! adfNode, string? value) -> OfficeIMO.Adf.AdfNode!
 static OfficeIMO.Adf.AdfNodeFluent.Type(this OfficeIMO.Adf.AdfNode! adfNode, string! value) -> OfficeIMO.Adf.AdfNode!
 static OfficeIMO.Adf.AdfProcessingOptionsFluent.MaxDepth<TSelf>(this TSelf! adfProcessingOptions, int value) -> TSelf!
@@ -236,3 +221,26 @@ static OfficeIMO.Adf.MarkdownAdfExportOptionsFluent.Limits(this OfficeIMO.Adf.Ma
 static OfficeIMO.Adf.MarkdownAdfExportOptionsFluent.LossPolicy(this OfficeIMO.Adf.MarkdownAdfExportOptions! markdownAdfExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Adf.MarkdownAdfExportOptions!
 static OfficeIMO.Adf.MarkdownAdfExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Adf.MarkdownAdfExportOptions! markdownAdfExportOptions, long value) -> OfficeIMO.Adf.MarkdownAdfExportOptions!
 static OfficeIMO.Adf.MarkdownAdfExportOptionsFluent.Progress(this OfficeIMO.Adf.MarkdownAdfExportOptions! markdownAdfExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Adf.MarkdownAdfExportOptions!
+OfficeIMO.Adf.AdfMark.Attributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>!
+OfficeIMO.Adf.AdfMark.RemoveAttribute(string! name) -> bool
+OfficeIMO.Adf.AdfMark.ExtensionData.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>!
+OfficeIMO.Adf.AdfMark.SetExtensionData(string! name, System.Text.Json.JsonElement value) -> void
+OfficeIMO.Adf.AdfMark.RemoveExtensionData(string! name) -> bool
+OfficeIMO.Adf.AdfNode.AdfNode(string! type, System.Collections.Generic.IEnumerable<OfficeIMO.Adf.AdfNode!>? content = null) -> void
+OfficeIMO.Adf.AdfNode.Marks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Adf.AdfMark!>!
+OfficeIMO.Adf.AdfNode.Attributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>!
+OfficeIMO.Adf.AdfNode.ExtensionData.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>!
+OfficeIMO.Adf.AdfNode.Content.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Adf.AdfNode!>!
+OfficeIMO.Adf.AdfNode.AddContent(OfficeIMO.Adf.AdfNode! node, int? index = null) -> OfficeIMO.Adf.AdfNode!
+OfficeIMO.Adf.AdfNode.RemoveContent(OfficeIMO.Adf.AdfNode! node) -> bool
+OfficeIMO.Adf.AdfNode.RemoveMark(OfficeIMO.Adf.AdfMark! mark) -> bool
+OfficeIMO.Adf.AdfNode.RemoveAttribute(string! name) -> bool
+OfficeIMO.Adf.AdfNode.SetExtensionData(string! name, System.Text.Json.JsonElement value) -> void
+OfficeIMO.Adf.AdfNode.RemoveExtensionData(string! name) -> bool
+OfficeIMO.Adf.AdfNode.AddMark(OfficeIMO.Adf.AdfMark! mark, int? index = null) -> OfficeIMO.Adf.AdfMark!
+OfficeIMO.Adf.AdfDocument.Content.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Adf.AdfNode!>!
+OfficeIMO.Adf.AdfDocument.ExtensionData.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>!
+OfficeIMO.Adf.AdfDocument.AddContent(OfficeIMO.Adf.AdfNode! node, int? index = null) -> OfficeIMO.Adf.AdfNode!
+OfficeIMO.Adf.AdfDocument.RemoveContent(OfficeIMO.Adf.AdfNode! node) -> bool
+OfficeIMO.Adf.AdfDocument.SetExtensionData(string! name, System.Text.Json.JsonElement value) -> void
+OfficeIMO.Adf.AdfDocument.RemoveExtensionData(string! name) -> bool

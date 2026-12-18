@@ -76,7 +76,7 @@ internal static class MarkdownToLatexConverter {
             case ParagraphBlock paragraph:
                 return MarkdownInlineToLatexConverter.Convert(paragraph.Inlines, state, diagnostics, paragraph) + Label(paragraph, diagnostics);
             case UnorderedListBlock unordered:
-                return ConvertList("itemize", unordered.Items.AsReadOnlyList(), options, state, diagnostics);
+                return ConvertList("itemize", unordered.Items, options, state, diagnostics);
             case OrderedListBlock ordered:
                 if (ordered.Start != 1 || ordered.Reversed || ordered.MarkerStyle != MarkdownOrderedListMarkerStyle.Decimal || ordered.MarkerDelimiter != '.' ||
                     ordered.Items.Where((item, index) => !string.IsNullOrEmpty(item.MarkerText) &&
@@ -84,7 +84,7 @@ internal static class MarkdownToLatexConverter {
                     diagnostics.Add(new LatexMarkdownConversionDiagnostic("MDLATEX022", LatexMarkdownConversionOutcome.Simplified,
                         "ordered-list-numbering", "Custom ordered-list numbering was reduced to standard enumerate numbering.", null, ordered.SourceSpan));
                 }
-                return ConvertList("enumerate", ordered.Items.AsReadOnlyList(), options, state, diagnostics);
+                return ConvertList("enumerate", ordered.Items, options, state, diagnostics);
             case DefinitionListBlock definitions:
                 return ConvertDefinitions(definitions, options, state, diagnostics);
             case CodeBlock code:
@@ -247,7 +247,7 @@ internal static class MarkdownToLatexConverter {
         List<LatexMarkdownConversionDiagnostic> diagnostics) {
         state.Packages.Add("graphicx");
         if (!string.IsNullOrEmpty(source.PlainAltText) || !string.IsNullOrEmpty(source.Title) || source.Width != null || source.Height != null ||
-            !string.IsNullOrEmpty(source.LinkUrl) || !string.IsNullOrEmpty(source.LinkTitle) || !string.IsNullOrEmpty(source.LinkTarget) ||
+            !string.IsNullOrEmpty(source.Hyperlink) || !string.IsNullOrEmpty(source.LinkTitle) || !string.IsNullOrEmpty(source.LinkTarget) ||
             !string.IsNullOrEmpty(source.LinkRel) || source.PictureSources.Count > 0 || !string.IsNullOrEmpty(source.PictureFallbackPath)) {
             diagnostics.Add(new LatexMarkdownConversionDiagnostic("MDLATEX025", LatexMarkdownConversionOutcome.Omitted,
                 "image-metadata", "Image alternate text, title, link and layout metadata have no bounded LaTeX representation and were omitted.", null, source.SourceSpan));

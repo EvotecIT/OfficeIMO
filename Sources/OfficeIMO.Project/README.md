@@ -49,7 +49,7 @@ closure.SetRecurrence(new ProjectRecurrenceRule {
     Start = new DateTime(2026, 10, 5),
     Frequency = ProjectRecurrenceFrequency.Weekly,
     Interval = 3,
-    DaysOfWeek = { DayOfWeek.Monday, DayOfWeek.Wednesday },
+    DaysOfWeek = new[] { DayOfWeek.Monday, DayOfWeek.Wednesday },
     Count = 6
 });
 ```

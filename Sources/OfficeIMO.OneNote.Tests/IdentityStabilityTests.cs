@@ -60,8 +60,8 @@ public sealed class IdentityStabilityTests {
         first.Author = shared;
         OneNoteParagraph second = Paragraph("Second");
         second.Author = shared;
-        page.DirectContent.Add(first);
-        page.DirectContent.Add(second);
+        page.AddDirectContent(first);
+        page.AddDirectContent(second);
         section.AddPage(page);
         var options = new OneNoteSaveOptions { StorageFormat = storageFormat };
 
@@ -101,42 +101,42 @@ public sealed class IdentityStabilityTests {
         };
 
         var outline = new OneNoteOutline();
-        outline.Children.Add(Paragraph("Outlined text"));
-        page.Outlines.Add(outline);
+        outline.AddChild(Paragraph("Outlined text"));
+        page.AddOutline(outline);
 
         OneNoteParagraph listed = Paragraph("Bold", " link");
         listed.Runs[0].Style.Bold = true;
         listed.Runs[1].Hyperlink = "https://example.invalid/item";
-        listed.List = new OneNoteListInfo { Ordered = true, Level = 1, DisplayIndex = 2 };
+        listed.List = new OneNoteListFormat { Ordered = true, Level = 1, DisplayIndex = 2 };
         listed.Style.Alignment = OfficeAlignment.Center;
         listed.Author = new OneNoteAuthor { Name = "Stable author" };
-        listed.Tags.Add(new OneNoteTag {
+        listed.AddTag(new OneNoteTag {
             ActionItemType = 0,
             Label = "Important",
             IsCheckable = false
         });
-        page.DirectContent.Add(listed);
+        page.AddDirectContent(listed);
 
         var table = new OneNoteTable { BordersVisible = true };
         table.ColumnWidthsHalfInches.Add(3);
         var row = new OneNoteTableRow();
         var cell = new OneNoteTableCell { ShadingColor = OfficeColor.FromRgb(0xF0, 0xF0, 0xF0) };
-        cell.Content.Add(Paragraph("Cell"));
-        row.Cells.Add(cell);
-        table.Rows.Add(row);
-        page.DirectContent.Add(table);
+        cell.AddContent(Paragraph("Cell"));
+        row.AddCell(cell);
+        table.AddRow(row);
+        page.AddDirectContent(table);
 
-        page.DirectContent.Add(new OneNoteImage {
+        page.AddDirectContent(new OneNoteImage {
             FileName = "diagram.png",
             MediaType = "image/png",
             Bytes = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3 })
         });
-        page.DirectContent.Add(new OneNoteEmbeddedFile {
+        page.AddDirectContent(new OneNoteEmbeddedFile {
             FileName = "notes.txt",
             MediaType = "text/plain",
             Bytes = OneNoteBinaryPayload.FromBytes(new byte[] { 4, 5, 6 })
         });
-        page.DirectContent.Add(new OneNoteMath { Text = "x + y" });
+        page.AddDirectContent(new OneNoteMath { Text = "x + y" });
 
         var conflict = new OneNotePage {
             Title = "Conflict",
@@ -144,8 +144,8 @@ public sealed class IdentityStabilityTests {
             CreatedUtc = created,
             LastModifiedUtc = created
         };
-        conflict.DirectContent.Add(Paragraph("Conflict text"));
-        page.ConflictPages.Add(conflict);
+        conflict.AddDirectContent(Paragraph("Conflict text"));
+        page.AddConflictPage(conflict);
 
         var version = new OneNotePage {
             Title = "Version",
@@ -153,8 +153,8 @@ public sealed class IdentityStabilityTests {
             CreatedUtc = created,
             LastModifiedUtc = created
         };
-        version.DirectContent.Add(Paragraph("Version text"));
-        page.VersionHistory.Add(version);
+        version.AddDirectContent(Paragraph("Version text"));
+        page.VersionHistoryList.Add(version);
 
         section.AddPage(page);
         return section;
@@ -162,7 +162,7 @@ public sealed class IdentityStabilityTests {
 
     private static OneNoteParagraph Paragraph(params string[] runs) {
         var paragraph = new OneNoteParagraph();
-        foreach (string text in runs) paragraph.Runs.Add(new OneNoteTextRun { Text = text });
+        foreach (string text in runs) paragraph.AddRun(new OneNoteTextRun { Text = text });
         return paragraph;
     }
 

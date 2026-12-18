@@ -78,7 +78,7 @@ internal static class EndNoteXmlCodec {
     internal static string Write(BibliographyDocument document, BibliographySaveOptions options, BibliographyConversionReport report, CancellationToken cancellationToken) {
         var settings = new XmlWriterSettings { Encoding = options.Encoding, Indent = true, IndentChars = "  ", NewLineChars = options.NewLine, NewLineHandling = NewLineHandling.Replace, OmitXmlDeclaration = false };
         var builder = new StringBuilder();
-        string[] outputKeys = CodecMappings.OutputKeys(document.Items, BibliographyFormat.EndNoteXml, cancellationToken);
+        string[] outputKeys = CodecMappings.OutputKeys(document.ItemList, BibliographyFormat.EndNoteXml, cancellationToken);
         using (var textWriter = new EncodingStringWriter(builder, options.Encoding))
         using (XmlWriter writer = XmlWriter.Create(textWriter, settings)) {
             bool recordsRoot = document.EndNoteRecordsRoot;
@@ -89,7 +89,7 @@ internal static class EndNoteXmlCodec {
             if (!recordsRoot) {
                 writer.WriteStartElement(rootPrefix, rootElementName, outputNamespace);
                 WriteDocumentAttributes(writer, document, rootElementName, report, cancellationToken);
-                foreach (BibliographyNativeEntry entry in Cancellable(document.NativeEntries, cancellationToken).Where(entry => entry.Format == BibliographyFormat.EndNoteXml && entry.Kind == "element")) {
+                foreach (BibliographyNativeEntry entry in Cancellable(document.NativeEntryList, cancellationToken).Where(entry => entry.Format == BibliographyFormat.EndNoteXml && entry.Kind == "element")) {
                     if (TryWriteRootElement(writer, entry, outputNamespace, cancellationToken)) report.Add("BIBCONV015", OfficeDiagnosticSeverity.Information, $"Preserved document-level EndNote XML element '{entry.Name}'.", BibliographyConversionAction.PreservedExtension, field: entry.Name);
                     else report.Add("BIBCONV117", OfficeDiagnosticSeverity.Warning, $"Document-level EndNote XML element '{entry.Name}' is malformed or reserved and was omitted.", BibliographyConversionAction.Omitted, field: entry.Name);
                 }
@@ -99,12 +99,12 @@ internal static class EndNoteXmlCodec {
             string? recordsPrefix = GetDocumentElementPrefix(document, recordsElementName, cancellationToken);
             writer.WriteStartElement(recordsPrefix, recordsElementName, recordsNamespace);
             WriteDocumentAttributes(writer, document, recordsElementName, report, cancellationToken);
-            foreach (BibliographyNativeEntry entry in Cancellable(document.NativeEntries, cancellationToken).Where(entry => entry.Format == BibliographyFormat.EndNoteXml && entry.Kind == RecordsElementEntryKind)) {
+            foreach (BibliographyNativeEntry entry in Cancellable(document.NativeEntryList, cancellationToken).Where(entry => entry.Format == BibliographyFormat.EndNoteXml && entry.Kind == RecordsElementEntryKind)) {
                 if (TryWriteRecordsElement(writer, entry, recordsNamespace, cancellationToken)) report.Add("BIBCONV015", OfficeDiagnosticSeverity.Information, $"Preserved EndNote XML records-container element '{entry.Name}'.", BibliographyConversionAction.PreservedExtension, field: entry.Name);
                 else report.Add("BIBCONV117", OfficeDiagnosticSeverity.Warning, $"EndNote XML records-container element '{entry.Name}' is malformed, reserved, or otherwise unsafe and was omitted.", BibliographyConversionAction.Omitted, field: entry.Name);
             }
-            for (int itemIndex = 0; itemIndex < document.Items.Count; itemIndex++) {
-                BibliographyItem item = document.Items[itemIndex];
+            for (int itemIndex = 0; itemIndex < document.ItemList.Count; itemIndex++) {
+                BibliographyItem item = document.ItemList[itemIndex];
                 cancellationToken.ThrowIfCancellationRequested();
                 string recordNamespace = GetRecordNamespace(item, recordsNamespace, cancellationToken);
                 string? recordPrefix = GetRecordPrefix(item, cancellationToken);
@@ -116,16 +116,16 @@ internal static class EndNoteXmlCodec {
                 WriteContributors(writer, item, recordNamespace, cancellationToken); WriteTitles(writer, item, recordNamespace, cancellationToken); WritePeriodical(writer, item, recordNamespace, cancellationToken); WriteElement(writer, "pages", item.Pages, recordNamespace, cancellationToken); WriteElement(writer, "volume", item.Volume, recordNamespace, cancellationToken); WriteElement(writer, "number", item.Issue, recordNamespace, cancellationToken);
                 WriteElement(writer, "edition", item.Edition, recordNamespace, cancellationToken); WriteElement(writer, "publisher", item.Publisher, recordNamespace, cancellationToken); WriteElement(writer, "pub-location", item.PublisherPlace, recordNamespace, cancellationToken);
                 WriteElement(writer, "abstract", item.Abstract, recordNamespace, cancellationToken); WriteElement(writer, "language", item.Language, recordNamespace, cancellationToken); WriteDates(writer, item, report, recordNamespace, cancellationToken);
-                foreach (BibliographyIdentifier identifier in Cancellable(item.Identifiers, cancellationToken)) WriteIdentifier(writer, identifier, recordNamespace, cancellationToken);
-                bool hasAdditionalUrls = Cancellable(item.NativeFields, cancellationToken).Any(field => field.Format == BibliographyFormat.EndNoteXml && IsAdditionalUrlField(field, recordNamespace, cancellationToken));
+                foreach (BibliographyIdentifier identifier in Cancellable(item.IdentifierList, cancellationToken)) WriteIdentifier(writer, identifier, recordNamespace, cancellationToken);
+                bool hasAdditionalUrls = Cancellable(item.NativeFieldList, cancellationToken).Any(field => field.Format == BibliographyFormat.EndNoteXml && IsAdditionalUrlField(field, recordNamespace, cancellationToken));
                 bool wroteUrls = false;
                 if (!hasAdditionalUrls) {
                     WriteUrls(writer, item, report, recordNamespace, additionalUrl: null, includePrimary: true, cancellationToken);
                     wroteUrls = true;
                 }
-                if (item.Keywords.Count > 0) { writer.WriteStartElement(null, "keywords", recordNamespace); foreach (string keyword in Cancellable(item.Keywords, cancellationToken)) WriteElement(writer, "keyword", keyword, recordNamespace, cancellationToken); writer.WriteEndElement(); }
-                if (item.Notes.Count > 0) WriteElement(writer, "notes", string.Join("; ", Cancellable(item.Notes, cancellationToken)), recordNamespace, cancellationToken);
-                foreach (BibliographyNativeField field in Cancellable(item.NativeFields, cancellationToken)) {
+                if (item.KeywordList.Count > 0) { writer.WriteStartElement(null, "keywords", recordNamespace); foreach (string keyword in Cancellable(item.KeywordList, cancellationToken)) WriteElement(writer, "keyword", keyword, recordNamespace, cancellationToken); writer.WriteEndElement(); }
+                if (item.NoteList.Count > 0) WriteElement(writer, "notes", string.Join("; ", Cancellable(item.NoteList, cancellationToken)), recordNamespace, cancellationToken);
+                foreach (BibliographyNativeField field in Cancellable(item.NativeFieldList, cancellationToken)) {
                     if (field.Format == BibliographyFormat.EndNoteXml && string.Equals(field.Name, RecordAttributesFieldName, StringComparison.Ordinal)) {
                         continue;
                     } else if (field.Format == BibliographyFormat.EndNoteXml && IsAdditionalUrlField(field, recordNamespace, cancellationToken)) {
@@ -146,7 +146,7 @@ internal static class EndNoteXmlCodec {
             if (!recordsRoot) writer.WriteEndElement();
             writer.WriteEndDocument();
         }
-        foreach (BibliographyNativeEntry entry in Cancellable(document.NativeEntries, cancellationToken).Where(entry => !IsConsumedEndNoteEntry(document, entry))) report.Add("BIBCONV116", OfficeDiagnosticSeverity.Warning, $"Document-level {entry.Format} entry '{entry.Kind}' cannot be represented in EndNote XML.", BibliographyConversionAction.Omitted, field: entry.Name ?? entry.Kind);
+        foreach (BibliographyNativeEntry entry in Cancellable(document.NativeEntryList, cancellationToken).Where(entry => !IsConsumedEndNoteEntry(document, entry))) report.Add("BIBCONV116", OfficeDiagnosticSeverity.Warning, $"Document-level {entry.Format} entry '{entry.Kind}' cannot be represented in EndNote XML.", BibliographyConversionAction.Omitted, field: entry.Name ?? entry.Kind);
         return builder.ToString();
     }
 
@@ -167,7 +167,7 @@ internal static class EndNoteXmlCodec {
         if (HasElementMetadata(record) || !string.Equals(record.Name.LocalName, "record", StringComparison.Ordinal)) {
             string recordMetadata = SerializeAttributes(record, partial, limits, cancellationToken);
             limits.AddValue(partial, recordMetadata, GetOffset(record));
-            item.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.EndNoteXml, RecordAttributesFieldName, recordMetadata));
+            item.NativeFieldList.Add(new BibliographyNativeField(BibliographyFormat.EndNoteXml, RecordAttributesFieldName, recordMetadata));
         }
         XElement? titles = Child(record, "titles", cancellationToken); XElement? periodical = Child(record, "periodical", cancellationToken);
         string? secondaryTitle = OptionalValue(titles, "secondary-title", cancellationToken); string? periodicalTitle = OptionalValue(periodical, "full-title", cancellationToken);
@@ -193,21 +193,21 @@ internal static class EndNoteXmlCodec {
         XElement[] relatedUrls = relatedUrlList.ToArray();
         string? primaryUrl = relatedUrls.FirstOrDefault()?.Value;
         item.Url = primaryUrl != null && (primaryUrl.Length > 0 || relatedUrls.Length == 1) ? primaryUrl : null;
-        XElement? keywords = Child(record, "keywords", cancellationToken); if (keywords != null) foreach (XElement keyword in Cancellable(keywords.Elements(), cancellationToken)) if (HasName(keyword, keywords.Name.Namespace, "keyword")) item.Keywords.Add(keyword.Value);
-        XElement? note = Child(record, "notes", cancellationToken); if (note != null) item.Notes.Add(note.Value);
+        XElement? keywords = Child(record, "keywords", cancellationToken); if (keywords != null) foreach (XElement keyword in Cancellable(keywords.Elements(), cancellationToken)) if (HasName(keyword, keywords.Name.Namespace, "keyword")) item.KeywordList.Add(keyword.Value);
+        XElement? note = Child(record, "notes", cancellationToken); if (note != null) item.NoteList.Add(note.Value);
         foreach (XElement element in Cancellable(record.Elements(), cancellationToken)) {
             bool knownRecordElement = HasNameInNamespace(element, record.Name.Namespace) && KnownRecordElements.Contains(element.Name.LocalName);
             bool repeatedSingleValue = knownRecordElement && !IsRepeatableRecordElement(element.Name.LocalName) && Cancellable(element.ElementsBeforeSelf(), cancellationToken).Any(previous => HasName(previous, record.Name.Namespace, element.Name.LocalName));
             bool representedByRelatedUrlFields = HasName(element, record.Name.Namespace, "urls") && IsRepresentedByRelatedUrlFields(element, cancellationToken);
-            if (!knownRecordElement) item.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.EndNoteXml, element.Name.LocalName, element.Value, SerializeBoundedElement(element, partial, limits, cancellationToken)));
-            else if (ReferenceEquals(element, periodical) && retainedAdditionalPeriodical) item.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.EndNoteXml, "periodical", element.Value, SerializeBoundedElement(element, partial, limits, cancellationToken)));
-            else if (IsRepeatableRecordElement(element.Name.LocalName) && string.IsNullOrWhiteSpace(element.Value)) item.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.EndNoteXml, element.Name.LocalName, element.Value, SerializeBoundedElement(element, partial, limits, cancellationToken)));
-            else if (!representedByRelatedUrlFields && (IsEmptyKnownRecordContainer(element, cancellationToken) || HasEmptyKnownNestedContainer(element, cancellationToken) || repeatedSingleValue || HasUnsupportedNestedContent(element, cancellationToken) || HasDuplicateKnownNestedContent(element, cancellationToken))) item.NativeFields.Add(BibliographyNativeField.FromParsedSource(BibliographyFormat.EndNoteXml, element.Name.LocalName, element.Value, SerializeBoundedElement(element, partial, limits, cancellationToken)));
+            if (!knownRecordElement) item.NativeFieldList.Add(new BibliographyNativeField(BibliographyFormat.EndNoteXml, element.Name.LocalName, element.Value, SerializeBoundedElement(element, partial, limits, cancellationToken)));
+            else if (ReferenceEquals(element, periodical) && retainedAdditionalPeriodical) item.NativeFieldList.Add(new BibliographyNativeField(BibliographyFormat.EndNoteXml, "periodical", element.Value, SerializeBoundedElement(element, partial, limits, cancellationToken)));
+            else if (IsRepeatableRecordElement(element.Name.LocalName) && string.IsNullOrWhiteSpace(element.Value)) item.NativeFieldList.Add(new BibliographyNativeField(BibliographyFormat.EndNoteXml, element.Name.LocalName, element.Value, SerializeBoundedElement(element, partial, limits, cancellationToken)));
+            else if (!representedByRelatedUrlFields && (IsEmptyKnownRecordContainer(element, cancellationToken) || HasEmptyKnownNestedContainer(element, cancellationToken) || repeatedSingleValue || HasUnsupportedNestedContent(element, cancellationToken) || HasDuplicateKnownNestedContent(element, cancellationToken))) item.NativeFieldList.Add(BibliographyNativeField.FromParsedSource(BibliographyFormat.EndNoteXml, element.Name.LocalName, element.Value, SerializeBoundedElement(element, partial, limits, cancellationToken)));
             if (representedByRelatedUrlFields) {
                 XElement relatedUrlsElement = Child(element, "related-urls", cancellationToken)!;
                 IEnumerable<XElement> preservedUrls = Cancellable(relatedUrlsElement.Elements(), cancellationToken).Where(url => HasName(url, record.Name.Namespace, "url"));
                 if (ReferenceEquals(element, urls)) preservedUrls = preservedUrls.Skip(1);
-                foreach (XElement relatedUrl in Cancellable(preservedUrls, cancellationToken)) item.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.EndNoteXml, "url", relatedUrl.Value, SerializeBoundedElement(relatedUrl, partial, limits, cancellationToken)));
+                foreach (XElement relatedUrl in Cancellable(preservedUrls, cancellationToken)) item.NativeFieldList.Add(new BibliographyNativeField(BibliographyFormat.EndNoteXml, "url", relatedUrl.Value, SerializeBoundedElement(relatedUrl, partial, limits, cancellationToken)));
             }
         }
         if (string.IsNullOrWhiteSpace(item.Key)) diagnostics.Add(new BibliographyDiagnostic("BIBEND003", OfficeDiagnosticSeverity.Warning, "EndNote XML record has no rec-number."));
@@ -219,7 +219,7 @@ internal static class EndNoteXmlCodec {
         foreach (XElement group in Cancellable(contributors.Elements(), cancellationToken)) {
             if (!HasNameInNamespace(group, contributors.Name.Namespace) || !IsContributorRoleElement(group.Name.LocalName)) continue;
             BibliographyContributorRole role = RoleFromElement(group.Name.LocalName);
-            foreach (XElement value in Cancellable(group.Elements(), cancellationToken)) if (HasName(value, group.Name.Namespace, "author")) item.Contributors.Add(new BibliographyContributor(role, CodecMappings.ParseCommaName(value.Value)));
+            foreach (XElement value in Cancellable(group.Elements(), cancellationToken)) if (HasName(value, group.Name.Namespace, "author")) item.ContributorList.Add(new BibliographyContributor(role, CodecMappings.ParseCommaName(value.Value)));
         }
     }
 
@@ -232,34 +232,34 @@ internal static class EndNoteXmlCodec {
         if (string.IsNullOrWhiteSpace(year) && string.IsNullOrWhiteSpace(pubDate)) {
             XElement retained = dateElement ?? yearElement!;
             var emptyDate = new BibliographyDate { Role = BibliographyDateRole.Issued, Literal = retained.Value };
-            if (yearElement != null) emptyDate.NativeFields.Add(BibliographyNativeField.FromParsedSource(BibliographyFormat.EndNoteXml, "year", year, SerializeBoundedElement(yearElement, partial, limits, cancellationToken)));
-            item.Dates.Add(emptyDate);
+            if (yearElement != null) emptyDate.NativeFieldList.Add(BibliographyNativeField.FromParsedSource(BibliographyFormat.EndNoteXml, "year", year, SerializeBoundedElement(yearElement, partial, limits, cancellationToken)));
+            item.DateList.Add(emptyDate);
             return;
         }
         BibliographyDate parsedYear = CodecMappings.ParseDate(BibliographyDateRole.Issued, year);
         BibliographyDate parsedPublication = CodecMappings.ParseDate(BibliographyDateRole.Issued, pubDate);
-        if (yearElement == null) item.Dates.Add(parsedPublication);
-        else if (dateElement == null) item.Dates.Add(parsedYear);
+        if (yearElement == null) item.DateList.Add(parsedPublication);
+        else if (dateElement == null) item.DateList.Add(parsedYear);
         else if (!parsedYear.Year.HasValue) {
-            parsedPublication.NativeFields.Add(BibliographyNativeField.FromParsedSource(BibliographyFormat.EndNoteXml, "year", year, SerializeBoundedElement(yearElement, partial, limits, cancellationToken)));
-            item.Dates.Add(parsedPublication);
+            parsedPublication.NativeFieldList.Add(BibliographyNativeField.FromParsedSource(BibliographyFormat.EndNoteXml, "year", year, SerializeBoundedElement(yearElement, partial, limits, cancellationToken)));
+            item.DateList.Add(parsedPublication);
         }
         else if (string.IsNullOrWhiteSpace(pubDate)) {
-            parsedYear.NativeFields.Add(BibliographyNativeField.FromParsedSource(BibliographyFormat.EndNoteXml, "date", pubDate, SerializeBoundedElement(dateElement, partial, limits, cancellationToken)));
-            item.Dates.Add(parsedYear);
+            parsedYear.NativeFieldList.Add(BibliographyNativeField.FromParsedSource(BibliographyFormat.EndNoteXml, "date", pubDate, SerializeBoundedElement(dateElement, partial, limits, cancellationToken)));
+            item.DateList.Add(parsedYear);
         }
-        else if (parsedYear.Year.HasValue && parsedPublication.Year == parsedYear.Year) item.Dates.Add(parsedPublication);
+        else if (parsedYear.Year.HasValue && parsedPublication.Year == parsedYear.Year) item.DateList.Add(parsedPublication);
         else {
             BibliographyDate combined = CodecMappings.ParseDate(BibliographyDateRole.Issued, pubDate + " " + year);
-            if (parsedYear.Year.HasValue && combined.Year == parsedYear.Year) item.Dates.Add(combined);
-            else { parsedYear.Literal = pubDate; item.Dates.Add(parsedYear); }
+            if (parsedYear.Year.HasValue && combined.Year == parsedYear.Year) item.DateList.Add(combined);
+            else { parsedYear.Literal = pubDate; item.DateList.Add(parsedYear); }
         }
     }
 
     private static void WriteContributors(XmlWriter writer, BibliographyItem item, string xmlNamespace, CancellationToken cancellationToken) {
-        if (item.Contributors.Count == 0) return;
+        if (item.ContributorList.Count == 0) return;
         writer.WriteStartElement(null, "contributors", xmlNamespace);
-        foreach (IGrouping<BibliographyContributorRole, BibliographyContributor> group in Cancellable(item.Contributors, cancellationToken).GroupBy(static contributor => contributor.Role)) {
+        foreach (IGrouping<BibliographyContributorRole, BibliographyContributor> group in Cancellable(item.ContributorList, cancellationToken).GroupBy(static contributor => contributor.Role)) {
             writer.WriteStartElement(null, ElementFromRole(group.Key), xmlNamespace); foreach (BibliographyContributor contributor in Cancellable(group, cancellationToken)) WriteElement(writer, "author", CodecMappings.FormatName(contributor.Name), xmlNamespace, cancellationToken); writer.WriteEndElement();
         }
         writer.WriteEndElement();
@@ -277,15 +277,15 @@ internal static class EndNoteXmlCodec {
     }
 
     private static void WriteDates(XmlWriter writer, BibliographyItem item, BibliographyConversionReport report, string xmlNamespace, CancellationToken cancellationToken) {
-        BibliographyDate? date = Cancellable(item.Dates, cancellationToken).FirstOrDefault(static candidate => candidate.Role == BibliographyDateRole.Issued); if (date == null) return;
+        BibliographyDate? date = Cancellable(item.DateList, cancellationToken).FirstOrDefault(static candidate => candidate.Role == BibliographyDateRole.Issued); if (date == null) return;
         writer.WriteStartElement(null, "dates", xmlNamespace);
-        BibliographyNativeField? nativeYear = Cancellable(date.NativeFields, cancellationToken).FirstOrDefault(field => CanPreserveNativeDateField(date, field, cancellationToken));
+        BibliographyNativeField? nativeYear = Cancellable(date.NativeFieldList, cancellationToken).FirstOrDefault(field => CanPreserveNativeDateField(date, field, cancellationToken));
         if (nativeYear != null) {
             if (TryWriteNativeField(writer, nativeYear, xmlNamespace, cancellationToken)) report.Add("BIBCONV014", OfficeDiagnosticSeverity.Information, "Preserved a distinct EndNote XML year component.", BibliographyConversionAction.PreservedExtension, item, "dates.year");
             else report.Add("BIBCONV123", OfficeDiagnosticSeverity.Warning, "A distinct EndNote XML year component is malformed and was omitted.", BibliographyConversionAction.Omitted, item, "dates.year");
         } else if (date.Year.HasValue) WriteElement(writer, "year", date.Year.Value.ToString(CultureInfo.InvariantCulture), xmlNamespace, cancellationToken);
         string formatted = CodecMappings.FormatDate(date);
-        BibliographyNativeField? nativePublicationDate = Cancellable(date.NativeFields, cancellationToken).FirstOrDefault(field => CanPreserveNativePublicationDateField(date, field, cancellationToken));
+        BibliographyNativeField? nativePublicationDate = Cancellable(date.NativeFieldList, cancellationToken).FirstOrDefault(field => CanPreserveNativePublicationDateField(date, field, cancellationToken));
         writer.WriteStartElement(null, "pub-dates", xmlNamespace);
         if (nativePublicationDate != null) {
             if (TryWriteNativeField(writer, nativePublicationDate, xmlNamespace, cancellationToken)) report.Add("BIBCONV014", OfficeDiagnosticSeverity.Information, "Preserved a distinct empty EndNote XML publication-date component.", BibliographyConversionAction.PreservedExtension, item, "dates.date");
@@ -298,12 +298,12 @@ internal static class EndNoteXmlCodec {
     internal static bool CanPreserveNativeDateField(BibliographyDate date, BibliographyNativeField field, CancellationToken cancellationToken = default) {
         if (field.Format != BibliographyFormat.EndNoteXml || !string.Equals(field.Name, "year", StringComparison.OrdinalIgnoreCase)) return false;
         BibliographyDate parsed = CodecMappings.ParseDate(BibliographyDateRole.Issued, field.Value);
-        return !parsed.Year.HasValue && !Cancellable(date.NativeFields.TakeWhile(candidate => !ReferenceEquals(candidate, field)), cancellationToken).Any(candidate => candidate.Format == BibliographyFormat.EndNoteXml && string.Equals(candidate.Name, "year", StringComparison.OrdinalIgnoreCase));
+        return !parsed.Year.HasValue && !Cancellable(date.NativeFieldList.TakeWhile(candidate => !ReferenceEquals(candidate, field)), cancellationToken).Any(candidate => candidate.Format == BibliographyFormat.EndNoteXml && string.Equals(candidate.Name, "year", StringComparison.OrdinalIgnoreCase));
     }
     internal static bool CanPreserveNativePublicationDateField(BibliographyDate date, BibliographyNativeField field, CancellationToken cancellationToken = default) {
         if (field.Format != BibliographyFormat.EndNoteXml || !string.Equals(field.Name, "date", StringComparison.OrdinalIgnoreCase) || field.UnmodifiedRawValue == null || !string.IsNullOrWhiteSpace(field.Value)) return false;
         if (date.Month.HasValue || date.Day.HasValue || date.EndYear.HasValue || date.EndMonth.HasValue || date.EndDay.HasValue || date.Literal != null) return false;
-        return !Cancellable(date.NativeFields.TakeWhile(candidate => !ReferenceEquals(candidate, field)), cancellationToken).Any(candidate => candidate.Format == BibliographyFormat.EndNoteXml && string.Equals(candidate.Name, "date", StringComparison.OrdinalIgnoreCase));
+        return !Cancellable(date.NativeFieldList.TakeWhile(candidate => !ReferenceEquals(candidate, field)), cancellationToken).Any(candidate => candidate.Format == BibliographyFormat.EndNoteXml && string.Equals(candidate.Name, "date", StringComparison.OrdinalIgnoreCase));
     }
 
     private static void WriteUrls(XmlWriter writer, BibliographyItem item, BibliographyConversionReport report, string xmlNamespace, BibliographyNativeField? additionalUrl, bool includePrimary, CancellationToken cancellationToken) {
@@ -494,23 +494,23 @@ internal static class EndNoteXmlCodec {
         attribute.IsNamespaceDeclaration && string.Equals(attribute.Name.LocalName == "xmlns" ? string.Empty : attribute.Name.LocalName, prefix, StringComparison.Ordinal);
     private static bool HasElementMetadata(XElement element) => element.HasAttributes || element.Name.Namespace != XNamespace.None;
     private static string GetDocumentElementNamespace(BibliographyDocument document, string elementName, string fallback, CancellationToken cancellationToken) {
-        BibliographyNativeEntry? entry = Cancellable(document.NativeEntries, cancellationToken).FirstOrDefault(candidate => IsAttributesEntry(candidate, elementName));
+        BibliographyNativeEntry? entry = Cancellable(document.NativeEntryList, cancellationToken).FirstOrDefault(candidate => IsAttributesEntry(candidate, elementName));
         return entry == null ? fallback : GetCarrierNamespace(entry.Value, fallback, cancellationToken);
     }
     private static string? GetDocumentElementPrefix(BibliographyDocument document, string elementName, CancellationToken cancellationToken) {
-        BibliographyNativeEntry? entry = Cancellable(document.NativeEntries, cancellationToken).FirstOrDefault(candidate => IsAttributesEntry(candidate, elementName));
+        BibliographyNativeEntry? entry = Cancellable(document.NativeEntryList, cancellationToken).FirstOrDefault(candidate => IsAttributesEntry(candidate, elementName));
         return entry == null ? null : GetCarrierPrefix(entry.Value, cancellationToken);
     }
     private static string GetRecordNamespace(BibliographyItem item, string fallback, CancellationToken cancellationToken) {
-        BibliographyNativeField? field = Cancellable(item.NativeFields, cancellationToken).FirstOrDefault(candidate => candidate.Format == BibliographyFormat.EndNoteXml && string.Equals(candidate.Name, RecordAttributesFieldName, StringComparison.Ordinal));
+        BibliographyNativeField? field = Cancellable(item.NativeFieldList, cancellationToken).FirstOrDefault(candidate => candidate.Format == BibliographyFormat.EndNoteXml && string.Equals(candidate.Name, RecordAttributesFieldName, StringComparison.Ordinal));
         return field == null ? fallback : GetCarrierNamespace(field.Value, fallback, cancellationToken);
     }
     private static string? GetRecordPrefix(BibliographyItem item, CancellationToken cancellationToken) {
-        BibliographyNativeField? field = Cancellable(item.NativeFields, cancellationToken).FirstOrDefault(candidate => candidate.Format == BibliographyFormat.EndNoteXml && string.Equals(candidate.Name, RecordAttributesFieldName, StringComparison.Ordinal));
+        BibliographyNativeField? field = Cancellable(item.NativeFieldList, cancellationToken).FirstOrDefault(candidate => candidate.Format == BibliographyFormat.EndNoteXml && string.Equals(candidate.Name, RecordAttributesFieldName, StringComparison.Ordinal));
         return field == null ? null : GetCarrierPrefix(field.Value, cancellationToken);
     }
     private static string GetRecordElementName(BibliographyItem item, CancellationToken cancellationToken) {
-        BibliographyNativeField? field = Cancellable(item.NativeFields, cancellationToken).FirstOrDefault(candidate => candidate.Format == BibliographyFormat.EndNoteXml && string.Equals(candidate.Name, RecordAttributesFieldName, StringComparison.Ordinal));
+        BibliographyNativeField? field = Cancellable(item.NativeFieldList, cancellationToken).FirstOrDefault(candidate => candidate.Format == BibliographyFormat.EndNoteXml && string.Equals(candidate.Name, RecordAttributesFieldName, StringComparison.Ordinal));
         if (field == null) return "record";
         try {
             string localName = ParseElementCancellable(field.Value, cancellationToken).Name.LocalName;
@@ -532,7 +532,7 @@ internal static class EndNoteXmlCodec {
         }
     }
     private static void WriteDocumentAttributes(XmlWriter writer, BibliographyDocument document, string elementName, BibliographyConversionReport report, CancellationToken cancellationToken) {
-        BibliographyNativeEntry? entry = Cancellable(document.NativeEntries, cancellationToken).FirstOrDefault(candidate => IsAttributesEntry(candidate, elementName));
+        BibliographyNativeEntry? entry = Cancellable(document.NativeEntryList, cancellationToken).FirstOrDefault(candidate => IsAttributesEntry(candidate, elementName));
         if (entry == null) return;
         if (TryWriteAttributes(writer, entry.Value, elementName, cancellationToken)) report.Add("BIBCONV018", OfficeDiagnosticSeverity.Information, $"Preserved EndNote XML attributes on '{elementName}'.", BibliographyConversionAction.PreservedExtension, field: elementName);
         else report.Add("BIBCONV131", OfficeDiagnosticSeverity.Warning, $"EndNote XML attributes on '{elementName}' are malformed or conflicting and were omitted.", BibliographyConversionAction.Omitted, field: elementName);
@@ -542,7 +542,7 @@ internal static class EndNoteXmlCodec {
     }
     internal static bool HasDuplicateDocumentAttributes(BibliographyDocument document, string elementName, CancellationToken cancellationToken) {
         int count = 0;
-        foreach (BibliographyNativeEntry entry in document.NativeEntries) {
+        foreach (BibliographyNativeEntry entry in document.NativeEntryList) {
             cancellationToken.ThrowIfCancellationRequested();
             if (IsAttributesEntry(entry, elementName) && ++count > 1) return true;
         }
@@ -550,7 +550,7 @@ internal static class EndNoteXmlCodec {
     }
     private static void WriteRecordAttributes(XmlWriter writer, BibliographyItem item, BibliographyConversionReport report, CancellationToken cancellationToken) {
         bool wroteAttributes = false;
-        foreach (BibliographyNativeField field in Cancellable(item.NativeFields, cancellationToken).Where(field => field.Format == BibliographyFormat.EndNoteXml && string.Equals(field.Name, RecordAttributesFieldName, StringComparison.Ordinal))) {
+        foreach (BibliographyNativeField field in Cancellable(item.NativeFieldList, cancellationToken).Where(field => field.Format == BibliographyFormat.EndNoteXml && string.Equals(field.Name, RecordAttributesFieldName, StringComparison.Ordinal))) {
             if (wroteAttributes) {
                 report.Add("BIBCONV249", OfficeDiagnosticSeverity.Warning, "Additional EndNote XML record-attribute metadata was omitted to keep one source-preserving carrier.", BibliographyConversionAction.Omitted, item, field.Name);
                 continue;
@@ -664,12 +664,12 @@ internal static class EndNoteXmlCodec {
             if (!string.Equals(element.Name.NamespaceName, xmlNamespace, StringComparison.Ordinal) || !KnownRecordElements.Contains(element.Name.LocalName)) return false;
             if (ContainsBindableTypedContent(element, cancellationToken)) return false;
             switch (element.Name.LocalName.ToLowerInvariant()) {
-                case "contributors": return item.Contributors.Count == 0;
+                case "contributors": return item.ContributorList.Count == 0;
                 case "titles": return item.Title == null && item.ContainerTitle == null && item.CollectionTitle == null;
                 case "periodical": return item.ContainerTitle == null;
-                case "dates": return item.Dates.Count == 0;
-                case "urls": return item.Url == null && !Cancellable(item.NativeFields, cancellationToken).Any(candidate => !ReferenceEquals(candidate, field) && IsAdditionalUrlField(candidate, xmlNamespace, cancellationToken));
-                case "keywords": return item.Keywords.Count == 0;
+                case "dates": return item.DateList.Count == 0;
+                case "urls": return item.Url == null && !Cancellable(item.NativeFieldList, cancellationToken).Any(candidate => !ReferenceEquals(candidate, field) && IsAdditionalUrlField(candidate, xmlNamespace, cancellationToken));
+                case "keywords": return item.KeywordList.Count == 0;
                 default: return false;
             }
         } catch (XmlException) {
@@ -860,7 +860,7 @@ internal static class EndNoteXmlCodec {
     private static string Value(XElement? parent, string name, CancellationToken cancellationToken = default) => Child(parent, name, cancellationToken)?.Value ?? string.Empty;
     private static string? OptionalValue(XElement? parent, string name, CancellationToken cancellationToken = default) => Child(parent, name, cancellationToken)?.Value;
     private static int GetOffset(XElement element) => element.Annotation<EndNoteSourceOffset>()?.Value ?? -1;
-    private static void AddIdentifier(BibliographyItem item, string scheme, string value) { if (!string.IsNullOrWhiteSpace(value)) item.Identifiers.Add(new BibliographyIdentifier(scheme, value)); }
+    private static void AddIdentifier(BibliographyItem item, string scheme, string value) { if (!string.IsNullOrWhiteSpace(value)) item.IdentifierList.Add(new BibliographyIdentifier(scheme, value)); }
     private static IEnumerable<T> Cancellable<T>(IEnumerable<T> source, CancellationToken cancellationToken) {
         foreach (T value in source) {
             cancellationToken.ThrowIfCancellationRequested();

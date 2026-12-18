@@ -44,7 +44,7 @@ public sealed partial class ProvenanceDocumentContracts {
         Assert.True(result.WasChanged);
         Assert.Single(result.Before.Evidence);
         Assert.Empty(result.After.Evidence);
-        Assert.DoesNotContain(image, Encoding.UTF8.GetString(result.ToArray()), StringComparison.Ordinal);
+        Assert.DoesNotContain(image, Encoding.UTF8.GetString(result.ToBytes()), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public sealed partial class ProvenanceDocumentContracts {
         Assert.True(result.WasChanged);
         Assert.Single(result.Before.Evidence);
         Assert.Empty(result.After.Evidence);
-        Assert.DoesNotContain(image, Encoding.UTF8.GetString(result.ToArray()), StringComparison.Ordinal);
+        Assert.DoesNotContain(image, Encoding.UTF8.GetString(result.ToBytes()), StringComparison.Ordinal);
     }
 
     [Fact]

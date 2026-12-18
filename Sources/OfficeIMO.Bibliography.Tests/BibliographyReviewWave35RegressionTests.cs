@@ -10,9 +10,9 @@ public sealed class BibliographyReviewWave35RegressionTests {
     public void Non_CSL_all_null_contributor_names_are_diagnosed_before_strict_output(BibliographyFormat format) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book };
-        item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName()));
-        if (format == BibliographyFormat.Nbib) item.Identifiers.Add(new BibliographyIdentifier("PMID", "1"));
-        document.Items.Add(item);
+        item.AddContributor(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName()));
+        if (format == BibliographyFormat.Nbib) item.AddIdentifier(new BibliographyIdentifier("PMID", "1"));
+        document.AddItem(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -24,8 +24,8 @@ public sealed class BibliographyReviewWave35RegressionTests {
     public void CSL_all_null_contributor_names_reopen_exactly() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book };
-        item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName()));
-        document.Items.Add(item);
+        item.AddContributor(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName()));
+        document.AddItem(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyName reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }).Items[0].Contributors).Name;
@@ -44,10 +44,10 @@ public sealed class BibliographyReviewWave35RegressionTests {
     public void CSL_days_without_their_owning_month_are_diagnosed_before_strict_output(bool rangeEnd) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book };
-        item.Dates.Add(rangeEnd
+        item.AddDate(rangeEnd
             ? new BibliographyDate { Role = BibliographyDateRole.Issued, Year = 2020, Month = 1, Day = 2, EndYear = 2021, EndDay = 3 }
             : new BibliographyDate { Role = BibliographyDateRole.Issued, Year = 2020, Day = 3 });
-        document.Items.Add(item);
+        document.AddItem(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -64,8 +64,8 @@ public sealed class BibliographyReviewWave35RegressionTests {
         if (property == nameof(BibliographyName.DroppingParticle)) name.DroppingParticle = " ";
         else name.NonDroppingParticle = " ";
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book };
-        item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, name));
-        document.Items.Add(item);
+        item.AddContributor(new BibliographyContributor(BibliographyContributorRole.Author, name));
+        document.AddItem(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));

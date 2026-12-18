@@ -154,7 +154,7 @@ public class PowerPointFillAndHeaderFooterTests {
         Assert.Contains("<a:grayscl", Xml(presentation, 1));
         string id = System.Text.RegularExpressions.Regex.Match(Xml(presentation, 1), "r:embed=\"([^\"]+)\"").Groups[1].Value;
         PowerPointPackageRelationship image = presentation.GetPackagePart("/ppt/slides/slide1.xml")!.Relationships.Single(relationship => relationship.Id == id);
-        Assert.Equal(png, presentation.GetPackagePart(image.TargetPartName!)!.ReadBytes());
+        Assert.Equal(png, presentation.GetPackagePart(image.TargetPartName!)!.ToBytes());
         // Another presentation gets the picture without the effect it can't describe.
         elsewhere.Fill = saved;
         Assert.DoesNotContain("<a:grayscl", other.GetPackagePart("/ppt/slides/slide1.xml")!.ReadXml());

@@ -54,7 +54,7 @@ public sealed partial class ProvenanceCoreContracts {
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(image, "image.png");
 
         Assert.False(result.WasChanged);
-        Assert.Equal(image, result.ToArray());
+        Assert.Equal(image, result.ToBytes());
     }
 
     [Fact]

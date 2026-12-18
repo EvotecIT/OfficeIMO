@@ -96,7 +96,7 @@ public class PdfEncryptedWriteTests {
         Assert.True(info.Security.AllowsFormFilling);
         Assert.False(info.Security.AllowsCopying);
         Assert.False(info.Security.EncryptMetadata);
-        Assert.Equal("Visible XMP policy", info.Metadata.Title);
+        Assert.Equal("Visible XMP policy", info.Properties.Title);
         Assert.NotNull(info.XmpMetadata);
     }
 

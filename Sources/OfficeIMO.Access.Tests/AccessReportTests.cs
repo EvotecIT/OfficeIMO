@@ -1241,7 +1241,7 @@ namespace OfficeIMO.Access.Tests {
             var report = app.Reports["Summary"];
             var original = report.Definition!;
             byte[] ProductId(AccessDesigner source) => source.Definition!.Children.Single(n => n.Name == "Detail")
-                .Children.Single(c => c.Name == "Product").Properties.Single(p => p.NativeCode == 376).Payload.GetBytes();
+                .Children.Single(c => c.Name == "Product").Properties.Single(p => p.NativeCode == 376).Payload.ToBytes();
             byte[] identity = ProductId(report);
             report.EditLayout(_ => { });
             Assert.False(app.IsModified);

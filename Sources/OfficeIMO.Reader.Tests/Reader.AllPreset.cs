@@ -312,8 +312,8 @@ public sealed class ReaderAllPresetTests {
         var section = OneNoteSection.Create().Name("Preset");
         var page = new OneNotePage { Title = "OneNote preset" };
         var paragraph = new OneNoteParagraph();
-        paragraph.Runs.Add(new OneNoteTextRun { Text = "Reader All OneNote content" });
-        page.DirectContent.Add(paragraph);
+        paragraph.AddRun(new OneNoteTextRun { Text = "Reader All OneNote content" });
+        page.AddDirectContent(paragraph);
         section.AddPage(page);
         notebook.AddSection(section);
         return notebook;

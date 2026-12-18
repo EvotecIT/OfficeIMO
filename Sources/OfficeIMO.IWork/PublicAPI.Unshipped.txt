@@ -308,8 +308,6 @@ OfficeIMO.IWork.IWorkKeynoteSlideBuilder.AddImage(System.IO.Stream! stream, Offi
 OfficeIMO.IWork.IWorkKeynoteSlideBuilder.AddImage(byte[]! data, OfficeIMO.OfficeRect bounds, OfficeIMO.IWork.IWorkImageOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.IWork.IWorkKeynoteImage!
 OfficeIMO.IWork.IWorkKeynoteSlideBuilder.AddImage(string! path, OfficeIMO.OfficeRect bounds, OfficeIMO.IWork.IWorkImageOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.IWork.IWorkKeynoteImage!
 OfficeIMO.IWork.IWorkKeynoteSlideBuilder.AddRichText(System.Collections.Generic.IEnumerable<OfficeIMO.IWork.IWorkTextRunData!>! runs, OfficeIMO.OfficeLength left, OfficeIMO.OfficeLength top, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height) -> OfficeIMO.IWork.IWorkKeynoteTextBox!
-OfficeIMO.IWork.IWorkKeynoteSlideBuilder.AddTable(OfficeIMO.IWork.IWorkTableData! data, OfficeIMO.OfficeLength left, OfficeIMO.OfficeLength top, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, string! name = "Table", string! fontName = "Arial", OfficeIMO.OfficeLength? fontSize = null, OfficeIMO.OfficeColor? color = null) -> OfficeIMO.IWork.IWorkKeynoteTable!
-OfficeIMO.IWork.IWorkKeynoteSlideBuilder.AddText(string! text, OfficeIMO.OfficeLength left, OfficeIMO.OfficeLength top, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, string! fontName = "Arial", OfficeIMO.OfficeLength? fontSize = null, OfficeIMO.OfficeColor? color = null) -> OfficeIMO.IWork.IWorkKeynoteTextBox!
 OfficeIMO.IWork.IWorkKeynoteSlideBuilder.BackgroundColor.get -> OfficeIMO.OfficeColor
 OfficeIMO.IWork.IWorkKeynoteSlideBuilder.Images.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkKeynoteImage!>!
 OfficeIMO.IWork.IWorkKeynoteSlideBuilder.Tables.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkKeynoteTable!>!
@@ -318,14 +316,12 @@ OfficeIMO.IWork.IWorkKeynoteTable
 OfficeIMO.IWork.IWorkKeynoteTable.Cells.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkTableCell!>!
 OfficeIMO.IWork.IWorkKeynoteTable.Color.get -> OfficeIMO.OfficeColor
 OfficeIMO.IWork.IWorkKeynoteTable.ColumnCount.get -> int
-OfficeIMO.IWork.IWorkKeynoteTable.FontName.get -> string!
 OfficeIMO.IWork.IWorkKeynoteTable.FontSize.get -> OfficeIMO.OfficeLength
 OfficeIMO.IWork.IWorkKeynoteTable.Geometry.get -> OfficeIMO.IWork.IWorkGeometry!
 OfficeIMO.IWork.IWorkKeynoteTable.Name.get -> string!
 OfficeIMO.IWork.IWorkKeynoteTable.RowCount.get -> int
 OfficeIMO.IWork.IWorkKeynoteTextBox
 OfficeIMO.IWork.IWorkKeynoteTextBox.Color.get -> OfficeIMO.OfficeColor
-OfficeIMO.IWork.IWorkKeynoteTextBox.FontName.get -> string!
 OfficeIMO.IWork.IWorkKeynoteTextBox.FontSize.get -> OfficeIMO.OfficeLength
 OfficeIMO.IWork.IWorkKeynoteTextBox.Geometry.get -> OfficeIMO.IWork.IWorkGeometry!
 OfficeIMO.IWork.IWorkKeynoteTextBox.Runs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkTextRunData!>!
@@ -542,14 +538,12 @@ OfficeIMO.IWork.IWorkNumbersSheet.SourceIdentity.get -> OfficeIMO.IWork.IWorkObj
 OfficeIMO.IWork.IWorkNumbersSheet.Tables.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkTable!>!
 OfficeIMO.IWork.IWorkNumbersSheet.TextBoxes.get -> System.Collections.Generic.IReadOnlyList<string!>!
 OfficeIMO.IWork.IWorkNumbersSheetBuilder
-OfficeIMO.IWork.IWorkNumbersSheetBuilder.AddTable(OfficeIMO.IWork.IWorkTableData! data, string! name = "Table 1", OfficeIMO.OfficeLength? left = null, OfficeIMO.OfficeLength? top = null, OfficeIMO.OfficeLength? columnWidth = null, OfficeIMO.OfficeLength? rowHeight = null, string! fontName = "Arial", OfficeIMO.OfficeLength? fontSize = null, OfficeIMO.OfficeColor? color = null) -> OfficeIMO.IWork.IWorkNumbersTable!
 OfficeIMO.IWork.IWorkNumbersSheetBuilder.Name.get -> string!
 OfficeIMO.IWork.IWorkNumbersSheetBuilder.Tables.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkNumbersTable!>!
 OfficeIMO.IWork.IWorkNumbersTable
 OfficeIMO.IWork.IWorkNumbersTable.Cells.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkTableCell!>!
 OfficeIMO.IWork.IWorkNumbersTable.Color.get -> OfficeIMO.OfficeColor
 OfficeIMO.IWork.IWorkNumbersTable.ColumnCount.get -> int
-OfficeIMO.IWork.IWorkNumbersTable.FontName.get -> string!
 OfficeIMO.IWork.IWorkNumbersTable.FontSize.get -> OfficeIMO.OfficeLength
 OfficeIMO.IWork.IWorkNumbersTable.Geometry.get -> OfficeIMO.IWork.IWorkGeometry!
 OfficeIMO.IWork.IWorkNumbersTable.Name.get -> string!
@@ -593,17 +587,12 @@ OfficeIMO.IWork.IWorkPagesDocument
 OfficeIMO.IWork.IWorkPagesDocument.AddImage(System.IO.Stream! stream, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, OfficeIMO.IWork.IWorkImageOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.IWork.IWorkPagesImage!
 OfficeIMO.IWork.IWorkPagesDocument.AddImage(byte[]! data, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, OfficeIMO.IWork.IWorkImageOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.IWork.IWorkPagesImage!
 OfficeIMO.IWork.IWorkPagesDocument.AddImage(string! path, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, OfficeIMO.IWork.IWorkImageOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.IWork.IWorkPagesImage!
-OfficeIMO.IWork.IWorkPagesDocument.AddParagraph(string! text, OfficeIMO.IWork.IWorkPagesParagraphLayout! layout, string! fontName = "Arial", OfficeIMO.OfficeLength? fontSize = null, OfficeIMO.OfficeColor? color = null) -> OfficeIMO.IWork.IWorkPagesParagraphData!
-OfficeIMO.IWork.IWorkPagesDocument.AddParagraph(string! text, string! fontName = "Arial", OfficeIMO.OfficeLength? fontSize = null, OfficeIMO.OfficeColor? color = null) -> OfficeIMO.IWork.IWorkPagesParagraphData!
 OfficeIMO.IWork.IWorkPagesDocument.AddRichParagraph(System.Collections.Generic.IEnumerable<OfficeIMO.IWork.IWorkTextRunData!>! runs) -> OfficeIMO.IWork.IWorkPagesParagraphData!
 OfficeIMO.IWork.IWorkPagesDocument.AddRichParagraph(System.Collections.Generic.IEnumerable<OfficeIMO.IWork.IWorkTextRunData!>! runs, OfficeIMO.IWork.IWorkPagesParagraphLayout! layout) -> OfficeIMO.IWork.IWorkPagesParagraphData!
-OfficeIMO.IWork.IWorkPagesDocument.AddTable(OfficeIMO.IWork.IWorkTableData! data, string! name = "Table 1", OfficeIMO.OfficeLength? columnWidth = null, OfficeIMO.OfficeLength? rowHeight = null, string! fontName = "Arial", OfficeIMO.OfficeLength? fontSize = null, OfficeIMO.OfficeColor? color = null) -> OfficeIMO.IWork.IWorkPagesTable!
 OfficeIMO.IWork.IWorkPagesDocument.BodyBlocks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkPagesBodyBlock!>!
 OfficeIMO.IWork.IWorkPagesDocument.BottomMargin.get -> OfficeIMO.OfficeLength
 OfficeIMO.IWork.IWorkPagesDocument.ClearFooter() -> void
 OfficeIMO.IWork.IWorkPagesDocument.ClearHeader() -> void
-OfficeIMO.IWork.IWorkPagesDocument.CreateNumberedList(OfficeIMO.IWork.IWorkDecimalListMarkerStyle markerStyle, string! fontName = "Arial", OfficeIMO.OfficeLength? fontSize = null) -> OfficeIMO.IWork.IWorkPagesNumberedList!
-OfficeIMO.IWork.IWorkPagesDocument.CreateNumberedList(string! fontName = "Arial", OfficeIMO.OfficeLength? fontSize = null) -> OfficeIMO.IWork.IWorkPagesNumberedList!
 OfficeIMO.IWork.IWorkPagesDocument.Dispose() -> void
 OfficeIMO.IWork.IWorkPagesDocument.FilePath.get -> string?
 OfficeIMO.IWork.IWorkPagesDocument.Footer.get -> OfficeIMO.IWork.IWorkTextRunData?
@@ -647,7 +636,6 @@ OfficeIMO.IWork.IWorkPagesImage.ToBytes() -> byte[]!
 OfficeIMO.IWork.IWorkPagesNumberedList
 OfficeIMO.IWork.IWorkPagesNumberedList.AddItem(string! text, int level = 0, int? restartAt = null, OfficeIMO.IWork.IWorkPagesParagraphLayout? layout = null) -> OfficeIMO.IWork.IWorkPagesParagraphData!
 OfficeIMO.IWork.IWorkPagesNumberedList.AddRichItem(System.Collections.Generic.IEnumerable<OfficeIMO.IWork.IWorkTextRunData!>! runs, int level = 0, int? restartAt = null, OfficeIMO.IWork.IWorkPagesParagraphLayout? layout = null) -> OfficeIMO.IWork.IWorkPagesParagraphData!
-OfficeIMO.IWork.IWorkPagesNumberedList.FontName.get -> string!
 OfficeIMO.IWork.IWorkPagesNumberedList.FontSize.get -> OfficeIMO.OfficeLength
 OfficeIMO.IWork.IWorkPagesNumberedList.Items.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkPagesParagraphData!>!
 OfficeIMO.IWork.IWorkPagesNumberedList.MarkerStyle.get -> OfficeIMO.IWork.IWorkDecimalListMarkerStyle
@@ -733,7 +721,6 @@ OfficeIMO.IWork.IWorkPagesTable
 OfficeIMO.IWork.IWorkPagesTable.Cells.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkTableCell!>!
 OfficeIMO.IWork.IWorkPagesTable.Color.get -> OfficeIMO.OfficeColor
 OfficeIMO.IWork.IWorkPagesTable.ColumnCount.get -> int
-OfficeIMO.IWork.IWorkPagesTable.FontName.get -> string!
 OfficeIMO.IWork.IWorkPagesTable.FontSize.get -> OfficeIMO.OfficeLength
 OfficeIMO.IWork.IWorkPagesTable.Geometry.get -> OfficeIMO.IWork.IWorkGeometry!
 OfficeIMO.IWork.IWorkPagesTable.Name.get -> string!
@@ -750,11 +737,9 @@ OfficeIMO.IWork.IWorkParagraphStyle.DecimalTabSymbol.get -> string?
 OfficeIMO.IWork.IWorkParagraphStyle.FirstLineIndent.get -> OfficeIMO.OfficeLength?
 OfficeIMO.IWork.IWorkParagraphStyle.KeepLinesTogether.get -> bool?
 OfficeIMO.IWork.IWorkParagraphStyle.KeepWithNext.get -> bool?
-OfficeIMO.IWork.IWorkParagraphStyle.LeftIndent.get -> OfficeIMO.OfficeLength?
 OfficeIMO.IWork.IWorkParagraphStyle.LineSpacingMultiplier.get -> double?
 OfficeIMO.IWork.IWorkParagraphStyle.Name.get -> string?
 OfficeIMO.IWork.IWorkParagraphStyle.PageBreakBefore.get -> bool?
-OfficeIMO.IWork.IWorkParagraphStyle.RightIndent.get -> OfficeIMO.OfficeLength?
 OfficeIMO.IWork.IWorkParagraphStyle.SpacingAfter.get -> OfficeIMO.OfficeLength?
 OfficeIMO.IWork.IWorkParagraphStyle.SpacingBefore.get -> OfficeIMO.OfficeLength?
 OfficeIMO.IWork.IWorkParagraphStyle.TabStops.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkTabStop!>?
@@ -933,7 +918,6 @@ OfficeIMO.IWork.IWorkTextContent.PlainText.get -> string!
 OfficeIMO.IWork.IWorkTextContent.SourceIdentity.get -> OfficeIMO.IWork.IWorkObjectIdentity?
 OfficeIMO.IWork.IWorkTextParagraph
 OfficeIMO.IWork.IWorkTextParagraph.BreakKind.get -> OfficeIMO.IWork.IWorkParagraphBreakKind
-OfficeIMO.IWork.IWorkTextParagraph.ListFontName.get -> string?
 OfficeIMO.IWork.IWorkTextParagraph.ListIdentifier.get -> ulong?
 OfficeIMO.IWork.IWorkTextParagraph.ListLabel.get -> string?
 OfficeIMO.IWork.IWorkTextParagraph.ListLayout.get -> OfficeIMO.IWork.IWorkListLayout?
@@ -952,9 +936,7 @@ OfficeIMO.IWork.IWorkTextRun.Text.get -> string!
 OfficeIMO.IWork.IWorkTextRunData
 OfficeIMO.IWork.IWorkTextRunData.Bold.get -> bool
 OfficeIMO.IWork.IWorkTextRunData.Color.get -> OfficeIMO.OfficeColor
-OfficeIMO.IWork.IWorkTextRunData.FontName.get -> string!
 OfficeIMO.IWork.IWorkTextRunData.FontSize.get -> OfficeIMO.OfficeLength
-OfficeIMO.IWork.IWorkTextRunData.IWorkTextRunData(string! text, string! fontName = "Arial", OfficeIMO.OfficeLength? fontSize = null, OfficeIMO.OfficeColor? color = null, bool bold = false, bool italic = false, bool underline = false, bool strikethrough = false) -> void
 OfficeIMO.IWork.IWorkTextRunData.Italic.get -> bool
 OfficeIMO.IWork.IWorkTextRunData.Strikethrough.get -> bool
 OfficeIMO.IWork.IWorkTextRunData.Text.get -> string!
@@ -965,7 +947,6 @@ OfficeIMO.IWork.IWorkTextStyle.Bold.get -> bool?
 OfficeIMO.IWork.IWorkTextStyle.CharacterSpacing.get -> OfficeIMO.OfficeLength?
 OfficeIMO.IWork.IWorkTextStyle.CharacterTrackingEm.get -> double?
 OfficeIMO.IWork.IWorkTextStyle.Color.get -> OfficeIMO.OfficeColor?
-OfficeIMO.IWork.IWorkTextStyle.FontName.get -> string?
 OfficeIMO.IWork.IWorkTextStyle.FontSize.get -> OfficeIMO.OfficeLength?
 OfficeIMO.IWork.IWorkTextStyle.Italic.get -> bool?
 OfficeIMO.IWork.IWorkTextStyle.Name.get -> string?
@@ -1091,9 +1072,7 @@ static OfficeIMO.IWork.IWorkPagesDocument.Create(OfficeIMO.IWork.IWorkPagesCreat
 static OfficeIMO.IWork.IWorkPagesDocument.Create(System.IO.Stream! stream, OfficeIMO.IWork.IWorkPagesCreateOptions? options = null) -> OfficeIMO.IWork.IWorkPagesDocument!
 static OfficeIMO.IWork.IWorkPagesDocument.Create(string! path, OfficeIMO.IWork.IWorkPagesCreateOptions? options = null) -> OfficeIMO.IWork.IWorkPagesDocument!
 static OfficeIMO.IWork.IWorkPagesDocumentFluent.Footer(this OfficeIMO.IWork.IWorkPagesDocument! iWorkPagesDocument, OfficeIMO.IWork.IWorkTextRunData! run, OfficeIMO.OfficeLength? distance = null) -> OfficeIMO.IWork.IWorkPagesDocument!
-static OfficeIMO.IWork.IWorkPagesDocumentFluent.Footer(this OfficeIMO.IWork.IWorkPagesDocument! iWorkPagesDocument, string! text, string! fontName = "Arial", OfficeIMO.OfficeLength? fontSize = null, OfficeIMO.OfficeColor? color = null, OfficeIMO.OfficeLength? distance = null) -> OfficeIMO.IWork.IWorkPagesDocument!
 static OfficeIMO.IWork.IWorkPagesDocumentFluent.Header(this OfficeIMO.IWork.IWorkPagesDocument! iWorkPagesDocument, OfficeIMO.IWork.IWorkTextRunData! run, OfficeIMO.OfficeLength? distance = null) -> OfficeIMO.IWork.IWorkPagesDocument!
-static OfficeIMO.IWork.IWorkPagesDocumentFluent.Header(this OfficeIMO.IWork.IWorkPagesDocument! iWorkPagesDocument, string! text, string! fontName = "Arial", OfficeIMO.OfficeLength? fontSize = null, OfficeIMO.OfficeColor? color = null, OfficeIMO.OfficeLength? distance = null) -> OfficeIMO.IWork.IWorkPagesDocument!
 static OfficeIMO.IWork.IWorkPagesSaveOptionsFluent.Configure(this OfficeIMO.IWork.IWorkPagesSaveOptions! iWorkPagesSaveOptions, System.Action<OfficeIMO.IWork.IWorkPagesSaveOptions!>! configure) -> OfficeIMO.IWork.IWorkPagesSaveOptions!
 static OfficeIMO.IWork.IWorkPagesSaveOptionsFluent.FileConflict(this OfficeIMO.IWork.IWorkPagesSaveOptions! iWorkPagesSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.IWork.IWorkPagesSaveOptions!
 static OfficeIMO.IWork.IWorkPagesSaveOptionsFluent.LossPolicy(this OfficeIMO.IWork.IWorkPagesSaveOptions! iWorkPagesSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.IWork.IWorkPagesSaveOptions!
@@ -1111,3 +1090,24 @@ static OfficeIMO.IWork.IWorkPagesSaveOptionsFluent.MaxTextRuns(this OfficeIMO.IW
 static OfficeIMO.IWork.IWorkPagesSaveOptionsFluent.Progress(this OfficeIMO.IWork.IWorkPagesSaveOptions! iWorkPagesSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.IWork.IWorkPagesSaveOptions!
 static OfficeIMO.IWork.IWorkTabStop.Create(OfficeIMO.OfficeLength position, OfficeIMO.OfficeTabAlignment alignment = OfficeIMO.OfficeTabAlignment.Left) -> OfficeIMO.IWork.IWorkTabStop!
 static OfficeIMO.IWork.IWorkTableData.Create(int rows, int columns) -> OfficeIMO.IWork.IWorkTableData!
+OfficeIMO.IWork.IWorkNumbersTable.FontFamily.get -> string!
+OfficeIMO.IWork.IWorkKeynoteTable.FontFamily.get -> string!
+OfficeIMO.IWork.IWorkPagesTable.FontFamily.get -> string!
+OfficeIMO.IWork.IWorkNumbersSheetBuilder.AddTable(OfficeIMO.IWork.IWorkTableData! data, string! name = "Table 1", OfficeIMO.OfficeLength? left = null, OfficeIMO.OfficeLength? top = null, OfficeIMO.OfficeLength? columnWidth = null, OfficeIMO.OfficeLength? rowHeight = null, string! fontFamily = "Arial", OfficeIMO.OfficeLength? fontSize = null, OfficeIMO.OfficeColor? color = null) -> OfficeIMO.IWork.IWorkNumbersTable!
+OfficeIMO.IWork.IWorkTextRunData.FontFamily.get -> string!
+OfficeIMO.IWork.IWorkTextRunData.IWorkTextRunData(string! text, string! fontFamily = "Arial", OfficeIMO.OfficeLength? fontSize = null, OfficeIMO.OfficeColor? color = null, bool bold = false, bool italic = false, bool underline = false, bool strikethrough = false) -> void
+OfficeIMO.IWork.IWorkKeynoteSlideBuilder.AddText(string! text, OfficeIMO.OfficeLength left, OfficeIMO.OfficeLength top, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, string! fontFamily = "Arial", OfficeIMO.OfficeLength? fontSize = null, OfficeIMO.OfficeColor? color = null) -> OfficeIMO.IWork.IWorkKeynoteTextBox!
+OfficeIMO.IWork.IWorkKeynoteSlideBuilder.AddTable(OfficeIMO.IWork.IWorkTableData! data, OfficeIMO.OfficeLength left, OfficeIMO.OfficeLength top, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, string! name = "Table", string! fontFamily = "Arial", OfficeIMO.OfficeLength? fontSize = null, OfficeIMO.OfficeColor? color = null) -> OfficeIMO.IWork.IWorkKeynoteTable!
+OfficeIMO.IWork.IWorkPagesNumberedList.FontFamily.get -> string!
+OfficeIMO.IWork.IWorkPagesDocument.AddParagraph(string! text, OfficeIMO.IWork.IWorkPagesParagraphLayout! layout, string! fontFamily = "Arial", OfficeIMO.OfficeLength? fontSize = null, OfficeIMO.OfficeColor? color = null) -> OfficeIMO.IWork.IWorkPagesParagraphData!
+OfficeIMO.IWork.IWorkPagesDocument.CreateNumberedList(OfficeIMO.IWork.IWorkDecimalListMarkerStyle markerStyle, string! fontFamily = "Arial", OfficeIMO.OfficeLength? fontSize = null) -> OfficeIMO.IWork.IWorkPagesNumberedList!
+OfficeIMO.IWork.IWorkPagesDocument.AddParagraph(string! text, string! fontFamily = "Arial", OfficeIMO.OfficeLength? fontSize = null, OfficeIMO.OfficeColor? color = null) -> OfficeIMO.IWork.IWorkPagesParagraphData!
+OfficeIMO.IWork.IWorkKeynoteTextBox.FontFamily.get -> string!
+OfficeIMO.IWork.IWorkPagesDocument.CreateNumberedList(string! fontFamily = "Arial", OfficeIMO.OfficeLength? fontSize = null) -> OfficeIMO.IWork.IWorkPagesNumberedList!
+OfficeIMO.IWork.IWorkPagesDocument.AddTable(OfficeIMO.IWork.IWorkTableData! data, string! name = "Table 1", OfficeIMO.OfficeLength? columnWidth = null, OfficeIMO.OfficeLength? rowHeight = null, string! fontFamily = "Arial", OfficeIMO.OfficeLength? fontSize = null, OfficeIMO.OfficeColor? color = null) -> OfficeIMO.IWork.IWorkPagesTable!
+static OfficeIMO.IWork.IWorkPagesDocumentFluent.Footer(this OfficeIMO.IWork.IWorkPagesDocument! iWorkPagesDocument, string! text, string! fontFamily = "Arial", OfficeIMO.OfficeLength? fontSize = null, OfficeIMO.OfficeColor? color = null, OfficeIMO.OfficeLength? distance = null) -> OfficeIMO.IWork.IWorkPagesDocument!
+static OfficeIMO.IWork.IWorkPagesDocumentFluent.Header(this OfficeIMO.IWork.IWorkPagesDocument! iWorkPagesDocument, string! text, string! fontFamily = "Arial", OfficeIMO.OfficeLength? fontSize = null, OfficeIMO.OfficeColor? color = null, OfficeIMO.OfficeLength? distance = null) -> OfficeIMO.IWork.IWorkPagesDocument!
+OfficeIMO.IWork.IWorkTextStyle.FontFamily.get -> string?
+OfficeIMO.IWork.IWorkParagraphStyle.IndentEnd.get -> OfficeIMO.OfficeLength?
+OfficeIMO.IWork.IWorkTextParagraph.ListFontFamily.get -> string?
+OfficeIMO.IWork.IWorkParagraphStyle.IndentStart.get -> OfficeIMO.OfficeLength?

@@ -89,8 +89,20 @@ public sealed class InvoiceLine {
     public decimal? PriceDiscount { get; set; }
     /// <summary>VAT category and percentage (BG-30).</summary>
     public InvoiceTaxCategory Tax { get; set; } = new InvoiceTaxCategory();
+    private readonly List<InvoiceAllowanceCharge> _allowancesAndCharges = new List<InvoiceAllowanceCharge>();
     /// <summary>Line allowances and charges (BG-27/BG-28).</summary>
-    public IList<InvoiceAllowanceCharge> AllowancesAndCharges { get; } = new List<InvoiceAllowanceCharge>();
+    public IReadOnlyList<InvoiceAllowanceCharge> AllowancesAndCharges => _allowancesAndCharges;
+    internal List<InvoiceAllowanceCharge> AllowanceChargeList => _allowancesAndCharges;
+
+    /// <summary>Adds an item to <see cref="AllowancesAndCharges"/> at the end, or at <paramref name="index"/>.</summary>
+    /// <param name="allowanceCharge">The item to add.</param>
+    /// <param name="index">Zero-based position, or null to append.</param>
+    /// <returns>The added item.</returns>
+    [PowerForge.Fluent.FluentMutator("AllowanceCharge")]
+    public InvoiceAllowanceCharge AddAllowanceCharge(InvoiceAllowanceCharge allowanceCharge, int? index = null) => InvoiceChildList.Add(_allowancesAndCharges, allowanceCharge, index, nameof(allowanceCharge));
+    /// <summary>Removes an item from <see cref="AllowancesAndCharges"/>.</summary>
+    /// <returns>True when the item was found and removed.</returns>
+    public bool RemoveAllowanceCharge(InvoiceAllowanceCharge allowanceCharge) => InvoiceChildList.Remove(_allowancesAndCharges, allowanceCharge, nameof(allowanceCharge));
     /// <summary>Line period (BG-26).</summary>
     public InvoicePeriod? Period { get; set; }
     /// <summary>Purchase order line reference (BT-132).</summary>
@@ -107,10 +119,34 @@ public sealed class InvoiceLine {
     public InvoiceIdentifier? StandardItemIdentifier { get; set; }
     /// <summary>Country of origin (BT-159).</summary>
     public string? OriginCountryCode { get; set; }
+    private readonly List<InvoiceItemClassification> _classifications = new List<InvoiceItemClassification>();
     /// <summary>Item classifications (BT-158).</summary>
-    public IList<InvoiceItemClassification> Classifications { get; } = new List<InvoiceItemClassification>();
+    public IReadOnlyList<InvoiceItemClassification> Classifications => _classifications;
+    internal List<InvoiceItemClassification> ClassificationList => _classifications;
+
+    /// <summary>Adds an item to <see cref="Classifications"/> at the end, or at <paramref name="index"/>.</summary>
+    /// <param name="classification">The item to add.</param>
+    /// <param name="index">Zero-based position, or null to append.</param>
+    /// <returns>The added item.</returns>
+    [PowerForge.Fluent.FluentMutator("Classification")]
+    public InvoiceItemClassification AddClassification(InvoiceItemClassification classification, int? index = null) => InvoiceChildList.Add(_classifications, classification, index, nameof(classification));
+    /// <summary>Removes an item from <see cref="Classifications"/>.</summary>
+    /// <returns>True when the item was found and removed.</returns>
+    public bool RemoveClassification(InvoiceItemClassification classification) => InvoiceChildList.Remove(_classifications, classification, nameof(classification));
+    private readonly List<InvoiceItemAttribute> _attributes = new List<InvoiceItemAttribute>();
     /// <summary>Additional item attributes (BG-32).</summary>
-    public IList<InvoiceItemAttribute> Attributes { get; } = new List<InvoiceItemAttribute>();
+    public IReadOnlyList<InvoiceItemAttribute> Attributes => _attributes;
+    internal List<InvoiceItemAttribute> AttributeList => _attributes;
+
+    /// <summary>Adds an item to <see cref="Attributes"/> at the end, or at <paramref name="index"/>.</summary>
+    /// <param name="attribute">The item to add.</param>
+    /// <param name="index">Zero-based position, or null to append.</param>
+    /// <returns>The added item.</returns>
+    [PowerForge.Fluent.FluentMutator("Attribute")]
+    public InvoiceItemAttribute AddAttribute(InvoiceItemAttribute attribute, int? index = null) => InvoiceChildList.Add(_attributes, attribute, index, nameof(attribute));
+    /// <summary>Removes an item from <see cref="Attributes"/>.</summary>
+    /// <returns>True when the item was found and removed.</returns>
+    public bool RemoveAttribute(InvoiceItemAttribute attribute) => InvoiceChildList.Remove(_attributes, attribute, nameof(attribute));
     /// <summary>Source-declared net line amount (BT-131), kept for comparison with the calculation.</summary>
     public decimal? DeclaredNetAmount { get; set; }
 
@@ -124,9 +160,9 @@ public sealed class InvoiceLine {
             BuyerItemIdentifier = BuyerItemIdentifier, StandardItemIdentifier = CopyIdentifier(StandardItemIdentifier),
             OriginCountryCode = OriginCountryCode, DeclaredNetAmount = DeclaredNetAmount
         };
-        foreach (InvoiceAllowanceCharge item in AllowancesAndCharges) copy.AllowancesAndCharges.Add(item?.Copy()!);
-        foreach (InvoiceItemClassification item in Classifications) copy.Classifications.Add(item?.Copy()!);
-        foreach (InvoiceItemAttribute item in Attributes) copy.Attributes.Add(item?.Copy()!);
+        foreach (InvoiceAllowanceCharge item in AllowancesAndCharges) copy.AllowanceChargeList.Add(item?.Copy()!);
+        foreach (InvoiceItemClassification item in Classifications) copy.ClassificationList.Add(item?.Copy()!);
+        foreach (InvoiceItemAttribute item in Attributes) copy.AttributeList.Add(item?.Copy()!);
         return copy;
     }
 

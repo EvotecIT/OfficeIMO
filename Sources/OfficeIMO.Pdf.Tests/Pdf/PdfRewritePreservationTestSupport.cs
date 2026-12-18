@@ -20,7 +20,7 @@ internal static class PdfRewritePreservationTestSupport {
                 subject: "Rewrite preservation proof",
                 keywords: "pdf,preservation")
             .Paragraph(p => p.AddText("PreservationMarker"))
-            .Paragraph(p => p.AddLink("ExternalLink", "https://evotec.xyz"))
+            .Paragraph(p => p.AddHyperlink("ExternalLink", "https://evotec.xyz"))
             .Paragraph(p => p.AddBookmarkLink("JumpToSecondPage", "SecondPage"))
             .PageBreak()
             .Bookmark("SecondPage")

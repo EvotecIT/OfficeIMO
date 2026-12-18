@@ -79,7 +79,7 @@ public sealed class IWorkPagesParagraphEditingTests {
         }
         foreach (var entry in source.Entries.Where(item => !result.Report.UpdatedEntryPaths.Contains(item.Path)))
             Assert.Equal(entry.ToBytes(), saved.Entries.Single(item => item.Path == entry.Path).ToBytes());
-        Assert.Equal(body.Paragraphs[0].Runs[0].Style.FontName, projected.Body.Paragraphs[0].Runs[0].Style.FontName);
+        Assert.Equal(body.Paragraphs[0].Runs[0].Style.FontFamily, projected.Body.Paragraphs[0].Runs[0].Style.FontFamily);
         Assert.Equal(body.Paragraphs[0].Runs[0].Style.Color!.Value.ToRgbHex(), projected.Body.Paragraphs[0].Runs[0].Style.Color!.Value.ToRgbHex());
         using var converted = IWorkDocument.Load(new MemoryStream(result.Bytes), IWorkDocumentKind.Pages).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
         converted.RequireCompleteEditableReconstruction();

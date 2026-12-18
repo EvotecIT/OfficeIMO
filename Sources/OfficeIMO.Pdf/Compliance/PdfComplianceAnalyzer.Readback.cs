@@ -244,16 +244,16 @@ internal static partial class PdfComplianceAnalyzer {
             "The saved PDF contains matching " + GetDisplayName(profile) + " identification metadata.",
             "The saved PDF XMP metadata must contain matching pdfxid identification for " + GetDisplayName(profile) + ".");
 
-        bool hasReconciledDates = info.Metadata.CreationDateIsProductionPrecise &&
-            info.Metadata.ModificationDateIsProductionPrecise &&
-            info.Metadata.Created.HasValue &&
-            info.Metadata.Modified.HasValue &&
+        bool hasReconciledDates = info.Properties.CreationDateIsProductionPrecise &&
+            info.Properties.ModificationDateIsProductionPrecise &&
+            info.Properties.Created.HasValue &&
+            info.Properties.Modified.HasValue &&
             xmp?.CreationDate.HasValue == true &&
             xmp.ModificationDate.HasValue &&
             xmp.MetadataDate.HasValue &&
-            info.Metadata.Created.Value <= info.Metadata.Modified.Value &&
-            info.Metadata.Created.Value.Equals(xmp.CreationDate.Value) &&
-            info.Metadata.Modified.Value.Equals(xmp.ModificationDate.Value) &&
+            info.Properties.Created.Value <= info.Properties.Modified.Value &&
+            info.Properties.Created.Value.Equals(xmp.CreationDate.Value) &&
+            info.Properties.Modified.Value.Equals(xmp.ModificationDate.Value) &&
             xmp.ModificationDate.Value.Equals(xmp.MetadataDate.Value);
         Add(requirements, "readback-pdfx-production-dates", "Readback PDF/X production dates",
             hasReconciledDates,
@@ -269,8 +269,8 @@ internal static partial class PdfComplianceAnalyzer {
             "The saved PDF XMP must contain valid xmpMM:DocumentID, xmpMM:InstanceID, xmpMM:VersionID, and xmpMM:RenditionClass values.");
 
         Add(requirements, "readback-pdfx-info-identification", "Readback PDF/X Info identification",
-            string.Equals(info.Metadata.PdfXVersion, expectedVersion, StringComparison.Ordinal) &&
-            (expectedConformance == null || string.Equals(info.Metadata.PdfXConformance, expectedConformance, StringComparison.Ordinal)),
+            string.Equals(info.Properties.PdfXVersion, expectedVersion, StringComparison.Ordinal) &&
+            (expectedConformance == null || string.Equals(info.Properties.PdfXConformance, expectedConformance, StringComparison.Ordinal)),
             "The saved PDF Info dictionary contains matching PDF/X identification.",
             "The saved PDF Info dictionary must contain matching GTS_PDFXVersion and, where required, GTS_PDFXConformance values.");
 
@@ -303,8 +303,8 @@ internal static partial class PdfComplianceAnalyzer {
             "The saved PDF must contain a named /GTS_PDFX output intent backed by a size-consistent, parseable CMYK output-device ICC profile with a supported output transform and matching /N value.");
 
         Add(requirements, "readback-pdfx-trapping-status", "Readback PDF/X trapping status",
-            (info.Metadata.TrappingStatus == PdfTrappingStatus.False || info.Metadata.TrappingStatus == PdfTrappingStatus.True) &&
-            xmp?.TrappingStatus == info.Metadata.TrappingStatus,
+            (info.Properties.TrappingStatus == PdfTrappingStatus.False || info.Properties.TrappingStatus == PdfTrappingStatus.True) &&
+            xmp?.TrappingStatus == info.Properties.TrappingStatus,
             "The saved PDF Info dictionary and XMP packet declare the same boolean trapping status.",
             "The saved PDF must contain matching /Trapped and pdf:Trapped True or False values; Unknown is not valid for a formal PDF/X claim.");
 

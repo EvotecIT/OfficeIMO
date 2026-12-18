@@ -65,7 +65,7 @@ namespace OfficeIMO.Access.Tests {
                 AccessQueryDefinition query = document.Queries[Attribute(wanted, "name")];
                 Assert.Equal(int.Parse(Attribute(wanted, "flags"), CultureInfo.InvariantCulture), query.NativeFlags);
                 Assert.Equal(int.Parse(Attribute(wanted, "records"), CultureInfo.InvariantCulture), query.NativeRecords.Count);
-                Assert.All(query.NativeRecords, record => Assert.NotEmpty(record.NativeBytes.GetBytes()));
+                Assert.All(query.NativeRecords, record => Assert.NotEmpty(record.NativeBytes.ToBytes()));
                 if (query.Name == "UnionQuery") {
                     Assert.True(query.HasSql);
                     Assert.Equal(Whitespace(wanted.Element("Sql")!.Value), Whitespace(query.Sql));
@@ -153,7 +153,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(AccessCatalogStatus.Decoded, document.CatalogStatus);
             Assert.Contains(document.Tables["Table1"].Columns["A"].Diagnostics, diagnostic => diagnostic.Code == "access.value.opaque.encoding");
             using AccessDataReader rows = document.Tables["Table1"].OpenDataReader(); Assert.True(rows.Read());
-            Assert.Equal(new byte[] { (byte)'a' }, Assert.IsType<AccessOpaqueValue>(rows["A"]).GetBytes());
+            Assert.Equal(new byte[] { (byte)'a' }, Assert.IsType<AccessOpaqueValue>(rows["A"]).ToBytes());
             Assert.Equal("b", rows["B"]);
         }
 

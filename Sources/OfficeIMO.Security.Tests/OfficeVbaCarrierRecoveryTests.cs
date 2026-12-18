@@ -37,7 +37,7 @@ namespace OfficeIMO.Security.Tests {
         [InlineData(true)]
         public void WordRejectsProjectWithMediaRelationshipBeforeChangingIt(bool nested) {
             OfficeVbaProject project = OfficeVbaProject.Create(); project.AddModule("Helpers", "'original");
-            byte[] original = project.Write().GetBytes();
+            byte[] original = project.Write().ToBytes();
             using MemoryStream storage = new MemoryStream();
             Uri sourceUri;
             using (WordprocessingDocument document = WordprocessingDocument.Create(storage, WordprocessingDocumentType.MacroEnabledDocument)) {
@@ -78,9 +78,9 @@ namespace OfficeIMO.Security.Tests {
             try {
                 OfficeVbaProject project = OfficeVbaProject.Create();
                 project.AddDocumentModuleWithIdentity("ThisDocument", "", "1Normal.ThisDocument");
-                byte[] bytes = project.Write().GetBytes();
+                byte[] bytes = project.Write().ToBytes();
                 using (WordDocument word = WordDocument.Create(path)) {
-                    word.AddVbaProject(bytes);
+                    word.SetVbaProjectBytes(bytes);
                     word.VbaProject(OfficeVbaProject.Load(bytes));
                     Assert.Equal(bytes, word.GetVbaProjectBytes()!);
                     word.Save();
@@ -96,9 +96,9 @@ namespace OfficeIMO.Security.Tests {
             try {
                 OfficeVbaProject project = OfficeVbaProject.Create();
                 project.AddDocumentModule("OwnedWorkbook", "", new Guid("00020819-0000-0000-C000-000000000046"));
-                byte[] bytes = project.Write().GetBytes();
+                byte[] bytes = project.Write().ToBytes();
                 using (ExcelDocument excel = ExcelDocument.Create(path)) {
-                    excel.AddSheet("Data"); excel.AddVbaProject(bytes);
+                    excel.AddSheet("Data"); excel.SetVbaProjectBytes(bytes);
                     excel.VbaProject(OfficeVbaProject.Load(bytes)); excel.Save();
                 }
                 using SpreadsheetDocument package = SpreadsheetDocument.Open(path, false);

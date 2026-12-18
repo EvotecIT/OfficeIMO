@@ -7,12 +7,12 @@ namespace OfficeIMO.Adf.Tests;
 public sealed class AdfGraphContractTests {
     [Fact]
     public void DeepSupportedListsValidateWithoutCountingSchemaReferencesAsDataDepth() {
-        var inner = new AdfNode("paragraph") { Content = { AdfNode.TextNode("Deep") } };
+        var inner = new AdfNode("paragraph", new[] { AdfNode.TextNode("Deep") });
         for (int index = 0; index < 30; index++) {
-            var item = new AdfNode("listItem") { Content = { new AdfNode("paragraph") } };
-            if (inner.Type == "paragraph") item.Content[0] = inner;
-            else item.Content.Add(inner);
-            inner = new AdfNode("bulletList") { Content = { item } };
+            var item = new AdfNode("listItem", new[] { new AdfNode("paragraph") });
+            if (inner.Type == "paragraph") { item.RemoveContent(item.Content[0]); item.AddContent(inner); }
+            else item.AddContent(inner);
+            inner = new AdfNode("bulletList", new[] { item });
         }
         var document = AdfDocument.Create(new[] { inner });
         var options = new AdfValidationOptions { Profile = AdfValidationProfile.FullSchema, MaxSchemaEvaluations = 10000 };
@@ -22,7 +22,7 @@ public sealed class AdfGraphContractTests {
         var invalid = new AdfNode("vendorFuture");
         AdfNode current = inner;
         while (current.Content[0].Content.Count > 1) current = current.Content[0].Content[1];
-        current.Content[0].Content.Add(invalid);
+        current.Content[0].AddContent(invalid);
         result = document.Validate(options);
         Assert.False(result.IsValid);
         Assert.DoesNotContain(result.Issues, issue => issue.Code == "ADF_SCHEMA_LIMIT");
@@ -33,7 +33,7 @@ public sealed class AdfGraphContractTests {
     [InlineData(AdfValidationProfile.ForwardCompatible)]
     [InlineData(AdfValidationProfile.FullSchema)]
     public void ValidationHonorsCancellationAndSchemaBudgetFailsExplicitly(AdfValidationProfile profile) {
-        var document = AdfDocument.Create(new[] { new AdfNode("paragraph") { Content = { AdfNode.TextNode("Visible") } } });
+        var document = AdfDocument.Create(new[] { new AdfNode("paragraph", new[] { AdfNode.TextNode("Visible") }) });
         var options = new AdfValidationOptions { Profile = profile };
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
@@ -49,7 +49,7 @@ public sealed class AdfGraphContractTests {
     [InlineData(AdfValidationProfile.ForwardCompatible)]
     [InlineData(AdfValidationProfile.FullSchema)]
     public void MutableCyclesAreReportedAndRejectedByAllRecursiveEntryPoints(AdfValidationProfile profile) {
-        var node = new AdfNode("vendor-wrapper"); node.Content.Add(node);
+        var node = new AdfNode("vendor-wrapper"); node.AddContent(node);
         var document = AdfDocument.Create(new[] { node });
         AdfValidationResult result = document.Validate(new AdfValidationOptions { Profile = profile });
         Assert.False(result.IsValid);
@@ -62,11 +62,11 @@ public sealed class AdfGraphContractTests {
     public void AuthoringDepthIsBoundedAndSharedSiblingsRemainSerializable() {
         var first = new AdfNode("vendor-wrapper");
         var current = first;
-        for (int index = 0; index < 64; index++) { var next = new AdfNode("vendor-wrapper"); current.Content.Add(next); current = next; }
+        for (int index = 0; index < 64; index++) { var next = new AdfNode("vendor-wrapper"); current.AddContent(next); current = next; }
         var document = AdfDocument.Create(new[] { first });
         Assert.Contains(document.Validate().Issues, issue => issue.Code == "ADF_CONTENT_DEPTH_EXCEEDED");
         Assert.Throws<InvalidDataException>(() => document.ToJson());
-        var paragraph = new AdfNode("paragraph") { Content = { AdfNode.TextNode("Shared") } };
+        var paragraph = new AdfNode("paragraph", new[] { AdfNode.TextNode("Shared") });
         var shared = AdfDocument.Create(new[] { paragraph, paragraph });
         Assert.True(shared.Validate().IsValid);
         Assert.Equal(2, AdfDocument.Parse(shared.ToJson()).Content.Count);
@@ -89,7 +89,7 @@ public sealed class AdfGraphContractTests {
     [Fact]
     public void NumericallyEquivalentEnumValuesPassThePinnedJsonSchema() {
         var heading = new AdfNode("heading").SetAttribute("level", 1.0m);
-        heading.Content.Add(AdfNode.TextNode("Heading"));
+        heading.AddContent(AdfNode.TextNode("Heading"));
         var document = AdfDocument.Create(new[] { heading });
         Assert.True(document.Validate().IsValid);
         Assert.Equal(1, heading.GetInt32Attribute("level"));

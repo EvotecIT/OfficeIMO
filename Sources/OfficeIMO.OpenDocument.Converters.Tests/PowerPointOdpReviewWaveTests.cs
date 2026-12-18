@@ -105,8 +105,8 @@ public sealed class PowerPointOdpReviewWaveTests {
         PowerPointTextBox box = source.AddSlide(PowerPointSlideLayoutType.Blank)
             .AddTextBox("Indented",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40));
         PowerPointParagraph paragraph = box.Paragraphs.Single();
-        paragraph.LeftMargin = global::OfficeIMO.OfficeLength.Points(24);
-        paragraph.Indent = global::OfficeIMO.OfficeLength.Points(-12);
+        paragraph.IndentStart = global::OfficeIMO.OfficeLength.Points(24);
+        paragraph.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(-12);
         paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Points(8);
         using var fixture = new PowerPointPptxFixture(source);
         fixture.Package.PresentationPart!.SlideParts.Single().Slide!

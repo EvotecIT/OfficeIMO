@@ -52,12 +52,12 @@ namespace OfficeIMO.Tests {
             AssertCellHasColorPatch(rendered!, todayCell, OfficeColor.FromRgb(198, 239, 206), tolerance: 3);
             AssertCellHasColorPatch(rendered!, last7DaysCell, OfficeColor.FromRgb(219, 234, 254), tolerance: 3);
 
-            ExcelConditionalFormattingInfo today = Assert.Single(sheet.GetConditionalFormattingRules("A1:A3"), rule => rule.Type == "TimePeriod");
-            ExcelConditionalFormattingInfo last7Days = Assert.Single(sheet.GetConditionalFormattingRules("B1:B3"), rule => rule.Type == "TimePeriod");
-            Assert.Equal(nameof(TimePeriodValues.Today), today.TimePeriod);
-            Assert.Equal(nameof(TimePeriodValues.Last7Days), last7Days.TimePeriod);
-            Assert.Equal("FFC6EFCE", today.DifferentialFillColorArgb);
-            Assert.Equal("FFDBEAFE", last7Days.DifferentialFillColorArgb);
+            ExcelConditionalFormat today = Assert.Single(sheet.GetConditionalFormattingRules("A1:A3"), rule => rule.Type == ExcelConditionalFormatType.TimePeriod);
+            ExcelConditionalFormat last7Days = Assert.Single(sheet.GetConditionalFormattingRules("B1:B3"), rule => rule.Type == ExcelConditionalFormatType.TimePeriod);
+            Assert.Equal(ExcelConditionalTimePeriod.Today, today.TimePeriod);
+            Assert.Equal(ExcelConditionalTimePeriod.Last7Days, last7Days.TimePeriod);
+            Assert.Equal(OfficeColor.Parse("#C6EFCE"), today.DifferentialFillColor);
+            Assert.Equal(OfficeColor.Parse("#DBEAFE"), last7Days.DifferentialFillColor);
         }
 
         private static void AssertCellHasColorPatch(OfficeRasterImage image, ExcelVisualCell cell, OfficeColor expected, int tolerance) {

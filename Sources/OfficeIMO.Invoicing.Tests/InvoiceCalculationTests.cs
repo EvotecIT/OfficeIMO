@@ -9,9 +9,9 @@ public class InvoiceCalculationTests {
         invoice.Lines[0].Quantity = 3m;
         invoice.Lines[0].PriceBaseQuantity = 2m;
         invoice.Lines[0].UnitPrice = 10m;
-        invoice.Lines[0].AllowancesAndCharges.Add(new InvoiceAllowanceCharge { Amount = 1m, Reason = "Line discount" });
-        invoice.Lines.Add(new InvoiceLine { Id = "2", Name = "Books", Quantity = 2m, UnitPrice = 5m, Tax = new InvoiceTaxCategory { Code = "S", Rate = 7m } });
-        invoice.AllowancesAndCharges.Add(new InvoiceAllowanceCharge { IsCharge = true, Amount = 2m, Reason = "Delivery", Tax = new InvoiceTaxCategory { Code = "S", Rate = 19m } });
+        invoice.Lines[0].AddAllowanceCharge(new InvoiceAllowanceCharge { Amount = 1m, Reason = "Line discount" });
+        invoice.AddLine(new InvoiceLine { Id = "2", Name = "Books", Quantity = 2m, UnitPrice = 5m, Tax = new InvoiceTaxCategory { Code = "S", Rate = 7m } });
+        invoice.AddAllowanceCharge(new InvoiceAllowanceCharge { IsCharge = true, Amount = 2m, Reason = "Delivery", Tax = new InvoiceTaxCategory { Code = "S", Rate = 19m } });
         invoice.PrepaidAmount = 5m;
         invoice.RoundingAmount = 0.01m;
         InvoiceModelValidationResult validation = InvoiceModelValidator.Validate(invoice);
@@ -61,7 +61,7 @@ public class InvoiceCalculationTests {
         decimal formula = InvoiceCalculator.Calculate(invoice).Lines[0].NetAmount;
         invoice.Lines[0].DeclaredNetAmount = formula + 0.01m;
         InvoiceCalculation initial = InvoiceCalculator.Calculate(invoice);
-        invoice.DeclaredTaxes.Add(new InvoiceDeclaredTax {
+        invoice.AddDeclaredTax(new InvoiceDeclaredTax {
             Category = new InvoiceTaxCategory { Code = "S", Rate = 19m },
             TaxableAmount = initial.LineNetTotal, TaxAmount = initial.TaxTotal + 0.01m
         });
@@ -91,11 +91,11 @@ public class InvoiceCalculationTests {
     public void RecalculationUsesEditedExemptionInsteadOfStaleDeclaredReason(bool documentAdjustment) {
         Invoice invoice = Example();
         var edited = new InvoiceTaxCategory { Code = "E", Rate = 0m, ExemptionReason = "Updated exemption" };
-        if (documentAdjustment) invoice.AllowancesAndCharges.Add(new InvoiceAllowanceCharge {
+        if (documentAdjustment) invoice.AddAllowanceCharge(new InvoiceAllowanceCharge {
             IsCharge = true, Amount = 10m, Reason = "Service", Tax = edited
         });
         else invoice.Lines[0].Tax = edited;
-        invoice.DeclaredTaxes.Add(new InvoiceDeclaredTax {
+        invoice.AddDeclaredTax(new InvoiceDeclaredTax {
             Category = new InvoiceTaxCategory { Code = "E", Rate = 0m, ExemptionReason = "Original exemption", ExemptionReasonCode = "VATEX-EU-132" },
             TaxableAmount = 1m, TaxAmount = 0m
         });
@@ -114,7 +114,7 @@ public class InvoiceCalculationTests {
     public void RecalculationPreservesHeaderOnlyImportedExemption() {
         Invoice invoice = Example();
         invoice.Lines[0].Tax = new InvoiceTaxCategory { Code = "E", Rate = 0m };
-        invoice.DeclaredTaxes.Add(new InvoiceDeclaredTax {
+        invoice.AddDeclaredTax(new InvoiceDeclaredTax {
             Category = new InvoiceTaxCategory { Code = "E", Rate = 0m, ExemptionReason = "Imported exemption", ExemptionReasonCode = "VATEX-EU-132" }
         });
         InvoiceCalculator.UpdateDeclaredAmounts(invoice);

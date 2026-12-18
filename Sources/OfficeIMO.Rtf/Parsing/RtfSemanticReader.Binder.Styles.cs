@@ -421,7 +421,7 @@ internal static partial class RtfSemanticReader {
                 FontId = fontId,
                 ForegroundColorIndex = foregroundColorIndex,
                 HighlightColorIndex = highlightColorIndex,
-                ParagraphAlignment = paragraphAlignment,
+                Alignment = paragraphAlignment,
                 ParagraphDirection = paragraphDirection,
                 LeftIndentTwips = leftIndent,
                 RightIndentTwips = rightIndent,

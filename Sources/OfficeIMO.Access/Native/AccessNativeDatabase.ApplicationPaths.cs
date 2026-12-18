@@ -59,7 +59,7 @@ namespace OfficeIMO.Access {
                 if (!stream.Path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
                 if (stream.Payload.Length > maximumBytes - total) throw new InvalidDataException("The Access VBA streams exceed the configured project byte limit.");
                 total += stream.Payload.Length;
-                streams.Add(stream.Path.Substring(prefix.Length), stream.Payload.GetBytes());
+                streams.Add(stream.Path.Substring(prefix.Length), stream.Payload.ToBytes());
             }
             if (streams.Count == 0) throw new InvalidOperationException("The Access database has no stored VBA project.");
             OfficeCompoundFileEntry? originalRoot = _applicationEntries.SingleOrDefault(x => x.Path.Equals(prefix.TrimEnd('/'), StringComparison.OrdinalIgnoreCase));

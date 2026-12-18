@@ -31,11 +31,9 @@ OfficeIMO.Invoicing.Fa3InvoiceAnnotations.TriangularTransaction.get -> bool
 OfficeIMO.Invoicing.Fa3InvoiceAnnotations.TriangularTransaction.set -> void
 OfficeIMO.Invoicing.Fa3InvoiceAnnotationsFluent
 OfficeIMO.Invoicing.Fa3InvoiceDeclarations
-OfficeIMO.Invoicing.Fa3InvoiceDeclarations.AdvanceInvoiceReferences.get -> System.Collections.Generic.IList<OfficeIMO.Invoicing.Fa3AdvanceInvoiceReference!>!
 OfficeIMO.Invoicing.Fa3InvoiceDeclarations.Annotations.get -> OfficeIMO.Invoicing.Fa3InvoiceAnnotations!
 OfficeIMO.Invoicing.Fa3InvoiceDeclarations.Annotations.set -> void
 OfficeIMO.Invoicing.Fa3InvoiceDeclarations.Clone() -> OfficeIMO.Invoicing.Fa3InvoiceDeclarations!
-OfficeIMO.Invoicing.Fa3InvoiceDeclarations.CorrectionKsefNumbers.get -> System.Collections.Generic.IDictionary<string!, string!>!
 OfficeIMO.Invoicing.Fa3InvoiceDeclarations.CorrectionReason.get -> string?
 OfficeIMO.Invoicing.Fa3InvoiceDeclarations.CorrectionReason.set -> void
 OfficeIMO.Invoicing.Fa3InvoiceDeclarations.CorrectionTimingCode.get -> int?
@@ -47,7 +45,6 @@ OfficeIMO.Invoicing.Fa3InvoiceDeclarations.FiscalAmounts.get -> OfficeIMO.Invoic
 OfficeIMO.Invoicing.Fa3InvoiceDeclarations.FiscalAmounts.set -> void
 OfficeIMO.Invoicing.Fa3InvoiceDeclarations.Kind.get -> OfficeIMO.Invoicing.Fa3InvoiceKind
 OfficeIMO.Invoicing.Fa3InvoiceDeclarations.Kind.set -> void
-OfficeIMO.Invoicing.Fa3InvoiceDeclarations.LineTaxLabels.get -> System.Collections.Generic.IDictionary<string!, string!>!
 OfficeIMO.Invoicing.Fa3InvoiceDeclarations.Order.get -> OfficeIMO.Invoicing.Fa3Order?
 OfficeIMO.Invoicing.Fa3InvoiceDeclarations.Order.set -> void
 OfficeIMO.Invoicing.Fa3InvoiceDeclarations.PlaceOfIssue.get -> string?
@@ -56,7 +53,6 @@ OfficeIMO.Invoicing.Fa3InvoiceDeclarations.PreviousAdvanceOrSettlementTotal.get 
 OfficeIMO.Invoicing.Fa3InvoiceDeclarations.PreviousAdvanceOrSettlementTotal.set -> void
 OfficeIMO.Invoicing.Fa3InvoiceDeclarations.SystemInfo.get -> string?
 OfficeIMO.Invoicing.Fa3InvoiceDeclarations.SystemInfo.set -> void
-OfficeIMO.Invoicing.Fa3InvoiceDeclarations.UnitLabels.get -> System.Collections.Generic.IDictionary<string!, string!>!
 OfficeIMO.Invoicing.Fa3InvoiceDeclarationsFluent
 OfficeIMO.Invoicing.Fa3InvoiceDetails
 OfficeIMO.Invoicing.Fa3InvoiceDetails.CommonMappingDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Invoicing.InvoiceDiagnostic!>!
@@ -106,8 +102,6 @@ OfficeIMO.Invoicing.Fa3TaxSummary.TaxableAmount.get -> decimal
 OfficeIMO.Invoicing.Invoice
 OfficeIMO.Invoicing.Invoice.AccountingReference.get -> string?
 OfficeIMO.Invoicing.Invoice.AccountingReference.set -> void
-OfficeIMO.Invoicing.Invoice.AddLine(OfficeIMO.Invoicing.InvoiceLine! line) -> OfficeIMO.Invoicing.InvoiceLine!
-OfficeIMO.Invoicing.Invoice.AllowancesAndCharges.get -> System.Collections.Generic.IList<OfficeIMO.Invoicing.InvoiceAllowanceCharge!>!
 OfficeIMO.Invoicing.Invoice.BusinessProcessId.get -> string?
 OfficeIMO.Invoicing.Invoice.BusinessProcessId.set -> void
 OfficeIMO.Invoicing.Invoice.Buyer.get -> OfficeIMO.Invoicing.InvoiceParty!
@@ -121,7 +115,6 @@ OfficeIMO.Invoicing.Invoice.CreditorIdentifier.get -> string?
 OfficeIMO.Invoicing.Invoice.CreditorIdentifier.set -> void
 OfficeIMO.Invoicing.Invoice.Currency.get -> string!
 OfficeIMO.Invoicing.Invoice.Currency.set -> void
-OfficeIMO.Invoicing.Invoice.DeclaredTaxes.get -> System.Collections.Generic.IList<OfficeIMO.Invoicing.InvoiceDeclaredTax!>!
 OfficeIMO.Invoicing.Invoice.DeclaredTotals.get -> OfficeIMO.Invoicing.InvoiceDeclaredTotals?
 OfficeIMO.Invoicing.Invoice.DeclaredTotals.set -> void
 OfficeIMO.Invoicing.Invoice.Delivery.get -> OfficeIMO.Invoicing.InvoiceDelivery?
@@ -135,8 +128,6 @@ OfficeIMO.Invoicing.Invoice.DueDate.set -> void
 OfficeIMO.Invoicing.Invoice.Invoice() -> void
 OfficeIMO.Invoicing.Invoice.IssueDate.get -> System.DateTime
 OfficeIMO.Invoicing.Invoice.IssueDate.set -> void
-OfficeIMO.Invoicing.Invoice.Lines.get -> System.Collections.Generic.IList<OfficeIMO.Invoicing.InvoiceLine!>!
-OfficeIMO.Invoicing.Invoice.Notes.get -> System.Collections.Generic.IList<OfficeIMO.Invoicing.InvoiceNote!>!
 OfficeIMO.Invoicing.Invoice.Number.get -> string!
 OfficeIMO.Invoicing.Invoice.Number.set -> void
 OfficeIMO.Invoicing.Invoice.ObjectIdentifier.get -> OfficeIMO.Invoicing.InvoiceIdentifier?
@@ -147,10 +138,8 @@ OfficeIMO.Invoicing.Invoice.PaymentReference.get -> string?
 OfficeIMO.Invoicing.Invoice.PaymentReference.set -> void
 OfficeIMO.Invoicing.Invoice.PaymentTerms.get -> string?
 OfficeIMO.Invoicing.Invoice.PaymentTerms.set -> void
-OfficeIMO.Invoicing.Invoice.Payments.get -> System.Collections.Generic.IList<OfficeIMO.Invoicing.InvoicePayment!>!
 OfficeIMO.Invoicing.Invoice.Period.get -> OfficeIMO.Invoicing.InvoicePeriod?
 OfficeIMO.Invoicing.Invoice.Period.set -> void
-OfficeIMO.Invoicing.Invoice.PrecedingInvoices.get -> System.Collections.Generic.IList<OfficeIMO.Invoicing.InvoiceReference!>!
 OfficeIMO.Invoicing.Invoice.PrepaidAmount.get -> decimal
 OfficeIMO.Invoicing.Invoice.PrepaidAmount.set -> void
 OfficeIMO.Invoicing.Invoice.ProjectReference.get -> string?
@@ -165,7 +154,6 @@ OfficeIMO.Invoicing.Invoice.SalesOrderReference.get -> string?
 OfficeIMO.Invoicing.Invoice.SalesOrderReference.set -> void
 OfficeIMO.Invoicing.Invoice.Seller.get -> OfficeIMO.Invoicing.InvoiceParty!
 OfficeIMO.Invoicing.Invoice.Seller.set -> void
-OfficeIMO.Invoicing.Invoice.SupportingDocuments.get -> System.Collections.Generic.IList<OfficeIMO.Invoicing.InvoiceSupportingDocument!>!
 OfficeIMO.Invoicing.Invoice.TaxAmountInAccountingCurrency.get -> decimal?
 OfficeIMO.Invoicing.Invoice.TaxAmountInAccountingCurrency.set -> void
 OfficeIMO.Invoicing.Invoice.TaxCurrency.get -> string?
@@ -340,11 +328,8 @@ OfficeIMO.Invoicing.InvoiceItemClassificationFluent
 OfficeIMO.Invoicing.InvoiceLine
 OfficeIMO.Invoicing.InvoiceLine.AccountingReference.get -> string?
 OfficeIMO.Invoicing.InvoiceLine.AccountingReference.set -> void
-OfficeIMO.Invoicing.InvoiceLine.AllowancesAndCharges.get -> System.Collections.Generic.IList<OfficeIMO.Invoicing.InvoiceAllowanceCharge!>!
-OfficeIMO.Invoicing.InvoiceLine.Attributes.get -> System.Collections.Generic.IList<OfficeIMO.Invoicing.InvoiceItemAttribute!>!
 OfficeIMO.Invoicing.InvoiceLine.BuyerItemIdentifier.get -> string?
 OfficeIMO.Invoicing.InvoiceLine.BuyerItemIdentifier.set -> void
-OfficeIMO.Invoicing.InvoiceLine.Classifications.get -> System.Collections.Generic.IList<OfficeIMO.Invoicing.InvoiceItemClassification!>!
 OfficeIMO.Invoicing.InvoiceLine.DeclaredNetAmount.get -> decimal?
 OfficeIMO.Invoicing.InvoiceLine.DeclaredNetAmount.set -> void
 OfficeIMO.Invoicing.InvoiceLine.Description.get -> string?
@@ -412,7 +397,6 @@ OfficeIMO.Invoicing.InvoiceParty.Contact.get -> OfficeIMO.Invoicing.InvoiceConta
 OfficeIMO.Invoicing.InvoiceParty.Contact.set -> void
 OfficeIMO.Invoicing.InvoiceParty.ElectronicAddress.get -> OfficeIMO.Invoicing.InvoiceIdentifier?
 OfficeIMO.Invoicing.InvoiceParty.ElectronicAddress.set -> void
-OfficeIMO.Invoicing.InvoiceParty.Identifiers.get -> System.Collections.Generic.IList<OfficeIMO.Invoicing.InvoiceIdentifier!>!
 OfficeIMO.Invoicing.InvoiceParty.InvoiceParty() -> void
 OfficeIMO.Invoicing.InvoiceParty.LegalInformation.get -> string?
 OfficeIMO.Invoicing.InvoiceParty.LegalInformation.set -> void
@@ -420,7 +404,6 @@ OfficeIMO.Invoicing.InvoiceParty.LegalRegistration.get -> OfficeIMO.Invoicing.In
 OfficeIMO.Invoicing.InvoiceParty.LegalRegistration.set -> void
 OfficeIMO.Invoicing.InvoiceParty.Name.get -> string!
 OfficeIMO.Invoicing.InvoiceParty.Name.set -> void
-OfficeIMO.Invoicing.InvoiceParty.TaxRegistrations.get -> System.Collections.Generic.IList<OfficeIMO.Invoicing.InvoiceTaxRegistration!>!
 OfficeIMO.Invoicing.InvoiceParty.TradingName.get -> string?
 OfficeIMO.Invoicing.InvoiceParty.TradingName.set -> void
 OfficeIMO.Invoicing.InvoicePartyFluent
@@ -648,8 +631,6 @@ static OfficeIMO.Invoicing.Fa3InvoiceAnnotationsFluent.ReverseCharge(this Office
 static OfficeIMO.Invoicing.Fa3InvoiceAnnotationsFluent.SelfBilling(this OfficeIMO.Invoicing.Fa3InvoiceAnnotations! fa3InvoiceAnnotations, bool value = true) -> OfficeIMO.Invoicing.Fa3InvoiceAnnotations!
 static OfficeIMO.Invoicing.Fa3InvoiceAnnotationsFluent.SplitPayment(this OfficeIMO.Invoicing.Fa3InvoiceAnnotations! fa3InvoiceAnnotations, bool value = true) -> OfficeIMO.Invoicing.Fa3InvoiceAnnotations!
 static OfficeIMO.Invoicing.Fa3InvoiceAnnotationsFluent.TriangularTransaction(this OfficeIMO.Invoicing.Fa3InvoiceAnnotations! fa3InvoiceAnnotations, bool value = true) -> OfficeIMO.Invoicing.Fa3InvoiceAnnotations!
-static OfficeIMO.Invoicing.Fa3InvoiceDeclarationsFluent.AdvanceInvoiceReference(this OfficeIMO.Invoicing.Fa3InvoiceDeclarations! fa3InvoiceDeclarations, OfficeIMO.Invoicing.Fa3AdvanceInvoiceReference! item) -> OfficeIMO.Invoicing.Fa3InvoiceDeclarations!
-static OfficeIMO.Invoicing.Fa3InvoiceDeclarationsFluent.AdvanceInvoiceReferences(this OfficeIMO.Invoicing.Fa3InvoiceDeclarations! fa3InvoiceDeclarations, System.Collections.Generic.IEnumerable<OfficeIMO.Invoicing.Fa3AdvanceInvoiceReference!>! items) -> OfficeIMO.Invoicing.Fa3InvoiceDeclarations!
 static OfficeIMO.Invoicing.Fa3InvoiceDeclarationsFluent.Annotations(this OfficeIMO.Invoicing.Fa3InvoiceDeclarations! fa3InvoiceDeclarations, OfficeIMO.Invoicing.Fa3InvoiceAnnotations! value) -> OfficeIMO.Invoicing.Fa3InvoiceDeclarations!
 static OfficeIMO.Invoicing.Fa3InvoiceDeclarationsFluent.Annotations(this OfficeIMO.Invoicing.Fa3InvoiceDeclarations! fa3InvoiceDeclarations, System.Action<OfficeIMO.Invoicing.Fa3InvoiceAnnotations!>! configure) -> OfficeIMO.Invoicing.Fa3InvoiceDeclarations!
 static OfficeIMO.Invoicing.Fa3InvoiceDeclarationsFluent.CorrectionReason(this OfficeIMO.Invoicing.Fa3InvoiceDeclarations! fa3InvoiceDeclarations, string? value) -> OfficeIMO.Invoicing.Fa3InvoiceDeclarations!
@@ -709,9 +690,6 @@ static OfficeIMO.Invoicing.InvoiceDeliveryFluent.Name(this OfficeIMO.Invoicing.I
 static OfficeIMO.Invoicing.InvoiceDocumentTypes.HasPresentationMapping(string? code) -> bool
 static OfficeIMO.Invoicing.InvoiceEditor.Recalculate(OfficeIMO.Invoicing.Invoice! invoice, decimal? taxExchangeRate = null) -> OfficeIMO.Invoicing.InvoiceEditResult!
 static OfficeIMO.Invoicing.InvoiceFluent.AccountingReference(this OfficeIMO.Invoicing.Invoice! invoice, string? value) -> OfficeIMO.Invoicing.Invoice!
-static OfficeIMO.Invoicing.InvoiceFluent.AllowancesAndCharge(this OfficeIMO.Invoicing.Invoice! invoice, OfficeIMO.Invoicing.InvoiceAllowanceCharge! item) -> OfficeIMO.Invoicing.Invoice!
-static OfficeIMO.Invoicing.InvoiceFluent.AllowancesAndCharge(this OfficeIMO.Invoicing.Invoice! invoice, System.Action<OfficeIMO.Invoicing.InvoiceAllowanceCharge!>! configure) -> OfficeIMO.Invoicing.Invoice!
-static OfficeIMO.Invoicing.InvoiceFluent.AllowancesAndCharges(this OfficeIMO.Invoicing.Invoice! invoice, System.Collections.Generic.IEnumerable<OfficeIMO.Invoicing.InvoiceAllowanceCharge!>! items) -> OfficeIMO.Invoicing.Invoice!
 static OfficeIMO.Invoicing.InvoiceFluent.BusinessProcessId(this OfficeIMO.Invoicing.Invoice! invoice, string? value) -> OfficeIMO.Invoicing.Invoice!
 static OfficeIMO.Invoicing.InvoiceFluent.Buyer(this OfficeIMO.Invoicing.Invoice! invoice, OfficeIMO.Invoicing.InvoiceParty! value) -> OfficeIMO.Invoicing.Invoice!
 static OfficeIMO.Invoicing.InvoiceFluent.Buyer(this OfficeIMO.Invoicing.Invoice! invoice, System.Action<OfficeIMO.Invoicing.InvoiceParty!>! configure) -> OfficeIMO.Invoicing.Invoice!
@@ -719,9 +697,6 @@ static OfficeIMO.Invoicing.InvoiceFluent.BuyerReference(this OfficeIMO.Invoicing
 static OfficeIMO.Invoicing.InvoiceFluent.ContractReference(this OfficeIMO.Invoicing.Invoice! invoice, string? value) -> OfficeIMO.Invoicing.Invoice!
 static OfficeIMO.Invoicing.InvoiceFluent.CreditorIdentifier(this OfficeIMO.Invoicing.Invoice! invoice, string? value) -> OfficeIMO.Invoicing.Invoice!
 static OfficeIMO.Invoicing.InvoiceFluent.Currency(this OfficeIMO.Invoicing.Invoice! invoice, string! value) -> OfficeIMO.Invoicing.Invoice!
-static OfficeIMO.Invoicing.InvoiceFluent.DeclaredTax(this OfficeIMO.Invoicing.Invoice! invoice, OfficeIMO.Invoicing.InvoiceDeclaredTax! item) -> OfficeIMO.Invoicing.Invoice!
-static OfficeIMO.Invoicing.InvoiceFluent.DeclaredTax(this OfficeIMO.Invoicing.Invoice! invoice, System.Action<OfficeIMO.Invoicing.InvoiceDeclaredTax!>! configure) -> OfficeIMO.Invoicing.Invoice!
-static OfficeIMO.Invoicing.InvoiceFluent.DeclaredTaxes(this OfficeIMO.Invoicing.Invoice! invoice, System.Collections.Generic.IEnumerable<OfficeIMO.Invoicing.InvoiceDeclaredTax!>! items) -> OfficeIMO.Invoicing.Invoice!
 static OfficeIMO.Invoicing.InvoiceFluent.DeclaredTotals(this OfficeIMO.Invoicing.Invoice! invoice, OfficeIMO.Invoicing.InvoiceDeclaredTotals? value) -> OfficeIMO.Invoicing.Invoice!
 static OfficeIMO.Invoicing.InvoiceFluent.DeclaredTotals(this OfficeIMO.Invoicing.Invoice! invoice, System.Action<OfficeIMO.Invoicing.InvoiceDeclaredTotals!>! configure) -> OfficeIMO.Invoicing.Invoice!
 static OfficeIMO.Invoicing.InvoiceFluent.Delivery(this OfficeIMO.Invoicing.Invoice! invoice, OfficeIMO.Invoicing.InvoiceDelivery? value) -> OfficeIMO.Invoicing.Invoice!
@@ -730,25 +705,15 @@ static OfficeIMO.Invoicing.InvoiceFluent.DespatchAdviceReference(this OfficeIMO.
 static OfficeIMO.Invoicing.InvoiceFluent.DirectDebitMandateReference(this OfficeIMO.Invoicing.Invoice! invoice, string? value) -> OfficeIMO.Invoicing.Invoice!
 static OfficeIMO.Invoicing.InvoiceFluent.DueDate(this OfficeIMO.Invoicing.Invoice! invoice, System.DateTime? value) -> OfficeIMO.Invoicing.Invoice!
 static OfficeIMO.Invoicing.InvoiceFluent.IssueDate(this OfficeIMO.Invoicing.Invoice! invoice, System.DateTime value) -> OfficeIMO.Invoicing.Invoice!
-static OfficeIMO.Invoicing.InvoiceFluent.Line(this OfficeIMO.Invoicing.Invoice! invoice, OfficeIMO.Invoicing.InvoiceLine! item) -> OfficeIMO.Invoicing.Invoice!
-static OfficeIMO.Invoicing.InvoiceFluent.Line(this OfficeIMO.Invoicing.Invoice! invoice, System.Action<OfficeIMO.Invoicing.InvoiceLine!>! configure) -> OfficeIMO.Invoicing.Invoice!
-static OfficeIMO.Invoicing.InvoiceFluent.Lines(this OfficeIMO.Invoicing.Invoice! invoice, System.Collections.Generic.IEnumerable<OfficeIMO.Invoicing.InvoiceLine!>! items) -> OfficeIMO.Invoicing.Invoice!
-static OfficeIMO.Invoicing.InvoiceFluent.Note(this OfficeIMO.Invoicing.Invoice! invoice, OfficeIMO.Invoicing.InvoiceNote! item) -> OfficeIMO.Invoicing.Invoice!
-static OfficeIMO.Invoicing.InvoiceFluent.Notes(this OfficeIMO.Invoicing.Invoice! invoice, System.Collections.Generic.IEnumerable<OfficeIMO.Invoicing.InvoiceNote!>! items) -> OfficeIMO.Invoicing.Invoice!
 static OfficeIMO.Invoicing.InvoiceFluent.Number(this OfficeIMO.Invoicing.Invoice! invoice, string! value) -> OfficeIMO.Invoicing.Invoice!
 static OfficeIMO.Invoicing.InvoiceFluent.ObjectIdentifier(this OfficeIMO.Invoicing.Invoice! invoice, OfficeIMO.Invoicing.InvoiceIdentifier? value) -> OfficeIMO.Invoicing.Invoice!
 static OfficeIMO.Invoicing.InvoiceFluent.ObjectIdentifier(this OfficeIMO.Invoicing.Invoice! invoice, System.Action<OfficeIMO.Invoicing.InvoiceIdentifier!>! configure) -> OfficeIMO.Invoicing.Invoice!
 static OfficeIMO.Invoicing.InvoiceFluent.Payee(this OfficeIMO.Invoicing.Invoice! invoice, OfficeIMO.Invoicing.InvoiceParty? value) -> OfficeIMO.Invoicing.Invoice!
 static OfficeIMO.Invoicing.InvoiceFluent.Payee(this OfficeIMO.Invoicing.Invoice! invoice, System.Action<OfficeIMO.Invoicing.InvoiceParty!>! configure) -> OfficeIMO.Invoicing.Invoice!
-static OfficeIMO.Invoicing.InvoiceFluent.Payment(this OfficeIMO.Invoicing.Invoice! invoice, OfficeIMO.Invoicing.InvoicePayment! item) -> OfficeIMO.Invoicing.Invoice!
-static OfficeIMO.Invoicing.InvoiceFluent.Payment(this OfficeIMO.Invoicing.Invoice! invoice, System.Action<OfficeIMO.Invoicing.InvoicePayment!>! configure) -> OfficeIMO.Invoicing.Invoice!
 static OfficeIMO.Invoicing.InvoiceFluent.PaymentReference(this OfficeIMO.Invoicing.Invoice! invoice, string? value) -> OfficeIMO.Invoicing.Invoice!
 static OfficeIMO.Invoicing.InvoiceFluent.PaymentTerms(this OfficeIMO.Invoicing.Invoice! invoice, string? value) -> OfficeIMO.Invoicing.Invoice!
-static OfficeIMO.Invoicing.InvoiceFluent.Payments(this OfficeIMO.Invoicing.Invoice! invoice, System.Collections.Generic.IEnumerable<OfficeIMO.Invoicing.InvoicePayment!>! items) -> OfficeIMO.Invoicing.Invoice!
 static OfficeIMO.Invoicing.InvoiceFluent.Period(this OfficeIMO.Invoicing.Invoice! invoice, OfficeIMO.Invoicing.InvoicePeriod? value) -> OfficeIMO.Invoicing.Invoice!
 static OfficeIMO.Invoicing.InvoiceFluent.Period(this OfficeIMO.Invoicing.Invoice! invoice, System.Action<OfficeIMO.Invoicing.InvoicePeriod!>! configure) -> OfficeIMO.Invoicing.Invoice!
-static OfficeIMO.Invoicing.InvoiceFluent.PrecedingInvoice(this OfficeIMO.Invoicing.Invoice! invoice, OfficeIMO.Invoicing.InvoiceReference! item) -> OfficeIMO.Invoicing.Invoice!
-static OfficeIMO.Invoicing.InvoiceFluent.PrecedingInvoices(this OfficeIMO.Invoicing.Invoice! invoice, System.Collections.Generic.IEnumerable<OfficeIMO.Invoicing.InvoiceReference!>! items) -> OfficeIMO.Invoicing.Invoice!
 static OfficeIMO.Invoicing.InvoiceFluent.PrepaidAmount(this OfficeIMO.Invoicing.Invoice! invoice, decimal value) -> OfficeIMO.Invoicing.Invoice!
 static OfficeIMO.Invoicing.InvoiceFluent.ProjectReference(this OfficeIMO.Invoicing.Invoice! invoice, string? value) -> OfficeIMO.Invoicing.Invoice!
 static OfficeIMO.Invoicing.InvoiceFluent.PurchaseOrderReference(this OfficeIMO.Invoicing.Invoice! invoice, string? value) -> OfficeIMO.Invoicing.Invoice!
@@ -757,9 +722,6 @@ static OfficeIMO.Invoicing.InvoiceFluent.RoundingAmount(this OfficeIMO.Invoicing
 static OfficeIMO.Invoicing.InvoiceFluent.SalesOrderReference(this OfficeIMO.Invoicing.Invoice! invoice, string? value) -> OfficeIMO.Invoicing.Invoice!
 static OfficeIMO.Invoicing.InvoiceFluent.Seller(this OfficeIMO.Invoicing.Invoice! invoice, OfficeIMO.Invoicing.InvoiceParty! value) -> OfficeIMO.Invoicing.Invoice!
 static OfficeIMO.Invoicing.InvoiceFluent.Seller(this OfficeIMO.Invoicing.Invoice! invoice, System.Action<OfficeIMO.Invoicing.InvoiceParty!>! configure) -> OfficeIMO.Invoicing.Invoice!
-static OfficeIMO.Invoicing.InvoiceFluent.SupportingDocument(this OfficeIMO.Invoicing.Invoice! invoice, OfficeIMO.Invoicing.InvoiceSupportingDocument! item) -> OfficeIMO.Invoicing.Invoice!
-static OfficeIMO.Invoicing.InvoiceFluent.SupportingDocument(this OfficeIMO.Invoicing.Invoice! invoice, System.Action<OfficeIMO.Invoicing.InvoiceSupportingDocument!>! configure) -> OfficeIMO.Invoicing.Invoice!
-static OfficeIMO.Invoicing.InvoiceFluent.SupportingDocuments(this OfficeIMO.Invoicing.Invoice! invoice, System.Collections.Generic.IEnumerable<OfficeIMO.Invoicing.InvoiceSupportingDocument!>! items) -> OfficeIMO.Invoicing.Invoice!
 static OfficeIMO.Invoicing.InvoiceFluent.TaxAmountInAccountingCurrency(this OfficeIMO.Invoicing.Invoice! invoice, decimal? value) -> OfficeIMO.Invoicing.Invoice!
 static OfficeIMO.Invoicing.InvoiceFluent.TaxCurrency(this OfficeIMO.Invoicing.Invoice! invoice, string? value) -> OfficeIMO.Invoicing.Invoice!
 static OfficeIMO.Invoicing.InvoiceFluent.TaxPointDate(this OfficeIMO.Invoicing.Invoice! invoice, System.DateTime? value) -> OfficeIMO.Invoicing.Invoice!
@@ -776,16 +738,7 @@ static OfficeIMO.Invoicing.InvoiceItemClassificationFluent.ListId(this OfficeIMO
 static OfficeIMO.Invoicing.InvoiceItemClassificationFluent.ListVersion(this OfficeIMO.Invoicing.InvoiceItemClassification! invoiceItemClassification, string? value) -> OfficeIMO.Invoicing.InvoiceItemClassification!
 static OfficeIMO.Invoicing.InvoiceItemClassificationFluent.Value(this OfficeIMO.Invoicing.InvoiceItemClassification! invoiceItemClassification, string! value) -> OfficeIMO.Invoicing.InvoiceItemClassification!
 static OfficeIMO.Invoicing.InvoiceLineFluent.AccountingReference(this OfficeIMO.Invoicing.InvoiceLine! invoiceLine, string? value) -> OfficeIMO.Invoicing.InvoiceLine!
-static OfficeIMO.Invoicing.InvoiceLineFluent.AllowancesAndCharge(this OfficeIMO.Invoicing.InvoiceLine! invoiceLine, OfficeIMO.Invoicing.InvoiceAllowanceCharge! item) -> OfficeIMO.Invoicing.InvoiceLine!
-static OfficeIMO.Invoicing.InvoiceLineFluent.AllowancesAndCharge(this OfficeIMO.Invoicing.InvoiceLine! invoiceLine, System.Action<OfficeIMO.Invoicing.InvoiceAllowanceCharge!>! configure) -> OfficeIMO.Invoicing.InvoiceLine!
-static OfficeIMO.Invoicing.InvoiceLineFluent.AllowancesAndCharges(this OfficeIMO.Invoicing.InvoiceLine! invoiceLine, System.Collections.Generic.IEnumerable<OfficeIMO.Invoicing.InvoiceAllowanceCharge!>! items) -> OfficeIMO.Invoicing.InvoiceLine!
-static OfficeIMO.Invoicing.InvoiceLineFluent.Attribute(this OfficeIMO.Invoicing.InvoiceLine! invoiceLine, OfficeIMO.Invoicing.InvoiceItemAttribute! item) -> OfficeIMO.Invoicing.InvoiceLine!
-static OfficeIMO.Invoicing.InvoiceLineFluent.Attribute(this OfficeIMO.Invoicing.InvoiceLine! invoiceLine, System.Action<OfficeIMO.Invoicing.InvoiceItemAttribute!>! configure) -> OfficeIMO.Invoicing.InvoiceLine!
-static OfficeIMO.Invoicing.InvoiceLineFluent.Attributes(this OfficeIMO.Invoicing.InvoiceLine! invoiceLine, System.Collections.Generic.IEnumerable<OfficeIMO.Invoicing.InvoiceItemAttribute!>! items) -> OfficeIMO.Invoicing.InvoiceLine!
 static OfficeIMO.Invoicing.InvoiceLineFluent.BuyerItemIdentifier(this OfficeIMO.Invoicing.InvoiceLine! invoiceLine, string? value) -> OfficeIMO.Invoicing.InvoiceLine!
-static OfficeIMO.Invoicing.InvoiceLineFluent.Classification(this OfficeIMO.Invoicing.InvoiceLine! invoiceLine, OfficeIMO.Invoicing.InvoiceItemClassification! item) -> OfficeIMO.Invoicing.InvoiceLine!
-static OfficeIMO.Invoicing.InvoiceLineFluent.Classification(this OfficeIMO.Invoicing.InvoiceLine! invoiceLine, System.Action<OfficeIMO.Invoicing.InvoiceItemClassification!>! configure) -> OfficeIMO.Invoicing.InvoiceLine!
-static OfficeIMO.Invoicing.InvoiceLineFluent.Classifications(this OfficeIMO.Invoicing.InvoiceLine! invoiceLine, System.Collections.Generic.IEnumerable<OfficeIMO.Invoicing.InvoiceItemClassification!>! items) -> OfficeIMO.Invoicing.InvoiceLine!
 static OfficeIMO.Invoicing.InvoiceLineFluent.DeclaredNetAmount(this OfficeIMO.Invoicing.InvoiceLine! invoiceLine, decimal? value) -> OfficeIMO.Invoicing.InvoiceLine!
 static OfficeIMO.Invoicing.InvoiceLineFluent.Description(this OfficeIMO.Invoicing.InvoiceLine! invoiceLine, string? value) -> OfficeIMO.Invoicing.InvoiceLine!
 static OfficeIMO.Invoicing.InvoiceLineFluent.GrossPrice(this OfficeIMO.Invoicing.InvoiceLine! invoiceLine, decimal? value) -> OfficeIMO.Invoicing.InvoiceLine!
@@ -823,14 +776,10 @@ static OfficeIMO.Invoicing.InvoicePartyFluent.Contact(this OfficeIMO.Invoicing.I
 static OfficeIMO.Invoicing.InvoicePartyFluent.Contact(this OfficeIMO.Invoicing.InvoiceParty! invoiceParty, System.Action<OfficeIMO.Invoicing.InvoiceContact!>! configure) -> OfficeIMO.Invoicing.InvoiceParty!
 static OfficeIMO.Invoicing.InvoicePartyFluent.ElectronicAddress(this OfficeIMO.Invoicing.InvoiceParty! invoiceParty, OfficeIMO.Invoicing.InvoiceIdentifier? value) -> OfficeIMO.Invoicing.InvoiceParty!
 static OfficeIMO.Invoicing.InvoicePartyFluent.ElectronicAddress(this OfficeIMO.Invoicing.InvoiceParty! invoiceParty, System.Action<OfficeIMO.Invoicing.InvoiceIdentifier!>! configure) -> OfficeIMO.Invoicing.InvoiceParty!
-static OfficeIMO.Invoicing.InvoicePartyFluent.Identifier(this OfficeIMO.Invoicing.InvoiceParty! invoiceParty, OfficeIMO.Invoicing.InvoiceIdentifier! item) -> OfficeIMO.Invoicing.InvoiceParty!
-static OfficeIMO.Invoicing.InvoicePartyFluent.Identifiers(this OfficeIMO.Invoicing.InvoiceParty! invoiceParty, System.Collections.Generic.IEnumerable<OfficeIMO.Invoicing.InvoiceIdentifier!>! items) -> OfficeIMO.Invoicing.InvoiceParty!
 static OfficeIMO.Invoicing.InvoicePartyFluent.LegalInformation(this OfficeIMO.Invoicing.InvoiceParty! invoiceParty, string? value) -> OfficeIMO.Invoicing.InvoiceParty!
 static OfficeIMO.Invoicing.InvoicePartyFluent.LegalRegistration(this OfficeIMO.Invoicing.InvoiceParty! invoiceParty, OfficeIMO.Invoicing.InvoiceIdentifier? value) -> OfficeIMO.Invoicing.InvoiceParty!
 static OfficeIMO.Invoicing.InvoicePartyFluent.LegalRegistration(this OfficeIMO.Invoicing.InvoiceParty! invoiceParty, System.Action<OfficeIMO.Invoicing.InvoiceIdentifier!>! configure) -> OfficeIMO.Invoicing.InvoiceParty!
 static OfficeIMO.Invoicing.InvoicePartyFluent.Name(this OfficeIMO.Invoicing.InvoiceParty! invoiceParty, string! value) -> OfficeIMO.Invoicing.InvoiceParty!
-static OfficeIMO.Invoicing.InvoicePartyFluent.TaxRegistration(this OfficeIMO.Invoicing.InvoiceParty! invoiceParty, OfficeIMO.Invoicing.InvoiceTaxRegistration! item) -> OfficeIMO.Invoicing.InvoiceParty!
-static OfficeIMO.Invoicing.InvoicePartyFluent.TaxRegistrations(this OfficeIMO.Invoicing.InvoiceParty! invoiceParty, System.Collections.Generic.IEnumerable<OfficeIMO.Invoicing.InvoiceTaxRegistration!>! items) -> OfficeIMO.Invoicing.InvoiceParty!
 static OfficeIMO.Invoicing.InvoicePartyFluent.TradingName(this OfficeIMO.Invoicing.InvoiceParty! invoiceParty, string? value) -> OfficeIMO.Invoicing.InvoiceParty!
 static OfficeIMO.Invoicing.InvoicePaymentFluent.Account(this OfficeIMO.Invoicing.InvoicePayment! invoicePayment, OfficeIMO.Invoicing.InvoiceBankAccount? value) -> OfficeIMO.Invoicing.InvoicePayment!
 static OfficeIMO.Invoicing.InvoicePaymentFluent.Account(this OfficeIMO.Invoicing.InvoicePayment! invoicePayment, System.Action<OfficeIMO.Invoicing.InvoiceBankAccount!>! configure) -> OfficeIMO.Invoicing.InvoicePayment!
@@ -893,3 +842,67 @@ static OfficeIMO.Invoicing.InvoiceXmlOptionsFluent.Release(this OfficeIMO.Invoic
 static OfficeIMO.Invoicing.InvoiceXmlOptionsFluent.Syntax(this OfficeIMO.Invoicing.InvoiceXmlOptions! invoiceXmlOptions, OfficeIMO.Invoicing.InvoiceSyntax value) -> OfficeIMO.Invoicing.InvoiceXmlOptions!
 static OfficeIMO.Invoicing.Validation.Fa3SchemaBundle.LoadDirectory(string! directory) -> OfficeIMO.Invoicing.Validation.Fa3SchemaBundle!
 static OfficeIMO.Invoicing.Validation.InvoiceRuleBundle.Load(string! xRechnungArchivePath, string? peppolSchematronPath = null, string? facturXArchivePath = null) -> OfficeIMO.Invoicing.Validation.InvoiceRuleBundle!
+static OfficeIMO.Invoicing.InvoicePartyFluent.TaxRegistration(this OfficeIMO.Invoicing.InvoiceParty! invoiceParty, OfficeIMO.Invoicing.InvoiceTaxRegistration! taxRegistration, int? index = null) -> OfficeIMO.Invoicing.InvoiceParty!
+static OfficeIMO.Invoicing.InvoicePartyFluent.Identifier(this OfficeIMO.Invoicing.InvoiceParty! invoiceParty, OfficeIMO.Invoicing.InvoiceIdentifier! identifier, int? index = null) -> OfficeIMO.Invoicing.InvoiceParty!
+static OfficeIMO.Invoicing.InvoiceLineFluent.Attribute(this OfficeIMO.Invoicing.InvoiceLine! invoiceLine, OfficeIMO.Invoicing.InvoiceItemAttribute! attribute, int? index = null) -> OfficeIMO.Invoicing.InvoiceLine!
+static OfficeIMO.Invoicing.InvoiceLineFluent.Classification(this OfficeIMO.Invoicing.InvoiceLine! invoiceLine, OfficeIMO.Invoicing.InvoiceItemClassification! classification, int? index = null) -> OfficeIMO.Invoicing.InvoiceLine!
+static OfficeIMO.Invoicing.InvoiceLineFluent.AllowanceCharge(this OfficeIMO.Invoicing.InvoiceLine! invoiceLine, OfficeIMO.Invoicing.InvoiceAllowanceCharge! allowanceCharge, int? index = null) -> OfficeIMO.Invoicing.InvoiceLine!
+OfficeIMO.Invoicing.Invoice.AddLine(OfficeIMO.Invoicing.InvoiceLine! line, int? index = null) -> OfficeIMO.Invoicing.InvoiceLine!
+OfficeIMO.Invoicing.Invoice.Notes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Invoicing.InvoiceNote!>!
+OfficeIMO.Invoicing.Invoice.AddNote(OfficeIMO.Invoicing.InvoiceNote! note, int? index = null) -> OfficeIMO.Invoicing.InvoiceNote!
+OfficeIMO.Invoicing.Invoice.RemoveNote(OfficeIMO.Invoicing.InvoiceNote! note) -> bool
+OfficeIMO.Invoicing.Invoice.PrecedingInvoices.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Invoicing.InvoiceReference!>!
+OfficeIMO.Invoicing.Invoice.RemovePrecedingInvoice(OfficeIMO.Invoicing.InvoiceReference! precedingInvoice) -> bool
+OfficeIMO.Invoicing.Invoice.AddPrecedingInvoice(OfficeIMO.Invoicing.InvoiceReference! precedingInvoice, int? index = null) -> OfficeIMO.Invoicing.InvoiceReference!
+OfficeIMO.Invoicing.Invoice.SupportingDocuments.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Invoicing.InvoiceSupportingDocument!>!
+OfficeIMO.Invoicing.Invoice.AddSupportingDocument(OfficeIMO.Invoicing.InvoiceSupportingDocument! supportingDocument, int? index = null) -> OfficeIMO.Invoicing.InvoiceSupportingDocument!
+OfficeIMO.Invoicing.Invoice.Lines.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Invoicing.InvoiceLine!>!
+OfficeIMO.Invoicing.Invoice.RemoveSupportingDocument(OfficeIMO.Invoicing.InvoiceSupportingDocument! supportingDocument) -> bool
+OfficeIMO.Invoicing.Invoice.RemoveLine(OfficeIMO.Invoicing.InvoiceLine! line) -> bool
+OfficeIMO.Invoicing.Invoice.AllowancesAndCharges.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Invoicing.InvoiceAllowanceCharge!>!
+OfficeIMO.Invoicing.Invoice.Payments.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Invoicing.InvoicePayment!>!
+OfficeIMO.Invoicing.Invoice.AddAllowanceCharge(OfficeIMO.Invoicing.InvoiceAllowanceCharge! allowanceCharge, int? index = null) -> OfficeIMO.Invoicing.InvoiceAllowanceCharge!
+OfficeIMO.Invoicing.Invoice.AddPayment(OfficeIMO.Invoicing.InvoicePayment! payment, int? index = null) -> OfficeIMO.Invoicing.InvoicePayment!
+OfficeIMO.Invoicing.Invoice.RemoveAllowanceCharge(OfficeIMO.Invoicing.InvoiceAllowanceCharge! allowanceCharge) -> bool
+OfficeIMO.Invoicing.Invoice.RemovePayment(OfficeIMO.Invoicing.InvoicePayment! payment) -> bool
+OfficeIMO.Invoicing.Invoice.DeclaredTaxes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Invoicing.InvoiceDeclaredTax!>!
+OfficeIMO.Invoicing.Invoice.AddDeclaredTax(OfficeIMO.Invoicing.InvoiceDeclaredTax! declaredTax, int? index = null) -> OfficeIMO.Invoicing.InvoiceDeclaredTax!
+OfficeIMO.Invoicing.Invoice.RemoveDeclaredTax(OfficeIMO.Invoicing.InvoiceDeclaredTax! declaredTax) -> bool
+static OfficeIMO.Invoicing.InvoiceFluent.DeclaredTax(this OfficeIMO.Invoicing.Invoice! invoice, OfficeIMO.Invoicing.InvoiceDeclaredTax! declaredTax, int? index = null) -> OfficeIMO.Invoicing.Invoice!
+static OfficeIMO.Invoicing.InvoiceFluent.Payment(this OfficeIMO.Invoicing.Invoice! invoice, OfficeIMO.Invoicing.InvoicePayment! payment, int? index = null) -> OfficeIMO.Invoicing.Invoice!
+static OfficeIMO.Invoicing.InvoiceFluent.AllowanceCharge(this OfficeIMO.Invoicing.Invoice! invoice, OfficeIMO.Invoicing.InvoiceAllowanceCharge! allowanceCharge, int? index = null) -> OfficeIMO.Invoicing.Invoice!
+static OfficeIMO.Invoicing.InvoiceFluent.SupportingDocument(this OfficeIMO.Invoicing.Invoice! invoice, OfficeIMO.Invoicing.InvoiceSupportingDocument! supportingDocument, int? index = null) -> OfficeIMO.Invoicing.Invoice!
+static OfficeIMO.Invoicing.InvoiceFluent.PrecedingInvoice(this OfficeIMO.Invoicing.Invoice! invoice, OfficeIMO.Invoicing.InvoiceReference! precedingInvoice, int? index = null) -> OfficeIMO.Invoicing.Invoice!
+static OfficeIMO.Invoicing.InvoiceFluent.Note(this OfficeIMO.Invoicing.Invoice! invoice, OfficeIMO.Invoicing.InvoiceNote! note, int? index = null) -> OfficeIMO.Invoicing.Invoice!
+static OfficeIMO.Invoicing.InvoiceFluent.Line(this OfficeIMO.Invoicing.Invoice! invoice, OfficeIMO.Invoicing.InvoiceLine! line, int? index = null) -> OfficeIMO.Invoicing.Invoice!
+static OfficeIMO.Invoicing.Fa3InvoiceDeclarationsFluent.LineTaxLabel(this OfficeIMO.Invoicing.Fa3InvoiceDeclarations! fa3InvoiceDeclarations, string! lineId, string! label) -> OfficeIMO.Invoicing.Fa3InvoiceDeclarations!
+static OfficeIMO.Invoicing.Fa3InvoiceDeclarationsFluent.UnitLabel(this OfficeIMO.Invoicing.Fa3InvoiceDeclarations! fa3InvoiceDeclarations, string! unitCode, string! label) -> OfficeIMO.Invoicing.Fa3InvoiceDeclarations!
+static OfficeIMO.Invoicing.Fa3InvoiceDeclarationsFluent.AdvanceInvoiceReference(this OfficeIMO.Invoicing.Fa3InvoiceDeclarations! fa3InvoiceDeclarations, OfficeIMO.Invoicing.Fa3AdvanceInvoiceReference! advanceInvoiceReference, int? index = null) -> OfficeIMO.Invoicing.Fa3InvoiceDeclarations!
+static OfficeIMO.Invoicing.Fa3InvoiceDeclarationsFluent.CorrectionKsefNumber(this OfficeIMO.Invoicing.Fa3InvoiceDeclarations! fa3InvoiceDeclarations, string! referenceNumber, string! ksefNumber) -> OfficeIMO.Invoicing.Fa3InvoiceDeclarations!
+OfficeIMO.Invoicing.InvoiceLine.AllowancesAndCharges.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Invoicing.InvoiceAllowanceCharge!>!
+OfficeIMO.Invoicing.InvoiceLine.AddAllowanceCharge(OfficeIMO.Invoicing.InvoiceAllowanceCharge! allowanceCharge, int? index = null) -> OfficeIMO.Invoicing.InvoiceAllowanceCharge!
+OfficeIMO.Invoicing.InvoiceLine.RemoveAllowanceCharge(OfficeIMO.Invoicing.InvoiceAllowanceCharge! allowanceCharge) -> bool
+OfficeIMO.Invoicing.InvoiceLine.Classifications.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Invoicing.InvoiceItemClassification!>!
+OfficeIMO.Invoicing.InvoiceLine.AddClassification(OfficeIMO.Invoicing.InvoiceItemClassification! classification, int? index = null) -> OfficeIMO.Invoicing.InvoiceItemClassification!
+OfficeIMO.Invoicing.InvoiceLine.RemoveClassification(OfficeIMO.Invoicing.InvoiceItemClassification! classification) -> bool
+OfficeIMO.Invoicing.InvoiceLine.Attributes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Invoicing.InvoiceItemAttribute!>!
+OfficeIMO.Invoicing.InvoiceLine.AddAttribute(OfficeIMO.Invoicing.InvoiceItemAttribute! attribute, int? index = null) -> OfficeIMO.Invoicing.InvoiceItemAttribute!
+OfficeIMO.Invoicing.InvoiceLine.RemoveAttribute(OfficeIMO.Invoicing.InvoiceItemAttribute! attribute) -> bool
+OfficeIMO.Invoicing.InvoiceParty.Identifiers.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Invoicing.InvoiceIdentifier!>!
+OfficeIMO.Invoicing.InvoiceParty.AddIdentifier(OfficeIMO.Invoicing.InvoiceIdentifier! identifier, int? index = null) -> OfficeIMO.Invoicing.InvoiceIdentifier!
+OfficeIMO.Invoicing.InvoiceParty.RemoveIdentifier(OfficeIMO.Invoicing.InvoiceIdentifier! identifier) -> bool
+OfficeIMO.Invoicing.InvoiceParty.TaxRegistrations.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Invoicing.InvoiceTaxRegistration!>!
+OfficeIMO.Invoicing.InvoiceParty.AddTaxRegistration(OfficeIMO.Invoicing.InvoiceTaxRegistration! taxRegistration, int? index = null) -> OfficeIMO.Invoicing.InvoiceTaxRegistration!
+OfficeIMO.Invoicing.InvoiceParty.RemoveTaxRegistration(OfficeIMO.Invoicing.InvoiceTaxRegistration! taxRegistration) -> bool
+OfficeIMO.Invoicing.Fa3InvoiceDeclarations.CorrectionKsefNumbers.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+OfficeIMO.Invoicing.Fa3InvoiceDeclarations.SetCorrectionKsefNumber(string! referenceNumber, string! ksefNumber) -> void
+OfficeIMO.Invoicing.Fa3InvoiceDeclarations.RemoveCorrectionKsefNumber(string! referenceNumber) -> bool
+OfficeIMO.Invoicing.Fa3InvoiceDeclarations.AdvanceInvoiceReferences.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Invoicing.Fa3AdvanceInvoiceReference!>!
+OfficeIMO.Invoicing.Fa3InvoiceDeclarations.AddAdvanceInvoiceReference(OfficeIMO.Invoicing.Fa3AdvanceInvoiceReference! advanceInvoiceReference, int? index = null) -> OfficeIMO.Invoicing.Fa3AdvanceInvoiceReference!
+OfficeIMO.Invoicing.Fa3InvoiceDeclarations.RemoveAdvanceInvoiceReference(OfficeIMO.Invoicing.Fa3AdvanceInvoiceReference! advanceInvoiceReference) -> bool
+OfficeIMO.Invoicing.Fa3InvoiceDeclarations.UnitLabels.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+OfficeIMO.Invoicing.Fa3InvoiceDeclarations.SetUnitLabel(string! unitCode, string! label) -> void
+OfficeIMO.Invoicing.Fa3InvoiceDeclarations.RemoveUnitLabel(string! unitCode) -> bool
+OfficeIMO.Invoicing.Fa3InvoiceDeclarations.LineTaxLabels.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+OfficeIMO.Invoicing.Fa3InvoiceDeclarations.SetLineTaxLabel(string! lineId, string! label) -> void
+OfficeIMO.Invoicing.Fa3InvoiceDeclarations.RemoveLineTaxLabel(string! lineId) -> bool

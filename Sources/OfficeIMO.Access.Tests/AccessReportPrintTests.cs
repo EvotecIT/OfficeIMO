@@ -21,7 +21,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Throws<ArgumentException>(() => model.Forms.Add("Invalid", design));
             var report = model.Reports.Add("Listing", design);
             static byte[] Record(AccessDesigner host) =>
-                host.Definition!.Properties.Single(p => p.NativeCode == 189).Payload.GetBytes();
+                host.Definition!.Properties.Single(p => p.NativeCode == 189).Payload.ToBytes();
             Assert.Equal(Record(desktop.Reports.Single()), Record(report));
             Assert.Throws<NotSupportedException>(() => report.ReadPageSettings());
             using (model.BeginUpdate()) {
@@ -74,7 +74,7 @@ namespace OfficeIMO.Access.Tests {
         public void OrientationUpdatesOnlyTheTwoPrinterHeadersAndRestoresBothStreams(string file, bool split) {
             using var document = Load(file);
             var host = Assert.Single(document.Reports);
-            var before = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            var before = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.ToBytes());
             var original = host.ReadPageSettings();
             host.PageOrientation(OfficePageOrientation.Portrait);
             Assert.False(document.IsModified);
@@ -98,7 +98,7 @@ namespace OfficeIMO.Access.Tests {
             var changes = new List<string>();
             foreach (var stream in copy.ApplicationStreams) {
                 var old = before[stream.Path];
-                var current = stream.Payload.GetBytes();
+                var current = stream.Payload.ToBytes();
                 Assert.Equal(old.Length, current.Length);
                 for (int i = 0; i < old.Length; i++) {
                     if (old[i] == current[i]) continue;
@@ -113,7 +113,7 @@ namespace OfficeIMO.Access.Tests {
             saved.PageOrientation(OfficePageOrientation.Portrait);
             using var restored = AccessDocument.Load(new MemoryStream(Save(copy)));
             Assert.Equal(before.Count, restored.ApplicationStreams.Count);
-            foreach (var stream in restored.ApplicationStreams) Assert.Equal(before[stream.Path], stream.Payload.GetBytes());
+            foreach (var stream in restored.ApplicationStreams) Assert.Equal(before[stream.Path], stream.Payload.ToBytes());
         }
 
         [Theory]
@@ -143,7 +143,7 @@ namespace OfficeIMO.Access.Tests {
             foreach (var mode in modes) {
                 bool wide = mode.NativeCode == 679;
                 var encoding = wide ? System.Text.Encoding.Unicode : System.Text.Encoding.ASCII;
-                var bytes = mode.Payload.GetBytes();
+                var bytes = mode.Payload.ToBytes();
                 Assert.Equal(1, bytes[wide ? 78 : 46]);
                 Assert.Equal("Letter", encoding.GetString(bytes, wide ? 102 : 70, wide ? 64 : 32).Split('\0')[0]);
             }
@@ -158,7 +158,7 @@ namespace OfficeIMO.Access.Tests {
             var bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", file));
             using var source = AccessDocument.Load(new MemoryStream(bytes));
             var mode = Assert.Single(source.Reports[0].Definition!.Properties, p => p.NativeCode == 679);
-            var prefix = mode.Payload.GetBytes().AsSpan(0, 108);
+            var prefix = mode.Payload.ToBytes().AsSpan(0, 108);
             int start = bytes.AsSpan().IndexOf(prefix);
             Assert.True(start >= 0);
             Assert.Equal(start, bytes.AsSpan().LastIndexOf(prefix));
@@ -191,7 +191,7 @@ namespace OfficeIMO.Access.Tests {
         public void DesktopReportDimensionsRespectSavedPaperAndRetainControlCoordinates(string file) {
             using var document = Load(file);
             var report = Assert.Single(document.Reports);
-            var original = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            var original = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.ToBytes());
             var paper = report.ReadPageSettings();
             var width = paper.WidthTwips - paper.LeftMarginTwips - paper.RightMarginTwips;
             var height = paper.HeightTwips - paper.TopMarginTwips - paper.BottomMarginTwips - 2 * 1134;
@@ -219,13 +219,13 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(original.Count, reopened.ApplicationStreams.Count);
             foreach (var stream in reopened.ApplicationStreams)
                 if (stream.Path != saved.StoragePath + "Blob")
-                    Assert.Equal(original[stream.Path], stream.Payload.GetBytes());
+                    Assert.Equal(original[stream.Path], stream.Payload.ToBytes());
             saved.Width = Twips(6994);
             saved.Sections[AccessSection.Detail].Height = Twips(5952);
             saved.Sections[AccessSection.PageHeader].Height = Twips(1134);
             saved.Sections[AccessSection.PageFooter].Height = Twips(1134);
             foreach (var stream in reopened.ApplicationStreams)
-                Assert.Equal(original[stream.Path], stream.Payload.GetBytes());
+                Assert.Equal(original[stream.Path], stream.Payload.ToBytes());
         }
 
         [Theory]
@@ -262,7 +262,7 @@ namespace OfficeIMO.Access.Tests {
             using var document = Load(file);
             var report = Assert.Single(document.Reports);
             var initial = report.ReadPageSettings();
-            var streams = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            var streams = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.ToBytes());
             report.PageSettings(initial);
             Assert.False(document.IsModified);
             using (document.BeginUpdate()) {
@@ -293,7 +293,7 @@ namespace OfficeIMO.Access.Tests {
                         i => expected[i] == original[0] && expected.Skip(i).Take(original.Length).SequenceEqual(original));
                     replacement.CopyTo(expected, start);
                 }
-                Assert.Equal(expected, stream.Payload.GetBytes());
+                Assert.Equal(expected, stream.Payload.ToBytes());
             }
             saved.PageSettings(initial);
             using var reset = AccessDocument.Load(new MemoryStream(Save(copy)));
@@ -321,7 +321,7 @@ namespace OfficeIMO.Access.Tests {
                 report.SetEventBinding(AccessEventKind.Open, "[Event Procedure]");
                 report.SetEventBinding(AccessEventKind.Click, "[Event Procedure]", "Label0");
             }
-            var before = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            var before = document.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.ToBytes());
             var source = withClass ? document.GetVbaProject().GetModule("Report_BoundReport").Source : null;
             using (document.BeginUpdate()) {
                 report.PageOrientation(OfficePageOrientation.Landscape);
@@ -349,7 +349,7 @@ namespace OfficeIMO.Access.Tests {
             changed.PageOrientation(OfficePageOrientation.Portrait);
             using var restored = AccessDocument.Load(new MemoryStream(Save(copy)));
             Assert.Equal(before.Count, restored.ApplicationStreams.Count);
-            foreach (var stream in restored.ApplicationStreams) Assert.Equal(before[stream.Path], stream.Payload.GetBytes());
+            foreach (var stream in restored.ApplicationStreams) Assert.Equal(before[stream.Path], stream.Payload.ToBytes());
         }
 
         [Fact]
@@ -429,7 +429,7 @@ namespace OfficeIMO.Access.Tests {
         public void ConflictingPrinterModeInOverlayBlocksBasePrintEdits() {
             using var original = Load("Application/objects-jet4.mdb");
             var bytes = Save(original);
-            var mode = original.Reports[0].Definition!.Properties.Single(p => p.NativeCode == 679).Payload.GetBytes();
+            var mode = original.Reports[0].Definition!.Properties.Single(p => p.NativeCode == 679).Payload.ToBytes();
             // DEVMODEW has dmOrientation at byte 76. The ANSI mode in Blob remains portrait.
             var header = mode.AsSpan(68, 24);
             int start = bytes.AsSpan().IndexOf(header);

@@ -94,7 +94,7 @@ internal static partial class MarkdownReader {
         if (TryParseListItemLeadSetextBlocks(lines, options, state, lineOffset, out var leadBlocks)) {
             var headingItem = isTask ? ListItem.TaskInlines(new InlineSequence(), done) : new ListItem(new InlineSequence());
             for (int i = 0; i < leadBlocks.Count; i++) {
-                headingItem.NestedBlocks.Add(leadBlocks[i]);
+                headingItem.NestedBlockList.Add(leadBlocks[i]);
             }
             return AttachLeadingAbbreviationSyntax(headingItem);
         }
@@ -121,7 +121,7 @@ internal static partial class MarkdownReader {
                 : ParseParagraphsFromLines(lines, options, state);
             var item = isTask ? ListItem.TaskInlines(paragraphs[0], done) : new ListItem(paragraphs[0]);
             for (int i = 1; i < paragraphs.Count; i++) {
-                item.AdditionalParagraphs.Add(paragraphs[i]);
+                item.AdditionalParagraphList.Add(paragraphs[i]);
             }
             return AttachLeadingAbbreviationSyntax(AttachListItemAttributes(item));
         }
@@ -144,13 +144,13 @@ internal static partial class MarkdownReader {
                 if (trailingSyntaxFromSource.All(node => node.Kind == MarkdownSyntaxKind.Paragraph)) {
                     var trailingParagraphs = ParseParagraphsFromSourceLines(trailingSourceLines, options, state);
                     for (int i = 0; i < trailingParagraphs.Count; i++) {
-                        mixedItem.AdditionalParagraphs.Add(trailingParagraphs[i]);
+                        mixedItem.AdditionalParagraphList.Add(trailingParagraphs[i]);
                     }
                     return AttachLeadingAbbreviationSyntax(mixedItem);
                 }
 
                 for (int i = 0; i < trailingBlocksFromSource.Count; i++) {
-                    mixedItem.NestedBlocks.Add(trailingBlocksFromSource[i]);
+                    mixedItem.NestedBlockList.Add(trailingBlocksFromSource[i]);
                 }
                 mixedItem.ForceLoose = true;
                 return AttachLeadingAbbreviationSyntax(mixedItem);
@@ -176,7 +176,7 @@ internal static partial class MarkdownReader {
         if (mixedItem.TryAbsorbTrailingParagraphBlocks(trailingBlocks)) return AttachLeadingAbbreviationSyntax(mixedItem);
 
         for (int i = 0; i < trailingBlocks.Count; i++) {
-            mixedItem.NestedBlocks.Add(trailingBlocks[i]);
+            mixedItem.NestedBlockList.Add(trailingBlocks[i]);
         }
         mixedItem.ForceLoose = true;
         return AttachLeadingAbbreviationSyntax(mixedItem);
@@ -411,7 +411,7 @@ internal static partial class MarkdownReader {
 
         var blockLeadItem = isTask ? ListItem.TaskInlines(new InlineSequence(), done) : new ListItem(new InlineSequence());
         for (int i = 0; i < leadBlocks.Count; i++) {
-            blockLeadItem.NestedBlocks.Add(leadBlocks[i]);
+            blockLeadItem.NestedBlockList.Add(leadBlocks[i]);
         }
         for (int i = 0; i < leadSyntax.Count; i++) {
             blockLeadItem.SyntaxChildren.Add(leadSyntax[i]);

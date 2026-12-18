@@ -18,7 +18,7 @@ namespace OfficeIMO.Examples.Visio {
             VisioShape archive = page.AddStencilShape(VisioStencils.Flowchart.Get("data"), OfficeLength.Inches(3.8), OfficeLength.Inches(6.2), "Archive case data", "archive");
 
             foreach (VisioShape shape in new[] { intake, review, approve, archive }) {
-                shape.Data["CleanUp"] = "Yes";
+                shape.SetShapeData("CleanUp", "Yes");
             }
 
             VisioConnector intakeReview = page.AddConnector(intake, review, new VisioConnectorOptions { StartSide = VisioSide.Right, EndSide = VisioSide.Left })

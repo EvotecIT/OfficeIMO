@@ -65,7 +65,7 @@ internal static partial class MarkdownReader {
             if (!state.IsListBoundaryProbe && state.CaptureSyntaxTree) {
                 AddListItemLeadSyntaxNodes(first, firstLines, i, options, state, firstSourceLines);
             }
-            ol.Items.Add(first);
+            ol.ItemList.Add(first);
 
             ConsumeNestedBlocksForListItem(lines, ref j, lvl0Abs, firstContinuationIndent, options, state, first, allowNestedOrdered: true, allowNestedUnordered: true);
 
@@ -133,7 +133,7 @@ internal static partial class MarkdownReader {
                 if (!state.IsListBoundaryProbe && state.CaptureSyntaxTree) {
                     AddListItemLeadSyntaxNodes(li, itemLines, itemStart, options, state, itemSourceLines);
                 }
-                ol.Items.Add(li);
+                ol.ItemList.Add(li);
                 j = next;
 
                 ConsumeNestedBlocksForListItem(lines, ref j, lvlAbs, continuationIndent, options, state, li, allowNestedOrdered: true, allowNestedUnordered: true);

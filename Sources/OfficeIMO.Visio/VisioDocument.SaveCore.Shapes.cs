@@ -85,10 +85,10 @@ namespace OfficeIMO.Visio {
                 WriteProtectionCells(writer, ns, shape.Protection);
                 WritePreservedElements(writer, shape.PreservedCellElements);
                 WritePreservedElements(writer, shape.PreservedNonGeometrySections);
-                WriteUserSection(writer, ns, shape.UserCells);
+                WriteUserSection(writer, ns, shape.UserCellList);
                 WriteHyperlinkSection(writer, ns, shape.HyperlinkList, masterShape.HyperlinkList);
-                WriteConnectionSection(writer, ns, shape.ConnectionPoints);
-                WriteDataSection(writer, ns, shape.Data, shape.PreservedDataRows, originalIdEntry, shape.ShapeData, shape.ShapeDataSectionName);
+                WriteConnectionSection(writer, ns, shape.ConnectionPointList);
+                WriteDataSection(writer, ns, shape.Data, shape.PreservedDataRows, originalIdEntry, shape.ShapeDataList, shape.ShapeDataSectionName);
                 WriteTextElement(writer, ns, shape.Text, shape.PreservedTextElement, shape.PreservedTextValue, forceEmpty: shape.Master != null, inherited: shape.HasInheritedText);
                 WriteRawMasterInstanceChildShapes(writer, ns, shape, master, persistedIds);
                 return;
@@ -138,14 +138,14 @@ namespace OfficeIMO.Visio {
                 WriteCellValue(writer, ns, "FillForegnd", shape.FillColor.ToVisioHex());
                 WritePreservedElements(writer, shape.PreservedCellElements);
                 WritePreservedElements(writer, shape.PreservedNonGeometrySections);
-                WriteUserSection(writer, ns, shape.UserCells);
+                WriteUserSection(writer, ns, shape.UserCellList);
                 WriteTextStyleSections(writer, ns, shape.TextStyle, shape.CharacterSectionSource, shape.ParagraphSectionSource, shape.PreservedNonGeometrySections);
                 WriteHyperlinkSection(writer, ns, shape.HyperlinkList, masterShape.HyperlinkList);
                 double geometryWidth = shape.WidthInches > 0 ? shape.WidthInches : masterWidth;
                 double geometryHeight = shape.HeightInches > 0 ? shape.HeightInches : masterHeight;
                 WriteShapeGeometry(writer, ns, shape, master.NameU, geometryWidth, geometryHeight, writeGeneratedGeometryWhenEmpty: false);
-                WriteConnectionSection(writer, ns, shape.ConnectionPoints);
-                WriteDataSection(writer, ns, shape.Data, shape.PreservedDataRows, originalIdEntry, shape.ShapeData, shape.ShapeDataSectionName);
+                WriteConnectionSection(writer, ns, shape.ConnectionPointList);
+                WriteDataSection(writer, ns, shape.Data, shape.PreservedDataRows, originalIdEntry, shape.ShapeDataList, shape.ShapeDataSectionName);
                 WriteTextElement(writer, ns, shape.Text, shape.PreservedTextElement, shape.PreservedTextValue, forceEmpty: shape.Master != null, inherited: shape.HasInheritedText);
                 return;
             }
@@ -182,12 +182,12 @@ namespace OfficeIMO.Visio {
             WriteTextBlockCells(writer, ns, shape.TextStyle);
             WritePreservedElements(writer, shape.PreservedCellElements);
             WritePreservedElements(writer, shape.PreservedNonGeometrySections);
-            WriteUserSection(writer, ns, shape.UserCells);
+            WriteUserSection(writer, ns, shape.UserCellList);
             WriteTextStyleSections(writer, ns, shape.TextStyle, shape.CharacterSectionSource, shape.ParagraphSectionSource, shape.PreservedNonGeometrySections);
             WriteHyperlinkSection(writer, ns, shape.HyperlinkList, masterShape.HyperlinkList);
             WriteShapeGeometry(writer, ns, shape, master.NameU, widthValue, heightValue);
-            WriteConnectionSection(writer, ns, shape.ConnectionPoints);
-            WriteDataSection(writer, ns, shape.Data, shape.PreservedDataRows, originalIdEntry, shape.ShapeData, shape.ShapeDataSectionName);
+            WriteConnectionSection(writer, ns, shape.ConnectionPointList);
+            WriteDataSection(writer, ns, shape.Data, shape.PreservedDataRows, originalIdEntry, shape.ShapeDataList, shape.ShapeDataSectionName);
             WriteTextElement(writer, ns, shape.Text, shape.PreservedTextElement, shape.PreservedTextValue, forceEmpty: shape.Master != null, inherited: shape.HasInheritedText);
         }
 
@@ -213,12 +213,12 @@ namespace OfficeIMO.Visio {
             WriteTextBlockCells(writer, ns, shape.TextStyle);
             WritePreservedElements(writer, shape.PreservedCellElements);
             WritePreservedElements(writer, shape.PreservedNonGeometrySections);
-            WriteUserSection(writer, ns, shape.UserCells);
+            WriteUserSection(writer, ns, shape.UserCellList);
             WriteTextStyleSections(writer, ns, shape.TextStyle, shape.CharacterSectionSource, shape.ParagraphSectionSource, shape.PreservedNonGeometrySections);
             WriteHyperlinkSection(writer, ns, shape.HyperlinkList, VisioHyperlinkRowNames.FromMaster(shape, effectiveMaster));
             WriteShapeGeometry(writer, ns, shape, shape.NameU, width, height, writeGeneratedGeometryWhenEmpty: !isGroup);
-            WriteConnectionSection(writer, ns, shape.ConnectionPoints);
-            WriteDataSection(writer, ns, shape.Data, shape.PreservedDataRows, originalIdEntry, shape.ShapeData, shape.ShapeDataSectionName);
+            WriteConnectionSection(writer, ns, shape.ConnectionPointList);
+            WriteDataSection(writer, ns, shape.Data, shape.PreservedDataRows, originalIdEntry, shape.ShapeDataList, shape.ShapeDataSectionName);
             WriteTextElement(writer, ns, shape.Text, shape.PreservedTextElement, shape.PreservedTextValue, forceEmpty: shape.Master != null, inherited: shape.HasInheritedText);
         }
 
@@ -286,7 +286,7 @@ namespace OfficeIMO.Visio {
             }
 
             if (string.Equals(token, "Section:User", StringComparison.OrdinalIgnoreCase)) {
-                WriteUserSection(writer, ns, shape.UserCells);
+                WriteUserSection(writer, ns, shape.UserCellList);
                 return true;
             }
 
@@ -311,12 +311,12 @@ namespace OfficeIMO.Visio {
             }
 
             if (string.Equals(token, "Section:Connection", StringComparison.OrdinalIgnoreCase)) {
-                WriteConnectionSection(writer, ns, shape.ConnectionPoints);
+                WriteConnectionSection(writer, ns, shape.ConnectionPointList);
                 return true;
             }
 
             if (string.Equals(token, "Section:Prop", StringComparison.OrdinalIgnoreCase)) {
-                WriteDataSection(writer, ns, shape.Data, shape.PreservedDataRows, originalIdEntry, shape.ShapeData, shape.ShapeDataSectionName);
+                WriteDataSection(writer, ns, shape.Data, shape.PreservedDataRows, originalIdEntry, shape.ShapeDataList, shape.ShapeDataSectionName);
                 return true;
             }
 
@@ -360,7 +360,7 @@ namespace OfficeIMO.Visio {
             WriteRemainingModeledShapeCells(writer, ns, shape, isGroup, width, height, locPinX, locPinY, emittedTokens, persistedIds, layerIndexes);
 
             if (emittedTokens.Add("Section:User")) {
-                WriteUserSection(writer, ns, shape.UserCells);
+                WriteUserSection(writer, ns, shape.UserCellList);
             }
 
             if (emittedTokens.Add("Section:Char")) {
@@ -380,11 +380,11 @@ namespace OfficeIMO.Visio {
             }
 
             if (emittedTokens.Add("Section:Connection")) {
-                WriteConnectionSection(writer, ns, shape.ConnectionPoints);
+                WriteConnectionSection(writer, ns, shape.ConnectionPointList);
             }
 
             if (emittedTokens.Add("Section:Prop")) {
-                WriteDataSection(writer, ns, shape.Data, shape.PreservedDataRows, originalIdEntry, shape.ShapeData, shape.ShapeDataSectionName);
+                WriteDataSection(writer, ns, shape.Data, shape.PreservedDataRows, originalIdEntry, shape.ShapeDataList, shape.ShapeDataSectionName);
             }
 
             if (emittedTokens.Add("Text")) {

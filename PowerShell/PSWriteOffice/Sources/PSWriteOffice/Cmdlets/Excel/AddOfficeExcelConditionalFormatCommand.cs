@@ -50,7 +50,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeExcelConditionalFormat", DefaultParameterSetName = "RuleRange")]
 [Alias("ExcelConditionalFormat")]
-[OutputType(typeof(ExcelConditionalFormattingInfo))]
+[OutputType(typeof(ExcelConditionalFormat))]
 public sealed class AddOfficeExcelConditionalFormatCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ValueFromPipeline = true)]
@@ -265,7 +265,7 @@ public sealed class AddOfficeExcelConditionalFormatCommand : PSCmdlet {
         var sheet = ExcelSheetResolver.ResolveTarget(this, Document, Sheet);
         string target = ExcelTargetRangeResolver.Resolve(sheet, Range, Header, Table, HeaderRow ?? 0, IncludeHeader, PivotTable, !PivotWholeTable);
         var rules = sheet.Range(target).ConditionalFormat();
-        ExcelConditionalFormattingInfo created;
+        ExcelConditionalFormat created;
         if (ParameterSetName.StartsWith("ColorScale", StringComparison.Ordinal)) {
             if (MidColor.HasValue) created = rules.ColorScale(StartColor!.Value, MidColor.Value, EndColor!.Value);
             else created = rules.ColorScale(StartColor!.Value, EndColor!.Value);
@@ -274,10 +274,10 @@ public sealed class AddOfficeExcelConditionalFormatCommand : PSCmdlet {
         else created = ApplyRule(sheet, target);
         if (PassThru) WriteObject(created);
     }
-    private ExcelConditionalFormattingInfo ApplyRule(ExcelSheet sheet, string targetRange)
+    private ExcelConditionalFormat ApplyRule(ExcelSheet sheet, string targetRange)
     {
         var rules = sheet.Range(targetRange).ConditionalFormat();
-        ExcelConditionalFormattingInfo created;
+        ExcelConditionalFormat created;
         switch (Rule)
         {
             case OfficeExcelConditionalRuleType.CellIs:

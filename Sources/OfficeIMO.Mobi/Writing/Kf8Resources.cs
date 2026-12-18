@@ -36,7 +36,7 @@ internal sealed class Kf8Resources(EpubDocument book, long outputLimit, Action<s
         if (font && !allowFont) return null;
         if (_embedded.TryGetValue(resource.Path, out string? uri)) return uri;
         token.ThrowIfCancellationRequested();
-        byte[]? data = resource.LengthBytes <= 8 * 1024 * 1024 ? resource.Bytes : null;
+        byte[]? data = resource.Length <= 8 * 1024 * 1024 ? resource.Bytes : null;
         if (data != null && font && Kf8FontRecord.MediaType(data) is { } fontMime) {
             mime = fontMime;
             data = Kf8FontRecord.Write(data);

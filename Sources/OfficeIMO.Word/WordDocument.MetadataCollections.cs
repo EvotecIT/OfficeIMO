@@ -41,40 +41,48 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Gets the value of a document variable or <c>null</c> if the variable does not exist.
-        /// </summary>
-        /// <param name="name">Variable name.</param>
-        public string? GetDocumentVariable(string name) {
-            return DocumentVariables.TryGetValue(name, out var value) ? value : null;
-        }
-
-        /// <summary>
         /// Sets the value of a document variable. Creates it if it does not exist.
         /// </summary>
         /// <param name="name">Variable name.</param>
         /// <param name="value">Variable value.</param>
         public void SetDocumentVariable(string name, string value) {
-            DocumentVariables[name] = value;
+            ArgumentNullException.ThrowIfNull(name);
+            ArgumentNullException.ThrowIfNull(value);
+            DocumentVariableValues[name] = value;
         }
 
         /// <summary>
-        /// Removes the document variable with the specified name if present.
+        /// Removes the document variable with the specified name.
         /// </summary>
         /// <param name="name">Variable name.</param>
-        public void RemoveDocumentVariable(string name) {
-            DocumentVariables.Remove(name);
+        /// <returns><c>true</c> when the variable existed.</returns>
+        public bool RemoveDocumentVariable(string name) {
+            ArgumentNullException.ThrowIfNull(name);
+            return DocumentVariableValues.Remove(name);
         }
 
         /// <summary>
-        /// Removes the document variable at the specified index.
+        /// Adds a bibliographic source under its <see cref="WordBibliographySource.Tag"/>.
         /// </summary>
-        /// <param name="index">Zero-based index of the variable to remove.</param>
-        /// <exception cref="ArgumentOutOfRangeException">Thrown when index is out of range.</exception>
-        public void RemoveDocumentVariableAt(int index) {
-            ArgumentOutOfRangeException.ThrowIfNegative(index);
-            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, DocumentVariables.Count);
-            string key = DocumentVariables.Keys.ElementAt(index);
-            DocumentVariables.Remove(key);
+        /// <param name="source">Source to add. Its tag must be set and must not be used by another source.</param>
+        /// <returns>The added source.</returns>
+        public WordBibliographySource AddBibliographySource(WordBibliographySource source) {
+            ArgumentNullException.ThrowIfNull(source);
+            if (string.IsNullOrEmpty(source.Tag)) throw new ArgumentException("A bibliography source needs a tag.", nameof(source));
+            Dictionary<string, WordBibliographySource> sources = BibliographySourceValues;
+            if (sources.ContainsKey(source.Tag!)) throw new ArgumentException("A bibliography source with tag '" + source.Tag + "' already exists.", nameof(source));
+            sources.Add(source.Tag!, source);
+            return source;
+        }
+
+        /// <summary>
+        /// Removes the bibliographic source with the specified tag.
+        /// </summary>
+        /// <param name="tag">Source tag.</param>
+        /// <returns><c>true</c> when the source existed.</returns>
+        public bool RemoveBibliographySource(string tag) {
+            ArgumentNullException.ThrowIfNull(tag);
+            return BibliographySourceValues.Remove(tag);
         }
 
         /// <summary>
@@ -216,9 +224,13 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Collection of document variables accessible via <see cref="WordFieldType.DocVariable"/> fields.
+        /// Document variables accessible via <see cref="WordFieldType.DocVariable"/> fields. Use
+        /// <see cref="SetDocumentVariable"/> and <see cref="RemoveDocumentVariable"/> to change them.
         /// </summary>
-        public IDictionary<string, string> DocumentVariables {
+        public IReadOnlyDictionary<string, string> DocumentVariables =>
+            new System.Collections.ObjectModel.ReadOnlyDictionary<string, string>(DocumentVariableValues);
+
+        internal Dictionary<string, string> DocumentVariableValues {
             get {
                 if (_documentVariables == null) {
                     var variables = new Dictionary<string, string>();
@@ -234,9 +246,13 @@ namespace OfficeIMO.Word {
         internal bool HasLoadedDocumentVariables => _documentVariables != null;
 
         /// <summary>
-        /// Collection of bibliographic sources used in the document.
+        /// Bibliographic sources used in the document, keyed by tag. Use <see cref="AddBibliographySource"/> and
+        /// <see cref="RemoveBibliographySource"/> to change them.
         /// </summary>
-        public IDictionary<string, WordBibliographySource> BibliographySources =>
+        public IReadOnlyDictionary<string, WordBibliographySource> BibliographySources =>
+            new System.Collections.ObjectModel.ReadOnlyDictionary<string, WordBibliographySource>(BibliographySourceValues);
+
+        internal Dictionary<string, WordBibliographySource> BibliographySourceValues =>
             (_bibliography ??= WordBibliography.Read(this)).Sources;
 
         private WordBibliography? _bibliography;

@@ -41,7 +41,7 @@ public sealed class PdfPublicKeyEncryptedWriteTests {
         Assert.DoesNotContain(Text, PdfEncoding.Latin1GetString(pdf), StringComparison.Ordinal);
         foreach (X509Certificate2 certificate in new[] { _recipient, _secondRecipient }) {
             PdfDocumentInfo info = PdfInspector.Inspect(pdf, OptionsFor(certificate));
-            Assert.Equal(Title, info.Metadata.Title);
+            Assert.Equal(Title, info.Properties.Title);
             Assert.Equal("Adobe.PubSec", info.Security.EncryptionFilter);
             Assert.Equal("adbe.pkcs7.s5", info.Security.EncryptionSubFilter);
             Assert.Equal(granted, info.Security.AllowedStandardPermissions);

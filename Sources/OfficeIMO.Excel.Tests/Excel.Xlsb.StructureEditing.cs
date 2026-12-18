@@ -44,7 +44,7 @@ public sealed class ExcelXlsbStructureEditingTests {
             addedCodeName = snapshot.Worksheet("Added data").Worksheet!.SheetProperties?.CodeName?.Value;
         }
         Assert.False(string.IsNullOrEmpty(addedCodeName));
-        var beforeProject = seed.ReadVbaProject()!; var afterProject = loaded.ReadVbaProject()!;
+        var beforeProject = seed.GetVbaProject()!; var afterProject = loaded.GetVbaProject()!;
         Assert.Equal(bytes, document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
         var formula = loaded.GetSheet("Added data").TryGetExistingCell(2, 1)?.CellFormula;
         Assert.Equal("'Sales Łódź'!A1+1", formula?.Text);

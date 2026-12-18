@@ -12,18 +12,18 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Page-1");
 
             VisioShape from = new("1", OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2), "From");
-            from.ConnectionPoints.Add(new VisioConnectionPoint(2, 1, 1, 0));
+            from.AddConnectionPoint(new VisioConnectionPoint(2, 1, 1, 0));
             page.ShapeList.Add(from);
 
             VisioShape to = new("2", OfficeLength.Inches(6), OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2), "To");
-            to.ConnectionPoints.Add(new VisioConnectionPoint(0, 1, -1, 0));
+            to.AddConnectionPoint(new VisioConnectionPoint(0, 1, -1, 0));
             page.ShapeList.Add(to);
 
             VisioConnector connector = new(from, to) {
                 FromConnectionPoint = from.ConnectionPoints[0],
                 ToConnectionPoint = to.ConnectionPoints[0]
             };
-            connector.Waypoints.Add(VisioConnectorWaypoint.At(OfficeLength.Inches(4), OfficeLength.Inches(3)));
+            connector.AddWaypoint(VisioConnectorWaypoint.At(OfficeLength.Inches(4), OfficeLength.Inches(3)));
             page.ConnectorList.Add(connector);
 
             document.Save();
@@ -70,11 +70,11 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Page-1");
 
             VisioShape from = new("1", OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2), "From");
-            from.ConnectionPoints.Add(new VisioConnectionPoint(2, 1, 1, 0));
+            from.AddConnectionPoint(new VisioConnectionPoint(2, 1, 1, 0));
             page.ShapeList.Add(from);
 
             VisioShape to = new("2", OfficeLength.Inches(6), OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2), "To");
-            to.ConnectionPoints.Add(new VisioConnectionPoint(0, 1, -1, 0));
+            to.AddConnectionPoint(new VisioConnectionPoint(0, 1, -1, 0));
             page.ShapeList.Add(to);
 
             VisioConnector connector = new(from, to) {
@@ -100,11 +100,11 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Page-1");
 
             VisioShape from = new("1", OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2), "From");
-            from.ConnectionPoints.Add(new VisioConnectionPoint(2, 1, 1, 0));
+            from.AddConnectionPoint(new VisioConnectionPoint(2, 1, 1, 0));
             page.ShapeList.Add(from);
 
             VisioShape to = new("2", OfficeLength.Inches(6), OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2), "To");
-            to.ConnectionPoints.Add(new VisioConnectionPoint(0, 1, -1, 0));
+            to.AddConnectionPoint(new VisioConnectionPoint(0, 1, -1, 0));
             page.ShapeList.Add(to);
 
             VisioConnector connector = new(from, to) {
@@ -166,11 +166,11 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Page-1");
 
             VisioShape from = new("1", OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2), "From");
-            from.ConnectionPoints.Add(new VisioConnectionPoint(2, 1, 1, 0));
+            from.AddConnectionPoint(new VisioConnectionPoint(2, 1, 1, 0));
             page.ShapeList.Add(from);
 
             VisioShape to = new("2", OfficeLength.Inches(6), OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2), "To");
-            to.ConnectionPoints.Add(new VisioConnectionPoint(0, 1, -1, 0));
+            to.AddConnectionPoint(new VisioConnectionPoint(0, 1, -1, 0));
             page.ShapeList.Add(to);
 
             VisioConnector connector = new(from, to) {

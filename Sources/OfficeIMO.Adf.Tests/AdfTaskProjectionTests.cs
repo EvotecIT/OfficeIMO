@@ -11,7 +11,7 @@ public sealed class AdfTaskProjectionTests {
     public void ConversionDoesNotRenderUnsupportedMarkdownToCreateTaskIds(bool withTask) {
         MarkdownDocument markdown = MarkdownDocument.Create();
         markdown.Add(new UnrenderableBlock());
-        if (withTask) markdown.Add(new UnorderedListBlock { Items = { ListItem.Task("Ready", done: true) } });
+        if (withTask) markdown.Add(new UnorderedListBlock(new[] { ListItem.Task("Ready", done: true) }));
 
         AdfConverted<AdfDocument> result = AdfCapture.FromMarkdown(markdown);
 
@@ -40,14 +40,14 @@ public sealed class AdfTaskProjectionTests {
         for (int depth = 0; depth < 33; depth++) {
             var item = ListItem.Text("Level");
             var child = new UnorderedListBlock();
-            item.NestedBlocks.Add(child);
-            current.Items.Add(item);
+            item.AddNestedBlock(child);
+            current.AddItem(item);
             current = child;
         }
-        current.Items.Add(ListItem.Text("Deep content"));
+        current.AddItem(ListItem.Text("Deep content"));
         MarkdownDocument markdown = MarkdownDocument.Create();
         markdown.Add(outer);
-        markdown.Add(new UnorderedListBlock { Items = { ListItem.Task("Ready", done: false) } });
+        markdown.Add(new UnorderedListBlock(new[] { ListItem.Task("Ready", done: false) }));
 
         Assert.Throws<System.IO.InvalidDataException>(() => AdfCapture.FromMarkdown(markdown));
         var limits = new MarkdownAdfExportOptions { Limits = { MaxDepth = 128 } };
@@ -64,7 +64,7 @@ public sealed class AdfTaskProjectionTests {
         AdfDocument Convert(string text) {
             using var markdown = MarkdownDocument.Create();
             markdown.Add(new ParagraphBlock(new InlineSequence().Text(text)));
-            markdown.Add(new UnorderedListBlock { Items = { ListItem.Task("Ready") } });
+            markdown.Add(new UnorderedListBlock(new[] { ListItem.Task("Ready") }));
             return AdfCapture.FromMarkdown(markdown).Value;
         }
 
@@ -76,11 +76,11 @@ public sealed class AdfTaskProjectionTests {
 
     [Fact]
     public void NestedTaskIdentitiesRespectTheCallerNodeBudgetWithoutDuplicatingRoots() {
-        var outer = new UnorderedListBlock { Items = { ListItem.Task("Task") } };
+        var outer = new UnorderedListBlock(new[] { ListItem.Task("Task") });
         UnorderedListBlock current = outer;
         for (int depth = 1; depth < 8; depth++) {
-            var child = new UnorderedListBlock { Items = { ListItem.Task("Task") } };
-            current.Items[0].NestedBlocks.Add(child);
+            var child = new UnorderedListBlock(new[] { ListItem.Task("Task") });
+            current.Items[0].AddNestedBlock(child);
             current = child;
         }
         var limits = new MarkdownAdfExportOptions { Limits = { MaxNodes = 64 } };
@@ -100,7 +100,7 @@ public sealed class AdfTaskProjectionTests {
             LocalIdFactory = path => { calls++; return path; }
         };
         var markdown = MarkdownDocument.Create();
-        markdown.Add(new UnorderedListBlock { Items = { ListItem.Task("Oversized") } });
+        markdown.Add(new UnorderedListBlock(new[] { ListItem.Task("Oversized") }));
         Assert.Throws<System.IO.InvalidDataException>(() => markdown.ToAdf(options));
         Assert.Equal(0, calls);
     }
@@ -112,12 +112,8 @@ public sealed class AdfTaskProjectionTests {
 
     [Fact]
     public void TaskProjection_ReportsRegeneratedLocalIds() {
-        var item = new AdfNode("taskItem") {
-            Content = { AdfNode.TextNode("Ready") }
-        }.SetAttribute("localId", "item-1").SetAttribute("state", "DONE");
-        var list = new AdfNode("taskList") {
-            Content = { item }
-        }.SetAttribute("localId", "list-1");
+        var item = new AdfNode("taskItem", new[] { AdfNode.TextNode("Ready") }).SetAttribute("localId", "item-1").SetAttribute("state", "DONE");
+        var list = new AdfNode("taskList", new[] { item }).SetAttribute("localId", "list-1");
         var document = AdfDocument.Create(new[] { list });
 
         Assert.True(document.Validate().IsValid);

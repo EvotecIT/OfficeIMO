@@ -29,7 +29,7 @@ internal static partial class PdfMetadataEditor {
         _ = PdfMutationPlanner.RequireFullRewrite(pdf, PdfMutationOperation.SynchronizeMetadata, readOptions, cancellationToken: cancellationToken);
 
         PdfDocumentInfo documentInfo = PdfInspector.Inspect(pdf, PdfReadDocument.Open(pdf, readOptions, cancellationToken), cancellationToken);
-        PdfDocumentProperties existing = documentInfo.Metadata;
+        PdfDocumentProperties existing = documentInfo.Properties;
         PdfXmpMetadataInfo? existingXmp = documentInfo.XmpMetadata;
         var updated = new PdfDocumentProperties {
             Title = title ?? existing.Title ?? existingXmp?.Title,

@@ -224,16 +224,16 @@ public partial class PdfDocumentVisualQualityTests {
     [Fact]
     public void LinkAnnotations_RejectInvalidUriModelStateBeforeRendering() {
         Assert.Throws<ArgumentNullException>(() =>
-            PdfDocument.Create().Paragraph(p => p.AddLink("OfficeIMO", null!)));
+            PdfDocument.Create().Paragraph(p => p.AddHyperlink("OfficeIMO", null!)));
 
         Assert.Throws<ArgumentException>(() =>
-            PdfDocument.Create().Paragraph(p => p.AddLink("OfficeIMO", "bad\u0001uri")));
+            PdfDocument.Create().Paragraph(p => p.AddHyperlink("OfficeIMO", "bad\u0001uri")));
 
         Assert.Throws<ArgumentException>(() =>
-            PdfDocument.Create().Paragraph(p => p.AddLink("", "https://evotec.xyz")));
+            PdfDocument.Create().Paragraph(p => p.AddHyperlink("", "https://evotec.xyz")));
 
         Assert.Throws<ArgumentException>(() =>
-            PdfDocument.Create().Paragraph(p => p.AddLink("OfficeIMO", "https://evotec.xyz", contents: " ")));
+            PdfDocument.Create().Paragraph(p => p.AddHyperlink("OfficeIMO", "https://evotec.xyz", contents: " ")));
 
         Assert.Throws<ArgumentException>(() =>
             PdfDocument.Create().H1("Linked heading", linkUri: "bad\u0001uri"));

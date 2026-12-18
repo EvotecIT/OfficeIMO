@@ -10,10 +10,10 @@ public sealed class OutlineElementPreservationTests {
             Bytes = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3 })
         };
         var nested = new OneNoteParagraph();
-        nested.Runs.Add(new OneNoteTextRun { Text = "nested" });
+        nested.AddRun(new OneNoteTextRun { Text = "nested" });
         var page = new OneNotePage { Title = "Wrapped image" };
-        page.DirectContent.Add(image);
-        page.DirectContent.Add(nested);
+        page.AddDirectContent(image);
+        page.AddDirectContent(nested);
         var section = OneNoteSection.Create().Name("Wrappers");
         section.AddPage(page);
 

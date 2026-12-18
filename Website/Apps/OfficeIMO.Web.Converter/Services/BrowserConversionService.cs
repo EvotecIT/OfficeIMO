@@ -145,7 +145,7 @@ public sealed partial class BrowserConversionService {
             IncludePageNumbers = false,
             PdfOptions = CreateOfficePdfOptions(profile)
         };
-        options.PdfOptions.Metadata.Title = Path.GetFileNameWithoutExtension(file.Name);
+        options.PdfOptions.Properties.Title = Path.GetFileNameWithoutExtension(file.Name);
         var conversion = document.ConvertToPdfWithEvidence(options);
         (byte[] bytes, PdfSerializationReport serialization) = SaveWithEvidence(conversion);
         return new PdfConversionPayload(

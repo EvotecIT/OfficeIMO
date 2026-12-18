@@ -338,7 +338,7 @@ internal static partial class OfficeDocumentModelPdfExtensions {
             bool canPreserveUri = Uri.TryCreate(link.Uri, UriKind.RelativeOrAbsolute, out Uri? uri) &&
                 (uri.IsAbsoluteUri || allowRelativeUriLinks);
             if (policy == PdfProjectionLinkPolicy.PreserveUriLinks && canPreserveUri) {
-                document.Paragraph(paragraph => paragraph.AddLink(text, link.Uri!));
+                document.Paragraph(paragraph => paragraph.AddHyperlink(text, link.Uri!));
             } else {
                 string target = link.DestinationName ?? link.RemoteDestinationName ?? link.RemoteFile ?? link.Uri ?? string.Empty;
                 document.Paragraph(paragraph => paragraph.AddText(string.IsNullOrWhiteSpace(target) ? text : text + ": " + target));

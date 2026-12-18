@@ -34,7 +34,7 @@ namespace OfficeIMO.Visio {
 
         private static (string Cell, int? PointIndex) ResolveConnectionCell(
             VisioShape shape, VisioConnectionPoint? point, string? preservedCell = null) {
-            if (point != null && BuildConnectionPointIndices(shape.ConnectionPoints).TryGetValue(point, out int index)) {
+            if (point != null && BuildConnectionPointIndices(shape.ConnectionPointList).TryGetValue(point, out int index)) {
                 return ("Connections.X" + XmlConvert.ToString((long)index + 1), index);
             }
 

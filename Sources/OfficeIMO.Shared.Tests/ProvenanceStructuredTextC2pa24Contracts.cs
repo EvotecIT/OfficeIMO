@@ -29,7 +29,7 @@ public sealed partial class ProvenanceCoreContracts {
         Assert.Equal(OfficeProvenanceCarrierKind.C2paExternalManifest, evidence.Carrier);
         Assert.True(evidence.IsStructurallyValid);
         Assert.Equal("https://example.test/manifest.c2pa", evidence.Value);
-        Assert.Equal("before\r\nafter\r\n", Encoding.UTF8.GetString(result.ToArray()));
+        Assert.Equal("before\r\nafter\r\n", Encoding.UTF8.GetString(result.ToBytes()));
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public sealed partial class ProvenanceCoreContracts {
         OfficeProvenanceEvidence evidence = Assert.Single(result.Before.Evidence);
         Assert.Equal(OfficeProvenanceCarrierKind.C2paManifest, evidence.Carrier);
         Assert.True(evidence.IsStructurallyValid);
-        Assert.Equal("body\n", Encoding.UTF8.GetString(result.ToArray()));
+        Assert.Equal("body\n", Encoding.UTF8.GetString(result.ToBytes()));
     }
 
     [Fact]
@@ -57,7 +57,7 @@ public sealed partial class ProvenanceCoreContracts {
 
         Assert.Empty(report.Evidence);
         Assert.False(result.WasChanged);
-        Assert.Equal(input, result.ToArray());
+        Assert.Equal(input, result.ToBytes());
     }
 
     [Fact]
@@ -70,7 +70,7 @@ public sealed partial class ProvenanceCoreContracts {
         Assert.Equal(2, result.Before.Evidence.Count);
         Assert.All(result.Before.Evidence, item => Assert.False(item.IsStructurallyValid));
         Assert.False(result.WasChanged);
-        Assert.Equal(input, result.ToArray());
+        Assert.Equal(input, result.ToBytes());
     }
 
     [Theory]
@@ -83,7 +83,7 @@ public sealed partial class ProvenanceCoreContracts {
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(input, "fixture.txt");
 
         Assert.False(result.WasChanged);
-        Assert.Equal(input, result.ToArray());
+        Assert.Equal(input, result.ToBytes());
     }
 
     [Fact]
@@ -95,6 +95,6 @@ public sealed partial class ProvenanceCoreContracts {
 
         Assert.False(Assert.Single(result.Before.Evidence).IsStructurallyValid);
         Assert.False(result.WasChanged);
-        Assert.Equal(input, result.ToArray());
+        Assert.Equal(input, result.ToBytes());
     }
 }

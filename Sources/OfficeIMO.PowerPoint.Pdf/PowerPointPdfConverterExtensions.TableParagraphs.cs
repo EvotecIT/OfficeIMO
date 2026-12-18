@@ -41,8 +41,8 @@ public static partial class PowerPointPdfConverterExtensions {
                 spacingBefore: global::OfficeIMO.OfficeLength.Points(Math.Max(0D, wrapped.SpacingBefore?.ToPoints() ?? 0D)),
                 spacingAfter: global::OfficeIMO.OfficeLength.Points(Math.Max(0D, wrapped.SpacingAfter?.ToPoints() ?? 0D)),
                 alignment: MapAlign(wrapped.Alignment ?? cell.HorizontalAlignment),
-                leftIndent: global::OfficeIMO.OfficeLength.Points(wrapped.LeftMargin?.ToPoints() ?? 0D),
-                firstLineIndent: global::OfficeIMO.OfficeLength.Points(wrapped.Indent?.ToPoints() ?? 0D),
+                leftIndent: global::OfficeIMO.OfficeLength.Points(wrapped.IndentStart?.ToPoints() ?? 0D),
+                firstLineIndent: global::OfficeIMO.OfficeLength.Points(wrapped.FirstLineIndent?.ToPoints() ?? 0D),
                 fontSize: global::OfficeIMO.OfficeLength.Points(fontSize), lineSpacing: lineSpacing));
         }
         return paragraphs;

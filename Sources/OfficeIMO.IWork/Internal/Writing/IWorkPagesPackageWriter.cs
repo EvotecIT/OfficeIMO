@@ -26,7 +26,7 @@ internal static class IWorkPagesPackageWriter {
             if (runs > limits.MaxTextRuns) throw new InvalidDataException("The native Pages character-run limit was exceeded.");
             if (characters > limits.MaxTextCharacters) throw new InvalidDataException("The native Pages text-character limit was exceeded.");
             model.Message(pageText.Item3, new IWorkProtoWriter(limits.MaxPackageBytes, cancellationToken)
-                .String(1, run.Text).String(2, run.FontName).Float(3, run.FontSizePoints).String(4, run.Color.ToRgbHex())
+                .String(1, run.Text).String(2, run.FontFamily).Float(3, run.FontSizePoints).String(4, run.Color.ToRgbHex())
                 .Bool(5, run.Bold).Bool(6, run.Italic).Bool(7, run.Underline).Bool(8, run.Strikethrough)
                 .Float(9, pageText.Item2));
         }
@@ -72,7 +72,7 @@ internal static class IWorkPagesPackageWriter {
             foreach (IWorkTextRunData run in paragraph.Runs) {
                 cancellationToken.ThrowIfCancellationRequested();
                 data.Message(1, new IWorkProtoWriter(limits.MaxPackageBytes, cancellationToken)
-                    .String(1, run.Text).String(2, run.FontName).Float(3, run.FontSizePoints).String(4, run.Color.ToRgbHex())
+                    .String(1, run.Text).String(2, run.FontFamily).Float(3, run.FontSizePoints).String(4, run.Color.ToRgbHex())
                     .Bool(5, run.Bold).Bool(6, run.Italic).Bool(7, run.Underline).Bool(8, run.Strikethrough));
             }
             if (paragraph.NumberedList is { } numberedList) {
@@ -86,8 +86,8 @@ internal static class IWorkPagesPackageWriter {
                 if (paragraph.ListRestartNumber.HasValue) numbering.UInt(4, (uint)paragraph.ListRestartNumber.Value);
                 // Existing homogeneous lists already encode their marker font in the runs.
                 // Preserve those bytes while distinguishing independently styled markers.
-                if (paragraph.Runs.Any(run => !string.Equals(run.FontName, numberedList.FontName, StringComparison.Ordinal)))
-                    numbering.String(5, numberedList.FontName);
+                if (paragraph.Runs.Any(run => !string.Equals(run.FontFamily, numberedList.FontFamily, StringComparison.Ordinal)))
+                    numbering.String(5, numberedList.FontFamily);
                 // Mixed sizes leave the paragraph default (and its em indent) independent of the runs.
                 if (paragraph.Runs.Any(run => run.FontSizePoints != numberedList.FontSizePoints))
                     numbering.Float(6, numberedList.FontSizePoints);

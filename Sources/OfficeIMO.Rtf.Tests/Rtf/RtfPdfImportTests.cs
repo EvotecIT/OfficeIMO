@@ -367,12 +367,12 @@ public class RtfPdfImportTests {
         document.Properties.Author = "Source author";
         document.AddParagraph("Body");
         var options = new RtfPdfExportOptions();
-        options.PdfOptions.Metadata.Title = "Configured title";
+        options.PdfOptions.Properties.Title = "Configured title";
 
         PdfCore.PdfDocument pdf = PdfCore.PdfDocument.Load(document.ToPdf(options).ToBytes());
 
-        Assert.Equal("Configured title", pdf.Inspect().Metadata.Title);
-        Assert.Equal("Source author", pdf.Inspect().Metadata.Author);
+        Assert.Equal("Configured title", pdf.Inspect().Properties.Title);
+        Assert.Equal("Source author", pdf.Inspect().Properties.Author);
     }
 
     private static PdfRtfExportOptions CreateImportOptions() => new PdfRtfExportOptions();
@@ -391,7 +391,7 @@ public class RtfPdfImportTests {
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10),
-                Metadata = { Title = "PDF Import Title", Author = "OfficeIMO", Subject = "PDF to RTF", Keywords = "pdf,rtf" }
+                Properties = { Title = "PDF Import Title", Author = "OfficeIMO", Subject = "PDF to RTF", Keywords = "pdf,rtf" }
             })
             .H1("Clinical Summary")
             .Paragraph(p => p.AddText("This semantic paragraph should become one imported RTF paragraph."))

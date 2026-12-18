@@ -67,7 +67,7 @@ public sealed partial class ProvenanceDocumentContracts {
         }
 
         OfficeProvenanceRemovalResult result = OdfDocument.RemoveProvenance(package, "document.odt");
-        XDocument manifest = XDocument.Parse(Encoding.UTF8.GetString(ReadZipEntry(result.ToArray(), "META-INF/manifest.xml")));
+        XDocument manifest = XDocument.Parse(Encoding.UTF8.GetString(ReadZipEntry(result.ToBytes(), "META-INF/manifest.xml")));
 
         Assert.DoesNotContain(manifest.Descendants(), element =>
             string.Equals((string?)element.Attribute(XName.Get("full-path", "urn:oasis:names:tc:opendocument:xmlns:manifest:1.0")), manifestPath, StringComparison.Ordinal));

@@ -86,11 +86,11 @@ public sealed class BibliographyReferenceTests {
         Assert.Throws<NotSupportedException>(() => ((IList<BibliographyDiagnostic>)result.Diagnostics).Clear());
 
         var authored = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibTex });
-        authored.Items.Add(new BibliographyItem());
-        authored.Items.Add(new BibliographyItem { Key = "Case", Publisher = "Parent" });
+        authored.AddItem(new BibliographyItem());
+        authored.AddItem(new BibliographyItem { Key = "Case", Publisher = "Parent" });
         var child = new BibliographyItem { Key = "child" };
-        child.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.BibTex, "crossref", "case"));
-        authored.Items.Add(child);
+        child.AddNativeField(new BibliographyNativeField(BibliographyFormat.BibTex, "crossref", "case"));
+        authored.AddItem(child);
         BibliographyReferenceResult caseSensitive = authored.ResolveReferences();
         Assert.Contains(caseSensitive.Diagnostics, diagnostic => diagnostic.Code == "BIBREF001");
         Assert.Contains(caseSensitive.Diagnostics, diagnostic => diagnostic.Code == "BIBREF003");
@@ -170,11 +170,11 @@ public sealed class BibliographyReferenceTests {
         Assert.Throws<InvalidOperationException>(() => source.ResolveReferences(new BibliographyReferenceOptions { MaxReferences = 1 }));
 
         var expanded = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibLatex });
-        expanded.Items.Add(new BibliographyItem { Key = "base", NativeType = "xdata", Publisher = new string('p', 100) });
+        expanded.AddItem(new BibliographyItem { Key = "base", NativeType = "xdata", Publisher = new string('p', 100) });
         for (int index = 0; index < 15; index++) {
             var item = new BibliographyItem { Key = "child" + index, Type = BibliographyItemType.Book };
-            item.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.BibLatex, "xdata", "base"));
-            expanded.Items.Add(item);
+            item.AddNativeField(new BibliographyNativeField(BibliographyFormat.BibLatex, "xdata", "base"));
+            expanded.AddItem(item);
         }
         Assert.Throws<InvalidOperationException>(() => expanded.ResolveReferences(new BibliographyReferenceOptions { MaxExpandedCharacters = 1_000 }));
         Assert.All(expanded.Items.Skip(1), item => Assert.Null(item.Publisher));
@@ -186,7 +186,9 @@ public sealed class BibliographyReferenceTests {
 
     private static void ReverseItems(BibliographyDocument document) {
         BibliographyItem[] reversed = document.Items.Reverse().ToArray();
-        document.Items.Clear();
-        foreach (BibliographyItem item in reversed) document.Items.Add(item);
+        foreach (BibliographyItem item in reversed) {
+            document.RemoveItem(item);
+            document.AddItem(item);
+        }
     }
 }

@@ -14,7 +14,7 @@ public partial class PdfPageExtractorTests {
 
         byte[] extracted = PdfPageExtractor.ExtractPages(source, 1);
 
-        PdfDocumentProperties metadata = PdfInspector.Inspect(extracted).Metadata;
+        PdfDocumentProperties metadata = PdfInspector.Inspect(extracted).Properties;
         Assert.Equal(new DateTimeOffset(2024, 8, 15, 12, 0, 0, TimeSpan.Zero), metadata.Created);
         Assert.Equal(new DateTimeOffset(2024, 8, 15, 12, 15, 0, TimeSpan.Zero), metadata.Modified);
         Assert.Equal(creationDate, metadata.CreationDateRaw);
@@ -36,7 +36,7 @@ public partial class PdfPageExtractorTests {
         };
 
         foreach (byte[] pdf in rewritten) {
-            PdfDocumentProperties metadata = PdfInspector.Inspect(pdf).Metadata;
+            PdfDocumentProperties metadata = PdfInspector.Inspect(pdf).Properties;
             Assert.Equal(creationDate, metadata.CreationDateRaw);
             Assert.Equal(modificationDate, metadata.ModificationDateRaw);
             Assert.DoesNotContain("+00'00'", PdfEncoding.Latin1GetString(pdf), StringComparison.Ordinal);
@@ -62,8 +62,8 @@ public partial class PdfPageExtractorTests {
         Assert.True(text.IndexOf("Thirdpagemarker", StringComparison.Ordinal) < text.IndexOf("Firstpagemarker", StringComparison.Ordinal));
 
         PdfDocumentInfo info = PdfInspector.Inspect(extracted);
-        Assert.Equal("Extraction sample", info.Metadata.Title);
-        Assert.Equal("OfficeIMO", info.Metadata.Author);
+        Assert.Equal("Extraction sample", info.Properties.Title);
+        Assert.Equal("OfficeIMO", info.Properties.Author);
         Assert.Equal(2, info.PageCount);
         Assert.Equal(300, info.Pages[0].Width);
         Assert.Equal(500, info.Pages[0].Height);

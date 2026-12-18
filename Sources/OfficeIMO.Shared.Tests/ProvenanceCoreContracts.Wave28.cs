@@ -20,7 +20,7 @@ public sealed partial class ProvenanceCoreContracts {
         Assert.Equal(2, result.Before.Evidence.Count);
         Assert.All(result.Before.Evidence, item => Assert.False(item.IsStructurallyValid));
         Assert.False(result.WasChanged);
-        Assert.Equal(png, result.ToArray());
+        Assert.Equal(png, result.ToBytes());
     }
 
     [Fact]
@@ -41,7 +41,7 @@ public sealed partial class ProvenanceCoreContracts {
         Assert.All(report.Evidence, evidence => Assert.False(evidence.IsStructurallyValid));
         Assert.Empty(result.Changes);
         Assert.False(result.WasChanged);
-        Assert.Equal(text, result.ToArray());
+        Assert.Equal(text, result.ToBytes());
     }
 
     [Fact]

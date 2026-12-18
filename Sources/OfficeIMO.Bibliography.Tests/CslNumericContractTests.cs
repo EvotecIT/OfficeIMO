@@ -96,7 +96,7 @@ public sealed class CslNumericContractTests {
             (defaultLocale == null ? string.Empty : " default-locale=\"" + defaultLocale + "\"") + ">" + locale +
             "<citation><layout>" + layout + "</layout></citation></style>");
         var citation = new CslCitation("cite");
-        citation.Items.Add(new CslCitationItem("one") { Locator = variable == "locator" ? value : null, LocatorType = locatorType });
+        citation.AddItem(new CslCitationItem("one") { Locator = variable == "locator" ? value : null, LocatorType = locatorType });
         return new CslProcessor(document, style, new CslRenderOptions { OutputFormat = output }).Render(new[] { citation }).Citations.Single().Content;
     }
 }

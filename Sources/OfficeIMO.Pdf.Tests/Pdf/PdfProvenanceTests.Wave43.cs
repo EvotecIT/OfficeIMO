@@ -66,7 +66,7 @@ public sealed partial class PdfProvenanceTests {
         });
 
         OfficeProvenanceRemovalResult result = PdfProvenance.Remove(malformed);
-        var parsed = PdfSyntax.ParseObjects(result.ToArray());
+        var parsed = PdfSyntax.ParseObjects(result.ToBytes());
         PdfDictionary outputCatalog = Assert.IsType<PdfDictionary>(PdfSyntax.FindCatalog(parsed.Map, parsed.TrailerRaw));
         PdfDictionary outputNames = Assert.IsType<PdfDictionary>(PdfObjectLookup.Resolve(parsed.Map, outputCatalog.Items["Names"]));
         PdfDictionary outputEmbeddedFiles = Assert.IsType<PdfDictionary>(PdfObjectLookup.Resolve(parsed.Map, outputNames.Items["EmbeddedFiles"]));
@@ -76,7 +76,7 @@ public sealed partial class PdfProvenanceTests {
         PdfArray outputLimits = Assert.IsType<PdfArray>(PdfObjectLookup.Resolve(parsed.Map, outputEmbeddedFiles.Items["Limits"]));
         Assert.Equal("content-credential.c2pa", Assert.IsType<PdfStringObj>(outputLimits.Items[0]).Value);
         Assert.Equal("keep.txt", Assert.IsType<PdfStringObj>(outputLimits.Items[1]).Value);
-        Assert.Equal("keep.txt", Assert.Single(PdfAttachmentExtractor.ExtractAttachments(result.ToArray())).FileName);
+        Assert.Equal("keep.txt", Assert.Single(PdfAttachmentExtractor.ExtractAttachments(result.ToBytes())).FileName);
     }
 
     private static PdfDictionary DictionaryWithNames(PdfArray names) {

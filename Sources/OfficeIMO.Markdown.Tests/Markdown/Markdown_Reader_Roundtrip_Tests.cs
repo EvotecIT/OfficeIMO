@@ -43,7 +43,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             Assert.Equal("Logo", img.AltText);
             Assert.Equal("Example", img.Title);
             Assert.Equal("Our logo", img.Caption);
-            Assert.Null(img.LinkUrl);
+            Assert.Null(img.Hyperlink);
 
             // Validate table header/alignments
             var table = parsed.Blocks.OfType<TableBlock>().FirstOrDefault();
@@ -131,7 +131,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
         [Fact]
         public void Reader_Roundtrips_Linked_Image_Block() {
             var md = MarkdownDocument.Create();
-            md.Add(new ImageBlock("https://example.com/logo.png", "Logo", "Example", linkUrl: "https://example.com/docs", linkTitle: "Documentation"));
+            md.Add(new ImageBlock("https://example.com/logo.png", "Logo", "Example", hyperlink: "https://example.com/docs", linkTitle: "Documentation"));
             md.Caption("Our linked logo");
 
             var text = md.ToMarkdown();
@@ -141,7 +141,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             Assert.Equal("https://example.com/logo.png", img.Path);
             Assert.Equal("Logo", img.AltText);
             Assert.Equal("Example", img.Title);
-            Assert.Equal("https://example.com/docs", img.LinkUrl);
+            Assert.Equal("https://example.com/docs", img.Hyperlink);
             Assert.Equal("Documentation", img.LinkTitle);
             Assert.Equal("Our linked logo", img.Caption);
         }

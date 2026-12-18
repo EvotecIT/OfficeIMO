@@ -10,7 +10,7 @@ public sealed class CslNarrativeCitationTests {
     public void NarrativeCitationsUseStyleNamesAndSubstitutionsWithoutLayoutParentheses(string fields, string names, string expected) {
         var document = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\",\"issued\":{\"date-parts\":[[2026]]}," + fields + "}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         CslStyle style = CslStyle.Parse(Header + "<macro name=\"creator\">" + names + "</macro><citation><layout prefix=\"(\" suffix=\")\"><text macro=\"creator\"/><date variable=\"issued\" prefix=\", \"><date-part name=\"year\"/></date></layout></citation></style>");
-        var cite = new CslCitation("cluster"); cite.Items.Add(new CslCitationItem("a") { AuthorOnly = true });
+        var cite = new CslCitation("cluster"); cite.AddItem(new CslCitationItem("a") { AuthorOnly = true });
         Assert.Equal(expected, new CslProcessor(document, style, new CslRenderOptions { OutputFormat = CslOutputFormat.Html }).Render(new[] { cite }).Citations.Single().Content);
     }
 
@@ -18,7 +18,7 @@ public sealed class CslNarrativeCitationTests {
     public void NumericStylesUseAuthorFallbackAndContradictoryFlagsAreRejected() {
         var document = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\",\"author\":[{\"family\":\"Doe\",\"given\":\"Jane\"}]}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         CslStyle style = CslStyle.Parse(Header + "<citation><layout prefix=\"[\" suffix=\"]\"><text variable=\"citation-number\"/></layout></citation></style>");
-        var cite = new CslCitation("cluster"); cite.Items.Add(new CslCitationItem("a") { AuthorOnly = true });
+        var cite = new CslCitation("cluster"); cite.AddItem(new CslCitationItem("a") { AuthorOnly = true });
         var processor = new CslProcessor(document, style);
         Assert.Equal("Jane Doe", processor.Render(new[] { cite }).Citations.Single().Content);
         cite.Items[0].SuppressAuthor = true;

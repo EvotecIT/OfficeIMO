@@ -107,7 +107,7 @@ public sealed class IWorkPagesWritingTests {
         Assert.Equal(new[] { "visible", "", "" }, projection.Paragraphs);
         Assert.Equal(14, projection.Body!.Paragraphs[0].Runs[0].Style!.FontSizePoints);
         Assert.Equal(20, projection.Body.Paragraphs[1].Style.TextStyle.FontSizePoints);
-        Assert.Equal("Times New Roman", projection.Body.Paragraphs[1].Style.TextStyle.FontName);
+        Assert.Equal("Times New Roman", projection.Body.Paragraphs[1].Style.TextStyle.FontFamily);
     }
 
     [Theory]
@@ -192,9 +192,9 @@ public sealed class IWorkPagesWritingTests {
         Assert.Equal(16, runs[0].Style!.FontSizePoints); Assert.Equal("003366", runs[0].Style!.Color!.Value.ToRgbHex());
         Assert.False(runs[1].Style!.Bold); Assert.False(runs[1].Style!.Italic);
         Assert.False(runs[1].Style!.Underline); Assert.False(runs[1].Style!.Strikethrough);
-        Assert.Equal(12, runs[1].Style!.FontSizePoints); Assert.Equal("Arial", runs[1].Style!.FontName);
+        Assert.Equal(12, runs[1].Style!.FontSizePoints); Assert.Equal("Arial", runs[1].Style!.FontFamily);
         Assert.Equal("000000", runs[1].Style!.Color!.Value.ToRgbHex());
-        Assert.True(runs[2].Style!.Italic); Assert.Equal("Times New Roman", runs[2].Style!.FontName);
+        Assert.True(runs[2].Style!.Italic); Assert.Equal("Times New Roman", runs[2].Style!.FontFamily);
         Assert.Equal(14, runs[2].Style!.FontSizePoints); Assert.Equal("008000", runs[2].Style!.Color!.Value.ToRgbHex());
     }
 

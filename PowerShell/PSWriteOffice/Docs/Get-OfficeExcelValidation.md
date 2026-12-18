@@ -207,7 +207,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Excel.ExcelDataValidationInfo`
+- `OfficeIMO.Excel.ExcelDataValidation`
 
 ## RELATED LINKS
 

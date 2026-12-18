@@ -77,10 +77,10 @@ public static partial class OfficeMarkupParser {
                 return WithLazySourceText(new OfficeMarkupParagraphBlock(ToPlainText(paragraph.Inlines)), markdownBlock);
 
             case UnorderedListBlock unordered:
-                return MapList(unordered.Items.AsReadOnlyList(), ordered: false, start: 1, profile, diagnostics, markdownBlock, markdownOptions);
+                return MapList(unordered.Items, ordered: false, start: 1, profile, diagnostics, markdownBlock, markdownOptions);
 
             case OrderedListBlock ordered:
-                return MapList(ordered.Items.AsReadOnlyList(), ordered: true, start: ordered.Start, profile, diagnostics, markdownBlock, markdownOptions);
+                return MapList(ordered.Items, ordered: true, start: ordered.Start, profile, diagnostics, markdownBlock, markdownOptions);
 
             case CodeBlock code when IsMermaid(code.Language):
                 return WithLazySourceText(new OfficeMarkupDiagramBlock("mermaid", code.Content), markdownBlock);
@@ -120,8 +120,8 @@ public static partial class OfficeMarkupParser {
 
         foreach (var item in source) {
             var astItem = new OfficeMarkupListItem(ToPlainText(item.Content), item.IsTask, item.Checked);
-            MapMarkdownBlocks(item.ChildBlocks, astItem.Blocks, profile, diagnostics, markdownOptions);
-            list.Items.Add(astItem);
+            MapMarkdownBlocks(item.ChildBlocks, astItem.BlockList, profile, diagnostics, markdownOptions);
+            list.ItemList.Add(astItem);
         }
 
         return list;
@@ -131,11 +131,11 @@ public static partial class OfficeMarkupParser {
         var table = WithLazySourceText(new OfficeMarkupTableBlock(), sourceBlock);
 
         foreach (var header in source.Headers) {
-            table.Headers.Add(header ?? string.Empty);
+            table.HeaderList.Add(header ?? string.Empty);
         }
 
         foreach (var row in source.Rows) {
-            table.Rows.Add((row ?? Array.Empty<string>()).Select(cell => cell ?? string.Empty).ToArray());
+            table.RowList.Add((row ?? Array.Empty<string>()).Select(cell => cell ?? string.Empty).ToArray());
         }
 
         return table;
@@ -233,7 +233,7 @@ public static partial class OfficeMarkupParser {
         if (block is OfficeMarkupColumnBlock column) PopulateColumn(column, profile, diagnostics, markdownOptions);
         block.SourceText = sourceText;
         ApplyPlacement(block, directive.Attributes);
-        CopyAttributes(directive.Attributes, block.Attributes);
+        CopyAttributes(directive.Attributes, block.AttributeMap);
         return block;
     }
 
@@ -242,7 +242,7 @@ public static partial class OfficeMarkupParser {
         column.HasParsedBody = true;
         if (string.IsNullOrWhiteSpace(column.Body)) return;
         var nested = MarkdownReader.ParseProjectionWithBlockSpans(column.Body, markdownOptions);
-        MapMarkdownBlocks(nested.Blocks, column.Blocks, profile, diagnostics, markdownOptions);
+        MapMarkdownBlocks(nested.Blocks, column.BlockList, profile, diagnostics, markdownOptions);
     }
 
     private static OfficeMarkupSlideBlock CreateSlide(
@@ -264,7 +264,7 @@ public static partial class OfficeMarkupParser {
 
         if (!string.IsNullOrWhiteSpace(directive.Body)) {
             var nested = MarkdownReader.ParseProjectionWithBlockSpans(directive.Body, markdownOptions);
-            MapMarkdownBlocks(nested.Blocks, slide.Blocks, profile, diagnostics, markdownOptions);
+            MapMarkdownBlocks(nested.Blocks, slide.BlockList, profile, diagnostics, markdownOptions);
         }
 
         return slide;
@@ -282,7 +282,7 @@ public static partial class OfficeMarkupParser {
 
         if (!string.IsNullOrWhiteSpace(directive.Body)) {
             var nested = MarkdownReader.ParseProjectionWithBlockSpans(directive.Body, markdownOptions);
-            MapMarkdownBlocks(nested.Blocks, section.Blocks, profile, diagnostics, markdownOptions);
+            MapMarkdownBlocks(nested.Blocks, section.BlockList, profile, diagnostics, markdownOptions);
         }
 
         return section;
@@ -309,7 +309,7 @@ public static partial class OfficeMarkupParser {
         };
 
         foreach (var row in ParseDelimitedRows(directive.Body)) {
-            range.Values.Add(row);
+            range.ValueList.Add(row);
         }
 
         return range;

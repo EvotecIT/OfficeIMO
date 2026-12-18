@@ -164,7 +164,7 @@ internal static partial class MarkdownReader {
 
         string plainAlt = ExtractImageAltPlainText(alt, options, state);
         image = new ImageBlock(src, alt, title, plainAltText: plainAlt) {
-            LinkUrl = href,
+            Hyperlink = href,
             LinkTitle = hrefTitle
         };
         int? attributeStart = null;

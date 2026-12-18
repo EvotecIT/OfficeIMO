@@ -28,8 +28,8 @@ public class PdfMergerTests {
 
         PdfDocumentInfo info = PdfInspector.Inspect(merged);
         Assert.Equal(4, info.PageCount);
-        Assert.Equal("First document", info.Metadata.Title);
-        Assert.Equal("OfficeIMO", info.Metadata.Author);
+        Assert.Equal("First document", info.Properties.Title);
+        Assert.Equal("OfficeIMO", info.Properties.Author);
         Assert.Equal(612, info.Pages[0].Width);
         Assert.Equal(792, info.Pages[0].Height);
         Assert.Equal(300, info.Pages[1].Width);
@@ -135,7 +135,7 @@ public class PdfMergerTests {
 
         PdfDocumentInfo info = PdfInspector.Inspect(merged);
         Assert.Equal(2, info.PageCount);
-        Assert.Equal("First stream", info.Metadata.Title);
+        Assert.Equal("First stream", info.Properties.Title);
 
         string text = NormalizeExtractedText(PdfReadDocument.Open(merged).ExtractText());
         AssertContainsInOrder(text, "Firststreampage", "Secondstreampage");
@@ -166,7 +166,7 @@ public class PdfMergerTests {
         byte[] merged = GetOutputPayload(output, prefixLength);
         PdfDocumentInfo info = PdfInspector.Inspect(merged);
         Assert.Equal(2, info.PageCount);
-        Assert.Equal("First output", info.Metadata.Title);
+        Assert.Equal("First output", info.Properties.Title);
 
         string text = NormalizeExtractedText(PdfReadDocument.Open(merged).ExtractText());
         AssertContainsInOrder(text, "Firstoutputpage", "Secondoutputpage");
@@ -183,7 +183,7 @@ public class PdfMergerTests {
         byte[] merged = GetOutputPayload(output, prefixLength);
         PdfDocumentInfo info = PdfInspector.Inspect(merged);
         Assert.Equal(2, info.PageCount);
-        Assert.Equal("First stream output", info.Metadata.Title);
+        Assert.Equal("First stream output", info.Properties.Title);
 
         string text = NormalizeExtractedText(PdfReadDocument.Open(merged).ExtractText());
         AssertContainsInOrder(text, "Firststreamoutputpage", "Secondstreamoutputpage");
@@ -232,7 +232,7 @@ public class PdfMergerTests {
             Assert.True(File.Exists(outputPath));
             var info = PdfInspector.Inspect(outputPath);
             Assert.Equal(2, info.PageCount);
-            Assert.Equal("First enumerable path", info.Metadata.Title);
+            Assert.Equal("First enumerable path", info.Properties.Title);
             string text = NormalizeExtractedText(PdfReadDocument.Open(outputPath).ExtractText());
             AssertContainsInOrder(text, "Filefirstenumerable", "Filesecondenumerable");
         } finally {
@@ -259,7 +259,7 @@ public class PdfMergerTests {
             byte[] merged = GetOutputPayload(output, prefixLength);
             PdfDocumentInfo info = PdfInspector.Inspect(merged);
             Assert.Equal(2, info.PageCount);
-            Assert.Equal("First file stream", info.Metadata.Title);
+            Assert.Equal("First file stream", info.Properties.Title);
             string text = NormalizeExtractedText(PdfReadDocument.Open(merged).ExtractText());
             AssertContainsInOrder(text, "Filefirststream", "Filesecondstream");
         } finally {
@@ -283,7 +283,7 @@ public class PdfMergerTests {
             byte[] mergedFromParams = PdfMerger.MergeFilesToBytes(firstPath, secondPath);
             PdfDocumentInfo paramsInfo = PdfInspector.Inspect(mergedFromParams);
             Assert.Equal(2, paramsInfo.PageCount);
-            Assert.Equal("First bytes", paramsInfo.Metadata.Title);
+            Assert.Equal("First bytes", paramsInfo.Properties.Title);
             string paramsText = NormalizeExtractedText(PdfReadDocument.Open(mergedFromParams).ExtractText());
             AssertContainsInOrder(paramsText, "Filefirstbytes", "Filesecondbytes");
 

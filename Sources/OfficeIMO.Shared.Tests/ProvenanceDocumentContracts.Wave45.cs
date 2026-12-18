@@ -100,7 +100,7 @@ public sealed partial class ProvenanceDocumentContracts {
 
         Assert.Empty(report.Evidence);
         Assert.False(result.WasChanged);
-        Assert.Equal(html, Encoding.UTF8.GetString(result.ToArray()));
+        Assert.Equal(html, Encoding.UTF8.GetString(result.ToBytes()));
     }
 
     [Fact]

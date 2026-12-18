@@ -111,7 +111,7 @@ Describe 'PDF forms and stamps' {
         Set-OfficePdfDocumentProperty -Path $sourcePath -OutputPath $metadataPath -Title 'Stamped Invoice' -Author 'PSWriteOffice' -PassThru |
             Should -BeOfType System.IO.FileInfo
 
-        $metadata = ((Get-OfficeDocumentInfo -Detailed -Path $metadataPath).Details).Metadata
+        $metadata = ((Get-OfficeDocumentInfo -Detailed -Path $metadataPath).Details).Properties
         $metadata.Title | Should -Be 'Stamped Invoice'
         $metadata.Author | Should -Be 'PSWriteOffice'
 
@@ -141,7 +141,7 @@ Describe 'PDF forms and stamps' {
 
         Test-Path $metadataPath | Should -BeTrue
         Test-Path $stampedPath | Should -BeTrue
-        ((Get-OfficeDocumentInfo -Detailed -Path $metadataPath).Details).Metadata.Title | Should -Be 'Nested Metadata'
+        ((Get-OfficeDocumentInfo -Detailed -Path $metadataPath).Details).Properties.Title | Should -Be 'Nested Metadata'
         Read-OfficeDocument -As Text -Path $stampedPath | Should -Match 'APPROVED'
     }
 

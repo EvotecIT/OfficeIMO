@@ -64,8 +64,8 @@ public sealed class PdfOptionalBreakLinkTests {
                 paragraph.AddBookmarkLink("\u200B", "details", contents: "Separator");
                 paragraph.AddBookmarkLink("MailHost12", "details", contents: "Visible identifier");
             } else {
-                paragraph.AddLink("\u200B", uri, contents: "Separator");
-                paragraph.AddLink("MailHost12", uri, contents: "Visible identifier");
+                paragraph.AddHyperlink("\u200B", uri, contents: "Separator");
+                paragraph.AddHyperlink("MailHost12", uri, contents: "Visible identifier");
             }
         });
         document.Bookmark("details").Paragraph(paragraph => paragraph.AddText("Destination body"));
@@ -93,8 +93,8 @@ public sealed class PdfOptionalBreakLinkTests {
         var document = PdfDocument.Create(new PdfCreateOptions { TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers });
         document.Paragraph(paragraph => {
             paragraph.AddText("Before ");
-            paragraph.AddLink("\u200B", "https://example.test/empty");
-            if (visibleSibling) paragraph.AddLink("Visible", "https://example.test/visible");
+            paragraph.AddHyperlink("\u200B", "https://example.test/empty");
+            if (visibleSibling) paragraph.AddHyperlink("Visible", "https://example.test/visible");
         });
         PdfDocumentInfo info = PdfInspector.Inspect(document.ToBytes());
         Assert.Equal(visibleSibling ? 1 : 0, info.LinkAnnotations.Count);

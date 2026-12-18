@@ -96,9 +96,9 @@ public sealed class Markdown_Semantic_Fenced_Block_Ast_Parity_Tests {
         var options = CreateSemanticOptions("ix-chart", MarkdownSemanticKinds.Chart);
         var transform = new MarkdownRegisteredFencedBlockTransform(options.FencedBlockExtensions);
         var item = ListItem.Text("Intro");
-        item.NestedBlocks.Add(new CodeBlock("ix-chart", payload));
+        item.AddNestedBlock(new CodeBlock("ix-chart", payload));
         var document = MarkdownDocument.Create();
-        document.Add(new UnorderedListBlock { Items = { item } });
+        document.Add(new UnorderedListBlock(new[] { item }));
 
         transform.Transform(
             document,
@@ -116,9 +116,9 @@ public sealed class Markdown_Semantic_Fenced_Block_Ast_Parity_Tests {
         var lead = new InlineSequence().Text("Intro");
         var additional = new InlineSequence().Text("Tail");
         var item = new ListItem(lead);
-        item.AdditionalParagraphs.Add(additional);
+        item.AddAdditionalParagraph(additional);
         var document = MarkdownDocument.Create();
-        document.Add(new UnorderedListBlock { Items = { item } });
+        document.Add(new UnorderedListBlock(new[] { item }));
 
         transform.Transform(
             document,
@@ -157,7 +157,7 @@ public sealed class Markdown_Semantic_Fenced_Block_Ast_Parity_Tests {
         var htmlItem = Assert.Single(htmlList.Items);
 
         Assert.Equal(markdownItem.Content.RenderMarkdown(), htmlItem.Content.RenderMarkdown());
-        Assert.Equal(MarkdownAstParityFormatter.DescribeBlocks(markdownItem.NestedBlocks.AsReadOnlyList()), MarkdownAstParityFormatter.DescribeBlocks(htmlItem.NestedBlocks.AsReadOnlyList()));
+        Assert.Equal(MarkdownAstParityFormatter.DescribeBlocks(markdownItem.NestedBlocks), MarkdownAstParityFormatter.DescribeBlocks(htmlItem.NestedBlocks));
     }
 
     [Fact]
@@ -187,7 +187,7 @@ public sealed class Markdown_Semantic_Fenced_Block_Ast_Parity_Tests {
         var htmlItem = Assert.Single(htmlList.Items);
 
         Assert.Equal(markdownItem.Content.RenderMarkdown(), htmlItem.Content.RenderMarkdown());
-        Assert.Equal(MarkdownAstParityFormatter.DescribeBlocks(markdownItem.NestedBlocks.AsReadOnlyList()), MarkdownAstParityFormatter.DescribeBlocks(htmlItem.NestedBlocks.AsReadOnlyList()));
+        Assert.Equal(MarkdownAstParityFormatter.DescribeBlocks(markdownItem.NestedBlocks), MarkdownAstParityFormatter.DescribeBlocks(htmlItem.NestedBlocks));
     }
 
     [Fact]
@@ -216,7 +216,7 @@ public sealed class Markdown_Semantic_Fenced_Block_Ast_Parity_Tests {
         var htmlItem = Assert.Single(htmlList.Items);
 
         Assert.Equal(markdownItem.Content.RenderMarkdown(), htmlItem.Content.RenderMarkdown());
-        Assert.Equal(MarkdownAstParityFormatter.DescribeBlocks(markdownItem.NestedBlocks.AsReadOnlyList()), MarkdownAstParityFormatter.DescribeBlocks(htmlItem.NestedBlocks.AsReadOnlyList()));
+        Assert.Equal(MarkdownAstParityFormatter.DescribeBlocks(markdownItem.NestedBlocks), MarkdownAstParityFormatter.DescribeBlocks(htmlItem.NestedBlocks));
     }
 
     [Fact]
@@ -246,7 +246,7 @@ public sealed class Markdown_Semantic_Fenced_Block_Ast_Parity_Tests {
         var htmlItem = Assert.Single(htmlList.Items);
 
         Assert.Equal(markdownItem.Content.RenderMarkdown(), htmlItem.Content.RenderMarkdown());
-        Assert.Equal(MarkdownAstParityFormatter.DescribeBlocks(markdownItem.NestedBlocks.AsReadOnlyList()), MarkdownAstParityFormatter.DescribeBlocks(htmlItem.NestedBlocks.AsReadOnlyList()));
+        Assert.Equal(MarkdownAstParityFormatter.DescribeBlocks(markdownItem.NestedBlocks), MarkdownAstParityFormatter.DescribeBlocks(htmlItem.NestedBlocks));
     }
 
     [Fact]
@@ -277,7 +277,7 @@ public sealed class Markdown_Semantic_Fenced_Block_Ast_Parity_Tests {
         Assert.Equal(markdownItem.Content.RenderMarkdown(), htmlItem.Content.RenderMarkdown());
         Assert.Equal(markdownItem.IsTask, htmlItem.IsTask);
         Assert.Equal(markdownItem.Checked, htmlItem.Checked);
-        Assert.Equal(MarkdownAstParityFormatter.DescribeBlocks(markdownItem.NestedBlocks.AsReadOnlyList()), MarkdownAstParityFormatter.DescribeBlocks(htmlItem.NestedBlocks.AsReadOnlyList()));
+        Assert.Equal(MarkdownAstParityFormatter.DescribeBlocks(markdownItem.NestedBlocks), MarkdownAstParityFormatter.DescribeBlocks(htmlItem.NestedBlocks));
     }
 
     [Fact]
@@ -380,8 +380,8 @@ public sealed class Markdown_Semantic_Fenced_Block_Ast_Parity_Tests {
         var htmlTable = Assert.IsType<TableBlock>(Assert.Single(htmlDocument.Blocks));
 
         Assert.Equal(
-            MarkdownAstParityFormatter.DescribeBlocks(markdownTable.RowCells[0][0].ChildBlocks.AsReadOnlyList()),
-            MarkdownAstParityFormatter.DescribeBlocks(htmlTable.RowCells[0][0].ChildBlocks.AsReadOnlyList()));
+            MarkdownAstParityFormatter.DescribeBlocks(markdownTable.RowCells[0][0].ChildBlocks),
+            MarkdownAstParityFormatter.DescribeBlocks(htmlTable.RowCells[0][0].ChildBlocks));
     }
 
     private static void AssertSemanticBlockParity(MarkdownDocument markdownDocument, MarkdownDocument htmlDocument) {

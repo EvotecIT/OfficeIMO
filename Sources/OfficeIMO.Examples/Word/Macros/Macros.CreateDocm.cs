@@ -9,7 +9,7 @@ namespace OfficeIMO.Examples.Word {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddParagraph("Document with macro");
-                document.AddVbaProject(macroPath);
+                document.SetVbaProjectBytes(File.ReadAllBytes(macroPath));
                 document.Save();
                 if (openWord) document.OpenInApplication();
             }

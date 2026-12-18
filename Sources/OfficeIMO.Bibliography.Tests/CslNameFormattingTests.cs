@@ -53,7 +53,7 @@ public sealed class CslNameFormattingTests {
     private static string Render(string names, string formatting, string styleOptions = "", bool html = false) {
         BibliographyDocument data = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\",\"author\":[" + names + "]}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         CslStyle style = CslStyle.Parse("<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"in-text\" " + styleOptions + "><citation><layout><names variable=\"author\">" + formatting + "</names></layout></citation></style>");
-        var citation = new CslCitation("cluster"); citation.Items.Add(new CslCitationItem("a"));
+        var citation = new CslCitation("cluster"); citation.AddItem(new CslCitationItem("a"));
         return new CslProcessor(data, style, new CslRenderOptions { OutputFormat = html ? CslOutputFormat.Html : CslOutputFormat.PlainText }).Render(new[] { citation }).Citations.Single().Content;
     }
 }

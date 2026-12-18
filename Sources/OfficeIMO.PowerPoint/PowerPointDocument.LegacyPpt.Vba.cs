@@ -7,7 +7,7 @@ namespace OfficeIMO.PowerPoint {
             LegacyPpt.LegacyPptDocument legacy) {
             if (legacy.VbaProject == null) return;
             parts.AddBinaryPart(parts.PresentationPart, LegacyVbaProjectRelationshipType, "/ppt/vbaProject.bin",
-                LegacyVbaProjectContentType, legacy.VbaProject.GetBytes(), numbered: false, generatedId: true, out _);
+                LegacyVbaProjectContentType, legacy.VbaProject.ToBytes(), numbered: false, generatedId: true, out _);
         }
 
         /// <summary>

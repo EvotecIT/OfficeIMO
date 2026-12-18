@@ -158,7 +158,7 @@ public sealed class WordAllSeverityBatch13SecurityTests {
     public void MacroParserStopsOnCyclicDirectorySectorChain() {
         byte[] compound = CreateCyclicCompoundFile();
         using WordDocument document = WordDocument.Create();
-        document.AddVbaProject(compound);
+        document.SetVbaProjectBytes(compound);
         Assert.Empty(document.InspectVbaProject()!.ModuleNames);
     }
 

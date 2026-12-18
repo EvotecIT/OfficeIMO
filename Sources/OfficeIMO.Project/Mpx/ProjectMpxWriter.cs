@@ -149,7 +149,7 @@ internal sealed partial class ProjectMpxWriter {
         if (_document.Calendar != null) { calendar = _calendarNames[_document.Calendar]; Handle("/Settings/Calendar"); }
         else Diagnostic("PROJECT_MPX_CALENDAR_DEFAULT", "MPX requires a project calendar and normalizes an absent calendar to Standard.", "/Settings/Calendar");
         CheckEmptyText("/Project/Name"); CheckEmptyText("/Project/Company"); CheckEmptyText("/Project/Manager");
-        Record("30", Value("/Project/Name", _document.Name), Value("/Project/Company", _document.Company), Value("/Project/Manager", _document.Manager), calendar,
+        Record("30", Value("/Project/Name", _document.Name), Value("/Project/Company", _document.Properties.Company), Value("/Project/Manager", _document.Properties.Manager), calendar,
             Value("/Settings/StartDate", _document.Settings.StartDate), Value("/Settings/FinishDate", _document.Settings.FinishDate),
             _document.Settings.ScheduleFromStart.HasValue ? _document.Settings.ScheduleFromStart.Value ? "0" : "1" : "");
         Handle("/Settings/ScheduleFromStart");

@@ -10,77 +10,77 @@ namespace OfficeIMO.Visio {
         internal static VisioDocument CreateDataPlatformLineageGraph(string path) {
             VisioGraphNodeRecord source = CreateNode("source-system", "Source System", VisioStencils.CollaborationBusiness, "system", "application");
             source.IsRoot = true;
-            source.ShapeData.Add("Domain", "Orders");
+            source.SetShapeData("Domain", "Orders");
 
             VisioGraphNodeRecord stream = CreateNode("event-stream", "Event Stream", VisioStencils.DataPlatform, "stream", "event-stream", "kafka");
-            stream.ShapeData.Add("Topic", "orders.changed");
+            stream.SetShapeData("Topic", "orders.changed");
 
             VisioGraphNodeRecord batch = CreateNode("batch-pipeline", "Batch Pipeline", VisioStencils.DataPlatform, "pipeline", "etl", "job");
-            batch.ShapeData.Add("Schedule", "Hourly");
+            batch.SetShapeData("Schedule", "Hourly");
             batch.HyperlinkAddress = "https://example.org/data/pipelines/orders-batch";
             batch.HyperlinkDescription = "Orders batch pipeline";
 
             VisioGraphNodeRecord quality = CreateNode("quality-gate", "Quality Gate", VisioStencils.DataPlatform, "quality", "validation", "dq");
-            quality.ShapeData.Add("RuleSet", "Completeness, freshness, keys");
+            quality.SetShapeData("RuleSet", "Completeness, freshness, keys");
 
             VisioGraphNodeRecord lake = CreateNode("data-lake", "Data Lake", VisioStencils.DataPlatform, "lake", "analytics", "storage");
-            lake.ShapeData.Add("Retention", "7 years");
+            lake.SetShapeData("Retention", "7 years");
 
             VisioGraphNodeRecord warehouse = CreateNode("warehouse", "Warehouse", VisioStencils.DataPlatform, "warehouse", "dwh", "mart");
-            warehouse.ShapeData.Add("Sla", "99.9%");
+            warehouse.SetShapeData("Sla", "99.9%");
 
             VisioGraphNodeRecord catalog = CreateNode("catalog", "Data Catalog", VisioStencils.DataPlatform, "catalog", "metadata", "lineage");
-            catalog.ShapeData.Add("Owner", "Data Governance");
+            catalog.SetShapeData("Owner", "Data Governance");
             catalog.HyperlinkAddress = "https://example.org/data/catalog/orders";
             catalog.HyperlinkDescription = "Orders lineage catalog";
 
             VisioGraphNodeRecord api = CreateNode("query-api", "Query API", VisioStencils.DataPlatform, "api", "query", "endpoint");
-            api.ShapeData.Add("Audience", "Internal services");
+            api.SetShapeData("Audience", "Internal services");
 
             VisioGraphNodeRecord analytics = CreateNode("analytics", "Analytics Workspace", VisioStencils.Cloud, "monitoring", "metrics", "analytics");
-            analytics.ShapeData.Add("Consumers", "Finance, Operations");
+            analytics.SetShapeData("Consumers", "Finance, Operations");
 
             VisioGraphEdgeRecord capture = new("source-system", "event-stream") {
                 Kind = VisioGraphConnectorKind.Data,
                 Label = "CDC"
             };
-            capture.ShapeData.Add("Format", "CloudEvents");
+            capture.SetShapeData("Format", "CloudEvents");
 
             VisioGraphEdgeRecord schedule = new("source-system", "batch-pipeline") {
                 Kind = VisioGraphConnectorKind.Control,
                 Label = "extract"
             };
-            schedule.ShapeData.Add("Window", "hourly");
+            schedule.SetShapeData("Window", "hourly");
 
             VisioGraphEdgeRecord validate = new("batch-pipeline", "quality-gate") {
                 Kind = VisioGraphConnectorKind.Control,
                 Label = "validate"
             };
-            validate.ShapeData.Add("Gate", "block on critical");
+            validate.SetShapeData("Gate", "block on critical");
 
             VisioGraphEdgeRecord streamToLake = new("event-stream", "data-lake") {
                 Kind = VisioGraphConnectorKind.Data,
                 Label = "bronze"
             };
-            streamToLake.ShapeData.Add("Format", "JSON");
+            streamToLake.SetShapeData("Format", "JSON");
 
             VisioGraphEdgeRecord batchToLake = new("quality-gate", "data-lake") {
                 Kind = VisioGraphConnectorKind.Data,
                 Label = "curated"
             };
-            batchToLake.ShapeData.Add("Format", "Parquet");
+            batchToLake.SetShapeData("Format", "Parquet");
 
             VisioGraphEdgeRecord model = new("data-lake", "warehouse") {
                 Kind = VisioGraphConnectorKind.Data,
                 Label = "model"
             };
-            model.ShapeData.Add("Layer", "silver/gold");
+            model.SetShapeData("Layer", "silver/gold");
 
             VisioGraphEdgeRecord publish = new("warehouse", "query-api") {
                 Kind = VisioGraphConnectorKind.Control,
                 Label = "publish"
             };
-            publish.ShapeData.Add("Contract", "versioned schema");
+            publish.SetShapeData("Contract", "versioned schema");
 
             VisioGraphEdgeRecord lineageLake = new("data-lake", "catalog") {
                 Kind = VisioGraphConnectorKind.Data,
@@ -96,15 +96,15 @@ namespace OfficeIMO.Visio {
                 Kind = VisioGraphConnectorKind.Data,
                 Label = "semantic model"
             };
-            consume.ShapeData.Add("Refresh", "15 minutes");
+            consume.SetShapeData("Refresh", "15 minutes");
 
             VisioGraphClusterRecord ingestion = new("ingestion-cluster", "Ingestion", new[] { "source-system", "event-stream", "batch-pipeline" });
-            ingestion.ShapeData.Add("Owner", "Data Engineering");
+            ingestion.SetShapeData("Owner", "Data Engineering");
             ingestion.HyperlinkAddress = "https://example.org/runbooks/data-ingestion";
             ingestion.HyperlinkDescription = "Data ingestion runbook";
 
             VisioGraphClusterRecord serving = new("serving-cluster", "Quality, Serving, and Governance", new[] { "quality-gate", "data-lake", "warehouse", "catalog", "query-api", "analytics" });
-            serving.ShapeData.Add("Owner", "Data Platform");
+            serving.SetShapeData("Owner", "Data Platform");
 
             return VisioDocument.Create(path)
                 .GraphDiagram("Data Platform Lineage Graph", graph => graph

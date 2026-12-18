@@ -85,7 +85,7 @@ internal static class PdfPageImposer {
             !string.IsNullOrWhiteSpace(info.CatalogLanguage)) {
             sourceFeatureLoss |= PdfImpositionSourceFeatureLoss.CatalogFeatures;
         }
-        if (info.Metadata.HasContent || HasRawCatalogXmpMetadata(rawSource) ||
+        if (info.Properties.HasContent || HasRawCatalogXmpMetadata(rawSource) ||
             HasUnpreservedInfoMetadata(rawSource)) {
             sourceFeatureLoss |= PdfImpositionSourceFeatureLoss.DocumentMetadata;
         }

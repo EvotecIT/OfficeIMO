@@ -39,10 +39,10 @@ namespace OfficeIMO.Tests {
             string vbaPath = Path.Combine(_directoryWithFiles, "VbaSigningPackageSignaturePolicy.vba.bin");
             OfficeVbaProject project = OfficeVbaProject.Create();
             project.AddModule("Module1", "Sub Run()\r\nEnd Sub\r\n");
-            File.WriteAllBytes(vbaPath, project.Write().GetBytes());
+            File.WriteAllBytes(vbaPath, project.Write().ToBytes());
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddParagraph("Package-signed macro document");
-                document.AddVbaProject(vbaPath);
+                document.SetVbaProjectBytes(File.ReadAllBytes(vbaPath));
                 document.Save();
             }
             AddDigitalSignatureMetadata(filePath, CreateSignatureXml());
@@ -70,7 +70,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, fileName);
             CreateDummyVba(vbaPath, "Module1");
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddVbaProject(vbaPath);
+                document.SetVbaProjectBytes(File.ReadAllBytes(vbaPath));
                 document.Save();
             }
             return filePath;

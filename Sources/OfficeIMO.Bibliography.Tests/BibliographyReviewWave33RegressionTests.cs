@@ -55,7 +55,7 @@ public sealed class BibliographyReviewWave33RegressionTests {
     [InlineData("issn", "1234-5678")]
     public void NBIB_standard_identifier_scheme_case_normalization_is_diagnosed(string scheme, string value) {
         BibliographyDocument document = CreateDocument(BibliographyFormat.Nbib, scheme, value);
-        if (!string.Equals(scheme, "pmid", StringComparison.OrdinalIgnoreCase)) document.Items[0].Identifiers.Insert(0, new BibliographyIdentifier("PMID", "1"));
+        if (!string.Equals(scheme, "pmid", StringComparison.OrdinalIgnoreCase)) document.Items[0].AddIdentifier(new BibliographyIdentifier("PMID", "1"), 0);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -88,8 +88,8 @@ public sealed class BibliographyReviewWave33RegressionTests {
     private static BibliographyDocument CreateDocument(BibliographyFormat format, string scheme, string value) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book };
-        item.Identifiers.Add(new BibliographyIdentifier(scheme, value));
-        document.Items.Add(item);
+        item.AddIdentifier(new BibliographyIdentifier(scheme, value));
+        document.AddItem(item);
         return document;
     }
 }

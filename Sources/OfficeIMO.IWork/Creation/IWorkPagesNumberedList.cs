@@ -12,21 +12,21 @@ public sealed class IWorkPagesNumberedList {
     private readonly IWorkDecimalCreationCounter _counter = new();
     private readonly List<IWorkPagesParagraphData> _items = new();
 
-    internal IWorkPagesNumberedList(IWorkPagesDocument document, string fontName, float fontSizePoints,
+    internal IWorkPagesNumberedList(IWorkPagesDocument document, string fontFamily, float fontSizePoints,
         IWorkDecimalListMarkerStyle markerStyle) {
         // Reuse character validation before exposing a list or mutating its document.
-        var font = new IWorkTextRunData(string.Empty, fontName, IWorkUnits.FromPoints(fontSizePoints));
+        var font = new IWorkTextRunData(string.Empty, fontFamily, IWorkUnits.FromPoints(fontSizePoints));
         if (fontSizePoints * 2d != Math.Round(fontSizePoints * 2d))
             throw new ArgumentOutOfRangeException(nameof(fontSizePoints), "Decimal lists require a half-point font size.");
         if ((uint)markerStyle > (uint)IWorkDecimalListMarkerStyle.ClosingParenthesis)
             throw new ArgumentOutOfRangeException(nameof(markerStyle));
-        _document = document; FontName = font.FontName; FontSizePoints = font.FontSizePoints;
+        _document = document; FontFamily = font.FontFamily; FontSizePoints = font.FontSizePoints;
         MarkerStyle = markerStyle;
         Items = _items.AsReadOnly();
     }
 
     /// <summary>Gets the marker font and default body font.</summary>
-    public string FontName { get; }
+    public string FontFamily { get; }
     internal float FontSizePoints { get; }
     /// <summary>Gets the default body size in half-point increments, also used for paragraph-relative indentation.</summary>
     public OfficeLength FontSize => IWorkUnits.FromPoints(FontSizePoints);
@@ -42,7 +42,7 @@ public sealed class IWorkPagesNumberedList {
     /// <param name="layout">Optional immutable paragraph spacing and tab stops.</param>
     public IWorkPagesParagraphData AddItem(string text, int level = 0, int? restartAt = null,
         IWorkPagesParagraphLayout? layout = null) {
-        var run = new IWorkTextRunData(text, FontName, FontSizePoints,
+        var run = new IWorkTextRunData(text, FontFamily, FontSizePoints,
             OfficeColor.Black, allowTabs: layout != null);
         return AppendItem(new[] { run }, level, restartAt, layout);
     }

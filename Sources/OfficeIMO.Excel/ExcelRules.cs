@@ -13,10 +13,17 @@ namespace OfficeIMO.Excel {
 
     /// <summary>
     /// Format-neutral conditional-formatting rule model. Instances returned by a worksheet
-    /// are editable snapshots and can be applied through <see cref="ExcelSheet.UpdateConditionalFormattingRule"/>.
+    /// are editable and can be applied through <see cref="ExcelSheet.UpdateConditionalFormattingRule"/>.
     /// </summary>
     [PowerForge.Fluent.Fluent]
-    public sealed class ExcelConditionalFormattingInfo {
+    public sealed class ExcelConditionalFormat {
+        private IReadOnlyList<string> _formulas = Array.Empty<string>();
+        private IReadOnlyList<OfficeColor?> _colorScaleColors = Array.Empty<OfficeColor?>();
+        private IReadOnlyList<ExcelConditionalFormatThreshold> _colorScaleThresholds = Array.Empty<ExcelConditionalFormatThreshold>();
+        private IReadOnlyList<ExcelConditionalFormatThreshold> _dataBarThresholds = Array.Empty<ExcelConditionalFormatThreshold>();
+        private IReadOnlyList<ExcelConditionalIconSetThreshold> _iconSetThresholds = Array.Empty<ExcelConditionalIconSetThreshold>();
+        private IReadOnlyList<ExcelConditionalFormatIcon> _customIcons = Array.Empty<ExcelConditionalFormatIcon>();
+
         /// <summary>Gets the SpreadsheetML surface that owns the rule.</summary>
         public ExcelConditionalFormattingSource Source { get; set; }
         /// <summary>Gets the persistent extension rule identifier when the imported rule provides one.</summary>
@@ -25,14 +32,17 @@ namespace OfficeIMO.Excel {
         public bool HasPreservedUnknownMarkup { get; internal set; }
         /// <summary>Gets or sets the A1 range covered by the rule.</summary>
         public string Range { get; set; } = string.Empty;
-        /// <summary>Gets or sets the OpenXML conditional formatting type.</summary>
-        public string Type { get; set; } = string.Empty;
-        /// <summary>Gets or sets the OpenXML conditional formatting operator.</summary>
-        public string? Operator { get; set; }
+        /// <summary>
+        /// Gets or sets the rule type. An imported rule whose type this model does not recognize reports null;
+        /// its stored type is preserved while the property stays null.
+        /// </summary>
+        public ExcelConditionalFormatType? Type { get; set; }
+        /// <summary>Gets or sets the comparison operator. An unrecognized imported operator reports null and is preserved while the property stays null.</summary>
+        public ExcelConditionalFormattingOperator? Operator { get; set; }
         /// <summary>Gets or sets the text payload attached to a text conditional-formatting rule.</summary>
         public string? Text { get; set; }
-        /// <summary>Gets or sets the relative time period attached to a time-period conditional-formatting rule.</summary>
-        public string? TimePeriod { get; set; }
+        /// <summary>Gets or sets the relative time period of a time-period rule. An unrecognized imported period reports null and is preserved while the property stays null.</summary>
+        public ExcelConditionalTimePeriod? TimePeriod { get; set; }
         /// <summary>Gets or sets the rule priority.</summary>
         public int Priority { get; set; }
         /// <summary>Gets or sets whether evaluation stops when the rule is true.</summary>
@@ -41,10 +51,10 @@ namespace OfficeIMO.Excel {
         public uint? DifferentialFormatId { get; set; }
         /// <summary>Gets whether the differential format contains only a solid fill with a direct RGB foreground color.</summary>
         public bool IsDirectRgbSolidFillOnlyDifferentialStyle { get; internal set; }
-        /// <summary>Gets or sets the resolved ARGB fill color from the rule's differential format, when present.</summary>
-        public string? DifferentialFillColorArgb { get; set; }
-        /// <summary>Gets or sets the resolved ARGB font color from the rule's differential format, when present.</summary>
-        public string? DifferentialFontColorArgb { get; set; }
+        /// <summary>Gets or sets the resolved fill color from the rule's differential format, when present.</summary>
+        public OfficeColor? DifferentialFillColor { get; set; }
+        /// <summary>Gets or sets the resolved font color from the rule's differential format, when present.</summary>
+        public OfficeColor? DifferentialFontColor { get; set; }
         /// <summary>Gets or sets whether the rule's differential format requests bold text, when present.</summary>
         public bool? DifferentialFontBold { get; set; }
         /// <summary>Gets or sets whether the rule's differential format requests italic text, when present.</summary>
@@ -78,19 +88,31 @@ namespace OfficeIMO.Excel {
         public OfficeLength? DifferentialFontSize { get; set; }
         /// <summary>Gets or sets the rule's differential format border, when present.</summary>
         public ExcelCellBorderInfo? DifferentialBorder { get; set; }
-        /// <summary>Gets or sets formulas attached to the rule.</summary>
-        public IReadOnlyList<string> Formulas { get; set; } = Array.Empty<string>();
+        /// <summary>Gets or sets formulas attached to the rule. The setter copies the supplied list.</summary>
+        public IReadOnlyList<string> Formulas {
+            get => _formulas;
+            set => _formulas = Copy(value);
+        }
         /// <summary>
-        /// Gets or sets ARGB colors attached to a color-scale rule, in rule order. An empty entry in an
-        /// imported rule represents a theme, indexed, or automatic color that remains preserved unless replaced.
+        /// Gets or sets colors attached to a color-scale rule, in rule order. A null entry in an imported rule
+        /// represents a theme, indexed, or automatic color that remains preserved unless replaced. The setter copies the supplied list.
         /// </summary>
-        public IReadOnlyList<string> ColorScaleColors { get; set; } = Array.Empty<string>();
-        /// <summary>Gets or sets color-scale thresholds in rule order.</summary>
-        public IReadOnlyList<ExcelConditionalFormatThreshold> ColorScaleThresholds { get; set; } = Array.Empty<ExcelConditionalFormatThreshold>();
-        /// <summary>Gets or sets the ARGB color attached to a data-bar rule.</summary>
-        public string? DataBarColor { get; set; }
-        /// <summary>Gets or sets data-bar thresholds in rule order.</summary>
-        public IReadOnlyList<ExcelConditionalFormatThreshold> DataBarThresholds { get; set; } = Array.Empty<ExcelConditionalFormatThreshold>();
+        public IReadOnlyList<OfficeColor?> ColorScaleColors {
+            get => _colorScaleColors;
+            set => _colorScaleColors = Copy(value);
+        }
+        /// <summary>Gets or sets color-scale thresholds in rule order. The setter copies the supplied list.</summary>
+        public IReadOnlyList<ExcelConditionalFormatThreshold> ColorScaleThresholds {
+            get => _colorScaleThresholds;
+            set => _colorScaleThresholds = Copy(value);
+        }
+        /// <summary>Gets or sets the fill color of a data-bar rule. Null for an imported theme, indexed, or automatic color, which is preserved.</summary>
+        public OfficeColor? DataBarColor { get; set; }
+        /// <summary>Gets or sets data-bar thresholds in rule order. The setter copies the supplied list.</summary>
+        public IReadOnlyList<ExcelConditionalFormatThreshold> DataBarThresholds {
+            get => _dataBarThresholds;
+            set => _dataBarThresholds = Copy(value);
+        }
         /// <summary>Gets or sets whether the data-bar rule displays the underlying cell value.</summary>
         public bool DataBarShowValue { get; set; } = true;
         /// <summary>Gets or sets the minimum data-bar length percentage for Office extension rules.</summary>
@@ -102,23 +124,23 @@ namespace OfficeIMO.Excel {
         /// <summary>Gets or sets whether an Office extension data bar uses a gradient fill.</summary>
         public bool? DataBarGradient { get; set; }
         /// <summary>Gets or sets the Office extension data-bar direction.</summary>
-        public string? DataBarDirection { get; set; }
+        public ExcelDataBarDirection? DataBarDirection { get; set; }
         /// <summary>Gets or sets the Office extension data-bar axis position.</summary>
-        public string? DataBarAxisPosition { get; set; }
+        public ExcelDataBarAxisPosition? DataBarAxisPosition { get; set; }
         /// <summary>Gets or sets whether negative bars reuse the positive fill color.</summary>
         public bool? DataBarNegativeColorSameAsPositive { get; set; }
         /// <summary>Gets or sets whether negative bar borders reuse the positive border color.</summary>
         public bool? DataBarNegativeBorderColorSameAsPositive { get; set; }
-        /// <summary>Gets or sets the ARGB data-bar border color.</summary>
-        public string? DataBarBorderColor { get; set; }
-        /// <summary>Gets or sets the ARGB negative data-bar fill color.</summary>
-        public string? DataBarNegativeColor { get; set; }
-        /// <summary>Gets or sets the ARGB negative data-bar border color.</summary>
-        public string? DataBarNegativeBorderColor { get; set; }
-        /// <summary>Gets or sets the ARGB data-bar axis color.</summary>
-        public string? DataBarAxisColor { get; set; }
-        /// <summary>Gets or sets the icon-set name attached to an icon-set rule.</summary>
-        public string? IconSet { get; set; }
+        /// <summary>Gets or sets the data-bar border color.</summary>
+        public OfficeColor? DataBarBorderColor { get; set; }
+        /// <summary>Gets or sets the negative data-bar fill color.</summary>
+        public OfficeColor? DataBarNegativeColor { get; set; }
+        /// <summary>Gets or sets the negative data-bar border color.</summary>
+        public OfficeColor? DataBarNegativeBorderColor { get; set; }
+        /// <summary>Gets or sets the data-bar axis color.</summary>
+        public OfficeColor? DataBarAxisColor { get; set; }
+        /// <summary>Gets or sets the icon-set family of an icon-set rule. An unrecognized imported family reports null and is preserved while the property stays null.</summary>
+        public ExcelIconSet? IconSet { get; set; }
         /// <summary>Gets or sets whether the icon-set rule displays the underlying cell value.</summary>
         public bool IconSetShowValue { get; set; } = true;
         /// <summary>Gets or sets whether the icon-set rule reverses icon order.</summary>
@@ -127,10 +149,16 @@ namespace OfficeIMO.Excel {
         public bool? IconSetPercent { get; set; }
         /// <summary>Gets or sets whether an Office extension icon set uses explicit custom icons.</summary>
         public bool? IconSetCustom { get; set; }
-        /// <summary>Gets or sets icon-set thresholds in rule order.</summary>
-        public IReadOnlyList<ExcelConditionalIconSetThreshold> IconSetThresholds { get; set; } = Array.Empty<ExcelConditionalIconSetThreshold>();
-        /// <summary>Gets or sets custom icon references in rule order.</summary>
-        public IReadOnlyList<ExcelConditionalFormatIcon> CustomIcons { get; set; } = Array.Empty<ExcelConditionalFormatIcon>();
+        /// <summary>Gets or sets icon-set thresholds in rule order. The setter copies the supplied list.</summary>
+        public IReadOnlyList<ExcelConditionalIconSetThreshold> IconSetThresholds {
+            get => _iconSetThresholds;
+            set => _iconSetThresholds = Copy(value);
+        }
+        /// <summary>Gets or sets custom icon references in rule order. The setter copies the supplied list.</summary>
+        public IReadOnlyList<ExcelConditionalFormatIcon> CustomIcons {
+            get => _customIcons;
+            set => _customIcons = Copy(value);
+        }
         /// <summary>Gets or sets the top/bottom rule rank, when present.</summary>
         public uint? TopBottomRank { get; set; }
         /// <summary>Gets or sets whether the top/bottom rule selects bottom values.</summary>
@@ -151,6 +179,17 @@ namespace OfficeIMO.Excel {
         internal string? ProjectedVisualSignature { get; set; }
         internal string? ProjectedStyleSignature { get; set; }
         internal string? ProjectedType { get; set; }
+        /// <summary>Stored type token the enum cannot represent; written back while <see cref="Type"/> is null.</summary>
+        internal string? UnrecognizedTypeToken { get; set; }
+        internal string? UnrecognizedOperatorToken { get; set; }
+        internal string? UnrecognizedTimePeriodToken { get; set; }
+        internal string? UnrecognizedIconSetToken { get; set; }
+
+        /// <summary>The type token written for this rule: the enum value, or the preserved imported token.</summary>
+        internal string? TypeToken => Type?.ToOpenXmlToken() ?? UnrecognizedTypeToken;
+
+        private static IReadOnlyList<T> Copy<T>(IReadOnlyList<T>? value) =>
+            value == null || value.Count == 0 ? Array.Empty<T>() : value.ToArray();
     }
 
     /// <summary>
@@ -158,8 +197,8 @@ namespace OfficeIMO.Excel {
     /// </summary>
     [PowerForge.Fluent.Fluent]
     public sealed class ExcelConditionalFormatThreshold {
-        /// <summary>Gets or sets the threshold type, such as Min, Max, Number, Percent, Percentile, or Formula.</summary>
-        public string Type { get; set; } = string.Empty;
+        /// <summary>Gets or sets the threshold type.</summary>
+        public ExcelConditionalFormatThresholdType Type { get; set; }
         /// <summary>Gets or sets the raw threshold value, when present.</summary>
         public string? Value { get; set; }
     }
@@ -169,8 +208,8 @@ namespace OfficeIMO.Excel {
     /// </summary>
     [PowerForge.Fluent.Fluent]
     public sealed class ExcelConditionalIconSetThreshold {
-        /// <summary>Gets or sets the threshold type, such as Percent, Number, Minimum, or Maximum.</summary>
-        public string Type { get; set; } = string.Empty;
+        /// <summary>Gets or sets the threshold type.</summary>
+        public ExcelConditionalFormatThresholdType Type { get; set; }
         /// <summary>Gets or sets the raw threshold value, when present.</summary>
         public string? Value { get; set; }
         /// <summary>Gets or sets whether values equal to the threshold are included in the higher icon bucket.</summary>
@@ -182,32 +221,32 @@ namespace OfficeIMO.Excel {
     /// </summary>
     [PowerForge.Fluent.Fluent]
     public sealed class ExcelConditionalFormatIcon {
-        /// <summary>Gets or sets the icon-set family.</summary>
-        public string IconSet { get; set; } = string.Empty;
+        /// <summary>Gets or sets the icon-set family. <see cref="ExcelIconSet.NoIcons"/> hides the icon.</summary>
+        public ExcelIconSet IconSet { get; set; }
         /// <summary>Gets or sets the zero-based icon identifier within the family.</summary>
         public uint IconId { get; set; }
     }
 
     /// <summary>
-    /// A data validation rule as stored on the worksheet. <see cref="ExcelSheet.GetDataValidations"/> returns snapshots;
+    /// A data validation rule as stored on the worksheet. <see cref="ExcelSheet.GetDataValidations"/> returns copies;
     /// <see cref="ExcelSheet.UpdateDataValidations"/> passes one to its callback to change the rule in place.
     /// </summary>
     [PowerForge.Fluent.Fluent]
-    public sealed class ExcelDataValidationInfo {
+    public sealed class ExcelDataValidation {
         /// <summary>Gets or sets the A1 range covered by the validation; several areas are separated by spaces.</summary>
         public string Range { get; set; } = string.Empty;
         /// <summary>Gets the A1 areas in <see cref="Range"/>, one entry per space-separated area.</summary>
         public IReadOnlyList<string> Ranges => Range.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-        /// <summary>Gets or sets the OpenXML validation type.</summary>
-        public string Type { get; set; } = string.Empty;
-        /// <summary>Gets or sets the OpenXML validation operator.</summary>
-        public string? Operator { get; set; }
+        /// <summary>Gets or sets the validation type.</summary>
+        public ExcelDataValidationType Type { get; set; }
+        /// <summary>Gets or sets the validation operator. Null uses the default, between.</summary>
+        public ExcelDataValidationOperator? Operator { get; set; }
         /// <summary>Gets or sets whether blank values are allowed.</summary>
         public bool AllowBlank { get; set; }
         /// <summary>Gets or sets whether Excel should hide the in-cell dropdown for list validations.</summary>
         public bool SuppressDropDown { get; set; }
-        /// <summary>Gets or sets the OpenXML validation error style.</summary>
-        public string? ErrorStyle { get; set; }
+        /// <summary>Gets or sets the validation error alert style. Null uses the default, stop.</summary>
+        public ExcelDataValidationErrorStyle? ErrorStyle { get; set; }
         /// <summary>Gets or sets whether Excel should show the input prompt.</summary>
         public bool ShowInputMessage { get; set; }
         /// <summary>Gets or sets whether Excel should show the validation error.</summary>

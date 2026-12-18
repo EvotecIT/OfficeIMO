@@ -109,7 +109,7 @@ EpubDocument book = EpubDocument.Load("book.epub", new EpubLoadOptions {
 });
 
 foreach (EpubResource resource in book.Resources) {
-    Console.WriteLine($"{resource.Path} ({resource.MediaType}, {resource.LengthBytes} bytes)");
+    Console.WriteLine($"{resource.Path} ({resource.MediaType}, {resource.Length} bytes)");
 }
 ```
 

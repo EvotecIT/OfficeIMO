@@ -38,7 +38,7 @@ public class PdfAnalysisReportTests {
         Assert.True(report.IsHealthy);
         Assert.True(report.CanRead);
         Assert.True(report.CanRewrite);
-        Assert.Equal("Analysis source", report.Info.Metadata.Title);
+        Assert.Equal("Analysis source", report.Info.Properties.Title);
         Assert.Equal(report.Info.PageCount, report.Diagnostics.PageCount);
         Assert.Same(report.Diagnostics, report.Optimization.Diagnostics);
         Assert.False(report.Signatures.HasSignatures);

@@ -67,11 +67,11 @@ public class InvoiceConversionBoundaryTests {
     [Fact]
     public void TargetXmlExpansionReturnsDiagnosticsWithoutPartialOutput() {
         Invoice invoice = InvoiceFixture.Create();
-        invoice.SupportingDocuments.Add(new InvoiceSupportingDocument {
+        invoice.AddSupportingDocument(new InvoiceSupportingDocument {
             Reference = "large", FileName = "large.bin", ContentType = "application/octet-stream", Bytes = new byte[8 * 1024 * 1024]
         });
-        for (int index = 0; index < 4; index++) invoice.Notes.Add(new InvoiceNote(new string('A', 1000000)));
-        for (int index = 0; index < 30000; index++) invoice.Notes.Add(new InvoiceNote("N"));
+        for (int index = 0; index < 4; index++) invoice.AddNote(new InvoiceNote(new string('A', 1000000)));
+        for (int index = 0; index < 30000; index++) invoice.AddNote(new InvoiceNote("N"));
         byte[] source = InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(InvoiceSyntax.Ubl));
         Assert.InRange(source.Length, 15 * 1024 * 1024, InvoiceLoadOptions.MaxInputBytesCeiling);
         Assert.True(InvoiceParser.Read(source).HasCompleteMapping);

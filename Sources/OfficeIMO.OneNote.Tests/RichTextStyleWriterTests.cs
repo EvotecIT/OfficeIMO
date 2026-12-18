@@ -12,10 +12,10 @@ public sealed class RichTextStyleWriterTests {
         second.StyleObjectId = sharedStyleId;
 
         var paragraph = new OneNoteParagraph();
-        paragraph.Runs.Add(first);
-        paragraph.Runs.Add(second);
+        paragraph.AddRun(first);
+        paragraph.AddRun(second);
         var page = new OneNotePage { Title = "Shared styles" };
-        page.DirectContent.Add(paragraph);
+        page.AddDirectContent(paragraph);
         var section = OneNoteSection.Create().Name("Styles");
         section.AddPage(page);
 

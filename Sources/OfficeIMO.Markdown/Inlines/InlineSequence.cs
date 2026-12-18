@@ -288,7 +288,7 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
 
         var title = MarkdownEscaper.FormatOptionalTitle(imageLink.Title);
         var linkTitle = MarkdownEscaper.FormatOptionalTitle(imageLink.LinkTitle);
-        return $"[![{textEscaper(imageLink.PlainAltText)}]({MarkdownEscaper.EscapeImageSrc(imageLink.ImageUrl)}{title})]({MarkdownEscaper.EscapeLinkUrl(imageLink.LinkUrl)}{linkTitle})";
+        return $"[![{textEscaper(imageLink.PlainAltText)}]({MarkdownEscaper.EscapeImageSrc(imageLink.ImageUrl)}{title})]({MarkdownEscaper.EscapeLinkUrl(imageLink.Hyperlink)}{linkTitle})";
     }
 
     private static string? TryRenderInlineSyntaxMarkdownOverride(IMarkdownInline node, MarkdownInlineMarkdownRenderContext? context) {

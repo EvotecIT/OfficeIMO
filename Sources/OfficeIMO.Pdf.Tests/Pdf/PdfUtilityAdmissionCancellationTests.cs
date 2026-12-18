@@ -282,7 +282,7 @@ public class PdfUtilityAdmissionCancellationTests {
         using (var input = new ControlledInputStream(prefixed, 3, seekable: false)) {
             byte[] revised = PdfIncrementalUpdater.UpdateMetadata(input, title: "Updated", readOptions: exact);
             Assert.Equal(pdf, revised.Take(pdf.Length).ToArray());
-            Assert.Equal("Updated", PdfInspector.Inspect(revised).Metadata.Title);
+            Assert.Equal("Updated", PdfInspector.Inspect(revised).Properties.Title);
             Assert.Equal(prefixed.Length, input.BytesConsumed);
             Assert.True(input.CanRead);
         }
@@ -316,7 +316,7 @@ public class PdfUtilityAdmissionCancellationTests {
                 using var output = new MemoryStream();
                 route(input, output, exact, CancellationToken.None);
                 byte[] rewritten = output.ToArray();
-                Assert.Equal("Changed", PdfInspector.Inspect(rewritten).Metadata.Title);
+                Assert.Equal("Changed", PdfInspector.Inspect(rewritten).Properties.Title);
                 Assert.Contains("Utility admission", PdfTextExtractor.ExtractAllText(rewritten), StringComparison.Ordinal);
                 Assert.Equal(prefixed.Length, input.BytesConsumed);
                 Assert.True(input.CanRead);
@@ -400,8 +400,8 @@ public class PdfUtilityAdmissionCancellationTests {
             Assert.Throws<OperationCanceledException>(() => route(cancellation.Token));
             Assert.Equal(pdf, document.ToBytes());
         }
-        Assert.Equal("Changed", document.Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "Changed" }, cancellationToken: CancellationToken.None)).Inspect().Metadata.Title);
-        Assert.Equal("Changed", document.Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "Changed" }, new PdfMetadataUpdateOptions { SynchronizeXmp = true }, cancellationToken: CancellationToken.None)).Inspect().Metadata.Title);
+        Assert.Equal("Changed", document.Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "Changed" }, cancellationToken: CancellationToken.None)).Inspect().Properties.Title);
+        Assert.Equal("Changed", document.Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "Changed" }, new PdfMetadataUpdateOptions { SynchronizeXmp = true }, cancellationToken: CancellationToken.None)).Inspect().Properties.Title);
         byte[] revision = document.Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = "Changed" }, new PdfMetadataUpdateOptions { AppendRevision = true }, cancellationToken: CancellationToken.None)).ToBytes();
         Assert.Equal(pdf, revision.Take(pdf.Length).ToArray());
         PdfSecurityMutationResult protectedResult = document.Security.Encrypt(encryption, CancellationToken.None);

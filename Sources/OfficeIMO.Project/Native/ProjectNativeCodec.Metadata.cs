@@ -10,7 +10,7 @@ internal static partial class ProjectNativeCodec {
             foreach (var section in OfficeOlePropertySetReader.ReadSections(bytes, token)) {
                 string? Text(uint id) => section.Properties.TryGetValue(id, out var value) ? value.AsString() : null;
                 if (section.FormatId == OfficeOlePropertySetWriter.SummaryInformationFormatId) {
-                    document.Title = Text(2); document.Subject = Text(3); document.Author = Text(4);
+                    document.Properties.Title = Text(2); document.Properties.Subject = Text(3); document.Properties.Author = Text(4);
                     string? producer = Text(18);
                     document.NativeSource!.CreatedByOfficeIMO = string.Equals(producer, ProjectNativeSource.ProducerMarker, StringComparison.Ordinal);
                     string prefix = ProjectNativeSource.ProducerMarker + ":";
@@ -22,7 +22,7 @@ internal static partial class ProjectNativeCodec {
                         if (document.Guid == seed) document.Guid = null;
                     }
                 } else if (section.FormatId == OfficeOlePropertySetWriter.DocumentSummaryInformationFormatId) {
-                    document.Manager = Text(14); document.Company = Text(15);
+                    document.Properties.Manager = Text(14); document.Properties.Company = Text(15);
                 }
             }
         }

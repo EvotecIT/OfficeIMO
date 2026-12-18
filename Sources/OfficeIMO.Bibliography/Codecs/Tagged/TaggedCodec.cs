@@ -9,15 +9,15 @@ internal static class TaggedCodec {
 
     internal static string WriteRis(BibliographyDocument document, BibliographySaveOptions options, BibliographyConversionReport report, CancellationToken cancellationToken) {
         var builder = new StringBuilder();
-        string[] outputKeys = CodecMappings.OutputKeys(document.Items, BibliographyFormat.Ris, cancellationToken);
-        for (int itemIndex = 0; itemIndex < document.Items.Count; itemIndex++) {
-            BibliographyItem item = document.Items[itemIndex];
+        string[] outputKeys = CodecMappings.OutputKeys(document.ItemList, BibliographyFormat.Ris, cancellationToken);
+        for (int itemIndex = 0; itemIndex < document.ItemList.Count; itemIndex++) {
+            BibliographyItem item = document.ItemList[itemIndex];
             cancellationToken.ThrowIfCancellationRequested();
             WriteTag(builder, "TY", CanPreserveNativeType(document.SourceFormat, item) ? item.NativeType : CodecMappings.ToRisType(item.Type), options.NewLine, cancellationToken);
             WriteTag(builder, "ID", outputKeys[itemIndex], options.NewLine, cancellationToken);
             WriteTag(builder, TaggedOutputTag(item, BibliographyFormat.Ris, "title", "TI"), item.Title, options.NewLine, cancellationToken);
             WriteTag(builder, TaggedOutputTag(item, BibliographyFormat.Ris, "container-title", "T2"), item.ContainerTitle, options.NewLine, cancellationToken);
-            foreach (BibliographyContributor contributor in Cancellable(item.Contributors, cancellationToken)) {
+            foreach (BibliographyContributor contributor in Cancellable(item.ContributorList, cancellationToken)) {
                 if (contributor.Role == BibliographyContributorRole.Author) WriteTag(builder, ContributorTag(item, contributor, "AU", "A1"), CodecMappings.FormatName(contributor.Name), options.NewLine, cancellationToken);
                 else if (contributor.Role == BibliographyContributorRole.Editor) WriteTag(builder, ContributorTag(item, contributor, "ED", "A2"), CodecMappings.FormatName(contributor.Name), options.NewLine, cancellationToken);
             }
@@ -25,12 +25,12 @@ internal static class TaggedCodec {
             WriteTag(builder, "PB", item.Publisher, options.NewLine, cancellationToken); WriteTag(builder, "CY", item.PublisherPlace, options.NewLine, cancellationToken); WriteTag(builder, "ET", item.Edition, options.NewLine, cancellationToken);
             WriteTag(builder, "VL", item.Volume, options.NewLine, cancellationToken); WriteTag(builder, "IS", item.Issue, options.NewLine, cancellationToken); WriteRisPages(builder, item, options.NewLine, cancellationToken);
             WriteTag(builder, TaggedOutputTag(item, BibliographyFormat.Ris, "abstract", "AB"), item.Abstract, options.NewLine, cancellationToken); WriteTag(builder, "LA", item.Language, options.NewLine, cancellationToken); WriteTag(builder, TaggedOutputTag(item, BibliographyFormat.Ris, "url", "UR"), item.Url, options.NewLine, cancellationToken);
-            foreach (BibliographyIdentifier identifier in Cancellable(item.Identifiers, cancellationToken)) WriteRisIdentifier(builder, identifier, options.NewLine, cancellationToken);
-            foreach (string keyword in Cancellable(item.Keywords, cancellationToken)) WriteTag(builder, "KW", keyword, options.NewLine, cancellationToken);
-            foreach (string note in Cancellable(item.Notes, cancellationToken)) WriteTag(builder, "N1", note, options.NewLine, cancellationToken);
+            foreach (BibliographyIdentifier identifier in Cancellable(item.IdentifierList, cancellationToken)) WriteRisIdentifier(builder, identifier, options.NewLine, cancellationToken);
+            foreach (string keyword in Cancellable(item.KeywordList, cancellationToken)) WriteTag(builder, "KW", keyword, options.NewLine, cancellationToken);
+            foreach (string note in Cancellable(item.NoteList, cancellationToken)) WriteTag(builder, "N1", note, options.NewLine, cancellationToken);
             WriteNativeFields(builder, item, BibliographyFormat.Ris, options.NewLine, report, cancellationToken);
             WriteTag(builder, "ER", string.Empty, options.NewLine, cancellationToken);
-            if (itemIndex + 1 < document.Items.Count) builder.Append(options.NewLine);
+            if (itemIndex + 1 < document.ItemList.Count) builder.Append(options.NewLine);
         }
         AddDocumentNativeLoss(document, BibliographyFormat.Ris, report, cancellationToken);
         return builder.ToString();
@@ -38,25 +38,25 @@ internal static class TaggedCodec {
 
     internal static string WriteNbib(BibliographyDocument document, BibliographySaveOptions options, BibliographyConversionReport report, CancellationToken cancellationToken) {
         var builder = new StringBuilder();
-        string[] outputKeys = CodecMappings.OutputKeys(document.Items, BibliographyFormat.Nbib, cancellationToken);
-        for (int itemIndex = 0; itemIndex < document.Items.Count; itemIndex++) {
-            BibliographyItem item = document.Items[itemIndex];
+        string[] outputKeys = CodecMappings.OutputKeys(document.ItemList, BibliographyFormat.Nbib, cancellationToken);
+        for (int itemIndex = 0; itemIndex < document.ItemList.Count; itemIndex++) {
+            BibliographyItem item = document.ItemList[itemIndex];
             cancellationToken.ThrowIfCancellationRequested();
             bool hasNativePublicationTypes = HasNativeNbibPublicationTypes(item, cancellationToken);
             if (!hasNativePublicationTypes) WriteNbibPublicationTypes(builder, document.SourceFormat, item, options.NewLine, report, cancellationToken);
             WriteTag(builder, "TI", item.Title, options.NewLine, cancellationToken); WriteTag(builder, TaggedOutputTag(item, BibliographyFormat.Nbib, "container-title", "JT"), item.ContainerTitle, options.NewLine, cancellationToken);
-            foreach (BibliographyContributor author in Cancellable(item.Contributors, cancellationToken).Where(static contributor => contributor.Role == BibliographyContributorRole.Author && string.IsNullOrWhiteSpace(contributor.Name.Literal))) WriteTag(builder, "FAU", CodecMappings.FormatName(author.Name), options.NewLine, cancellationToken);
-            foreach (BibliographyContributor author in Cancellable(item.Contributors, cancellationToken).Where(static contributor => contributor.Role == BibliographyContributorRole.Author && string.IsNullOrWhiteSpace(contributor.Name.Literal))) WriteTag(builder, "AU", CompactName(author.Name, cancellationToken), options.NewLine, cancellationToken);
-            foreach (BibliographyContributor author in Cancellable(item.Contributors, cancellationToken).Where(static contributor => contributor.Role == BibliographyContributorRole.Author && !string.IsNullOrWhiteSpace(contributor.Name.Literal))) WriteTag(builder, "CN", author.Name.Literal, options.NewLine, cancellationToken);
-            BibliographyDate? issued = Cancellable(item.Dates, cancellationToken).FirstOrDefault(static date => date.Role == BibliographyDateRole.Issued); if (issued != null) WriteTag(builder, "DP", CodecMappings.FormatDate(issued), options.NewLine, cancellationToken);
+            foreach (BibliographyContributor author in Cancellable(item.ContributorList, cancellationToken).Where(static contributor => contributor.Role == BibliographyContributorRole.Author && string.IsNullOrWhiteSpace(contributor.Name.Literal))) WriteTag(builder, "FAU", CodecMappings.FormatName(author.Name), options.NewLine, cancellationToken);
+            foreach (BibliographyContributor author in Cancellable(item.ContributorList, cancellationToken).Where(static contributor => contributor.Role == BibliographyContributorRole.Author && string.IsNullOrWhiteSpace(contributor.Name.Literal))) WriteTag(builder, "AU", CompactName(author.Name, cancellationToken), options.NewLine, cancellationToken);
+            foreach (BibliographyContributor author in Cancellable(item.ContributorList, cancellationToken).Where(static contributor => contributor.Role == BibliographyContributorRole.Author && !string.IsNullOrWhiteSpace(contributor.Name.Literal))) WriteTag(builder, "CN", author.Name.Literal, options.NewLine, cancellationToken);
+            BibliographyDate? issued = Cancellable(item.DateList, cancellationToken).FirstOrDefault(static date => date.Role == BibliographyDateRole.Issued); if (issued != null) WriteTag(builder, "DP", CodecMappings.FormatDate(issued), options.NewLine, cancellationToken);
             WriteTag(builder, "VI", item.Volume, options.NewLine, cancellationToken); WriteTag(builder, "IP", item.Issue, options.NewLine, cancellationToken); WriteTag(builder, "PG", item.Pages, options.NewLine, cancellationToken);
             WriteTag(builder, "AB", item.Abstract, options.NewLine, cancellationToken); WriteTag(builder, "LA", item.Language, options.NewLine, cancellationToken);
             WriteNbibIdentifiers(builder, item, outputKeys[itemIndex], options.NewLine, cancellationToken);
-            foreach (string keyword in Cancellable(item.Keywords, cancellationToken)) WriteTag(builder, "OT", keyword, options.NewLine, cancellationToken);
-            foreach (string note in Cancellable(item.Notes, cancellationToken)) WriteTag(builder, "GN", note, options.NewLine, cancellationToken);
+            foreach (string keyword in Cancellable(item.KeywordList, cancellationToken)) WriteTag(builder, "OT", keyword, options.NewLine, cancellationToken);
+            foreach (string note in Cancellable(item.NoteList, cancellationToken)) WriteTag(builder, "GN", note, options.NewLine, cancellationToken);
             if (hasNativePublicationTypes) WriteNbibNativeFieldsAndPublicationTypes(builder, document.SourceFormat, item, options.NewLine, report, cancellationToken);
             else WriteNativeFields(builder, item, BibliographyFormat.Nbib, options.NewLine, report, cancellationToken);
-            if (itemIndex + 1 < document.Items.Count) builder.Append(options.NewLine);
+            if (itemIndex + 1 < document.ItemList.Count) builder.Append(options.NewLine);
         }
         AddDocumentNativeLoss(document, BibliographyFormat.Nbib, report, cancellationToken);
         return builder.ToString();
@@ -101,12 +101,12 @@ internal static class TaggedCodec {
                     previousIdentifier = null;
                     previousIdentifierControlsKey = false;
                 } else {
-                    int nativeCount = current!.NativeFields.Count;
-                    int identifierCount = current.Identifiers.Count;
+                    int nativeCount = current!.NativeFieldList.Count;
+                    int identifierCount = current.IdentifierList.Count;
                     bool accessionCanSetKey = format == BibliographyFormat.Ris && string.Equals(tag, "AN", StringComparison.OrdinalIgnoreCase) && string.IsNullOrWhiteSpace(current.Key);
                     Bind(current, format, tag, value, cancellationToken);
-                    previousNativeField = current.NativeFields.Count > nativeCount ? current.NativeFields[current.NativeFields.Count - 1] : null;
-                    previousIdentifier = current.Identifiers.Count > identifierCount ? current.Identifiers[current.Identifiers.Count - 1] : null;
+                    previousNativeField = current.NativeFieldList.Count > nativeCount ? current.NativeFieldList[current.NativeFieldList.Count - 1] : null;
+                    previousIdentifier = current.IdentifierList.Count > identifierCount ? current.IdentifierList[current.IdentifierList.Count - 1] : null;
                     previousIdentifierControlsKey = accessionCanSetKey && previousIdentifier != null;
                 }
                 previousTag = tag;
@@ -118,12 +118,12 @@ internal static class TaggedCodec {
                     previousNativeField.Value = AppendChecked(previousNativeField.Value, continuation, items, limits, lineOffset);
                     if (format == BibliographyFormat.Nbib && string.Equals(previousTag, "PT", StringComparison.OrdinalIgnoreCase)) UpdateNbibPublicationTypeAfterContinuation(current, previousNativeField, cancellationToken);
                     else if (CanPromoteContinuedIdentifier(format, previousTag, previousNativeField.Value)) {
-                        int identifierCount = current.Identifiers.Count;
+                        int identifierCount = current.IdentifierList.Count;
                         bool identifierControlsKey = format == BibliographyFormat.Ris && string.Equals(previousTag, "AN", StringComparison.OrdinalIgnoreCase) && string.IsNullOrWhiteSpace(current.Key);
-                        current.NativeFields.RemoveAt(current.NativeFields.Count - 1);
+                        current.NativeFieldList.RemoveAt(current.NativeFieldList.Count - 1);
                         Bind(current, format, previousTag, previousNativeField.Value, cancellationToken);
                         previousNativeField = null;
-                        previousIdentifier = current.Identifiers.Count > identifierCount ? current.Identifiers[current.Identifiers.Count - 1] : null;
+                        previousIdentifier = current.IdentifierList.Count > identifierCount ? current.IdentifierList[current.IdentifierList.Count - 1] : null;
                         previousIdentifierControlsKey = identifierControlsKey && previousIdentifier != null;
                     }
                 }
@@ -221,11 +221,11 @@ internal static class TaggedCodec {
             case "SN": AddRisIdentifier(item, sourceTag, CodecMappings.InferSerialScheme(value), value); break;
             case "AN":
                 if (string.IsNullOrWhiteSpace(item.Key)) { item.Key = value; item.TaggedScalarBindings.Add("Ris:key-from-accession"); }
-                if (string.IsNullOrWhiteSpace(value)) item.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.Ris, sourceTag, value));
+                if (string.IsNullOrWhiteSpace(value)) item.NativeFieldList.Add(new BibliographyNativeField(BibliographyFormat.Ris, sourceTag, value));
                 else ParseRisAccession(item, value);
                 break;
-            case "KW": item.Keywords.Add(value); break; case "N1": item.Notes.Add(value); break;
-            default: item.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.Ris, sourceTag, value)); break;
+            case "KW": item.KeywordList.Add(value); break; case "N1": item.NoteList.Add(value); break;
+            default: item.NativeFieldList.Add(new BibliographyNativeField(BibliographyFormat.Ris, sourceTag, value)); break;
         }
     }
 
@@ -234,7 +234,7 @@ internal static class TaggedCodec {
             case "PMID": item.Key = value; AddTaggedIdentifier(item, "PMID", value, sourceTag); break;
             case "PT":
                 var publicationType = new BibliographyNativeField(BibliographyFormat.Nbib, sourceTag, value);
-                item.NativeFields.Add(publicationType);
+                item.NativeFieldList.Add(publicationType);
                 BindNbibPublicationType(item, publicationType);
                 break;
             case "TI": SetScalar(item, BibliographyFormat.Nbib, "title", sourceTag, value, assigned => item.Title = assigned); break;
@@ -250,13 +250,13 @@ internal static class TaggedCodec {
             case "LA": SetScalar(item, BibliographyFormat.Nbib, "language", sourceTag, value, assigned => item.Language = assigned); break;
             case "LID": case "AID": ParseNbibIdentifier(item, value, sourceTag); break;
             case "IS":
-                if (string.IsNullOrWhiteSpace(value)) item.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.Nbib, sourceTag, value));
+                if (string.IsNullOrWhiteSpace(value)) item.NativeFieldList.Add(new BibliographyNativeField(BibliographyFormat.Nbib, sourceTag, value));
                 else AddTaggedIdentifier(item, "ISSN", value, sourceTag);
                 break;
-            case "OT": item.Keywords.Add(value); break;
-            case "MH": item.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.Nbib, sourceTag, value)); break;
-            case "GN": item.Notes.Add(value); break;
-            default: item.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.Nbib, sourceTag, value)); break;
+            case "OT": item.KeywordList.Add(value); break;
+            case "MH": item.NativeFieldList.Add(new BibliographyNativeField(BibliographyFormat.Nbib, sourceTag, value)); break;
+            case "GN": item.NoteList.Add(value); break;
+            default: item.NativeFieldList.Add(new BibliographyNativeField(BibliographyFormat.Nbib, sourceTag, value)); break;
         }
     }
 
@@ -266,9 +266,9 @@ internal static class TaggedCodec {
             string scheme = value.Substring(marker + 2, value.Length - marker - 3).Trim();
             string identifierValue = value.Substring(0, marker).Trim();
             if (!string.IsNullOrWhiteSpace(scheme) && !string.IsNullOrWhiteSpace(identifierValue)) AddTaggedIdentifier(item, scheme, identifierValue, field);
-            else item.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.Nbib, field, value));
+            else item.NativeFieldList.Add(new BibliographyNativeField(BibliographyFormat.Nbib, field, value));
         }
-        else item.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.Nbib, field, value));
+        else item.NativeFieldList.Add(new BibliographyNativeField(BibliographyFormat.Nbib, field, value));
     }
 
     private static void BindNbibPublicationType(BibliographyItem item, BibliographyNativeField field) {
@@ -300,7 +300,7 @@ internal static class TaggedCodec {
     private static void AddTaggedIdentifier(BibliographyItem item, string scheme, string value, string tag) {
         if (string.IsNullOrWhiteSpace(value)) return;
         var identifier = new BibliographyIdentifier(scheme, value);
-        item.Identifiers.Add(identifier);
+        item.IdentifierList.Add(identifier);
         item.TaggedIdentifierTags[identifier] = tag;
     }
 
@@ -311,38 +311,38 @@ internal static class TaggedCodec {
     }
 
     private static void AddRisIdentifier(BibliographyItem item, string tag, string scheme, string value) {
-        if (string.IsNullOrWhiteSpace(value)) item.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.Ris, tag, value));
+        if (string.IsNullOrWhiteSpace(value)) item.NativeFieldList.Add(new BibliographyNativeField(BibliographyFormat.Ris, tag, value));
         else CodecMappings.AddIdentifier(item, scheme, value);
     }
 
     private static void SetScalar(BibliographyItem item, BibliographyFormat format, string semanticName, string sourceTag, string value, Action<string> write) {
         string binding = format + ":" + semanticName;
         if (item.TaggedScalarBindings.Add(binding)) { write(value); item.TaggedFieldNames[binding] = sourceTag; }
-        else item.NativeFields.Add(new BibliographyNativeField(format, sourceTag, value));
+        else item.NativeFieldList.Add(new BibliographyNativeField(format, sourceTag, value));
     }
 
     private static void AddTaggedContributor(BibliographyItem item, BibliographyContributorRole role, string tag, string value) {
         var contributor = new BibliographyContributor(role, CodecMappings.ParseCommaName(value));
-        item.Contributors.Add(contributor);
+        item.ContributorList.Add(contributor);
         item.TaggedContributorTags[contributor] = tag;
     }
 
     private static void AddTaggedDate(BibliographyItem item, BibliographyDateRole role, string tag, string value) {
         BibliographyDate date = CodecMappings.ParseDate(role, value);
-        item.Dates.Add(date);
+        item.DateList.Add(date);
         item.TaggedDateTags[date] = tag;
     }
 
     private static void SetPageEnd(BibliographyItem item, string value) {
         const string binding = "Ris:pages-end";
         if (item.TaggedScalarBindings.Add(binding)) { item.RisPageEnd = value; UpdateRisPages(item); }
-        else item.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.Ris, "EP", value));
+        else item.NativeFieldList.Add(new BibliographyNativeField(BibliographyFormat.Ris, "EP", value));
     }
 
     private static void SetPageStart(BibliographyItem item, string value) {
         const string binding = "Ris:pages-start";
         if (item.TaggedScalarBindings.Add(binding)) { item.RisPageStart = value; UpdateRisPages(item); }
-        else item.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.Ris, "SP", value));
+        else item.NativeFieldList.Add(new BibliographyNativeField(BibliographyFormat.Ris, "SP", value));
     }
 
     private static void UpdateRisPages(BibliographyItem item) {
@@ -373,8 +373,8 @@ internal static class TaggedCodec {
                 case "DO": AppendIdentifier(identifierBinding, value, items, limits, offset); return;
                 case "SN": AppendIdentifier(identifierBinding, value, items, limits, offset); return;
                 case "AN": if (identifierControlsKey) item.Key = AppendChecked(item.Key, value, items, limits, offset); AppendIdentifier(identifierBinding, value, items, limits, offset); return;
-                case "N1": AppendLast(item.Notes, value, items, limits, offset); return;
-                case "KW": AppendLast(item.Keywords, value, items, limits, offset); return;
+                case "N1": AppendLast(item.NoteList, value, items, limits, offset); return;
+                case "KW": AppendLast(item.KeywordList, value, items, limits, offset); return;
                 case "AU": case "A1": AppendContributor(item, BibliographyContributorRole.Author, value, items, limits, offset); return;
                 case "ED": case "A2": AppendContributor(item, BibliographyContributorRole.Editor, value, items, limits, offset); return;
             }
@@ -390,15 +390,15 @@ internal static class TaggedCodec {
                 case "AB": item.Abstract = AppendChecked(item.Abstract, value, items, limits, offset); return;
                 case "LA": item.Language = AppendChecked(item.Language, value, items, limits, offset); return;
                 case "IS": case "LID": case "AID": AppendTaggedIdentifier(item, field, value, items, limits, offset); return;
-                case "GN": AppendLast(item.Notes, value, items, limits, offset); return;
-                case "OT": AppendLast(item.Keywords, value, items, limits, offset); return;
+                case "GN": AppendLast(item.NoteList, value, items, limits, offset); return;
+                case "OT": AppendLast(item.KeywordList, value, items, limits, offset); return;
                 case "FAU": case "AU": case "CN": AppendNbibContributor(item, field, value, items, limits, offset, cancellationToken); return;
             }
         }
-        if (item.NativeFields.LastOrDefault(nativeField => nativeField.Format == format && string.Equals(nativeField.Name, tag, StringComparison.OrdinalIgnoreCase)) is BibliographyNativeField native) {
+        if (item.NativeFieldList.LastOrDefault(nativeField => nativeField.Format == format && string.Equals(nativeField.Name, tag, StringComparison.OrdinalIgnoreCase)) is BibliographyNativeField native) {
             native.Value = AppendChecked(native.Value, value, items, limits, offset);
         } else {
-            item.NativeFields.Add(new BibliographyNativeField(format, tag, value));
+            item.NativeFieldList.Add(new BibliographyNativeField(format, tag, value));
             diagnostics.Add(new BibliographyDiagnostic("BIBTAG002", OfficeDiagnosticSeverity.Information, $"Continuation for '{tag}' was retained as a native field.", offset: offset, line: line, column: 1, itemKey: item.Key, field: tag));
         }
     }
@@ -412,8 +412,8 @@ internal static class TaggedCodec {
     }
     private static void AppendLast(IList<string> values, string continuation, IList<BibliographyItem> items, BibliographyLimitGuard limits, int offset) { if (values.Count == 0) values.Add(continuation); else values[values.Count - 1] = AppendChecked(values[values.Count - 1], continuation, items, limits, offset); }
     private static void AppendContributor(BibliographyItem item, BibliographyContributorRole role, string continuation, IList<BibliographyItem> items, BibliographyLimitGuard limits, int offset) {
-        BibliographyContributor? contributor = item.Contributors.LastOrDefault(value => value.Role == role);
-        if (contributor == null) { item.Contributors.Add(new BibliographyContributor(role, CodecMappings.ParseCommaName(continuation))); return; }
+        BibliographyContributor? contributor = item.ContributorList.LastOrDefault(value => value.Role == role);
+        if (contributor == null) { item.ContributorList.Add(new BibliographyContributor(role, CodecMappings.ParseCommaName(continuation))); return; }
         if (!string.IsNullOrWhiteSpace(contributor.Name.Literal)) { contributor.Name.Literal = AppendChecked(contributor.Name.Literal, continuation, items, limits, offset); return; }
         string combined = AppendChecked(CodecMappings.FormatName(contributor.Name), continuation, items, limits, offset);
         BibliographyName parsed = CodecMappings.ParseCommaName(combined);
@@ -423,12 +423,12 @@ internal static class TaggedCodec {
 
     private static void AddNbibContributor(BibliographyItem item, string tag, BibliographyName name) {
         var contributor = new BibliographyContributor(BibliographyContributorRole.Author, name);
-        item.Contributors.Add(contributor);
+        item.ContributorList.Add(contributor);
         item.TaggedContributorTags[contributor] = tag;
     }
 
     private static void AppendNbibContributor(BibliographyItem item, string tag, string continuation, IList<BibliographyItem> items, BibliographyLimitGuard limits, int offset, CancellationToken cancellationToken) {
-        BibliographyContributor? contributor = item.Contributors.LastOrDefault(candidate => item.TaggedContributorTags.TryGetValue(candidate, out string? sourceTag) && string.Equals(sourceTag, tag, StringComparison.OrdinalIgnoreCase));
+        BibliographyContributor? contributor = item.ContributorList.LastOrDefault(candidate => item.TaggedContributorTags.TryGetValue(candidate, out string? sourceTag) && string.Equals(sourceTag, tag, StringComparison.OrdinalIgnoreCase));
         if (contributor == null) return;
         string original = string.Equals(tag, "AU", StringComparison.OrdinalIgnoreCase) ? CompactName(contributor.Name, cancellationToken) : string.Equals(tag, "CN", StringComparison.OrdinalIgnoreCase) ? contributor.Name.Literal ?? string.Empty : CodecMappings.FormatName(contributor.Name);
         BibliographyName parsed = string.Equals(tag, "AU", StringComparison.OrdinalIgnoreCase) ? ParseCompactNbibName(AppendChecked(original, continuation, items, limits, offset), cancellationToken) : string.Equals(tag, "CN", StringComparison.OrdinalIgnoreCase) ? new BibliographyName { Literal = AppendChecked(original, continuation, items, limits, offset) } : CodecMappings.ParseCommaName(AppendChecked(original, continuation, items, limits, offset));
@@ -437,7 +437,7 @@ internal static class TaggedCodec {
     }
 
     private static void AppendDate(BibliographyItem item, BibliographyDateRole role, string tag, string continuation, IList<BibliographyItem> items, BibliographyLimitGuard limits, int offset) {
-        BibliographyDate? date = item.Dates.LastOrDefault(candidate => candidate.Role == role && item.TaggedDateTags.TryGetValue(candidate, out string? sourceTag) && string.Equals(sourceTag, tag, StringComparison.OrdinalIgnoreCase));
+        BibliographyDate? date = item.DateList.LastOrDefault(candidate => candidate.Role == role && item.TaggedDateTags.TryGetValue(candidate, out string? sourceTag) && string.Equals(sourceTag, tag, StringComparison.OrdinalIgnoreCase));
         if (date == null) return;
         string combined = AppendChecked(CodecMappings.FormatDate(date), continuation, items, limits, offset);
         BibliographyDate parsed = CodecMappings.ParseDate(role, combined);
@@ -449,7 +449,7 @@ internal static class TaggedCodec {
     }
 
     private static void AppendTaggedIdentifier(BibliographyItem item, string tag, string continuation, IList<BibliographyItem> items, BibliographyLimitGuard limits, int offset) {
-        BibliographyIdentifier? identifier = item.Identifiers.LastOrDefault(candidate => item.TaggedIdentifierTags.TryGetValue(candidate, out string? sourceTag) && string.Equals(sourceTag, tag, StringComparison.OrdinalIgnoreCase));
+        BibliographyIdentifier? identifier = item.IdentifierList.LastOrDefault(candidate => item.TaggedIdentifierTags.TryGetValue(candidate, out string? sourceTag) && string.Equals(sourceTag, tag, StringComparison.OrdinalIgnoreCase));
         if (identifier != null) identifier.Value = AppendChecked(identifier.Value, continuation, items, limits, offset);
     }
 
@@ -459,9 +459,9 @@ internal static class TaggedCodec {
             var compactAuthors = new List<BibliographyContributor>();
             var fullAuthorsByCompactName = new Dictionary<string, Queue<BibliographyContributor>>(StringComparer.OrdinalIgnoreCase);
             var contributorIndexes = new Dictionary<BibliographyContributor, int>();
-            for (int index = 0; index < item.Contributors.Count; index++) {
+            for (int index = 0; index < item.ContributorList.Count; index++) {
                 if ((index & 255) == 0) cancellationToken.ThrowIfCancellationRequested();
-                BibliographyContributor contributor = item.Contributors[index];
+                BibliographyContributor contributor = item.ContributorList[index];
                 contributorIndexes[contributor] = index;
                 if (!item.TaggedContributorTags.TryGetValue(contributor, out string? tag)) continue;
                 if (string.Equals(tag, "AU", StringComparison.OrdinalIgnoreCase)) compactAuthors.Add(contributor);
@@ -490,14 +490,14 @@ internal static class TaggedCodec {
             }
 
             if (removed.Count == 0) continue;
-            var normalized = new List<BibliographyContributor>(item.Contributors.Count - removed.Count);
-            foreach (BibliographyContributor contributor in item.Contributors) {
+            var normalized = new List<BibliographyContributor>(item.ContributorList.Count - removed.Count);
+            foreach (BibliographyContributor contributor in item.ContributorList) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (replacements.TryGetValue(contributor, out BibliographyContributor? replacement)) normalized.Add(replacement);
                 else if (!removed.Contains(contributor)) normalized.Add(contributor);
             }
-            item.Contributors.Clear();
-            foreach (BibliographyContributor contributor in normalized) item.Contributors.Add(contributor);
+            item.ContributorList.Clear();
+            foreach (BibliographyContributor contributor in normalized) item.ContributorList.Add(contributor);
         }
     }
 
@@ -568,7 +568,7 @@ internal static class TaggedCodec {
     private static void WriteDateTags(StringBuilder builder, BibliographyItem item, string lineEnding, string issuedTag, string accessedTag, CancellationToken cancellationToken) {
         bool wroteIssued = false;
         bool wroteAccessed = false;
-        foreach (BibliographyDate date in Cancellable(item.Dates, cancellationToken)) {
+        foreach (BibliographyDate date in Cancellable(item.DateList, cancellationToken)) {
             if (date.Role == BibliographyDateRole.Issued && !wroteIssued) {
                 WriteTag(builder, DateTag(item, date, issuedTag, "Y1", "DA"), CodecMappings.FormatDate(date), lineEnding, cancellationToken);
                 wroteIssued = true;
@@ -602,10 +602,10 @@ internal static class TaggedCodec {
         IsRisType(nativeType) && CodecMappings.ParseRisType(nativeType) == BibliographyItemType.Unknown;
 
     private static bool HasNativeNbibPublicationTypes(BibliographyItem item, CancellationToken cancellationToken) =>
-        Cancellable(item.NativeFields, cancellationToken).Any(field => field.Format == BibliographyFormat.Nbib && string.Equals(field.Name, "PT", StringComparison.OrdinalIgnoreCase));
+        Cancellable(item.NativeFieldList, cancellationToken).Any(field => field.Format == BibliographyFormat.Nbib && string.Equals(field.Name, "PT", StringComparison.OrdinalIgnoreCase));
 
     private static void WriteNbibPublicationTypes(StringBuilder builder, BibliographyFormat sourceFormat, BibliographyItem item, string lineEnding, BibliographyConversionReport report, CancellationToken cancellationToken) {
-        BibliographyNativeField[] nativeTypes = Cancellable(item.NativeFields, cancellationToken).Where(field => field.Format == BibliographyFormat.Nbib && string.Equals(field.Name, "PT", StringComparison.OrdinalIgnoreCase)).ToArray();
+        BibliographyNativeField[] nativeTypes = Cancellable(item.NativeFieldList, cancellationToken).Where(field => field.Format == BibliographyFormat.Nbib && string.Equals(field.Name, "PT", StringComparison.OrdinalIgnoreCase)).ToArray();
         BibliographyItemType sourceType = nativeTypes.Select(field => CodecMappings.ParseType(field.Value)).FirstOrDefault(static type => type != BibliographyItemType.Unknown);
         bool preserveRecognizedSourceTypes = sourceType == item.Type;
         bool wroteTypedValue = false;
@@ -616,11 +616,11 @@ internal static class TaggedCodec {
     }
 
     private static void WriteNbibNativeFieldsAndPublicationTypes(StringBuilder builder, BibliographyFormat sourceFormat, BibliographyItem item, string lineEnding, BibliographyConversionReport report, CancellationToken cancellationToken) {
-        BibliographyNativeField[] nativeTypes = Cancellable(item.NativeFields, cancellationToken).Where(field => field.Format == BibliographyFormat.Nbib && string.Equals(field.Name, "PT", StringComparison.OrdinalIgnoreCase)).ToArray();
+        BibliographyNativeField[] nativeTypes = Cancellable(item.NativeFieldList, cancellationToken).Where(field => field.Format == BibliographyFormat.Nbib && string.Equals(field.Name, "PT", StringComparison.OrdinalIgnoreCase)).ToArray();
         BibliographyItemType sourceType = nativeTypes.Select(field => CodecMappings.ParseType(field.Value)).FirstOrDefault(static type => type != BibliographyItemType.Unknown);
         bool preserveRecognizedSourceTypes = sourceType == item.Type;
         bool wroteTypedValue = false;
-        foreach (BibliographyNativeField field in Cancellable(item.NativeFields, cancellationToken)) {
+        foreach (BibliographyNativeField field in Cancellable(item.NativeFieldList, cancellationToken)) {
             if (field.Format == BibliographyFormat.Nbib && string.Equals(field.Name, "PT", StringComparison.OrdinalIgnoreCase)) {
                 wroteTypedValue |= WriteNbibPublicationTypeField(builder, item, field, preserveRecognizedSourceTypes, lineEnding, report, cancellationToken);
             } else WriteNativeField(builder, item, field, BibliographyFormat.Nbib, lineEnding, report, cancellationToken);
@@ -651,7 +651,7 @@ internal static class TaggedCodec {
 
     private static void WriteNbibIdentifiers(StringBuilder builder, BibliographyItem item, string fallbackKey, string lineEnding, CancellationToken cancellationToken) {
         bool wrotePmid = false;
-        foreach (BibliographyIdentifier identifier in Cancellable(item.Identifiers, cancellationToken)) {
+        foreach (BibliographyIdentifier identifier in Cancellable(item.IdentifierList, cancellationToken)) {
             if (string.Equals(identifier.Scheme, "PMID", StringComparison.OrdinalIgnoreCase)) {
                 if (!wrotePmid) WriteTag(builder, "PMID", identifier.Value, lineEnding, cancellationToken);
                 wrotePmid = true;
@@ -757,7 +757,7 @@ internal static class TaggedCodec {
     }
 
     private static void WriteNativeFields(StringBuilder builder, BibliographyItem item, BibliographyFormat format, string lineEnding, BibliographyConversionReport report, CancellationToken cancellationToken) {
-        foreach (BibliographyNativeField field in Cancellable(item.NativeFields, cancellationToken)) {
+        foreach (BibliographyNativeField field in Cancellable(item.NativeFieldList, cancellationToken)) {
             if (format == BibliographyFormat.Nbib && field.Format == format && string.Equals(field.Name, "PT", StringComparison.OrdinalIgnoreCase)) continue;
             WriteNativeField(builder, item, field, format, lineEnding, report, cancellationToken);
         }
@@ -822,7 +822,7 @@ internal static class TaggedCodec {
     private static bool IsTag(string name) => name.Length >= 2 && name.Length <= 5 && name.All(character => char.IsLetterOrDigit(character));
     private static bool IsRisType(string? value) => !string.IsNullOrWhiteSpace(value) && value!.Length >= 2 && value.Length <= 6 && value.All(char.IsLetterOrDigit);
     private static void AddDocumentNativeLoss(BibliographyDocument document, BibliographyFormat format, BibliographyConversionReport report, CancellationToken cancellationToken) {
-        foreach (BibliographyNativeEntry entry in Cancellable(document.NativeEntries, cancellationToken))
+        foreach (BibliographyNativeEntry entry in Cancellable(document.NativeEntryList, cancellationToken))
             report.Add("BIBCONV114", OfficeDiagnosticSeverity.Warning, $"Document-level {entry.Format} entry '{entry.Kind}' cannot be represented in {format}.", BibliographyConversionAction.Omitted, field: entry.Name ?? entry.Kind);
     }
     private static IEnumerable<T> Cancellable<T>(IEnumerable<T> source, CancellationToken cancellationToken) {

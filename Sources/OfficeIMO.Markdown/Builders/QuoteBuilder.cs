@@ -55,7 +55,7 @@ public sealed class MarkdownQuoteBuilder {
 
         QuoteBlock quote = new QuoteBlock();
         if (!hasBlocks) {
-            foreach (var entry in _entries) quote.Lines.AddRange(SplitLines(entry.Line));
+            foreach (var entry in _entries) quote.LineList.AddRange(SplitLines(entry.Line));
             return quote;
         }
 
@@ -63,7 +63,7 @@ public sealed class MarkdownQuoteBuilder {
         foreach (var entry in _entries) {
             if (entry.Block != null) {
                 FlushBuffer(buffer, quote);
-                quote.ChildBlocks.Add(entry.Block);
+                quote.ChildBlockList.Add(entry.Block);
             } else {
                 foreach (var part in SplitLines(entry.Line)) buffer.Add(part);
             }
@@ -87,7 +87,7 @@ public sealed class MarkdownQuoteBuilder {
 
     private static void FlushBuffer(System.Collections.Generic.List<string> buffer, QuoteBlock quote) {
         if (buffer.Count == 0) return;
-        foreach (var paragraph in BuildParagraphs(buffer)) quote.ChildBlocks.Add(paragraph);
+        foreach (var paragraph in BuildParagraphs(buffer)) quote.ChildBlockList.Add(paragraph);
         buffer.Clear();
     }
 

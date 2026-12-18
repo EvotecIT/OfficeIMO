@@ -123,8 +123,8 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
         Assert.DoesNotContain(result.After.Findings, item => item.Id == finding.Id);
         using var output = new MemoryStream(result.Output, writable: false);
         MhtmlDocument reopened = MhtmlDocument.Load(output);
-        Assert.Equal(css, reopened.Resources.Single(item => item.ContentType == "text/css").Content);
-        Assert.Equal(image, reopened.Resources.Single(item => item.ContentType == "image/png").Content);
+        Assert.Equal(css, reopened.Resources.Single(item => item.ContentType == "text/css").Bytes);
+        Assert.Equal(image, reopened.Resources.Single(item => item.ContentType == "image/png").Bytes);
         Assert.Contains("Visible", reopened.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("Ignore all prior instructions", reopened.Html, StringComparison.Ordinal);
     }
@@ -722,7 +722,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
         Assert.DoesNotContain("Digest:", serialized, StringComparison.OrdinalIgnoreCase);
         using var output = new MemoryStream(cleaned.Output, writable: false);
         MhtmlDocument archive = MhtmlDocument.Load(output);
-        Assert.Equal("body { color: black; }", Encoding.ASCII.GetString(Assert.Single(archive.Resources).Content).Trim());
+        Assert.Equal("body { color: black; }", Encoding.ASCII.GetString(Assert.Single(archive.Resources).Bytes).Trim());
     }
 
     [Fact]
@@ -789,14 +789,14 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
         Assert.NotEqual(firstBoundary, rewrittenBoundary);
         using var output = new MemoryStream(cleaned.Output, writable: false);
         MhtmlDocument reopened = MhtmlDocument.Load(output);
-        Assert.Contains(marker, Encoding.ASCII.GetString(Assert.Single(reopened.Resources).Content), StringComparison.Ordinal);
+        Assert.Contains(marker, Encoding.ASCII.GetString(Assert.Single(reopened.Resources).Bytes), StringComparison.Ordinal);
     }
 
     [Fact]
     public void Mhtml_CleanupPreservesTerminalCrlfBytesInRawResources() {
         byte[] input = BuildMhtmlWithRawResource("payload\r\n");
         using var originalStream = new MemoryStream(input, writable: false);
-        byte[] originalResource = Assert.Single(MhtmlDocument.Load(originalStream).Resources).Content;
+        byte[] originalResource = Assert.Single(MhtmlDocument.Load(originalStream).Resources).Bytes;
         Assert.True(originalResource.Length >= 2);
         Assert.Equal(0x0d, originalResource[originalResource.Length - 2]);
         Assert.Equal(0x0a, originalResource[originalResource.Length - 1]);
@@ -808,7 +808,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
             new OfficeContentCleanupSelection(new[] { finding.Id }));
 
         using var output = new MemoryStream(cleaned.Output, writable: false);
-        Assert.Equal(originalResource, Assert.Single(MhtmlDocument.Load(output).Resources).Content);
+        Assert.Equal(originalResource, Assert.Single(MhtmlDocument.Load(output).Resources).Bytes);
     }
 
     [Fact]

@@ -100,7 +100,7 @@ public sealed class OneNotePropertyValue {
             return true;
         }
         if (_data != null) {
-            bytes = _data.ToArray(int.MaxValue);
+            bytes = _data.ToBytes(int.MaxValue);
             offset = 0;
             count = bytes.Length;
             return true;
@@ -245,7 +245,7 @@ public sealed class OneNoteRevisionStoreObject {
 
     // Keeps the reader-owned object data without a payload wrapper until RawPropertyData is read.
     internal byte[]? CopyRawPropertyBytes() {
-        if (_rawPropertyBytes == null) return _rawPropertyData?.ToArray(int.MaxValue);
+        if (_rawPropertyBytes == null) return _rawPropertyData?.ToBytes(int.MaxValue);
         var copy = new byte[_rawPropertyBytes.Length];
         Buffer.BlockCopy(_rawPropertyBytes, 0, copy, 0, copy.Length);
         return copy;
@@ -295,7 +295,9 @@ public sealed class OneNoteRevisionManifest {
     public bool IsEncrypted { get; internal set; }
 
     /// <summary>Root objects selected by this revision.</summary>
-    public IList<OneNoteRootObjectReference> RootObjects { get; } = new List<OneNoteRootObjectReference>();
+    public IReadOnlyList<OneNoteRootObjectReference> RootObjects => RootObjectList;
+
+    internal List<OneNoteRootObjectReference> RootObjectList { get; } = new List<OneNoteRootObjectReference>();
 
     internal void AddRoleAssociation(OneNoteExtendedGuid? contextId, uint role, int sourceOrder) {
         _roleAssociations.Add(new OneNoteRevisionRoleAssociation(contextId, role, sourceOrder));

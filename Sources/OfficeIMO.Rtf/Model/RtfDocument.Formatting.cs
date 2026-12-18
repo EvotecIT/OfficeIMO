@@ -22,7 +22,7 @@ public sealed partial class RtfDocument {
         foreach (RtfStyle style in GetFormattingStyleChain(result.StyleId ?? 0, RtfStyleKind.Paragraph).Reverse()) {
             result.ListId ??= style.ListId;
             result.ListLevel ??= style.ListLevel;
-            result.DirectAlignment ??= style.ParagraphAlignment;
+            result.DirectAlignment ??= style.Alignment;
             result.DirectPageBreakBefore ??= style.PageBreakBefore;
             result.DirectKeepWithNext ??= style.KeepWithNext;
             result.DirectKeepLinesTogether ??= style.KeepLinesTogether;
@@ -140,8 +140,8 @@ public sealed partial class RtfDocument {
         OfficeAlignment? alignment = null;
         foreach (RtfStyle style in GetFormattingStyleChain(styleId, RtfStyleKind.Paragraph)) {
             direction = style.ParagraphDirection ?? direction;
-            if (style.ParagraphAlignment.HasValue) {
-                alignment = style.ParagraphAlignment;
+            if (style.Alignment.HasValue) {
+                alignment = style.Alignment;
                 alignmentDirection = direction;
             }
         }

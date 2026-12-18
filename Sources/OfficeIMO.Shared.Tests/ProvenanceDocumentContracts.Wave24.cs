@@ -15,7 +15,7 @@ public sealed partial class ProvenanceDocumentContracts {
         string html = $"<html><head><style>/* legal */:root{{--hero:url({dataUri})}}.hero{{background:var(--hero)}}</style></head><body><div class=\"hero\"></div></body></html>";
 
         OfficeProvenanceRemovalResult result = HtmlProvenance.Remove(html);
-        string output = Encoding.UTF8.GetString(result.ToArray());
+        string output = Encoding.UTF8.GetString(result.ToBytes());
 
         Assert.True(result.WasChanged);
         Assert.Empty(result.After.Evidence);

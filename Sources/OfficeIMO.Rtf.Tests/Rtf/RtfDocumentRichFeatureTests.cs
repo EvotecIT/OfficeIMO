@@ -16,7 +16,7 @@ public partial class RtfDocumentRichFeatureTests {
         RtfParagraph heading = document.AddParagraph("Heading");
         heading.Style(1).Alignment(OfficeAlignment.Center);
         RtfParagraph item = document.AddParagraph();
-        item.List(kind: RtfListKind.Bullet).Indentation(left: OfficeLength.Points(36), firstLine: OfficeLength.Points(-18));
+        item.List(kind: RtfListKind.Bullet).Indentation(indentStart: OfficeLength.Points(36), firstLineIndent: OfficeLength.Points(-18));
         item.AddText("Docs at ");
         item.AddText("OfficeIMO").Style(2).Hyperlink(new Uri("https://github.com/EvotecIT/OfficeIMO"));
 
@@ -337,7 +337,7 @@ public partial class RtfDocumentRichFeatureTests {
             .Border(RtfParagraphBorderSide.Left, RtfBorderStyle.Double, width: OfficeLength.Points(0.4), colorIndex: blue)
             .Border(RtfParagraphBorderSide.Bottom, RtfBorderStyle.Dotted)
             .Border(RtfParagraphBorderSide.Right, RtfBorderStyle.Dashed);
-        style.ParagraphAlignment = OfficeAlignment.Justify;
+        style.Alignment = OfficeAlignment.Justify;
         document.AddParagraph("Styled").Style(style.Id);
 
         string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -400,7 +400,7 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Equal(blue, readStyle.LeftBorder.ColorIndex);
         Assert.Equal(RtfBorderStyle.Dotted, readStyle.BottomBorder.Style);
         Assert.Equal(RtfBorderStyle.Dashed, readStyle.RightBorder.Style);
-        Assert.Equal(OfficeAlignment.Justify, readStyle.ParagraphAlignment);
+        Assert.Equal(OfficeAlignment.Justify, readStyle.Alignment);
         Assert.Equal(style.Id, Assert.Single(read.Paragraphs).StyleId);
     }
 

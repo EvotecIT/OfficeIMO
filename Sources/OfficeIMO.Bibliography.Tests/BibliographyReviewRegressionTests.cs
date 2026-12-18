@@ -6,10 +6,10 @@ public sealed class BibliographyReviewRegressionTests {
     [Fact]
     public void Preserve_fingerprint_distinguishes_collection_boundaries() {
         BibliographyDocument document = BibliographyDocument.Parse("[{\"id\":\"x\",\"type\":\"book\",\"keyword\":\"alpha\"}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
-        document.Items[0].Keywords.Add("beta");
+        document.Items[0].Keywords = document.Items[0].Keywords.Append("beta").ToArray();
         string moved = document.Items[0].Keywords[1];
-        document.Items[0].Keywords.RemoveAt(1);
-        document.Items[0].Notes.Add(moved);
+        document.Items[0].Keywords = document.Items[0].Keywords.Take(1).ToArray();
+        document.Items[0].Notes = document.Items[0].Notes.Append(moved).ToArray();
 
         BibliographyWriteResult written = document.Write();
 
@@ -67,10 +67,10 @@ public sealed class BibliographyReviewRegressionTests {
     public void EndNote_identifier_schemes_survive_strict_round_trip() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.EndNoteXml });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Identifiers" };
-        item.Identifiers.Add(new BibliographyIdentifier("ISBN", "978-1-4028-9462-6"));
-        item.Identifiers.Add(new BibliographyIdentifier("ISSN", "1234-567X"));
-        item.Identifiers.Add(new BibliographyIdentifier("accession", "PMID:archive-7"));
-        document.Items.Add(item);
+        item.AddIdentifier(new BibliographyIdentifier("ISBN", "978-1-4028-9462-6"));
+        item.AddIdentifier(new BibliographyIdentifier("ISSN", "1234-567X"));
+        item.AddIdentifier(new BibliographyIdentifier("accession", "PMID:archive-7"));
+        document.AddItem(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items);
@@ -84,8 +84,8 @@ public sealed class BibliographyReviewRegressionTests {
     public void EndNote_strict_write_rejects_untyped_pmid_scheme() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.EndNoteXml });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "PMID" };
-        item.Identifiers.Add(new BibliographyIdentifier("PMID", "12345678"));
-        document.Items.Add(item);
+        item.AddIdentifier(new BibliographyIdentifier("PMID", "12345678"));
+        document.AddItem(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() => document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
 
@@ -109,8 +109,8 @@ public sealed class BibliographyReviewRegressionTests {
     public void Supplemental_literal_date_blocks_strict_destinations_that_drop_it() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Qualified date" };
-        item.Dates.Add(new BibliographyDate { Role = BibliographyDateRole.Issued, Year = 2024, Month = 5, Literal = "circa May 2024" });
-        document.Items.Add(item);
+        item.AddDate(new BibliographyDate { Role = BibliographyDateRole.Issued, Year = 2024, Month = 5, Literal = "circa May 2024" });
+        document.AddItem(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() => document.Write(new BibliographySaveOptions { Format = BibliographyFormat.Ris, Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
 
@@ -132,7 +132,7 @@ public sealed class BibliographyReviewRegressionTests {
     [Fact]
     public void EndNote_preserves_valid_supplementary_unicode() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.EndNoteXml });
-        document.Items.Add(new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Emoji 😀" });
+        document.AddItem(new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Emoji 😀" });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
 
@@ -220,7 +220,7 @@ public sealed class BibliographyReviewRegressionTests {
     [InlineData(" ")]
     public void Blank_CSL_scalars_round_trip_in_strict_mode(string title) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
-        document.Items.Add(new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = title });
+        document.AddItem(new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = title });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
 
@@ -247,9 +247,9 @@ public sealed class BibliographyReviewRegressionTests {
     public void Tagged_name_components_with_commas_block_strict_output(BibliographyFormat format) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Names" };
-        item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Family = "Doe, Smith", Given = "Jane" }));
-        if (format == BibliographyFormat.Nbib) item.Identifiers.Add(new BibliographyIdentifier("PMID", "1"));
-        document.Items.Add(item);
+        item.AddContributor(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Family = "Doe, Smith", Given = "Jane" }));
+        if (format == BibliographyFormat.Nbib) item.AddIdentifier(new BibliographyIdentifier("PMID", "1"));
+        document.AddItem(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -261,8 +261,8 @@ public sealed class BibliographyReviewRegressionTests {
     public void CSL_writes_observe_cancellation_within_one_large_item() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book };
-        for (int index = 0; index < 100_000; index++) item.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.CslJson, "field-" + index.ToString(CultureInfo.InvariantCulture), "true", "true"));
-        document.Items.Add(item);
+        for (int index = 0; index < 100_000; index++) item.AddNativeField(new BibliographyNativeField(BibliographyFormat.CslJson, "field-" + index.ToString(CultureInfo.InvariantCulture), "true", "true"));
+        document.AddItem(item);
         BibliographyCancellationTest.AssertObserved(token =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical }, token));
     }
@@ -311,7 +311,7 @@ public sealed class BibliographyReviewRegressionTests {
     [Fact]
     public void Empty_EndNote_URLs_reopen_as_empty_values() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.EndNoteXml });
-        document.Items.Add(new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Url = string.Empty });
+        document.AddItem(new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Url = string.Empty });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items);
@@ -381,7 +381,7 @@ public sealed class BibliographyReviewRegressionTests {
     [InlineData(" ")]
     public void Blank_EndNote_titles_remain_distinct_from_absent_titles(string? title) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.EndNoteXml });
-        document.Items.Add(new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = title });
+        document.AddItem(new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = title });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items);
@@ -395,8 +395,8 @@ public sealed class BibliographyReviewRegressionTests {
     public void Leading_whitespace_in_tagged_values_blocks_strict_output(BibliographyFormat format) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = " Leading" };
-        if (format == BibliographyFormat.Nbib) item.Identifiers.Add(new BibliographyIdentifier("PMID", "1"));
-        document.Items.Add(item);
+        if (format == BibliographyFormat.Nbib) item.AddIdentifier(new BibliographyIdentifier("PMID", "1"));
+        document.AddItem(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -408,8 +408,8 @@ public sealed class BibliographyReviewRegressionTests {
     public void Leading_whitespace_in_native_tagged_values_blocks_strict_output() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.Ris });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Native" };
-        item.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.Ris, "C1", " retained"));
-        document.Items.Add(item);
+        item.AddNativeField(new BibliographyNativeField(BibliographyFormat.Ris, "C1", " retained"));
+        document.AddItem(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -440,8 +440,8 @@ public sealed class BibliographyReviewRegressionTests {
     public void Literal_names_with_commas_round_trip_in_tagged_destinations(BibliographyFormat format, string literal) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Organization" };
-        item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Literal = literal }));
-        document.Items.Add(item);
+        item.AddContributor(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Literal = literal }));
+        document.AddItem(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyName reopened = Assert.Single(Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = format }).Items).Contributors).Name;
@@ -458,9 +458,9 @@ public sealed class BibliographyReviewRegressionTests {
     public void Parseable_literal_dates_block_strict_output_that_promotes_them(BibliographyFormat format) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Literal date" };
-        item.Dates.Add(new BibliographyDate { Role = BibliographyDateRole.Issued, Literal = "2025-01-02" });
-        if (format == BibliographyFormat.Nbib) item.Identifiers.Add(new BibliographyIdentifier("PMID", "1"));
-        document.Items.Add(item);
+        item.AddDate(new BibliographyDate { Role = BibliographyDateRole.Issued, Literal = "2025-01-02" });
+        if (format == BibliographyFormat.Nbib) item.AddIdentifier(new BibliographyIdentifier("PMID", "1"));
+        document.AddItem(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -473,7 +473,7 @@ public sealed class BibliographyReviewRegressionTests {
     [InlineData((int)BibliographyItemType.Unknown, "JOUR")]
     public void RIS_types_that_reopen_with_different_semantics_block_strict_output(int type, string? nativeType) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.Ris });
-        document.Items.Add(new BibliographyItem { Key = "x", Type = (BibliographyItemType)type, NativeType = nativeType, Title = "Type" });
+        document.AddItem(new BibliographyItem { Key = "x", Type = (BibliographyItemType)type, NativeType = nativeType, Title = "Type" });
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -489,7 +489,7 @@ public sealed class BibliographyReviewRegressionTests {
     [InlineData(BibliographyFormat.BibLatex, " ")]
     public void Blank_Bib_scalars_remain_distinct_from_absent_values(BibliographyFormat format, string title) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
-        document.Items.Add(new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = title });
+        document.AddItem(new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = title });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = format }).Items);
@@ -516,8 +516,8 @@ public sealed class BibliographyReviewRegressionTests {
     public void Structured_Bib_names_with_contributor_separators_block_strict_output(string family, string given, string? particle) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibLatex });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Names" };
-        item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Family = family, Given = given, NonDroppingParticle = particle }));
-        document.Items.Add(item);
+        item.AddContributor(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Family = family, Given = given, NonDroppingParticle = particle }));
+        document.AddItem(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -536,7 +536,7 @@ public sealed class BibliographyReviewRegressionTests {
     [Fact]
     public void Empty_RIS_pages_remain_distinct_from_absent_pages() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.Ris });
-        document.Items.Add(new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Pages", Pages = string.Empty });
+        document.AddItem(new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Pages", Pages = string.Empty });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.Ris }).Items);

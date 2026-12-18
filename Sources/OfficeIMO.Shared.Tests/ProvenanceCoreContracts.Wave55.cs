@@ -19,7 +19,7 @@ public sealed partial class ProvenanceCoreContracts {
         OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(input, "fixture.txt", options);
 
         Assert.False(result.WasChanged);
-        Assert.Equal(input, result.ToArray());
+        Assert.Equal(input, result.ToBytes());
     }
 
     [Fact]
@@ -46,7 +46,7 @@ public sealed partial class ProvenanceCoreContracts {
         Assert.NotEmpty(result.Before.Evidence);
         Assert.All(result.Before.Evidence, evidence => Assert.False(evidence.IsStructurallyValid));
         Assert.False(result.WasChanged);
-        Assert.Equal(jpeg, result.ToArray());
+        Assert.Equal(jpeg, result.ToBytes());
     }
 
     [Fact]
@@ -134,9 +134,9 @@ public sealed partial class ProvenanceCoreContracts {
             },
             removeOpcManifestReferences: false);
 
-        using var archive = new ZipArchive(new MemoryStream(result.ToArray()), ZipArchiveMode.Read);
+        using var archive = new ZipArchive(new MemoryStream(result.ToBytes()), ZipArchiveMode.Read);
         Assert.Null(archive.GetEntry("META-INF/content_credential.c2pa"));
-        Assert.Equal("not-opc-xml", Encoding.UTF8.GetString(ReadZipEntry(result.ToArray(), "[Content_Types].xml")));
+        Assert.Equal("not-opc-xml", Encoding.UTF8.GetString(ReadZipEntry(result.ToBytes(), "[Content_Types].xml")));
     }
 
     private static byte[] CreateMinimalJpegFrame() => CreateJpegSegment(

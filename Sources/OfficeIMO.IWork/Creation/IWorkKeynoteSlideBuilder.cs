@@ -31,10 +31,10 @@ public sealed class IWorkKeynoteSlideBuilder {
     /// <remarks>Dimensions must lie within the canvas. The visible table title is disabled.
     /// All cells share white fill, four-point padding and the selected font and text color. Content is not measured to fit. An unset font size is 20 points.</remarks>
     public IWorkKeynoteTable AddTable(IWorkTableData data, OfficeLength left, OfficeLength top, OfficeLength width,
-        OfficeLength height, string name = "Table", string fontName = "Arial", OfficeLength? fontSize = null, OfficeColor? color = null) {
+        OfficeLength height, string name = "Table", string fontFamily = "Arial", OfficeLength? fontSize = null, OfficeColor? color = null) {
         ValidateBounds(IWorkUnits.ToPoints(left), IWorkUnits.ToPoints(top), IWorkUnits.ToPoints(width), IWorkUnits.ToPoints(height));
         var table = new IWorkKeynoteTable(data, IWorkUnits.ToPoints(left), IWorkUnits.ToPoints(top), IWorkUnits.ToPoints(width), IWorkUnits.ToPoints(height),
-            name, fontName, IWorkUnits.ToPoints(fontSize, 20f), IWorkCreationValidation.ValidateColor(color, OfficeColor.Black, nameof(color)));
+            name, fontFamily, IWorkUnits.ToPoints(fontSize, 20f), IWorkCreationValidation.ValidateColor(color, OfficeColor.Black, nameof(color)));
         _tables.Add(table); _drawables.Add(table);
         return table;
     }
@@ -70,9 +70,9 @@ public sealed class IWorkKeynoteSlideBuilder {
     /// <remarks>Dimensions must lie within the canvas. CR and CRLF normalize to LF.
     /// Font availability and text wrapping depend on the native application's fonts; this method does not measure or fit text. An unset font size is 32 points.</remarks>
     public IWorkKeynoteTextBox AddText(string text, OfficeLength left, OfficeLength top, OfficeLength width,
-        OfficeLength height, string fontName = "Arial", OfficeLength? fontSize = null, OfficeColor? color = null) {
+        OfficeLength height, string fontFamily = "Arial", OfficeLength? fontSize = null, OfficeColor? color = null) {
         var box = new IWorkKeynoteTextBox(text, IWorkUnits.ToPoints(left), IWorkUnits.ToPoints(top), IWorkUnits.ToPoints(width), IWorkUnits.ToPoints(height),
-            fontName, IWorkUnits.ToPoints(fontSize, 32f), IWorkCreationValidation.ValidateColor(color, OfficeColor.Black, nameof(color)));
+            fontFamily, IWorkUnits.ToPoints(fontSize, 32f), IWorkCreationValidation.ValidateColor(color, OfficeColor.Black, nameof(color)));
         return AddBox(box, IWorkUnits.ToPoints(left), IWorkUnits.ToPoints(top), IWorkUnits.ToPoints(width), IWorkUnits.ToPoints(height));
     }
 

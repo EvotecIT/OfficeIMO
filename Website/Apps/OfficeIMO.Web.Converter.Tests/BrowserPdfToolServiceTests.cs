@@ -184,7 +184,7 @@ public sealed class BrowserPdfToolServiceTests {
         string text = PdfReadDocument.Open(result.Artifact.Bytes).ExtractText();
         Assert.DoesNotContain("secret", text, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Retained paragraph", text, StringComparison.Ordinal);
-        Assert.Null(PdfInspector.Inspect(result.Artifact.Bytes).Metadata.Title);
+        Assert.Null(PdfInspector.Inspect(result.Artifact.Bytes).Properties.Title);
         using JsonDocument report = JsonDocument.Parse(result.Report!.Bytes);
         JsonElement details = report.RootElement.GetProperty("details");
         foreach (string check in new[] { "verified", "rawBytesChecked", "encodedStringsChecked", "decodedStreamsChecked" }) {

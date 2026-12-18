@@ -44,7 +44,7 @@ public sealed class VisioGeometrySectionContractTests {
         VisioPage page = document.AddPage("Routes").Size(OfficeLength.Inches(4), OfficeLength.Inches(3));
         foreach (ConnectorKind kind in new[] { ConnectorKind.Straight, ConnectorKind.RightAngle, ConnectorKind.Dynamic }) {
             VisioConnector connector = page.AddConnector(kind.ToString(), new OfficePoint(.5, .5), new OfficePoint(3.5, 2.5), kind);
-            if (kind == ConnectorKind.RightAngle) connector.Waypoints.Add(new VisioConnectorWaypoint(.5, 2.5));
+            if (kind == ConnectorKind.RightAngle) connector.AddWaypoint(new VisioConnectorWaypoint(.5, 2.5));
         }
         XElement[] sections = GetGeometry(document.ToBytes(), "visio/pages/");
         Assert.Equal(3, sections.Length);

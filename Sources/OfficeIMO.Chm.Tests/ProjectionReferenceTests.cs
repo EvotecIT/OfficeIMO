@@ -54,7 +54,7 @@ public sealed class ProjectionReferenceTests {
         var projection = book.ProjectHtml(new ChmConversionOptions { EmbedImages = embed });
         var reference = Assert.Single(projection.Value.Document.QuerySelector(tag)!.Attributes, item => item.LocalName == "href");
         Assert.Equal(attribute.StartsWith("xlink:", StringComparison.Ordinal) ? "http://www.w3.org/1999/xlink" : string.Empty, reference.NamespaceUri);
-        if (embed) Assert.Equal("data:image/png;base64," + Convert.ToBase64String(book.FindEntry("/pixel.png")!.GetBytes()), reference.Value);
+        if (embed) Assert.Equal("data:image/png;base64," + Convert.ToBase64String(book.FindEntry("/pixel.png")!.ToBytes()), reference.Value);
         else Assert.Equal("chm://archive/pixel.png", reference.Value);
     }
 
@@ -166,7 +166,7 @@ public sealed class ProjectionReferenceTests {
     }
 
     private static ChmDocument ImageBook(string image) {
-        byte[] pixel = ChmDocument.Load(ChmFixture.Book()).FindEntry("/pixel.png")!.GetBytes();
+        byte[] pixel = ChmDocument.Load(ChmFixture.Book()).FindEntry("/pixel.png")!.ToBytes();
         return ChmDocument.Load(ChmFixture.Archive(new Dictionary<string, byte[]> {
             ["/topic.html"] = ChmFixture.Html(image), ["/pixel.png"] = pixel, ["/large.png"] = pixel
         }));

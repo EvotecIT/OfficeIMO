@@ -129,7 +129,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         cursor.Advance(height);
     }
 
-    private static bool ShouldAddVisualPanel(IDictionary<string, string> attributes, bool defaultValue) {
+    private static bool ShouldAddVisualPanel(IReadOnlyDictionary<string, string> attributes, bool defaultValue) {
         var value = GetAttribute(attributes, "panel", "frame", "background-panel");
         return string.IsNullOrWhiteSpace(value) ? defaultValue : IsTruthy(value!);
     }

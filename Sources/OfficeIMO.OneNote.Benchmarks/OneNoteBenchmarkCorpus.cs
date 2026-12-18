@@ -92,10 +92,10 @@ internal static class OneNoteBenchmarkCorpus {
             };
             run.Style.Bold = paragraphIndex % 3 == 0;
             run.Style.Italic = paragraphIndex % 4 == 0;
-            paragraph.Runs.Add(run);
-            outline.Children.Add(paragraph);
+            paragraph.AddRun(run);
+            outline.AddChild(paragraph);
         }
-        page.Outlines.Add(outline);
+        page.AddOutline(outline);
         return page;
     }
 }

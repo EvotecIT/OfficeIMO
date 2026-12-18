@@ -155,7 +155,7 @@ internal static partial class ProjectMpxCodec {
             Tail(r, 10);
         }
         private void Header(string[] r) {
-            Document.Name = Get(r, 1).Length != 0 ? r[1] : null; Document.Company = Get(r, 2).Length != 0 ? r[2] : null; Document.Manager = Get(r, 3).Length != 0 ? r[3] : null;
+            Document.Name = Get(r, 1).Length != 0 ? r[1] : null; Document.Properties.Company = Get(r, 2).Length != 0 ? r[2] : null; Document.Properties.Manager = Get(r, 3).Length != 0 ? r[3] : null;
             if (Get(r, 4).Length != 0) _projectCalendar = r[4];
             if (Has(r, 5)) Document.Settings.StartDate = _values.Date(r[5]);
             if (Has(r, 6)) Document.Settings.FinishDate = _values.Date(r[6]);

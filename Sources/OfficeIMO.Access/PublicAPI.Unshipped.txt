@@ -14,7 +14,6 @@ OfficeIMO.Access.AccessAttachment.FileName.get -> string?
 OfficeIMO.Access.AccessAttachment.FileType.get -> string?
 OfficeIMO.Access.AccessAttachment.FileUrl.get -> string?
 OfficeIMO.Access.AccessAttachment.Flags.get -> int?
-OfficeIMO.Access.AccessAttachment.GetBytes(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
 OfficeIMO.Access.AccessAttachment.GetEncodedBytes() -> byte[]!
 OfficeIMO.Access.AccessAttachment.OpenRead(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.IO.Stream!
 OfficeIMO.Access.AccessAttachment.Timestamp.get -> System.DateTime?
@@ -601,7 +600,6 @@ OfficeIMO.Access.AccessObjectCollection<T>.GetEnumerator() -> System.Collections
 OfficeIMO.Access.AccessObjectCollection<T>.this[int index].get -> T!
 OfficeIMO.Access.AccessObjectCollection<T>.this[string! name].get -> T!
 OfficeIMO.Access.AccessOpaqueValue
-OfficeIMO.Access.AccessOpaqueValue.GetBytes() -> byte[]!
 OfficeIMO.Access.AccessOpaqueValue.Length.get -> int
 OfficeIMO.Access.AccessOpaqueValue.NativeType.get -> uint
 OfficeIMO.Access.AccessOpaqueValue.Reason.get -> string!
@@ -992,3 +990,5 @@ static OfficeIMO.Access.AccessPreviewOptionsFluent.CurrentRecordIndex(this Offic
 static OfficeIMO.Access.AccessPreviewOptionsFluent.Font(this OfficeIMO.Access.AccessPreviewOptions! accessPreviewOptions, OfficeIMO.Drawing.OfficeFontInfo? value) -> OfficeIMO.Access.AccessPreviewOptions!
 static OfficeIMO.Access.AccessPreviewOptionsFluent.Lookups(this OfficeIMO.Access.AccessPreviewOptions! accessPreviewOptions, System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessComboBoxLookup!>? value) -> OfficeIMO.Access.AccessPreviewOptions!
 static OfficeIMO.Access.AccessPreviewOptionsFluent.Mode(this OfficeIMO.Access.AccessPreviewOptions! accessPreviewOptions, OfficeIMO.Access.AccessPreviewMode value) -> OfficeIMO.Access.AccessPreviewOptions!
+OfficeIMO.Access.AccessAttachment.ToBytes(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+OfficeIMO.Access.AccessOpaqueValue.ToBytes() -> byte[]!

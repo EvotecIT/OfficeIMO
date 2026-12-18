@@ -164,7 +164,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Contains("marker 55", saved.GetVbaProject().GetModule("Report_BoundReport").Source);
             Assert.Equal(ordinary, saved.Catalog.Where(x => x.NativeType == -32761).Select(x => x.Name));
             foreach (AccessStorageStream stream in document.Forms["BoundForm1"].Streams.Concat(document.Reports["BoundReport"].Streams))
-                Assert.Equal(stream.Payload.GetBytes(), saved.ApplicationStreams.Single(x => x.Path == stream.Path).Payload.GetBytes());
+                Assert.Equal(stream.Payload.ToBytes(), saved.ApplicationStreams.Single(x => x.Path == stream.Path).Payload.ToBytes());
         }
 
         [Theory]

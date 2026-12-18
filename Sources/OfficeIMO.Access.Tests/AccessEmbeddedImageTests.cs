@@ -173,7 +173,7 @@ namespace OfficeIMO.Access.Tests {
                 var photo = host.Definition!.Children.Single().Children.Single();
                 var prop = photo.Properties.Single(p => p.NativeCode == 188);
                 var blob = host.Streams.Single(s => s.Path.EndsWith("/Blob", StringComparison.Ordinal));
-                var bytes = blob.Payload.GetBytes();
+                var bytes = blob.Payload.ToBytes();
                 changes[blob.Path] = bytes.Take(prop.PayloadOffset - 4).Concat(BitConverter.GetBytes(indexed.Length))
                     .Concat(indexed).Concat(bytes.Skip(prop.PayloadOffset + prop.Payload.Length)).ToArray();
             }
@@ -245,7 +245,7 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(OfficeColor.FromRgb(0, 0, 255), image.GetPixel(0, 1));
             Assert.Equal(OfficeColor.White, image.GetPixel(1, 1));
             image.SetPixel(0, 0, OfficeColor.White);
-            Assert.Equal(bytes, Assert.Single(node.Properties).Payload.GetBytes());
+            Assert.Equal(bytes, Assert.Single(node.Properties).Payload.ToBytes());
             Assert.Throws<OperationCanceledException>(() => node.TryDecodeEmbeddedImage(out _, new CancellationToken(true)));
         }
 
@@ -259,7 +259,7 @@ namespace OfficeIMO.Access.Tests {
                 changed[index] ^= 1;
                 var node = Read(changed);
                 Assert.False(node.TryDecodeEmbeddedImage(out _));
-                Assert.Equal(changed, Assert.Single(node.Properties).Payload.GetBytes());
+                Assert.Equal(changed, Assert.Single(node.Properties).Payload.ToBytes());
             }
         }
     }

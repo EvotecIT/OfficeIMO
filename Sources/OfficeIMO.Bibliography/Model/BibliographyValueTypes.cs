@@ -15,8 +15,20 @@ public sealed class BibliographyName {
     public string? DroppingParticle { get; set; }
     /// <summary>Non-dropping particle.</summary>
     public string? NonDroppingParticle { get; set; }
+    private readonly List<BibliographyNativeField> _nativeFields = new List<BibliographyNativeField>();
     /// <summary>Unknown native name properties in source order.</summary>
-    public IList<BibliographyNativeField> NativeFields { get; } = new List<BibliographyNativeField>();
+    public IReadOnlyList<BibliographyNativeField> NativeFields => _nativeFields;
+    internal List<BibliographyNativeField> NativeFieldList => _nativeFields;
+
+    /// <summary>Adds a native field at the end, or at <paramref name="index"/>.</summary>
+    /// <param name="field">The native field to add.</param>
+    /// <param name="index">Zero-based position, or null to append.</param>
+    /// <returns>The added field.</returns>
+    [PowerForge.Fluent.FluentMutator("NativeField")]
+    public BibliographyNativeField AddNativeField(BibliographyNativeField field, int? index = null) => BibliographyChildList.Add(_nativeFields, field, index, nameof(field));
+    /// <summary>Removes a native field.</summary>
+    /// <returns>True when the field was found and removed.</returns>
+    public bool RemoveNativeField(BibliographyNativeField field) => BibliographyChildList.Remove(_nativeFields, field, nameof(field));
 
     /// <summary>Returns a stable display representation.</summary>
     public override string ToString() {
@@ -65,8 +77,20 @@ public sealed class BibliographyDate {
     public int? EndDay { get; set; }
     /// <summary>Literal date when numeric parts are insufficient.</summary>
     public string? Literal { get; set; }
+    private readonly List<BibliographyNativeField> _nativeFields = new List<BibliographyNativeField>();
     /// <summary>Unknown native date properties in source order.</summary>
-    public IList<BibliographyNativeField> NativeFields { get; } = new List<BibliographyNativeField>();
+    public IReadOnlyList<BibliographyNativeField> NativeFields => _nativeFields;
+    internal List<BibliographyNativeField> NativeFieldList => _nativeFields;
+
+    /// <summary>Adds a native field at the end, or at <paramref name="index"/>.</summary>
+    /// <param name="field">The native field to add.</param>
+    /// <param name="index">Zero-based position, or null to append.</param>
+    /// <returns>The added field.</returns>
+    [PowerForge.Fluent.FluentMutator("NativeField")]
+    public BibliographyNativeField AddNativeField(BibliographyNativeField field, int? index = null) => BibliographyChildList.Add(_nativeFields, field, index, nameof(field));
+    /// <summary>Removes a native field.</summary>
+    /// <returns>True when the field was found and removed.</returns>
+    public bool RemoveNativeField(BibliographyNativeField field) => BibliographyChildList.Remove(_nativeFields, field, nameof(field));
 }
 
 /// <summary>A typed identifier such as DOI, PMID, ISBN, or ISSN.</summary>

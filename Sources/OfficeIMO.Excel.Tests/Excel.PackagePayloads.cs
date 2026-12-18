@@ -20,7 +20,7 @@ namespace OfficeIMO.Tests {
                 using (ExcelDocument document = ExcelDocument.Create(macroPath)) {
                     document.AddSheet("Macro").Cell(1, 1).Value("Enabled");
                     Assert.Equal(SpreadsheetDocumentType.MacroEnabledWorkbook, document.SdkSnapshot().DocumentType);
-                    document.AddVbaProject(vbaProject);
+                    document.SetVbaProjectBytes(vbaProject);
 
                     OfficeVbaProjectInfo info = document.InspectVbaProject(includeSha256: true)!;
                     Assert.Equal(vbaProject.Length, info.Length);

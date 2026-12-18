@@ -12,9 +12,9 @@ public sealed class BibliographyCslVocabularyTests {
         BibliographyDocument document = BibliographyDocument.Parse("[]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         var item = new BibliographyItem { Key = "work", Type = BibliographyItemType.MotionPicture };
         foreach (BibliographyContributorRole role in Enum.GetValues(typeof(BibliographyContributorRole))) {
-            if (role != BibliographyContributorRole.Other) item.Contributors.Add(new BibliographyContributor(role, new BibliographyName { Family = role.ToString() }));
+            if (role != BibliographyContributorRole.Other) item.AddContributor(new BibliographyContributor(role, new BibliographyName { Family = role.ToString() }));
         }
-        document.Items.Add(item);
+        document.AddItem(item);
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         using JsonDocument json = JsonDocument.Parse(written.Content);
         string[] names = json.RootElement[0].EnumerateObject().Select(property => property.Name).Where(property => property != "id" && property != "type").OrderBy(name => name, StringComparer.Ordinal).ToArray();
@@ -89,9 +89,9 @@ public sealed class BibliographyCslVocabularyTests {
         const string source = "[{\"id\":\"work\",\"type\":\"motion_picture\"}]";
         BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         BibliographyItem item = document.Items.Single();
-        item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Director, new BibliographyName { Family = "First" }));
-        item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Family = "Author" }));
-        item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Director, new BibliographyName { Family = "Second" }));
+        item.AddContributor(new BibliographyContributor(BibliographyContributorRole.Director, new BibliographyName { Family = "First" }));
+        item.AddContributor(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Family = "Author" }));
+        item.AddContributor(new BibliographyContributor(BibliographyContributorRole.Director, new BibliographyName { Family = "Second" }));
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
         Assert.Contains(written.Report.Diagnostics, issue => issue.Code == "BIBCONV230");
         BibliographyItem reopened = BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }).Items.Single();

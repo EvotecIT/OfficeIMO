@@ -19,7 +19,7 @@ public sealed partial class CslProcessor {
         if (_style.HasLocatorConditions) {
             CslDisambiguationForm[] positions = forms.ToArray();
             var locators = new HashSet<(string Type, bool Numeric)>();
-            foreach (CslCitation cluster in clusters) foreach (CslCitationItem item in cluster.Items) {
+            foreach (CslCitation cluster in clusters) foreach (CslCitationItem item in cluster.ItemList) {
                 evaluator.PerformOperation();
                 if (string.IsNullOrEmpty(item.Locator)) continue;
                 bool numeric = CslNumberSyntax.IsNumeric(item.Locator!, evaluator.CancellationToken);

@@ -218,7 +218,7 @@ namespace OfficeIMO.Tests {
             string allowedPath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".xlsx");
             using (ExcelDocument document = ExcelDocument.Create(sourcePath)) {
                 document.AddSheet("Macro").Cell(1, 1).Value("Carrier");
-                document.AddVbaProject(CreateVbaProjectPayload());
+                document.SetVbaProjectBytes(CreateVbaProjectPayload());
                 document.Save();
             }
 
@@ -668,7 +668,7 @@ namespace OfficeIMO.Tests {
             Assert.NotNull(payload);
             Assert.Equal("Excel.Xlsx", payload!.FormatId);
             Assert.Equal(OfficeCompatibilityMode.PreservationOnly, payload.Mode);
-            Assert.Equal(sourceBytes, payload.ToArray());
+            Assert.Equal(sourceBytes, payload.ToBytes());
         }
 
         [Fact]
@@ -696,7 +696,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(modern.TryGetCompatibilitySourcePayload(out OfficeCompatibilitySourcePayload? payload, out string? error), error);
                 Assert.NotNull(payload);
                 Assert.Equal("Excel.Xls", payload!.FormatId);
-                Assert.Equal(sourceBytes, payload.ToArray());
+                Assert.Equal(sourceBytes, payload.ToBytes());
 
                 using var packageStream = new MemoryStream(File.ReadAllBytes(destinationPath), writable: false);
                 using ExcelDocument streamLoaded = ExcelDocument.Load(packageStream);
@@ -704,7 +704,7 @@ namespace OfficeIMO.Tests {
                     out OfficeCompatibilitySourcePayload? streamPayload,
                     out string? streamError), streamError);
                 Assert.NotNull(streamPayload);
-                Assert.Equal(sourceBytes, streamPayload!.ToArray());
+                Assert.Equal(sourceBytes, streamPayload!.ToBytes());
             } finally {
                 TryDelete(sourcePath);
                 TryDelete(destinationPath);

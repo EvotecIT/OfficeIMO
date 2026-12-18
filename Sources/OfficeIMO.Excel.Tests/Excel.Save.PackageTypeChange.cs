@@ -10,16 +10,15 @@ namespace OfficeIMO.Tests {
             document.AddSheet("Data");
             var original = OfficeVbaProject.Create();
             original.AddModule("Original", "' Original project\r\n");
-            ExcelMacroProject stale = document.AddVbaProject(original.Write().GetBytes());
+            document.SetVbaProjectBytes(original.Write().ToBytes());
             var replacement = OfficeVbaProject.Create();
             replacement.AddModule("Replacement", "' Replacement project\r\n");
 
             document.VbaProject(replacement);
             document.Save(path, new ExcelSaveOptions { FastPackageWriter = false });
 
-            Assert.Throws<InvalidOperationException>(stale.Remove);
             using var reopened = ExcelDocument.Load(path);
-            Assert.Equal("Replacement", Assert.Single(reopened.ReadVbaProject()!.Modules).Name);
+            Assert.Equal("Replacement", Assert.Single(reopened.GetVbaProject()!.Modules).Name);
         }
 
         [Theory]
@@ -71,7 +70,7 @@ namespace OfficeIMO.Tests {
             var project = OfficeVbaProject.Create();
             project.AddModule("Helpers", "' Inert worksheet lifetime fixture\r\n");
             if (nativeProject) document.VbaProject(project);
-            else document.AddVbaProject(project.Write().GetBytes());
+            else document.SetVbaProjectBytes(project.Write().ToBytes());
             Assert.Empty(sheet.GetTables());
             sheet.Cell(2, 1).Value("After promotion");
             sheet.Cell(2, 1).WrapText();

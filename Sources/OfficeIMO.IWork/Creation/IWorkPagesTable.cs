@@ -18,7 +18,7 @@ public sealed class IWorkPagesTable : IWorkPagesBodyBlock {
     /// <summary>Gets the zero-offset frame. Its position in the body follows insertion order.</summary>
     public IWorkGeometry Geometry => Data.Geometry;
     /// <summary>Gets the font shared by all cells.</summary>
-    public string FontName => Data.FontName;
+    public string FontFamily => Data.FontFamily;
     internal float FontSizePoints => Data.FontSizePoints;
     /// <summary>Gets the font size shared by all cells.</summary>
     public OfficeLength FontSize => IWorkUnits.FromPoints(FontSizePoints);

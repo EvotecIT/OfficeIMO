@@ -94,8 +94,8 @@ public sealed class BibliographyCodecContractTests {
     [Fact]
     public void Strict_conversion_rejects_unrepresentable_data() {
         BibliographyDocument document = CreateDocument();
-        document.Items[0].Dates.Add(new BibliographyDate { Role = BibliographyDateRole.Submitted, Year = 2023 });
-        document.Items[0].NativeFields.Add(new BibliographyNativeField(BibliographyFormat.CslJson, "x-private", "value", "{\"nested\":true}"));
+        document.Items[0].AddDate(new BibliographyDate { Role = BibliographyDateRole.Submitted, Year = 2023 });
+        document.Items[0].AddNativeField(new BibliographyNativeField(BibliographyFormat.CslJson, "x-private", "value", "{\"nested\":true}"));
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() => document.Write(new BibliographySaveOptions {
             Format = BibliographyFormat.Ris,
@@ -150,7 +150,7 @@ public sealed class BibliographyCodecContractTests {
         BibliographyDocument document;
         if (source is null) {
             document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
-            document.Items.Add(new BibliographyItem { Key = "x", Type = BibliographyItemType.Unknown, NativeType = expectedType, Title = "Type" });
+            document.AddItem(new BibliographyItem { Key = "x", Type = BibliographyItemType.Unknown, NativeType = expectedType, Title = "Type" });
         } else {
             document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = format });
             document.Items[0].Title = "Changed";
@@ -193,8 +193,8 @@ public sealed class BibliographyCodecContractTests {
     [InlineData(BibliographyFormat.EndNoteXml)]
     public void Missing_keys_receive_unique_deterministic_fallbacks(BibliographyFormat format) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
-        document.Items.Add(new BibliographyItem { Type = BibliographyItemType.Book, Title = "First" });
-        document.Items.Add(new BibliographyItem { Type = BibliographyItemType.Book, Title = "Second" });
+        document.AddItem(new BibliographyItem { Type = BibliographyItemType.Book, Title = "First" });
+        document.AddItem(new BibliographyItem { Type = BibliographyItemType.Book, Title = "Second" });
 
         BibliographyWriteResult first = document.Write(new BibliographySaveOptions { Format = format, Mode = BibliographyWriterMode.Canonical });
         BibliographyWriteResult second = document.Write(new BibliographySaveOptions { Format = format, Mode = BibliographyWriterMode.Canonical });
@@ -208,8 +208,8 @@ public sealed class BibliographyCodecContractTests {
     [Fact]
     public void Strict_write_rejects_duplicate_keys() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
-        document.Items.Add(new BibliographyItem { Key = "duplicate", Type = BibliographyItemType.Book, Title = "First" });
-        document.Items.Add(new BibliographyItem { Key = "duplicate", Type = BibliographyItemType.Book, Title = "Second" });
+        document.AddItem(new BibliographyItem { Key = "duplicate", Type = BibliographyItemType.Book, Title = "First" });
+        document.AddItem(new BibliographyItem { Key = "duplicate", Type = BibliographyItemType.Book, Title = "Second" });
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() => document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
 
@@ -233,9 +233,9 @@ public sealed class BibliographyCodecContractTests {
             Key = "smith2025", Type = BibliographyItemType.ArticleJournal, Title = "Interoperable Bibliographies", ContainerTitle = "Journal of Formats",
             Publisher = "Example Press", PublisherPlace = "Warsaw", Volume = "12", Issue = "3", Pages = "10-20", Abstract = "A format-neutral test.", Language = "en", Url = "https://example.test/item"
         };
-        item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Given = "Alex", Family = "Smith" }));
-        item.Dates.Add(new BibliographyDate { Role = BibliographyDateRole.Issued, Year = 2025, Month = 6, Day = 2 });
-        item.Identifiers.Add(new BibliographyIdentifier("DOI", "10.1000/test")); item.Keywords.Add("bibliography"); item.Notes.Add("Verified fixture"); document.Items.Add(item);
+        item.AddContributor(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Given = "Alex", Family = "Smith" }));
+        item.AddDate(new BibliographyDate { Role = BibliographyDateRole.Issued, Year = 2025, Month = 6, Day = 2 });
+        item.AddIdentifier(new BibliographyIdentifier("DOI", "10.1000/test")); item.Keywords = item.Keywords.Append("bibliography").ToArray(); item.Notes = item.Notes.Append("Verified fixture").ToArray(); document.AddItem(item);
         return document;
     }
 

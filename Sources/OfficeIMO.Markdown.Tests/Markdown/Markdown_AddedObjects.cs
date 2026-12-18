@@ -12,7 +12,7 @@ public sealed class Markdown_AddedObjects {
         var entry = list.AddEntry(supplied);
         Assert.Same(entry, Assert.Single(list.Entries));
         entry.Term = new InlineSequence().Text("After");
-        entry.DefinitionBlocks.Add(new ParagraphBlock(new InlineSequence().Text("Added body")));
+        entry.AddDefinitionBlock(new ParagraphBlock(new InlineSequence().Text("Added body")));
         Assert.Same(entry.Term, Assert.Single(list.Groups).Terms[0]);
         string html = ((IMarkdownBlock)list).RenderHtml();
         Assert.Contains("<dt>After</dt>", html);

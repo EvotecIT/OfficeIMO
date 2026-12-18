@@ -450,7 +450,7 @@ public static class OfficeProvenanceRemover {
         byte[] data;
         using (var stream = File.OpenRead(fullInputPath)) data = OfficeProvenanceBinary.ReadBounded(stream, options.Limits.MaxAssetBytes, options.Limits.CancellationToken);
         OfficeProvenanceRemovalResult result = Remove(data, fullInputPath, options);
-        OfficeFileCommit.WriteAllBytes(fullOutputPath, result.ToArray());
+        OfficeFileCommit.WriteAllBytes(fullOutputPath, result.ToBytes());
         return result;
     }
 }

@@ -6,7 +6,7 @@ namespace PSWriteOffice.Services.Excel;
 internal static class ExcelRuleRecordService
 {
     public static PSObject CreateConditionalFormattingRecord(
-        ExcelConditionalFormattingInfo rule,
+        ExcelConditionalFormat rule,
         string sheetName,
         string? path)
     {
@@ -25,7 +25,7 @@ internal static class ExcelRuleRecordService
     }
 
     public static PSObject CreateDataValidationRecord(
-        ExcelDataValidationInfo validation,
+        ExcelDataValidation validation,
         string sheetName,
         string? path)
     {

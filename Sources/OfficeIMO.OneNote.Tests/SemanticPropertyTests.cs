@@ -29,7 +29,7 @@ public sealed class SemanticPropertyTests {
             Property(0x1C001C52, data: Unicode("Calibri")),
             Property(0x14001CB7, scalarValue: 4));
 
-        OneNoteListInfo list = OneNoteSemanticMapper.MapListInfo(listNode, 2);
+        OneNoteListFormat list = OneNoteSemanticMapper.MapListInfo(listNode, 2);
 
         Assert.True(list.Ordered);
         Assert.Equal(0U, list.Format);
@@ -125,7 +125,7 @@ public sealed class SemanticPropertyTests {
         Assert.Equal(source.Id, opaque.Id);
         Assert.Equal(0x0006FFFFU, opaque.Jcid);
         Assert.Equal(7, opaque.Ordinal);
-        Assert.Equal(new byte[] { 1, 2, 3, 4 }, opaque.GetRawData());
+        Assert.Equal(new byte[] { 1, 2, 3, 4 }, opaque.ToBytes());
         Assert.True(opaque.Properties[0].BooleanValue);
         Assert.Equal(reference, Assert.Single(opaque.Properties[1].ReferencedIds));
     }

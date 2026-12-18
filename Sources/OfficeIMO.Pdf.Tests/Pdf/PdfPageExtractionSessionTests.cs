@@ -9,8 +9,8 @@ public sealed class PdfPageExtractionSessionTests {
         byte[] bytes = PdfDocument.Create().WithInfo(title: "Original title")
             .Paragraph(p => p.AddText("FirstPage")).PageBreak().Paragraph(p => p.AddText("SecondPage")).ToBytes();
         PdfDocument source = PdfDocument.Load(bytes);
-        source.Read().Metadata.Title = "Changed read model";
-        source.Inspect().Metadata.Author = "Changed inspection";
+        source.Read().Properties.Title = "Changed read model";
+        source.Inspect().Properties.Author = "Changed inspection";
 
         var outputs = new List<PdfDocument> { source.Pages.Extract(OfficePageSelector.From(1)), PdfDocument.Merge(new[] { source, source }) };
         outputs.AddRange(source.Pages.Split());

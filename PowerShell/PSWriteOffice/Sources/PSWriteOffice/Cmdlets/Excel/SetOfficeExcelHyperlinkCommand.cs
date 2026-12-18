@@ -152,7 +152,7 @@ public sealed class SetOfficeExcelHyperlinkCommand : PSCmdlet {
             var (row, column) = ExcelHostHelpers.ParseCellAddress(Address);
             if (ParameterSetName == "Internal") {
                 var (target, cell) = ResolveInternalTarget(sheet);
-                sheet.SetInternalLink(row, column, target, cell, new ExcelHyperlinkOptions { Display = Display, Style = styled });
+                sheet.AddHyperlink(row, column, target, cell, new ExcelHyperlinkOptions { Display = Display, Style = styled });
             } else {
                 string? text = (DisplayMode ?? ExcelHyperlinkDisplay.Text) switch {
                     ExcelHyperlinkDisplay.Host => HostOf(Uri) ?? Uri,
@@ -160,7 +160,7 @@ public sealed class SetOfficeExcelHyperlinkCommand : PSCmdlet {
                     ExcelHyperlinkDisplay.Url => Uri,
                     _ => Display
                 };
-                sheet.SetHyperlink(row, column, new System.Uri(Uri, UriKind.RelativeOrAbsolute), new ExcelHyperlinkOptions { Display = text, Style = styled });
+                sheet.AddHyperlink(row, column, new System.Uri(Uri, UriKind.RelativeOrAbsolute), new ExcelHyperlinkOptions { Display = text, Style = styled });
             }
         }
         if (PassThru) WriteObject(sheet);

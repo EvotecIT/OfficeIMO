@@ -63,7 +63,7 @@ namespace OfficeIMO.Excel.Pdf {
         /// PDF writer settings. <see cref="PdfCore.PdfCreateOptions.FontFamily"/> is the workbook body font used instead of
         /// the workbook's own; <see cref="PdfCore.PdfCreateOptions.ResourcePolicy"/> decides whether installed fonts may be
         /// embedded, so a policy that forbids them also turns <see cref="PdfCore.PdfCreateOptions.EmbedDefaultFonts"/> off for
-        /// the conversion; <see cref="PdfCore.PdfCreateOptions.Metadata"/> sets the document information. Page styling is
+        /// the conversion; <see cref="PdfCore.PdfCreateOptions.Properties"/> sets the document information. Page styling is
         /// neutral unless <see cref="PdfCore.PdfCreateOptions.Theme"/> is set. Set <see cref="OfficeOutputOptions.MaxOutputBytes"/>
         /// instead of <see cref="PdfCore.PdfCreateOptions.MaxGeneratedOutputBytes"/>. The options are copied before export.
         /// </summary>

@@ -139,7 +139,7 @@ public sealed class DrawingCompatibilityTests {
         Assert.NotNull(payload);
         Assert.Equal("Excel.Xls", payload!.FormatId);
         Assert.Equal("source.xls", payload.FileName);
-        Assert.Equal(source, payload.ToArray());
+        Assert.Equal(source, payload.ToBytes());
 
         byte[] tampered = ReplacePackageEntry(
             carried,

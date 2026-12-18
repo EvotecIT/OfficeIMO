@@ -95,7 +95,7 @@ using var report = PdfDocument.Load("report.pdf");
 report.UpdateProperties(new PdfDocumentProperties { Title = "Service review", Author = "Operations" });
 report.Save("report-tagged.pdf");
 
-Console.WriteLine(PdfDocument.Load("report-tagged.pdf").Inspect().Metadata.Title);
+Console.WriteLine(PdfDocument.Load("report-tagged.pdf").Inspect().Properties.Title);
 ```
 
 ### PowerShell

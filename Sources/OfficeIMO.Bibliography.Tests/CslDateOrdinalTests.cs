@@ -39,7 +39,7 @@ public sealed class CslDateOrdinalTests {
               <citation><layout><date variable="issued" delimiter=" "><date-part name="day" form="ordinal"/>{month}</date></layout></citation>
             </style>
             """);
-        var citation = new CslCitation("cite"); citation.Items.Add(new CslCitationItem("one"));
+        var citation = new CslCitation("cite"); citation.AddItem(new CslCitationItem("one"));
         return new CslProcessor(document, style).Render(new[] { citation }).Citations.Single().Content;
     }
 }

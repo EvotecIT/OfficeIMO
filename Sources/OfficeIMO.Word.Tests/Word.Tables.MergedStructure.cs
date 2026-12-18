@@ -61,7 +61,7 @@ public sealed class WordTableMergedStructureTests {
         using WordDocument document = LoadWithSpanningRow(0);
         WordTable table = document.Tables.Single();
 
-        WordTableRow row = table.InsertRow(1, "A", "B", "C");
+        WordTableRow row = table.AddRow(1, new object?[] { "A", "B", "C" });
 
         Assert.Equal(new[] { "A", "B", "C" }, row.Cells.Select(Text));
     }
@@ -71,7 +71,7 @@ public sealed class WordTableMergedStructureTests {
         using WordDocument document = LoadWithSpanningRow(0);
         WordTable table = document.Tables.Single();
 
-        IReadOnlyList<WordTableCell> added = table.InsertColumn(1, "wide", "B", "C");
+        IReadOnlyList<WordTableCell> added = table.AddColumn(1, new object?[] { "wide", "B", "C" });
 
         var header = table.Rows[0].RowNode;
         var cell = Assert.Single(header.WElements("tc"));
@@ -86,7 +86,7 @@ public sealed class WordTableMergedStructureTests {
         WordTable table = CreateTable(document, 3, 2);
         table.MergeCells(0, 0, 3, 1);
 
-        table.InsertRow(1, "kept", "plain");
+        table.AddRow(1, new object?[] { "kept", "plain" });
 
         Assert.Equal(WordCellMerge.Continue, table.Rows[1].Cells[0].VerticalMerge);
         Assert.Equal("R0C0|kept", Text(table.Rows[0].Cells[0]));
@@ -99,7 +99,7 @@ public sealed class WordTableMergedStructureTests {
         WordTable table = CreateTable(document, 2, 3);
         table.MergeCells(0, 0, 1, 3);
 
-        table.InsertColumn(1, "kept", "plain");
+        table.AddColumn(1, new object?[] { "kept", "plain" });
 
         Assert.Equal(WordCellMerge.Continue, table.Rows[0].Cells[1].HorizontalMerge);
         Assert.Equal("R0C0|kept", Text(table.Rows[0].Cells[0]));

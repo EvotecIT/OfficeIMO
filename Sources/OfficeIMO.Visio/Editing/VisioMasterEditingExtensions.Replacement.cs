@@ -103,7 +103,7 @@ public static partial class VisioMasterEditingExtensions {
             shape.Type = shape.Children.Count > 0 ? "Group" : definition.Type;
             shape.HasInheritedText = false; // The retained old text now belongs to this instance.
             VisioStencilMetadata.Clear(shape);
-            if (!referencedPoints.Contains(shape) && !added.Contains(shape)) shape.ConnectionPoints.Clear();
+            if (!referencedPoints.Contains(shape) && !added.Contains(shape)) shape.ConnectionPointList.Clear();
             shape.ForeignResources.Clear();
             for (int i = shape.PreservedShapeChildren.Count - 1; i >= 0; i--)
                 if (shape.PreservedShapeChildren[i].RawElement?.Name.LocalName == "ForeignData") shape.PreservedShapeChildren.RemoveAt(i);

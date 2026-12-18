@@ -23,7 +23,7 @@ public static partial class WordIWorkConverter {
                 && paragraph.Text.Length == 0 && paragraph.ListLevel < 0
                 && style.Alignment is null or OfficeAlignment.Start or OfficeAlignment.Left
                 && IsZeroOrUnspecified(style.FirstLineIndentPoints)
-                && IsZeroOrUnspecified(style.LeftIndentPoints) && IsZeroOrUnspecified(style.RightIndentPoints)
+                && IsZeroOrUnspecified(style.IndentStartPoints) && IsZeroOrUnspecified(style.IndentEndPoints)
                 && IsZeroOrUnspecified(style.SpaceBeforePoints) && IsZeroOrUnspecified(style.SpaceAfterPoints)
                 && style.LineSpacingMultiplier is null or 1d
                 && style.PageBreakBefore != true && style.KeepWithNext != true && style.KeepLinesTogether != true) {

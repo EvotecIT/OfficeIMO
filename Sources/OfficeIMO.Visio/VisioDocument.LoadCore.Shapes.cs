@@ -326,7 +326,7 @@ namespace OfficeIMO.Visio {
 
             XElement? userSection = sectionElements.FirstOrDefault(e => e.Attribute("N")?.Value == "User");
             if (userSection != null) {
-                ParseUserCells(userSection, ns, shape.UserCells);
+                ParseUserCells(userSection, ns, shape.UserCellList);
             }
 
             XElement? connectionSection = sectionElements.FirstOrDefault(e => e.Attribute("N")?.Value == "Connection");
@@ -360,7 +360,7 @@ namespace OfficeIMO.Visio {
                                 break;
                         }
                     }
-                    shape.ConnectionPoints.Add(new VisioConnectionPoint(x, y, dirX, dirY) {
+                    shape.ConnectionPointList.Add(new VisioConnectionPoint(x, y, dirX, dirY) {
                         SectionIndex = sectionIndex
                     });
                 }

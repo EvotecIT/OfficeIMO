@@ -152,7 +152,7 @@ public sealed partial class OfficeMarkupCSharpEmitter {
         return "@\"" + (value ?? string.Empty).Replace("\"", "\"\"") + "\"";
     }
 
-    private static string? GetAttribute(IDictionary<string, string> attributes, params string[] names) {
+    private static string? GetAttribute(IReadOnlyDictionary<string, string> attributes, params string[] names) {
         foreach (var name in names) {
             if (attributes.TryGetValue(name, out var value) && !string.IsNullOrWhiteSpace(value)) {
                 return value.Trim();

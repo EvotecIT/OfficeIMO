@@ -57,6 +57,15 @@ public sealed partial class RtfPageSetup : IRtfCloneable {
         var clone = (RtfPageSetup)MemberwiseClone();
         context.Register(this, clone);
         clone.PageBorders = context.Clone(PageBorders)!;
+        clone.Margins = context.Clone(Margins)!;
+        return clone;
+    }
+}
+
+public sealed partial class RtfPageMargins : IRtfCloneable {
+    object IRtfCloneable.CloneModel(RtfCloneContext context) {
+        var clone = (RtfPageMargins)MemberwiseClone();
+        context.Register(this, clone);
         return clone;
     }
 }

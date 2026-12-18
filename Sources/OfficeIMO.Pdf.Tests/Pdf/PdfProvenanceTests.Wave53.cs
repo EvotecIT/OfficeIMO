@@ -23,7 +23,7 @@ public sealed partial class PdfProvenanceTests {
         });
 
         OfficeProvenanceRemovalResult result = PdfProvenance.Remove(withNumberTree);
-        var parsed = PdfSyntax.ParseObjects(result.ToArray());
+        var parsed = PdfSyntax.ParseObjects(result.ToBytes());
         PdfDictionary catalog = Assert.IsType<PdfDictionary>(PdfSyntax.FindCatalog(parsed.Map, parsed.TrailerRaw));
         PdfDictionary privateTree = Assert.IsType<PdfDictionary>(catalog.Items["PrivateTree"]);
 

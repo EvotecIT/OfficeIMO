@@ -108,7 +108,7 @@ public sealed partial class OdgPage {
                 bool imageProjected = false;
                 ReportUnselectedFrameText(shape, report, feature);
                 if (shape.IsImage) {
-                    byte[]? data = shape.GetImageBytes();
+                    byte[]? data = shape.ToBytes();
                     if (!TryReadProjectedImage(data, cancellationToken, out OfficeImageInfo image, out int svgLosses)) {
                         report.Add(feature, OdfConversionMappingStatus.Skipped, message: "Image bytes are unavailable or outside the renderable profile; external references are not fetched.");
                     } else {

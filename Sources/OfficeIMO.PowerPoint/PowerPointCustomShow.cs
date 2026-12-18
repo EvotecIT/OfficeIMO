@@ -38,12 +38,11 @@ namespace OfficeIMO.PowerPoint {
             return this;
         }
 
-        /// <summary>Adds a slide to the end of the custom show.</summary>
-        public PowerPointCustomShow AddSlide(PowerPointSlide slide) => InsertSlide(Slides.Count, slide);
-
-        /// <summary>Inserts a slide at the specified zero-based custom-show position.</summary>
-        public PowerPointCustomShow InsertSlide(int index, PowerPointSlide slide) {
-            _presentation.InsertCustomShowSlide(this, index, slide);
+        /// <summary>Adds a slide to the custom show, at the end or at a zero-based custom-show position.</summary>
+        /// <param name="slide">Slide of the same presentation.</param>
+        /// <param name="index">Zero-based position, or <c>null</c> to append the slide.</param>
+        public PowerPointCustomShow AddSlide(PowerPointSlide slide, int? index = null) {
+            _presentation.InsertCustomShowSlide(this, index ?? Slides.Count, slide);
             return this;
         }
 

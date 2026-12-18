@@ -103,7 +103,7 @@ var processor = new CslProcessor(read.Document, style,
     new CslRenderOptions { OutputFormat = CslOutputFormat.Html });
 
 var citation = new CslCitation("citation-1");
-citation.Items.Add(new CslCitationItem(item.Key) {
+citation.AddItem(new CslCitationItem(item.Key) {
     Locator = "12–14",
     LocatorType = "page"
 });

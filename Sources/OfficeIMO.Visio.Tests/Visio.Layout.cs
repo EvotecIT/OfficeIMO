@@ -139,9 +139,9 @@ namespace OfficeIMO.Tests {
             VisioShape one = page.AddStencilShapeAtPin(VisioStencils.BasicShapes.Get("rectangle"), "one", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), "One");
             VisioShape two = page.AddStencilShapeAtPin(VisioStencils.BasicShapes.Get("rectangle"), "two", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), "Two");
             VisioShape three = page.AddStencilShapeAtPin(VisioStencils.BasicShapes.Get("rectangle"), "three", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(14, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), "Three");
-            one.Data["Row"] = "A";
-            two.Data["Row"] = "A";
-            three.Data["Row"] = "A";
+            one.SetShapeData("Row", "A");
+            two.SetShapeData("Row", "A");
+            three.SetShapeData("Row", "A");
 
             VisioShapeSelection selection = page.SelectWithData("Row", "A");
             selection.Align(OfficeHorizontalAlignment.Left);
@@ -174,7 +174,7 @@ namespace OfficeIMO.Tests {
             VisioShape four = page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("process"), "four", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), "Four");
             VisioShape outside = page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("process"), "outside", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(9, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Outside");
             foreach (VisioShape shape in new[] { one, two, three, four }) {
-                shape.Data["Group"] = "A";
+                shape.SetShapeData("Group", "A");
             }
 
             VisioConnector first = page.AddConnector(one, two, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left);

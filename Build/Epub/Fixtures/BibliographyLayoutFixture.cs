@@ -23,7 +23,7 @@ internal static class BibliographyLayoutFixture {
             "<group delimiter='. '><names variable='author'><name/></names><text variable='title' font-style='italic'/>" +
             "<date variable='issued'><date-part name='year'/></date></group></layout></bibliography></style>");
         var citations = new[] { new CslCitation("cite-one"), new CslCitation("cite-two") };
-        citations[0].Items.Add(new CslCitationItem("one")); citations[1].Items.Add(new CslCitationItem("two"));
+        citations[0].AddItem(new CslCitationItem("one")); citations[1].AddItem(new CslCitationItem("two"));
         var result = new CslProcessor(sources, style, new CslRenderOptions { OutputFormat = CslOutputFormat.Html }).Render(citations);
         var layout = result.BibliographyLayout ?? throw new InvalidDataException("Missing CSL layout.");
         string fieldWidth = Math.Max(3, layout.MaxLeftMarginCharacters + 1).ToString(CultureInfo.InvariantCulture) + "ch";

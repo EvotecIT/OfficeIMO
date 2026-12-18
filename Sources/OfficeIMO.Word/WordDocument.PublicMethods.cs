@@ -7,11 +7,13 @@ namespace OfficeIMO.Word {
     // Provides public methods for manipulating a Word document.
     public partial class WordDocument {
         /// <summary>
-        /// Appends a paragraph to the document body.
+        /// Adds a paragraph to the document body, at the end or at a zero-based paragraph index.
         /// </summary>
-        /// <param name="wordParagraph">Optional paragraph to append. When <c>null</c> a new paragraph is created.</param>
+        /// <param name="wordParagraph">Optional paragraph to add. When <c>null</c> a new paragraph is created.</param>
+        /// <param name="index">Zero-based position among the body's paragraphs, or <c>null</c> to append it.</param>
         /// <returns>The added <see cref="WordParagraph"/> instance.</returns>
-        public WordParagraph AddParagraph(WordParagraph? wordParagraph = null) {
+        public WordParagraph AddParagraph(WordParagraph? wordParagraph = null, int? index = null) {
+            if (index is int position) return InsertParagraphAt(position, wordParagraph);
             if (_ownedModel is { } model) {
                 if (wordParagraph is null) return WordOwnedParagraphs.AddParagraph(this, model, withRun: false);
 
@@ -312,13 +314,7 @@ namespace OfficeIMO.Word {
             return WordTable.Create(this, rows, columns, tableStyle);
         }
 
-        /// <summary>
-        /// Inserts an existing table after the provided paragraph.
-        /// </summary>
-        /// <param name="anchor">Paragraph after which the table will be inserted.</param>
-        /// <param name="table">Table instance to insert.</param>
-        /// <returns>The inserted <see cref="WordTable"/>.</returns>
-        public WordTable InsertTableAfter(WordParagraph anchor, WordTable table) {
+        internal WordTable InsertTableAfter(WordParagraph anchor, WordTable table) {
             ArgumentNullException.ThrowIfNull(anchor);
             ArgumentNullException.ThrowIfNull(table);
 
@@ -336,13 +332,7 @@ namespace OfficeIMO.Word {
             return table;
         }
 
-        /// <summary>
-        /// Inserts a paragraph at the specified index within the body.
-        /// </summary>
-        /// <param name="index">Zero-based position at which to insert the paragraph.</param>
-        /// <param name="paragraph">Optional paragraph to insert. When <c>null</c> a new paragraph is created.</param>
-        /// <returns>The inserted <see cref="WordParagraph"/>.</returns>
-        public WordParagraph InsertParagraphAt(int index, WordParagraph? paragraph = null) {
+        private WordParagraph InsertParagraphAt(int index, WordParagraph? paragraph = null) {
             ArgumentOutOfRangeException.ThrowIfNegative(index);
             if (paragraph?._document?._movedNodes != null) paragraph.FollowMovedNodes();
             OfficeXmlNode body = WordInlineCollections.Body(this);

@@ -31,7 +31,7 @@ namespace OfficeIMO.Access {
         /// <summary>Returns a defensive copy of the exact native attachment wrapper, including compression and metadata.</summary>
         public byte[] GetEncodedBytes() => (byte[])((byte[]?)Value("FileData") ?? Array.Empty<byte>()).Clone();
         /// <summary>Decodes the bounded embedded file bytes through Core's checksum-validating compression owner.</summary>
-        public byte[] GetBytes(CancellationToken cancellationToken = default) {
+        public byte[] ToBytes(CancellationToken cancellationToken = default) {
             using CancellationTokenSource linked = CancellationTokenSource.CreateLinkedTokenSource(_cancellation, cancellationToken);
             linked.Token.ThrowIfCancellationRequested(); byte[] encoded = GetEncodedBytes();
             int kind = I32(encoded, 0), length = I32(encoded, 4);
@@ -47,7 +47,7 @@ namespace OfficeIMO.Access {
         }
         /// <summary>Opens a caller-owned read-only stream over decoded file bytes. No filesystem path is resolved.</summary>
         public Stream OpenRead(CancellationToken cancellationToken = default) =>
-            new OfficeDocumentReadStream(new MemoryStream(GetBytes(cancellationToken), writable: false),
+            new OfficeDocumentReadStream(new MemoryStream(ToBytes(cancellationToken), writable: false),
                 () => { _table.Database.Document.EnsureNotDisposed(); _cancellation.ThrowIfCancellationRequested(); }, cancellationToken);
     }
 }

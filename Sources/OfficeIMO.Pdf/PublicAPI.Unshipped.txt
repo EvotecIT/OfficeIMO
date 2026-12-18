@@ -298,8 +298,6 @@ OfficeIMO.Pdf.PdfConversionWarning.Severity.get -> OfficeIMO.OfficeDiagnosticSev
 *REMOVED*OfficeIMO.Pdf.PdfExportProfile.TextOnly = 3 -> OfficeIMO.Pdf.PdfExportProfile
 OfficeIMO.Pdf.PdfCreateOptions.FontFamily.get -> string?
 OfficeIMO.Pdf.PdfCreateOptions.FontFamily.set -> void
-OfficeIMO.Pdf.PdfCreateOptions.Metadata.get -> OfficeIMO.Pdf.PdfDocumentMetadata!
-OfficeIMO.Pdf.PdfCreateOptions.Metadata.set -> void
 OfficeIMO.Pdf.PdfCreateOptions.ResourcePolicy.get -> OfficeIMO.Pdf.PdfResourcePolicy!
 OfficeIMO.Pdf.PdfCreateOptions.ResourcePolicy.set -> void
 OfficeIMO.Pdf.PdfCreateOptions.TextFallbacks.get -> OfficeIMO.Pdf.PdfTextFallbackFeatures
@@ -549,18 +547,6 @@ OfficeIMO.Pdf.PdfDocumentInfo.HasBookmarks.get -> bool
 *REMOVED*OfficeIMO.Pdf.PdfDocumentInfo.HasOutlines.get -> bool
 *REMOVED*OfficeIMO.Pdf.PdfDocumentInfo.Outlines.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfOutlineItem!>!
 *REMOVED*OfficeIMO.Pdf.PdfHyphenationLexicon.Count.get -> int
-OfficeIMO.Pdf.PdfDocumentMetadata
-OfficeIMO.Pdf.PdfDocumentMetadata.Author.get -> string?
-OfficeIMO.Pdf.PdfDocumentMetadata.Author.set -> void
-OfficeIMO.Pdf.PdfDocumentMetadata.Clone() -> OfficeIMO.Pdf.PdfDocumentMetadata!
-OfficeIMO.Pdf.PdfDocumentMetadata.Keywords.get -> string?
-OfficeIMO.Pdf.PdfDocumentMetadata.Keywords.set -> void
-OfficeIMO.Pdf.PdfDocumentMetadata.PdfDocumentMetadata() -> void
-OfficeIMO.Pdf.PdfDocumentMetadata.Subject.get -> string?
-OfficeIMO.Pdf.PdfDocumentMetadata.Subject.set -> void
-OfficeIMO.Pdf.PdfDocumentMetadata.Title.get -> string?
-OfficeIMO.Pdf.PdfDocumentMetadata.Title.set -> void
-OfficeIMO.Pdf.PdfDocumentMetadataFluent
 OfficeIMO.Pdf.PdfDocumentPages.Append(OfficeIMO.Pdf.PdfDocument! sourceDocument, OfficeIMO.OfficePageSelector! sourceSelector, OfficeIMO.Pdf.PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
 *REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Append(OfficeIMO.Pdf.PdfDocument! sourceDocument, OfficeIMO.Pdf.PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
 *REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Append(OfficeIMO.Pdf.PdfDocument! sourceDocument, OfficeIMO.Pdf.PdfPageSelection! sourceSelection, OfficeIMO.Pdf.PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
@@ -1706,8 +1692,6 @@ static OfficeIMO.Pdf.PdfConversionProofOptionsFluent.LossPolicy(this OfficeIMO.P
 *REMOVED*static OfficeIMO.Pdf.PdfInterleaveSourceFluent.Pages(this OfficeIMO.Pdf.PdfInterleaveSource! pdfInterleaveSource, OfficeIMO.OfficePageSelector? value) -> OfficeIMO.Pdf.PdfInterleaveSource!
 *REMOVED*static OfficeIMO.Pdf.PdfKeyValueRow.Text(string? key, string? value) -> OfficeIMO.Pdf.PdfKeyValueRow!
 static OfficeIMO.Pdf.PdfCreateOptionsFluent.FontFamily(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, string? value) -> OfficeIMO.Pdf.PdfCreateOptions!
-static OfficeIMO.Pdf.PdfCreateOptionsFluent.Metadata(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, OfficeIMO.Pdf.PdfDocumentMetadata! value) -> OfficeIMO.Pdf.PdfCreateOptions!
-static OfficeIMO.Pdf.PdfCreateOptionsFluent.Metadata(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, System.Action<OfficeIMO.Pdf.PdfDocumentMetadata!>! configure) -> OfficeIMO.Pdf.PdfCreateOptions!
 static OfficeIMO.Pdf.PdfCreateOptionsFluent.ResourcePolicy(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, OfficeIMO.Pdf.PdfResourcePolicy! value) -> OfficeIMO.Pdf.PdfCreateOptions!
 static OfficeIMO.Pdf.PdfCreateOptionsFluent.ResourcePolicy(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, System.Action<OfficeIMO.Pdf.PdfResourcePolicy!>! configure) -> OfficeIMO.Pdf.PdfCreateOptions!
 *REMOVED*static OfficeIMO.Pdf.PdfDocument.Create(System.Action<OfficeIMO.Pdf.PdfDocumentBuilder!>! compose, OfficeIMO.Pdf.PdfCreateOptions? options = null) -> OfficeIMO.Pdf.PdfDocument!
@@ -1720,10 +1704,6 @@ static OfficeIMO.Pdf.PdfDocument.Create(string! path, System.Action<OfficeIMO.Pd
 static OfficeIMO.Pdf.PdfDocument.TryPrepareImageBytes(byte[]! data, out byte[]! preparedBytes, out OfficeIMO.OfficeImageInfo? imageInfo, out bool wasTranscoded, out string? unsupportedReason) -> bool
 *REMOVED*static OfficeIMO.Pdf.PdfDocument.TryValidateImageBytes(byte[]! data, out OfficeIMO.Drawing.OfficeImageInfo? imageInfo, out string? unsupportedReason) -> bool
 static OfficeIMO.Pdf.PdfDocument.TryValidateImageBytes(byte[]! data, out OfficeIMO.OfficeImageInfo? imageInfo, out string? unsupportedReason) -> bool
-static OfficeIMO.Pdf.PdfDocumentMetadataFluent.Author(this OfficeIMO.Pdf.PdfDocumentMetadata! pdfDocumentMetadata, string? value) -> OfficeIMO.Pdf.PdfDocumentMetadata!
-static OfficeIMO.Pdf.PdfDocumentMetadataFluent.Keywords(this OfficeIMO.Pdf.PdfDocumentMetadata! pdfDocumentMetadata, string? value) -> OfficeIMO.Pdf.PdfDocumentMetadata!
-static OfficeIMO.Pdf.PdfDocumentMetadataFluent.Subject(this OfficeIMO.Pdf.PdfDocumentMetadata! pdfDocumentMetadata, string? value) -> OfficeIMO.Pdf.PdfDocumentMetadata!
-static OfficeIMO.Pdf.PdfDocumentMetadataFluent.Title(this OfficeIMO.Pdf.PdfDocumentMetadata! pdfDocumentMetadata, string? value) -> OfficeIMO.Pdf.PdfDocumentMetadata!
 static OfficeIMO.Pdf.PdfDocumentPropertiesFluent.Created(this OfficeIMO.Pdf.PdfDocumentProperties! pdfDocumentProperties, System.DateTimeOffset? value) -> OfficeIMO.Pdf.PdfDocumentProperties!
 *REMOVED*static OfficeIMO.Pdf.PdfDocumentPropertiesFluent.CreationDate(this OfficeIMO.Pdf.PdfDocumentProperties! pdfDocumentProperties, System.DateTimeOffset? value) -> OfficeIMO.Pdf.PdfDocumentProperties!
 *REMOVED*static OfficeIMO.Pdf.PdfDocumentPropertiesFluent.ModificationDate(this OfficeIMO.Pdf.PdfDocumentProperties! pdfDocumentProperties, System.DateTimeOffset? value) -> OfficeIMO.Pdf.PdfDocumentProperties!
@@ -2824,3 +2804,13 @@ static OfficeIMO.Pdf.PdfLogicalTableContinuationOptionsFluent.MinConfidence(this
 static OfficeIMO.Pdf.PdfLogicalTableContinuationOptionsFluent.SuppressRepeatedBodyHeaderRows(this OfficeIMO.Pdf.PdfLogicalTableContinuationOptions! pdfLogicalTableContinuationOptions, bool value = true) -> OfficeIMO.Pdf.PdfLogicalTableContinuationOptions!
 static OfficeIMO.Pdf.PdfMetadataUpdateOptionsFluent.AppendRevision(this OfficeIMO.Pdf.PdfMetadataUpdateOptions! pdfMetadataUpdateOptions, bool value = true) -> OfficeIMO.Pdf.PdfMetadataUpdateOptions!
 static OfficeIMO.Pdf.PdfMetadataUpdateOptionsFluent.SynchronizeXmp(this OfficeIMO.Pdf.PdfMetadataUpdateOptions! pdfMetadataUpdateOptions, bool value = true) -> OfficeIMO.Pdf.PdfMetadataUpdateOptions!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentInfo.Metadata.get -> OfficeIMO.Pdf.PdfDocumentProperties!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.Metadata.get -> OfficeIMO.Pdf.PdfDocumentProperties!
+*REMOVED*OfficeIMO.Pdf.PdfParagraph.AddLink(string! text, string! uri, OfficeIMO.OfficeColor? color = null, bool underline = true, string? contents = null) -> OfficeIMO.Pdf.PdfTextRun!
+static OfficeIMO.Pdf.PdfCreateOptionsFluent.Properties(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, System.Action<OfficeIMO.Pdf.PdfDocumentProperties!>! configure) -> OfficeIMO.Pdf.PdfCreateOptions!
+static OfficeIMO.Pdf.PdfCreateOptionsFluent.Properties(this OfficeIMO.Pdf.PdfCreateOptions! pdfCreateOptions, OfficeIMO.Pdf.PdfDocumentProperties! value) -> OfficeIMO.Pdf.PdfCreateOptions!
+OfficeIMO.Pdf.PdfParagraph.AddHyperlink(string! text, string! uri, OfficeIMO.OfficeColor? color = null, bool underline = true, string? contents = null) -> OfficeIMO.Pdf.PdfTextRun!
+OfficeIMO.Pdf.PdfCreateOptions.Properties.set -> void
+OfficeIMO.Pdf.PdfCreateOptions.Properties.get -> OfficeIMO.Pdf.PdfDocumentProperties!
+OfficeIMO.Pdf.PdfDocumentReadResult.Properties.get -> OfficeIMO.Pdf.PdfDocumentProperties!
+OfficeIMO.Pdf.PdfDocumentInfo.Properties.get -> OfficeIMO.Pdf.PdfDocumentProperties!

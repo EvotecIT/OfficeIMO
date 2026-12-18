@@ -88,8 +88,8 @@ public sealed class OpenDocumentConversionContracts {
         Assert.Equal(18, odtParagraph.IndentStart!.Value.ToPoints(), 3);
         Assert.Equal(9, odtParagraph.IndentEnd!.Value.ToPoints(), 3);
         Assert.Equal(12, odtParagraph.FirstLineIndent!.Value.ToPoints(), 3);
-        Assert.Equal(6, odtParagraph.SpaceAbove!.Value.ToPoints(), 3);
-        Assert.Equal(8, odtParagraph.SpaceBelow!.Value.ToPoints(), 3);
+        Assert.Equal(6, odtParagraph.SpacingBefore!.Value.ToPoints(), 3);
+        Assert.Equal(8, odtParagraph.SpacingAfter!.Value.ToPoints(), 3);
         Assert.Equal("#EAF2F8", odtParagraph.BackgroundColor!.Value.ToString());
         Assert.True(odtSpan.Bold);
         Assert.True(odtSpan.Italic);
@@ -369,7 +369,7 @@ public sealed class OpenDocumentConversionContracts {
         sheet.Cell(1, 1).Value("Amount").Bold();
         sheet.Cell(2, 1).Value(12.5m);
         sheet.Cell(2, 2).Formula("SUM(A2:A2)");
-        sheet.SetHyperlink(3, 1, new Uri("https://example.com"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "Example" });
+        sheet.AddHyperlink(3, 1, new Uri("https://example.com"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "Example" });
         sheet.Range("A4:B4").Merge();
         sheet.Cell(4, 1).Value("Merged");
         source.SetNamedRange("Amounts", "'Data'!$A$2:$A$2", save: false);

@@ -20,5 +20,5 @@ public sealed class OfficeQuarantinedAttachment {
     public long Length => _data.LongLength;
 
     /// <summary>Returns an owned copy of the attachment's decoded bytes.</summary>
-    public byte[] ToArray() => (byte[])_data.Clone();
+    public byte[] ToBytes() => (byte[])_data.Clone();
 }

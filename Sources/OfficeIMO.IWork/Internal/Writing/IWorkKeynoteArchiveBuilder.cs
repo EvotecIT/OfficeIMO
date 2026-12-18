@@ -49,7 +49,7 @@ internal sealed partial class IWorkKeynoteArchiveBuilder : IWorkNativeCreationGr
                 ulong characterId = Allocate(), paragraphId = Allocate(), frameStyleId = Allocate();
                 ulong frameId = Allocate(), storageId = Allocate();
                 bool rich = box.Runs.Count > 1 || box.Runs[0].HasDecoration;
-                AddTextStyles(characterId, paragraphId, frameStyleId, box.FontName, box.FontSizePoints, box.Color,
+                AddTextStyles(characterId, paragraphId, frameStyleId, box.FontFamily, box.FontSizePoints, box.Color,
                     rich ? box.Runs[0] : null);
                 Add(frameId, 2011, Frame(slideId, frameStyleId, storageId, box.Geometry));
                 var characters = new List<(int Offset, ulong Style)> { (0, characterId) };

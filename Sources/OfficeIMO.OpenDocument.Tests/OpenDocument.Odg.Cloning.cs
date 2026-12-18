@@ -40,8 +40,8 @@ public class OpenDocumentOdgCloningTests {
             Assert.Equal(80, cloned.Shapes[2].X1.ToPoints(), 3);
             Assert.False(original.Layers.Find("Content")!.IsProtected);
             Assert.True(cloned.Layers.Find("Content")!.IsProtected);
-            Assert.Equal(image, cloned.Shapes[3].GetImageBytes());
-            Assert.Equal(original.Shapes[3].GetImageBytes(), cloned.Shapes[3].GetImageBytes());
+            Assert.Equal(image, cloned.Shapes[3].ToBytes());
+            Assert.Equal(original.Shapes[3].ToBytes(), cloned.Shapes[3].ToBytes());
         }
     }
 

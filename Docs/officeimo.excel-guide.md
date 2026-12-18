@@ -257,7 +257,7 @@ document.Save("Budget-shared.xlsx");
 
 
 `range.ConditionalFormat()` adds rules; each call returns the attached
-`ExcelConditionalFormattingInfo`, the same editable model used by
+`ExcelConditionalFormat`, the same editable model used by
 `AddConditionalFormattingRule`. Edit the returned model and call
 `sheet.UpdateConditionalFormattingRule(rule)` to apply it, or pass it to
 `RemoveConditionalFormattingRule` to remove that exact rule. Pivot conditional
@@ -275,8 +275,8 @@ values are saved with the workbook. Names are case-insensitive.
 
 `AddManualRowPageBreak` and `AddManualColumnPageBreak` return an attached
 `ExcelPageBreak` with its worksheet, index, orientation and `Remove()` method.
-`AddMacro` returns the attached `ExcelMacroProject`, which can read, save or remove
-the VBA payload. Removed or replaced handles reject further operations.
+`SetVbaProjectBytes(bytes or stream)` attaches a `vbaProject.bin` payload and makes the
+workbook macro-enabled; `GetVbaProjectBytes()` reads it back and `RemoveVbaProject()` removes it.
 `AddIgnoredErrorRegion` returns the created `ExcelIgnoredErrorRegionInfo`.
 `AddBackLinksToToc` returns hyperlink metadata keyed by the worksheets receiving
 links. Use `AddImage` to create an image and receive its `ExcelImage`.
@@ -1277,15 +1277,15 @@ moving, and structural edits; they are distinct from floating drawing images.
 
 ### Floating picture hyperlinks
 
-`ExcelImage.HyperlinkUri` reads, sets, changes, or removes a native DrawingML
+`ExcelImage.Hyperlink` reads, sets, changes, or removes a native DrawingML
 picture click link. The target is stored in the workbook; OfficeIMO does not
 open it or fetch it.
 
 ```csharp
 ExcelImage picture = sheet.AddImage(2, 1, File.ReadAllBytes("photo.png"),
     new ExcelImageOptions { Width = OfficeLength.Pixels(320), Height = OfficeLength.Pixels(160) });
-picture.HyperlinkUri = new Uri("https://example.org/photos/1");
-picture.HyperlinkUri = null; // Remove the click link.
+picture.Hyperlink = new Uri("https://example.org/photos/1");
+picture.Hyperlink = null; // Remove the click link.
 ```
 
 Image bytes, anchors, and shared drawing relationships are preserved. Read-only
@@ -2452,19 +2452,19 @@ For extension-only visuals, use the same format-neutral model rather than a
 second Open XML-specific API:
 
 ```csharp
-sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
+sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
     Source = ExcelConditionalFormattingSource.Office2010Extension,
     Range = "F2:F100",
-    Type = "DataBar",
-    DataBarColor = "FF4472C4",
-    DataBarBorderColor = "FF203864",
-    DataBarNegativeColor = "FFC00000",
-    DataBarAxisColor = "FF000000",
+    Type = ExcelConditionalFormatType.DataBar,
+    DataBarColor = OfficeColor.Parse("#4472C4"),
+    DataBarBorderColor = OfficeColor.Parse("#203864"),
+    DataBarNegativeColor = OfficeColor.Parse("#C00000"),
+    DataBarAxisColor = OfficeColor.Parse("#000000"),
     DataBarBorder = true,
     DataBarGradient = false,
     DataBarThresholds = new[] {
-        new ExcelConditionalFormatThreshold { Type = "AutoMin" },
-        new ExcelConditionalFormatThreshold { Type = "AutoMax" }
+        new ExcelConditionalFormatThreshold { Type = ExcelConditionalFormatThresholdType.AutoMinimum },
+        new ExcelConditionalFormatThreshold { Type = ExcelConditionalFormatThresholdType.AutoMaximum }
     }
 });
 ```
@@ -2770,7 +2770,7 @@ static OfficeProvenanceReport InspectUploadedExcel(byte[] packageBytes) =>
 
 ## VBA source editing
 
-`ReadVbaProject()` and `SetVbaProject(OfficeVbaProject, ...)` use the
+`GetVbaProject()` and `SetVbaProject(OfficeVbaProject, ...)` use the
 [shared native VBA model](officeimo.core-guide.md#native-vba-projects).
 They read/edit source without executing it or requiring Office, Python, or a new
 runtime dependency:
@@ -2788,7 +2788,7 @@ document.VbaProject(project);
 document.Save();
 ```
 
-For an existing workbook, load it, call `ReadVbaProject()`, edit the detached
+For an existing workbook, load it, call `GetVbaProject()`, edit the detached
 project, and apply it with `SetVbaProject`. Workbook document modules retain their
 base-class identity and must match an existing workbook code name. Worksheet and
 chart-sheet modules must match exactly one existing sheet code name and host type;

@@ -10,8 +10,8 @@ internal static class OneNoteFieldCodes {
     private const string HyperlinkKeyword = "HYPERLINK";
 
     /// <summary>Returns display runs; the source runs are returned unchanged when they contain no field code.</summary>
-    internal static IReadOnlyList<OneNoteTextRun> ResolveRuns(IList<OneNoteTextRun> runs) {
-        if (!ContainsFieldCode(runs)) return runs as IReadOnlyList<OneNoteTextRun> ?? runs.ToArray();
+    internal static IReadOnlyList<OneNoteTextRun> ResolveRuns(IReadOnlyList<OneNoteTextRun> runs) {
+        if (!ContainsFieldCode(runs)) return runs;
 
         var result = new List<OneNoteTextRun>(runs.Count);
         string? resultLink = null;
@@ -60,7 +60,7 @@ internal static class OneNoteFieldCodes {
         return builder.ToString();
     }
 
-    private static bool ContainsFieldCode(IList<OneNoteTextRun> runs) {
+    private static bool ContainsFieldCode(IReadOnlyList<OneNoteTextRun> runs) {
         for (int index = 0; index < runs.Count; index++) {
             if (runs[index].Text != null && runs[index].Text.IndexOf(FieldMarker) >= 0) return true;
         }

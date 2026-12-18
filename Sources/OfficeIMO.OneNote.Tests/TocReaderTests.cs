@@ -55,7 +55,7 @@ public sealed class TocReaderTests {
             Role = 1
         };
         revision.AddRoleAssociation(null, 1, 0);
-        revision.RootObjects.Add(new OneNoteRootObjectReference(objects[0].Id, 1));
+        revision.RootObjectList.Add(new OneNoteRootObjectReference(objects[0].Id, 1));
         foreach (OneNoteRevisionStoreObject item in objects) item.RevisionId = revisionId;
         var rootList = new OneNoteFileNodeList(1, Array.Empty<OneNoteFileNodeListFragment>(), Array.Empty<OneNoteFileNode>());
         return new OneNoteRevisionStore(

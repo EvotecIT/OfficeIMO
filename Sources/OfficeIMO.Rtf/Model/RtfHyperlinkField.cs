@@ -5,7 +5,7 @@ namespace OfficeIMO.Rtf;
 /// The original <see cref="RtfField.Instruction"/> remains the authoritative field code.
 /// </summary>
 [PowerForge.Fluent.Fluent]
-public sealed partial class RtfHyperlinkFieldInfo {
+public sealed partial class RtfHyperlinkField {
     /// <summary>Target URI from the first non-switch argument.</summary>
     public Uri? Target { get; set; }
 
@@ -22,7 +22,7 @@ public sealed partial class RtfHyperlinkFieldInfo {
     public string? ImageMap { get; set; }
 
     /// <summary>Creates a copy of this hyperlink field metadata.</summary>
-    public RtfHyperlinkFieldInfo Clone() => new RtfHyperlinkFieldInfo {
+    public RtfHyperlinkField Clone() => new RtfHyperlinkField {
         Target = Target,
         SubAddress = SubAddress,
         ScreenTip = ScreenTip,
@@ -41,11 +41,11 @@ public sealed partial class RtfHyperlinkFieldInfo {
         return instruction.ToString();
     }
 
-    internal static RtfHyperlinkFieldInfo? Parse(string instruction) => Parse(RtfFieldCodeSyntax.Parse(instruction));
+    internal static RtfHyperlinkField? Parse(string instruction) => Parse(RtfFieldCodeSyntax.Parse(instruction));
 
-    internal static RtfHyperlinkFieldInfo? Parse(RtfFieldCodeSyntax syntax) {
+    internal static RtfHyperlinkField? Parse(RtfFieldCodeSyntax syntax) {
         if (!string.Equals(syntax.Keyword, "HYPERLINK", StringComparison.OrdinalIgnoreCase)) return null;
-        var info = new RtfHyperlinkFieldInfo();
+        var info = new RtfHyperlinkField();
         string? pendingSwitch = null;
         bool targetAssigned = false;
         foreach (RtfFieldCodeToken token in syntax.Tokens) {
@@ -74,7 +74,7 @@ public sealed partial class RtfHyperlinkFieldInfo {
         string.Equals(name, "t", StringComparison.OrdinalIgnoreCase) ||
         name is "*" or "#" or "@";
 
-    private static void ApplySwitch(RtfHyperlinkFieldInfo info, string name, string value) {
+    private static void ApplySwitch(RtfHyperlinkField info, string name, string value) {
         switch (name.ToLowerInvariant()) {
             case "l": info.SubAddress = value; break;
             case "m": info.ImageMap = value; break;

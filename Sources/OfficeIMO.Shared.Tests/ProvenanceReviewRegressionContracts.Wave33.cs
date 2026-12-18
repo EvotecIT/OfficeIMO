@@ -27,6 +27,6 @@ public sealed partial class ProvenanceReviewRegressionContracts {
 
         Assert.Empty(report.Evidence);
         Assert.False(result.WasChanged);
-        Assert.Equal(jpeg, result.ToArray());
+        Assert.Equal(jpeg, result.ToBytes());
     }
 }

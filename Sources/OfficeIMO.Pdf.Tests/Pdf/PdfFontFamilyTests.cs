@@ -1671,7 +1671,7 @@ public partial class PdfFontFamilyTests {
 
         PdfConversionWarning processedWarning = Assert.Single(processed.Warnings);
         Assert.Equal("sample-warning", processedWarning.Code);
-        Assert.Equal("Processed conversion result", processed.Value.Inspect().Metadata.Title);
+        Assert.Equal("Processed conversion result", processed.Value.Inspect().Properties.Title);
         Assert.Contains("Conversion result", PdfReadDocument.Open(processed.ToBytes()).ExtractText(), StringComparison.Ordinal);
 
         using var output = new MemoryStream();

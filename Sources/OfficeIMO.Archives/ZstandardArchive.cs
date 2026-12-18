@@ -112,7 +112,7 @@ public sealed class ZstandardDictionary {
 
     /// <summary>The dictionary as bytes: what <see cref="Load"/> or <see cref="LoadRaw"/> was given, or the trained
     /// dictionary in the RFC 8878 format, to save for readers and for <c>zstd -D</c>.</summary>
-    public byte[] ToArray() => (byte[])_bytes.Clone();
+    public byte[] ToBytes() => (byte[])_bytes.Clone();
 
     private static long MaxContent(ArchiveDecompressionOptions? options) {
         long maximum = options?.MaxWindowBytes ?? ArchiveDecompressionOptions.DefaultMaxWindowBytes;

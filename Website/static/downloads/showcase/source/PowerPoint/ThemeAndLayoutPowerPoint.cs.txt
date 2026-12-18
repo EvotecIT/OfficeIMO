@@ -36,7 +36,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             OfficeRect swatchBox = new OfficeIMO.OfficeRect(
                 OfficeIMO.OfficeLength.Centimeters(bodyBox.Left.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(bodyBox.Top.ToCentimeters() + 3.0),OfficeIMO.OfficeLength.Centimeters(bodyBox.Width.ToCentimeters()),OfficeIMO.OfficeLength.Centimeters(1.2));
             string[] swatches = { "1F4E79", "5B9BD5", "ED7D31", "A5A5A5", "FFC000" };
-            OfficeRect[] swatchColumns = swatchBox.SplitColumns(swatches.Length,OfficeIMO.OfficeLength.Centimeters(0.4));
+            IReadOnlyList<OfficeRect> swatchColumns = swatchBox.SplitColumns(swatches.Length,OfficeIMO.OfficeLength.Centimeters(0.4));
             for (int i = 0; i < swatches.Length; i++) {
                 first.AddRectangle(
                         swatchColumns[i].Left,
@@ -86,8 +86,8 @@ namespace OfficeIMO.Examples.PowerPoint {
             // Slide 3: custom layout with content boxes
             PowerPointSlide third = presentation.AddSlide();
             third.AddTitle("Content Box Layout",titleBox);
-            OfficeRect[] rows = bodyBox.SplitRows(2,OfficeIMO.OfficeLength.Centimeters(0.6));
-            OfficeRect[] topColumns = rows[0].SplitColumns(2,OfficeIMO.OfficeLength.Centimeters(0.6));
+            IReadOnlyList<OfficeRect> rows = bodyBox.SplitRows(2,OfficeIMO.OfficeLength.Centimeters(0.6));
+            IReadOnlyList<OfficeRect> topColumns = rows[0].SplitColumns(2,OfficeIMO.OfficeLength.Centimeters(0.6));
 
             PowerPointTextBox leftCard = third.AddTextBox("Left column\n(overview)",topColumns[0]);
             leftCard.FillColor = OfficeColor.Parse("E7F7FF");

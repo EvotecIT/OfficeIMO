@@ -25,15 +25,17 @@ public sealed partial class OdfTextParagraph : OdfTextContent {
     /// <summary>Effective paragraph line spacing.</summary>
     public OfficeLineSpacing? LineSpacing { get => Resolve(s => s.LineSpacing); set => EnsureStyle().LineSpacing = value; }
     internal OdfLength? MarginLeftValue => Resolve(s => s.MarginLeftValue);
-    /// <summary>Effective left paragraph margin.</summary>
-    public OfficeLength? MarginLeft { get => OdfLength.ToOfficeLength(Resolve(s => s.MarginLeftValue)); set => EnsureStyle().MarginLeft = value; }
+    /// <summary>Effective paragraph start (left) indentation.</summary>
+    public OfficeLength? IndentStart { get => OdfLength.ToOfficeLength(Resolve(s => s.MarginLeftValue)); set => EnsureStyle().IndentStart = value; }
     internal OdfLength? MarginRightValue => Resolve(s => s.MarginRightValue);
-    /// <summary>Effective right paragraph margin.</summary>
-    public OfficeLength? MarginRight { get => OdfLength.ToOfficeLength(Resolve(s => s.MarginRightValue)); set => EnsureStyle().MarginRight = value; }
+    /// <summary>Effective paragraph end (right) indentation.</summary>
+    public OfficeLength? IndentEnd { get => OdfLength.ToOfficeLength(Resolve(s => s.MarginRightValue)); set => EnsureStyle().IndentEnd = value; }
     internal OdfLength? MarginTopValue => Resolve(s => s.MarginTopValue);
-    /// <summary>Effective top paragraph margin.</summary>
-    public OfficeLength? MarginTop { get => OdfLength.ToOfficeLength(Resolve(s => s.MarginTopValue)); set => EnsureStyle().MarginTop = value; }
+    /// <summary>Effective spacing before the paragraph.</summary>
+    public OfficeLength? SpacingBefore { get => OdfLength.ToOfficeLength(Resolve(s => s.MarginTopValue)); set => EnsureStyle().SpacingBefore = value; }
     internal OdfLength? MarginBottomValue => Resolve(s => s.MarginBottomValue);
-    /// <summary>Effective bottom paragraph margin.</summary>
-    public OfficeLength? MarginBottom { get => OdfLength.ToOfficeLength(Resolve(s => s.MarginBottomValue)); set => EnsureStyle().MarginBottom = value; }
+    /// <summary>Effective spacing after the paragraph.</summary>
+    public OfficeLength? SpacingAfter { get => OdfLength.ToOfficeLength(Resolve(s => s.MarginBottomValue)); set => EnsureStyle().SpacingAfter = value; }
+    /// <summary>Effective first-line indentation.</summary>
+    public OfficeLength? FirstLineIndent { get => OdfLength.ToOfficeLength(Resolve(s => s.TextIndentValue)); set => EnsureStyle().FirstLineIndent = value; }
 }

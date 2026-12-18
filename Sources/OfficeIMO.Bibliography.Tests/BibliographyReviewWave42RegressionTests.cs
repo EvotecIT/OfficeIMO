@@ -40,7 +40,7 @@ public sealed class BibliographyReviewWave42RegressionTests {
     [InlineData("records-element")]
     public void EndNote_native_entry_names_must_match_their_XML_elements(string kind) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.EndNoteXml });
-        document.NativeEntries.Add(new BibliographyNativeEntry(BibliographyFormat.EndNoteXml, kind, "<bar>value</bar>", "foo"));
+        document.AddNativeEntry(new BibliographyNativeEntry(BibliographyFormat.EndNoteXml, kind, "<bar>value</bar>", "foo"));
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -52,8 +52,8 @@ public sealed class BibliographyReviewWave42RegressionTests {
     public void Empty_literal_years_round_trip_through_classic_BibTeX() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibTex });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book };
-        item.Dates.Add(new BibliographyDate { Role = BibliographyDateRole.Issued, Literal = string.Empty });
-        document.Items.Add(item);
+        item.AddDate(new BibliographyDate { Role = BibliographyDateRole.Issued, Literal = string.Empty });
+        document.AddItem(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyDate reopened = Assert.Single(Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.BibTex }).Items).Dates);

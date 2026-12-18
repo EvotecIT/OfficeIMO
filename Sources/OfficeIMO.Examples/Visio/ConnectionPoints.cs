@@ -13,10 +13,10 @@ namespace OfficeIMO.Examples.Visio {
             VisioPage page = document.AddPage("Page-1", OfficeLength.Inches(8.5), OfficeLength.Inches(11));
 
             VisioShape left = page.AddRectangle(OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(2), "Left");
-            left.ConnectionPoints.Add(new VisioConnectionPoint(OfficeLength.Inches(2), OfficeLength.Inches(1), 1, 0));
+            left.AddConnectionPoint(new VisioConnectionPoint(OfficeLength.Inches(2), OfficeLength.Inches(1), 1, 0));
 
             VisioShape right = page.AddRectangle(OfficeLength.Inches(5), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(2), "Right");
-            right.ConnectionPoints.Add(new VisioConnectionPoint(OfficeLength.Inches(0), OfficeLength.Inches(1), -1, 0));
+            right.AddConnectionPoint(new VisioConnectionPoint(OfficeLength.Inches(0), OfficeLength.Inches(1), -1, 0));
 
             VisioConnector connector = page.AddConnector(left, right);
             connector.StartConnectionPoint = left.ConnectionPoints[0];

@@ -293,7 +293,7 @@ public static partial class HtmlProvenance {
                 (byte[])input.Clone(), result.Before, result.After, result.Changes, result.WasReserialized);
         }
 
-        byte[] output = result.ToArray();
+        byte[] output = result.ToBytes();
         OfficeFileCommit.WriteAllBytes(Path.GetFullPath(outputPath), output);
         return new OfficeProvenanceRemovalResult(
             output, result.Before, result.After, result.Changes, result.WasReserialized);
@@ -443,7 +443,7 @@ public static partial class HtmlProvenance {
                         ReserveExpandedBytes(ref expandedBytes, nested.ExpandedInspectionBytes, options.Limits.MaxExpandedContainerBytes);
                         if (!nested.WasChanged) continue;
                         string metadata = CreateRewrittenDataUriMetadata(dataUri);
-                        byte[] nestedOutput = nested.ToArray();
+                        byte[] nestedOutput = nested.ToBytes();
                         long base64Characters = checked(((nestedOutput.LongLength + 2L) / 3L) * 4L);
                         long replacementCharacters = checked(
                             5L + metadata.Length + base64Characters + dataUri.Fragment.Length);

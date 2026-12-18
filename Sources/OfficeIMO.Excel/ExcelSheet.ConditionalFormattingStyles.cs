@@ -6,15 +6,16 @@ namespace OfficeIMO.Excel {
         private const string Excel2010DifferentialNamespace = "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main";
         private const int ConditionalStylesNamespace = OfficeXmlNamespaces.SpreadsheetML;
 
-        private uint? CreateOrReuseStandardConditionalDifferentialFormat(ExcelConditionalFormattingInfo definition) {
+        private uint? CreateOrReuseStandardConditionalDifferentialFormat(ExcelConditionalFormat definition) {
             if (!HasProjectedConditionalFormattingStyle(definition) && !definition.DifferentialFormatId.HasValue) return null;
             return _excelDocument.EditConditionalDifferentialFormat(definition.DifferentialFormatId,
-                candidate => ApplyProjectedConditionalFormattingStyle(candidate, definition));
+                candidate => ApplyProjectedConditionalFormattingStyle(candidate, definition, _excelDocument.ColorTheme));
         }
 
         private static void ApplyOffice2010ConditionalDifferentialFormat(
             OfficeXmlNode rule,
-            ExcelConditionalFormattingInfo definition) {
+            ExcelConditionalFormat definition,
+            OfficeTheme? theme) {
             OfficeXmlNode differential = rule.Child(Excel2010DifferentialNamespace, "dxf");
             if (!HasProjectedConditionalFormattingStyle(definition)) {
                 if (differential.IsNone) return;
@@ -28,7 +29,7 @@ namespace OfficeIMO.Excel {
                 OfficeXmlNode extension = rule.Children().ToList().FirstOrDefault(child => child.LocalName == "extLst");
                 differential = rule.InsertBefore(created, extension);
             }
-            ApplyProjectedConditionalFormattingStyle(differential, definition);
+            ApplyProjectedConditionalFormattingStyle(differential, definition, theme);
         }
 
         private static void RemoveProjectedStyleChildren(OfficeXmlNode differential, bool removeBorder) {
@@ -39,11 +40,11 @@ namespace OfficeIMO.Excel {
 
         private static void ApplyProjectedConditionalFormattingStyle(
             OfficeXmlNode differential,
-            ExcelConditionalFormattingInfo definition) {
+            ExcelConditionalFormat definition,
+            OfficeTheme? theme) {
             RemoveProjectedStyleChildren(differential, removeBorder: definition.DifferentialBorder == null);
-            if (!string.IsNullOrWhiteSpace(definition.DifferentialFillColorArgb)) {
-                var value = new ExcelStyleColor("rgb", NormalizeHexColor(definition.DifferentialFillColorArgb!));
-                AddConditionalFill(differential, value);
+            if (definition.DifferentialFillColor is OfficeColor fillColor) {
+                AddConditionalFill(differential, ExcelStyleColor.From(fillColor, theme));
             }
 
             if (HasProjectedConditionalFormattingFont(definition)) {
@@ -53,8 +54,9 @@ namespace OfficeIMO.Excel {
                 if (definition.DifferentialFontStrikethrough is bool strike) AddConditionalStyleChild(font, "strike").SetBooleanAttribute("val", strike);
                 if (definition.DifferentialFontUnderlineStyle is { } underline) AddConditionalStyleChild(font, "u").SetAttribute("val", underline.ToOpenXmlToken());
                 if (definition.DifferentialFontSize is { } size) AddConditionalStyleChild(font, "sz").SetDoubleAttribute("val", size.ToPoints());
-                if (!string.IsNullOrWhiteSpace(definition.DifferentialFontColorArgb)) {
-                    AddConditionalStyleChild(font, "color").SetAttribute("rgb", NormalizeHexColor(definition.DifferentialFontColorArgb!));
+                if (definition.DifferentialFontColor is OfficeColor fontColor) {
+                    ExcelStyleColor native = ExcelStyleColor.From(fontColor, theme);
+                    AddConditionalStyleChild(font, "color").SetAttribute(native.Attribute, native.Value);
                 }
                 if (!string.IsNullOrWhiteSpace(definition.DifferentialFontName)) AddConditionalStyleChild(font, "name").SetAttribute("val", definition.DifferentialFontName);
                 InsertDifferentialStyleChild(differential, font);
@@ -120,13 +122,13 @@ namespace OfficeIMO.Excel {
             return differential.InsertBefore(child, reference);
         }
 
-        private static bool HasProjectedConditionalFormattingStyle(ExcelConditionalFormattingInfo definition) =>
-            !string.IsNullOrWhiteSpace(definition.DifferentialFillColorArgb) ||
+        private static bool HasProjectedConditionalFormattingStyle(ExcelConditionalFormat definition) =>
+            definition.DifferentialFillColor.HasValue ||
             HasProjectedConditionalFormattingFont(definition) ||
             definition.DifferentialBorder != null;
 
-        private static bool HasProjectedConditionalFormattingFont(ExcelConditionalFormattingInfo definition) =>
-            !string.IsNullOrWhiteSpace(definition.DifferentialFontColorArgb) ||
+        private static bool HasProjectedConditionalFormattingFont(ExcelConditionalFormat definition) =>
+            definition.DifferentialFontColor.HasValue ||
             definition.DifferentialFontBold.HasValue ||
             definition.DifferentialFontItalic.HasValue ||
             definition.DifferentialFontStrikethrough.HasValue ||

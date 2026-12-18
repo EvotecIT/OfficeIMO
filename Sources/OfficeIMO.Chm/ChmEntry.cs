@@ -20,7 +20,7 @@ public sealed class ChmEntry {
     /// <summary>Whether this entry is a directory marker.</summary>
     public bool IsDirectory => Path.EndsWith("/", StringComparison.Ordinal);
     /// <summary>Returns an independent byte copy. Changes to it cannot modify the book.</summary>
-    public byte[] GetBytes() {
+    public byte[] ToBytes() {
         var result = new byte[Length];
         Buffer.BlockCopy(_section, _offset, result, 0, Length);
         return result;

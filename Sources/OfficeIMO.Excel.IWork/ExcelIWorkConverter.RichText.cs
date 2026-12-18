@@ -23,8 +23,8 @@ public static partial class ExcelIWorkConverter {
             paragraph.ListLevel >= 0 || !string.IsNullOrEmpty(paragraph.ListLabel)
             || !formula && paragraph.Style.Alignment.HasValue
             || paragraph.Style.FirstLineIndentPoints.GetValueOrDefault() != 0
-            || paragraph.Style.LeftIndentPoints.GetValueOrDefault() != 0
-            || paragraph.Style.RightIndentPoints.GetValueOrDefault() != 0
+            || paragraph.Style.IndentStartPoints.GetValueOrDefault() != 0
+            || paragraph.Style.IndentEndPoints.GetValueOrDefault() != 0
             || paragraph.Style.SpaceBeforePoints.GetValueOrDefault() != 0
             || paragraph.Style.SpaceAfterPoints.GetValueOrDefault() != 0
             || paragraph.Style.LineSpacingMultiplier is double spacing && spacing != 1
@@ -102,7 +102,7 @@ public static partial class ExcelIWorkConverter {
             Underline = style.Underline ?? defaults?.Underline ?? false,
             Strikethrough = style.Strikethrough ?? defaults?.Strikethrough ?? false,
             FontSize = (style.FontSizePoints ?? defaults?.FontSizePoints) is double points ? global::OfficeIMO.OfficeLength.Points(points) : (global::OfficeIMO.OfficeLength?)null,
-            FontFamily = style.FontName ?? defaults?.FontName,
+            FontFamily = style.FontFamily ?? defaults?.FontFamily,
             Color = style.Color ?? defaults?.Color
         };
 

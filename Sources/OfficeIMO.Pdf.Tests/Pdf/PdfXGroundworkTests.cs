@@ -61,7 +61,7 @@ public class PdfXGroundworkTests {
         Assert.DoesNotContain(" rg\n", raw, StringComparison.Ordinal);
         Assert.Contains("/ColorSpace /DeviceCMYK", raw, StringComparison.Ordinal);
         Assert.Equal("PDF/X-4", info.XmpMetadata!.PdfXVersion);
-        Assert.Equal(PdfTrappingStatus.False, info.Metadata.TrappingStatus);
+        Assert.Equal(PdfTrappingStatus.False, info.Properties.TrappingStatus);
         Assert.Equal("GTS_PDFX", Assert.Single(info.OutputIntents).Subtype);
         Assert.Equal(PdfComplianceRequirementStatus.Satisfied, readback.FindRequirement("readback-pdfx-color-inspection-complete")!.Status);
         Assert.Equal(PdfComplianceRequirementStatus.Satisfied, readback.FindRequirement("readback-pdfx-no-device-rgb")!.Status);
@@ -298,7 +298,7 @@ public class PdfXGroundworkTests {
                 IccMabTestProfiles.CreateCmykLab8Bidirectional(),
                 "FOGRA51");
         PdfDocument document = PdfDocument.Create(options)
-            .Paragraph(paragraph => paragraph.AddLink("External", "https://example.com"));
+            .Paragraph(paragraph => paragraph.AddHyperlink("External", "https://example.com"));
 
         PdfComplianceReadinessReport generated = document.AssessCompliance(PdfComplianceProfile.PdfX4);
         PdfComplianceArtifact artifact = document.CreateComplianceArtifact(PdfComplianceProfile.PdfX4);
@@ -1089,10 +1089,10 @@ public class PdfXGroundworkTests {
             .ToBytes();
         PdfDocumentInfo info = PdfInspector.Inspect(pdf);
 
-        Assert.Equal(created, info.Metadata.Created);
-        Assert.Equal(modified, info.Metadata.Modified);
-        Assert.Equal("PDF/X-4", info.Metadata.PdfXVersion);
-        Assert.Equal(PdfTrappingStatus.False, info.Metadata.TrappingStatus);
+        Assert.Equal(created, info.Properties.Created);
+        Assert.Equal(modified, info.Properties.Modified);
+        Assert.Equal("PDF/X-4", info.Properties.PdfXVersion);
+        Assert.Equal(PdfTrappingStatus.False, info.Properties.TrappingStatus);
         Assert.Equal(created, info.XmpMetadata!.CreationDate);
         Assert.Equal(modified, info.XmpMetadata.ModificationDate);
         Assert.Equal(modified, info.XmpMetadata.MetadataDate);
@@ -1139,7 +1139,7 @@ public class PdfXGroundworkTests {
 
         Assert.True(info.XmpMetadata!.IsWellFormedXml);
         Assert.Equal("uuid:6ad44c01-cdb5-4a3e-a310-2346af838ba5", info.XmpMetadata.DocumentId);
-        Assert.Equal(metadata.CreationDate, info.Metadata.Created);
+        Assert.Equal(metadata.CreationDate, info.Properties.Created);
     }
 
     [Fact]
@@ -1169,12 +1169,12 @@ public class PdfXGroundworkTests {
 
         foreach (byte[] updated in updatedArtifacts) {
             PdfDocumentInfo info = PdfInspector.Inspect(updated);
-            Assert.Equal(new DateTimeOffset(2026, 8, 24, 13, 0, 0, TimeSpan.Zero), info.Metadata.Created);
-            Assert.Equal(new DateTimeOffset(2026, 8, 24, 13, 5, 0, TimeSpan.Zero), info.Metadata.Modified);
-            Assert.Equal("PDF/X-4", info.Metadata.PdfXVersion);
-            Assert.Equal(PdfTrappingStatus.False, info.Metadata.TrappingStatus);
-            Assert.Equal(info.Metadata.Created, info.XmpMetadata!.CreationDate);
-            Assert.Equal(info.Metadata.Modified, info.XmpMetadata.ModificationDate);
+            Assert.Equal(new DateTimeOffset(2026, 8, 24, 13, 0, 0, TimeSpan.Zero), info.Properties.Created);
+            Assert.Equal(new DateTimeOffset(2026, 8, 24, 13, 5, 0, TimeSpan.Zero), info.Properties.Modified);
+            Assert.Equal("PDF/X-4", info.Properties.PdfXVersion);
+            Assert.Equal(PdfTrappingStatus.False, info.Properties.TrappingStatus);
+            Assert.Equal(info.Properties.Created, info.XmpMetadata!.CreationDate);
+            Assert.Equal(info.Properties.Modified, info.XmpMetadata.ModificationDate);
             Assert.Equal(PdfTrappingStatus.False, info.XmpMetadata.TrappingStatus);
             Assert.Equal("uuid:f16a3ee3-645f-4114-b478-210d114f5265", info.XmpMetadata.DocumentId);
         }
@@ -1283,7 +1283,7 @@ public class PdfXGroundworkTests {
         Assert.True(cancellation.IsCancellationRequested);
         Assert.Equal(0, destination.Position);
         Assert.Equal(result.BytesWritten, destination.Length);
-        Assert.Equal("Committed PDF/X artifact", PdfInspector.Inspect(destination.ToArray()).Metadata.Title);
+        Assert.Equal("Committed PDF/X artifact", PdfInspector.Inspect(destination.ToArray()).Properties.Title);
     }
 
     [Fact]

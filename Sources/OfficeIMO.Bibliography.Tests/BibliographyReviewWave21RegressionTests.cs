@@ -67,8 +67,8 @@ public sealed class BibliographyReviewWave21RegressionTests {
     public void Blank_EndNote_notes_remain_distinct_from_an_absent_note(string note) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.EndNoteXml });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Note" };
-        item.Notes.Add(note);
-        document.Items.Add(item);
+        item.Notes = item.Notes.Append(note).ToArray();
+        document.AddItem(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items);
@@ -79,7 +79,7 @@ public sealed class BibliographyReviewWave21RegressionTests {
     [Fact]
     public void Conversion_inspection_observes_cancellation() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
-        document.Items.Add(new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Canceled" });
+        document.AddItem(new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Canceled" });
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
 
@@ -132,9 +132,9 @@ public sealed class BibliographyReviewWave21RegressionTests {
     public void BibLaTeX_preserves_supported_date_role_order() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibLatex });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Dates" };
-        item.Dates.Add(new BibliographyDate { Role = BibliographyDateRole.Accessed, Year = 2026, Month = 8, Day = 30 });
-        item.Dates.Add(new BibliographyDate { Role = BibliographyDateRole.Issued, Year = 2020 });
-        document.Items.Add(item);
+        item.AddDate(new BibliographyDate { Role = BibliographyDateRole.Accessed, Year = 2026, Month = 8, Day = 30 });
+        item.AddDate(new BibliographyDate { Role = BibliographyDateRole.Issued, Year = 2020 });
+        document.AddItem(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex }).Items);

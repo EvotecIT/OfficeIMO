@@ -25,7 +25,7 @@ public class InvoiceTaxBoundaryTests {
     [Fact]
     public void ArbitrarySellerTaxSchemeRoundTripsInUblAndIsNotRelabeledForCii() {
         Invoice invoice = InvoiceFixture.Create();
-        invoice.Seller.TaxRegistrations.Add(new InvoiceTaxRegistration("NATIONAL-123", "PL-KRS"));
+        invoice.Seller.AddTaxRegistration(new InvoiceTaxRegistration("NATIONAL-123", "PL-KRS"));
         byte[] ubl = InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(InvoiceSyntax.Ubl));
         InvoiceTaxRegistration registration = Assert.Single(InvoiceParser.Read(ubl).Invoice.Seller.TaxRegistrations,
             candidate => candidate.SchemeId == "PL-KRS");
@@ -40,9 +40,9 @@ public class InvoiceTaxBoundaryTests {
     [Fact]
     public void ArbitrarySellerTaxSchemeSatisfiesTheUblTaxRegistrationRequirement() {
         Invoice invoice = InvoiceFixture.Create();
-        invoice.Seller.TaxRegistrations.Clear();
+        foreach (var removed in invoice.Seller.TaxRegistrations.ToArray()) invoice.Seller.RemoveTaxRegistration(removed);
         invoice.Seller.LegalRegistration = new InvoiceIdentifier("KRS 0000123456");
-        invoice.Seller.TaxRegistrations.Add(new InvoiceTaxRegistration("NATIONAL-123", "PL-KRS"));
+        invoice.Seller.AddTaxRegistration(new InvoiceTaxRegistration("NATIONAL-123", "PL-KRS"));
 
         Assert.True(InvoiceModelValidator.Validate(invoice).IsValid);
         byte[] ubl = InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(InvoiceSyntax.Ubl));
@@ -104,7 +104,7 @@ public class InvoiceTaxBoundaryTests {
     [InlineData(true)]
     public void ReservedSepaIdentifiersCannotChangeRolesInUbl(bool seller) {
         Invoice invoice = InvoiceFixture.Create();
-        (seller ? invoice.Seller : invoice.Buyer).Identifiers.Add(new InvoiceIdentifier("party-id", "SEPA"));
+        (seller ? invoice.Seller : invoice.Buyer).AddIdentifier(new InvoiceIdentifier("party-id", "SEPA"));
         string path = seller ? "Seller.Identifiers" : "Buyer.Identifiers";
         Assert.Contains(InvoiceSerializer.InspectTarget(invoice, InvoiceTestContracts.En16931(InvoiceSyntax.Ubl)), d => d.Location == path);
         Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(InvoiceSyntax.Ubl)));
@@ -143,7 +143,7 @@ public class InvoiceTaxBoundaryTests {
         Invoice invoice = InvoiceFixture.Create();
         invoice.TaxRepresentative = new InvoiceParty { Name = "Representative", Address = new InvoiceAddress { CountryCode = "DE" } };
         if (identifier != null)
-            invoice.TaxRepresentative.TaxRegistrations.Add(new InvoiceTaxRegistration(identifier, InvoiceTaxRegistration.VatScheme));
+            invoice.TaxRepresentative.AddTaxRegistration(new InvoiceTaxRegistration(identifier, InvoiceTaxRegistration.VatScheme));
         Assert.Contains(InvoiceModelValidator.Validate(invoice).Diagnostics,
             d => d.Location == "TaxRepresentative.TaxRegistrations" && d.Code == "INV-REQUIRED");
         foreach (InvoiceSyntax syntax in new[] { InvoiceSyntax.Cii, InvoiceSyntax.Ubl })

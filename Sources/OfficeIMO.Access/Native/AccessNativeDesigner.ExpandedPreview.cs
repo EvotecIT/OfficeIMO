@@ -39,7 +39,7 @@ namespace OfficeIMO.Access {
             if (control.NativeKind != 100) {
                 var tail = control.Properties.Last();
                 if (tail.NativeType != 3 || tail.NativeDefaultWidth != 4 || tail.Payload.Length != 4 ||
-                    tail.Payload.GetBytes().Any(b => b != 0xff))
+                    tail.Payload.ToBytes().Any(b => b != 0xff))
                     throw new NotSupportedException("Unrecognized desktop ACE field metadata.");
             }
             return control.NativeKind == 111 ? 99U : 96U;

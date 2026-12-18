@@ -167,7 +167,7 @@ public static partial class ReportExcelExtensions {
             }));
         } else if (text.Hyperlink is { } target) {
             SpendLayoutWork(ref remainingWork, target.Length + (text.ToolTip?.Length ?? 0), location);
-            sheet.SetHyperlink(cells.Top, cells.Left, new Uri(target, UriKind.RelativeOrAbsolute), new ExcelHyperlinkOptions {
+            sheet.AddHyperlink(cells.Top, cells.Left, new Uri(target, UriKind.RelativeOrAbsolute), new ExcelHyperlinkOptions {
                 Display = ReportExcelTextLayout.WorksheetText(text.Value, text.UsesInlineTabs), Style = false, Tooltip = text.ToolTip
             });
         } else {

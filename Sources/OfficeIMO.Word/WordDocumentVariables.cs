@@ -15,7 +15,7 @@ namespace OfficeIMO.Word {
             if (create == true) {
                 Write(document, ensureSettings: true);
             } else {
-                ReadInto(document.GetSettingsRoot(), document.DocumentVariables);
+                ReadInto(document.GetSettingsRoot(), document.DocumentVariableValues);
             }
         }
 
@@ -27,7 +27,7 @@ namespace OfficeIMO.Word {
         }
 
         internal static void Write(WordDocument document, bool ensureSettings = false) {
-            IDictionary<string, string> values = document.DocumentVariables;
+            IDictionary<string, string> values = document.DocumentVariableValues;
             OfficeXmlNode settings = document.GetSettingsRoot();
             if (settings.IsNone) {
                 if (!ensureSettings && values.Count == 0) return;

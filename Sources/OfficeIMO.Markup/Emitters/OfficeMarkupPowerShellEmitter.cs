@@ -115,7 +115,7 @@ public sealed class OfficeMarkupPowerShellEmitter {
         }
 
         for (var index = startIndex; index < blocks.Count; index++) {
-            slide.Blocks.Add(blocks[index]);
+            slide.BlockList.Add(blocks[index]);
         }
 
         return slide;
@@ -631,7 +631,7 @@ public sealed class OfficeMarkupPowerShellEmitter {
             ? OfficeIMO.Core.Internal.OfficeRoundTripText.Format(number, System.Globalization.CultureInfo.InvariantCulture)
             : PsString(value);
 
-    private static string? GetAttribute(IDictionary<string, string> attributes, params string[] names) {
+    private static string? GetAttribute(IReadOnlyDictionary<string, string> attributes, params string[] names) {
         foreach (var name in names) {
             if (attributes.TryGetValue(name, out var value) && !string.IsNullOrWhiteSpace(value)) {
                 return value.Trim();

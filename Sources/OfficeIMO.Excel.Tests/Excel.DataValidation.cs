@@ -293,8 +293,8 @@ namespace OfficeIMO.Tests {
             using (ExcelDocument document = ExcelDocument.Load(filePath)) {
                 Assert.Empty(document.ValidateDocument());
                 ExcelSheet data = document["Data"];
-                ExcelDataValidationInfo rule = Assert.Single(data.GetDataValidations("B3"));
-                Assert.Equal("list", rule.Type);
+                ExcelDataValidation rule = Assert.Single(data.GetDataValidations("B3"));
+                Assert.Equal(ExcelDataValidationType.List, rule.Type);
                 Assert.Equal("'Options'!A1:A3", rule.Formula1);
                 data.RemoveDataValidations("B2:B5");
                 document.Save();
@@ -319,8 +319,8 @@ namespace OfficeIMO.Tests {
                     rule.Prompt = "Type an amount";
                 });
                 data.UpdateDataValidations("B2:B5", rule => {
-                    rule.Type = "decimal";
-                    rule.Operator = "between";
+                    rule.Type = ExcelDataValidationType.Decimal;
+                    rule.Operator = ExcelDataValidationOperator.Between;
                     rule.Formula1 = "1.5";
                     rule.Formula2 = "9.5";
                     rule.AllowBlank = false;
@@ -336,11 +336,11 @@ namespace OfficeIMO.Tests {
             using (ExcelDocument document = ExcelDocument.Load(filePath)) {
                 Assert.Empty(document.ValidateDocument());
                 ExcelSheet data = document["Data"];
-                ExcelDataValidationInfo amount = Assert.Single(data.GetDataValidations("B2"));
-                Assert.Equal(("B2:B5", "decimal", "between", "1.5", "9.5", false), (amount.Range, amount.Type, amount.Operator, amount.Formula1, amount.Formula2, amount.AllowBlank));
+                ExcelDataValidation amount = Assert.Single(data.GetDataValidations("B2"));
+                Assert.Equal(("B2:B5", ExcelDataValidationType.Decimal, (ExcelDataValidationOperator?)ExcelDataValidationOperator.Between, "1.5", "9.5", false), (amount.Range, amount.Type, amount.Operator, amount.Formula1, amount.Formula2, amount.AllowBlank));
                 Assert.Equal(("Too small", "Enter more", "Amount", "Type an amount"), (amount.ErrorTitle, amount.Error, amount.PromptTitle, amount.Prompt));
-                ExcelDataValidationInfo list = Assert.Single(data.GetDataValidations("C2"));
-                Assert.Equal(("C2:C5", "list", "Lists!$A$1:$A$3", true), (list.Range, list.Type, list.Formula1, list.SuppressDropDown));
+                ExcelDataValidation list = Assert.Single(data.GetDataValidations("C2"));
+                Assert.Equal(("C2:C5", ExcelDataValidationType.List, "Lists!$A$1:$A$3", true), (list.Range, list.Type, list.Formula1, list.SuppressDropDown));
 
                 // Back to a same-sheet source: the rule returns to the standard collection.
                 data.UpdateDataValidations("C2:C5", rule => rule.Formula1 = "$H$1:$H$3");
@@ -364,11 +364,11 @@ namespace OfficeIMO.Tests {
             File.Copy(source, filePath, overwrite: true);
             using (ExcelDocument document = ExcelDocument.Load(filePath)) {
                 ExcelSheet data = document["Data"];
-                ExcelDataValidationInfo list = Assert.Single(data.GetDataValidations("A2"));
-                Assert.Equal(("A1:A5", "list", "Lists!$A$1:$A$3"), (list.Range, list.Type, list.Formula1));
-                ExcelDataValidationInfo whole = Assert.Single(data.GetDataValidations("B2"));
+                ExcelDataValidation list = Assert.Single(data.GetDataValidations("A2"));
+                Assert.Equal(("A1:A5", ExcelDataValidationType.List, "Lists!$A$1:$A$3"), (list.Range, list.Type, list.Formula1));
+                ExcelDataValidation whole = Assert.Single(data.GetDataValidations("B2"));
                 // Excel leaves out the default between operator.
-                Assert.Equal(("whole", (string?)null, "1", "10"), (whole.Type, whole.Operator, whole.Formula1, whole.Formula2));
+                Assert.Equal((ExcelDataValidationType.Whole, (ExcelDataValidationOperator?)null, "1", "10"), (whole.Type, whole.Operator, whole.Formula1, whole.Formula2));
                 data.UpdateDataValidations("A1:A5", rule => rule.Formula1 = "Lists!$A$1:$A$2");
                 document.Save();
             }

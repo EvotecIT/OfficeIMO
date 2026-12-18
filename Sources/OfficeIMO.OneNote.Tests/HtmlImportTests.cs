@@ -124,10 +124,10 @@ public sealed class HtmlImportTests {
         var page = new OneNotePage { Title = "Page" };
         foreach (string text in new[] { "First", "Second" }) {
             var paragraph = new OneNoteParagraph {
-                List = new OneNoteListInfo { Ordered = true, Level = 0 }
+                List = new OneNoteListFormat { Ordered = true, Level = 0 }
             };
-            paragraph.Runs.Add(new OneNoteTextRun { Text = text });
-            page.DirectContent.Add(paragraph);
+            paragraph.AddRun(new OneNoteTextRun { Text = text });
+            page.AddDirectContent(paragraph);
         }
         section.AddPage(page);
 
@@ -149,10 +149,10 @@ public sealed class HtmlImportTests {
             ("Sibling", 0, false)
         }) {
             var paragraph = new OneNoteParagraph {
-                List = new OneNoteListInfo { Ordered = ordered, Level = level }
+                List = new OneNoteListFormat { Ordered = ordered, Level = level }
             };
-            paragraph.Runs.Add(new OneNoteTextRun { Text = text });
-            page.DirectContent.Add(paragraph);
+            paragraph.AddRun(new OneNoteTextRun { Text = text });
+            page.AddDirectContent(paragraph);
         }
         section.AddPage(page);
 
@@ -170,10 +170,10 @@ public sealed class HtmlImportTests {
         var page = new OneNotePage { Title = "Page" };
         foreach ((string text, int level) in new[] { ("Parent", 0), ("Child", 1), ("Deep", 2), ("Sibling", 0) }) {
             var paragraph = new OneNoteParagraph {
-                List = new OneNoteListInfo { Ordered = false, Level = level }
+                List = new OneNoteListFormat { Ordered = false, Level = level }
             };
-            paragraph.Runs.Add(new OneNoteTextRun { Text = text });
-            page.DirectContent.Add(paragraph);
+            paragraph.AddRun(new OneNoteTextRun { Text = text });
+            page.AddDirectContent(paragraph);
         }
         section.AddPage(page);
 
@@ -193,10 +193,10 @@ public sealed class HtmlImportTests {
         foreach ((string text, bool restart, int? displayIndex) in new[] {
                      ("Four", true, (int?)4), ("Five", false, (int?)null), ("Nine", true, (int?)9) }) {
             var paragraph = new OneNoteParagraph {
-                List = new OneNoteListInfo { Ordered = true, Level = 0, Restart = restart, DisplayIndex = displayIndex }
+                List = new OneNoteListFormat { Ordered = true, Level = 0, Restart = restart, DisplayIndex = displayIndex }
             };
-            paragraph.Runs.Add(new OneNoteTextRun { Text = text });
-            page.DirectContent.Add(paragraph);
+            paragraph.AddRun(new OneNoteTextRun { Text = text });
+            page.AddDirectContent(paragraph);
         }
         section.AddPage(page);
 
@@ -215,25 +215,25 @@ public sealed class HtmlImportTests {
         var section = OneNoteSection.Create().Name("Alpha");
         var page = new OneNotePage { Title = "Page" };
         var paragraph = new OneNoteParagraph();
-        paragraph.Runs.Add(new OneNoteTextRun {
+        paragraph.AddRun(new OneNoteTextRun {
             Text = "Styled",
             Style = {
                 Color = OfficeColor.FromRgba(0x33, 0x66, 0x99, 0x80),
                 HighlightColor = OfficeColor.FromRgba(0xFF, 0xF2, 0xCC, 0x40)
             }
         });
-        paragraph.Runs.Add(new OneNoteTextRun {
+        paragraph.AddRun(new OneNoteTextRun {
             Text = "Transparent",
             Style = { Color = OfficeColor.FromRgba(0x33, 0x66, 0x99, 0x00) }
         });
         var table = new OneNoteTable();
         var row = new OneNoteTableRow();
         var cell = new OneNoteTableCell { ShadingColor = OfficeColor.FromRgba(0x11, 0x22, 0x33, 0xA0) };
-        cell.Content.Add(new OneNoteParagraph { Runs = { new OneNoteTextRun { Text = "Cell" } } });
-        row.Cells.Add(cell);
-        table.Rows.Add(row);
-        page.DirectContent.Add(paragraph);
-        page.DirectContent.Add(table);
+        cell.AddContent(new OneNoteParagraph().Run(new OneNoteTextRun { Text = "Cell" }));
+        row.AddCell(cell);
+        table.AddRow(row);
+        page.AddDirectContent(paragraph);
+        page.AddDirectContent(table);
         section.AddPage(page);
 
         string html = section.ConvertToHtmlWithEvidence().Value;
@@ -267,11 +267,11 @@ public sealed class HtmlImportTests {
         var section = OneNoteSection.Create().Name("Structure");
         var page = new OneNotePage { Title = "Page" };
         var parent = new OneNoteParagraph();
-        parent.Runs.Add(new OneNoteTextRun { Text = "Parent" });
+        parent.AddRun(new OneNoteTextRun { Text = "Parent" });
         var child = new OneNoteParagraph();
-        child.Runs.Add(new OneNoteTextRun { Text = "Child" });
-        parent.Children.Add(child);
-        page.DirectContent.Add(parent);
+        child.AddRun(new OneNoteTextRun { Text = "Child" });
+        parent.AddChild(child);
+        page.AddDirectContent(parent);
         section.AddPage(page);
 
         string html = section.ConvertToHtmlWithEvidence().Value;
@@ -289,7 +289,7 @@ public sealed class HtmlImportTests {
             OfficeIMO.Drawing.OfficeMath.Identifier("x"),
             OfficeIMO.Drawing.OfficeMath.Number("2"));
         paragraph.AddMath(expected);
-        page.DirectContent.Add(paragraph);
+        page.AddDirectContent(paragraph);
         section.AddPage(page);
 
         string html = section.ConvertToHtmlWithEvidence().Value;

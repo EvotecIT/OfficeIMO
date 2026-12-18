@@ -26,9 +26,9 @@ public sealed class BibliographyReviewWave57RegressionTests {
     public void Structured_names_with_a_suffix_and_missing_given_name_are_lossy(BibliographyFormat format) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "one", Type = BibliographyItemType.Book, Title = "Title" };
-        item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author,
+        item.AddContributor(new BibliographyContributor(BibliographyContributorRole.Author,
             new BibliographyName { Family = "Doe", Suffix = "Jr" }));
-        document.Items.Add(item);
+        document.AddItem(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -92,7 +92,7 @@ public sealed class BibliographyReviewWave57RegressionTests {
         string key = new string(shape == "valid" ? 'a' : ' ', 64 * 1024 * 1024);
         if (shape == "invalid") key = "a" + key;
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibLatex });
-        document.Items.Add(new BibliographyItem { Key = key, Type = BibliographyItemType.Book, Title = "Title" });
+        document.AddItem(new BibliographyItem { Key = key, Type = BibliographyItemType.Book, Title = "Title" });
 
         BibliographyCancellationTest.AssertObserved(token =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical }, token));

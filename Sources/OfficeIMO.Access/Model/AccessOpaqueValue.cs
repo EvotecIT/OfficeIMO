@@ -11,6 +11,6 @@ namespace OfficeIMO.Access {
         public int Length => _bytes.Length;
         internal bool ContentEquals(AccessOpaqueValue other) => NativeType == other.NativeType && _bytes.SequenceEqual(other._bytes);
         /// <summary>Copies the exact retained field representation. Calling this does not execute or resolve its content.</summary>
-        public byte[] GetBytes() => (byte[])_bytes.Clone();
+        public byte[] ToBytes() => (byte[])_bytes.Clone();
     }
 }

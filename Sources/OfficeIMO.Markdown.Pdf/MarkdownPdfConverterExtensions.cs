@@ -222,7 +222,7 @@ public static partial class MarkdownPdfConverterExtensions {
     }
 
     private static void ApplyMetadata(PdfCore.PdfDocument pdf, MarkdownDocument document, MarkdownPdfExportOptions options) {
-        PdfCore.PdfDocumentMetadata metadata = options.PdfOptions.Metadata;
+        PdfCore.PdfDocumentProperties metadata = options.PdfOptions.Properties;
         string? title = NormalizeMetadata(metadata.Title);
         string? author = NormalizeMetadata(metadata.Author);
         string? subject = NormalizeMetadata(metadata.Subject);

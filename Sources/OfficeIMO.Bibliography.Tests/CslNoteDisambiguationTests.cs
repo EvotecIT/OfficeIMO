@@ -10,7 +10,7 @@ public sealed class CslNoteDisambiguationTests {
 
     private static CslCitation Cite(string id, int note, params string[] keys) {
         var citation = new CslCitation(id) { NoteIndex = note };
-        foreach (string key in keys) citation.Items.Add(new CslCitationItem(key));
+        foreach (string key in keys) citation.AddItem(new CslCitationItem(key));
         return citation;
     }
 

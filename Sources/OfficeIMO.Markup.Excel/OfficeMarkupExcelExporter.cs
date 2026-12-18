@@ -499,7 +499,7 @@ internal sealed partial class OfficeMarkupExcelExporter {
         return (Math.Max(1, row), Math.Max(1, column), Math.Max(1, width), Math.Max(1, height));
     }
 
-    private static int? GetInt(IDictionary<string, string> attributes, string name) {
+    private static int? GetInt(IReadOnlyDictionary<string, string> attributes, string name) {
         var value = GetAttribute(attributes, name);
         if (string.IsNullOrWhiteSpace(value) || value!.IndexOf('%') >= 0) {
             return null;
@@ -529,10 +529,10 @@ internal sealed partial class OfficeMarkupExcelExporter {
         || (value >= 'a' && value <= 'f')
         || (value >= 'A' && value <= 'F');
 
-    private static string? GetAttribute(IDictionary<string, string> attributes, string name) =>
+    private static string? GetAttribute(IReadOnlyDictionary<string, string> attributes, string name) =>
         attributes.TryGetValue(name, out var value) ? value : null;
 
-    private static string? GetAttribute(IDictionary<string, string> attributes, params string[] names) {
+    private static string? GetAttribute(IReadOnlyDictionary<string, string> attributes, params string[] names) {
         foreach (var name in names) {
             if (attributes.TryGetValue(name, out var value)) {
                 return value;

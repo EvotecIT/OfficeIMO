@@ -74,8 +74,8 @@ public sealed class PdfProvenanceManifestSummaryTests {
         var removed = PdfProvenance.Remove(pdf);
         Assert.NotEmpty(removed.Changes);
         Assert.Empty(removed.After.Evidence);
-        Assert.DoesNotContain("Previous editor", Encoding.ASCII.GetString(removed.ToArray()));
-        Assert.Single(PdfReadDocument.Open(removed.ToArray()).Pages);
+        Assert.DoesNotContain("Previous editor", Encoding.ASCII.GetString(removed.ToBytes()));
+        Assert.Single(PdfReadDocument.Open(removed.ToBytes()).Pages);
     }
 
     [Fact]

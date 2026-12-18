@@ -28,9 +28,9 @@ namespace OfficeIMO.Examples.Pdf {
                 .H1("Links & Rules Demo", OfficeAlignment.Left, linkUri: "https://github.com/EvotecIT/OfficeIMO")
                 .Paragraph(p => {
                     p.AddText("Visit ");
-                    p.AddLink("OfficeIMO GitHub", "https://github.com/EvotecIT/OfficeIMO", global::OfficeIMO.OfficeColor.FromRgb(20, 90, 180));
+                    p.AddHyperlink("OfficeIMO GitHub", "https://github.com/EvotecIT/OfficeIMO", global::OfficeIMO.OfficeColor.FromRgb(20, 90, 180));
                     p.AddText(" and the ");
-                    p.AddLink("project website", "https://officeimo.com/", OfficeColor.FromRgb(20, 90, 180));
+                    p.AddHyperlink("project website", "https://officeimo.com/", OfficeColor.FromRgb(20, 90, 180));
                     p.AddText(" for more details.");
                 })
                 .HorizontalRule(global::OfficeIMO.OfficeLength.Points(0.8), global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(8))
@@ -38,7 +38,7 @@ namespace OfficeIMO.Examples.Pdf {
                 .PanelParagraph(
                     p => {
                         p.AddText("You can also place links ");
-                        p.AddLink("inside panels", "https://officeimo.com/", OfficeColor.FromRgb(20, 90, 180));
+                        p.AddHyperlink("inside panels", "https://officeimo.com/", OfficeColor.FromRgb(20, 90, 180));
                         p.AddText(".");
                     },
                     new PdfPanelStyle {

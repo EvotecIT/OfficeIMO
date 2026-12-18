@@ -20,6 +20,6 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Model {
         public int Length => _projectBytes.Length;
 
         /// <summary>Returns a copy of the complete <c>vbaProject.bin</c> compound storage.</summary>
-        public byte[] GetBytes() => (byte[])_projectBytes.Clone();
+        public byte[] ToBytes() => (byte[])_projectBytes.Clone();
     }
 }

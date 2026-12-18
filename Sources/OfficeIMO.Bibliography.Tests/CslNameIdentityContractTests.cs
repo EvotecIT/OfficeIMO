@@ -49,7 +49,7 @@ public sealed class CslNameIdentityContractTests {
     private static string Render(string json, string body) {
         BibliographyDocument data = BibliographyDocument.Parse(json, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         var citation = new CslCitation("cluster");
-        foreach (BibliographyItem item in data.Items) citation.Items.Add(new CslCitationItem(item.Key));
+        foreach (BibliographyItem item in data.Items) citation.AddItem(new CslCitationItem(item.Key));
         return new CslProcessor(data, CslStyle.Parse(Header + body + "</style>")).Render(new[] { citation }).Citations.Single().Content;
     }
 }

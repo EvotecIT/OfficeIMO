@@ -471,7 +471,7 @@ public class PdfIncrementalInputLimitTests {
 
         using (var input = CreatePrefixedStream(source)) {
             byte[] updated = PdfIncrementalUpdater.UpdateMetadata(input, title: "Updated");
-            Assert.Equal("Updated", PdfInspector.Inspect(updated).Metadata.Title);
+            Assert.Equal("Updated", PdfInspector.Inspect(updated).Properties.Title);
             Assert.Equal(input.Length, input.Position);
         }
 

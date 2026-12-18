@@ -20,7 +20,7 @@ internal static class OneNoteEmbeddedAssets {
         if (image.Bytes.Length > MaxEmbeddedImageBytes) return null;
         byte[] bytes;
         try {
-            bytes = image.Bytes.ToArray(MaxEmbeddedImageBytes);
+            bytes = image.Bytes.ToBytes(MaxEmbeddedImageBytes);
         } catch (Exception exception) when (exception is IOException || exception is InvalidDataException) {
             return null;
         }

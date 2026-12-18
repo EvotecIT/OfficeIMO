@@ -823,7 +823,7 @@ using (AccessDocument source = AccessDocument.Load(Path.Combine(corpus, "Readers
     Require(tags.EnumerateValues().Cast<string>().SequenceEqual(new[] { "Alpha", "Ł🙂" }), "Multivalued structure");
     AccessComplexValue files = (AccessComplexValue)complexRows["Files"];
     AccessAttachment attachment = files.EnumerateAttachments().Single();
-    Require(attachment.FileName == "synthetic.bin" && attachment.GetBytes().SequenceEqual(Enumerable.Range(0, 256).Select(x => (byte)x)), "Independent attachment bytes");
+    Require(attachment.FileName == "synthetic.bin" && attachment.ToBytes().SequenceEqual(Enumerable.Range(0, 256).Select(x => (byte)x)), "Independent attachment bytes");
 }
 foreach (string? file in new[] { "access2000.mdb", "access2002-2003.mdb" }) {
     using AccessDocument source = AccessDocument.Load(Path.Combine(corpus, "Generations", file));

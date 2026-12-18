@@ -76,7 +76,7 @@ public class PowerPointPackagePartTests {
             PowerPointPackageRelationship link = Assert.Single(presentationPart.Relationships, relationship => relationship.Type == CustomXmlRelationship);
             Assert.Equal("/customXml/item9.xml", link.TargetPartName);
             Assert.Contains("<value>2</value>", reopened.GetPackagePart("/customXml/item9.xml")!.ReadXml());
-            Assert.Equal(new byte[] { 4, 5 }, reopened.GetPackagePart("/ppt/embeddings/blob.bin")!.ReadBytes());
+            Assert.Equal(new byte[] { 4, 5 }, reopened.GetPackagePart("/ppt/embeddings/blob.bin")!.ToBytes());
             Assert.Contains(reopened.PackageRelationships, relationship => relationship.TargetPartName == "/ppt/embeddings/blob.bin");
             Assert.DoesNotContain(presentationPart.Relationships, relationship => relationship.IsExternal);
         }

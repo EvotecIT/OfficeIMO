@@ -9,12 +9,12 @@ public static partial class WordOdtConverterExtensions {
         if (source.Alignment != null && TryMapWordAlignment(source, out string alignment)) {
             style.TextAlign = alignment;
         }
-        if (source.IndentStart.HasValue) style.MarginLeft = source.IndentStart.Value;
-        if (source.IndentEnd.HasValue) style.MarginRight = source.IndentEnd.Value;
-        if (source.FirstLineIndent.HasValue) style.TextIndent = source.FirstLineIndent.Value;
-        else if (source.HangingIndent.HasValue) style.TextIndent = global::OfficeIMO.OfficeLength.Points(-source.HangingIndent.Value.ToPoints());
-        if (source.SpaceAbove.HasValue) style.MarginTop = source.SpaceAbove.Value;
-        if (source.SpaceBelow.HasValue) style.MarginBottom = source.SpaceBelow.Value;
+        if (source.IndentStart.HasValue) style.IndentStart = source.IndentStart.Value;
+        if (source.IndentEnd.HasValue) style.IndentEnd = source.IndentEnd.Value;
+        if (source.FirstLineIndent.HasValue) style.FirstLineIndent = source.FirstLineIndent.Value;
+        else if (source.HangingIndent.HasValue) style.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(-source.HangingIndent.Value.ToPoints());
+        if (source.SpaceAbove.HasValue) style.SpacingBefore = source.SpaceAbove.Value;
+        if (source.SpaceBelow.HasValue) style.SpacingAfter = source.SpaceBelow.Value;
         if (source.IsRightToLeft) style.WritingMode = "rl-tb";
         if (TryMapWordLineSpacing(source, out OfficeLineSpacing lineSpacing)) style.LineSpacing = lineSpacing;
         if (OdfColor.TryParse(source.ParagraphFillColor?.ToRgbHex(), out OdfColor background)) style.BackgroundColor = (OfficeColor)background;
@@ -41,11 +41,11 @@ public static partial class WordOdtConverterExtensions {
         if (source.FirstLineIndentValue.HasValue) {
             if (source.FirstLineIndentValue.Value.TryToPoints(out double points)) target.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(points); else unsupported++;
         }
-        if (source.SpaceAboveValue.HasValue) {
-            if (source.SpaceAboveValue.Value.TryToPoints(out double points)) target.SpacingBefore = global::OfficeIMO.OfficeLength.Points(points); else unsupported++;
+        if (source.SpacingBeforeValue.HasValue) {
+            if (source.SpacingBeforeValue.Value.TryToPoints(out double points)) target.SpacingBefore = global::OfficeIMO.OfficeLength.Points(points); else unsupported++;
         }
-        if (source.SpaceBelowValue.HasValue) {
-            if (source.SpaceBelowValue.Value.TryToPoints(out double points)) target.SpacingAfter = global::OfficeIMO.OfficeLength.Points(points); else unsupported++;
+        if (source.SpacingAfterValue.HasValue) {
+            if (source.SpacingAfterValue.Value.TryToPoints(out double points)) target.SpacingAfter = global::OfficeIMO.OfficeLength.Points(points); else unsupported++;
         }
         unsupported += ApplyOdtLineSpacing(source.LineSpacing, target);
         if (source.BackgroundColor.HasValue) target.ShadingFillValue = source.BackgroundColor.Value.ToString();

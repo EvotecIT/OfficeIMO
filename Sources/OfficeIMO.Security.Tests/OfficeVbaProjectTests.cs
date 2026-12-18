@@ -12,7 +12,7 @@ public sealed class OfficeVbaProjectTests {
     public void SlashDelimitedDirectoryNameCannotBypassHostModuleClassification() {
         var project = OfficeVbaProject.Create("Inventory", 65001);
         project.AddDocumentModule("HostXPart", "", new Guid("00020819-0000-0000-C000-000000000046"));
-        Assert.True(OfficeCompoundFileReader.TryRead(project.Write().GetBytes(), out OfficeCompoundFile? compound, out _));
+        Assert.True(OfficeCompoundFileReader.TryRead(project.Write().ToBytes(), out OfficeCompoundFile? compound, out _));
         Assert.True(OfficeVbaCompression.TryDecompress(compound!.Streams["VBA/dir"], 1_000_000, out byte[] directory, out _));
         byte[] oldName = Encoding.Unicode.GetBytes("HostXPart");
         byte[] record = BitConverter.GetBytes((ushort)0x0047).Concat(BitConverter.GetBytes(oldName.Length)).Concat(oldName).ToArray();
@@ -30,7 +30,7 @@ public sealed class OfficeVbaProjectTests {
         Assert.Contains("module name", error.Message, StringComparison.OrdinalIgnoreCase);
         using var presentation = PowerPointDocument.Create();
         Assert.Throws<InvalidDataException>(() => presentation.VbaProject(OfficeVbaProject.Load(crafted)));
-        Assert.Null(presentation.ReadVbaProject());
+        Assert.Null(presentation.GetVbaProject());
     }
 
     [Fact]
@@ -59,15 +59,15 @@ public sealed class OfficeVbaProjectTests {
         using var excel = ExcelDocument.Create();
         excel.AddSheet("Data");
         Assert.Throws<ArgumentException>(() => excel.VbaProject(wordProject));
-        Assert.Null(excel.ReadVbaProject());
+        Assert.Null(excel.GetVbaProject());
         using var presentation = PowerPointDocument.Create();
         Assert.Throws<ArgumentException>(() => presentation.VbaProject(wordProject));
-        Assert.Null(presentation.ReadVbaProject());
+        Assert.Null(presentation.GetVbaProject());
         var excelProject = OfficeVbaProject.Create();
         excelProject.AddDocumentModule("ThisWorkbook", "", new Guid("00020819-0000-0000-C000-000000000046"));
         using var word = WordDocument.Create();
         Assert.Throws<ArgumentException>(() => word.VbaProject(excelProject));
-        Assert.Null(word.ReadVbaProject());
+        Assert.Null(word.GetVbaProject());
     }
 
     [Fact]
@@ -79,7 +79,7 @@ public sealed class OfficeVbaProjectTests {
             using (var excel = ExcelDocument.Create(path)) {
                 excel.AddSheet("Display Name");
                 Assert.Throws<ArgumentException>(() => excel.VbaProject(project));
-                Assert.Null(excel.ReadVbaProject());
+                Assert.Null(excel.GetVbaProject());
                 excel.Save();
             }
             using (var package = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(path, true)) {
@@ -88,11 +88,11 @@ public sealed class OfficeVbaProjectTests {
             }
             using (var excel = ExcelDocument.Load(path)) {
                 excel.VbaProject(project);
-                Assert.Equal("DataCode", Assert.Single(excel.ReadVbaProject()!.Modules).Name);
+                Assert.Equal("DataCode", Assert.Single(excel.GetVbaProject()!.Modules).Name);
                 var wrongType = OfficeVbaProject.Create();
                 wrongType.AddDocumentModule("DataCode", "", new Guid("00020821-0000-0000-C000-000000000046"));
                 Assert.Throws<ArgumentException>(() => excel.VbaProject(wrongType));
-                Assert.Contains("00020820", excel.ReadVbaProject()!.GetModule("DataCode").Source);
+                Assert.Contains("00020820", excel.GetVbaProject()!.GetModule("DataCode").Source);
             }
         } finally { if (File.Exists(path)) File.Delete(path); }
     }
@@ -102,14 +102,14 @@ public sealed class OfficeVbaProjectTests {
         var project = OfficeVbaProject.Create();
         Assert.Throws<InvalidDataException>(() => project.Write(new OfficeVbaEditOptions { MaxExpandedBytes = 1 }));
         project.AddModule("Helpers", "'" + new string('x', 8000) + "\r\n");
-        byte[] bytes = project.Write().GetBytes();
+        byte[] bytes = project.Write().ToBytes();
         var loaded = OfficeVbaProject.Load(bytes);
         Assert.False(loaded.HasChanges);
         Assert.Throws<InvalidDataException>(() => loaded.Write(new OfficeVbaEditOptions { MaxExpandedBytes = 1000 }));
-        Assert.Equal(bytes, loaded.Write().GetBytes());
+        Assert.Equal(bytes, loaded.Write().ToBytes());
         using var document = WordDocument.Create();
         Assert.Throws<InvalidDataException>(() => document.VbaProject(loaded, new OfficeVbaEditOptions { MaxExpandedBytes = 1000 }));
-        Assert.Null(document.ReadVbaProject());
+        Assert.Null(document.GetVbaProject());
     }
 
     [Fact]
@@ -118,7 +118,7 @@ public sealed class OfficeVbaProjectTests {
         var project = OfficeVbaProject.Create();
         project.AddModule("Helpers", "'original\r\n");
         project.AddModule("Empty", "");
-        project = OfficeVbaProject.Load(project.Write().GetBytes());
+        project = OfficeVbaProject.Load(project.Write().ToBytes());
         try {
             project.ExportSources(folder);
             File.WriteAllText(Path.Combine(folder, "module-0001.bas"), "'changed\r\n", new UTF8Encoding(false));
@@ -126,7 +126,7 @@ public sealed class OfficeVbaProjectTests {
             int budget = checked((int)new FileInfo(Path.Combine(folder, "module-0001.bas")).Length);
             project.ImportSources(folder, budget);
             Assert.Contains("'changed", project.GetModule("Helpers").Source);
-            project = OfficeVbaProject.Load(project.Write().GetBytes());
+            project = OfficeVbaProject.Load(project.Write().ToBytes());
             File.WriteAllText(Path.Combine(folder, "module-0001.bas"), "'another\r\n", new UTF8Encoding(false));
             File.WriteAllText(Path.Combine(folder, "module-0002.bas"), "x");
             budget = checked((int)new FileInfo(Path.Combine(folder, "module-0001.bas")).Length);
@@ -142,9 +142,9 @@ public sealed class OfficeVbaProjectTests {
         OfficeVbaProject project = OfficeVbaProject.Load(bytes);
         Assert.Equal(OfficeVbaModuleKind.Document, project.GetModule("ThisDocument").Kind);
         Assert.Contains("1Normal.ThisDocument", project.GetModule("ThisDocument").Source);
-        Assert.Equal(bytes, project.Write().GetBytes());
+        Assert.Equal(bytes, project.Write().ToBytes());
         project.SetModuleSource("Module1", "Public Function NativeSum() As Long\r\nNativeSum = 73\r\nEnd Function\r\n");
-        OfficeVbaProject changed = OfficeVbaProject.Load(project.Write().GetBytes());
+        OfficeVbaProject changed = OfficeVbaProject.Load(project.Write().ToBytes());
         Assert.Equal(project.GetModule("ThisDocument").Source, changed.GetModule("ThisDocument").Source);
         Assert.Contains("NativeSum = 73", changed.GetModule("Module1").Source);
     }
@@ -161,7 +161,7 @@ public sealed class OfficeVbaProjectTests {
             Enumerable.Range(0, 70).Select(__ => (char)random.Next(33, 123)).ToArray()))) + "\r\nPublic Function Value() As Long\r\nValue = 42\r\nEnd Function\r\n";
         var project = OfficeVbaProject.Create();
         project.AddModule("Helpers", source);
-        byte[] bytes = project.Write().GetBytes();
+        byte[] bytes = project.Write().ToBytes();
         var loaded = OfficeVbaProject.Load(bytes);
         Assert.Equal(project.GetModule("Helpers").Source, loaded.GetModule("Helpers").Source);
         Assert.True(OfficeIMO.Core.Internal.OfficeCompoundFileReader.TryRead(bytes, out OfficeIMO.Core.Internal.OfficeCompoundFile? compound, out _));
@@ -172,16 +172,16 @@ public sealed class OfficeVbaProjectTests {
             position += (header & 0x0fff) + 3;
             Assert.True(position <= stream.Length);
         }
-        Assert.Equal(bytes, loaded.Write().GetBytes());
+        Assert.Equal(bytes, loaded.Write().ToBytes());
     }
 
     [Fact]
     public void RenamingMetadataNamedModuleDoesNotRewriteProjectName() {
         var project = OfficeVbaProject.Create("Automation");
         project.AddModule("Name", "'source\r\n");
-        project = OfficeVbaProject.Load(project.Write().GetBytes());
+        project = OfficeVbaProject.Load(project.Write().ToBytes());
         project.RenameModule("Name", "Tools");
-        byte[] bytes = project.Write().GetBytes();
+        byte[] bytes = project.Write().ToBytes();
         Assert.True(OfficeIMO.Core.Internal.OfficeCompoundFileReader.TryRead(bytes, out OfficeIMO.Core.Internal.OfficeCompoundFile? compound, out _));
         string text = OfficeIMO.Core.Internal.OfficeVbaText.Decode(compound!.Streams["PROJECT"], 1252);
         Assert.Contains("Name=\"Automation\"", text);
@@ -196,11 +196,11 @@ public sealed class OfficeVbaProjectTests {
         Assert.Equal(1250, project.CodePage);
         Assert.Equal(OfficeVbaModuleKind.Class, project.GetModule("Class1").Kind);
         Assert.Equal(OfficeVbaModuleKind.Document, project.GetModule("ThisWorkbook").Kind);
-        Assert.Equal(bytes, project.Write().GetBytes());
+        Assert.Equal(bytes, project.Write().ToBytes());
         project.SetModuleSource("Helpers", "Public Function NativeSum() As Long\r\nNativeSum = 73\r\nEnd Function\r\n");
         project.RenameModule("Helpers", "Tools");
         project.AddModule("NewClass", "Public Count As Long\r\n", OfficeVbaModuleKind.Class);
-        OfficeVbaProject edited = OfficeVbaProject.Load(project.Write().GetBytes());
+        OfficeVbaProject edited = OfficeVbaProject.Load(project.Write().ToBytes());
         Assert.Equal(project.GetModule("Class1").Source, edited.GetModule("Class1").Source);
         Assert.Equal(project.GetModule("Sheet1").Source, edited.GetModule("Sheet1").Source);
         Assert.Contains("NativeSum = 73", edited.GetModule("Tools").Source);
@@ -219,7 +219,7 @@ public sealed class OfficeVbaProjectTests {
         OfficeVbaReference reference = project.AddRegisteredReference("Office", library, 2, 8);
         Assert.Same(reference, Assert.Single(project.References));
         OfficeVbaWriteResult initial = project.Write();
-        OfficeVbaProject loaded = OfficeVbaProject.Load(initial.GetBytes());
+        OfficeVbaProject loaded = OfficeVbaProject.Load(initial.ToBytes());
         Assert.Equal("Automation", loaded.Name);
         Assert.False(loaded.IsProtected);
         Assert.Equal(3, loaded.Modules.Count);
@@ -231,12 +231,12 @@ public sealed class OfficeVbaProjectTests {
         loaded.DeleteModule("Counter");
         Assert.Same(loaded.References[0], loaded.AddRegisteredReference("Office", library, 2, 8));
         Assert.Single(loaded.References);
-        OfficeVbaProject changed = OfficeVbaProject.Load(loaded.Write().GetBytes());
+        OfficeVbaProject changed = OfficeVbaProject.Load(loaded.Write().ToBytes());
         Assert.Equal(new[] { "Tools", "ThisWorkbook" }, changed.Modules.Select(module => module.Name));
         Assert.Contains("Value = 73", changed.GetModule("Tools").Source);
         Assert.Contains("00020819-0000-0000-C000-000000000046", changed.GetModule("ThisWorkbook").Source);
         Assert.True(changed.RemoveReference("Office"));
-        Assert.Empty(OfficeVbaProject.Load(changed.Write().GetBytes()).References);
+        Assert.Empty(OfficeVbaProject.Load(changed.Write().ToBytes()).References);
     }
 
     [Theory]
@@ -250,11 +250,11 @@ public sealed class OfficeVbaProjectTests {
         var project = OfficeVbaProject.Create();
         string body = "'" + new string('x', characters) + " café €\r\n";
         project.AddModule("Payload", body);
-        byte[] bytes = project.Write().GetBytes();
+        byte[] bytes = project.Write().ToBytes();
         OfficeVbaProject loaded = OfficeVbaProject.Load(bytes);
         Assert.EndsWith(body, loaded.GetModule("Payload").Source);
         Assert.False(loaded.HasChanges);
-        Assert.Equal(bytes, loaded.Write().GetBytes());
+        Assert.Equal(bytes, loaded.Write().ToBytes());
         Assert.Throws<EncoderFallbackException>(() => loaded.SetModuleSource("Payload", "'雪"));
         Assert.False(loaded.HasChanges);
     }
@@ -263,7 +263,7 @@ public sealed class OfficeVbaProjectTests {
     public void LimitsAndInfrastructureCollisionsAreRejectedWithoutChangingTheProject() {
         var project = OfficeVbaProject.Create();
         project.AddModule("Helpers", new string('x', 5000));
-        byte[] bytes = project.Write().GetBytes();
+        byte[] bytes = project.Write().ToBytes();
         Assert.Throws<InvalidDataException>(() => OfficeVbaProject.Load(bytes, new OfficeVbaReadOptions { MaxExpandedBytes = 1000 }));
         Assert.Throws<InvalidDataException>(() => project.Write(new OfficeVbaEditOptions { MaxExpandedBytes = 1000 }));
         Assert.Throws<ArgumentException>(() => project.AddModule("dir", ""));
@@ -277,7 +277,7 @@ public sealed class OfficeVbaProjectTests {
         var project = OfficeVbaProject.Create();
         project.AddModule("Helpers", "'original\r\n");
         project.AddModule("Counter", "Public Count As Long\r\n", OfficeVbaModuleKind.Class);
-        project = OfficeVbaProject.Load(project.Write().GetBytes());
+        project = OfficeVbaProject.Load(project.Write().ToBytes());
         try {
             project.ExportSources(directory);
             File.WriteAllText(Path.Combine(directory, "module-0001.bas"), "'changed\r\n");
@@ -286,7 +286,7 @@ public sealed class OfficeVbaProjectTests {
             Assert.False(project.HasChanges);
             File.WriteAllText(Path.Combine(directory, "module-0002.cls"), "Public Count As Long\r\n");
             project.ImportSources(directory);
-            var loaded = OfficeVbaProject.Load(project.Write().GetBytes());
+            var loaded = OfficeVbaProject.Load(project.Write().ToBytes());
             Assert.Contains("'changed", loaded.GetModule("Helpers").Source);
             Assert.Contains("Attribute VB_Creatable = False", loaded.GetModule("Counter").Source);
             XDocument manifest = XDocument.Load(Path.Combine(directory, "vba-project.xml"));
@@ -311,15 +311,15 @@ public sealed class OfficeVbaProjectTests {
             switch (extension) {
                 case "xlsm":
                     using (ExcelDocument document = ExcelDocument.Create(path)) { document.AddSheet("Data"); document.VbaProject(project); document.Save(); }
-                    using (ExcelDocument loaded = ExcelDocument.Load(path)) Assert.Contains("Value = 42", loaded.ReadVbaProject()!.GetModule("Helpers").Source);
+                    using (ExcelDocument loaded = ExcelDocument.Load(path)) Assert.Contains("Value = 42", loaded.GetVbaProject()!.GetModule("Helpers").Source);
                     break;
                 case "docm":
                     using (WordDocument document = WordDocument.Create(path)) { document.AddParagraph("VBA source preservation sentinel"); document.VbaProject(project); document.Save(); }
-                    using (WordDocument loaded = WordDocument.Load(path)) Assert.Contains("Value = 42", loaded.ReadVbaProject()!.GetModule("Helpers").Source);
+                    using (WordDocument loaded = WordDocument.Load(path)) Assert.Contains("Value = 42", loaded.GetVbaProject()!.GetModule("Helpers").Source);
                     break;
                 case "pptm":
                     using (PowerPointDocument document = PowerPointDocument.Create(path)) { document.VbaProject(project); document.Save(); }
-                    using (PowerPointDocument loaded = PowerPointDocument.Load(path)) Assert.Contains("Value = 42", loaded.ReadVbaProject()!.GetModule("Helpers").Source);
+                    using (PowerPointDocument loaded = PowerPointDocument.Load(path)) Assert.Contains("Value = 42", loaded.GetVbaProject()!.GetModule("Helpers").Source);
                     break;
             }
         } finally {

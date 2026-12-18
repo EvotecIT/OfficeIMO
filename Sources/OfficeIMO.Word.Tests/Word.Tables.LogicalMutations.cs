@@ -98,7 +98,7 @@ public sealed class WordLogicalTableMutationTests {
         next.AddTableRowProperties().GetOrPrependChild(WordXml.W, "gridBefore").SetAttribute(WordXml.W, "val", "1");
         next.Cells[1].VerticalMerge = WordCellMerge.Continue;
 
-        table.InsertRow(1, "First", "Second", "Third");
+        table.AddRow(1, new object?[] { "First", "Second", "Third" });
 
         WordTableRow inserted = table.Rows[1];
         Assert.Null(inserted.Cells[0].VerticalMerge);
@@ -201,7 +201,7 @@ public sealed class WordLogicalTableMutationTests {
             table.Rows[index].Cells[0].Paragraphs[0].Text = "ROW" + index;
             WrapRow(table.Rows[index].RowNode, index == 1 ? "customXml" : "sdt", "row-" + index);
         }
-        table.InsertRow(1, "INSERTED");
+        table.AddRow(1, new object?[] { "INSERTED" });
 
         Assert.Equal(new[] { "ROW0", "INSERTED", "ROW1", "ROW2" }, table!.Rows.Select(row => CellText(row.Cells[0])));
         Assert.Equal(new[] { "row-0", "row-1", "row-2" }, table.Rows.Where(row => row.RowNode.Parent != table.TableNode)
@@ -224,7 +224,7 @@ public sealed class WordLogicalTableMutationTests {
         rows[2].Remove();
         shared.Append(rows[2]);
 
-        table.InsertRow(2, "INTERIOR");
+        table.AddRow(2, new object?[] { "INTERIOR" });
 
         Assert.Equal(shared, table.Rows[2].RowNode.Parent);
         Assert.Equal(new[] { "ROW1", "INTERIOR", "ROW2" }, shared.WElements("tr").Select(row => row.InnerText));

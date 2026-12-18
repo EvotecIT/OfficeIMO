@@ -17,18 +17,22 @@ public partial class Word {
     private static readonly XNamespace MovedC = "http://schemas.openxmlformats.org/drawingml/2006/chart";
 
     [Fact]
-    public void InsertTableAfterRejectsAnAnchorFromAnotherDocument() {
+    public void AddTableAfterMovesATableCreatedInAnotherDocument() {
         using var document = WordDocument.Create();
         using var other = WordDocument.Create();
-        WordParagraph foreignAnchor = other.AddParagraph("Other anchor");
+        WordParagraph anchor = other.AddParagraph("Other anchor");
         WordTable table = document.CreateTable(1, 1);
+        table.Rows[0].Cells[0].Paragraphs[0].Text = "Moved cell";
 
-        Assert.Throws<InvalidOperationException>(() => document.InsertTableAfter(foreignAnchor, table));
+        anchor.AddTableAfter(table);
 
-        Assert.Empty(other.Tables);
         Assert.Empty(document.Tables);
-        document.InsertTableAfter(document.AddParagraph("Own anchor"), table);
-        Assert.Single(document.Tables);
+        Assert.Equal("Moved cell", Assert.Single(other.Tables).Rows[0].Cells[0].Paragraphs[0].Text);
+        Assert.Throws<InvalidOperationException>(() => other.AddParagraph("Second anchor").AddTableAfter(table));
+        using var saved = new MemoryStream();
+        other.Save(saved);
+        using WordDocument reloaded = WordDocument.Load(new MemoryStream(saved.ToArray()));
+        Assert.Equal("Moved cell", Assert.Single(reloaded.Tables).Rows[0].Cells[0].Paragraphs[0].Text);
     }
 
     [Fact]
@@ -51,7 +55,7 @@ public partial class Word {
         WordTable table = document.CreateTable(1, 2);
         WordTable nested = table.Rows[0].Cells[0].AddTable(1, 2);
 
-        document.InsertTableAfter(anchor, table);
+        anchor.AddTableAfter(table);
         table.Rows[0].Cells[0].Width = WordTableWidth.Length(OfficeIMO.OfficeLength.Emus(4000L * 635));
         table.Rows[0].Cells[1].Width = WordTableWidth.Length(OfficeIMO.OfficeLength.Emus(1000L * 635));
         nested.Rows[0].Cells[0].Width = WordTableWidth.Length(OfficeIMO.OfficeLength.Emus(3000L * 635));
@@ -157,7 +161,7 @@ public partial class Word {
             new OfficeIMO.OfficeChartData(new[] { "A", "B" }, new[] { new OfficeIMO.OfficeSeries("Series", new[] { 1D, 2D }) { Color = OfficeIMO.OfficeColor.Blue } }),
             new WordChartOptions { Title = "Chart" });
 
-        document.InsertTableAfter(anchor, table);
+        anchor.AddTableAfter(table);
         chart.Size(OfficeIMO.OfficeLength.Emus(1_234_567), OfficeIMO.OfficeLength.Emus(765_432));
 
         byte[] saved = document.ToBytes();
@@ -183,7 +187,7 @@ public partial class Word {
         destination.AddParagraph("Own").AddChart(OfficeChartType.ColumnClustered,
             new OfficeIMO.OfficeChartData(new[] { "C", "D" }, new[] { new OfficeSeries("OwnSeries", new[] { 3d, 4d }) }));
 
-        destination.InsertTableAfter(destination.AddParagraph("Anchor"), table);
+        destination.AddParagraph("Anchor").AddTableAfter(table);
         byte[] saved = destination.ToBytes();
 
         using (var reloaded = WordDocument.Load(new MemoryStream(saved))) {

@@ -27,9 +27,9 @@ public sealed class BibliographyReviewWave47RegressionTests {
     public void Numeric_dates_with_blank_literals_block_strict_non_CSL_output(BibliographyFormat format, string literal) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book };
-        item.Dates.Add(new BibliographyDate { Role = BibliographyDateRole.Issued, Year = 2026, Literal = literal });
-        if (format == BibliographyFormat.Nbib) item.Identifiers.Add(new BibliographyIdentifier("PMID", "x"));
-        document.Items.Add(item);
+        item.AddDate(new BibliographyDate { Role = BibliographyDateRole.Issued, Year = 2026, Literal = literal });
+        if (format == BibliographyFormat.Nbib) item.AddIdentifier(new BibliographyIdentifier("PMID", "x"));
+        document.AddItem(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -45,8 +45,8 @@ public sealed class BibliographyReviewWave47RegressionTests {
     public void Blank_native_Bib_name_fields_cannot_promote_into_typed_contributors(BibliographyFormat format, string fieldName) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book };
-        item.NativeFields.Add(new BibliographyNativeField(format, fieldName, " "));
-        document.Items.Add(item);
+        item.AddNativeField(new BibliographyNativeField(format, fieldName, " "));
+        document.AddItem(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -87,7 +87,7 @@ public sealed class BibliographyReviewWave47RegressionTests {
     public void Document_native_entry_writers_observe_cancellation(BibliographyFormat format) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         for (int index = 0; index < 500_000; index++)
-            document.NativeEntries.Add(new BibliographyNativeEntry(BibliographyFormat.Ris, "comment", "value", "entry"));
+            document.AddNativeEntry(new BibliographyNativeEntry(BibliographyFormat.Ris, "comment", "value", "entry"));
         using var cancellation = new CancellationTokenSource();
         var cancellationThread = new Thread(() => { Thread.Sleep(1); cancellation.Cancel(); });
         cancellationThread.Start();

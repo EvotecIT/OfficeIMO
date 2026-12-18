@@ -49,7 +49,7 @@ public class PdfSecurityEditorTests {
         Assert.False(result.IsEncrypted);
         Assert.Equal(PdfPasswordAuthenticationRole.Owner, result.SourceSecurity.PasswordAuthenticationRole);
         Assert.True(result.PreservationReport.IsPreserved, result.PreservationReport.Summary);
-        Assert.Equal("Owner-authorized source", PdfInspector.Inspect(result.Pdf).Metadata.Title);
+        Assert.Equal("Owner-authorized source", PdfInspector.Inspect(result.Pdf).Properties.Title);
         Assert.Contains("Owner-only decryption proof", PdfTextExtractor.ExtractAllText(result.Pdf), StringComparison.Ordinal);
     }
 

@@ -32,7 +32,7 @@ public class VisioShapeResizeTests {
         var other = page.AddRectangleAtPin(OfficeLength.Inches(9), OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(1));
         var connector = page.AddConnector(child, other, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left);
         connector.EndPoint = new OfficePoint(11, 4);
-        connector.Waypoints.Add(new VisioConnectorWaypoint(8, 7));
+        connector.AddWaypoint(new VisioConnectorWaypoint(8, 7));
         document = Reopen(document, route); page = document.Pages.Single(p => p.Name == "Resize");
         instance = page.GetShape("group")!; child = instance.Children[0]; connector = Assert.Single(page.Connectors);
         VisioConnectionPoint point = connector.FromConnectionPoint!; VisioTextStyle style = child.TextStyle!;

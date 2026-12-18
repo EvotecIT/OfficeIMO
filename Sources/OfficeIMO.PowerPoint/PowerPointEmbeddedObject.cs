@@ -120,30 +120,34 @@ namespace OfficeIMO.PowerPoint {
         public string ContentType => EmbeddedPartRef.ContentType
             ?? throw new InvalidOperationException("The OLE part has no content type.");
 
-        /// <summary>Copies the complete embedded OLE compound storage to a stream.</summary>
-        public void CopyDataTo(Stream destination) {
-            ArgumentNullException.ThrowIfNull(destination);
-            if (!destination.CanWrite) {
-                throw new ArgumentException(
-                    "Destination stream must be writable.", nameof(destination));
-            }
-            using Stream source = EmbeddedPartRef.OpenContentStream(CancellationToken.None);
-            source.CopyTo(destination);
-        }
+        /// <summary>Returns a copy of the complete embedded OLE compound storage.</summary>
+        public byte[] ToBytes() => EmbeddedPartRef.ReadBytes();
 
-        /// <summary>Returns the complete embedded OLE compound storage.</summary>
-        public byte[] GetData() => EmbeddedPartRef.ReadBytes();
+        /// <summary>Opens a read-only stream over the complete embedded OLE compound storage.</summary>
+        public Stream OpenRead() => EmbeddedPartRef.OpenContentStream(CancellationToken.None);
+
+        /// <summary>Gets the size of the embedded OLE compound storage in bytes.</summary>
+        public long Length {
+            get {
+                using Stream source = OpenRead();
+                if (source.CanSeek) return source.Length;
+                long length = 0;
+                byte[] buffer = new byte[81920];
+                int read;
+                while ((read = source.Read(buffer, 0, buffer.Length)) > 0) length += read;
+                return length;
+            }
+        }
 
         /// <summary>
         ///     Replaces the embedded storage while retaining its relationship and content type.
         /// </summary>
-        public void UpdateData(Stream storage) {
-            ArgumentNullException.ThrowIfNull(storage);
-            if (!storage.CanRead) {
-                throw new ArgumentException(
-                    "OLE storage stream must be readable.", nameof(storage));
-            }
-            byte[] storageBytes = ReadStorage(storage);
+        /// <param name="data">Complete OLE compound storage.</param>
+        public void ReplaceData(byte[] data) {
+            ArgumentNullException.ThrowIfNull(data);
+            if (data.Length == 0) throw new InvalidDataException("The embedded OLE storage is empty.");
+            if (data.LongLength > MaximumStorageBytes) throw new InvalidDataException("The embedded OLE storage exceeds its size limit.");
+            byte[] storageBytes = (byte[])data.Clone();
             if (!TryValidateStorage(storageBytes, out string? reason)) {
                 throw new InvalidDataException(reason
                     ?? "The embedded object is not an OLE compound storage.");
@@ -164,15 +168,5 @@ namespace OfficeIMO.PowerPoint {
                 && compound != null;
         }
 
-        private static byte[] ReadStorage(Stream storage) {
-            if (storage.CanSeek) storage.Position = 0;
-            byte[] bytes = OfficeStreamReader.ReadAllBytes(storage,
-                MaximumStorageBytes);
-            if (bytes.Length == 0) {
-                throw new InvalidDataException(
-                    "The embedded OLE storage is empty.");
-            }
-            return bytes;
-        }
     }
 }

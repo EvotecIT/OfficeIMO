@@ -35,15 +35,16 @@ public class OfficeMarkupPowerPointImageLossTests {
         if (rejection == "nested-list") {
             var list = new OfficeMarkupListBlock(false);
             var item = new OfficeMarkupListItem("List marker");
-            item.Blocks.Add(image);
-            list.Items.Add(item);
-            slideBlock.Blocks[0] = list;
+            item.AddBlock(image);
+            list.AddItem(item);
+            slideBlock.RemoveBlock(slideBlock.Blocks[0]);
+            slideBlock.AddBlock(list, 0);
         } else if (rejection == "column") {
             var column = new OfficeMarkupColumnBlock("column", string.Empty);
-            column.Blocks.Add(image);
-            slideBlock.Blocks.Clear();
-            slideBlock.Blocks.Add(new OfficeMarkupColumnsBlock());
-            slideBlock.Blocks.Add(column);
+            column.AddBlock(image);
+            foreach (var block in slideBlock.Blocks.ToArray()) slideBlock.RemoveBlock(block);
+            slideBlock.AddBlock(new OfficeMarkupColumnsBlock());
+            slideBlock.AddBlock(column);
         }
         var options = new MarkupPowerPointExportOptions {
             BaseDirectory = Path.GetTempPath(),
@@ -99,7 +100,7 @@ public class OfficeMarkupPowerPointImageLossTests {
         OfficeMarkupDocument document = CreateDocument(new OfficeMarkupParagraphBlock("Body marker"));
         var slide = (OfficeMarkupSlideBlock)document.Blocks[0];
         if (kind == "background") slide.Background = "image(missing-background.png)";
-        else slide.Blocks.Add(new OfficeMarkupDiagramBlock("unsupported-diagram", "Diagram marker"));
+        else slide.AddBlock(new OfficeMarkupDiagramBlock("unsupported-diagram", "Diagram marker"));
         string directory = Path.Combine(Path.GetTempPath(), "officeimo-image-loss-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         string path = Path.Combine(directory, "deck.pptx");
@@ -152,8 +153,8 @@ public class OfficeMarkupPowerPointImageLossTests {
     private static OfficeMarkupDocument CreateDocument(OfficeMarkupBlock block) {
         var document = new OfficeMarkupDocument(OfficeMarkupProfile.Presentation);
         var slide = new OfficeMarkupSlideBlock { Layout = "blank" };
-        slide.Blocks.Add(block);
-        document.Blocks.Add(slide);
+        slide.AddBlock(block);
+        document.AddBlock(slide);
         return document;
     }
 

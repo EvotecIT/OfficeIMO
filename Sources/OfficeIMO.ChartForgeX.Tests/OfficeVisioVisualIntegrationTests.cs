@@ -504,16 +504,16 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         Assert.Equal("api-lifeline", result.Envelope.Nodes.Single(node => node.Label == "Worker").Id);
 
         OfficeVisioVisualConversionResult withoutShapeData = envelope.ToVisio(new OfficeVisioVisualOptions { IncludeShapeData = false });
-        Assert.Equal("api-lifeline", withoutShapeData.Page.Shapes.Single(shape => shape.Id != "api" && shape.Data.ContainsKey("CFX.Id") && shape.Data["CFX.Id"] == "api-lifeline").Data["CFX.Id"]);
-        Assert.Equal("api-lifeline-end", withoutShapeData.Page.Connectors.Single(connector => connector.Data.TryGetValue("CFX.Id", out string? id) && id == "api-lifeline-end").Data["CFX.Id"]);
-        Assert.Equal("message-api-lifeline-end-from", withoutShapeData.Page.Shapes.Single(shape => shape.Data.TryGetValue("CFX.Id", out string? id) && id == "message-api-lifeline-end-from").Data["CFX.Id"]);
+        Assert.Equal("api-lifeline", withoutShapeData.Page.Shapes.Single(shape => shape.Id != "api" && shape.GetShapeDataValue("CFX.Id") == "api-lifeline").GetShapeDataValue("CFX.Id"));
+        Assert.Equal("api-lifeline-end", withoutShapeData.Page.Connectors.Single(connector => connector.GetShapeDataValue("CFX.Id") == "api-lifeline-end").GetShapeDataValue("CFX.Id"));
+        Assert.Equal("message-api-lifeline-end-from", withoutShapeData.Page.Shapes.Single(shape => shape.GetShapeDataValue("CFX.Id") == "message-api-lifeline-end-from").GetShapeDataValue("CFX.Id"));
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
         try {
             withoutShapeData.Document.Save(path);
             VisioDocument loaded = VisioDocument.Load(path);
-            Assert.Contains(loaded.Pages[0].Shapes, shape => shape.Data.TryGetValue("CFX.Id", out string? id) && id == "api-lifeline");
-            Assert.Contains(loaded.Pages[0].Connectors, connector => connector.Data.TryGetValue("CFX.Id", out string? id) && id == "api-lifeline-end");
-            Assert.Contains(loaded.Pages[0].Shapes, shape => shape.Data.TryGetValue("CFX.Id", out string? id) && id == "message-api-lifeline-end-from");
+            Assert.Contains(loaded.Pages[0].Shapes, shape => shape.GetShapeDataValue("CFX.Id") == "api-lifeline");
+            Assert.Contains(loaded.Pages[0].Connectors, connector => connector.GetShapeDataValue("CFX.Id") == "api-lifeline-end");
+            Assert.Contains(loaded.Pages[0].Shapes, shape => shape.GetShapeDataValue("CFX.Id") == "message-api-lifeline-end-from");
         } finally {
             if (File.Exists(path)) File.Delete(path);
         }

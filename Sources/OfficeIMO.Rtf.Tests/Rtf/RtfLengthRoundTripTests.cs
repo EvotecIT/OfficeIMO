@@ -25,7 +25,7 @@ public class RtfLengthRoundTripTests {
         document.PageSetup.PaperSize(OfficeLength.Inches(8.5), OfficeLength.Inches(11))
             .Margins(OfficeLength.Inches(1), OfficeLength.Centimeters(2.54), OfficeLength.Points(54), OfficeLength.Points(36.5));
         RtfParagraph paragraph = document.AddParagraph()
-            .Indentation(left: OfficeLength.Points(36), firstLine: OfficeLength.Points(-18))
+            .Indentation(indentStart: OfficeLength.Points(36), firstLineIndent: OfficeLength.Points(-18))
             .ParagraphSpacing(before: OfficeLength.Points(6), after: OfficeLength.Points(12.25));
         paragraph.LineSpacing = RtfLineSpacing.Exact(OfficeLength.Points(15));
         paragraph.AddTabStop(OfficeLength.Inches(1.25));
@@ -43,12 +43,12 @@ public class RtfLengthRoundTripTests {
 
         Assert.Equal(OfficeLength.Inches(8.5), read.PageSetup.PaperWidth);
         Assert.Equal(OfficeLength.Inches(11), read.PageSetup.PaperHeight);
-        Assert.Equal(OfficeLength.Inches(1), read.PageSetup.MarginLeft);
-        Assert.Equal(OfficeLength.Inches(1), read.PageSetup.MarginRight);
-        Assert.Equal(OfficeLength.Points(54), read.PageSetup.MarginTop);
-        Assert.Equal(OfficeLength.Points(36.5), read.PageSetup.MarginBottom);
+        Assert.Equal(OfficeLength.Inches(1), read.PageSetup.Margins.Left);
+        Assert.Equal(OfficeLength.Inches(1), read.PageSetup.Margins.Right);
+        Assert.Equal(OfficeLength.Points(54), read.PageSetup.Margins.Top);
+        Assert.Equal(OfficeLength.Points(36.5), read.PageSetup.Margins.Bottom);
         RtfParagraph readParagraph = read.Paragraphs[0];
-        Assert.Equal(OfficeLength.Points(36), readParagraph.LeftIndent);
+        Assert.Equal(OfficeLength.Points(36), readParagraph.IndentStart);
         Assert.Equal(OfficeLength.Points(-18), readParagraph.FirstLineIndent);
         Assert.Equal(OfficeLength.Points(6), readParagraph.SpacingBefore);
         Assert.Equal(OfficeLength.Points(12.25), readParagraph.SpacingAfter);

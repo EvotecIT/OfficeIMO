@@ -41,11 +41,25 @@ public abstract class OneNoteElement {
     /// <summary>Author metadata associated with this element.</summary>
     public OneNoteAuthor? Author { get; set; }
 
+    private readonly List<OneNoteTag> _tags = new List<OneNoteTag>();
     /// <summary>Note tags associated with this element.</summary>
-    public IList<OneNoteTag> Tags { get; } = new List<OneNoteTag>();
+    public IReadOnlyList<OneNoteTag> Tags => _tags;
+    internal List<OneNoteTag> TagList => _tags;
+
+    /// <summary>Adds an item to <see cref="Tags"/> at the end, or at <paramref name="index"/>.</summary>
+    /// <param name="tag">The item to add.</param>
+    /// <param name="index">Zero-based position, or null to append.</param>
+    /// <returns>The added item.</returns>
+    [PowerForge.Fluent.FluentMutator("Tag")]
+    public OneNoteTag AddTag(OneNoteTag tag, int? index = null) => OneNoteChildList.Add(_tags, tag, index, nameof(tag));
+    /// <summary>Removes an item from <see cref="Tags"/>.</summary>
+    /// <returns>True when the item was found and removed.</returns>
+    public bool RemoveTag(OneNoteTag tag) => OneNoteChildList.Remove(_tags, tag, nameof(tag));
 
     /// <summary>Unknown properties preserved in encoded source order.</summary>
-    public IList<OneNoteOpaqueProperty> UnknownProperties { get; } = new List<OneNoteOpaqueProperty>();
+    public IReadOnlyList<OneNoteOpaqueProperty> UnknownProperties => UnknownPropertyList;
+
+    internal List<OneNoteOpaqueProperty> UnknownPropertyList { get; } = new List<OneNoteOpaqueProperty>();
 }
 
 /// <summary>
@@ -104,17 +118,28 @@ public sealed class OneNoteOutline : OneNoteElement {
     /// <inheritdoc />
     public override OneNoteElementKind Kind => OneNoteElementKind.Outline;
 
-    private OneNoteHalfInchList? _indentDistances;
+    internal List<double> IndentDistancesHalfInches { get; } = new List<double>();
 
-    internal IList<double> IndentDistancesHalfInches { get; } = new List<double>();
-
+    private readonly List<OneNoteElement> _children = new List<OneNoteElement>();
     /// <summary>Outline children in source order.</summary>
-    public IList<OneNoteElement> Children { get; } = new List<OneNoteElement>();
+    public IReadOnlyList<OneNoteElement> Children => _children;
+    internal List<OneNoteElement> ChildList => _children;
 
-    /// <summary>
-    /// Indentation of each outline level, first level first. Empty leaves OneNote's defaults.
-    /// </summary>
-    public IList<OfficeLength> IndentDistances => _indentDistances ??= new OneNoteHalfInchList(IndentDistancesHalfInches);
+    /// <summary>Adds an item to <see cref="Children"/> at the end, or at <paramref name="index"/>.</summary>
+    /// <param name="child">The item to add.</param>
+    /// <param name="index">Zero-based position, or null to append.</param>
+    /// <returns>The added item.</returns>
+    [PowerForge.Fluent.FluentMutator("Child")]
+    public OneNoteElement AddChild(OneNoteElement child, int? index = null) => OneNoteChildList.Add(_children, child, index, nameof(child));
+    /// <summary>Removes an item from <see cref="Children"/>.</summary>
+    /// <returns>True when the item was found and removed.</returns>
+    public bool RemoveChild(OneNoteElement child) => OneNoteChildList.Remove(_children, child, nameof(child));
+
+    /// <summary>Indentation of each outline level, first level first. Empty leaves OneNote's defaults. Setting the property copies the values.</summary>
+    public IReadOnlyList<OfficeLength> IndentDistances {
+        get => OneNoteUnits.FromHalfInchList(IndentDistancesHalfInches);
+        set => OneNoteUnits.SetHalfInchList(IndentDistancesHalfInches, value, nameof(value));
+    }
 
     internal double? ListSpacingHalfInches { get; set; }
 
@@ -125,7 +150,7 @@ public sealed class OneNoteOutline : OneNoteElement {
     internal bool IsOutlineElementWrapper { get; set; }
 
     /// <summary>List metadata carried by a preserved nonparagraph outline-element wrapper.</summary>
-    internal OneNoteListInfo? WrapperList { get; set; }
+    internal OneNoteListFormat? WrapperList { get; set; }
 }
 
 /// <summary>
@@ -135,24 +160,48 @@ public sealed class OneNoteParagraph : OneNoteElement {
     /// <inheritdoc />
     public override OneNoteElementKind Kind => OneNoteElementKind.Paragraph;
 
+    private readonly List<OneNoteTextRun> _runs = new List<OneNoteTextRun>();
     /// <summary>Formatted text runs in source order.</summary>
-    public IList<OneNoteTextRun> Runs { get; } = new List<OneNoteTextRun>();
+    public IReadOnlyList<OneNoteTextRun> Runs => _runs;
+    internal List<OneNoteTextRun> RunList => _runs;
+
+    /// <summary>Adds an item to <see cref="Runs"/> at the end, or at <paramref name="index"/>.</summary>
+    /// <param name="run">The item to add.</param>
+    /// <param name="index">Zero-based position, or null to append.</param>
+    /// <returns>The added item.</returns>
+    [PowerForge.Fluent.FluentMutator("Run")]
+    public OneNoteTextRun AddRun(OneNoteTextRun run, int? index = null) => OneNoteChildList.Add(_runs, run, index, nameof(run));
+    /// <summary>Removes an item from <see cref="Runs"/>.</summary>
+    /// <returns>True when the item was found and removed.</returns>
+    public bool RemoveRun(OneNoteTextRun run) => OneNoteChildList.Remove(_runs, run, nameof(run));
 
     /// <summary>Appends a structured inline mathematical expression.</summary>
     public OneNoteTextRun AddMath(OfficeIMO.Drawing.OfficeMathExpression expression) {
         var run = new OneNoteTextRun().SetMathExpression(expression);
-        Runs.Add(run);
+        _runs.Add(run);
         return run;
     }
 
     /// <summary>Optional list marker metadata.</summary>
-    public OneNoteListInfo? List { get; set; }
+    public OneNoteListFormat? List { get; set; }
 
     /// <summary>Paragraph formatting.</summary>
     public OneNoteParagraphStyle Style { get; } = new OneNoteParagraphStyle();
 
+    private readonly List<OneNoteElement> _children = new List<OneNoteElement>();
     /// <summary>Nested outline elements under this paragraph.</summary>
-    public IList<OneNoteElement> Children { get; } = new List<OneNoteElement>();
+    public IReadOnlyList<OneNoteElement> Children => _children;
+    internal List<OneNoteElement> ChildList => _children;
+
+    /// <summary>Adds an item to <see cref="Children"/> at the end, or at <paramref name="index"/>.</summary>
+    /// <param name="child">The item to add.</param>
+    /// <param name="index">Zero-based position, or null to append.</param>
+    /// <returns>The added item.</returns>
+    [PowerForge.Fluent.FluentMutator("Child")]
+    public OneNoteElement AddChild(OneNoteElement child, int? index = null) => OneNoteChildList.Add(_children, child, index, nameof(child));
+    /// <summary>Removes an item from <see cref="Children"/>.</summary>
+    /// <returns>True when the item was found and removed.</returns>
+    public bool RemoveChild(OneNoteElement child) => OneNoteChildList.Remove(_children, child, nameof(child));
 
     internal OneNoteExtendedGuid? ContentObjectId { get; set; }
 }
@@ -226,7 +275,9 @@ public sealed class OneNoteTextRun {
     public bool HyperlinkProtected { get; set; }
 
     /// <summary>Unknown run properties preserved in encoded source order.</summary>
-    public IList<OneNoteOpaqueProperty> UnknownProperties { get; } = new List<OneNoteOpaqueProperty>();
+    public IReadOnlyList<OneNoteOpaqueProperty> UnknownProperties => UnknownPropertyList;
+
+    internal List<OneNoteOpaqueProperty> UnknownPropertyList { get; } = new List<OneNoteOpaqueProperty>();
 
     internal OneNoteExtendedGuid? StyleObjectId { get; set; }
 }
@@ -325,7 +376,7 @@ public sealed class OneNoteParagraphStyle {
 /// List marker metadata for a paragraph.
 /// </summary>
 [PowerForge.Fluent.Fluent]
-public sealed class OneNoteListInfo {
+public sealed class OneNoteListFormat {
     /// <summary>Largest zero-based list level representable by the native one-byte child-level property.</summary>
     public const int MaxLevel = byte.MaxValue - 1;
 
@@ -362,23 +413,44 @@ public sealed class OneNoteTable : OneNoteElement {
     /// <inheritdoc />
     public override OneNoteElementKind Kind => OneNoteElementKind.Table;
 
-    private OneNoteHalfInchList? _columnWidths;
-
-    internal IList<double> ColumnWidthsHalfInches { get; } = new List<double>();
+    internal List<double> ColumnWidthsHalfInches { get; } = new List<double>();
 
     /// <summary>Whether table borders are visible.</summary>
     public bool BordersVisible { get; set; }
 
-    /// <summary>Column widths.</summary>
-    public IList<OfficeLength> ColumnWidths => _columnWidths ??= new OneNoteHalfInchList(ColumnWidthsHalfInches);
+    /// <summary>Column widths. Setting the property copies the values.</summary>
+    public IReadOnlyList<OfficeLength> ColumnWidths {
+        get => OneNoteUnits.FromHalfInchList(ColumnWidthsHalfInches);
+        set => OneNoteUnits.SetHalfInchList(ColumnWidthsHalfInches, value, nameof(value));
+    }
+
+    private List<bool> _lockedColumns = new List<bool>();
 
     /// <summary>
     /// Columns whose widths are locked and do not resize to fit content, by column index. Empty means no column is locked.
+    /// Setting the property copies the values.
     /// </summary>
-    public IList<bool> LockedColumns { get; } = new List<bool>();
+    public IReadOnlyList<bool> LockedColumns {
+        get => _lockedColumns;
+        set => _lockedColumns = new List<bool>(value ?? throw new ArgumentNullException(nameof(value)));
+    }
 
+    internal List<bool> LockedColumnList => _lockedColumns;
+
+    private readonly List<OneNoteTableRow> _rows = new List<OneNoteTableRow>();
     /// <summary>Table rows in source order.</summary>
-    public IList<OneNoteTableRow> Rows { get; } = new List<OneNoteTableRow>();
+    public IReadOnlyList<OneNoteTableRow> Rows => _rows;
+    internal List<OneNoteTableRow> RowList => _rows;
+
+    /// <summary>Adds an item to <see cref="Rows"/> at the end, or at <paramref name="index"/>.</summary>
+    /// <param name="row">The item to add.</param>
+    /// <param name="index">Zero-based position, or null to append.</param>
+    /// <returns>The added item.</returns>
+    [PowerForge.Fluent.FluentMutator("Row")]
+    public OneNoteTableRow AddRow(OneNoteTableRow row, int? index = null) => OneNoteChildList.Add(_rows, row, index, nameof(row));
+    /// <summary>Removes an item from <see cref="Rows"/>.</summary>
+    /// <returns>True when the item was found and removed.</returns>
+    public bool RemoveRow(OneNoteTableRow row) => OneNoteChildList.Remove(_rows, row, nameof(row));
 }
 
 /// <summary>
@@ -388,8 +460,20 @@ public sealed class OneNoteTable : OneNoteElement {
 public sealed class OneNoteTableRow {
     internal OneNoteExtendedGuid? ObjectId { get; set; }
 
+    private readonly List<OneNoteTableCell> _cells = new List<OneNoteTableCell>();
     /// <summary>Cells in source order.</summary>
-    public IList<OneNoteTableCell> Cells { get; } = new List<OneNoteTableCell>();
+    public IReadOnlyList<OneNoteTableCell> Cells => _cells;
+    internal List<OneNoteTableCell> CellList => _cells;
+
+    /// <summary>Adds an item to <see cref="Cells"/> at the end, or at <paramref name="index"/>.</summary>
+    /// <param name="cell">The item to add.</param>
+    /// <param name="index">Zero-based position, or null to append.</param>
+    /// <returns>The added item.</returns>
+    [PowerForge.Fluent.FluentMutator("Cell")]
+    public OneNoteTableCell AddCell(OneNoteTableCell cell, int? index = null) => OneNoteChildList.Add(_cells, cell, index, nameof(cell));
+    /// <summary>Removes an item from <see cref="Cells"/>.</summary>
+    /// <returns>True when the item was found and removed.</returns>
+    public bool RemoveCell(OneNoteTableCell cell) => OneNoteChildList.Remove(_cells, cell, nameof(cell));
 }
 
 /// <summary>
@@ -399,19 +483,34 @@ public sealed class OneNoteTableRow {
 public sealed class OneNoteTableCell {
     internal OneNoteExtendedGuid? ObjectId { get; set; }
 
-    private OneNoteHalfInchList? _indentDistances;
-
-    internal IList<double> IndentDistancesHalfInches { get; } = new List<double>();
+    internal List<double> IndentDistancesHalfInches { get; } = new List<double>();
 
     /// <summary>Cell shading color encoded as ARGB.</summary>
     public OfficeColor? ShadingColor { get; set; }
 
+    private readonly List<OneNoteElement> _content = new List<OneNoteElement>();
     /// <summary>Cell content in source order.</summary>
-    public IList<OneNoteElement> Content { get; } = new List<OneNoteElement>();
+    public IReadOnlyList<OneNoteElement> Content => _content;
+    internal List<OneNoteElement> ContentList => _content;
 
-    /// <summary>Indentation of each outline level inside the cell. Empty leaves OneNote's defaults.</summary>
-    public IList<OfficeLength> IndentDistances => _indentDistances ??= new OneNoteHalfInchList(IndentDistancesHalfInches);
+    /// <summary>Adds an item to <see cref="Content"/> at the end, or at <paramref name="index"/>.</summary>
+    /// <param name="content">The item to add.</param>
+    /// <param name="index">Zero-based position, or null to append.</param>
+    /// <returns>The added item.</returns>
+    [PowerForge.Fluent.FluentMutator("Content")]
+    public OneNoteElement AddContent(OneNoteElement content, int? index = null) => OneNoteChildList.Add(_content, content, index, nameof(content));
+    /// <summary>Removes an item from <see cref="Content"/>.</summary>
+    /// <returns>True when the item was found and removed.</returns>
+    public bool RemoveContent(OneNoteElement content) => OneNoteChildList.Remove(_content, content, nameof(content));
+
+    /// <summary>Indentation of each outline level inside the cell. Empty leaves OneNote's defaults. Setting the property copies the values.</summary>
+    public IReadOnlyList<OfficeLength> IndentDistances {
+        get => OneNoteUnits.FromHalfInchList(IndentDistancesHalfInches);
+        set => OneNoteUnits.SetHalfInchList(IndentDistancesHalfInches, value, nameof(value));
+    }
 
     /// <summary>Unknown cell properties preserved in encoded source order.</summary>
-    public IList<OneNoteOpaqueProperty> UnknownProperties { get; } = new List<OneNoteOpaqueProperty>();
+    public IReadOnlyList<OneNoteOpaqueProperty> UnknownProperties => UnknownPropertyList;
+
+    internal List<OneNoteOpaqueProperty> UnknownPropertyList { get; } = new List<OneNoteOpaqueProperty>();
 }

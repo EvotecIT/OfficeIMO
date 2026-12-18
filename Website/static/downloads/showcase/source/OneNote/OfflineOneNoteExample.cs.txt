@@ -14,8 +14,8 @@ internal static class OfflineOneNoteExample {
         var introduction = new global::OfficeIMO.OneNote.OneNoteParagraph();
         var bold = new global::OfficeIMO.OneNote.OneNoteTextRun { Text = "OfficeIMO OneNote" };
         bold.Style.Bold = true;
-        introduction.Runs.Add(bold);
-        introduction.Runs.Add(new global::OfficeIMO.OneNote.OneNoteTextRun { Text = " works entirely offline." });
+        introduction.AddRun(bold);
+        introduction.AddRun(new global::OfficeIMO.OneNote.OneNoteTextRun { Text = " works entirely offline." });
         var decorated = new global::OfficeIMO.OneNote.OneNoteTextRun { Text = " Native strike, underline, and x2 script." };
         decorated.Style.FontFamily = "Aptos";
         decorated.Style.FontSize = OfficeLength.Points(12);
@@ -24,19 +24,19 @@ internal static class OfflineOneNoteExample {
         decorated.Style.Strikethrough = true;
         decorated.Style.Superscript = true;
         decorated.TransformTextCase(global::OfficeIMO.Drawing.OfficeTextCase.TitleCase);
-        introduction.Runs.Add(decorated);
-        page.DirectContent.Add(introduction);
+        introduction.AddRun(decorated);
+        page.AddDirectContent(introduction);
 
         var item = new global::OfficeIMO.OneNote.OneNoteParagraph {
-            List = new global::OfficeIMO.OneNote.OneNoteListInfo { Ordered = false, Level = 0 }
+            List = new global::OfficeIMO.OneNote.OneNoteListFormat { Ordered = false, Level = 0 }
         };
-        item.Runs.Add(new global::OfficeIMO.OneNote.OneNoteTextRun { Text = "Validate the packed artifact" });
-        item.Tags.Add(new global::OfficeIMO.OneNote.OneNoteTag {
+        item.AddRun(new global::OfficeIMO.OneNote.OneNoteTextRun { Text = "Validate the packed artifact" });
+        item.AddTag(new global::OfficeIMO.OneNote.OneNoteTag {
             Label = "To Do",
             ActionItemType = 0,
             IsCheckable = true
         });
-        page.DirectContent.Add(item);
+        page.AddDirectContent(item);
         section.AddPage(page);
 
         string sectionPath = Path.Combine(folderPath, "OfficeIMO-OneNote.one");

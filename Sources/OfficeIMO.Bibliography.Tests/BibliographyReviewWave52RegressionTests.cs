@@ -16,7 +16,7 @@ public sealed class BibliographyReviewWave52RegressionTests {
     public void EndNote_typed_text_with_unpaired_surrogates_is_sanitized_and_diagnosed(bool lowSurrogate) {
         string title = "Before" + new string(lowSurrogate ? '\uDC00' : '\uD800', 1) + "After";
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.EndNoteXml });
-        document.Items.Add(new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = title });
+        document.AddItem(new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = title });
 
         BibliographyWriteResult permissive = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
         BibliographyConversionLossException strict = Assert.Throws<BibliographyConversionLossException>(() =>
@@ -30,7 +30,7 @@ public sealed class BibliographyReviewWave52RegressionTests {
 
     private static void AssertNativeTypeSanitized(string nativeType) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.EndNoteXml });
-        document.Items.Add(new BibliographyItem { Key = "1", Type = BibliographyItemType.Unknown, NativeType = nativeType });
+        document.AddItem(new BibliographyItem { Key = "1", Type = BibliographyItemType.Unknown, NativeType = nativeType });
 
         BibliographyWriteResult permissive = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
         BibliographyConversionLossException strict = Assert.Throws<BibliographyConversionLossException>(() =>
@@ -46,7 +46,7 @@ public sealed class BibliographyReviewWave52RegressionTests {
     public void EndNote_direct_records_roots_report_omitted_outer_root_extensions() {
         const string source = "<records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type></record></records>";
         BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
-        document.NativeEntries.Add(new BibliographyNativeEntry(BibliographyFormat.EndNoteXml, "element", "<metadata>retained</metadata>", "metadata"));
+        document.AddNativeEntry(new BibliographyNativeEntry(BibliographyFormat.EndNoteXml, "element", "<metadata>retained</metadata>", "metadata"));
 
         BibliographyWriteResult permissive = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
         BibliographyConversionLossException strict = Assert.Throws<BibliographyConversionLossException>(() =>

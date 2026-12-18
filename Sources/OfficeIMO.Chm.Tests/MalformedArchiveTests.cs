@@ -23,7 +23,7 @@ public sealed class MalformedArchiveTests {
     public void CompiledContentsRejectCyclesBoundsAndInvalidTopicReferences(string fault, string code) {
         ChmDocument source = ChmDocument.Load(ChmFixture.NativePath);
         var entries = new[] { "/#TOCIDX", "/#TOPICS", "/#STRINGS", "/#URLTBL", "/#URLSTR" }
-            .ToDictionary(path => path, path => source.FindEntry(path)!.GetBytes());
+            .ToDictionary(path => path, path => source.FindEntry(path)!.ToBytes());
         byte[] contents = entries["/#TOCIDX"];
         int first = BitConverter.ToInt32(contents, 0);
         if (fault == "cycle") SetUInt32(contents, first + 16, (uint)first);
@@ -54,7 +54,7 @@ public sealed class MalformedArchiveTests {
     public void CompiledTopicReferencesCannotAmplifyUnboundedStringsOrRecordCounts() {
         ChmDocument source = ChmDocument.Load(ChmFixture.NativePath);
         var entries = new[] { "/#TOPICS", "/#STRINGS", "/#URLTBL", "/#URLSTR" }
-            .ToDictionary(path => path, path => source.FindEntry(path)!.GetBytes());
+            .ToDictionary(path => path, path => source.FindEntry(path)!.ToBytes());
         Assert.Equal("CHM_NAVIGATION_LIMIT", Assert.Throws<OfficeLimitExceededException>(() => ChmDocument.Load(ChmFixture.Archive(entries),
             new ChmLoadOptions { MaxNavigationItems = 10 })).Code);
         entries["/#STRINGS"] = Encoding.ASCII.GetBytes(new string('X', 5000) + '\0');

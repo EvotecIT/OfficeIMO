@@ -4,9 +4,6 @@ using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
-        /// <summary>Default maximum VBA project size accepted by the public mutation API.</summary>
-        public const long DefaultMaxVbaProjectBytes = 64L * 1024L * 1024L;
-
         /// <summary>Gets whether the presentation contains a VBA project.</summary>
         public bool HasVbaProject {
             get {
@@ -20,7 +17,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Reads the exact embedded VBA compound storage without changing the caller-visible package.
         /// </summary>
         public byte[]? GetVbaProjectBytes(
-            long maxBytes = DefaultMaxVbaProjectBytes) {
+            long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes) {
             ThrowIfDisposed();
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
             if (TryReadPackageVbaProject(maxBytes, inspectSignature: false, out _, out byte[]? bytes)) return bytes;
@@ -29,35 +26,29 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        ///     Adds or replaces the embedded VBA project from a complete, valid compound storage.
+        ///     Adds or replaces the VBA project from a readable stream holding a complete, valid compound storage.
         /// </summary>
         /// <remarks>
-        ///     This API treats the VBA project as an opaque signed-capable artifact. It does not edit modules.
-        ///     Save to a macro-enabled destination such as <c>.pptm</c>, <c>.potm</c>, or <c>.ppsm</c> to retain it.
-        ///     Replacing a project removes related signature or cache parts because they no longer describe the new bytes.
+        ///     The bytes are stored as they are; modules are not edited. Save to a macro-enabled destination such as
+        ///     <c>.pptm</c>, <c>.potm</c>, or <c>.ppsm</c> to retain it. Replacing a project removes related signature or
+        ///     cache parts because they no longer describe the new bytes.
         /// </remarks>
-        [PowerForge.Fluent.FluentMutator]
-        internal void SetVbaProject(Stream project,
-            long maxBytes = DefaultMaxVbaProjectBytes) {
+        /// <param name="stream">Stream containing <c>vbaProject.bin</c>.</param>
+        /// <param name="maxBytes">Maximum number of bytes accepted from the stream.</param>
+        public void SetVbaProjectBytes(Stream stream,
+            long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes) {
             ThrowIfDisposed();
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
-            byte[] bytes = OfficeStreamReader.ReadAllBytes(project, maxBytes);
-            SetVbaProject(bytes, maxBytes);
+            SetVbaProjectBytes(OfficeStreamReader.ReadAllBytes(stream, maxBytes));
         }
 
         /// <summary>
-        ///     Adds or replaces the embedded VBA project from a complete, valid compound storage.
+        ///     Adds or replaces the VBA project with the bytes of a complete, valid compound storage.
         /// </summary>
-        [PowerForge.Fluent.FluentMutator]
-        internal void SetVbaProject(byte[] project,
-            long maxBytes = DefaultMaxVbaProjectBytes) {
+        /// <param name="project">Contents of a <c>vbaProject.bin</c> file extracted from a macro-enabled presentation.</param>
+        public void SetVbaProjectBytes(byte[] project) {
             ThrowIfDisposed();
             ArgumentNullException.ThrowIfNull(project);
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
-            if (project.LongLength > maxBytes) {
-                throw new InvalidDataException(
-                    $"VBA project exceeds the configured maximum size ({maxBytes} bytes).");
-            }
             if (!LegacyPptVbaProjectCodec.IsValidProject(project,
                     out string? reason)) {
                 throw new InvalidDataException(

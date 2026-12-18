@@ -158,7 +158,7 @@ public sealed class ExcelOfficeSaveComValidationTests {
             new ExcelRichTextRun("rich text in a legacy note.")
         });
         sheet.AddThreadedComment("A3", "Please confirm the figures.", "Reviewer");
-        sheet.SetHyperlink("B1", new Uri("https://officeimo.net/"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "OfficeIMO website" });
+        sheet.AddHyperlink("B1", new Uri("https://officeimo.net/"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "OfficeIMO website" });
         sheet.SetHyperlink(2, 2, "mailto:info@example.com", "Send mail", true, "Opens the mail client");
         sheet.SetInternalLink(3, 2, "'Details'!A1", "Go to details");
         sheet.AddImage(5, 1, Png(OfficeColor.Parse("1F4E79")), new ExcelImageOptions { ContentType = "image/png" }).AltText("Blue square");

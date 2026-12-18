@@ -26,7 +26,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private ExcelConditionalFormattingInfo ReadOffice2010ConditionalFormattingInfo(OfficeXmlNode rule, string range,
+        private ExcelConditionalFormat ReadOffice2010ConditionalFormattingInfo(OfficeXmlNode rule, string range,
             OfficeXmlNode worksheetStyles, ExcelPartRef workbook) {
             if (worksheetStyles.IsNone) worksheetStyles = ExcelDocument.ReadWorkbookStyles(workbook);
             OfficeXmlNode differential = rule.Child(Spreadsheet2010Namespace, "dxf");
@@ -39,10 +39,10 @@ namespace OfficeIMO.Excel {
             OfficeXmlNode? scheme = null;
             OfficeXmlNode ColorScheme() => scheme ??= ExcelThemeColorResolver.FindColorScheme(workbook.Theme.Root);
             string? ResolveColor(OfficeXmlNode color) => ExcelThemeColorResolver.Resolve(color, ColorScheme, palette);
-            string? BarColor(string name) => dataBar.Child(Spreadsheet2010Namespace, name).Attribute("rgb");
+            OfficeColor? BarColor(string name) => ExcelColor.TryFromArgb(dataBar.Child(Spreadsheet2010Namespace, name).Attribute("rgb"));
 
             OfficeXmlNode owner = FindConditionalRuleOwner(rule);
-            var info = new ExcelConditionalFormattingInfo {
+            var info = new ExcelConditionalFormat {
                 Source = ExcelConditionalFormattingSource.Office2010Extension,
                 ExtensionId = rule.Attribute("id"),
                 OwnerSheet = this,
@@ -50,15 +50,12 @@ namespace OfficeIMO.Excel {
                 BackingRule = rule,
                 HasPreservedUnknownMarkup = HasUnprojectedConditionalFormattingMarkup(rule, owner),
                 Range = range,
-                Type = NormalizeConditionalFormatType(rule.Attribute("type")),
-                Operator = NormalizeConditionalFormatOperator(rule.Attribute("operator")),
                 Text = rule.Attribute("text"),
-                TimePeriod = NormalizeConditionalTimePeriod(rule.Attribute("timePeriod")),
                 Priority = rule.Int32Attribute("priority") ?? 0,
                 StopIfTrue = rule.BooleanAttribute("stopIfTrue") ?? false,
-                DifferentialFillColorArgb = ResolveColor(ExcelStylesheet.StyleCollection(pattern, "fgColor"))
-                    ?? ResolveColor(ExcelStylesheet.StyleCollection(pattern, "bgColor")),
-                DifferentialFontColorArgb = ResolveColor(ExcelStylesheet.StyleCollection(font, "color")),
+                DifferentialFillColor = ExcelColor.TryFromArgb(ResolveColor(ExcelStylesheet.StyleCollection(pattern, "fgColor"))
+                    ?? ResolveColor(ExcelStylesheet.StyleCollection(pattern, "bgColor"))),
+                DifferentialFontColor = ExcelColor.TryFromArgb(ResolveColor(ExcelStylesheet.StyleCollection(font, "color"))),
                 DifferentialFontBold = ReadDifferentialBoolean(ExcelStylesheet.StyleCollection(font, "b")),
                 DifferentialFontItalic = ReadDifferentialBoolean(ExcelStylesheet.StyleCollection(font, "i")),
                 DifferentialFontStrikethrough = ReadDifferentialBoolean(ExcelStylesheet.StyleCollection(font, "strike")),
@@ -68,7 +65,7 @@ namespace OfficeIMO.Excel {
                 DifferentialBorder = RemoveDifferentialColorOnlyBorderSides(
                     BuildBorderSnapshot(ExcelStylesheet.StyleCollection(differential, "border"), ResolveColor)),
                 Formulas = rule.Children().ToList().Where(formula => formula.Is(ExcelFormulaNamespace, "f")).Select(formula => formula.InnerText).ToArray(),
-                ColorScaleColors = ConditionalChildren(colorScale, "color", extended: true).Select(color => color.Attribute("rgb") ?? string.Empty).ToArray(),
+                ColorScaleColors = ConditionalChildren(colorScale, "color", extended: true).Select(color => ExcelColor.TryFromArgb(color.Attribute("rgb"))).ToArray(),
                 ColorScaleThresholds = ReadConditionalThresholds(colorScale, extended: true),
                 DataBarColor = BarColor("fillColor"),
                 DataBarThresholds = ReadConditionalThresholds(dataBar, extended: true),
@@ -77,22 +74,21 @@ namespace OfficeIMO.Excel {
                 DataBarMaximumLength = dataBar.UInt32Attribute("maxLength"),
                 DataBarBorder = dataBar.BooleanAttribute("border"),
                 DataBarGradient = dataBar.BooleanAttribute("gradient"),
-                DataBarDirection = dataBar.Attribute("direction"),
-                DataBarAxisPosition = dataBar.Attribute("axisPosition"),
+                DataBarDirection = ParseConditionalToken<ExcelDataBarDirection>(dataBar.Attribute("direction"), out _),
+                DataBarAxisPosition = ParseConditionalToken<ExcelDataBarAxisPosition>(dataBar.Attribute("axisPosition"), out _),
                 DataBarNegativeColorSameAsPositive = dataBar.BooleanAttribute("negativeBarColorSameAsPositive"),
                 DataBarNegativeBorderColorSameAsPositive = dataBar.BooleanAttribute("negativeBarBorderColorSameAsPositive"),
                 DataBarBorderColor = BarColor("borderColor"),
                 DataBarNegativeColor = BarColor("negativeFillColor"),
                 DataBarNegativeBorderColor = BarColor("negativeBorderColor"),
                 DataBarAxisColor = BarColor("axisColor"),
-                IconSet = NormalizeConditionalIconSetName(iconSet.Attribute("iconSet")),
                 IconSetShowValue = iconSet.BooleanAttribute("showValue") ?? true,
                 IconSetReverse = iconSet.BooleanAttribute("reverse") ?? false,
                 IconSetPercent = iconSet.BooleanAttribute("percent"),
                 IconSetCustom = iconSet.BooleanAttribute("custom"),
                 IconSetThresholds = ReadConditionalIconThresholds(iconSet, extended: true),
                 CustomIcons = ConditionalChildren(iconSet, "cfIcon", extended: true).Select(icon => new ExcelConditionalFormatIcon {
-                    IconSet = NormalizeConditionalIconSetName(icon.Attribute("iconSet")) ?? string.Empty,
+                    IconSet = ParseConditionalIconSet(icon.Attribute("iconSet"), out _) ?? ExcelIconSet.NoIcons,
                     IconId = icon.UInt32Attribute("iconId") ?? 0U
                 }).ToArray(),
                 TopBottomRank = rule.UInt32Attribute("rank"),
@@ -102,55 +98,66 @@ namespace OfficeIMO.Excel {
                 AboveAverageEqual = rule.BooleanAttribute("equalAverage") ?? false,
                 AboveAverageStdDev = rule.Int32Attribute("stdDev")
             };
+            ReadConditionalFormattingTokens(info, rule, iconSet);
             CaptureConditionalFormattingProjectionSignatures(info);
             return info;
         }
 
-        private static string NormalizeConditionalFormatType(string? value) {
-            if (string.IsNullOrWhiteSpace(value)) return string.Empty;
-            if (string.Equals(value, "cellIs", StringComparison.OrdinalIgnoreCase)) return "CellIs";
-            if (string.Equals(value, "expression", StringComparison.OrdinalIgnoreCase)) return "Expression";
-            if (string.Equals(value, "colorScale", StringComparison.OrdinalIgnoreCase)) return "ColorScale";
-            if (string.Equals(value, "dataBar", StringComparison.OrdinalIgnoreCase)) return "DataBar";
-            if (string.Equals(value, "iconSet", StringComparison.OrdinalIgnoreCase)) return "IconSet";
-            if (string.Equals(value, "top10", StringComparison.OrdinalIgnoreCase)) return "Top10";
-            if (string.Equals(value, "uniqueValues", StringComparison.OrdinalIgnoreCase)) return "UniqueValues";
-            if (string.Equals(value, "duplicateValues", StringComparison.OrdinalIgnoreCase)) return "DuplicateValues";
-            if (string.Equals(value, "containsText", StringComparison.OrdinalIgnoreCase)) return "ContainsText";
-            if (string.Equals(value, "notContainsText", StringComparison.OrdinalIgnoreCase)) return "NotContainsText";
-            if (string.Equals(value, "beginsWith", StringComparison.OrdinalIgnoreCase)) return "BeginsWith";
-            if (string.Equals(value, "endsWith", StringComparison.OrdinalIgnoreCase)) return "EndsWith";
-            if (string.Equals(value, "containsBlanks", StringComparison.OrdinalIgnoreCase)) return "ContainsBlanks";
-            if (string.Equals(value, "notContainsBlanks", StringComparison.OrdinalIgnoreCase)) return "NotContainsBlanks";
-            if (string.Equals(value, "containsErrors", StringComparison.OrdinalIgnoreCase)) return "ContainsErrors";
-            if (string.Equals(value, "notContainsErrors", StringComparison.OrdinalIgnoreCase)) return "NotContainsErrors";
-            if (string.Equals(value, "timePeriod", StringComparison.OrdinalIgnoreCase)) return "TimePeriod";
-            if (string.Equals(value, "aboveAverage", StringComparison.OrdinalIgnoreCase)) return "AboveAverage";
-            return value!;
+        /// <summary>Projects the rule's enumerated tokens, keeping any token the enums cannot represent for write-back.</summary>
+        private static void ReadConditionalFormattingTokens(ExcelConditionalFormat info, OfficeXmlNode rule, OfficeXmlNode iconSet) {
+            info.Type = ParseConditionalToken<ExcelConditionalFormatType>(rule.Attribute("type"), out string? type);
+            info.UnrecognizedTypeToken = type;
+            info.Operator = ParseConditionalToken<ExcelConditionalFormattingOperator>(rule.Attribute("operator"), out string? op);
+            info.UnrecognizedOperatorToken = op;
+            info.TimePeriod = ParseConditionalToken<ExcelConditionalTimePeriod>(rule.Attribute("timePeriod"), out string? period);
+            info.UnrecognizedTimePeriodToken = period;
+            info.IconSet = ParseConditionalIconSet(iconSet.Attribute("iconSet"), out string? icons);
+            info.UnrecognizedIconSetToken = icons;
         }
 
-        private static string? NormalizeConditionalFormatOperator(string? value) {
+        /// <summary>Parses a token whose enum member name matches it case-insensitively; returns the raw token when it does not.</summary>
+        private static T? ParseConditionalToken<T>(string? value, out string? unrecognized) where T : struct, Enum {
+            unrecognized = null;
             if (string.IsNullOrWhiteSpace(value)) return null;
-            return char.ToUpperInvariant(value![0]) + value.Substring(1);
+            string token = value!.Trim();
+            if (Enum.TryParse(token, ignoreCase: true, out T parsed)
+                && string.Equals(token, parsed.ToString(), StringComparison.OrdinalIgnoreCase)) return parsed;
+            unrecognized = value;
+            return null;
         }
 
-        private static string? NormalizeConditionalTimePeriod(string? value) {
+        private static ExcelIconSet? ParseConditionalIconSet(string? value, out string? unrecognized) {
+            unrecognized = null;
             if (string.IsNullOrWhiteSpace(value)) return null;
-            return char.ToUpperInvariant(value![0]) + value.Substring(1);
+            string token = value!.Trim();
+            string name = token[0] switch {
+                '3' => "Three" + token.Substring(1),
+                '4' => "Four" + token.Substring(1),
+                '5' => "Five" + token.Substring(1),
+                _ => token
+            };
+            ExcelIconSet? parsed = ParseConditionalToken<ExcelIconSet>(name, out _);
+            if (!parsed.HasValue) unrecognized = value;
+            return parsed;
         }
 
         private static IReadOnlyList<ExcelConditionalFormatThreshold> ReadConditionalThresholds(OfficeXmlNode visual, bool extended) =>
             ConditionalChildren(visual, "cfvo", extended).Select(node => new ExcelConditionalFormatThreshold {
-                Type = node.Attribute("type") ?? string.Empty,
+                Type = ReadThresholdType(node),
                 Value = ReadThresholdValue(node, extended)
             }).ToArray();
 
         private static IReadOnlyList<ExcelConditionalIconSetThreshold> ReadConditionalIconThresholds(OfficeXmlNode visual, bool extended) =>
             ConditionalChildren(visual, "cfvo", extended).Select(node => new ExcelConditionalIconSetThreshold {
-                Type = node.Attribute("type") ?? string.Empty,
+                Type = ReadThresholdType(node),
                 Value = ReadThresholdValue(node, extended),
                 GreaterThanOrEqual = node.BooleanAttribute("gte") ?? true
             }).ToArray();
+
+        private static ExcelConditionalFormatThresholdType ReadThresholdType(OfficeXmlNode node) =>
+            ExcelOpenXmlValueTypeExtensions.TryParseOpenXmlValue(node.Attribute("type") ?? string.Empty, out ExcelConditionalFormatThresholdType type)
+                ? type
+                : ExcelConditionalFormatThresholdType.Number;
 
         private static string? ReadThresholdValue(OfficeXmlNode node, bool extended) {
             if (!extended) return node.Attribute("val");

@@ -10,8 +10,8 @@ public class PdfDocumentMetadataTests {
     public void MetadataReadersDecodeIndependentlyEncodedPdfDocStrings() {
         byte[] bytes = BuildMetadataHexPdf("90A092", "93948A", "18191A1B1C1D1E1F");
         PdfDocumentInfo info = PdfInspector.Inspect(bytes);
-        Assert.Equal("’€™", info.Metadata.Title);
-        Assert.Equal("ﬁﬂ−", info.Metadata.Author);
+        Assert.Equal("’€™", info.Properties.Title);
+        Assert.Equal("ﬁﬂ−", info.Properties.Author);
         Assert.Equal("˘ˇˆ˙˝˛˚˜", PdfTextExtractor.GetMetadata(bytes).Subject);
     }
 
@@ -19,11 +19,11 @@ public class PdfDocumentMetadataTests {
     public void MetadataWriterPreservesUnicodeAcrossCreationAndUpdates() {
         const string title = "Earth’s € – ™";
         byte[] bytes = PdfDocument.Create().WithInfo(title: title).Paragraph(p => p.AddText("Body")).ToBytes();
-        Assert.Equal(title, PdfInspector.Inspect(bytes).Metadata.Title);
+        Assert.Equal(title, PdfInspector.Inspect(bytes).Properties.Title);
         using var originalIndependent = PdfPigDocument.Open(bytes);
         Assert.Equal(title, originalIndependent.Information.Title);
         byte[] edited = PdfDocument.Load(bytes).Edited(copy => copy.UpdateProperties(new PdfDocumentProperties { Title = title + "\u00A0" })).ToBytes();
-        Assert.Equal(title + "\u00A0", PdfInspector.Inspect(edited).Metadata.Title);
+        Assert.Equal(title + "\u00A0", PdfInspector.Inspect(edited).Properties.Title);
         using var editedIndependent = PdfPigDocument.Open(edited);
         Assert.Equal(title + "\u00A0", editedIndependent.Information.Title);
         Assert.Contains("/Title <FEFF", Encoding.ASCII.GetString(edited), StringComparison.Ordinal);
@@ -50,10 +50,10 @@ public class PdfDocumentMetadataTests {
 
         PdfDocumentInfo info = PdfInspector.Inspect(bytes);
 
-        Assert.Equal(title, info.Metadata.Title);
-        Assert.Equal(author, info.Metadata.Author);
-        Assert.Equal(subject, info.Metadata.Subject);
-        Assert.Equal(keywords, info.Metadata.Keywords);
+        Assert.Equal(title, info.Properties.Title);
+        Assert.Equal(author, info.Properties.Author);
+        Assert.Equal(subject, info.Properties.Subject);
+        Assert.Equal(keywords, info.Properties.Keywords);
     }
 
     [Fact]
@@ -103,9 +103,9 @@ public class PdfDocumentMetadataTests {
         PdfDocumentInfo inspected = PdfInspector.Inspect(bytes);
         var extracted = PdfTextExtractor.GetMetadata(bytes);
 
-        Assert.Equal(title, inspected.Metadata.Title);
-        Assert.Equal(author, inspected.Metadata.Author);
-        Assert.Equal(subject, inspected.Metadata.Subject);
+        Assert.Equal(title, inspected.Properties.Title);
+        Assert.Equal(author, inspected.Properties.Author);
+        Assert.Equal(subject, inspected.Properties.Subject);
         Assert.Equal(title, extracted.Title);
         Assert.Equal(author, extracted.Author);
         Assert.Equal(subject, extracted.Subject);
@@ -124,9 +124,9 @@ public class PdfDocumentMetadataTests {
         PdfDocumentInfo inspected = PdfInspector.Inspect(bytes);
         var extracted = PdfTextExtractor.GetMetadata(bytes);
 
-        Assert.Equal(title, inspected.Metadata.Title);
-        Assert.Equal(author, inspected.Metadata.Author);
-        Assert.Equal(subject, inspected.Metadata.Subject);
+        Assert.Equal(title, inspected.Properties.Title);
+        Assert.Equal(author, inspected.Properties.Author);
+        Assert.Equal(subject, inspected.Properties.Subject);
         Assert.Equal(title, extracted.Title);
         Assert.Equal(author, extracted.Author);
         Assert.Equal(subject, extracted.Subject);

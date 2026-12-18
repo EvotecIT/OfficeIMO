@@ -20,10 +20,10 @@ namespace OfficeIMO.Examples.Visio {
             page.AddConnector(review, decision, new VisioConnectorOptions { StartSide = VisioSide.Right, EndSide = VisioSide.Left, EndArrow = OfficeLineMarkerKind.Triangle });
             page.AddConnector(decision, archive, new VisioConnectorOptions { StartSide = VisioSide.Bottom, EndSide = VisioSide.Top, EndArrow = OfficeLineMarkerKind.Triangle });
 
-            intake.Data["Owner"] = "Operations";
-            review.Data["Owner"] = "Operations";
-            decision.Data["Owner"] = "Compliance";
-            archive.Data["Owner"] = "Records";
+            intake.SetShapeData("Owner", "Operations");
+            review.SetShapeData("Owner", "Operations");
+            decision.SetShapeData("Owner", "Compliance");
+            archive.SetShapeData("Owner", "Records");
 
             page.SelectWithData("Owner", "Operations")
                 .Fill(Color.FromRgb(224, 244, 255))
@@ -39,7 +39,7 @@ namespace OfficeIMO.Examples.Visio {
                 .Arrows(null, OfficeLineMarkerKind.Triangle)
                 .Label("handoff");
 
-            page.SelectConnectors(connector => connector.EndShape is { } target && target.Data.TryGetValue("Owner", out string? owner) && owner == "Records")
+            page.SelectConnectors(connector => connector.EndShape is { } target && target.GetShapeDataValue("Owner") == "Records")
                 .Stroke(Color.FromRgb(91, 155, 213), dashStyle: OfficeStrokeDashStyle.Dash);
 
             document.Save();

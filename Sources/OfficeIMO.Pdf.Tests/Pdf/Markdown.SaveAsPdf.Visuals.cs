@@ -43,7 +43,7 @@ public class MarkdownSaveAsPdfVisualTests {
     public void ToPdfDocument_MarkdownImageOnlyParagraphInsideQuote_RendersOutsidePanelWithoutThrowing() {
         string dataUri = CreateDataUriPng();
         var quote = new QuoteBlock();
-        quote.ChildBlocks.Add(new ParagraphBlock(new InlineSequence().Image("Inline badge", dataUri, "Inline badge caption")));
+        quote.AddChildBlock(new ParagraphBlock(new InlineSequence().Image("Inline badge", dataUri, "Inline badge caption")));
         MarkdownDocument document = MarkdownDocument.Create();
         document.Add(quote);
 
@@ -60,11 +60,11 @@ public class MarkdownSaveAsPdfVisualTests {
     public void ToPdfDocument_MarkdownImageOnlyListContinuationInsideQuote_RendersOutsidePanelWithoutThrowing() {
         string dataUri = CreateDataUriPng();
         var item = ListItem.Text("Evidence");
-        item.AdditionalParagraphs.Add(new InlineSequence().Image("Inline badge", dataUri, "Inline badge caption"));
+        item.AddAdditionalParagraph(new InlineSequence().Image("Inline badge", dataUri, "Inline badge caption"));
         var list = new UnorderedListBlock();
-        list.Items.Add(item);
+        list.AddItem(item);
         var quote = new QuoteBlock();
-        quote.ChildBlocks.Add(list);
+        quote.AddChildBlock(list);
         MarkdownDocument document = MarkdownDocument.Create();
         document.Add(quote);
 

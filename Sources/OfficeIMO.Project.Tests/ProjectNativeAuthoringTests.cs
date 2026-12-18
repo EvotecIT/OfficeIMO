@@ -193,9 +193,9 @@ public sealed class ProjectNativeAuthoringTests {
         using var document = Create(); document.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 1);
         Assert.Contains(document.AssessSave(Native()).Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
         document.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
-        document.Title = "Invalid\0title";
+        document.Properties.Title = "Invalid\0title";
         Assert.Contains(document.AssessSave(Native()).Diagnostics, d => d.Code == "PROJECT_NATIVE_METADATA_VALUE");
-        document.Title = "Valid";
+        document.Properties.Title = "Valid";
         for (int i = 0; i < 1010; i++) document.Tasks.Add("Task " + i).Notes = "Note with\0embedded null";
         var report = document.AssessSave(Native());
         Assert.True(report.HasErrors); Assert.Contains(report.Diagnostics, d => d.Code == "PROJECT_NATIVE_DIAGNOSTICS_TRUNCATED");
@@ -375,7 +375,7 @@ public sealed class ProjectNativeAuthoringTests {
     }
 
     internal static ProjectDocument Create() {
-        var document = ProjectDocument.Create(); document.Name = "Native project"; document.Title = "Native title";
+        var document = ProjectDocument.Create(); document.Name = "Native project"; document.Properties.Title = "Native title";
         document.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0); document.Settings.ScheduleFromStart = true;
         document.Calendar = document.Calendars.AddStandardWorkingWeek();
         var summary = document.Tasks.AddSummary("Delivery"); summary.DisplayId = 1;

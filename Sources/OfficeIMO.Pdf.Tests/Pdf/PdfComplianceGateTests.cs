@@ -663,7 +663,7 @@ public class PdfComplianceGateTests {
             .H1("Accessible PDF")
             .Paragraph(p => {
                 p.AddText("This fixture exercises reading order, Unicode text, accessible links, annotations, forms, and figures. ");
-                p.AddLink("Visit the OfficeIMO project", "https://officeimo.net/", contents: "OfficeIMO project website");
+                p.AddHyperlink("Visit the OfficeIMO project", "https://officeimo.net/", contents: "OfficeIMO project website");
             })
             .Image(CreateOnePixelPng(), 12, 12, altText: "Decorative sample pixel")
             .TextAnnotation("Accessibility review note", width: 18, height: 18)

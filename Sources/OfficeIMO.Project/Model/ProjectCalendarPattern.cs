@@ -143,7 +143,7 @@ internal sealed class ProjectCalendarPattern {
             rule.WeekOrdinal = Position == 4 ? -1 : Position + 1;
         }
         if (Type == 6 && (Mask & 1) != 0) rule.FirstDayOfWeek = DayOfWeek.Sunday;
-        foreach (var day in _days) rule.DaysOfWeek.Add(day);
+        rule.DaysOfWeek = _days.ToArray();
         return rule;
     }
 

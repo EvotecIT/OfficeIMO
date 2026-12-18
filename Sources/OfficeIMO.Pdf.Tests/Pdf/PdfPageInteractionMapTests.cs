@@ -30,7 +30,7 @@ public class PdfPageInteractionMapTests {
     [Fact]
     public void InteractionMap_ProjectsTextLinksAnnotationsAndWidgets() {
         byte[] source = PdfDocument.Create()
-            .Paragraph(paragraph => { paragraph.AddText("Selectable text "); paragraph.AddLink("project", "https://officeimo.net/"); })
+            .Paragraph(paragraph => { paragraph.AddText("Selectable text "); paragraph.AddHyperlink("project", "https://officeimo.net/"); })
             .TextField("Person.Name", value: "Ada")
             .ToBytes();
         source = PdfAnnotationEditor.AddStampAnnotation(
@@ -61,7 +61,7 @@ public class PdfPageInteractionMapTests {
     [Fact]
     public void InteractionMap_AppliesCropAndPageRotationToVisualCoordinates() {
         byte[] source = PdfDocument.Create()
-            .Paragraph(paragraph => paragraph.AddLink("rotated link", "https://example.com/rotated"))
+            .Paragraph(paragraph => paragraph.AddHyperlink("rotated link", "https://example.com/rotated"))
             .ToBytes();
         source = PdfPageEditor.SetCropBox(source, 0, 200, 595, 842);
         source = PdfPageEditor.RotatePages(source, 90);

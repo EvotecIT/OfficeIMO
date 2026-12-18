@@ -90,14 +90,14 @@ public sealed class IWorkPagesMixedSizeListTests {
                 .Elements<W.Level>().Single(value => value.LevelIndex!.Value == item.ListLevel);
             Assert.Equal((item.Runs[0].Style.FontSizePoints!.Value * 2).ToString(System.Globalization.CultureInfo.InvariantCulture),
                 level.NumberingSymbolRunProperties!.FontSize!.Val!.Value);
-            Assert.Equal(item.ListFontName, level.NumberingSymbolRunProperties.RunFonts!.Ascii!.Value);
+            Assert.Equal(item.ListFontFamily, level.NumberingSymbolRunProperties.RunFonts!.Ascii!.Value);
             double textOffset = item.Style.TextStyle.FontSizePoints!.Value * item.ListLayout!.TextIndentEm;
             Assert.Equal(((item.ListLayout.MarkerIndentPoints + textOffset) * 20).ToString(System.Globalization.CultureInfo.InvariantCulture),
                 properties.Indentation!.Left!.Value);
             Assert.Equal((textOffset * 20).ToString(System.Globalization.CultureInfo.InvariantCulture),
                 properties.Indentation.Hanging!.Value);
             var runs = numbered[index].Elements<W.Run>().Where(run => run.InnerText.Length > 0).ToArray();
-            Assert.Equal(item.Runs.Select(run => run.Style.FontName), runs.Select(run => run.RunProperties!.RunFonts!.Ascii!.Value));
+            Assert.Equal(item.Runs.Select(run => run.Style.FontFamily), runs.Select(run => run.RunProperties!.RunFonts!.Ascii!.Value));
             Assert.Equal(item.Runs.Select(run => (run.Style.FontSizePoints!.Value * 2).ToString(System.Globalization.CultureInfo.InvariantCulture)),
                 runs.Select(run => run.RunProperties!.FontSize!.Val!.Value));
         }

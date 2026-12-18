@@ -51,7 +51,7 @@ namespace OfficeIMO.Examples.Word {
             sa.AddNode("Step 3");
             sa.AddNode("Step 4");
             // Insert a review step at position 2
-            sa.InsertNodeAt(2, "Review");
+            sa.AddNode("Review", 2);
             // Remove the last one
             sa.RemoveNodeAt(sa.NodeCount - 1);
             // Set final texts
@@ -76,7 +76,7 @@ namespace OfficeIMO.Examples.Word {
             sa.AddNode("C");
             sa.AddNode("D");
             // Insert at second position
-            sa.InsertNodeAt(1, "AB");
+            sa.AddNode("AB", 1);
             // Remove a later one
             if (sa.NodeCount > 3) sa.RemoveNodeAt(3);
             // Replace remaining texts in cycle order

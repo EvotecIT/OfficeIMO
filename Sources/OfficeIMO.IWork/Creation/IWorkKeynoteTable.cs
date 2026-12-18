@@ -7,8 +7,8 @@ namespace OfficeIMO.IWork;
 /// Text wrapping is enabled; row resizing, formulas, merges and selected cell formatting are not applied.</remarks>
 public sealed class IWorkKeynoteTable : IWorkKeynoteCreationDrawable {
     internal IWorkKeynoteTable(IWorkTableData data, float left, float top, float width, float height,
-        string name, string fontName, float fontSize, OfficeColor color) {
-        Data = new IWorkNativeTableData(data, left, top, width, height, name, fontName, fontSize, color);
+        string name, string fontFamily, float fontSize, OfficeColor color) {
+        Data = new IWorkNativeTableData(data, left, top, width, height, name, fontFamily, fontSize, color);
     }
 
     internal IWorkNativeTableData Data { get; }
@@ -24,7 +24,7 @@ public sealed class IWorkKeynoteTable : IWorkKeynoteCreationDrawable {
     /// <summary>Gets the unrotated table frame.</summary>
     public IWorkGeometry Geometry => Data.Geometry;
     /// <summary>Gets the font shared by all cells.</summary>
-    public string FontName => Data.FontName;
+    public string FontFamily => Data.FontFamily;
     internal float FontSizePoints => Data.FontSizePoints;
     /// <summary>Gets the font size shared by all cells.</summary>
     public OfficeLength FontSize => IWorkUnits.FromPoints(FontSizePoints);

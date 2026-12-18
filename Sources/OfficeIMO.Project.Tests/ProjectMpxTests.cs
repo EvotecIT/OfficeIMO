@@ -152,8 +152,8 @@ public sealed class ProjectMpxTests {
             case "task custom": var taskValue = task.CustomFields.Add(); taskValue.FieldId = "188743731"; taskValue.Value = string.Empty; break;
             case "resource custom": var resourceValue = resource.CustomFields.Add(); resourceValue.FieldId = "205520904"; resourceValue.Value = string.Empty; break;
             case "project name": project.Name = string.Empty; break;
-            case "project company": project.Company = string.Empty; break;
-            case "project manager": project.Manager = string.Empty; break;
+            case "project company": project.Properties.Company = string.Empty; break;
+            case "project manager": project.Properties.Manager = string.Empty; break;
             case "currency": project.Settings.CurrencySymbol = string.Empty; break;
         }
         var diagnostic = Assert.Single(project.AssessSave(Options(false)).Diagnostics,

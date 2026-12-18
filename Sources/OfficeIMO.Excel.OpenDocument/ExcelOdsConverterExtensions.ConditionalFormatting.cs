@@ -11,7 +11,7 @@ public static partial class ExcelOdsConverterExtensions {
 
     private sealed class OdsConditionalStylePlan {
         internal OdsConditionalStylePlan(ExcelConditionalFormattingOperator comparison, string formula1,
-            string? formula2, string? fillColor, string? fontColor,
+            string? formula2, OfficeColor? fillColor, OfficeColor? fontColor,
             bool? bold, bool? italic, bool? underline, bool? strike, string? fontName, double? fontSizePoints) {
             Comparison = comparison;
             Formula1 = formula1;
@@ -29,8 +29,8 @@ public static partial class ExcelOdsConverterExtensions {
         internal ExcelConditionalFormattingOperator Comparison { get; }
         internal string Formula1 { get; }
         internal string? Formula2 { get; }
-        internal string? FillColor { get; }
-        internal string? FontColor { get; }
+        internal OfficeColor? FillColor { get; }
+        internal OfficeColor? FontColor { get; }
         internal bool? Bold { get; }
         internal bool? Italic { get; }
         internal bool? Underline { get; }
@@ -114,8 +114,8 @@ public static partial class ExcelOdsConverterExtensions {
             && fontName == null && !fontSizePoints.HasValue)
             return null;
         return new OdsConditionalStylePlan(comparison, formula1, formula2,
-            fill.HasValue ? "FF" + fill.Value.ToString().Substring(1) : null,
-            fontColor.HasValue ? "FF" + fontColor.Value.ToString().Substring(1) : null,
+            fill.HasValue ? OfficeColor.Parse(fill.Value.ToString()) : null,
+            fontColor.HasValue ? OfficeColor.Parse(fontColor.Value.ToString()) : null,
             bold, italic, underline, strike, fontName, fontSizePoints);
     }
 
@@ -203,17 +203,17 @@ public static partial class ExcelOdsConverterExtensions {
             if (limits.Contains(entry.Key) || entry.Value.Count == 0) continue;
             // Excel inserts each new rule before existing rules on the sheet.
             foreach (OdsConditionalStylePlan plan in plans[entry.Key]!.Reverse()) {
-                sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
+                sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
                     Source = ExcelConditionalFormattingSource.Standard,
                     Range = string.Join(" ", entry.Value),
-                    Type = "CellIs",
+                    Type = ExcelConditionalFormatType.CellIs,
                     StopIfTrue = true,
-                    Operator = plan.Comparison.ToString(),
+                    Operator = plan.Comparison,
                     Formulas = plan.Formula2 == null
                         ? new[] { plan.Formula1 }
                         : new[] { plan.Formula1, plan.Formula2 },
-                    DifferentialFillColorArgb = plan.FillColor,
-                    DifferentialFontColorArgb = plan.FontColor,
+                    DifferentialFillColor = plan.FillColor,
+                    DifferentialFontColor = plan.FontColor,
                     DifferentialFontBold = plan.Bold,
                     DifferentialFontItalic = plan.Italic,
                     DifferentialFontUnderline = plan.Underline,

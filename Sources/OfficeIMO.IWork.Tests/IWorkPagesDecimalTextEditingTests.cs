@@ -50,7 +50,7 @@ public sealed class IWorkPagesDecimalTextEditingTests {
         for (int index = 0; index < before.Paragraphs.Count; index++) {
             Assert.Equal(before.Paragraphs[index].ListLayout?.MarkerIndentPoints, after.Paragraphs[index].ListLayout?.MarkerIndentPoints);
             Assert.Equal(before.Paragraphs[index].ListLayout?.TextIndentEm, after.Paragraphs[index].ListLayout?.TextIndentEm);
-            Assert.Equal(before.Paragraphs[index].Style.TextStyle.FontName, after.Paragraphs[index].Style.TextStyle.FontName);
+            Assert.Equal(before.Paragraphs[index].Style.TextStyle.FontFamily, after.Paragraphs[index].Style.TextStyle.FontFamily);
         }
         CheckWord(saved);
         Assert.Contains(before.Paragraphs, p => p.Text == "Parent seven");

@@ -133,12 +133,12 @@ public partial class VisioDocument {
         WriteTextBlockCells(writer, ns, shape.TextStyle);
         WriteCell(writer, ns, "ShapeSplit", 1);
         WriteCell(writer, ns, "QuickStyleType", 2);
-        WriteConnectionSection(writer, ns, shape.ConnectionPoints);
+        WriteConnectionSection(writer, ns, shape.ConnectionPointList);
         WriteMasterUserSection(writer, ns);
         WriteMasterCharacterSection(writer, ns, shape.TextStyle);
         WriteParaSection(writer, ns, shape.TextStyle);
         WriteHyperlinkSection(writer, ns, shape.HyperlinkList);
-        WriteDataSection(writer, ns, shape.Data, shape.PreservedDataRows, shapeDataRows: shape.ShapeData, sectionName: shape.ShapeDataSectionName);
+        WriteDataSection(writer, ns, shape.Data, shape.PreservedDataRows, shapeDataRows: shape.ShapeDataList, sectionName: shape.ShapeDataSectionName);
         WriteTextElement(writer, ns, shape.Text, shape.PreservedTextElement, shape.PreservedTextValue);
         writer.WriteEndElement();
         WritePreservedElements(writer, master.PreservedAdditionalShapeElements);

@@ -4,8 +4,8 @@ using OfficeIMO.Core.Internal.OpenXml;
 namespace OfficeIMO.PowerPoint;
 
 public sealed partial class PowerPointDocument {
-    /// <summary>Reads a detached, editable native VBA project; returns null when no project exists.</summary>
-    public OfficeVbaProject? ReadVbaProject(OfficeVbaReadOptions? options = null) {
+    /// <summary>Reads the VBA project as a detached, editable model; returns null when the presentation has none. Reading never executes macro code.</summary>
+    public OfficeVbaProject? GetVbaProject(OfficeVbaReadOptions? options = null) {
         ThrowIfDisposed();
         options ??= new OfficeVbaReadOptions();
         OfficeVbaProject.ValidateLimits(options.MaxProjectBytes, options.MaxExpandedBytes);
@@ -16,16 +16,17 @@ public sealed partial class PowerPointDocument {
         return bytes == null ? null : OfficeVbaProject.Load(bytes, options);
     }
 
-    /// <summary>Applies a native source project, preserving non-signature child parts and requiring explicit signature removal.</summary>
+    /// <summary>Adds or replaces the VBA project with an edited <see cref="OfficeVbaProject"/>, preserving non-signature child parts.
+    /// A signed project is changed only when <see cref="OfficeVbaEditOptions.RemoveSignatures"/> is set.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal void SetVbaProject(OfficeVbaProject project, OfficeVbaEditOptions? options = null) {
+    public void SetVbaProject(OfficeVbaProject project, OfficeVbaEditOptions? options = null) {
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(project);
         options ??= new OfficeVbaEditOptions();
         if (project.Modules.Any(module => module.Kind == OfficeVbaModuleKind.Document)) {
             throw new ArgumentException("PowerPoint source projects cannot contain document modules bound to another Office host.", nameof(project));
         }
-        byte[] bytes = project.Write(options).GetBytes();
+        byte[] bytes = project.Write(options).ToBytes();
         MutatePackageVbaProject(bytes, options);
     }
 

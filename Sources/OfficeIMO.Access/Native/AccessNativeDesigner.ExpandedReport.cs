@@ -80,7 +80,7 @@ namespace OfficeIMO.Access {
                     27 => p.NativeType == 12 && p.NativeDefaultWidth == 4 && p.Value is string,
                     376 => p.NativeType == 9 && p.NativeDefaultWidth == 0 && p.Payload.Length == 16,
                     0 => p.NativeType == 3 && p.NativeDefaultWidth == 4 && p.Payload.Length == 4 &&
-                        p.Payload.GetBytes().All(b => b == 0xff),
+                        p.Payload.ToBytes().All(b => b == 0xff),
                     _ => false
                 };
                 if (!supported) throw new NotSupportedException("Unexpected desktop text box metadata.");

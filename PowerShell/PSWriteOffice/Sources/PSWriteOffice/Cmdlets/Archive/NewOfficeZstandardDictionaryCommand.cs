@@ -56,7 +56,7 @@ public sealed class NewOfficeZstandardDictionaryCommand : OfficeCmdlet {
             ZstandardDictionary dictionary = ZstandardDictionary.Train(_paths.Select(File.ReadAllBytes), MaxSize, id, _stop.Token);
             _stop.Token.ThrowIfCancellationRequested();
             if (OutputPath != null) {
-                byte[] bytes = dictionary.ToArray();
+                byte[] bytes = dictionary.ToBytes();
                 OfficeFile.Write(ResolveOutputPath(OutputPath), output => output.Write(bytes, 0, bytes.Length),
                     Force ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail);
             }

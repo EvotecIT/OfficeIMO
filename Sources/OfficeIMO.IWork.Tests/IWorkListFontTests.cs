@@ -15,7 +15,7 @@ public sealed partial class IWorkBoundaryTests {
         IWorkDocument source = IWorkDocument.Load(package, kind);
         IWorkTextParagraph sourceParagraph = Assert.Single(Assert.Single(
             ReadSelectedRichTable(source, kind).Item1.Cells).RichText!.Paragraphs);
-        Assert.Equal("Courier New", sourceParagraph.ListFontName);
+        Assert.Equal("Courier New", sourceParagraph.ListFontFamily);
         var policy = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         if (kind == IWorkDocumentKind.Pages) {
@@ -67,7 +67,7 @@ public sealed partial class IWorkBoundaryTests {
             parentFields: StringField(23, "Symbol"));
         var source = IWorkDocument.Load(package);
         IWorkTextContent text = Assert.Single(ReadSelectedRichTable(source, IWorkDocumentKind.Numbers).Item1.Cells).RichText!;
-        Assert.Equal(expected, Assert.Single(text.Paragraphs).ListFontName);
+        Assert.Equal(expected, Assert.Single(text.Paragraphs).ListFontFamily);
         Assert.Equal(complete, text.IsFormattingComplete);
         if (!complete) {
             package.Position = 0;

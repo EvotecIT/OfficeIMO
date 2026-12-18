@@ -27,7 +27,7 @@ public sealed class PdfSemanticTextEncodingTests {
         Assert.Equal(text, independent.Information.Title);
         Assert.Equal(text, Assert.Single(GetActualText(independent.GetPage(1).GetMarkedContents())));
         Assert.Equal(text.Replace('\u00A0', ' '), PdfReadDocument.Open(bytes).ExtractText().Trim());
-        Assert.Equal(text, PdfInspector.Inspect(bytes).Metadata.Title);
+        Assert.Equal(text, PdfInspector.Inspect(bytes).Properties.Title);
     }
 
     [Theory]
@@ -58,7 +58,7 @@ public sealed class PdfSemanticTextEncodingTests {
     public void GeneratedOutlineTitlesAndLinkCommentsKeepUnicode(string text) {
         byte[] bytes = PdfDocument.Create()
             .Canvas(canvas => canvas.Outline(text, 1, global::OfficeIMO.OfficeLength.Points(10D)))
-            .Paragraph(paragraph => paragraph.AddLink("Link", "https://evotec.xyz/", contents: text))
+            .Paragraph(paragraph => paragraph.AddHyperlink("Link", "https://evotec.xyz/", contents: text))
             .ToBytes();
 
         PdfDocumentInfo info = PdfInspector.Inspect(bytes);

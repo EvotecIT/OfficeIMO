@@ -24,8 +24,8 @@ public sealed class BibliographyReviewWave55RegressionTests {
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book };
         if (owner == "title") item.Title = value;
         else if (owner == "pages") item.Pages = value;
-        else item.Dates.Add(new BibliographyDate { Role = BibliographyDateRole.Issued, Literal = value });
-        document.Items.Add(item);
+        else item.AddDate(new BibliographyDate { Role = BibliographyDateRole.Issued, Literal = value });
+        document.AddItem(item);
 
         BibliographyCancellationTest.AssertObserved(token =>
             EndNoteXmlCodec.Write(document, new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical }, new BibliographyConversionReport(), token));
@@ -40,8 +40,8 @@ public sealed class BibliographyReviewWave55RegressionTests {
         string value = new string('x', 4095) + "😀";
         string xml = comment ? "<metadata><!--" + value + "--></metadata>" : "<metadata>" + value + "</metadata>";
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.EndNoteXml });
-        document.NativeEntries.Add(new BibliographyNativeEntry(BibliographyFormat.EndNoteXml, kind, xml, "metadata"));
-        document.Items.Add(new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Title" });
+        document.AddNativeEntry(new BibliographyNativeEntry(BibliographyFormat.EndNoteXml, kind, xml, "metadata"));
+        document.AddItem(new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Title" });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyNativeEntry reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).NativeEntries,

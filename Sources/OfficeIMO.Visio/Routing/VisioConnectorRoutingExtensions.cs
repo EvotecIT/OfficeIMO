@@ -40,8 +40,8 @@ namespace OfficeIMO.Visio {
                 replacement.Add(new VisioConnectorWaypoint(x, y));
             }
 
-            connector.Waypoints.Clear();
-            foreach (VisioConnectorWaypoint waypoint in replacement) connector.Waypoints.Add(waypoint);
+            connector.WaypointList.Clear();
+            foreach (VisioConnectorWaypoint waypoint in replacement) connector.WaypointList.Add(waypoint);
             connector.RoutingKind = ConnectorKind.RightAngle;
             connector.PreservedGeometrySections.Clear();
             return connector;
@@ -242,7 +242,7 @@ namespace OfficeIMO.Visio {
         public static VisioConnector ClearRoute(this VisioConnector connector) {
             ArgumentNullException.ThrowIfNull(connector);
 
-            connector.Waypoints.Clear();
+            connector.WaypointList.Clear();
             connector.RoutingKind = ConnectorKind.Dynamic;
             connector.PreservedGeometrySections.Clear();
             return connector;

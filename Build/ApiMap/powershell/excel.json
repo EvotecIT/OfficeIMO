@@ -9000,7 +9000,7 @@
       "alias": "ExcelValidation",
       "status": "new",
       "synopsis": "Adds a data validation rule to a range or a header column.",
-      "outputType": "OfficeIMO.Excel.ExcelDataValidationInfo",
+      "outputType": "OfficeIMO.Excel.ExcelDataValidation",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -9553,7 +9553,7 @@
       "alias": null,
       "status": "renamed",
       "synopsis": "Sets prompt and error messages on existing validation rules.",
-      "outputType": "OfficeIMO.Excel.ExcelDataValidationInfo",
+      "outputType": "OfficeIMO.Excel.ExcelDataValidation",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -9799,7 +9799,7 @@
       "alias": null,
       "status": "renamed",
       "synopsis": "Gets data validation rules from worksheets.",
-      "outputType": "OfficeIMO.Excel.ExcelDataValidationInfo",
+      "outputType": "OfficeIMO.Excel.ExcelDataValidation",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -9976,7 +9976,7 @@
       "alias": "ExcelConditionalFormat",
       "status": "new",
       "synopsis": "Adds a conditional format: a rule, color scale, data bar or icon set.",
-      "outputType": "OfficeIMO.Excel.ExcelConditionalFormattingInfo",
+      "outputType": "OfficeIMO.Excel.ExcelConditionalFormat",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -10895,7 +10895,7 @@
       "alias": null,
       "status": "renamed",
       "synopsis": "Gets conditional formatting rules from worksheets.",
-      "outputType": "OfficeIMO.Excel.ExcelConditionalFormattingInfo",
+      "outputType": "OfficeIMO.Excel.ExcelConditionalFormat",
       "shouldProcess": false,
       "parameterSets": [
         {

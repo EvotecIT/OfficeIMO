@@ -1942,12 +1942,6 @@ OfficeIMO.Word.WordDocument.AddShape(OfficeIMO.Drawing.OfficePresetShapeType typ
 OfficeIMO.Word.WordDocument.AddSmartArt(OfficeIMO.Drawing.OfficeDiagramKind kind) -> OfficeIMO.Word.WordSmartArt!
 OfficeIMO.Word.WordDocument.AddTableOfContents(OfficeIMO.Word.WordTableOfContentsStyle tableOfContentStyle = OfficeIMO.Word.WordTableOfContentsStyle.Template1, int minLevel = 1, int maxLevel = 3, string? title = null, bool insertAtTop = false) -> OfficeIMO.Word.WordTableOfContents!
 OfficeIMO.Word.WordDocument.AddTextBox(string! text, OfficeIMO.Word.WordTextBoxOptions? options = null) -> OfficeIMO.Word.WordTextBox!
-OfficeIMO.Word.WordDocument.AddVbaProject(System.IO.Stream! stream) -> OfficeIMO.Word.WordVbaProject!
-OfficeIMO.Word.WordDocument.AddVbaProject(System.IO.Stream! stream, long maxBytes) -> OfficeIMO.Word.WordVbaProject!
-OfficeIMO.Word.WordDocument.AddVbaProject(byte[]! bytes) -> OfficeIMO.Word.WordVbaProject!
-OfficeIMO.Word.WordDocument.AddVbaProject(byte[]! bytes, long maxBytes) -> OfficeIMO.Word.WordVbaProject!
-OfficeIMO.Word.WordDocument.AddVbaProject(string! path) -> OfficeIMO.Word.WordVbaProject!
-OfficeIMO.Word.WordDocument.AddVbaProject(string! path, long maxBytes) -> OfficeIMO.Word.WordVbaProject!
 OfficeIMO.Word.WordDocument.AppendDocument(OfficeIMO.Word.WordDocument! source, OfficeIMO.Word.WordDocumentMergeOptions? options = null) -> void
 OfficeIMO.Word.WordDocument.AssessLegacyDocWrite(OfficeIMO.Word.WordSaveOptions? options = null) -> OfficeIMO.Word.Legacy.DocWriteAssessment!
 OfficeIMO.Word.WordDocument.BuildingBlocks.get -> OfficeIMO.Word.WordBuildingBlocks!
@@ -1962,7 +1956,6 @@ OfficeIMO.Word.WordDocument.GetContentControl<T>(string! tagOrAlias, OfficeIMO.W
 OfficeIMO.Word.WordDocument.GetCustomXmlPart(string! storeItemIdOrNamespace) -> OfficeIMO.Word.WordCustomXmlPart?
 OfficeIMO.Word.WordDocument.GetEmbeddedPayloads(OfficeIMO.OfficeEmbeddedPayloadInspectionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeEmbeddedPayloadInfo!>!
 OfficeIMO.Word.WordDocument.GetFormField(string! name) -> OfficeIMO.Word.WordFormField?
-OfficeIMO.Word.WordDocument.GetVbaProject() -> OfficeIMO.Word.WordVbaProject?
 OfficeIMO.Word.WordDocument.GetVbaProjectBytes(long maxBytes = 67108864) -> byte[]?
 OfficeIMO.Word.WordDocument.HasVbaProject.get -> bool
 OfficeIMO.Word.WordDocument.Hyperlinks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordHyperlink!>!
@@ -2295,7 +2288,6 @@ OfficeIMO.Word.WordMailMergeTemplateIssueKind.MalformedMergeField = 10 -> Office
 OfficeIMO.Word.WordMailMergeTemplateIssueKind.UnsupportedMergeFieldFormatting = 9 -> OfficeIMO.Word.WordMailMergeTemplateIssueKind
 OfficeIMO.Word.WordPackagePart
 OfficeIMO.Word.WordPackagePart.ContentType.get -> string!
-OfficeIMO.Word.WordPackagePart.ReadBytes() -> byte[]!
 OfficeIMO.Word.WordPackagePart.ReadXml() -> string!
 OfficeIMO.Word.WordPackagePart.Relationships.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordPackageRelationship!>!
 OfficeIMO.Word.WordPackagePart.ReplaceBytes(byte[]! content) -> void
@@ -2653,9 +2645,7 @@ OfficeIMO.Word.WordStyleCollection.GetOrAdd(OfficeIMO.Word.WordParagraphStyle st
 OfficeIMO.Word.WordStyleCollection.this[int index].get -> OfficeIMO.Word.WordStyle!
 OfficeIMO.Word.WordTabStopInfo.Alignment.get -> OfficeIMO.Word.WordTabAlignment
 OfficeIMO.Word.WordTabStopInfo.Leader.get -> OfficeIMO.Word.WordTabLeader
-OfficeIMO.Word.WordTable.AddColumn(int? index = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordTableCell!>!
 OfficeIMO.Word.WordTable.AddComment(string! text, string! author, string! initials) -> OfficeIMO.Word.WordComment!
-OfficeIMO.Word.WordTable.AddRow(int? index = null) -> OfficeIMO.Word.WordTableRow!
 OfficeIMO.Word.WordTable.AddRowFromTemplate(OfficeIMO.Word.WordTableRow! row) -> OfficeIMO.Word.WordTableRow!
 OfficeIMO.Word.WordTable.Alignment.get -> OfficeIMO.OfficeHorizontalAlignment?
 OfficeIMO.Word.WordTable.AllowRowBreakAcrossPages.get -> bool
@@ -2750,7 +2740,6 @@ OfficeIMO.Word.WordTableScope.GridColumnWidths(System.Collections.Generic.IReadO
 OfficeIMO.Word.WordTableScope.LastColumn(bool value = true) -> OfficeIMO.Word.WordTableScope!
 OfficeIMO.Word.WordTableScope.LastRow(bool value = true) -> OfficeIMO.Word.WordTableScope!
 OfficeIMO.Word.WordTableScope.RepeatHeaderRow(bool value = true) -> OfficeIMO.Word.WordTableScope!
-OfficeIMO.Word.WordTableScope.Row(int? index = null, System.Action<OfficeIMO.Word.WordTableRowScope!>? configure = null) -> OfficeIMO.Word.WordTableScope!
 OfficeIMO.Word.WordTableScope.RowHeights(System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeLength?>! value) -> OfficeIMO.Word.WordTableScope!
 OfficeIMO.Word.WordTextBox.AltText.get -> string?
 OfficeIMO.Word.WordTextBox.AltText.set -> void
@@ -2802,14 +2791,6 @@ OfficeIMO.Word.WordTextWrapping.Through = 3 -> OfficeIMO.Word.WordTextWrapping
 OfficeIMO.Word.WordTextWrapping.Tight = 2 -> OfficeIMO.Word.WordTextWrapping
 OfficeIMO.Word.WordTextWrapping.TopAndBottom = 4 -> OfficeIMO.Word.WordTextWrapping
 OfficeIMO.Word.WordTheme.GetColor(OfficeIMO.OfficeColorRole role) -> OfficeIMO.OfficeColor?
-OfficeIMO.Word.WordVbaProject
-OfficeIMO.Word.WordVbaProject.Document.get -> OfficeIMO.Word.WordDocument!
-OfficeIMO.Word.WordVbaProject.Modules.get -> System.Collections.Generic.IReadOnlyList<string!>!
-OfficeIMO.Word.WordVbaProject.PartUri.get -> string!
-OfficeIMO.Word.WordVbaProject.Remove() -> void
-OfficeIMO.Word.WordVbaProject.RemoveModule(string! name) -> bool
-OfficeIMO.Word.WordVbaProject.Save(string! path, long maxBytes = 67108864) -> void
-OfficeIMO.Word.WordVbaProject.ToBytes(long maxBytes = 67108864) -> byte[]!
 OfficeIMO.Word.WordWatermark.Rotation.get -> double?
 OfficeIMO.Word.WordWatermarkOptions
 OfficeIMO.Word.WordWatermarkOptions.Color.get -> OfficeIMO.OfficeColor?
@@ -3101,9 +3082,6 @@ OfficeIMO.Word.WordLoadOptions.Clone() -> OfficeIMO.Word.WordLoadOptions!
 *REMOVED*OfficeIMO.Word.WordListLevel.IndentationLeft.get -> OfficeIMO.OfficeLength
 *REMOVED*OfficeIMO.Word.WordListLevel.IndentationLeft.set -> void
 *REMOVED*static OfficeIMO.Word.WordListLevelFluent.IndentationLeft(this OfficeIMO.Word.WordListLevel! wordListLevel, OfficeIMO.OfficeLength value) -> OfficeIMO.Word.WordListLevel!
-OfficeIMO.Word.WordListLevel.LeftIndent.get -> OfficeIMO.OfficeLength
-OfficeIMO.Word.WordListLevel.LeftIndent.set -> void
-static OfficeIMO.Word.WordListLevelFluent.LeftIndent(this OfficeIMO.Word.WordListLevel! wordListLevel, OfficeIMO.OfficeLength value) -> OfficeIMO.Word.WordListLevel!
 OfficeIMO.Word.WordCaptionListRefreshOptionsFluent
 OfficeIMO.Word.WordCustomXmlPartFluent
 OfficeIMO.Word.WordFormFieldFluent
@@ -3159,3 +3137,41 @@ static OfficeIMO.Word.WordWriterSectionOptionsFluent.Margin(this OfficeIMO.Word.
 static OfficeIMO.Word.WordWriterSectionOptionsFluent.Orientation(this OfficeIMO.Word.WordWriterSectionOptions! wordWriterSectionOptions, OfficeIMO.OfficePageOrientation value) -> OfficeIMO.Word.WordWriterSectionOptions!
 static OfficeIMO.Word.WordWriterSectionOptionsFluent.PageHeight(this OfficeIMO.Word.WordWriterSectionOptions! wordWriterSectionOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Word.WordWriterSectionOptions!
 static OfficeIMO.Word.WordWriterSectionOptionsFluent.PageWidth(this OfficeIMO.Word.WordWriterSectionOptions! wordWriterSectionOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Word.WordWriterSectionOptions!
+*REMOVED*OfficeIMO.Word.WordDocument.AddParagraph(OfficeIMO.Word.WordParagraph? wordParagraph = null) -> OfficeIMO.Word.WordParagraph!
+*REMOVED*OfficeIMO.Word.WordDocument.BibliographySources.get -> System.Collections.Generic.IDictionary<string!, OfficeIMO.Word.WordBibliographySource!>!
+*REMOVED*OfficeIMO.Word.WordDocument.DocumentVariables.get -> System.Collections.Generic.IDictionary<string!, string!>!
+*REMOVED*OfficeIMO.Word.WordDocument.GetDocumentVariable(string! name) -> string?
+*REMOVED*OfficeIMO.Word.WordDocument.InsertParagraphAt(int index, OfficeIMO.Word.WordParagraph? paragraph = null) -> OfficeIMO.Word.WordParagraph!
+*REMOVED*OfficeIMO.Word.WordDocument.InsertTableAfter(OfficeIMO.Word.WordParagraph! anchor, OfficeIMO.Word.WordTable! table) -> OfficeIMO.Word.WordTable!
+*REMOVED*OfficeIMO.Word.WordDocument.ReadVbaProject(OfficeIMO.OfficeVbaReadOptions? options = null) -> OfficeIMO.OfficeVbaProject?
+*REMOVED*OfficeIMO.Word.WordDocument.RemoveDocumentVariable(string! name) -> void
+*REMOVED*OfficeIMO.Word.WordDocument.RemoveDocumentVariableAt(int index) -> void
+*REMOVED*OfficeIMO.Word.WordSmartArt.AddNode(string! text) -> OfficeIMO.Word.WordSmartArtNode!
+*REMOVED*OfficeIMO.Word.WordSmartArt.InsertNodeAt(int index, string! text) -> void
+*REMOVED*OfficeIMO.Word.WordTable.InsertColumn(int index, params object?[]! values) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordTableCell!>!
+*REMOVED*OfficeIMO.Word.WordTable.InsertRow(int index, params object?[]! values) -> OfficeIMO.Word.WordTableRow!
+*REMOVED*OfficeIMO.Word.WordTemplateImage.Content.get -> byte[]!
+*REMOVED*OfficeIMO.Word.WordTemplateImage.WordTemplateImage(byte[]! content, string! fileName, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, string! altText = "") -> void
+OfficeIMO.Word.WordTableScope.Row(int? index = null, System.Collections.Generic.IReadOnlyList<object?>? values = null, System.Action<OfficeIMO.Word.WordTableRowScope!>? configure = null) -> OfficeIMO.Word.WordTableScope!
+static OfficeIMO.Word.WordListLevelFluent.IndentStart(this OfficeIMO.Word.WordListLevel! wordListLevel, OfficeIMO.OfficeLength value) -> OfficeIMO.Word.WordListLevel!
+OfficeIMO.Word.WordTemplateImage.WordTemplateImage(byte[]! bytes, string! fileName, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, string! altText = "") -> void
+OfficeIMO.Word.WordTemplateImage.Bytes.get -> byte[]!
+OfficeIMO.Word.WordDocument.RemoveDocumentVariable(string! name) -> bool
+OfficeIMO.Word.WordDocument.AddBibliographySource(OfficeIMO.Word.WordBibliographySource! source) -> OfficeIMO.Word.WordBibliographySource!
+OfficeIMO.Word.WordDocument.RemoveBibliographySource(string! tag) -> bool
+OfficeIMO.Word.WordDocument.DocumentVariables.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+OfficeIMO.Word.WordDocument.BibliographySources.get -> System.Collections.Generic.IReadOnlyDictionary<string!, OfficeIMO.Word.WordBibliographySource!>!
+OfficeIMO.Word.WordDocument.SetVbaProjectBytes(byte[]! bytes) -> void
+OfficeIMO.Word.WordDocument.SetVbaProjectBytes(System.IO.Stream! stream, long maxBytes = 67108864) -> void
+OfficeIMO.Word.WordDocument.AddParagraph(OfficeIMO.Word.WordParagraph? wordParagraph = null, int? index = null) -> OfficeIMO.Word.WordParagraph!
+OfficeIMO.Word.WordDocument.GetVbaProject(OfficeIMO.OfficeVbaReadOptions? options = null) -> OfficeIMO.OfficeVbaProject?
+OfficeIMO.Word.WordDocument.SetVbaProject(OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaEditOptions? options = null) -> void
+OfficeIMO.Word.WordSmartArt.AddNode(string! text, int? index = null) -> OfficeIMO.Word.WordSmartArtNode!
+OfficeIMO.Word.WordTable.AddRow(int? index = null, System.Collections.Generic.IReadOnlyList<object?>? values = null) -> OfficeIMO.Word.WordTableRow!
+OfficeIMO.Word.WordTable.AddColumn(int? index = null, System.Collections.Generic.IReadOnlyList<object?>? values = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordTableCell!>!
+OfficeIMO.Word.WordPackagePart.ToBytes() -> byte[]!
+OfficeIMO.Word.WordListLevel.IndentStart.get -> OfficeIMO.OfficeLength
+OfficeIMO.Word.WordListLevel.IndentStart.set -> void
+OfficeIMO.Word.WordImage.Length.get -> long
+OfficeIMO.Word.WordParagraph.AddTableAfter(OfficeIMO.Word.WordTable! table) -> OfficeIMO.Word.WordTable!
+OfficeIMO.Word.WordDocument.RemoveVbaModule(string! name) -> bool

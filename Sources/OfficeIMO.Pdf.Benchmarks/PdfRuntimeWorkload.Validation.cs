@@ -16,7 +16,7 @@ public sealed partial class PdfRuntimeWorkload {
         if (_inspections is not null) {
             if (_inspections.Length != 4) throw new InvalidDataException("Inspection count changed.");
             foreach (PdfDocumentInfo info in _inspections) {
-                if (info.PageCount != Pages || info.Metadata.Title != "OfficeIMO PDF runtime corpus" || info.HasForms || info.HasAnnotations ||
+                if (info.PageCount != Pages || info.Properties.Title != "OfficeIMO PDF runtime corpus" || info.HasForms || info.HasAnnotations ||
                     info.Pages.Any(page => page.Width != PdfRuntimeCorpus.PageWidth || page.Height != PdfRuntimeCorpus.PageHeight)) {
                     throw new InvalidDataException("Inspection did not preserve the complete page geometry.");
                 }

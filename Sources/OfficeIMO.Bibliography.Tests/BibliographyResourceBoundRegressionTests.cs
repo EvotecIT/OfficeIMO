@@ -5,13 +5,13 @@ public sealed class BibliographyResourceBoundRegressionTests {
     public void ReferenceResolutionPreservesDistinctNativeFieldsAndReplacementOrder() {
         var source = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibLatex });
         var child = new BibliographyItem { Key = "child", Type = BibliographyItemType.Book };
-        child.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.BibLatex, "xdata", "parent"));
-        child.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.BibLatex, "f0001", "child value"));
+        child.AddNativeField(new BibliographyNativeField(BibliographyFormat.BibLatex, "xdata", "parent"));
+        child.AddNativeField(new BibliographyNativeField(BibliographyFormat.BibLatex, "f0001", "child value"));
         var parent = new BibliographyItem { Key = "parent", NativeType = "xdata" };
         for (int index = 0; index < 1_000; index++)
-            parent.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.BibLatex, $"f{index:D4}", $"value {index}"));
-        source.Items.Add(child);
-        source.Items.Add(parent);
+            parent.AddNativeField(new BibliographyNativeField(BibliographyFormat.BibLatex, $"f{index:D4}", $"value {index}"));
+        source.AddItem(child);
+        source.AddItem(parent);
 
         BibliographyItem resolved = source.ResolveReferences().Document.Items[0];
 

@@ -241,7 +241,11 @@ public sealed class OfficeInkStroke {
     public string? RecognizedText { get; set; }
 
     /// <summary>Alternative handwriting-recognition candidates, best first.</summary>
-    public IList<string> RecognitionAlternatives { get; } = new List<string>();
+    public IReadOnlyList<string> RecognitionAlternatives {
+        get => _recognitionAlternatives;
+        set => _recognitionAlternatives = value?.ToArray() ?? throw new ArgumentNullException(nameof(value));
+    }
+    private string[] _recognitionAlternatives = Array.Empty<string>();
 
     /// <summary>Adds a sampled point and returns this stroke.</summary>
     public OfficeInkStroke AddPoint(OfficeInkPoint point) {
@@ -361,7 +365,7 @@ public sealed class OfficeInkStroke {
             LanguageId = LanguageId,
             RecognizedText = RecognizedText
         };
-        foreach (string alternative in RecognitionAlternatives) clone.RecognitionAlternatives.Add(alternative);
+        clone.RecognitionAlternatives = RecognitionAlternatives;
         return clone;
     }
 

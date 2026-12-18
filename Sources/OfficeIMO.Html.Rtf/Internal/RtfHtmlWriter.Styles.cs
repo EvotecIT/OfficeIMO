@@ -76,7 +76,7 @@ internal static partial class RtfHtmlWriter {
     }
 
     private static void AddParagraphStyle(Dictionary<string, string> values, string prefix, RtfStyle style) {
-        AddEnum(values, prefix + ".alignment", style.ParagraphAlignment);
+        AddEnum(values, prefix + ".alignment", style.Alignment);
         AddEnum(values, prefix + ".direction", style.ParagraphDirection);
         AddNullableInt(values, prefix + ".leftIndent", style.LeftIndentTwips);
         AddNullableInt(values, prefix + ".rightIndent", style.RightIndentTwips);

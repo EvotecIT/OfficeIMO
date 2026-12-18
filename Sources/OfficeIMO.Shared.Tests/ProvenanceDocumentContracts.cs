@@ -28,7 +28,7 @@ public sealed partial class ProvenanceDocumentContracts {
 
         OfficeProvenanceReport report = HtmlProvenance.Inspect(html);
         OfficeProvenanceRemovalResult result = HtmlProvenance.Remove(html);
-        string output = Encoding.UTF8.GetString(result.ToArray());
+        string output = Encoding.UTF8.GetString(result.ToBytes());
 
         Assert.Equal(2, report.Evidence.Count);
         Assert.Contains(report.Evidence, item => item.Location.StartsWith("HTML/img[src]", StringComparison.Ordinal));
@@ -45,7 +45,7 @@ public sealed partial class ProvenanceDocumentContracts {
         string html = $"<!doctype html><html><head><script type=\"application/c2pa\">{Convert.ToBase64String(CreateManifestStore())}</script></head><body>kept</body></html>";
 
         OfficeProvenanceRemovalResult result = HtmlProvenance.Remove(html);
-        string output = Encoding.UTF8.GetString(result.ToArray());
+        string output = Encoding.UTF8.GetString(result.ToBytes());
 
         Assert.True(result.WasChanged);
         Assert.Empty(result.After.Evidence);
@@ -65,7 +65,7 @@ public sealed partial class ProvenanceDocumentContracts {
         Assert.All(result.Before.Evidence, item => Assert.True(item.IsStructurallyValid));
         Assert.Contains(result.Before.Diagnostics, item => item.Contains("manifest.html.multipleManifests", StringComparison.Ordinal));
         Assert.Empty(result.After.Evidence);
-        string output = Encoding.UTF8.GetString(result.ToArray());
+        string output = Encoding.UTF8.GetString(result.ToBytes());
         Assert.DoesNotContain("application/c2pa", output, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("c2pa-manifest", output, StringComparison.OrdinalIgnoreCase);
     }
@@ -79,7 +79,7 @@ public sealed partial class ProvenanceDocumentContracts {
         Assert.False(result.WasChanged);
         Assert.Single(result.Before.Evidence);
         Assert.False(result.Before.Evidence[0].IsStructurallyValid);
-        Assert.Equal(html, Encoding.UTF8.GetString(result.ToArray()));
+        Assert.Equal(html, Encoding.UTF8.GetString(result.ToBytes()));
     }
 
     [Fact]
@@ -89,7 +89,7 @@ public sealed partial class ProvenanceDocumentContracts {
 
         OfficeProvenanceReport report = HtmlProvenance.Inspect(html);
         OfficeProvenanceRemovalResult result = HtmlProvenance.Remove(html);
-        string output = Encoding.UTF8.GetString(result.ToArray());
+        string output = Encoding.UTF8.GetString(result.ToBytes());
 
         OfficeProvenanceEvidence evidence = Assert.Single(report.Evidence);
         Assert.True(evidence.IsStructurallyValid);
@@ -214,7 +214,7 @@ public sealed partial class ProvenanceDocumentContracts {
         string html = $"<html><head></head><body><picture><source srcset=\"{dataUri} 1x, image.png 2x\"></picture></body></html>";
 
         OfficeProvenanceRemovalResult result = HtmlProvenance.Remove(html);
-        string output = Encoding.UTF8.GetString(result.ToArray());
+        string output = Encoding.UTF8.GetString(result.ToBytes());
 
         Assert.Contains(result.Before.Evidence, item => item.Location.Contains("[srcset]", StringComparison.Ordinal));
         Assert.Empty(result.After.Evidence);
@@ -276,7 +276,7 @@ public sealed partial class ProvenanceDocumentContracts {
         options.Limits.ProcessEmbeddedAssets = false;
 
         OfficeProvenanceRemovalResult result = HtmlProvenance.Remove(html, options);
-        string output = Encoding.UTF8.GetString(result.ToArray());
+        string output = Encoding.UTF8.GetString(result.ToBytes());
 
         Assert.True(result.WasChanged);
         Assert.Empty(result.After.Evidence);
@@ -290,7 +290,7 @@ public sealed partial class ProvenanceDocumentContracts {
         string html = $"<html><head></head><body><img src=\"{dataUri}\"></body></html>";
 
         OfficeProvenanceRemovalResult result = HtmlProvenance.Remove(html);
-        string output = Encoding.UTF8.GetString(result.ToArray());
+        string output = Encoding.UTF8.GetString(result.ToBytes());
 
         Assert.Contains("data:image/png;charset=utf-8;name=source.png;base64,", output, StringComparison.Ordinal);
         Assert.Empty(result.After.Evidence);
@@ -311,7 +311,7 @@ public sealed partial class ProvenanceDocumentContracts {
         string html = $"<html><head></head><body><img {attributeName}=\"{value}\"></body></html>";
 
         OfficeProvenanceRemovalResult result = HtmlProvenance.Remove(html);
-        string output = Encoding.UTF8.GetString(result.ToArray());
+        string output = Encoding.UTF8.GetString(result.ToBytes());
 
         Assert.Contains(result.Before.Evidence, item => item.Location.Contains("[" + attributeName + "]", StringComparison.Ordinal));
         Assert.Empty(result.After.Evidence);
@@ -337,7 +337,7 @@ public sealed partial class ProvenanceDocumentContracts {
 
         Assert.Contains(result.Before.Evidence, item => item.Location.Contains("[" + attributeName + "]", StringComparison.Ordinal));
         Assert.Empty(result.After.Evidence);
-        Assert.DoesNotContain(dataUri, Encoding.UTF8.GetString(result.ToArray()), StringComparison.Ordinal);
+        Assert.DoesNotContain(dataUri, Encoding.UTF8.GetString(result.ToBytes()), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -362,7 +362,7 @@ public sealed partial class ProvenanceDocumentContracts {
 
         Assert.Single(result.Before.Evidence);
         Assert.Empty(result.After.Evidence);
-        Assert.DoesNotContain(dataUri, Encoding.UTF8.GetString(result.ToArray()), StringComparison.Ordinal);
+        Assert.DoesNotContain(dataUri, Encoding.UTF8.GetString(result.ToBytes()), StringComparison.Ordinal);
     }
 
     public static IEnumerable<object[]> HtmlSanitizesResolvedCssCustomPropertyImagesCases() {
@@ -404,7 +404,7 @@ public sealed partial class ProvenanceDocumentContracts {
 
         Assert.Single(result.Before.Evidence);
         Assert.Empty(result.After.Evidence);
-        Assert.DoesNotContain(dataUri, Encoding.UTF8.GetString(result.ToArray()), StringComparison.Ordinal);
+        Assert.DoesNotContain(dataUri, Encoding.UTF8.GetString(result.ToBytes()), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -416,7 +416,7 @@ public sealed partial class ProvenanceDocumentContracts {
 
         Assert.Single(result.Before.Evidence);
         Assert.Empty(result.After.Evidence);
-        Assert.DoesNotContain("application/c2pa", Encoding.UTF8.GetString(result.ToArray()), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("application/c2pa", Encoding.UTF8.GetString(result.ToBytes()), StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -429,7 +429,7 @@ public sealed partial class ProvenanceDocumentContracts {
 
         Assert.Single(result.Before.Evidence);
         Assert.Empty(result.After.Evidence);
-        Assert.DoesNotContain(dataUri, Encoding.UTF8.GetString(result.ToArray()), StringComparison.Ordinal);
+        Assert.DoesNotContain(dataUri, Encoding.UTF8.GetString(result.ToBytes()), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -478,7 +478,7 @@ public sealed partial class ProvenanceDocumentContracts {
         string dataUri = "data:image/svg+xml;charset=windows-1252;base64," + Convert.ToBase64String(windows1252.GetBytes(svg));
         string html = $"<html><head></head><body><img src=\"{dataUri}\"></body></html>";
 
-        string output = Encoding.UTF8.GetString(HtmlProvenance.Remove(html).ToArray());
+        string output = Encoding.UTF8.GetString(HtmlProvenance.Remove(html).ToBytes());
         int start = output.IndexOf("data:image/svg+xml", StringComparison.Ordinal);
         int end = output.IndexOf('"', start);
         Assert.True(HtmlDataUri.TryParse(output.Substring(start, end - start), out HtmlDataUri rewritten));
@@ -501,7 +501,7 @@ public sealed partial class ProvenanceDocumentContracts {
         string html = $"<html><head></head><body><img src=\"{dataUri}\"></body></html>";
 
         OfficeProvenanceRemovalResult result = HtmlProvenance.Remove(html);
-        string output = Encoding.UTF8.GetString(result.ToArray());
+        string output = Encoding.UTF8.GetString(result.ToBytes());
         int start = output.IndexOf("data:image/svg+xml", StringComparison.Ordinal);
         int end = output.IndexOf('"', start);
         Assert.True(HtmlDataUri.TryParse(output.Substring(start, end - start), out HtmlDataUri rewritten));
@@ -523,7 +523,7 @@ public sealed partial class ProvenanceDocumentContracts {
         string html = $"<html><head></head><body><img src=\"{dataUri}\"></body></html>";
 
         OfficeProvenanceRemovalResult result = HtmlProvenance.Remove(html);
-        string output = Encoding.UTF8.GetString(result.ToArray());
+        string output = Encoding.UTF8.GetString(result.ToBytes());
         int start = output.IndexOf("data:image/svg+xml", StringComparison.Ordinal);
         int end = output.IndexOf('"', start);
         Assert.True(HtmlDataUri.TryParse(output.Substring(start, end - start), out HtmlDataUri rewritten));
@@ -544,7 +544,7 @@ public sealed partial class ProvenanceDocumentContracts {
 
         Assert.True(result.WasChanged);
         Assert.Empty(result.After.Evidence);
-        Assert.Equal("# Before\n\n\nAfter\n", Encoding.UTF8.GetString(result.ToArray()));
+        Assert.Equal("# Before\n\n\nAfter\n", Encoding.UTF8.GetString(result.ToBytes()));
     }
 
     [Theory]
@@ -564,7 +564,7 @@ public sealed partial class ProvenanceDocumentContracts {
             Assert.Single(report.Evidence);
             Assert.True(result.WasChanged);
             Assert.Empty(result.After.Evidence);
-            Assert.Empty(OfficeProvenanceInspector.Inspect(ReadZipEntry(result.ToArray(), "media/provenance.png"), "image.png").Evidence);
+            Assert.Empty(OfficeProvenanceInspector.Inspect(ReadZipEntry(result.ToBytes(), "media/provenance.png"), "image.png").Evidence);
         } finally {
             if (File.Exists(path)) File.Delete(path);
         }
@@ -632,12 +632,12 @@ public sealed partial class ProvenanceDocumentContracts {
             ? OdfDocument.RemoveProvenance(package, "document.odt", options)
             : EpubDocument.RemoveProvenance(package, "publication.epub", options);
 
-        using var archive = new ZipArchive(new MemoryStream(result.ToArray()), ZipArchiveMode.Read);
+        using var archive = new ZipArchive(new MemoryStream(result.ToBytes()), ZipArchiveMode.Read);
         Assert.True(result.WereInvalidatedSignaturesRemoved);
         Assert.DoesNotContain(archive.Entries, entry => entry.FullName.Equals(signaturePath, StringComparison.OrdinalIgnoreCase));
         Assert.Empty(result.After.Evidence);
         Assert.Equal("mimetype", archive.Entries[0].FullName);
-        Assert.Equal(CompressionMethodStored, ReadCompressionMethod(result.ToArray(), archive.Entries[0].FullName));
+        Assert.Equal(CompressionMethodStored, ReadCompressionMethod(result.ToBytes(), archive.Entries[0].FullName));
     }
 
     [Fact]
@@ -657,7 +657,7 @@ public sealed partial class ProvenanceDocumentContracts {
 
         OfficeProvenanceRemovalResult result = OdfDocument.RemoveProvenance(package, "document.odt");
 
-        using var archive = new ZipArchive(new MemoryStream(result.ToArray()), ZipArchiveMode.Read);
+        using var archive = new ZipArchive(new MemoryStream(result.ToBytes()), ZipArchiveMode.Read);
         Assert.False(result.WereInvalidatedSignaturesRemoved);
         Assert.Contains(archive.Entries, entry => entry.FullName.Equals(resourcePath, StringComparison.Ordinal));
         Assert.Empty(result.After.Evidence);
@@ -671,7 +671,7 @@ public sealed partial class ProvenanceDocumentContracts {
 
         OfficeProvenanceRemovalResult result = EpubDocument.RemoveProvenance(package, "publication.epub");
 
-        using var archive = new ZipArchive(new MemoryStream(result.ToArray()), ZipArchiveMode.Read);
+        using var archive = new ZipArchive(new MemoryStream(result.ToBytes()), ZipArchiveMode.Read);
         Assert.False(result.WereInvalidatedSignaturesRemoved);
         Assert.Contains(archive.Entries, entry => entry.FullName.Equals(resourcePath, StringComparison.Ordinal));
         Assert.Empty(result.After.Evidence);

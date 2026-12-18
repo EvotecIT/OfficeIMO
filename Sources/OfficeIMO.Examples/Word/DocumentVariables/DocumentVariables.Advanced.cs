@@ -20,7 +20,7 @@ namespace OfficeIMO.Examples.Word {
             using (WordDocument document = WordDocument.Load(filePath)) {
                 document.SetDocumentVariable("Version", "2.0");
                 if (document.HasDocumentVariables) {
-                    document.RemoveDocumentVariableAt(0);
+                    document.RemoveDocumentVariable(document.DocumentVariables.Keys.First());
                 }
                 document.Save();
                 if (openWord) document.OpenInApplication();

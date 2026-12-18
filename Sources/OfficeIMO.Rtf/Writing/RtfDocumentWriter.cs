@@ -239,12 +239,12 @@ internal static partial class RtfDocumentWriter {
     }
 
     private static void WriteInfo(StringBuilder builder, RtfDocument document, int unicodeSkipCount) {
-        RtfDocumentInfo info = document.Properties;
+        RtfDocumentProperties info = document.Properties;
         if (!HasText(info.Title) && !HasText(info.Subject) && !HasText(info.Author) &&
-            !HasText(info.Manager) && !HasText(info.Company) && !HasText(info.Operator) &&
-            !HasText(info.Category) && !HasText(info.Keywords) && !HasText(info.Comments) &&
-            !HasText(info.HyperlinkBase) && !info.Created.HasValue && !info.Revised.HasValue &&
-            !info.Printed.HasValue && !info.BackedUp.HasValue && !info.EditingMinutes.HasValue &&
+            !HasText(info.Manager) && !HasText(info.Company) && !HasText(info.LastModifiedBy) &&
+            !HasText(info.Category) && !HasText(info.Keywords) && !HasText(info.Description) &&
+            !HasText(info.HyperlinkBase) && !info.Created.HasValue && !info.Modified.HasValue &&
+            !info.LastPrinted.HasValue && !info.BackedUp.HasValue && !info.EditingMinutes.HasValue &&
             !info.NumberOfPages.HasValue && !info.NumberOfWords.HasValue &&
             !info.NumberOfCharacters.HasValue && !info.NumberOfCharactersWithSpaces.HasValue &&
             !info.InternalVersion.HasValue) {
@@ -257,15 +257,15 @@ internal static partial class RtfDocumentWriter {
         WriteInfoValue(builder, "author", info.Author, unicodeSkipCount);
         WriteInfoValue(builder, "manager", info.Manager, unicodeSkipCount);
         WriteInfoValue(builder, "company", info.Company, unicodeSkipCount);
-        WriteInfoValue(builder, "operator", info.Operator, unicodeSkipCount);
+        WriteInfoValue(builder, "operator", info.LastModifiedBy, unicodeSkipCount);
         WriteInfoValue(builder, "category", info.Category, unicodeSkipCount);
         WriteInfoValue(builder, "keywords", info.Keywords, unicodeSkipCount);
-        WriteInfoValue(builder, "comment", info.Comments, unicodeSkipCount);
+        WriteInfoValue(builder, "comment", info.Description, unicodeSkipCount);
         WriteInfoValue(builder, "hlinkbase", info.HyperlinkBase, unicodeSkipCount);
-        WriteInfoTimestamp(builder, "creatim", info.Created);
-        WriteInfoTimestamp(builder, "revtim", info.Revised);
-        WriteInfoTimestamp(builder, "printim", info.Printed);
-        WriteInfoTimestamp(builder, "buptim", info.BackedUp);
+        WriteInfoTimestamp(builder, "creatim", info.Created?.DateTime);
+        WriteInfoTimestamp(builder, "revtim", info.Modified?.DateTime);
+        WriteInfoTimestamp(builder, "printim", info.LastPrinted?.DateTime);
+        WriteInfoTimestamp(builder, "buptim", info.BackedUp?.DateTime);
         AppendOptionalTwips(builder, @"\edmins", info.EditingMinutes);
         AppendOptionalTwips(builder, @"\nofpages", info.NumberOfPages);
         AppendOptionalTwips(builder, @"\nofwords", info.NumberOfWords);

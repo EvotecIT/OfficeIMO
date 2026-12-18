@@ -59,7 +59,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
             Assert.Equal(testCase.Format, inspection.Format);
             Assert.Equal(testCase.Format, removal.After.Format);
             Assert.False(removal.WasChanged);
-            Assert.Equal(testCase.Data, removal.ToArray());
+            Assert.Equal(testCase.Data, removal.ToBytes());
         }
     }
 
@@ -75,7 +75,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
         Assert.Same(owner.Before, owner.After);
         Assert.Single(owner.Before.Evidence);
         var options = new OfficeProvenanceRemovalOptions { RemoveC2paManifests = false, Limits = { MaxExpandedContainerBytes = 2 * expanded } };
-        Assert.Equal(bytes, OfficeProvenanceBufferWorkflow.Remove(bytes, "unchanged.pdf", options).ToArray());
+        Assert.Equal(bytes, OfficeProvenanceBufferWorkflow.Remove(bytes, "unchanged.pdf", options).ToBytes());
         options.Limits.MaxExpandedContainerBytes--;
         var limit = Assert.Throws<OfficeLimitExceededException>(() => OfficeProvenanceBufferWorkflow.Remove(bytes, "unchanged.pdf", options));
         Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), limit.LimitName);
@@ -138,7 +138,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
             long stride = ((long)width * channels * png[24] + 7) / 8;
             return (stride + 1) * height + 2 * stride;
         }
-        long reopenBytes = InspectionBytes(ownerResult.ToArray());
+        long reopenBytes = InspectionBytes(ownerResult.ToBytes());
         long ownerBytes = InspectionBytes(bytes) + reopenBytes;
         Assert.True(ownerBytes > 0);
         Assert.True(reopenBytes > 0);
@@ -146,14 +146,14 @@ public sealed partial class OfficeProvenanceWorkflowTests {
         Assert.Throws<InvalidDataException>(() => WordDocument.RemoveProvenance(bytes, "budget.docx", ownerLimits));
         Assert.Equal(ownerBytes - 1, ownerLimits.Limits.MaxExpandedContainerBytes);
         ownerLimits.Limits.MaxExpandedContainerBytes++;
-        Assert.Equal(ownerResult.ToArray(), WordDocument.RemoveProvenance(bytes, "budget.docx", ownerLimits).ToArray());
+        Assert.Equal(ownerResult.ToBytes(), WordDocument.RemoveProvenance(bytes, "budget.docx", ownerLimits).ToBytes());
         var limits = new OfficeProvenanceRemovalOptions { Limits = { MaxExpandedContainerBytes = ownerBytes + reopenBytes - 1 } };
         Assert.Throws<InvalidDataException>(() => OfficeProvenanceBufferWorkflow.Remove(bytes, "budget.docx", limits));
         Assert.Equal(ownerBytes + reopenBytes - 1, limits.Limits.MaxExpandedContainerBytes);
         limits.Limits.MaxExpandedContainerBytes++;
         var result = OfficeProvenanceBufferWorkflow.Remove(bytes, "budget.docx", limits);
         Assert.Equal(embeddedCarrier, result.WasChanged);
-        Assert.Equal(ownerResult.ToArray(), result.ToArray());
+        Assert.Equal(ownerResult.ToBytes(), result.ToBytes());
         Assert.Equal(ownerBytes + reopenBytes, limits.Limits.MaxExpandedContainerBytes);
         Assert.Equal(File.ReadAllBytes(path), bytes);
     }
@@ -179,7 +179,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
             Assert.Empty(report.Evidence);
             var result = OfficeProvenanceBufferWorkflow.Remove(bytes, Path.GetFileName(path));
             Assert.False(result.WasChanged);
-            Assert.Equal(bytes, result.ToArray());
+            Assert.Equal(bytes, result.ToBytes());
             Assert.Equal(report.Format, result.After.Format);
         }
         Assert.Throws<InvalidDataException>(() => OfficeProvenanceBufferWorkflow.Inspect(File.ReadAllBytes(word), "renamed.xlsx"));
@@ -198,7 +198,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
         Assert.NotEmpty(OfficeProvenanceBufferWorkflow.Inspect(original, "embedded.docx").Evidence);
         var disabled = new OfficeProvenanceRemovalOptions { Limits = { ProcessEmbeddedAssets = false } };
         var unchanged = OfficeProvenanceBufferWorkflow.Remove(original, "embedded.docx", disabled);
-        Assert.False(unchanged.WasChanged); Assert.Equal(original, unchanged.ToArray());
+        Assert.False(unchanged.WasChanged); Assert.Equal(original, unchanged.ToBytes());
         var bounded = new OfficeProvenanceRemovalOptions { Limits = { MaxEmbeddedAssets = 1 }, MaxEmbeddedAssets = 20 };
         Assert.True(OfficeProvenanceBufferWorkflow.Remove(original, "embedded.docx", bounded).WasChanged);
     }

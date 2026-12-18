@@ -1,17 +1,17 @@
 namespace OfficeIMO.Excel {
     internal static partial class ExcelConditionalVisualEvaluator {
-        private static bool IsTextRule(ExcelConditionalFormattingInfo rule) =>
-            string.Equals(rule.Type, "ContainsText", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(rule.Type, "NotContainsText", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(rule.Type, "BeginsWith", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(rule.Type, "EndsWith", StringComparison.OrdinalIgnoreCase);
+        private static bool IsTextRule(ExcelConditionalFormat rule) =>
+            rule.Type == ExcelConditionalFormatType.ContainsText ||
+            rule.Type == ExcelConditionalFormatType.NotContainsText ||
+            rule.Type == ExcelConditionalFormatType.BeginsWith ||
+            rule.Type == ExcelConditionalFormatType.EndsWith;
 
-        private static bool CanEvaluateTextRule(ExcelConditionalFormattingInfo rule) =>
+        private static bool CanEvaluateTextRule(ExcelConditionalFormat rule) =>
             !string.IsNullOrEmpty(rule.Text);
 
         private static void ApplyTextRuleFormat(
             IReadOnlyList<ExcelVisualCell> cells,
-            ExcelConditionalFormattingInfo rule,
+            ExcelConditionalFormat rule,
             Dictionary<string, ExcelConditionalCellFormat> formats,
             HashSet<string> stoppedCells) {
             if (!CanEvaluateTextRule(rule)) {
@@ -32,22 +32,22 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static bool TextRuleMatches(string? value, ExcelConditionalFormattingInfo rule) {
+        private static bool TextRuleMatches(string? value, ExcelConditionalFormat rule) {
             string cellText = value ?? string.Empty;
             string text = rule.Text ?? string.Empty;
-            if (string.Equals(rule.Type, "ContainsText", StringComparison.OrdinalIgnoreCase)) {
+            if (rule.Type == ExcelConditionalFormatType.ContainsText) {
                 return cellText.IndexOf(text, StringComparison.OrdinalIgnoreCase) >= 0;
             }
 
-            if (string.Equals(rule.Type, "NotContainsText", StringComparison.OrdinalIgnoreCase)) {
+            if (rule.Type == ExcelConditionalFormatType.NotContainsText) {
                 return cellText.IndexOf(text, StringComparison.OrdinalIgnoreCase) < 0;
             }
 
-            if (string.Equals(rule.Type, "BeginsWith", StringComparison.OrdinalIgnoreCase)) {
+            if (rule.Type == ExcelConditionalFormatType.BeginsWith) {
                 return cellText.StartsWith(text, StringComparison.OrdinalIgnoreCase);
             }
 
-            return string.Equals(rule.Type, "EndsWith", StringComparison.OrdinalIgnoreCase) &&
+            return rule.Type == ExcelConditionalFormatType.EndsWith &&
                 cellText.EndsWith(text, StringComparison.OrdinalIgnoreCase);
         }
     }

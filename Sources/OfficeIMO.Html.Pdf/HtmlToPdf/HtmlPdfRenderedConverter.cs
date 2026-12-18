@@ -289,7 +289,7 @@ internal static partial class HtmlPdfRenderedConverter {
             || rendered.Metadata.Subject != null
             || rendered.Metadata.Keywords != null) {
             // Values set on PdfOptions.Metadata already seeded the document and replace the HTML document's own.
-            PdfCore.PdfDocumentMetadata configured = documentOptions.Metadata;
+            PdfCore.PdfDocumentProperties configured = documentOptions.Properties;
             pdf.UpdateProperties(new PdfCore.PdfDocumentProperties {
                 Title = configured.Title == null ? rendered.Metadata.Title : null,
                 Author = configured.Author == null ? rendered.Metadata.Author : null,

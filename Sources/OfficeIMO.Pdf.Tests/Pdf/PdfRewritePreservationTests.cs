@@ -35,7 +35,7 @@ public class PdfRewritePreservationTests {
         Assert.Empty(report.Issues);
         Assert.Equal(2, report.Original.PageCount);
         Assert.Equal(2, report.Rewritten.PageCount);
-        Assert.Equal("Updated preservation title", report.Rewritten.Metadata.Title);
+        Assert.Equal("Updated preservation title", report.Rewritten.Properties.Title);
         Assert.Equal(report.Original.LinkAnnotationCount, report.Rewritten.LinkAnnotationCount);
         Assert.Equal(report.Original.NamedDestinations.Count, report.Rewritten.NamedDestinations.Count);
         Assert.Equal(report.Original.Attachments.Count, report.Rewritten.Attachments.Count);

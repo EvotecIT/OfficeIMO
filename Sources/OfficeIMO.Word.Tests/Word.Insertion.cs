@@ -13,7 +13,7 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Paragraph 3");
 
                 var newParagraph = new WordParagraph(document, true, false) { Text = "Inserted" };
-                document.InsertParagraphAt(1, newParagraph);
+                document.AddParagraph(newParagraph, 1);
 
                 document.Save();
             }
@@ -36,7 +36,7 @@ namespace OfficeIMO.Tests {
                 var table = document.CreateTable(2, 2);
                 table.Rows[0].Cells[0].Paragraphs[0].Text = "Test";
 
-                document.InsertTableAfter(p1, table);
+                p1.AddTableAfter(table);
                 document.Save();
             }
 
@@ -90,7 +90,7 @@ namespace OfficeIMO.Tests {
                 WordTable table = document.CreateTable(1, 2);
                 table.Rows[0].Cells[0].AddParagraph("First", removeExistingParagraphs: true).Bold = true;
                 table.Rows[0].Cells[1].AddParagraph("Second").Italic();
-                document.InsertTableAfter(before, table);
+                before.AddTableAfter(table);
                 document.Save();
             }
 

@@ -76,7 +76,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
             var continuation = new XElement(first); first.AddAfterSelf(continuation);
             new OdfTextParagraph(document, continuation, shape.Element).Text = "B\t123,45";
             foreach (var paragraph in shape.Paragraphs) {
-                paragraph.MarginLeft = declaredMargin.HasValue ? OfficeLength.Points(declaredMargin.Value) : null;
+                paragraph.IndentStart = declaredMargin.HasValue ? OfficeLength.Points(declaredMargin.Value) : null;
                 paragraph.TabStops(new[] { new OdfTabStop(OfficeLength.Points(80), "char", ",") });
             }
             var properties = document.GetXml("content.xml").Descendants(OdfNamespaces.Style + "list-level-properties").Single();

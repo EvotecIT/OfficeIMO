@@ -114,11 +114,11 @@ internal static partial class RtfDocumentWriter {
         WriteParagraphBorder(builder, @"\brdrb", style.BottomBorder);
         WriteParagraphBorder(builder, @"\brdrr", style.RightBorder);
 
-        if (style.ParagraphAlignment.HasValue) {
+        if (style.Alignment.HasValue) {
             var direction = style.ParagraphDirection;
-            if (style.ParagraphAlignment is OfficeAlignment.Start or OfficeAlignment.End)
+            if (style.Alignment is OfficeAlignment.Start or OfficeAlignment.End)
                 direction ??= document.ParagraphDirection(style.Id);
-            builder.Append(AlignmentControl(style.ParagraphAlignment.Value, direction));
+            builder.Append(AlignmentControl(style.Alignment.Value, direction));
         }
     }
 

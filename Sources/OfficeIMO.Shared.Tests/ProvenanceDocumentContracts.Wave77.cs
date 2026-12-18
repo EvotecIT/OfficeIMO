@@ -53,9 +53,9 @@ public sealed partial class ProvenanceDocumentContracts {
 
         OfficeProvenanceRemovalResult result = OdfDocument.RemoveProvenance(package, "document.odt");
 
-        using var archive = new ZipArchive(new MemoryStream(result.ToArray()), ZipArchiveMode.Read);
+        using var archive = new ZipArchive(new MemoryStream(result.ToBytes()), ZipArchiveMode.Read);
         Assert.NotNull(archive.GetEntry("META-INF/content_credential.c2pa"));
-        Assert.Contains("content_credential.c2pa", Encoding.UTF8.GetString(ReadZipEntry(result.ToArray(), "META-INF/manifest.xml")), StringComparison.Ordinal);
+        Assert.Contains("content_credential.c2pa", Encoding.UTF8.GetString(ReadZipEntry(result.ToBytes(), "META-INF/manifest.xml")), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public sealed partial class ProvenanceDocumentContracts {
         string html = "<link rel='stylesheet' href='" + stylesheet + "'><div class='box'></div>";
 
         OfficeProvenanceRemovalResult result = HtmlProvenance.Remove(html);
-        string rewritten = Encoding.UTF8.GetString(result.ToArray());
+        string rewritten = Encoding.UTF8.GetString(result.ToBytes());
 
         Assert.True(result.WasChanged);
         Assert.Contains("#theme", rewritten, StringComparison.Ordinal);

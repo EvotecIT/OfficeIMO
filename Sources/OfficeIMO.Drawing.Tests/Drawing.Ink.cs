@@ -15,7 +15,7 @@ public class DrawingInkTests {
             RecognizedText = "hello"
         };
         stroke.AddPoint(10, 20, 0.25).AddPoint(30, 40, 1);
-        stroke.RecognitionAlternatives.Add("hallo");
+        stroke.RecognitionAlternatives = new[] { "hallo" };
 
         var ink = new OfficeInkDocument().Add(stroke);
         OfficeInkDocument clone = ink.Clone();

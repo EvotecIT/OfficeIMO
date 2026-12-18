@@ -29,8 +29,8 @@ public sealed class BibliographyParserFidelityTests {
     public void Ambiguous_RIS_serial_scheme_blocks_strict_output(string scheme, string value) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.Ris });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Serial" };
-        item.Identifiers.Add(new BibliographyIdentifier(scheme, value));
-        document.Items.Add(item);
+        item.AddIdentifier(new BibliographyIdentifier(scheme, value));
+        document.AddItem(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -165,8 +165,8 @@ public sealed class BibliographyParserFidelityTests {
     public void Classic_BibTeX_translator_blocks_strict_output() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibTex });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Translation" };
-        item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Translator, new BibliographyName { Given = "Taylor", Family = "Smith" }));
-        document.Items.Add(item);
+        item.AddContributor(new BibliographyContributor(BibliographyContributorRole.Translator, new BibliographyName { Given = "Taylor", Family = "Smith" }));
+        document.AddItem(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -258,8 +258,8 @@ public sealed class BibliographyParserFidelityTests {
     public void Invalid_classic_BibTeX_month_returns_conversion_diagnostics() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibTex });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Month" };
-        item.Dates.Add(new BibliographyDate { Role = BibliographyDateRole.Issued, Year = 2026, Month = 14 });
-        document.Items.Add(item);
+        item.AddDate(new BibliographyDate { Role = BibliographyDateRole.Issued, Year = 2026, Month = 14 });
+        document.AddItem(item);
 
         BibliographyWriteResult permissive = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
         BibliographyConversionLossException strict = Assert.Throws<BibliographyConversionLossException>(() =>
@@ -276,9 +276,9 @@ public sealed class BibliographyParserFidelityTests {
     public void Mixed_literal_and_personal_names_block_strict_output(BibliographyFormat format) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "1", Type = format == BibliographyFormat.Nbib ? BibliographyItemType.ArticleJournal : BibliographyItemType.Book, Title = "Names" };
-        item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Literal = "Research Group", Given = "Ignored", Family = "Person" }));
-        if (format == BibliographyFormat.Nbib) item.Identifiers.Add(new BibliographyIdentifier("PMID", "1"));
-        document.Items.Add(item);
+        item.AddContributor(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Literal = "Research Group", Given = "Ignored", Family = "Person" }));
+        if (format == BibliographyFormat.Nbib) item.AddIdentifier(new BibliographyIdentifier("PMID", "1"));
+        document.AddItem(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -290,9 +290,9 @@ public sealed class BibliographyParserFidelityTests {
     public void Ambiguous_NBIB_identifier_scheme_blocks_strict_output() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.Nbib });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.ArticleJournal, Title = "Identifier" };
-        item.Identifiers.Add(new BibliographyIdentifier("PMID", "1"));
-        item.Identifiers.Add(new BibliographyIdentifier("archive [local", "123"));
-        document.Items.Add(item);
+        item.AddIdentifier(new BibliographyIdentifier("PMID", "1"));
+        item.AddIdentifier(new BibliographyIdentifier("archive [local", "123"));
+        document.AddItem(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -316,8 +316,8 @@ public sealed class BibliographyParserFidelityTests {
     [Fact]
     public void CSL_JSON_citation_keys_are_compared_case_sensitively() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
-        document.Items.Add(new BibliographyItem { Key = "item", Type = BibliographyItemType.Book, Title = "Lower" });
-        document.Items.Add(new BibliographyItem { Key = "ITEM", Type = BibliographyItemType.Book, Title = "Upper" });
+        document.AddItem(new BibliographyItem { Key = "item", Type = BibliographyItemType.Book, Title = "Lower" });
+        document.AddItem(new BibliographyItem { Key = "ITEM", Type = BibliographyItemType.Book, Title = "Upper" });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
 
@@ -345,8 +345,8 @@ public sealed class BibliographyParserFidelityTests {
     public void Native_Bib_field_brace_escaping_blocks_strict_output(BibliographyFormat format) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Native" };
-        item.NativeFields.Add(new BibliographyNativeField(format, "custom", "unbalanced { value"));
-        document.Items.Add(item);
+        item.AddNativeField(new BibliographyNativeField(format, "custom", "unbalanced { value"));
+        document.AddItem(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -382,7 +382,7 @@ public sealed class BibliographyParserFidelityTests {
     [Fact]
     public void Generic_thesis_is_exact_in_BibLaTeX() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibLatex });
-        document.Items.Add(new BibliographyItem { Key = "x", Type = BibliographyItemType.Thesis, Title = "Thesis" });
+        document.AddItem(new BibliographyItem { Key = "x", Type = BibliographyItemType.Thesis, Title = "Thesis" });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex }).Items);
@@ -394,7 +394,7 @@ public sealed class BibliographyParserFidelityTests {
     [Fact]
     public void Generic_thesis_reports_narrowing_in_classic_BibTeX() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibTex });
-        document.Items.Add(new BibliographyItem { Key = "x", Type = BibliographyItemType.Thesis, Title = "Thesis" });
+        document.AddItem(new BibliographyItem { Key = "x", Type = BibliographyItemType.Thesis, Title = "Thesis" });
 
         BibliographyWriteResult permissive = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
         BibliographyConversionLossException strict = Assert.Throws<BibliographyConversionLossException>(() =>
@@ -412,9 +412,9 @@ public sealed class BibliographyParserFidelityTests {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.EndNoteXml });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Text" };
         if (valueOwner == "title") item.Title = "A\r\nB";
-        else if (valueOwner == "date") item.Dates.Add(new BibliographyDate { Role = BibliographyDateRole.Issued, Literal = "A\rB" });
-        else item.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.EndNoteXml, "custom", "A\rB"));
-        document.Items.Add(item);
+        else if (valueOwner == "date") item.AddDate(new BibliographyDate { Role = BibliographyDateRole.Issued, Literal = "A\rB" });
+        else item.AddNativeField(new BibliographyNativeField(BibliographyFormat.EndNoteXml, "custom", "A\rB"));
+        document.AddItem(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -442,9 +442,9 @@ public sealed class BibliographyParserFidelityTests {
         if (component == "given") name.Given = "Cher";
         else if (component == "givenJohn") name.Given = "John";
         else name.Suffix = "Jr.";
-        item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, name));
-        if (format == BibliographyFormat.Nbib) item.Identifiers.Add(new BibliographyIdentifier("PMID", key));
-        document.Items.Add(item);
+        item.AddContributor(new BibliographyContributor(BibliographyContributorRole.Author, name));
+        if (format == BibliographyFormat.Nbib) item.AddIdentifier(new BibliographyIdentifier("PMID", key));
+        document.AddItem(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -458,7 +458,7 @@ public sealed class BibliographyParserFidelityTests {
     [InlineData(BibliographyFormat.EndNoteXml)]
     public void Generic_document_is_exact_in_RIS(BibliographyFormat format) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
-        document.Items.Add(new BibliographyItem { Key = format == BibliographyFormat.EndNoteXml ? "1" : "x", Type = BibliographyItemType.Document, Title = format == BibliographyFormat.EndNoteXml ? "Generic" : "Document" });
+        document.AddItem(new BibliographyItem { Key = format == BibliographyFormat.EndNoteXml ? "1" : "x", Type = BibliographyItemType.Document, Title = format == BibliographyFormat.EndNoteXml ? "Generic" : "Document" });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = format }).Items);
@@ -494,10 +494,10 @@ public sealed class BibliographyParserFidelityTests {
     public void NBIB_identifier_order_survives_strict_canonical_output() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.Nbib });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.ArticleJournal, Title = "Identifiers" };
-        item.Identifiers.Add(new BibliographyIdentifier("DOI", "10.1/example"));
-        item.Identifiers.Add(new BibliographyIdentifier("PMID", "1"));
-        item.Identifiers.Add(new BibliographyIdentifier("ISSN", "1234-5678"));
-        document.Items.Add(item);
+        item.AddIdentifier(new BibliographyIdentifier("DOI", "10.1/example"));
+        item.AddIdentifier(new BibliographyIdentifier("PMID", "1"));
+        item.AddIdentifier(new BibliographyIdentifier("ISSN", "1234-5678"));
+        document.AddItem(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.Nbib }).Items);
@@ -522,8 +522,8 @@ public sealed class BibliographyParserFidelityTests {
     public void Undefined_CSL_contributor_roles_block_strict_output() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Role" };
-        item.Contributors.Add(new BibliographyContributor((BibliographyContributorRole)99, new BibliographyName { Family = "Doe" }));
-        document.Items.Add(item);
+        item.AddContributor(new BibliographyContributor((BibliographyContributorRole)99, new BibliographyName { Family = "Doe" }));
+        document.AddItem(item);
 
         BibliographyWriteResult permissive = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
         BibliographyConversionLossException strict = Assert.Throws<BibliographyConversionLossException>(() =>
@@ -537,8 +537,8 @@ public sealed class BibliographyParserFidelityTests {
     public void Undefined_CSL_item_and_date_roles_block_strict_output() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
         var item = new BibliographyItem { Key = "x", Type = (BibliographyItemType)99, Title = "Enums" };
-        item.Dates.Add(new BibliographyDate { Role = (BibliographyDateRole)99, Year = 2026 });
-        document.Items.Add(item);
+        item.AddDate(new BibliographyDate { Role = (BibliographyDateRole)99, Year = 2026 });
+        document.AddItem(item);
 
         BibliographyConversionLossException strict = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -562,7 +562,7 @@ public sealed class BibliographyParserFidelityTests {
     [InlineData(BibliographyItemType.Proceedings, "CONF")]
     public void RIS_conference_types_use_distinct_standard_tokens(BibliographyItemType type, string token) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.Ris });
-        document.Items.Add(new BibliographyItem { Key = "x", Type = type, Title = "Conference" });
+        document.AddItem(new BibliographyItem { Key = "x", Type = type, Title = "Conference" });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.Ris }).Items);

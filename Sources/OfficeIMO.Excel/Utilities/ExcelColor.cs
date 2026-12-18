@@ -25,6 +25,14 @@ namespace OfficeIMO.Excel {
             return OfficeColor.Parse(argb.Length == 8 ? argb.Substring(2) + argb.Substring(0, 2) : argb, OfficeColorSyntax.Hex);
         }
 
+        /// <summary>Parses a native AARRGGBB or RRGGBB literal, returning null for missing or malformed values.</summary>
+        internal static OfficeColor? TryFromArgb(string? argb) {
+            if (string.IsNullOrWhiteSpace(argb)) return null;
+            string value = argb!.Trim().TrimStart('#');
+            if (value.Length == 8) value = value.Substring(2) + value.Substring(0, 2);
+            return OfficeColor.TryParse(value, OfficeColorSyntax.Hex, out OfficeColor color) ? color : null;
+        }
+
         /// <summary>Converts a literal color to native AARRGGBB, distinct from the Core RRGGBBAA projection.</summary>
         public static string ToArgbHex(OfficeColor color) => color.ToArgbHex();
     }

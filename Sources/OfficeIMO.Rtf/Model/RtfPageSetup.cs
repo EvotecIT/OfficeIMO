@@ -20,17 +20,8 @@ public sealed partial class RtfPageSetup {
     /// <summary>Printer bin source for subsequent pages represented by <c>\binsxn</c>.</summary>
     public int? OtherPagesPaperSource { get; set; }
 
-    /// <summary>Left margin.</summary>
-    public OfficeLength? MarginLeft { get; set; }
-
-    /// <summary>Right margin.</summary>
-    public OfficeLength? MarginRight { get; set; }
-
-    /// <summary>Top margin.</summary>
-    public OfficeLength? MarginTop { get; set; }
-
-    /// <summary>Bottom margin.</summary>
-    public OfficeLength? MarginBottom { get; set; }
+    /// <summary>Page margins.</summary>
+    public RtfPageMargins Margins { get; private set; } = new RtfPageMargins();
 
     /// <summary>Gutter width.</summary>
     public OfficeLength? GutterWidth { get; set; }
@@ -144,10 +135,10 @@ public sealed partial class RtfPageSetup {
         ValidateNonNegative(right, nameof(right));
         ValidateNonNegative(top, nameof(top));
         ValidateNonNegative(bottom, nameof(bottom));
-        MarginLeft = left;
-        MarginRight = right;
-        MarginTop = top;
-        MarginBottom = bottom;
+        Margins.Left = left;
+        Margins.Right = right;
+        Margins.Top = top;
+        Margins.Bottom = bottom;
         return this;
     }
 

@@ -154,7 +154,6 @@
 *REMOVED*static OfficeIMO.Markdown.MarkdownTableOptionsFluent.Order(this OfficeIMO.Markdown.MarkdownTableOptions! markdownTableOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Markdown.MarkdownTableOptions!
 *REMOVED*static OfficeIMO.Markdown.MarkdownTableOptionsFluent.Order(this OfficeIMO.Markdown.MarkdownTableOptions! markdownTableOptions, string! item) -> OfficeIMO.Markdown.MarkdownTableOptions!
 *REMOVED*virtual OfficeIMO.Markdown.MarkdownRewriter.RewriteBlocks(System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.IMarkdownBlock!>! blocks) -> System.Collections.Generic.List<OfficeIMO.Markdown.IMarkdownBlock!>!
-OfficeIMO.Markdown.DetailsBlock.ChildBlocks.get -> System.Collections.Generic.IList<OfficeIMO.Markdown.IMarkdownBlock!>!
 OfficeIMO.Markdown.MarkdownAssetOutputMode
 OfficeIMO.Markdown.MarkdownAssetOutputMode.Include = 0 -> OfficeIMO.Markdown.MarkdownAssetOutputMode
 OfficeIMO.Markdown.MarkdownAssetOutputMode.ManifestOnly = 1 -> OfficeIMO.Markdown.MarkdownAssetOutputMode
@@ -202,8 +201,6 @@ OfficeIMO.Markdown.MarkdownVisualElement.TryDecodePayload(out string? payload) -
 OfficeIMO.Markdown.MarkdownVisualElementRoundTripHint.TryCreateBlock(OfficeIMO.Markdown.MarkdownVisualElementRoundTripContext! context, out OfficeIMO.Markdown.SemanticFencedBlock? block) -> bool
 OfficeIMO.Markdown.MarkdownVisualTheme.Kind.get -> OfficeIMO.OfficeHtmlStyle
 OfficeIMO.Markdown.MarkdownVisualThemePreset.Kind.get -> OfficeIMO.OfficeHtmlStyle
-OfficeIMO.Markdown.QuoteBlock.ChildBlocks.get -> System.Collections.Generic.IList<OfficeIMO.Markdown.IMarkdownBlock!>!
-OfficeIMO.Markdown.QuoteBlock.Lines.get -> System.Collections.Generic.IList<string!>!
 static OfficeIMO.Markdown.MarkdownDocument.Load(System.IO.Stream! stream, OfficeIMO.Markdown.MarkdownLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Markdown.MarkdownDocument!
 static OfficeIMO.Markdown.MarkdownDocument.Load(string! path, OfficeIMO.Markdown.MarkdownLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Markdown.MarkdownDocument!
 static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.ArticleClass(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, string? value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
@@ -513,13 +510,11 @@ static OfficeIMO.Markdown.MarkdownVisualThemeFluent.Kind(this OfficeIMO.Markdown
 *REMOVED*static OfficeIMO.Markdown.TableCellFluent.TextColor(this OfficeIMO.Markdown.TableCell! tableCell, string? value) -> OfficeIMO.Markdown.TableCell!
 *REMOVED*virtual OfficeIMO.Markdown.MarkdownVisitor.Visit(System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.MarkdownObject!>? nodes) -> void
 OfficeIMO.Markdown.ImageBlock.AltText.get -> string?
-OfficeIMO.Markdown.ImageBlock.ImageBlock(string! path, string? altText = null, string? title = null, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, string? linkUrl = null, string? linkTitle = null, string? linkTarget = null, string? linkRel = null, string? plainAltText = null) -> void
 OfficeIMO.Markdown.ImageBlock.PlainAltText.get -> string?
 OfficeIMO.Markdown.ImageInline.AltText.get -> string!
 OfficeIMO.Markdown.ImageInline.ImageInline(string! altText, string! src, string? title = null, string? plainAltText = null) -> void
 OfficeIMO.Markdown.ImageInline.PlainAltText.get -> string!
 OfficeIMO.Markdown.ImageLinkInline.AltText.get -> string!
-OfficeIMO.Markdown.ImageLinkInline.ImageLinkInline(string! altText, string! imageUrl, string! linkUrl, string? title = null, string? linkTitle = null, string? plainAltText = null) -> void
 OfficeIMO.Markdown.ImageLinkInline.PlainAltText.get -> string!
 OfficeIMO.Markdown.MarkdownDocument.AddCallout(string! kind, string! title, System.Action<OfficeIMO.Markdown.MarkdownDocument!>! buildBody) -> OfficeIMO.Markdown.CalloutBlock!
 OfficeIMO.Markdown.MarkdownDocument.AddCallout(string! kind, string! title, string! body) -> OfficeIMO.Markdown.CalloutBlock!
@@ -617,3 +612,87 @@ static OfficeIMO.Markdown.MarkdownTocOptions.DefaultMinLevel.get -> int
 static OfficeIMO.Markdown.MarkdownTocOptions.DefaultSidebarWidthPx.get -> int
 *REMOVED*const OfficeIMO.Markdown.MarkdownTocOptions.DefaultTitleLevel = 2 -> int
 static OfficeIMO.Markdown.MarkdownTocOptions.DefaultTitleLevel.get -> int
+*REMOVED*OfficeIMO.Markdown.DefinitionListDefinition.ChildBlocks.get -> System.Collections.Generic.IList<OfficeIMO.Markdown.IMarkdownBlock!>!
+*REMOVED*OfficeIMO.Markdown.DefinitionListEntry.DefinitionBlocks.get -> System.Collections.Generic.IList<OfficeIMO.Markdown.IMarkdownBlock!>!
+*REMOVED*OfficeIMO.Markdown.ImageBlock.LinkUrl.get -> string?
+*REMOVED*OfficeIMO.Markdown.ImageBlock.LinkUrl.set -> void
+*REMOVED*OfficeIMO.Markdown.ImageBlock.LinkUrlSourceSpan.get -> OfficeIMO.Markdown.MarkdownSourceSpan?
+*REMOVED*OfficeIMO.Markdown.ImageBlock.PictureSources.get -> System.Collections.Generic.IList<OfficeIMO.Markdown.ImagePictureSource!>!
+*REMOVED*OfficeIMO.Markdown.ImageLinkInline.LinkUrl.get -> string!
+*REMOVED*OfficeIMO.Markdown.ImageLinkInline.LinkUrlSourceSpan.get -> OfficeIMO.Markdown.MarkdownSourceSpan?
+*REMOVED*OfficeIMO.Markdown.ListItem.AdditionalParagraphs.get -> System.Collections.Generic.IList<OfficeIMO.Markdown.InlineSequence!>!
+*REMOVED*OfficeIMO.Markdown.ListItem.NestedBlocks.get -> System.Collections.Generic.IList<OfficeIMO.Markdown.IMarkdownBlock!>!
+*REMOVED*OfficeIMO.Markdown.MarkdownNativeImageBlock.LinkUrl.get -> string?
+*REMOVED*OfficeIMO.Markdown.MarkdownNativeImageBlock.LinkUrlSourceSpan.get -> OfficeIMO.Markdown.MarkdownSourceSpan?
+*REMOVED*OfficeIMO.Markdown.OrderedListBlock.Items.get -> System.Collections.Generic.IList<OfficeIMO.Markdown.ListItem!>!
+*REMOVED*OfficeIMO.Markdown.TableCell.ChildBlocks.get -> System.Collections.Generic.IList<OfficeIMO.Markdown.IMarkdownBlock!>!
+*REMOVED*OfficeIMO.Markdown.TocBlock.Entries.get -> System.Collections.Generic.IList<OfficeIMO.Markdown.TocBlock.Entry!>!
+*REMOVED*OfficeIMO.Markdown.UnorderedListBlock.Items.get -> System.Collections.Generic.IList<OfficeIMO.Markdown.ListItem!>!
+*REMOVED*static OfficeIMO.Markdown.DefinitionListEntryFluent.DefinitionBlock(this OfficeIMO.Markdown.DefinitionListEntry! definitionListEntry, OfficeIMO.Markdown.IMarkdownBlock! item) -> OfficeIMO.Markdown.DefinitionListEntry!
+*REMOVED*static OfficeIMO.Markdown.DefinitionListEntryFluent.DefinitionBlocks(this OfficeIMO.Markdown.DefinitionListEntry! definitionListEntry, System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.IMarkdownBlock!>! items) -> OfficeIMO.Markdown.DefinitionListEntry!
+*REMOVED*static OfficeIMO.Markdown.DetailsBlockFluent.ChildBlock(this OfficeIMO.Markdown.DetailsBlock! detailsBlock, OfficeIMO.Markdown.IMarkdownBlock! item) -> OfficeIMO.Markdown.DetailsBlock!
+*REMOVED*static OfficeIMO.Markdown.DetailsBlockFluent.ChildBlocks(this OfficeIMO.Markdown.DetailsBlock! detailsBlock, System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.IMarkdownBlock!>! items) -> OfficeIMO.Markdown.DetailsBlock!
+*REMOVED*static OfficeIMO.Markdown.ImageBlockFluent.LinkUrl(this OfficeIMO.Markdown.ImageBlock! imageBlock, string? value) -> OfficeIMO.Markdown.ImageBlock!
+*REMOVED*static OfficeIMO.Markdown.ImageBlockFluent.PictureSource(this OfficeIMO.Markdown.ImageBlock! imageBlock, OfficeIMO.Markdown.ImagePictureSource! item) -> OfficeIMO.Markdown.ImageBlock!
+*REMOVED*static OfficeIMO.Markdown.ImageBlockFluent.PictureSources(this OfficeIMO.Markdown.ImageBlock! imageBlock, System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.ImagePictureSource!>! items) -> OfficeIMO.Markdown.ImageBlock!
+*REMOVED*static OfficeIMO.Markdown.ListItemFluent.AdditionalParagraph(this OfficeIMO.Markdown.ListItem! listItem, OfficeIMO.Markdown.InlineSequence! item) -> OfficeIMO.Markdown.ListItem!
+*REMOVED*static OfficeIMO.Markdown.ListItemFluent.AdditionalParagraph(this OfficeIMO.Markdown.ListItem! listItem, System.Action<OfficeIMO.Markdown.InlineSequence!>! configure) -> OfficeIMO.Markdown.ListItem!
+*REMOVED*static OfficeIMO.Markdown.ListItemFluent.AdditionalParagraphs(this OfficeIMO.Markdown.ListItem! listItem, System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.InlineSequence!>! items) -> OfficeIMO.Markdown.ListItem!
+*REMOVED*static OfficeIMO.Markdown.ListItemFluent.NestedBlock(this OfficeIMO.Markdown.ListItem! listItem, OfficeIMO.Markdown.IMarkdownBlock! item) -> OfficeIMO.Markdown.ListItem!
+*REMOVED*static OfficeIMO.Markdown.ListItemFluent.NestedBlocks(this OfficeIMO.Markdown.ListItem! listItem, System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.IMarkdownBlock!>! items) -> OfficeIMO.Markdown.ListItem!
+*REMOVED*static OfficeIMO.Markdown.OrderedListBlockFluent.Item(this OfficeIMO.Markdown.OrderedListBlock! orderedListBlock, OfficeIMO.Markdown.ListItem! item) -> OfficeIMO.Markdown.OrderedListBlock!
+*REMOVED*static OfficeIMO.Markdown.OrderedListBlockFluent.Items(this OfficeIMO.Markdown.OrderedListBlock! orderedListBlock, System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.ListItem!>! items) -> OfficeIMO.Markdown.OrderedListBlock!
+*REMOVED*static OfficeIMO.Markdown.TableCellFluent.ChildBlock(this OfficeIMO.Markdown.TableCell! tableCell, OfficeIMO.Markdown.IMarkdownBlock! item) -> OfficeIMO.Markdown.TableCell!
+*REMOVED*static OfficeIMO.Markdown.TableCellFluent.ChildBlocks(this OfficeIMO.Markdown.TableCell! tableCell, System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.IMarkdownBlock!>! items) -> OfficeIMO.Markdown.TableCell!
+*REMOVED*static OfficeIMO.Markdown.TocBlockFluent.Entries(this OfficeIMO.Markdown.TocBlock! tocBlock, System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.TocBlock.Entry!>! items) -> OfficeIMO.Markdown.TocBlock!
+*REMOVED*static OfficeIMO.Markdown.TocBlockFluent.Entry(this OfficeIMO.Markdown.TocBlock! tocBlock, OfficeIMO.Markdown.TocBlock.Entry! item) -> OfficeIMO.Markdown.TocBlock!
+*REMOVED*static OfficeIMO.Markdown.TocBlockFluent.Entry(this OfficeIMO.Markdown.TocBlock! tocBlock, System.Action<OfficeIMO.Markdown.TocBlock.Entry!>! configure) -> OfficeIMO.Markdown.TocBlock!
+static OfficeIMO.Markdown.ImageBlockFluent.Hyperlink(this OfficeIMO.Markdown.ImageBlock! imageBlock, string? value) -> OfficeIMO.Markdown.ImageBlock!
+OfficeIMO.Markdown.DefinitionListDefinition.ChildBlocks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Markdown.IMarkdownBlock!>!
+OfficeIMO.Markdown.DefinitionListDefinition.AddChildBlock(OfficeIMO.Markdown.IMarkdownBlock! block, int? index = null) -> OfficeIMO.Markdown.IMarkdownBlock!
+OfficeIMO.Markdown.DefinitionListDefinition.RemoveChildBlock(OfficeIMO.Markdown.IMarkdownBlock! block) -> bool
+OfficeIMO.Markdown.DefinitionListEntry.DefinitionBlocks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Markdown.IMarkdownBlock!>!
+OfficeIMO.Markdown.DefinitionListEntry.AddDefinitionBlock(OfficeIMO.Markdown.IMarkdownBlock! block, int? index = null) -> OfficeIMO.Markdown.IMarkdownBlock!
+OfficeIMO.Markdown.DefinitionListEntry.RemoveDefinitionBlock(OfficeIMO.Markdown.IMarkdownBlock! block) -> bool
+OfficeIMO.Markdown.DetailsBlock.ChildBlocks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Markdown.IMarkdownBlock!>!
+OfficeIMO.Markdown.DetailsBlock.AddChildBlock(OfficeIMO.Markdown.IMarkdownBlock! block, int? index = null) -> OfficeIMO.Markdown.IMarkdownBlock!
+OfficeIMO.Markdown.DetailsBlock.RemoveChildBlock(OfficeIMO.Markdown.IMarkdownBlock! block) -> bool
+OfficeIMO.Markdown.ImageBlock.Hyperlink.set -> void
+OfficeIMO.Markdown.ImageBlock.Hyperlink.get -> string?
+OfficeIMO.Markdown.ImageBlock.HyperlinkSourceSpan.get -> OfficeIMO.Markdown.MarkdownSourceSpan?
+OfficeIMO.Markdown.ImageBlock.PictureSources.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Markdown.ImagePictureSource!>!
+OfficeIMO.Markdown.ImageBlock.AddPictureSource(OfficeIMO.Markdown.ImagePictureSource! source, int? index = null) -> OfficeIMO.Markdown.ImagePictureSource!
+OfficeIMO.Markdown.ImageBlock.RemovePictureSource(OfficeIMO.Markdown.ImagePictureSource! source) -> bool
+OfficeIMO.Markdown.ListItem.AdditionalParagraphs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Markdown.InlineSequence!>!
+OfficeIMO.Markdown.ListItem.NestedBlocks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Markdown.IMarkdownBlock!>!
+OfficeIMO.Markdown.ListItem.AddAdditionalParagraph(OfficeIMO.Markdown.InlineSequence! paragraph, int? index = null) -> OfficeIMO.Markdown.InlineSequence!
+OfficeIMO.Markdown.ListItem.RemoveAdditionalParagraph(OfficeIMO.Markdown.InlineSequence! paragraph) -> bool
+OfficeIMO.Markdown.ListItem.AddNestedBlock(OfficeIMO.Markdown.IMarkdownBlock! block, int? index = null) -> OfficeIMO.Markdown.IMarkdownBlock!
+OfficeIMO.Markdown.ImageBlock.ImageBlock(string! path, string? altText = null, string? title = null, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, string? hyperlink = null, string? linkTitle = null, string? linkTarget = null, string? linkRel = null, string? plainAltText = null) -> void
+OfficeIMO.Markdown.ListItem.RemoveNestedBlock(OfficeIMO.Markdown.IMarkdownBlock! block) -> bool
+OfficeIMO.Markdown.OrderedListBlock.Items.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Markdown.ListItem!>!
+OfficeIMO.Markdown.OrderedListBlock.AddItem(OfficeIMO.Markdown.ListItem! item, int? index = null) -> OfficeIMO.Markdown.ListItem!
+OfficeIMO.Markdown.OrderedListBlock.RemoveItem(OfficeIMO.Markdown.ListItem! item) -> bool
+OfficeIMO.Markdown.QuoteBlock.Lines.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Markdown.QuoteBlock.Lines.set -> void
+OfficeIMO.Markdown.QuoteBlock.ChildBlocks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Markdown.IMarkdownBlock!>!
+OfficeIMO.Markdown.QuoteBlock.AddChildBlock(OfficeIMO.Markdown.IMarkdownBlock! block, int? index = null) -> OfficeIMO.Markdown.IMarkdownBlock!
+OfficeIMO.Markdown.QuoteBlock.RemoveChildBlock(OfficeIMO.Markdown.IMarkdownBlock! block) -> bool
+OfficeIMO.Markdown.TableCell.ChildBlocks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Markdown.IMarkdownBlock!>!
+OfficeIMO.Markdown.UnorderedListBlock.Items.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Markdown.ListItem!>!
+OfficeIMO.Markdown.UnorderedListBlock.AddItem(OfficeIMO.Markdown.ListItem! item, int? index = null) -> OfficeIMO.Markdown.ListItem!
+OfficeIMO.Markdown.TableCell.AddChildBlock(OfficeIMO.Markdown.IMarkdownBlock! block, int? index = null) -> OfficeIMO.Markdown.IMarkdownBlock!
+OfficeIMO.Markdown.UnorderedListBlock.RemoveItem(OfficeIMO.Markdown.ListItem! item) -> bool
+OfficeIMO.Markdown.TableCell.RemoveChildBlock(OfficeIMO.Markdown.IMarkdownBlock! block) -> bool
+OfficeIMO.Markdown.ImageLinkInline.Hyperlink.get -> string!
+OfficeIMO.Markdown.ImageLinkInline.HyperlinkSourceSpan.get -> OfficeIMO.Markdown.MarkdownSourceSpan?
+OfficeIMO.Markdown.ImageLinkInline.ImageLinkInline(string! altText, string! imageUrl, string! hyperlink, string? title = null, string? linkTitle = null, string? plainAltText = null) -> void
+OfficeIMO.Markdown.TocBlock.Entries.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Markdown.TocBlock.Entry!>!
+OfficeIMO.Markdown.TocBlock.AddEntry(OfficeIMO.Markdown.TocBlock.Entry! entry, int? index = null) -> OfficeIMO.Markdown.TocBlock.Entry!
+OfficeIMO.Markdown.TocBlock.RemoveEntry(OfficeIMO.Markdown.TocBlock.Entry! entry) -> bool
+OfficeIMO.Markdown.MarkdownNativeImageBlock.Hyperlink.get -> string?
+OfficeIMO.Markdown.MarkdownNativeImageBlock.HyperlinkSourceSpan.get -> OfficeIMO.Markdown.MarkdownSourceSpan?
+*REMOVED*OfficeIMO.Markdown.OrderedListBlock.OrderedListBlock() -> void
+*REMOVED*OfficeIMO.Markdown.UnorderedListBlock.UnorderedListBlock() -> void
+OfficeIMO.Markdown.OrderedListBlock.OrderedListBlock(System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.ListItem!>? items = null) -> void
+OfficeIMO.Markdown.UnorderedListBlock.UnorderedListBlock(System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.ListItem!>? items = null) -> void

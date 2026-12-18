@@ -110,27 +110,21 @@ OfficeIMO.Rtf.RtfDestinationType.Picture = 7 -> OfficeIMO.Rtf.RtfDestinationType
 OfficeIMO.Rtf.RtfDestinationType.StyleSheet = 5 -> OfficeIMO.Rtf.RtfDestinationType
 OfficeIMO.Rtf.RtfDestinationType.Unknown = 0 -> OfficeIMO.Rtf.RtfDestinationType
 OfficeIMO.Rtf.RtfDocument
-OfficeIMO.Rtf.RtfDocument.AddBlock(OfficeIMO.Rtf.IRtfBlock! block) -> void
 OfficeIMO.Rtf.RtfDocument.AddDocumentVariable(string! name, string! value) -> OfficeIMO.Rtf.RtfDocumentVariable!
 OfficeIMO.Rtf.RtfDocument.AddFileReference(string! path, OfficeIMO.Rtf.RtfFileSources sources = OfficeIMO.Rtf.RtfFileSources.Ntfs) -> OfficeIMO.Rtf.RtfFileReference!
 OfficeIMO.Rtf.RtfDocument.AddFont(string! name) -> int
 OfficeIMO.Rtf.RtfDocument.AddFooter(OfficeIMO.Rtf.RtfHeaderFooterKind kind = OfficeIMO.Rtf.RtfHeaderFooterKind.Footer) -> OfficeIMO.Rtf.RtfHeaderFooter!
 OfficeIMO.Rtf.RtfDocument.AddHeader(OfficeIMO.Rtf.RtfHeaderFooterKind kind = OfficeIMO.Rtf.RtfHeaderFooterKind.Header) -> OfficeIMO.Rtf.RtfHeaderFooter!
 OfficeIMO.Rtf.RtfDocument.AddHeaderFooter(OfficeIMO.Rtf.RtfHeaderFooterKind kind) -> OfficeIMO.Rtf.RtfHeaderFooter!
-OfficeIMO.Rtf.RtfDocument.AddImage(System.IO.Stream! stream, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, OfficeIMO.Rtf.RtfImageOptions? options = null) -> OfficeIMO.Rtf.RtfImage!
-OfficeIMO.Rtf.RtfDocument.AddImage(byte[]! bytes, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, OfficeIMO.Rtf.RtfImageOptions? options = null) -> OfficeIMO.Rtf.RtfImage!
-OfficeIMO.Rtf.RtfDocument.AddImage(string! path, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, OfficeIMO.Rtf.RtfImageOptions? options = null) -> OfficeIMO.Rtf.RtfImage!
 OfficeIMO.Rtf.RtfDocument.AddListDefinition(int id, string? name = null) -> OfficeIMO.Rtf.RtfListDefinition!
 OfficeIMO.Rtf.RtfDocument.AddListOverride(int id, int listId) -> OfficeIMO.Rtf.RtfListOverride!
 OfficeIMO.Rtf.RtfDocument.AddNote(OfficeIMO.Rtf.RtfNoteKind kind) -> OfficeIMO.Rtf.RtfNote!
 OfficeIMO.Rtf.RtfDocument.AddObject(OfficeIMO.Rtf.RtfObjectKind kind = OfficeIMO.Rtf.RtfObjectKind.Unknown, byte[]? data = null) -> OfficeIMO.Rtf.RtfObject!
-OfficeIMO.Rtf.RtfDocument.AddParagraph(string? text = null) -> OfficeIMO.Rtf.RtfParagraph!
 OfficeIMO.Rtf.RtfDocument.AddRevisionAuthor(string! name) -> int
 OfficeIMO.Rtf.RtfDocument.AddRevisionSaveId(int id) -> OfficeIMO.Rtf.RtfDocument!
 OfficeIMO.Rtf.RtfDocument.AddSection(OfficeIMO.Rtf.RtfSectionBreakKind breakKind = OfficeIMO.Rtf.RtfSectionBreakKind.NextPage) -> OfficeIMO.Rtf.RtfSection!
 OfficeIMO.Rtf.RtfDocument.AddShape() -> OfficeIMO.Rtf.RtfShape!
 OfficeIMO.Rtf.RtfDocument.AddStyle(int id, string! name, OfficeIMO.Rtf.RtfStyleKind kind = OfficeIMO.Rtf.RtfStyleKind.Paragraph) -> OfficeIMO.Rtf.RtfStyle!
-OfficeIMO.Rtf.RtfDocument.AddTable(int rows, int columns) -> OfficeIMO.Rtf.RtfTable!
 OfficeIMO.Rtf.RtfDocument.AddUserProperty(OfficeIMO.Rtf.RtfUserProperty! property) -> OfficeIMO.Rtf.RtfUserProperty!
 OfficeIMO.Rtf.RtfDocument.AddUserProperty(string! name, int? typeCode = null, string? staticValue = null) -> OfficeIMO.Rtf.RtfUserProperty!
 OfficeIMO.Rtf.RtfDocument.AddXmlNamespace(int id, string! uri) -> OfficeIMO.Rtf.RtfXmlNamespace!
@@ -154,10 +148,6 @@ OfficeIMO.Rtf.RtfDocument.GetEmbeddedPayloads(OfficeIMO.OfficeEmbeddedPayloadIns
 OfficeIMO.Rtf.RtfDocument.HasOriginalBytes.get -> bool
 OfficeIMO.Rtf.RtfDocument.HeaderFooters.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Rtf.RtfHeaderFooter!>!
 OfficeIMO.Rtf.RtfDocument.HtmlEncapsulation.get -> OfficeIMO.Rtf.RtfHtmlEncapsulation?
-OfficeIMO.Rtf.RtfDocument.InsertBlock(int index, OfficeIMO.Rtf.IRtfBlock! block) -> void
-OfficeIMO.Rtf.RtfDocument.InsertImage(int index, byte[]! bytes, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, OfficeIMO.Rtf.RtfImageOptions? options = null) -> OfficeIMO.Rtf.RtfImage!
-OfficeIMO.Rtf.RtfDocument.InsertParagraph(int index, string? text = null) -> OfficeIMO.Rtf.RtfParagraph!
-OfficeIMO.Rtf.RtfDocument.InsertTable(int index, int rows, int columns) -> OfficeIMO.Rtf.RtfTable!
 OfficeIMO.Rtf.RtfDocument.InspectEmbeddedPayloads(OfficeIMO.OfficeEmbeddedPayloadInspectionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeEmbeddedPayloadInspection!
 OfficeIMO.Rtf.RtfDocument.InspectLoadedContentSafety(OfficeIMO.ContentSafety.OfficeContentSafetyOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.ContentSafety.OfficeContentSafetyReport!
 OfficeIMO.Rtf.RtfDocument.IsHtmlEncapsulationCurrent.get -> bool
@@ -169,7 +159,7 @@ OfficeIMO.Rtf.RtfDocument.Notes.get -> System.Collections.Generic.IReadOnlyList<
 OfficeIMO.Rtf.RtfDocument.OpenEmbeddedPayload(string! id, long maxBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.IO.Stream!
 OfficeIMO.Rtf.RtfDocument.PageSetup.get -> OfficeIMO.Rtf.RtfPageSetup!
 OfficeIMO.Rtf.RtfDocument.Paragraphs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Rtf.RtfParagraph!>!
-OfficeIMO.Rtf.RtfDocument.Properties.get -> OfficeIMO.Rtf.RtfDocumentInfo!
+OfficeIMO.Rtf.RtfDocument.Properties.get -> OfficeIMO.Rtf.RtfDocumentProperties!
 OfficeIMO.Rtf.RtfDocument.RemoveBlock(OfficeIMO.Rtf.IRtfBlock! block) -> bool
 OfficeIMO.Rtf.RtfDocument.RemoveBlockAt(int index) -> OfficeIMO.Rtf.IRtfBlock!
 OfficeIMO.Rtf.RtfDocument.ReplaceAll(string! text, string! replacement, OfficeIMO.OfficeTextSearchOptions? options = null) -> int
@@ -201,74 +191,60 @@ OfficeIMO.Rtf.RtfDocumentCharacterSet.Mac = 1 -> OfficeIMO.Rtf.RtfDocumentCharac
 OfficeIMO.Rtf.RtfDocumentCharacterSet.Pc = 2 -> OfficeIMO.Rtf.RtfDocumentCharacterSet
 OfficeIMO.Rtf.RtfDocumentCharacterSet.Pca = 3 -> OfficeIMO.Rtf.RtfDocumentCharacterSet
 OfficeIMO.Rtf.RtfDocumentFluent
-OfficeIMO.Rtf.RtfDocumentInfo
-OfficeIMO.Rtf.RtfDocumentInfo.Author.get -> string?
-OfficeIMO.Rtf.RtfDocumentInfo.Author.set -> void
-OfficeIMO.Rtf.RtfDocumentInfo.BackedUp.get -> System.DateTime?
-OfficeIMO.Rtf.RtfDocumentInfo.BackedUp.set -> void
-OfficeIMO.Rtf.RtfDocumentInfo.Category.get -> string?
-OfficeIMO.Rtf.RtfDocumentInfo.Category.set -> void
-OfficeIMO.Rtf.RtfDocumentInfo.Comments.get -> string?
-OfficeIMO.Rtf.RtfDocumentInfo.Comments.set -> void
-OfficeIMO.Rtf.RtfDocumentInfo.Company.get -> string?
-OfficeIMO.Rtf.RtfDocumentInfo.Company.set -> void
-OfficeIMO.Rtf.RtfDocumentInfo.Created.get -> System.DateTime?
-OfficeIMO.Rtf.RtfDocumentInfo.Created.set -> void
-OfficeIMO.Rtf.RtfDocumentInfo.EditingMinutes.get -> int?
-OfficeIMO.Rtf.RtfDocumentInfo.EditingMinutes.set -> void
-OfficeIMO.Rtf.RtfDocumentInfo.Generator.get -> string?
-OfficeIMO.Rtf.RtfDocumentInfo.Generator.set -> void
-OfficeIMO.Rtf.RtfDocumentInfo.HyperlinkBase.get -> string?
-OfficeIMO.Rtf.RtfDocumentInfo.HyperlinkBase.set -> void
-OfficeIMO.Rtf.RtfDocumentInfo.InternalVersion.get -> int?
-OfficeIMO.Rtf.RtfDocumentInfo.InternalVersion.set -> void
-OfficeIMO.Rtf.RtfDocumentInfo.Keywords.get -> string?
-OfficeIMO.Rtf.RtfDocumentInfo.Keywords.set -> void
-OfficeIMO.Rtf.RtfDocumentInfo.Manager.get -> string?
-OfficeIMO.Rtf.RtfDocumentInfo.Manager.set -> void
-OfficeIMO.Rtf.RtfDocumentInfo.NumberOfCharacters.get -> int?
-OfficeIMO.Rtf.RtfDocumentInfo.NumberOfCharacters.set -> void
-OfficeIMO.Rtf.RtfDocumentInfo.NumberOfCharactersWithSpaces.get -> int?
-OfficeIMO.Rtf.RtfDocumentInfo.NumberOfCharactersWithSpaces.set -> void
-OfficeIMO.Rtf.RtfDocumentInfo.NumberOfPages.get -> int?
-OfficeIMO.Rtf.RtfDocumentInfo.NumberOfPages.set -> void
-OfficeIMO.Rtf.RtfDocumentInfo.NumberOfWords.get -> int?
-OfficeIMO.Rtf.RtfDocumentInfo.NumberOfWords.set -> void
-OfficeIMO.Rtf.RtfDocumentInfo.Operator.get -> string?
-OfficeIMO.Rtf.RtfDocumentInfo.Operator.set -> void
-OfficeIMO.Rtf.RtfDocumentInfo.Printed.get -> System.DateTime?
-OfficeIMO.Rtf.RtfDocumentInfo.Printed.set -> void
-OfficeIMO.Rtf.RtfDocumentInfo.Revised.get -> System.DateTime?
-OfficeIMO.Rtf.RtfDocumentInfo.Revised.set -> void
-OfficeIMO.Rtf.RtfDocumentInfo.RtfDocumentInfo() -> void
-OfficeIMO.Rtf.RtfDocumentInfo.Subject.get -> string?
-OfficeIMO.Rtf.RtfDocumentInfo.Subject.set -> void
-OfficeIMO.Rtf.RtfDocumentInfo.Title.get -> string?
-OfficeIMO.Rtf.RtfDocumentInfo.Title.set -> void
-OfficeIMO.Rtf.RtfDocumentInfoField
-OfficeIMO.Rtf.RtfDocumentInfoField.Author = 2 -> OfficeIMO.Rtf.RtfDocumentInfoField
-OfficeIMO.Rtf.RtfDocumentInfoField.Category = 6 -> OfficeIMO.Rtf.RtfDocumentInfoField
-OfficeIMO.Rtf.RtfDocumentInfoField.Comments = 8 -> OfficeIMO.Rtf.RtfDocumentInfoField
-OfficeIMO.Rtf.RtfDocumentInfoField.Company = 4 -> OfficeIMO.Rtf.RtfDocumentInfoField
-OfficeIMO.Rtf.RtfDocumentInfoField.HyperlinkBase = 9 -> OfficeIMO.Rtf.RtfDocumentInfoField
-OfficeIMO.Rtf.RtfDocumentInfoField.Keywords = 7 -> OfficeIMO.Rtf.RtfDocumentInfoField
-OfficeIMO.Rtf.RtfDocumentInfoField.Manager = 3 -> OfficeIMO.Rtf.RtfDocumentInfoField
-OfficeIMO.Rtf.RtfDocumentInfoField.Operator = 5 -> OfficeIMO.Rtf.RtfDocumentInfoField
-OfficeIMO.Rtf.RtfDocumentInfoField.Subject = 1 -> OfficeIMO.Rtf.RtfDocumentInfoField
-OfficeIMO.Rtf.RtfDocumentInfoField.Title = 0 -> OfficeIMO.Rtf.RtfDocumentInfoField
-OfficeIMO.Rtf.RtfDocumentInfoFluent
-OfficeIMO.Rtf.RtfDocumentInfoNumberField
-OfficeIMO.Rtf.RtfDocumentInfoNumberField.EditingMinutes = 0 -> OfficeIMO.Rtf.RtfDocumentInfoNumberField
-OfficeIMO.Rtf.RtfDocumentInfoNumberField.InternalVersion = 5 -> OfficeIMO.Rtf.RtfDocumentInfoNumberField
-OfficeIMO.Rtf.RtfDocumentInfoNumberField.NumberOfCharacters = 3 -> OfficeIMO.Rtf.RtfDocumentInfoNumberField
-OfficeIMO.Rtf.RtfDocumentInfoNumberField.NumberOfCharactersWithSpaces = 4 -> OfficeIMO.Rtf.RtfDocumentInfoNumberField
-OfficeIMO.Rtf.RtfDocumentInfoNumberField.NumberOfPages = 1 -> OfficeIMO.Rtf.RtfDocumentInfoNumberField
-OfficeIMO.Rtf.RtfDocumentInfoNumberField.NumberOfWords = 2 -> OfficeIMO.Rtf.RtfDocumentInfoNumberField
-OfficeIMO.Rtf.RtfDocumentInfoTimestampField
-OfficeIMO.Rtf.RtfDocumentInfoTimestampField.BackedUp = 3 -> OfficeIMO.Rtf.RtfDocumentInfoTimestampField
-OfficeIMO.Rtf.RtfDocumentInfoTimestampField.Created = 0 -> OfficeIMO.Rtf.RtfDocumentInfoTimestampField
-OfficeIMO.Rtf.RtfDocumentInfoTimestampField.Printed = 2 -> OfficeIMO.Rtf.RtfDocumentInfoTimestampField
-OfficeIMO.Rtf.RtfDocumentInfoTimestampField.Revised = 1 -> OfficeIMO.Rtf.RtfDocumentInfoTimestampField
+OfficeIMO.Rtf.RtfDocumentProperties
+OfficeIMO.Rtf.RtfDocumentProperties.Author.get -> string?
+OfficeIMO.Rtf.RtfDocumentProperties.Author.set -> void
+OfficeIMO.Rtf.RtfDocumentProperties.BackedUp.set -> void
+OfficeIMO.Rtf.RtfDocumentProperties.Category.get -> string?
+OfficeIMO.Rtf.RtfDocumentProperties.Category.set -> void
+OfficeIMO.Rtf.RtfDocumentProperties.Company.get -> string?
+OfficeIMO.Rtf.RtfDocumentProperties.Company.set -> void
+OfficeIMO.Rtf.RtfDocumentProperties.Created.set -> void
+OfficeIMO.Rtf.RtfDocumentProperties.EditingMinutes.get -> int?
+OfficeIMO.Rtf.RtfDocumentProperties.EditingMinutes.set -> void
+OfficeIMO.Rtf.RtfDocumentProperties.Generator.get -> string?
+OfficeIMO.Rtf.RtfDocumentProperties.Generator.set -> void
+OfficeIMO.Rtf.RtfDocumentProperties.HyperlinkBase.get -> string?
+OfficeIMO.Rtf.RtfDocumentProperties.HyperlinkBase.set -> void
+OfficeIMO.Rtf.RtfDocumentProperties.InternalVersion.get -> int?
+OfficeIMO.Rtf.RtfDocumentProperties.InternalVersion.set -> void
+OfficeIMO.Rtf.RtfDocumentProperties.Keywords.get -> string?
+OfficeIMO.Rtf.RtfDocumentProperties.Keywords.set -> void
+OfficeIMO.Rtf.RtfDocumentProperties.Manager.get -> string?
+OfficeIMO.Rtf.RtfDocumentProperties.Manager.set -> void
+OfficeIMO.Rtf.RtfDocumentProperties.NumberOfCharacters.get -> int?
+OfficeIMO.Rtf.RtfDocumentProperties.NumberOfCharacters.set -> void
+OfficeIMO.Rtf.RtfDocumentProperties.NumberOfCharactersWithSpaces.get -> int?
+OfficeIMO.Rtf.RtfDocumentProperties.NumberOfCharactersWithSpaces.set -> void
+OfficeIMO.Rtf.RtfDocumentProperties.NumberOfPages.get -> int?
+OfficeIMO.Rtf.RtfDocumentProperties.NumberOfPages.set -> void
+OfficeIMO.Rtf.RtfDocumentProperties.NumberOfWords.get -> int?
+OfficeIMO.Rtf.RtfDocumentProperties.NumberOfWords.set -> void
+OfficeIMO.Rtf.RtfDocumentProperties.RtfDocumentProperties() -> void
+OfficeIMO.Rtf.RtfDocumentProperties.Subject.get -> string?
+OfficeIMO.Rtf.RtfDocumentProperties.Subject.set -> void
+OfficeIMO.Rtf.RtfDocumentProperties.Title.get -> string?
+OfficeIMO.Rtf.RtfDocumentProperties.Title.set -> void
+OfficeIMO.Rtf.RtfDocumentPropertyField
+OfficeIMO.Rtf.RtfDocumentPropertyField.Author = 2 -> OfficeIMO.Rtf.RtfDocumentPropertyField
+OfficeIMO.Rtf.RtfDocumentPropertyField.Category = 6 -> OfficeIMO.Rtf.RtfDocumentPropertyField
+OfficeIMO.Rtf.RtfDocumentPropertyField.Company = 4 -> OfficeIMO.Rtf.RtfDocumentPropertyField
+OfficeIMO.Rtf.RtfDocumentPropertyField.HyperlinkBase = 9 -> OfficeIMO.Rtf.RtfDocumentPropertyField
+OfficeIMO.Rtf.RtfDocumentPropertyField.Keywords = 7 -> OfficeIMO.Rtf.RtfDocumentPropertyField
+OfficeIMO.Rtf.RtfDocumentPropertyField.Manager = 3 -> OfficeIMO.Rtf.RtfDocumentPropertyField
+OfficeIMO.Rtf.RtfDocumentPropertyField.Subject = 1 -> OfficeIMO.Rtf.RtfDocumentPropertyField
+OfficeIMO.Rtf.RtfDocumentPropertyField.Title = 0 -> OfficeIMO.Rtf.RtfDocumentPropertyField
+OfficeIMO.Rtf.RtfDocumentPropertiesFluent
+OfficeIMO.Rtf.RtfDocumentPropertyNumberField
+OfficeIMO.Rtf.RtfDocumentPropertyNumberField.EditingMinutes = 0 -> OfficeIMO.Rtf.RtfDocumentPropertyNumberField
+OfficeIMO.Rtf.RtfDocumentPropertyNumberField.InternalVersion = 5 -> OfficeIMO.Rtf.RtfDocumentPropertyNumberField
+OfficeIMO.Rtf.RtfDocumentPropertyNumberField.NumberOfCharacters = 3 -> OfficeIMO.Rtf.RtfDocumentPropertyNumberField
+OfficeIMO.Rtf.RtfDocumentPropertyNumberField.NumberOfCharactersWithSpaces = 4 -> OfficeIMO.Rtf.RtfDocumentPropertyNumberField
+OfficeIMO.Rtf.RtfDocumentPropertyNumberField.NumberOfPages = 1 -> OfficeIMO.Rtf.RtfDocumentPropertyNumberField
+OfficeIMO.Rtf.RtfDocumentPropertyNumberField.NumberOfWords = 2 -> OfficeIMO.Rtf.RtfDocumentPropertyNumberField
+OfficeIMO.Rtf.RtfDocumentPropertyTimestampField
+OfficeIMO.Rtf.RtfDocumentPropertyTimestampField.BackedUp = 3 -> OfficeIMO.Rtf.RtfDocumentPropertyTimestampField
+OfficeIMO.Rtf.RtfDocumentPropertyTimestampField.Created = 0 -> OfficeIMO.Rtf.RtfDocumentPropertyTimestampField
 OfficeIMO.Rtf.RtfDocumentMergeOptions
 OfficeIMO.Rtf.RtfDocumentMergeOptions.PreserveSections.get -> bool
 OfficeIMO.Rtf.RtfDocumentMergeOptions.PreserveSections.set -> void
@@ -378,10 +354,10 @@ OfficeIMO.Rtf.RtfField.FieldCode.get -> OfficeIMO.Rtf.RtfFieldCodeSyntax!
 OfficeIMO.Rtf.RtfField.FormFieldData.get -> OfficeIMO.Rtf.RtfFormFieldData?
 OfficeIMO.Rtf.RtfField.FormFieldData.set -> void
 OfficeIMO.Rtf.RtfField.GetOrCreateFormFieldData() -> OfficeIMO.Rtf.RtfFormFieldData!
-OfficeIMO.Rtf.RtfField.GetOrCreateHyperlinkField() -> OfficeIMO.Rtf.RtfHyperlinkFieldInfo!
+OfficeIMO.Rtf.RtfField.GetOrCreateHyperlinkField() -> OfficeIMO.Rtf.RtfHyperlinkField!
 OfficeIMO.Rtf.RtfField.Hyperlink.get -> System.Uri?
 OfficeIMO.Rtf.RtfField.Hyperlink.set -> void
-OfficeIMO.Rtf.RtfField.HyperlinkField.get -> OfficeIMO.Rtf.RtfHyperlinkFieldInfo?
+OfficeIMO.Rtf.RtfField.HyperlinkField.get -> OfficeIMO.Rtf.RtfHyperlinkField?
 OfficeIMO.Rtf.RtfField.HyperlinkField.set -> void
 OfficeIMO.Rtf.RtfField.Instruction.get -> string!
 OfficeIMO.Rtf.RtfField.Instruction.set -> void
@@ -592,21 +568,20 @@ OfficeIMO.Rtf.RtfHtmlEncapsulation
 OfficeIMO.Rtf.RtfHtmlEncapsulation.Html.get -> string!
 OfficeIMO.Rtf.RtfHtmlEncapsulation.RtfHtmlEncapsulation(int version, string! html) -> void
 OfficeIMO.Rtf.RtfHtmlEncapsulation.Version.get -> int
-OfficeIMO.Rtf.RtfHyperlinkFieldInfo
-OfficeIMO.Rtf.RtfHyperlinkFieldInfo.Clone() -> OfficeIMO.Rtf.RtfHyperlinkFieldInfo!
-OfficeIMO.Rtf.RtfHyperlinkFieldInfo.ImageMap.get -> string?
-OfficeIMO.Rtf.RtfHyperlinkFieldInfo.ImageMap.set -> void
-OfficeIMO.Rtf.RtfHyperlinkFieldInfo.RtfHyperlinkFieldInfo() -> void
-OfficeIMO.Rtf.RtfHyperlinkFieldInfo.ScreenTip.get -> string?
-OfficeIMO.Rtf.RtfHyperlinkFieldInfo.ScreenTip.set -> void
-OfficeIMO.Rtf.RtfHyperlinkFieldInfo.SubAddress.get -> string?
-OfficeIMO.Rtf.RtfHyperlinkFieldInfo.SubAddress.set -> void
-OfficeIMO.Rtf.RtfHyperlinkFieldInfo.Target.get -> System.Uri?
-OfficeIMO.Rtf.RtfHyperlinkFieldInfo.Target.set -> void
-OfficeIMO.Rtf.RtfHyperlinkFieldInfo.TargetFrame.get -> string?
-OfficeIMO.Rtf.RtfHyperlinkFieldInfo.TargetFrame.set -> void
-OfficeIMO.Rtf.RtfHyperlinkFieldInfo.ToInstruction() -> string!
-OfficeIMO.Rtf.RtfHyperlinkFieldInfoFluent
+OfficeIMO.Rtf.RtfHyperlinkField
+OfficeIMO.Rtf.RtfHyperlinkField.Clone() -> OfficeIMO.Rtf.RtfHyperlinkField!
+OfficeIMO.Rtf.RtfHyperlinkField.ImageMap.get -> string?
+OfficeIMO.Rtf.RtfHyperlinkField.ImageMap.set -> void
+OfficeIMO.Rtf.RtfHyperlinkField.RtfHyperlinkField() -> void
+OfficeIMO.Rtf.RtfHyperlinkField.ScreenTip.get -> string?
+OfficeIMO.Rtf.RtfHyperlinkField.ScreenTip.set -> void
+OfficeIMO.Rtf.RtfHyperlinkField.SubAddress.get -> string?
+OfficeIMO.Rtf.RtfHyperlinkField.SubAddress.set -> void
+OfficeIMO.Rtf.RtfHyperlinkField.Target.get -> System.Uri?
+OfficeIMO.Rtf.RtfHyperlinkField.Target.set -> void
+OfficeIMO.Rtf.RtfHyperlinkField.TargetFrame.get -> string?
+OfficeIMO.Rtf.RtfHyperlinkField.TargetFrame.set -> void
+OfficeIMO.Rtf.RtfHyperlinkField.ToInstruction() -> string!
 OfficeIMO.Rtf.RtfHyperlinkReadPolicy
 OfficeIMO.Rtf.RtfHyperlinkReadPolicy.AllowAll = 0 -> OfficeIMO.Rtf.RtfHyperlinkReadPolicy
 OfficeIMO.Rtf.RtfHyperlinkReadPolicy.BlockAll = 2 -> OfficeIMO.Rtf.RtfHyperlinkReadPolicy
@@ -789,8 +764,6 @@ OfficeIMO.Rtf.RtfListLevel.Indent.get -> OfficeIMO.OfficeLength?
 OfficeIMO.Rtf.RtfListLevel.Indent.set -> void
 OfficeIMO.Rtf.RtfListLevel.Kind.get -> OfficeIMO.Rtf.RtfListKind
 OfficeIMO.Rtf.RtfListLevel.Kind.set -> void
-OfficeIMO.Rtf.RtfListLevel.LeftIndent.get -> OfficeIMO.OfficeLength?
-OfficeIMO.Rtf.RtfListLevel.LeftIndent.set -> void
 OfficeIMO.Rtf.RtfListLevel.LegalNumbering.get -> bool?
 OfficeIMO.Rtf.RtfListLevel.LegalNumbering.set -> void
 OfficeIMO.Rtf.RtfListLevel.LevelIndex.get -> int
@@ -875,9 +848,6 @@ OfficeIMO.Rtf.RtfLoadOptions.WarnOnUnsupportedDestinations.set -> void
 OfficeIMO.Rtf.RtfLoadOptionsFluent
 OfficeIMO.Rtf.RtfLosslessEditor
 OfficeIMO.Rtf.RtfLosslessEditor.AddRevisionSaveId(int id) -> void
-OfficeIMO.Rtf.RtfLosslessEditor.AppendParagraph(string! text) -> void
-OfficeIMO.Rtf.RtfLosslessEditor.InsertRootParagraph(int index, string! text) -> void
-OfficeIMO.Rtf.RtfLosslessEditor.InsertRootRtf(int index, string! rtfFragment) -> void
 OfficeIMO.Rtf.RtfLosslessEditor.MoveRootNodes(int fromIndex, int count, int toIndex) -> void
 OfficeIMO.Rtf.RtfLosslessEditor.RemoveColor(int index) -> void
 OfficeIMO.Rtf.RtfLosslessEditor.RemoveFileReference(int id) -> void
@@ -1079,14 +1049,6 @@ OfficeIMO.Rtf.RtfPageSetup.HeaderDistance.get -> OfficeIMO.OfficeLength?
 OfficeIMO.Rtf.RtfPageSetup.HeaderDistance.set -> void
 OfficeIMO.Rtf.RtfPageSetup.Landscape.get -> bool
 OfficeIMO.Rtf.RtfPageSetup.Landscape.set -> void
-OfficeIMO.Rtf.RtfPageSetup.MarginBottom.get -> OfficeIMO.OfficeLength?
-OfficeIMO.Rtf.RtfPageSetup.MarginBottom.set -> void
-OfficeIMO.Rtf.RtfPageSetup.MarginLeft.get -> OfficeIMO.OfficeLength?
-OfficeIMO.Rtf.RtfPageSetup.MarginLeft.set -> void
-OfficeIMO.Rtf.RtfPageSetup.MarginRight.get -> OfficeIMO.OfficeLength?
-OfficeIMO.Rtf.RtfPageSetup.MarginRight.set -> void
-OfficeIMO.Rtf.RtfPageSetup.MarginTop.get -> OfficeIMO.OfficeLength?
-OfficeIMO.Rtf.RtfPageSetup.MarginTop.set -> void
 OfficeIMO.Rtf.RtfPageSetup.OtherPagesPaperSource.get -> int?
 OfficeIMO.Rtf.RtfPageSetup.OtherPagesPaperSource.set -> void
 OfficeIMO.Rtf.RtfPageSetup.PageBorders.get -> OfficeIMO.Rtf.RtfPageBorders!
@@ -1172,8 +1134,6 @@ OfficeIMO.Rtf.RtfParagraph.KeepLinesTogether.set -> void
 OfficeIMO.Rtf.RtfParagraph.KeepWithNext.get -> bool
 OfficeIMO.Rtf.RtfParagraph.KeepWithNext.set -> void
 OfficeIMO.Rtf.RtfParagraph.LeftBorder.get -> OfficeIMO.Rtf.RtfParagraphBorder!
-OfficeIMO.Rtf.RtfParagraph.LeftIndent.get -> OfficeIMO.OfficeLength?
-OfficeIMO.Rtf.RtfParagraph.LeftIndent.set -> void
 OfficeIMO.Rtf.RtfParagraph.LegacyNumbering.get -> OfficeIMO.Rtf.RtfLegacyNumbering!
 OfficeIMO.Rtf.RtfParagraph.LineSpacing.get -> OfficeIMO.Rtf.RtfLineSpacing?
 OfficeIMO.Rtf.RtfParagraph.LineSpacing.set -> void
@@ -1194,8 +1154,6 @@ OfficeIMO.Rtf.RtfParagraph.ReplaceAll(string! text, string! replacement, OfficeI
 OfficeIMO.Rtf.RtfParagraph.RevisionSaveId.get -> int?
 OfficeIMO.Rtf.RtfParagraph.RevisionSaveId.set -> void
 OfficeIMO.Rtf.RtfParagraph.RightBorder.get -> OfficeIMO.Rtf.RtfParagraphBorder!
-OfficeIMO.Rtf.RtfParagraph.RightIndent.get -> OfficeIMO.OfficeLength?
-OfficeIMO.Rtf.RtfParagraph.RightIndent.set -> void
 OfficeIMO.Rtf.RtfParagraph.RtfParagraph() -> void
 OfficeIMO.Rtf.RtfParagraph.Runs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Rtf.RtfRun!>!
 OfficeIMO.Rtf.RtfParagraph.ShadingForegroundColor.get -> OfficeIMO.OfficeColor?
@@ -1556,8 +1514,6 @@ OfficeIMO.Rtf.RtfStyle.KeyCode.set -> void
 OfficeIMO.Rtf.RtfStyle.Kind.get -> OfficeIMO.Rtf.RtfStyleKind
 OfficeIMO.Rtf.RtfStyle.Kind.set -> void
 OfficeIMO.Rtf.RtfStyle.LeftBorder.get -> OfficeIMO.Rtf.RtfParagraphBorder!
-OfficeIMO.Rtf.RtfStyle.LeftIndent.get -> OfficeIMO.OfficeLength?
-OfficeIMO.Rtf.RtfStyle.LeftIndent.set -> void
 OfficeIMO.Rtf.RtfStyle.LegacyNumbering.get -> OfficeIMO.Rtf.RtfLegacyNumbering!
 OfficeIMO.Rtf.RtfStyle.LineSpacing.get -> OfficeIMO.Rtf.RtfLineSpacing?
 OfficeIMO.Rtf.RtfStyle.LineSpacing.set -> void
@@ -1577,8 +1533,6 @@ OfficeIMO.Rtf.RtfStyle.OutlineLevel.get -> int?
 OfficeIMO.Rtf.RtfStyle.OutlineLevel.set -> void
 OfficeIMO.Rtf.RtfStyle.PageBreakBefore.get -> bool?
 OfficeIMO.Rtf.RtfStyle.PageBreakBefore.set -> void
-OfficeIMO.Rtf.RtfStyle.ParagraphAlignment.get -> OfficeIMO.OfficeAlignment?
-OfficeIMO.Rtf.RtfStyle.ParagraphAlignment.set -> void
 OfficeIMO.Rtf.RtfStyle.ParagraphDirection.get -> OfficeIMO.Rtf.RtfTextDirection?
 OfficeIMO.Rtf.RtfStyle.ParagraphDirection.set -> void
 OfficeIMO.Rtf.RtfStyle.Personal.get -> bool
@@ -1592,8 +1546,6 @@ OfficeIMO.Rtf.RtfStyle.Reply.set -> void
 OfficeIMO.Rtf.RtfStyle.RevisionSaveId.get -> int?
 OfficeIMO.Rtf.RtfStyle.RevisionSaveId.set -> void
 OfficeIMO.Rtf.RtfStyle.RightBorder.get -> OfficeIMO.Rtf.RtfParagraphBorder!
-OfficeIMO.Rtf.RtfStyle.RightIndent.get -> OfficeIMO.OfficeLength?
-OfficeIMO.Rtf.RtfStyle.RightIndent.set -> void
 OfficeIMO.Rtf.RtfStyle.RtfStyle(int id, string! name, OfficeIMO.Rtf.RtfStyleKind kind = OfficeIMO.Rtf.RtfStyleKind.Paragraph) -> void
 OfficeIMO.Rtf.RtfStyle.SemiHidden.get -> bool
 OfficeIMO.Rtf.RtfStyle.SemiHidden.set -> void
@@ -1956,30 +1908,9 @@ static OfficeIMO.Rtf.RtfDocument.RemoveSelectedContent(byte[]! rtf, OfficeIMO.Co
 static OfficeIMO.Rtf.RtfDocument.RemoveSelectedContent(string! inputPath, string! outputPath, OfficeIMO.ContentSafety.OfficeContentCleanupSelection! selection, OfficeIMO.ContentSafety.OfficeContentCleanupOptions? options = null, OfficeIMO.Rtf.RtfLoadOptions? readOptions = null, OfficeIMO.Rtf.RtfSaveOptions? writeOptions = null) -> OfficeIMO.ContentSafety.OfficeContentCleanupResult!
 static OfficeIMO.Rtf.RtfDocumentFluent.NoteSettings(this OfficeIMO.Rtf.RtfDocument! rtfDocument, System.Action<OfficeIMO.Rtf.RtfNoteSettings!>! configure) -> OfficeIMO.Rtf.RtfDocument!
 static OfficeIMO.Rtf.RtfDocumentFluent.PageSetup(this OfficeIMO.Rtf.RtfDocument! rtfDocument, System.Action<OfficeIMO.Rtf.RtfPageSetup!>! configure) -> OfficeIMO.Rtf.RtfDocument!
-static OfficeIMO.Rtf.RtfDocumentFluent.Properties(this OfficeIMO.Rtf.RtfDocument! rtfDocument, System.Action<OfficeIMO.Rtf.RtfDocumentInfo!>! configure) -> OfficeIMO.Rtf.RtfDocument!
+static OfficeIMO.Rtf.RtfDocumentFluent.Properties(this OfficeIMO.Rtf.RtfDocument! rtfDocument, System.Action<OfficeIMO.Rtf.RtfDocumentProperties!>! configure) -> OfficeIMO.Rtf.RtfDocument!
 static OfficeIMO.Rtf.RtfDocumentFluent.RevisionRootSaveId(this OfficeIMO.Rtf.RtfDocument! rtfDocument, int? id) -> OfficeIMO.Rtf.RtfDocument!
 static OfficeIMO.Rtf.RtfDocumentFluent.Settings(this OfficeIMO.Rtf.RtfDocument! rtfDocument, System.Action<OfficeIMO.Rtf.RtfDocumentSettings!>! configure) -> OfficeIMO.Rtf.RtfDocument!
-static OfficeIMO.Rtf.RtfDocumentInfoFluent.Author(this OfficeIMO.Rtf.RtfDocumentInfo! rtfDocumentInfo, string? value) -> OfficeIMO.Rtf.RtfDocumentInfo!
-static OfficeIMO.Rtf.RtfDocumentInfoFluent.BackedUp(this OfficeIMO.Rtf.RtfDocumentInfo! rtfDocumentInfo, System.DateTime? value) -> OfficeIMO.Rtf.RtfDocumentInfo!
-static OfficeIMO.Rtf.RtfDocumentInfoFluent.Category(this OfficeIMO.Rtf.RtfDocumentInfo! rtfDocumentInfo, string? value) -> OfficeIMO.Rtf.RtfDocumentInfo!
-static OfficeIMO.Rtf.RtfDocumentInfoFluent.Comments(this OfficeIMO.Rtf.RtfDocumentInfo! rtfDocumentInfo, string? value) -> OfficeIMO.Rtf.RtfDocumentInfo!
-static OfficeIMO.Rtf.RtfDocumentInfoFluent.Company(this OfficeIMO.Rtf.RtfDocumentInfo! rtfDocumentInfo, string? value) -> OfficeIMO.Rtf.RtfDocumentInfo!
-static OfficeIMO.Rtf.RtfDocumentInfoFluent.Created(this OfficeIMO.Rtf.RtfDocumentInfo! rtfDocumentInfo, System.DateTime? value) -> OfficeIMO.Rtf.RtfDocumentInfo!
-static OfficeIMO.Rtf.RtfDocumentInfoFluent.EditingMinutes(this OfficeIMO.Rtf.RtfDocumentInfo! rtfDocumentInfo, int? value) -> OfficeIMO.Rtf.RtfDocumentInfo!
-static OfficeIMO.Rtf.RtfDocumentInfoFluent.Generator(this OfficeIMO.Rtf.RtfDocumentInfo! rtfDocumentInfo, string? value) -> OfficeIMO.Rtf.RtfDocumentInfo!
-static OfficeIMO.Rtf.RtfDocumentInfoFluent.HyperlinkBase(this OfficeIMO.Rtf.RtfDocumentInfo! rtfDocumentInfo, string? value) -> OfficeIMO.Rtf.RtfDocumentInfo!
-static OfficeIMO.Rtf.RtfDocumentInfoFluent.InternalVersion(this OfficeIMO.Rtf.RtfDocumentInfo! rtfDocumentInfo, int? value) -> OfficeIMO.Rtf.RtfDocumentInfo!
-static OfficeIMO.Rtf.RtfDocumentInfoFluent.Keywords(this OfficeIMO.Rtf.RtfDocumentInfo! rtfDocumentInfo, string? value) -> OfficeIMO.Rtf.RtfDocumentInfo!
-static OfficeIMO.Rtf.RtfDocumentInfoFluent.Manager(this OfficeIMO.Rtf.RtfDocumentInfo! rtfDocumentInfo, string? value) -> OfficeIMO.Rtf.RtfDocumentInfo!
-static OfficeIMO.Rtf.RtfDocumentInfoFluent.NumberOfCharacters(this OfficeIMO.Rtf.RtfDocumentInfo! rtfDocumentInfo, int? value) -> OfficeIMO.Rtf.RtfDocumentInfo!
-static OfficeIMO.Rtf.RtfDocumentInfoFluent.NumberOfCharactersWithSpaces(this OfficeIMO.Rtf.RtfDocumentInfo! rtfDocumentInfo, int? value) -> OfficeIMO.Rtf.RtfDocumentInfo!
-static OfficeIMO.Rtf.RtfDocumentInfoFluent.NumberOfPages(this OfficeIMO.Rtf.RtfDocumentInfo! rtfDocumentInfo, int? value) -> OfficeIMO.Rtf.RtfDocumentInfo!
-static OfficeIMO.Rtf.RtfDocumentInfoFluent.NumberOfWords(this OfficeIMO.Rtf.RtfDocumentInfo! rtfDocumentInfo, int? value) -> OfficeIMO.Rtf.RtfDocumentInfo!
-static OfficeIMO.Rtf.RtfDocumentInfoFluent.Operator(this OfficeIMO.Rtf.RtfDocumentInfo! rtfDocumentInfo, string? value) -> OfficeIMO.Rtf.RtfDocumentInfo!
-static OfficeIMO.Rtf.RtfDocumentInfoFluent.Printed(this OfficeIMO.Rtf.RtfDocumentInfo! rtfDocumentInfo, System.DateTime? value) -> OfficeIMO.Rtf.RtfDocumentInfo!
-static OfficeIMO.Rtf.RtfDocumentInfoFluent.Revised(this OfficeIMO.Rtf.RtfDocumentInfo! rtfDocumentInfo, System.DateTime? value) -> OfficeIMO.Rtf.RtfDocumentInfo!
-static OfficeIMO.Rtf.RtfDocumentInfoFluent.Subject(this OfficeIMO.Rtf.RtfDocumentInfo! rtfDocumentInfo, string? value) -> OfficeIMO.Rtf.RtfDocumentInfo!
-static OfficeIMO.Rtf.RtfDocumentInfoFluent.Title(this OfficeIMO.Rtf.RtfDocumentInfo! rtfDocumentInfo, string? value) -> OfficeIMO.Rtf.RtfDocumentInfo!
 static OfficeIMO.Rtf.RtfDocumentMergeOptionsFluent.PreserveSections(this OfficeIMO.Rtf.RtfDocumentMergeOptions! rtfDocumentMergeOptions, bool value = true) -> OfficeIMO.Rtf.RtfDocumentMergeOptions!
 static OfficeIMO.Rtf.RtfDocumentSettingsFluent.AnnotationProtection(this OfficeIMO.Rtf.RtfDocumentSettings! rtfDocumentSettings, bool? value = true) -> OfficeIMO.Rtf.RtfDocumentSettings!
 static OfficeIMO.Rtf.RtfDocumentSettingsFluent.AnsiCodePage(this OfficeIMO.Rtf.RtfDocumentSettings! rtfDocumentSettings, int? value) -> OfficeIMO.Rtf.RtfDocumentSettings!
@@ -2032,8 +1963,8 @@ static OfficeIMO.Rtf.RtfDocumentVariableFluent.Value(this OfficeIMO.Rtf.RtfDocum
 static OfficeIMO.Rtf.RtfFieldCodeSyntax.Parse(string! instruction) -> OfficeIMO.Rtf.RtfFieldCodeSyntax!
 static OfficeIMO.Rtf.RtfFieldFluent.FormFieldData(this OfficeIMO.Rtf.RtfField! rtfField, System.Action<OfficeIMO.Rtf.RtfFormFieldData!>! configure) -> OfficeIMO.Rtf.RtfField!
 static OfficeIMO.Rtf.RtfFieldFluent.Hyperlink(this OfficeIMO.Rtf.RtfField! rtfField, System.Uri? value) -> OfficeIMO.Rtf.RtfField!
-static OfficeIMO.Rtf.RtfFieldFluent.HyperlinkField(this OfficeIMO.Rtf.RtfField! rtfField, OfficeIMO.Rtf.RtfHyperlinkFieldInfo? value) -> OfficeIMO.Rtf.RtfField!
-static OfficeIMO.Rtf.RtfFieldFluent.HyperlinkField(this OfficeIMO.Rtf.RtfField! rtfField, System.Action<OfficeIMO.Rtf.RtfHyperlinkFieldInfo!>! configure) -> OfficeIMO.Rtf.RtfField!
+static OfficeIMO.Rtf.RtfFieldFluent.HyperlinkField(this OfficeIMO.Rtf.RtfField! rtfField, OfficeIMO.Rtf.RtfHyperlinkField? value) -> OfficeIMO.Rtf.RtfField!
+static OfficeIMO.Rtf.RtfFieldFluent.HyperlinkField(this OfficeIMO.Rtf.RtfField! rtfField, System.Action<OfficeIMO.Rtf.RtfHyperlinkField!>! configure) -> OfficeIMO.Rtf.RtfField!
 static OfficeIMO.Rtf.RtfFieldFluent.Instruction(this OfficeIMO.Rtf.RtfField! rtfField, string! value) -> OfficeIMO.Rtf.RtfField!
 static OfficeIMO.Rtf.RtfFieldFluent.Result(this OfficeIMO.Rtf.RtfField! rtfField, System.Action<OfficeIMO.Rtf.RtfParagraph!>! configure) -> OfficeIMO.Rtf.RtfField!
 static OfficeIMO.Rtf.RtfFileReferenceFluent.OperatingSystemNumber(this OfficeIMO.Rtf.RtfFileReference! rtfFileReference, int? value) -> OfficeIMO.Rtf.RtfFileReference!
@@ -2077,11 +2008,6 @@ static OfficeIMO.Rtf.RtfGeneratedTextFluent.FallbackText(this OfficeIMO.Rtf.RtfG
 static OfficeIMO.Rtf.RtfGeneratedTextFluent.Kind(this OfficeIMO.Rtf.RtfGeneratedText! rtfGeneratedText, OfficeIMO.Rtf.RtfGeneratedTextKind value) -> OfficeIMO.Rtf.RtfGeneratedText!
 static OfficeIMO.Rtf.RtfGeneratedTextFluent.Note(this OfficeIMO.Rtf.RtfGeneratedText! rtfGeneratedText, OfficeIMO.Rtf.RtfNote? value) -> OfficeIMO.Rtf.RtfGeneratedText!
 static OfficeIMO.Rtf.RtfGeneratedTextFluent.Note(this OfficeIMO.Rtf.RtfGeneratedText! rtfGeneratedText, System.Action<OfficeIMO.Rtf.RtfNote!>! configure) -> OfficeIMO.Rtf.RtfGeneratedText!
-static OfficeIMO.Rtf.RtfHyperlinkFieldInfoFluent.ImageMap(this OfficeIMO.Rtf.RtfHyperlinkFieldInfo! rtfHyperlinkFieldInfo, string? value) -> OfficeIMO.Rtf.RtfHyperlinkFieldInfo!
-static OfficeIMO.Rtf.RtfHyperlinkFieldInfoFluent.ScreenTip(this OfficeIMO.Rtf.RtfHyperlinkFieldInfo! rtfHyperlinkFieldInfo, string? value) -> OfficeIMO.Rtf.RtfHyperlinkFieldInfo!
-static OfficeIMO.Rtf.RtfHyperlinkFieldInfoFluent.SubAddress(this OfficeIMO.Rtf.RtfHyperlinkFieldInfo! rtfHyperlinkFieldInfo, string? value) -> OfficeIMO.Rtf.RtfHyperlinkFieldInfo!
-static OfficeIMO.Rtf.RtfHyperlinkFieldInfoFluent.Target(this OfficeIMO.Rtf.RtfHyperlinkFieldInfo! rtfHyperlinkFieldInfo, System.Uri? value) -> OfficeIMO.Rtf.RtfHyperlinkFieldInfo!
-static OfficeIMO.Rtf.RtfHyperlinkFieldInfoFluent.TargetFrame(this OfficeIMO.Rtf.RtfHyperlinkFieldInfo! rtfHyperlinkFieldInfo, string? value) -> OfficeIMO.Rtf.RtfHyperlinkFieldInfo!
 static OfficeIMO.Rtf.RtfImageFluent.AltText(this OfficeIMO.Rtf.RtfImage! rtfImage, string? value) -> OfficeIMO.Rtf.RtfImage!
 static OfficeIMO.Rtf.RtfImageFluent.CropBottom(this OfficeIMO.Rtf.RtfImage! rtfImage, OfficeIMO.OfficeLength? value) -> OfficeIMO.Rtf.RtfImage!
 static OfficeIMO.Rtf.RtfImageFluent.CropLeft(this OfficeIMO.Rtf.RtfImage! rtfImage, OfficeIMO.OfficeLength? value) -> OfficeIMO.Rtf.RtfImage!
@@ -2138,7 +2064,6 @@ static OfficeIMO.Rtf.RtfListLevelFluent.FirstLineIndent(this OfficeIMO.Rtf.RtfLi
 static OfficeIMO.Rtf.RtfListLevelFluent.FollowCharacter(this OfficeIMO.Rtf.RtfListLevel! rtfListLevel, OfficeIMO.Rtf.RtfListLevelFollowCharacter? value) -> OfficeIMO.Rtf.RtfListLevel!
 static OfficeIMO.Rtf.RtfListLevelFluent.Indent(this OfficeIMO.Rtf.RtfListLevel! rtfListLevel, OfficeIMO.OfficeLength? value) -> OfficeIMO.Rtf.RtfListLevel!
 static OfficeIMO.Rtf.RtfListLevelFluent.Kind(this OfficeIMO.Rtf.RtfListLevel! rtfListLevel, OfficeIMO.Rtf.RtfListKind value) -> OfficeIMO.Rtf.RtfListLevel!
-static OfficeIMO.Rtf.RtfListLevelFluent.LeftIndent(this OfficeIMO.Rtf.RtfListLevel! rtfListLevel, OfficeIMO.OfficeLength? value) -> OfficeIMO.Rtf.RtfListLevel!
 static OfficeIMO.Rtf.RtfListLevelFluent.LegalNumbering(this OfficeIMO.Rtf.RtfListLevel! rtfListLevel, bool? value = true) -> OfficeIMO.Rtf.RtfListLevel!
 static OfficeIMO.Rtf.RtfListLevelFluent.NoRestart(this OfficeIMO.Rtf.RtfListLevel! rtfListLevel, bool? value = true) -> OfficeIMO.Rtf.RtfListLevel!
 static OfficeIMO.Rtf.RtfListLevelFluent.NumberFormat(this OfficeIMO.Rtf.RtfListLevel! rtfListLevel, int? value) -> OfficeIMO.Rtf.RtfListLevel!
@@ -2184,9 +2109,6 @@ static OfficeIMO.Rtf.RtfLosslessEditorFluent.DrawingGrid(this OfficeIMO.Rtf.RtfL
 static OfficeIMO.Rtf.RtfLosslessEditorFluent.Generator(this OfficeIMO.Rtf.RtfLosslessEditor! rtfLosslessEditor, string? value) -> OfficeIMO.Rtf.RtfLosslessEditor!
 static OfficeIMO.Rtf.RtfLosslessEditorFluent.GutterWidth(this OfficeIMO.Rtf.RtfLosslessEditor! rtfLosslessEditor, OfficeIMO.OfficeLength? gutterWidth) -> OfficeIMO.Rtf.RtfLosslessEditor!
 static OfficeIMO.Rtf.RtfLosslessEditorFluent.HeaderFooterDistance(this OfficeIMO.Rtf.RtfLosslessEditor! rtfLosslessEditor, OfficeIMO.OfficeLength? headerDistance = null, OfficeIMO.OfficeLength? footerDistance = null) -> OfficeIMO.Rtf.RtfLosslessEditor!
-static OfficeIMO.Rtf.RtfLosslessEditorFluent.Info(this OfficeIMO.Rtf.RtfLosslessEditor! rtfLosslessEditor, OfficeIMO.Rtf.RtfDocumentInfoField field, string? value) -> OfficeIMO.Rtf.RtfLosslessEditor!
-static OfficeIMO.Rtf.RtfLosslessEditorFluent.InfoNumber(this OfficeIMO.Rtf.RtfLosslessEditor! rtfLosslessEditor, OfficeIMO.Rtf.RtfDocumentInfoNumberField field, int? value) -> OfficeIMO.Rtf.RtfLosslessEditor!
-static OfficeIMO.Rtf.RtfLosslessEditorFluent.InfoTimestamp(this OfficeIMO.Rtf.RtfLosslessEditor! rtfLosslessEditor, OfficeIMO.Rtf.RtfDocumentInfoTimestampField field, System.DateTime? value) -> OfficeIMO.Rtf.RtfLosslessEditor!
 static OfficeIMO.Rtf.RtfLosslessEditorFluent.Landscape(this OfficeIMO.Rtf.RtfLosslessEditor! rtfLosslessEditor, bool enabled = true) -> OfficeIMO.Rtf.RtfLosslessEditor!
 static OfficeIMO.Rtf.RtfLosslessEditorFluent.Margins(this OfficeIMO.Rtf.RtfLosslessEditor! rtfLosslessEditor, OfficeIMO.OfficeLength? left = null, OfficeIMO.OfficeLength? right = null, OfficeIMO.OfficeLength? top = null, OfficeIMO.OfficeLength? bottom = null) -> OfficeIMO.Rtf.RtfLosslessEditor!
 static OfficeIMO.Rtf.RtfLosslessEditorFluent.PageBorder(this OfficeIMO.Rtf.RtfLosslessEditor! rtfLosslessEditor, OfficeIMO.Rtf.RtfPageBorderSide side, OfficeIMO.Rtf.RtfPageBorderStyle style, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? space = null, int? colorIndex = null, bool frame = false) -> OfficeIMO.Rtf.RtfLosslessEditor!
@@ -2251,10 +2173,6 @@ static OfficeIMO.Rtf.RtfPageSetupFluent.GutterWidth(this OfficeIMO.Rtf.RtfPageSe
 static OfficeIMO.Rtf.RtfPageSetupFluent.HeaderDistance(this OfficeIMO.Rtf.RtfPageSetup! rtfPageSetup, OfficeIMO.OfficeLength? value) -> OfficeIMO.Rtf.RtfPageSetup!
 static OfficeIMO.Rtf.RtfPageSetupFluent.HeaderFooterDistance(this OfficeIMO.Rtf.RtfPageSetup! rtfPageSetup, OfficeIMO.OfficeLength? headerDistance = null, OfficeIMO.OfficeLength? footerDistance = null) -> OfficeIMO.Rtf.RtfPageSetup!
 static OfficeIMO.Rtf.RtfPageSetupFluent.Landscape(this OfficeIMO.Rtf.RtfPageSetup! rtfPageSetup, bool landscape = true) -> OfficeIMO.Rtf.RtfPageSetup!
-static OfficeIMO.Rtf.RtfPageSetupFluent.MarginBottom(this OfficeIMO.Rtf.RtfPageSetup! rtfPageSetup, OfficeIMO.OfficeLength? value) -> OfficeIMO.Rtf.RtfPageSetup!
-static OfficeIMO.Rtf.RtfPageSetupFluent.MarginLeft(this OfficeIMO.Rtf.RtfPageSetup! rtfPageSetup, OfficeIMO.OfficeLength? value) -> OfficeIMO.Rtf.RtfPageSetup!
-static OfficeIMO.Rtf.RtfPageSetupFluent.MarginRight(this OfficeIMO.Rtf.RtfPageSetup! rtfPageSetup, OfficeIMO.OfficeLength? value) -> OfficeIMO.Rtf.RtfPageSetup!
-static OfficeIMO.Rtf.RtfPageSetupFluent.MarginTop(this OfficeIMO.Rtf.RtfPageSetup! rtfPageSetup, OfficeIMO.OfficeLength? value) -> OfficeIMO.Rtf.RtfPageSetup!
 static OfficeIMO.Rtf.RtfPageSetupFluent.Margins(this OfficeIMO.Rtf.RtfPageSetup! rtfPageSetup, OfficeIMO.OfficeLength? left = null, OfficeIMO.OfficeLength? right = null, OfficeIMO.OfficeLength? top = null, OfficeIMO.OfficeLength? bottom = null) -> OfficeIMO.Rtf.RtfPageSetup!
 static OfficeIMO.Rtf.RtfPageSetupFluent.OtherPagesPaperSource(this OfficeIMO.Rtf.RtfPageSetup! rtfPageSetup, int? value) -> OfficeIMO.Rtf.RtfPageSetup!
 static OfficeIMO.Rtf.RtfPageSetupFluent.PageBorders(this OfficeIMO.Rtf.RtfPageSetup! rtfPageSetup, System.Action<OfficeIMO.Rtf.RtfPageBorders!>! configure) -> OfficeIMO.Rtf.RtfPageSetup!
@@ -2290,11 +2208,9 @@ static OfficeIMO.Rtf.RtfParagraphFluent.DirectSuppressLineNumbers(this OfficeIMO
 static OfficeIMO.Rtf.RtfParagraphFluent.Direction(this OfficeIMO.Rtf.RtfParagraph! rtfParagraph, OfficeIMO.Rtf.RtfTextDirection? direction) -> OfficeIMO.Rtf.RtfParagraph!
 static OfficeIMO.Rtf.RtfParagraphFluent.FirstLineIndent(this OfficeIMO.Rtf.RtfParagraph! rtfParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.Rtf.RtfParagraph!
 static OfficeIMO.Rtf.RtfParagraphFluent.Frame(this OfficeIMO.Rtf.RtfParagraph! rtfParagraph, System.Action<OfficeIMO.Rtf.RtfParagraphFrame!>! configure) -> OfficeIMO.Rtf.RtfParagraph!
-static OfficeIMO.Rtf.RtfParagraphFluent.Indentation(this OfficeIMO.Rtf.RtfParagraph! rtfParagraph, OfficeIMO.OfficeLength? left = null, OfficeIMO.OfficeLength? right = null, OfficeIMO.OfficeLength? firstLine = null) -> OfficeIMO.Rtf.RtfParagraph!
 static OfficeIMO.Rtf.RtfParagraphFluent.KeepLinesTogether(this OfficeIMO.Rtf.RtfParagraph! rtfParagraph, bool value = true) -> OfficeIMO.Rtf.RtfParagraph!
 static OfficeIMO.Rtf.RtfParagraphFluent.KeepWithNext(this OfficeIMO.Rtf.RtfParagraph! rtfParagraph, bool value = true) -> OfficeIMO.Rtf.RtfParagraph!
 static OfficeIMO.Rtf.RtfParagraphFluent.LeftBorder(this OfficeIMO.Rtf.RtfParagraph! rtfParagraph, System.Action<OfficeIMO.Rtf.RtfParagraphBorder!>! configure) -> OfficeIMO.Rtf.RtfParagraph!
-static OfficeIMO.Rtf.RtfParagraphFluent.LeftIndent(this OfficeIMO.Rtf.RtfParagraph! rtfParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.Rtf.RtfParagraph!
 static OfficeIMO.Rtf.RtfParagraphFluent.LegacyNumbering(this OfficeIMO.Rtf.RtfParagraph! rtfParagraph, System.Action<OfficeIMO.Rtf.RtfLegacyNumbering!>! configure) -> OfficeIMO.Rtf.RtfParagraph!
 static OfficeIMO.Rtf.RtfParagraphFluent.LineSpacing(this OfficeIMO.Rtf.RtfParagraph! rtfParagraph, OfficeIMO.Rtf.RtfLineSpacing? value) -> OfficeIMO.Rtf.RtfParagraph!
 static OfficeIMO.Rtf.RtfParagraphFluent.List(this OfficeIMO.Rtf.RtfParagraph! rtfParagraph, int listId = 1, int level = 0, OfficeIMO.Rtf.RtfListKind kind = OfficeIMO.Rtf.RtfListKind.Bullet) -> OfficeIMO.Rtf.RtfParagraph!
@@ -2310,7 +2226,6 @@ static OfficeIMO.Rtf.RtfParagraphFluent.Pagination(this OfficeIMO.Rtf.RtfParagra
 static OfficeIMO.Rtf.RtfParagraphFluent.ParagraphSpacing(this OfficeIMO.Rtf.RtfParagraph! rtfParagraph, OfficeIMO.OfficeLength? before = null, OfficeIMO.OfficeLength? after = null, bool? beforeAuto = null, bool? afterAuto = null) -> OfficeIMO.Rtf.RtfParagraph!
 static OfficeIMO.Rtf.RtfParagraphFluent.RevisionSaveId(this OfficeIMO.Rtf.RtfParagraph! rtfParagraph, int? id) -> OfficeIMO.Rtf.RtfParagraph!
 static OfficeIMO.Rtf.RtfParagraphFluent.RightBorder(this OfficeIMO.Rtf.RtfParagraph! rtfParagraph, System.Action<OfficeIMO.Rtf.RtfParagraphBorder!>! configure) -> OfficeIMO.Rtf.RtfParagraph!
-static OfficeIMO.Rtf.RtfParagraphFluent.RightIndent(this OfficeIMO.Rtf.RtfParagraph! rtfParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.Rtf.RtfParagraph!
 static OfficeIMO.Rtf.RtfParagraphFluent.Shading(this OfficeIMO.Rtf.RtfParagraph! rtfParagraph, int? backgroundColorIndex, int? foregroundColorIndex = null, int? patternPercent = null, OfficeIMO.Rtf.RtfShadingPattern pattern = OfficeIMO.Rtf.RtfShadingPattern.None) -> OfficeIMO.Rtf.RtfParagraph!
 static OfficeIMO.Rtf.RtfParagraphFluent.ShadingForegroundColor(this OfficeIMO.Rtf.RtfParagraph! rtfParagraph, OfficeIMO.OfficeColor? value) -> OfficeIMO.Rtf.RtfParagraph!
 static OfficeIMO.Rtf.RtfParagraphFluent.ShadingPattern(this OfficeIMO.Rtf.RtfParagraph! rtfParagraph, OfficeIMO.Rtf.RtfShadingPattern value) -> OfficeIMO.Rtf.RtfParagraph!
@@ -2475,7 +2390,6 @@ static OfficeIMO.Rtf.RtfStyleFluent.KeyCode(this OfficeIMO.Rtf.RtfStyle! rtfStyl
 static OfficeIMO.Rtf.RtfStyleFluent.KeyCode(this OfficeIMO.Rtf.RtfStyle! rtfStyle, System.Action<OfficeIMO.Rtf.RtfStyleKeyCode!>! configure) -> OfficeIMO.Rtf.RtfStyle!
 static OfficeIMO.Rtf.RtfStyleFluent.Kind(this OfficeIMO.Rtf.RtfStyle! rtfStyle, OfficeIMO.Rtf.RtfStyleKind value) -> OfficeIMO.Rtf.RtfStyle!
 static OfficeIMO.Rtf.RtfStyleFluent.LeftBorder(this OfficeIMO.Rtf.RtfStyle! rtfStyle, System.Action<OfficeIMO.Rtf.RtfParagraphBorder!>! configure) -> OfficeIMO.Rtf.RtfStyle!
-static OfficeIMO.Rtf.RtfStyleFluent.LeftIndent(this OfficeIMO.Rtf.RtfStyle! rtfStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Rtf.RtfStyle!
 static OfficeIMO.Rtf.RtfStyleFluent.LegacyNumbering(this OfficeIMO.Rtf.RtfStyle! rtfStyle, System.Action<OfficeIMO.Rtf.RtfLegacyNumbering!>! configure) -> OfficeIMO.Rtf.RtfStyle!
 static OfficeIMO.Rtf.RtfStyleFluent.LineSpacing(this OfficeIMO.Rtf.RtfStyle! rtfStyle, OfficeIMO.Rtf.RtfLineSpacing? value) -> OfficeIMO.Rtf.RtfStyle!
 static OfficeIMO.Rtf.RtfStyleFluent.LinkedStyleId(this OfficeIMO.Rtf.RtfStyle! rtfStyle, int? value) -> OfficeIMO.Rtf.RtfStyle!
@@ -2486,7 +2400,6 @@ static OfficeIMO.Rtf.RtfStyleFluent.Name(this OfficeIMO.Rtf.RtfStyle! rtfStyle, 
 static OfficeIMO.Rtf.RtfStyleFluent.NextStyleId(this OfficeIMO.Rtf.RtfStyle! rtfStyle, int? value) -> OfficeIMO.Rtf.RtfStyle!
 static OfficeIMO.Rtf.RtfStyleFluent.OutlineLevel(this OfficeIMO.Rtf.RtfStyle! rtfStyle, int? value) -> OfficeIMO.Rtf.RtfStyle!
 static OfficeIMO.Rtf.RtfStyleFluent.PageBreakBefore(this OfficeIMO.Rtf.RtfStyle! rtfStyle, bool? value = true) -> OfficeIMO.Rtf.RtfStyle!
-static OfficeIMO.Rtf.RtfStyleFluent.ParagraphAlignment(this OfficeIMO.Rtf.RtfStyle! rtfStyle, OfficeIMO.OfficeAlignment? value) -> OfficeIMO.Rtf.RtfStyle!
 static OfficeIMO.Rtf.RtfStyleFluent.ParagraphDirection(this OfficeIMO.Rtf.RtfStyle! rtfStyle, OfficeIMO.Rtf.RtfTextDirection? value) -> OfficeIMO.Rtf.RtfStyle!
 static OfficeIMO.Rtf.RtfStyleFluent.Personal(this OfficeIMO.Rtf.RtfStyle! rtfStyle, bool value = true) -> OfficeIMO.Rtf.RtfStyle!
 static OfficeIMO.Rtf.RtfStyleFluent.Priority(this OfficeIMO.Rtf.RtfStyle! rtfStyle, int? value) -> OfficeIMO.Rtf.RtfStyle!
@@ -2494,7 +2407,6 @@ static OfficeIMO.Rtf.RtfStyleFluent.QuickFormat(this OfficeIMO.Rtf.RtfStyle! rtf
 static OfficeIMO.Rtf.RtfStyleFluent.Reply(this OfficeIMO.Rtf.RtfStyle! rtfStyle, bool value = true) -> OfficeIMO.Rtf.RtfStyle!
 static OfficeIMO.Rtf.RtfStyleFluent.RevisionSaveId(this OfficeIMO.Rtf.RtfStyle! rtfStyle, int? value) -> OfficeIMO.Rtf.RtfStyle!
 static OfficeIMO.Rtf.RtfStyleFluent.RightBorder(this OfficeIMO.Rtf.RtfStyle! rtfStyle, System.Action<OfficeIMO.Rtf.RtfParagraphBorder!>! configure) -> OfficeIMO.Rtf.RtfStyle!
-static OfficeIMO.Rtf.RtfStyleFluent.RightIndent(this OfficeIMO.Rtf.RtfStyle! rtfStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Rtf.RtfStyle!
 static OfficeIMO.Rtf.RtfStyleFluent.SemiHidden(this OfficeIMO.Rtf.RtfStyle! rtfStyle, bool value = true) -> OfficeIMO.Rtf.RtfStyle!
 static OfficeIMO.Rtf.RtfStyleFluent.ShadingForegroundColor(this OfficeIMO.Rtf.RtfStyle! rtfStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Rtf.RtfStyle!
 static OfficeIMO.Rtf.RtfStyleFluent.ShadingPattern(this OfficeIMO.Rtf.RtfStyle! rtfStyle, OfficeIMO.Rtf.RtfShadingPattern value) -> OfficeIMO.Rtf.RtfStyle!
@@ -2614,3 +2526,91 @@ static OfficeIMO.Rtf.RtfUserPropertyFluent.StaticValue(this OfficeIMO.Rtf.RtfUse
 static OfficeIMO.Rtf.RtfUserPropertyFluent.TypeCode(this OfficeIMO.Rtf.RtfUserProperty! rtfUserProperty, int? value) -> OfficeIMO.Rtf.RtfUserProperty!
 static OfficeIMO.Rtf.RtfXmlNamespaceFluent.Uri(this OfficeIMO.Rtf.RtfXmlNamespace! rtfXmlNamespace, string! value) -> OfficeIMO.Rtf.RtfXmlNamespace!
 static OfficeIMO.Rtf.Syntax.RtfSyntaxTree.Parse(string! text, OfficeIMO.Rtf.RtfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Rtf.Syntax.RtfSyntaxTree!
+OfficeIMO.Rtf.RtfDocumentPropertyField.Description = 8 -> OfficeIMO.Rtf.RtfDocumentPropertyField
+OfficeIMO.Rtf.RtfDocumentPropertyField.LastModifiedBy = 5 -> OfficeIMO.Rtf.RtfDocumentPropertyField
+OfficeIMO.Rtf.RtfDocumentPropertyTimestampField.Modified = 1 -> OfficeIMO.Rtf.RtfDocumentPropertyTimestampField
+OfficeIMO.Rtf.RtfDocumentPropertyTimestampField.LastPrinted = 2 -> OfficeIMO.Rtf.RtfDocumentPropertyTimestampField
+OfficeIMO.Rtf.RtfPageMarginsFluent
+OfficeIMO.Rtf.RtfHyperlinkFieldFluent
+OfficeIMO.Rtf.RtfPageMargins
+OfficeIMO.Rtf.RtfPageMargins.RtfPageMargins() -> void
+static OfficeIMO.Rtf.RtfStyleFluent.Alignment(this OfficeIMO.Rtf.RtfStyle! rtfStyle, OfficeIMO.OfficeAlignment? value) -> OfficeIMO.Rtf.RtfStyle!
+static OfficeIMO.Rtf.RtfStyleFluent.IndentEnd(this OfficeIMO.Rtf.RtfStyle! rtfStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Rtf.RtfStyle!
+static OfficeIMO.Rtf.RtfStyleFluent.IndentStart(this OfficeIMO.Rtf.RtfStyle! rtfStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Rtf.RtfStyle!
+OfficeIMO.Rtf.RtfParagraph.IndentEnd.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Rtf.RtfParagraph.IndentStart.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Rtf.RtfParagraph.IndentStart.set -> void
+OfficeIMO.Rtf.RtfParagraph.IndentEnd.set -> void
+OfficeIMO.Rtf.RtfDocumentProperties.LastModifiedBy.get -> string?
+OfficeIMO.Rtf.RtfDocumentProperties.LastModifiedBy.set -> void
+OfficeIMO.Rtf.RtfDocumentProperties.Description.set -> void
+OfficeIMO.Rtf.RtfDocumentProperties.Created.get -> System.DateTimeOffset?
+OfficeIMO.Rtf.RtfDocumentProperties.Modified.get -> System.DateTimeOffset?
+OfficeIMO.Rtf.RtfDocumentProperties.Modified.set -> void
+OfficeIMO.Rtf.RtfDocumentProperties.LastPrinted.get -> System.DateTimeOffset?
+OfficeIMO.Rtf.RtfDocumentProperties.LastPrinted.set -> void
+OfficeIMO.Rtf.RtfDocumentProperties.BackedUp.get -> System.DateTimeOffset?
+OfficeIMO.Rtf.RtfDocumentProperties.Description.get -> string?
+OfficeIMO.Rtf.RtfPageSetup.Margins.get -> OfficeIMO.Rtf.RtfPageMargins!
+OfficeIMO.Rtf.RtfListLevel.IndentStart.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Rtf.RtfListLevel.IndentStart.set -> void
+OfficeIMO.Rtf.RtfPageMargins.Top.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Rtf.RtfPageMargins.Top.set -> void
+OfficeIMO.Rtf.RtfPageMargins.Bottom.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Rtf.RtfPageMargins.Bottom.set -> void
+OfficeIMO.Rtf.RtfPageMargins.Left.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Rtf.RtfPageMargins.Left.set -> void
+OfficeIMO.Rtf.RtfPageMargins.Right.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Rtf.RtfPageMargins.Right.set -> void
+OfficeIMO.Rtf.RtfStyle.Alignment.set -> void
+OfficeIMO.Rtf.RtfStyle.Alignment.get -> OfficeIMO.OfficeAlignment?
+OfficeIMO.Rtf.RtfStyle.IndentStart.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Rtf.RtfStyle.IndentEnd.set -> void
+OfficeIMO.Rtf.RtfStyle.IndentStart.set -> void
+OfficeIMO.Rtf.RtfStyle.IndentEnd.get -> OfficeIMO.OfficeLength?
+static OfficeIMO.Rtf.RtfDocumentPropertiesFluent.Generator(this OfficeIMO.Rtf.RtfDocumentProperties! rtfDocumentProperties, string? value) -> OfficeIMO.Rtf.RtfDocumentProperties!
+static OfficeIMO.Rtf.RtfDocumentPropertiesFluent.Title(this OfficeIMO.Rtf.RtfDocumentProperties! rtfDocumentProperties, string? value) -> OfficeIMO.Rtf.RtfDocumentProperties!
+static OfficeIMO.Rtf.RtfDocumentPropertiesFluent.Subject(this OfficeIMO.Rtf.RtfDocumentProperties! rtfDocumentProperties, string? value) -> OfficeIMO.Rtf.RtfDocumentProperties!
+static OfficeIMO.Rtf.RtfDocumentPropertiesFluent.Author(this OfficeIMO.Rtf.RtfDocumentProperties! rtfDocumentProperties, string? value) -> OfficeIMO.Rtf.RtfDocumentProperties!
+static OfficeIMO.Rtf.RtfDocumentPropertiesFluent.Manager(this OfficeIMO.Rtf.RtfDocumentProperties! rtfDocumentProperties, string? value) -> OfficeIMO.Rtf.RtfDocumentProperties!
+static OfficeIMO.Rtf.RtfDocumentPropertiesFluent.Company(this OfficeIMO.Rtf.RtfDocumentProperties! rtfDocumentProperties, string? value) -> OfficeIMO.Rtf.RtfDocumentProperties!
+static OfficeIMO.Rtf.RtfDocumentPropertiesFluent.LastModifiedBy(this OfficeIMO.Rtf.RtfDocumentProperties! rtfDocumentProperties, string? value) -> OfficeIMO.Rtf.RtfDocumentProperties!
+static OfficeIMO.Rtf.RtfDocumentPropertiesFluent.Category(this OfficeIMO.Rtf.RtfDocumentProperties! rtfDocumentProperties, string? value) -> OfficeIMO.Rtf.RtfDocumentProperties!
+static OfficeIMO.Rtf.RtfDocumentPropertiesFluent.Keywords(this OfficeIMO.Rtf.RtfDocumentProperties! rtfDocumentProperties, string? value) -> OfficeIMO.Rtf.RtfDocumentProperties!
+static OfficeIMO.Rtf.RtfDocumentPropertiesFluent.Description(this OfficeIMO.Rtf.RtfDocumentProperties! rtfDocumentProperties, string? value) -> OfficeIMO.Rtf.RtfDocumentProperties!
+static OfficeIMO.Rtf.RtfDocumentPropertiesFluent.HyperlinkBase(this OfficeIMO.Rtf.RtfDocumentProperties! rtfDocumentProperties, string? value) -> OfficeIMO.Rtf.RtfDocumentProperties!
+static OfficeIMO.Rtf.RtfDocumentPropertiesFluent.Created(this OfficeIMO.Rtf.RtfDocumentProperties! rtfDocumentProperties, System.DateTimeOffset? value) -> OfficeIMO.Rtf.RtfDocumentProperties!
+static OfficeIMO.Rtf.RtfDocumentPropertiesFluent.Modified(this OfficeIMO.Rtf.RtfDocumentProperties! rtfDocumentProperties, System.DateTimeOffset? value) -> OfficeIMO.Rtf.RtfDocumentProperties!
+static OfficeIMO.Rtf.RtfDocumentPropertiesFluent.LastPrinted(this OfficeIMO.Rtf.RtfDocumentProperties! rtfDocumentProperties, System.DateTimeOffset? value) -> OfficeIMO.Rtf.RtfDocumentProperties!
+static OfficeIMO.Rtf.RtfDocumentPropertiesFluent.BackedUp(this OfficeIMO.Rtf.RtfDocumentProperties! rtfDocumentProperties, System.DateTimeOffset? value) -> OfficeIMO.Rtf.RtfDocumentProperties!
+static OfficeIMO.Rtf.RtfDocumentPropertiesFluent.EditingMinutes(this OfficeIMO.Rtf.RtfDocumentProperties! rtfDocumentProperties, int? value) -> OfficeIMO.Rtf.RtfDocumentProperties!
+static OfficeIMO.Rtf.RtfDocumentPropertiesFluent.NumberOfPages(this OfficeIMO.Rtf.RtfDocumentProperties! rtfDocumentProperties, int? value) -> OfficeIMO.Rtf.RtfDocumentProperties!
+static OfficeIMO.Rtf.RtfDocumentPropertiesFluent.NumberOfWords(this OfficeIMO.Rtf.RtfDocumentProperties! rtfDocumentProperties, int? value) -> OfficeIMO.Rtf.RtfDocumentProperties!
+static OfficeIMO.Rtf.RtfDocumentPropertiesFluent.NumberOfCharacters(this OfficeIMO.Rtf.RtfDocumentProperties! rtfDocumentProperties, int? value) -> OfficeIMO.Rtf.RtfDocumentProperties!
+static OfficeIMO.Rtf.RtfDocumentPropertiesFluent.NumberOfCharactersWithSpaces(this OfficeIMO.Rtf.RtfDocumentProperties! rtfDocumentProperties, int? value) -> OfficeIMO.Rtf.RtfDocumentProperties!
+static OfficeIMO.Rtf.RtfHyperlinkFieldFluent.Target(this OfficeIMO.Rtf.RtfHyperlinkField! rtfHyperlinkField, System.Uri? value) -> OfficeIMO.Rtf.RtfHyperlinkField!
+static OfficeIMO.Rtf.RtfParagraphFluent.Indentation(this OfficeIMO.Rtf.RtfParagraph! rtfParagraph, OfficeIMO.OfficeLength? indentStart = null, OfficeIMO.OfficeLength? indentEnd = null, OfficeIMO.OfficeLength? firstLineIndent = null) -> OfficeIMO.Rtf.RtfParagraph!
+static OfficeIMO.Rtf.RtfDocumentPropertiesFluent.InternalVersion(this OfficeIMO.Rtf.RtfDocumentProperties! rtfDocumentProperties, int? value) -> OfficeIMO.Rtf.RtfDocumentProperties!
+static OfficeIMO.Rtf.RtfListLevelFluent.IndentStart(this OfficeIMO.Rtf.RtfListLevel! rtfListLevel, OfficeIMO.OfficeLength? value) -> OfficeIMO.Rtf.RtfListLevel!
+static OfficeIMO.Rtf.RtfPageMarginsFluent.Top(this OfficeIMO.Rtf.RtfPageMargins! rtfPageMargins, OfficeIMO.OfficeLength? value) -> OfficeIMO.Rtf.RtfPageMargins!
+static OfficeIMO.Rtf.RtfPageMarginsFluent.Bottom(this OfficeIMO.Rtf.RtfPageMargins! rtfPageMargins, OfficeIMO.OfficeLength? value) -> OfficeIMO.Rtf.RtfPageMargins!
+static OfficeIMO.Rtf.RtfPageMarginsFluent.Left(this OfficeIMO.Rtf.RtfPageMargins! rtfPageMargins, OfficeIMO.OfficeLength? value) -> OfficeIMO.Rtf.RtfPageMargins!
+static OfficeIMO.Rtf.RtfParagraphFluent.IndentStart(this OfficeIMO.Rtf.RtfParagraph! rtfParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.Rtf.RtfParagraph!
+static OfficeIMO.Rtf.RtfParagraphFluent.IndentEnd(this OfficeIMO.Rtf.RtfParagraph! rtfParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.Rtf.RtfParagraph!
+static OfficeIMO.Rtf.RtfPageMarginsFluent.Right(this OfficeIMO.Rtf.RtfPageMargins! rtfPageMargins, OfficeIMO.OfficeLength? value) -> OfficeIMO.Rtf.RtfPageMargins!
+static OfficeIMO.Rtf.RtfHyperlinkFieldFluent.SubAddress(this OfficeIMO.Rtf.RtfHyperlinkField! rtfHyperlinkField, string? value) -> OfficeIMO.Rtf.RtfHyperlinkField!
+static OfficeIMO.Rtf.RtfHyperlinkFieldFluent.ScreenTip(this OfficeIMO.Rtf.RtfHyperlinkField! rtfHyperlinkField, string? value) -> OfficeIMO.Rtf.RtfHyperlinkField!
+static OfficeIMO.Rtf.RtfLosslessEditorFluent.Property(this OfficeIMO.Rtf.RtfLosslessEditor! rtfLosslessEditor, OfficeIMO.Rtf.RtfDocumentPropertyField field, string? value) -> OfficeIMO.Rtf.RtfLosslessEditor!
+static OfficeIMO.Rtf.RtfHyperlinkFieldFluent.ImageMap(this OfficeIMO.Rtf.RtfHyperlinkField! rtfHyperlinkField, string? value) -> OfficeIMO.Rtf.RtfHyperlinkField!
+static OfficeIMO.Rtf.RtfLosslessEditorFluent.PropertyTimestamp(this OfficeIMO.Rtf.RtfLosslessEditor! rtfLosslessEditor, OfficeIMO.Rtf.RtfDocumentPropertyTimestampField field, System.DateTimeOffset? value) -> OfficeIMO.Rtf.RtfLosslessEditor!
+static OfficeIMO.Rtf.RtfHyperlinkFieldFluent.TargetFrame(this OfficeIMO.Rtf.RtfHyperlinkField! rtfHyperlinkField, string? value) -> OfficeIMO.Rtf.RtfHyperlinkField!
+static OfficeIMO.Rtf.RtfLosslessEditorFluent.PropertyNumber(this OfficeIMO.Rtf.RtfLosslessEditor! rtfLosslessEditor, OfficeIMO.Rtf.RtfDocumentPropertyNumberField field, int? value) -> OfficeIMO.Rtf.RtfLosslessEditor!
+static OfficeIMO.Rtf.RtfPageSetupFluent.Margins(this OfficeIMO.Rtf.RtfPageSetup! rtfPageSetup, System.Action<OfficeIMO.Rtf.RtfPageMargins!>! configure) -> OfficeIMO.Rtf.RtfPageSetup!
+OfficeIMO.Rtf.RtfDocument.AddParagraph(string? text = null, int? index = null) -> OfficeIMO.Rtf.RtfParagraph!
+OfficeIMO.Rtf.RtfDocument.AddTable(int rows, int columns, int? index = null) -> OfficeIMO.Rtf.RtfTable!
+OfficeIMO.Rtf.RtfDocument.AddImage(System.IO.Stream! stream, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, OfficeIMO.Rtf.RtfImageOptions? options = null, int? index = null) -> OfficeIMO.Rtf.RtfImage!
+OfficeIMO.Rtf.RtfDocument.AddImage(string! path, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, OfficeIMO.Rtf.RtfImageOptions? options = null, int? index = null) -> OfficeIMO.Rtf.RtfImage!
+OfficeIMO.Rtf.RtfDocument.AddImage(byte[]! bytes, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, OfficeIMO.Rtf.RtfImageOptions? options = null, int? index = null) -> OfficeIMO.Rtf.RtfImage!
+OfficeIMO.Rtf.RtfDocument.AddBlock(OfficeIMO.Rtf.IRtfBlock! block, int? index = null) -> void
+OfficeIMO.Rtf.RtfLosslessEditor.AddRtf(string! rtfFragment, int? index = null) -> void
+OfficeIMO.Rtf.RtfLosslessEditor.AddParagraph(string! text, int? index = null) -> void

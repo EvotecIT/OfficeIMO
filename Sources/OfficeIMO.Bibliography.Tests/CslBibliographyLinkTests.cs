@@ -52,7 +52,7 @@ public sealed class CslBibliographyLinkTests {
         }));
 
     private static CslRenderResult Render(string variable, string value, string? layout = null, CslRenderOptions? options = null) {
-        var citation = new CslCitation("cite"); citation.Items.Add(new CslCitationItem("one"));
+        var citation = new CslCitation("cite"); citation.AddItem(new CslCitationItem("one"));
         return Processor(variable, value, layout, options ?? new CslRenderOptions { OutputFormat = CslOutputFormat.Html }).Render(new[] { citation });
     }
 

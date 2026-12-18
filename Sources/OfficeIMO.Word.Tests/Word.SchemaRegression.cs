@@ -44,7 +44,7 @@ public partial class Word {
         Assert.True(reopened.Settings.TrackRevisions);
         Assert.False(reopened.Settings.TrackFormatting);
         Assert.False(reopened.Settings.TrackMoves);
-        Assert.Equal("settings-order", reopened.GetDocumentVariable("Qualification"));
+        Assert.Equal("settings-order", reopened.DocumentVariables["Qualification"]);
         Assert.Equal(WordDocumentProtectionType.ReadOnly, reopened.Settings.ProtectionType);
         Assert.Empty(reopened.ValidateDocument());
     }

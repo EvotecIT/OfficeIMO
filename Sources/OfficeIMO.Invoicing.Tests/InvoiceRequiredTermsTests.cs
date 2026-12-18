@@ -8,10 +8,10 @@ public class InvoiceRequiredTermsTests {
     [InlineData(true)]
     public void AlternativeSellerIdentifiersAndNonTransferPaymentsRemainSupported(bool legal) {
         Invoice invoice = InvoiceFixture.WithTaxCategory("E");
-        invoice.Seller.TaxRegistrations.Clear();
-        invoice.Seller.TaxRegistrations.Add(new InvoiceTaxRegistration("local-tax-id", InvoiceTaxRegistration.TaxScheme));
+        foreach (var removed in invoice.Seller.TaxRegistrations.ToArray()) invoice.Seller.RemoveTaxRegistration(removed);
+        invoice.Seller.AddTaxRegistration(new InvoiceTaxRegistration("local-tax-id", InvoiceTaxRegistration.TaxScheme));
         if (legal) invoice.Seller.LegalRegistration = new InvoiceIdentifier("HRB 1");
-        else invoice.Seller.Identifiers.Add(new InvoiceIdentifier("seller-1"));
+        else invoice.Seller.AddIdentifier(new InvoiceIdentifier("seller-1"));
         invoice.Payments[0].MeansCode = "10";
         invoice.Payments[0].Account = null;
         invoice.Lines[0].Tax.ExemptionReason = null;
@@ -109,8 +109,8 @@ public class InvoiceRequiredTermsTests {
             case "community-buyer": RemoveVat(invoice.Buyer); break;
             case "community-date": invoice.Delivery!.Date = null; break;
             case "community-country": invoice.Delivery!.Address = null; break;
-            case "outside-id": invoice.Buyer.TaxRegistrations.Add(new InvoiceTaxRegistration("DE987654321", InvoiceTaxRegistration.VatScheme)); break;
-            case "outside-mix": invoice.Lines.Add(InvoiceFixture.Create().Lines[0]); invoice.Lines[1].Id = "2"; break;
+            case "outside-id": invoice.Buyer.AddTaxRegistration(new InvoiceTaxRegistration("DE987654321", InvoiceTaxRegistration.VatScheme)); break;
+            case "outside-mix": InvoiceLine mixed = InvoiceFixture.Create().Lines[0]; mixed.Id = "2"; invoice.AddLine(mixed); break;
         }
         Assert.Contains(InvoiceModelValidator.Validate(invoice).Diagnostics, d => d.Code == "INV-VAT-IDENTIFIER" || d.Code == "INV-VAT-DELIVERY" || d.Code == "INV-VAT-MIX");
         foreach (InvoiceSyntax syntax in new[] { InvoiceSyntax.Cii, InvoiceSyntax.Ubl })
@@ -123,11 +123,11 @@ public class InvoiceRequiredTermsTests {
     [InlineData(" ")]
     public void SellerMustHaveABusinessLegalOrVatIdentifier(string? vat) {
         Invoice invoice = InvoiceFixture.Create();
-        invoice.Seller.Identifiers.Clear();
+        foreach (var removed in invoice.Seller.Identifiers.ToArray()) invoice.Seller.RemoveIdentifier(removed);
         invoice.Seller.LegalRegistration = null;
-        invoice.Seller.TaxRegistrations.Clear();
-        if (vat != null) invoice.Seller.TaxRegistrations.Add(new InvoiceTaxRegistration(vat, InvoiceTaxRegistration.VatScheme));
-        invoice.Seller.TaxRegistrations.Add(new InvoiceTaxRegistration("other-tax-id", InvoiceTaxRegistration.TaxScheme));
+        foreach (var removed in invoice.Seller.TaxRegistrations.ToArray()) invoice.Seller.RemoveTaxRegistration(removed);
+        if (vat != null) invoice.Seller.AddTaxRegistration(new InvoiceTaxRegistration(vat, InvoiceTaxRegistration.VatScheme));
+        invoice.Seller.AddTaxRegistration(new InvoiceTaxRegistration("other-tax-id", InvoiceTaxRegistration.TaxScheme));
         Assert.Contains(InvoiceModelValidator.Validate(invoice).Diagnostics, d => d.Code == "INV-SELLER-ID");
         foreach (InvoiceSyntax syntax in new[] { InvoiceSyntax.Cii, InvoiceSyntax.Ubl })
             Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(syntax)));
@@ -160,6 +160,6 @@ public class InvoiceRequiredTermsTests {
     private static void RemoveVat(InvoiceParty party) {
         for (int index = party.TaxRegistrations.Count - 1; index >= 0; index--)
             if (party.TaxRegistrations[index].SchemeId == InvoiceTaxRegistration.VatScheme)
-                party.TaxRegistrations.RemoveAt(index);
+                party.RemoveTaxRegistration(party.TaxRegistrations[index]);
     }
 }

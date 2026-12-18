@@ -96,21 +96,6 @@ public sealed partial class RtfLosslessEditor {
     }
 
     /// <summary>
-    /// Appends a plain RTF paragraph at the end of the root document group while preserving existing syntax.
-    /// </summary>
-    public void AppendParagraph(string text) {
-        ArgumentNullException.ThrowIfNull(text);
-
-        var children = new List<RtfNode>(_syntaxTree.Root.Children) {
-            new RtfControlWord(0, "pard", null, hasParameter: false, rawText: @"\pard "),
-            CreateEncodedText(0, text, RtfTextEncoding.EncodeText(text)),
-            new RtfControlWord(0, "par", null, hasParameter: false, rawText: @"\par")
-        };
-
-        _syntaxTree = new RtfSyntaxTree(new RtfGroup(_syntaxTree.Root.Position, children), _syntaxTree.Diagnostics);
-    }
-
-    /// <summary>
     /// Serializes the edited syntax tree without semantic normalization.
     /// </summary>
     public string ToRtf() => _syntaxTree.ToRtf();

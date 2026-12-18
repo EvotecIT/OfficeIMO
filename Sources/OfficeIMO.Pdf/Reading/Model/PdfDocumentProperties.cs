@@ -67,6 +67,23 @@ public sealed class PdfDocumentProperties {
         ModificationDateIsProductionPrecise = productionPrecise;
     }
 
+    internal PdfDocumentProperties Clone() {
+        var clone = new PdfDocumentProperties {
+            Title = Title,
+            Author = Author,
+            Subject = Subject,
+            Keywords = Keywords,
+            TrappingStatus = TrappingStatus,
+            PdfXVersion = PdfXVersion,
+            PdfXConformance = PdfXConformance
+        };
+        clone.CopySourceDatesFrom(this);
+        return clone;
+    }
+
+    internal bool HasOnlyDocumentInformationText =>
+        TrappingStatus is null && Created is null && Modified is null && PdfXVersion is null && PdfXConformance is null;
+
     internal void CopySourceDatesFrom(PdfDocumentProperties source) {
         Guard.NotNull(source, nameof(source));
         SetCreationDateFromSource(source.Created, source.CreationDateRaw, source.CreationDateIsProductionPrecise);

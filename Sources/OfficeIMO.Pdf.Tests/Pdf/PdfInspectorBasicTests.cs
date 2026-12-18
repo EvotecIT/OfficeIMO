@@ -13,10 +13,10 @@ public partial class PdfInspectorTests {
 
         Assert.Equal(2, info.PageCount);
         Assert.Equal("1.4", info.HeaderVersion);
-        Assert.Equal("Inspection sample", info.Metadata.Title);
-        Assert.Equal("OfficeIMO", info.Metadata.Author);
-        Assert.Equal("Roadmap", info.Metadata.Subject);
-        Assert.Equal("pdf,inspect", info.Metadata.Keywords);
+        Assert.Equal("Inspection sample", info.Properties.Title);
+        Assert.Equal("OfficeIMO", info.Properties.Author);
+        Assert.Equal("Roadmap", info.Properties.Subject);
+        Assert.Equal("pdf,inspect", info.Properties.Keywords);
         Assert.Null(info.CatalogPageMode);
         Assert.Null(info.CatalogPageLayout);
         Assert.Null(info.CatalogVersion);

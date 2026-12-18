@@ -27,8 +27,8 @@ using OfficeIMO.OneNote;
 OneNoteSection section = OneNoteSection.Load("Projects.one");
 OneNotePage page = section.Pages[0];
 var paragraph = new OneNoteParagraph();
-paragraph.Runs.Add(new OneNoteTextRun { Text = "Validated offline" });
-page.DirectContent.Add(paragraph);
+paragraph.AddRun(new OneNoteTextRun { Text = "Validated offline" });
+page.AddDirectContent(paragraph);
 section.Save("Projects-updated.one");
 ```
 

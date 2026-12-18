@@ -13,7 +13,7 @@ namespace OfficeIMO.Access {
         }
 
         internal static void RestoreMargins(AccessDesignerNode report, AccessDesign layout) {
-            byte[] data = PrintRecord(report).Payload.GetBytes();
+            byte[] data = PrintRecord(report).Payload.ToBytes();
             var margins = (Left: I32(data, 0), Top: I32(data, 4), Right: I32(data, 8), Bottom: I32(data, 12));
             if (!data.SequenceEqual(SingleColumnMargins(margins)))
                 throw new NotSupportedException("Structural editing requires the single-column report margin layout.");
@@ -22,7 +22,7 @@ namespace OfficeIMO.Access {
 
         internal static AccessReportPageSettings Read(AccessDesignerNode report, (int Width, int Height)? sheet = null) {
             // PrtMip stores left, top, right and bottom as consecutive signed twip values.
-            byte[] data = PrintRecord(report).Payload.GetBytes();
+            byte[] data = PrintRecord(report).Payload.ToBytes();
             int left = I32(data, 0), top = I32(data, 4), right = I32(data, 8), bottom = I32(data, 12);
             if (left < 0 || top < 0 || right < 0 || bottom < 0)
                 throw new InvalidDataException("A saved report margin is negative.");
@@ -64,12 +64,12 @@ namespace OfficeIMO.Access {
             return record;
         }
 
-        internal static bool HasGrid(AccessDesignerNode report) => Columns(PrintRecord(report).Payload.GetBytes()) != null;
+        internal static bool HasGrid(AccessDesignerNode report) => Columns(PrintRecord(report).Payload.ToBytes()) != null;
 
         internal static void Write(byte[] blob, AccessDesignerNode report, AccessReportPageSettings settings) {
             var record = PrintRecord(report);
             var columns = settings.Columns;
-            var data = record.Payload.GetBytes();
+            var data = record.Payload.ToBytes();
             using var writer = new BinaryWriter(new MemoryStream(blob));
             writer.BaseStream.Position = record.PayloadOffset;
             writer.Write(settings.LeftMarginTwips);
@@ -153,7 +153,7 @@ namespace OfficeIMO.Access {
             return result;
 
             void Apply(byte[] stream, AccessDesignerProperty mode, bool wide) {
-                var payload = mode.Payload.GetBytes();
+                var payload = mode.Payload.ToBytes();
                 if (mode.PayloadOffset < 0 || mode.PayloadOffset > stream.Length - payload.Length ||
                     !stream.AsSpan(mode.PayloadOffset, payload.Length).SequenceEqual(payload))
                     throw new NotSupportedException("The saved printer mode is outside the expected report stream.");
@@ -179,7 +179,7 @@ namespace OfficeIMO.Access {
             int size = unicode ? 220 : 156;
             if (record.Payload.Length < size || record.Payload.Length > size + ushort.MaxValue)
                 throw new InvalidDataException("Invalid saved printer mode length.");
-            byte[] bytes = record.Payload.GetBytes();
+            byte[] bytes = record.Payload.ToBytes();
             if (U16(bytes, offset + 4) != size)
                 throw new NotSupportedException("Unsupported DEVMODE header size.");
             if (size + U16(bytes, offset + 6) != bytes.Length)

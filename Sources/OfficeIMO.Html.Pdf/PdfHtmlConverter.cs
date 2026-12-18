@@ -176,7 +176,7 @@ public static partial class PdfHtmlConverterExtensions {
         }
 
         string title = !string.IsNullOrWhiteSpace(options.DocumentOutput.Title) ? options.DocumentOutput.Title!
-            : !string.IsNullOrWhiteSpace(document.Metadata.Title) ? document.Metadata.Title!
+            : !string.IsNullOrWhiteSpace(document.Properties.Title) ? document.Properties.Title!
             : options.DocumentOutput.TitleFallback ?? "OfficeIMO PDF Export";
         builder.AppendLine("<!doctype html>");
         string? language = options.DocumentOutput.Language ?? document.Catalog.CatalogLanguage;
@@ -195,9 +195,9 @@ public static partial class PdfHtmlConverterExtensions {
         AppendHtmlText(builder, title);
         builder.AppendLine("</title>");
         if (options.IncludeMetadata) {
-            AppendMeta(builder, "author", document.Metadata.Author);
-            AppendMeta(builder, "description", document.Metadata.Subject);
-            AppendMeta(builder, "keywords", document.Metadata.Keywords);
+            AppendMeta(builder, "author", document.Properties.Author);
+            AppendMeta(builder, "description", document.Properties.Subject);
+            AppendMeta(builder, "keywords", document.Properties.Keywords);
         }
 
         bool inline = options.DocumentOutput.DefaultStyles == OfficeHtmlStyleDelivery.Inline;
@@ -476,23 +476,23 @@ public static partial class PdfHtmlConverterExtensions {
     }
 
     private static void AppendMetadataSection(StringBuilder builder, PdfCore.PdfDocumentReadResult document) {
-        if (string.IsNullOrWhiteSpace(document.Metadata.Title) &&
-            string.IsNullOrWhiteSpace(document.Metadata.Author) &&
-            string.IsNullOrWhiteSpace(document.Metadata.Subject) &&
-            string.IsNullOrWhiteSpace(document.Metadata.Keywords)) {
+        if (string.IsNullOrWhiteSpace(document.Properties.Title) &&
+            string.IsNullOrWhiteSpace(document.Properties.Author) &&
+            string.IsNullOrWhiteSpace(document.Properties.Subject) &&
+            string.IsNullOrWhiteSpace(document.Properties.Keywords)) {
             return;
         }
 
         builder.AppendLine("<section class=\"pdf-metadata\">");
-        if (!string.IsNullOrWhiteSpace(document.Metadata.Title)) {
+        if (!string.IsNullOrWhiteSpace(document.Properties.Title)) {
             builder.Append("<h1>");
-            AppendHtmlText(builder, document.Metadata.Title!);
+            AppendHtmlText(builder, document.Properties.Title!);
             builder.AppendLine("</h1>");
         }
 
-        AppendMetadataParagraph(builder, "Author", document.Metadata.Author);
-        AppendMetadataParagraph(builder, "Subject", document.Metadata.Subject);
-        AppendMetadataParagraph(builder, "Keywords", document.Metadata.Keywords);
+        AppendMetadataParagraph(builder, "Author", document.Properties.Author);
+        AppendMetadataParagraph(builder, "Subject", document.Properties.Subject);
+        AppendMetadataParagraph(builder, "Keywords", document.Properties.Keywords);
         builder.AppendLine("</section>");
     }
 

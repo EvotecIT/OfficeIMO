@@ -5,7 +5,7 @@ namespace OfficeIMO.Access {
             Table table = CreateTable(model, preserveStoredEmptyText: true, definitionPage: original.DefinitionPage);
             WriteTable(table);
             if (field.Name != name && field.Table.NativeProperties != null &&
-                ChangeFieldMap(field.Table.NativeProperties.GetBytes(), field.Name, name) is byte[] map) {
+                ChangeFieldMap(field.Table.NativeProperties.ToBytes(), field.Name, name) is byte[] map) {
                 var catalog = database.Definition(2, "MSysObjects", _cancellation);
                 uint record = MatchingRows(catalog, "Id", original.DefinitionPage, 1).Single();
                 var properties = catalog.Columns.Single(c => c.Name == "LvProp");

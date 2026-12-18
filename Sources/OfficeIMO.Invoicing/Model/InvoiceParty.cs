@@ -85,12 +85,36 @@ public sealed class InvoiceParty {
     public string? TradingName { get; set; }
     /// <summary>Additional legal information (BT-33 for a seller).</summary>
     public string? LegalInformation { get; set; }
+    private readonly List<InvoiceIdentifier> _identifiers = new List<InvoiceIdentifier>();
     /// <summary>Business identifiers.</summary>
-    public IList<InvoiceIdentifier> Identifiers { get; } = new List<InvoiceIdentifier>();
+    public IReadOnlyList<InvoiceIdentifier> Identifiers => _identifiers;
+    internal List<InvoiceIdentifier> IdentifierList => _identifiers;
+
+    /// <summary>Adds an item to <see cref="Identifiers"/> at the end, or at <paramref name="index"/>.</summary>
+    /// <param name="identifier">The item to add.</param>
+    /// <param name="index">Zero-based position, or null to append.</param>
+    /// <returns>The added item.</returns>
+    [PowerForge.Fluent.FluentMutator("Identifier")]
+    public InvoiceIdentifier AddIdentifier(InvoiceIdentifier identifier, int? index = null) => InvoiceChildList.Add(_identifiers, identifier, index, nameof(identifier));
+    /// <summary>Removes an item from <see cref="Identifiers"/>.</summary>
+    /// <returns>True when the item was found and removed.</returns>
+    public bool RemoveIdentifier(InvoiceIdentifier identifier) => InvoiceChildList.Remove(_identifiers, identifier, nameof(identifier));
     /// <summary>Legal registration identifier.</summary>
     public InvoiceIdentifier? LegalRegistration { get; set; }
+    private readonly List<InvoiceTaxRegistration> _taxRegistrations = new List<InvoiceTaxRegistration>();
     /// <summary>Tax registrations, preserving every occurrence and arbitrary source scheme.</summary>
-    public IList<InvoiceTaxRegistration> TaxRegistrations { get; } = new List<InvoiceTaxRegistration>();
+    public IReadOnlyList<InvoiceTaxRegistration> TaxRegistrations => _taxRegistrations;
+    internal List<InvoiceTaxRegistration> TaxRegistrationList => _taxRegistrations;
+
+    /// <summary>Adds an item to <see cref="TaxRegistrations"/> at the end, or at <paramref name="index"/>.</summary>
+    /// <param name="taxRegistration">The item to add.</param>
+    /// <param name="index">Zero-based position, or null to append.</param>
+    /// <returns>The added item.</returns>
+    [PowerForge.Fluent.FluentMutator("TaxRegistration")]
+    public InvoiceTaxRegistration AddTaxRegistration(InvoiceTaxRegistration taxRegistration, int? index = null) => InvoiceChildList.Add(_taxRegistrations, taxRegistration, index, nameof(taxRegistration));
+    /// <summary>Removes an item from <see cref="TaxRegistrations"/>.</summary>
+    /// <returns>True when the item was found and removed.</returns>
+    public bool RemoveTaxRegistration(InvoiceTaxRegistration taxRegistration) => InvoiceChildList.Remove(_taxRegistrations, taxRegistration, nameof(taxRegistration));
     /// <summary>Electronic address with an explicit address scheme.</summary>
     public InvoiceIdentifier? ElectronicAddress { get; set; }
     /// <summary>Postal address.</summary>

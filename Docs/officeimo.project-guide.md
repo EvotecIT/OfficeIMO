@@ -72,7 +72,7 @@ In MPP12 and MPP14, tasks, resources and assignments share the same note API. Se
 ```csharp
 using var input = File.OpenRead("delivery.xml");
 using var project = ProjectDocument.Load(input);
-project.Title = "Review copy";
+project.Properties.Title = "Review copy";
 using var output = new MemoryStream();
 project.Save(output);
 byte[] xml = output.ToArray();

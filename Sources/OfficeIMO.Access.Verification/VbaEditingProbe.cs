@@ -44,7 +44,7 @@ namespace OfficeIMO.Access.Verification {
                 }
                 using AccessDocument baseline = AccessDocument.Load(new MemoryStream(original));
                 foreach (AccessStorageStream stream in baseline.ApplicationStreams.Where(x => !x.Path.StartsWith("VBA/", StringComparison.OrdinalIgnoreCase) && !x.Path.StartsWith("Modules/", StringComparison.OrdinalIgnoreCase))) {
-                    if (!stream.Payload.GetBytes().SequenceEqual(saved.ApplicationStreams.Single(x => x.Path == stream.Path).Payload.GetBytes()))
+                    if (!stream.Payload.ToBytes().SequenceEqual(saved.ApplicationStreams.Single(x => x.Path == stream.Path).Payload.ToBytes()))
                         throw new InvalidDataException("Unrelated native stream differs: " + stream.Path);
                 }
                 if (!original.SequenceEqual(File.ReadAllBytes(input))) throw new InvalidDataException("The input fixture changed.");

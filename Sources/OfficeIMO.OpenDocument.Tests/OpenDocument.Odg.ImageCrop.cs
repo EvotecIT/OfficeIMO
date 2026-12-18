@@ -11,7 +11,7 @@ public class OpenDocumentOdgImageCropTests {
         shape.Crop = Insets(7.5, 7.5, 7.5, 15);
         foreach (OdgDocument read in RoundTrips(document)) {
             OdgShape image = read.Pages[0].Shapes[0];
-            Assert.Equal(bytes, image.GetImageBytes()); Assert.Equal(shape.Crop, image.Crop);
+            Assert.Equal(bytes, image.ToBytes()); Assert.Equal(shape.Crop, image.Crop);
             AssertProjection(read.Pages[0], .125, .125, .0625, .125);
             image.Bounds = new OfficeRect(P(40), P(40), P(160), P(60));
             AssertProjection(read.Pages[0], .125, .125, .0625, .125);
@@ -33,7 +33,7 @@ public class OpenDocumentOdgImageCropTests {
         Assert.Equal(new OfficeInsets(P(15), default, P(7.5), default), shape.Crop);
         shape.Crop = Insets(0, 0, 0, 30);
         Assert.Equal(new OfficeInsets(P(15), default, P(7.5), default), sibling.Crop);
-        Assert.Equal(bytes, shape.GetImageBytes());
+        Assert.Equal(bytes, shape.ToBytes());
         shape.Crop = null; Assert.Equal(sibling.Crop, shape.Crop);
         shape.Crop = default(OfficeInsets); Assert.Equal(default(OfficeInsets), shape.Crop);
         AssertProjection(page, 0, 0, 0, 0);
@@ -83,7 +83,7 @@ public class OpenDocumentOdgImageCropTests {
         Assert.Throws<InvalidDataException>(() => shape.Crop);
         var projected = page.ProjectDrawing(); Assert.Single(projected.Value.Elements.OfType<OfficeDrawingImage>());
         Assert.Contains(projected.Report.Mappings, m => m.Feature.EndsWith(":image-crop") && m.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Equal(bytes, shape.GetImageBytes());
+        Assert.Equal(bytes, shape.ToBytes());
         Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
     }
 

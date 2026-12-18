@@ -17,19 +17,19 @@ internal static class BibCodec {
 
     internal static string Write(BibliographyDocument document, BibliographyFormat format, BibliographySaveOptions options, BibliographyConversionReport report, CancellationToken cancellationToken) {
         var builder = new StringBuilder();
-        string[] outputKeys = CodecMappings.OutputKeys(document.Items, format, cancellationToken);
-        foreach (BibliographyNativeEntry entry in document.NativeEntries.Where(entry => IsBibFamily(entry.Format) && IsBibFamily(format))) {
+        string[] outputKeys = CodecMappings.OutputKeys(document.ItemList, format, cancellationToken);
+        foreach (BibliographyNativeEntry entry in document.NativeEntryList.Where(entry => IsBibFamily(entry.Format) && IsBibFamily(format))) {
             cancellationToken.ThrowIfCancellationRequested();
             if (TryWriteNativeEntry(builder, entry, options.NewLine, cancellationToken)) report.Add("BIBCONV010", OfficeDiagnosticSeverity.Information, $"Preserved native BibTeX @{entry.Kind} entry.", BibliographyConversionAction.PreservedExtension, field: entry.Name ?? entry.Kind);
             else report.Add("BIBCONV118", OfficeDiagnosticSeverity.Warning, $"Native BibTeX document entry '{entry.Kind}' is not safe to write.", BibliographyConversionAction.Omitted, field: entry.Name ?? entry.Kind);
         }
-        foreach (BibliographyNativeEntry entry in document.NativeEntries.Where(entry => !IsBibFamily(entry.Format))) {
+        foreach (BibliographyNativeEntry entry in document.NativeEntryList.Where(entry => !IsBibFamily(entry.Format))) {
             cancellationToken.ThrowIfCancellationRequested();
             report.Add("BIBCONV110", OfficeDiagnosticSeverity.Warning, $"Document-level {entry.Format} entry '{entry.Kind}' cannot be represented in {format}.", BibliographyConversionAction.Omitted, field: entry.Name ?? entry.Kind);
         }
 
-        for (int itemIndex = 0; itemIndex < document.Items.Count; itemIndex++) {
-            BibliographyItem item = document.Items[itemIndex];
+        for (int itemIndex = 0; itemIndex < document.ItemList.Count; itemIndex++) {
+            BibliographyItem item = document.ItemList[itemIndex];
             cancellationToken.ThrowIfCancellationRequested();
             string type = CanPreserveNativeType(document.SourceFormat, format, item) ? item.NativeType! : OutputType(item.Type, format);
             builder.Append('@').Append(type).Append('{').Append(outputKeys[itemIndex]).Append(',').Append(options.NewLine);
@@ -51,7 +51,7 @@ internal static class BibCodec {
             Add(fields, "url", item.Url);
             if (format == BibliographyFormat.BibLatex) {
                 var emittedDateRoles = new HashSet<BibliographyDateRole>();
-                foreach (BibliographyDate date in item.Dates) {
+                foreach (BibliographyDate date in item.DateList) {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (!emittedDateRoles.Add(date.Role)) continue;
                     if (date.Role == BibliographyDateRole.Issued) Add(fields, "date", CodecMappings.FormatDate(date));
@@ -64,18 +64,18 @@ internal static class BibCodec {
                     Add(fields, "month", FormatClassicMonth(item, issued.Month));
                 }
             }
-            foreach (BibliographyIdentifier identifier in item.Identifiers) {
+            foreach (BibliographyIdentifier identifier in item.IdentifierList) {
                 cancellationToken.ThrowIfCancellationRequested();
                 string fieldName = identifier.Scheme;
                 if (CodecMappings.IsBibIdentifierScheme(identifier.Scheme) && IsSafeFieldName(fieldName) && !ReservedTypedFieldNames.Contains(fieldName)) Add(fields, fieldName, identifier.Value);
                 else report.Add("BIBCONV129", OfficeDiagnosticSeverity.Warning, $"Identifier scheme '{identifier.Scheme}' cannot be represented as a safe, non-conflicting BibTeX field.", BibliographyConversionAction.Omitted, item, "identifiers." + identifier.Scheme);
             }
-            if (item.Keywords.Count > 0) Add(fields, "keywords", JoinValues(item.Keywords, ", ", cancellationToken, FormatBibListItem));
-            if (item.Notes.Count > 0) Add(fields, "note", JoinValues(item.Notes, "; ", cancellationToken));
+            if (item.KeywordList.Count > 0) Add(fields, "keywords", JoinValues(item.KeywordList, ", ", cancellationToken, FormatBibListItem));
+            if (item.NoteList.Count > 0) Add(fields, "note", JoinValues(item.NoteList, "; ", cancellationToken));
 
             var emitted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (KeyValuePair<string, string> field in fields) { cancellationToken.ThrowIfCancellationRequested(); emitted.Add(field.Key); }
-            foreach (BibliographyNativeField field in item.NativeFields) {
+            foreach (BibliographyNativeField field in item.NativeFieldList) {
                 cancellationToken.ThrowIfCancellationRequested();
                 bool typedDuplicate = IsBibFamily(field.Format) && (ReservedTypedFieldNames.Contains(field.Name) || TypedIdentifierFieldNames.Contains(field.Name));
                 bool canRemainNative = !typedDuplicate || CanRemainNativeBibField(field, emitted);
@@ -112,7 +112,7 @@ internal static class BibCodec {
                 builder.Append(options.NewLine);
             }
             builder.Append('}').Append(options.NewLine);
-            if (itemIndex + 1 < document.Items.Count) builder.Append(options.NewLine);
+            if (itemIndex + 1 < document.ItemList.Count) builder.Append(options.NewLine);
         }
         return builder.ToString();
     }
@@ -167,7 +167,7 @@ internal static class BibCodec {
 
     private static void AddNames(ICollection<KeyValuePair<string, string>> fields, string name, BibliographyItem item, BibliographyContributorRole role, CancellationToken cancellationToken) {
         var names = new List<string>();
-        foreach (BibliographyContributor contributor in item.Contributors) {
+        foreach (BibliographyContributor contributor in item.ContributorList) {
             cancellationToken.ThrowIfCancellationRequested();
             if (contributor.Role != role) continue;
             string formatted = FormatBibName(contributor.Name);
@@ -548,11 +548,11 @@ internal static class BibCodec {
                 case "date": SetIssuedDate(item, value); break;
                 case "year": SetYear(item, value); break;
                 case "month": SetMonth(item, value); break;
-                case "urldate": item.Dates.Add(CodecMappings.ParseDate(BibliographyDateRole.Accessed, value)); break;
+                case "urldate": item.DateList.Add(CodecMappings.ParseDate(BibliographyDateRole.Accessed, value)); break;
                 case "doi": case "isbn": case "issn": case "pmid": case "pmcid": AddIdentifier(item, name, value); break;
                 case "keywords": AddKeywords(item, value); break;
-                case "note": item.Notes.Add(value); break;
-                default: item.NativeFields.Add(new BibliographyNativeField(_format, name, value)); break;
+                case "note": item.NoteList.Add(value); break;
+                default: item.NativeFieldList.Add(new BibliographyNativeField(_format, name, value)); break;
             }
         }
 
@@ -560,7 +560,7 @@ internal static class BibCodec {
             foreach (string keyword in SplitBibList(value)) {
                 string parsedKeyword = UnwrapBibListItem(keyword);
                 _limits.AddValue(_items, parsedKeyword, _position);
-                item.Keywords.Add(parsedKeyword);
+                item.KeywordList.Add(parsedKeyword);
             }
         }
 
@@ -568,7 +568,7 @@ internal static class BibCodec {
             bool hasSurplusSegments = false;
             foreach (string part in SplitNames(value)) {
                 _limits.AddValue(_items, part, _position);
-                item.Contributors.Add(new BibliographyContributor(role, ParseBibName(part, out bool contributorHasSurplusSegments)));
+                item.ContributorList.Add(new BibliographyContributor(role, ParseBibName(part, out bool contributorHasSurplusSegments)));
                 hasSurplusSegments |= contributorHasSurplusSegments;
             }
             if (!hasSurplusSegments) return;
@@ -576,11 +576,11 @@ internal static class BibCodec {
             AddDiagnostic("BIBBIB011", "A BibTeX contributor contains surplus top-level comma segments; the complete field was retained as native source data.", _position, item.Key, fieldName, OfficeDiagnosticSeverity.Error);
         }
 
-        private void PreserveAdditionalField(BibliographyItem item, string fieldName, string value) => item.NativeFields.Add(new BibliographyNativeField(_format, fieldName, value));
+        private void PreserveAdditionalField(BibliographyItem item, string fieldName, string value) => item.NativeFieldList.Add(new BibliographyNativeField(_format, fieldName, value));
 
         private void AddIdentifier(BibliographyItem item, string fieldName, string value) {
             if (string.IsNullOrWhiteSpace(value)) PreserveAdditionalField(item, fieldName, value);
-            else item.Identifiers.Add(new BibliographyIdentifier(fieldName, value));
+            else item.IdentifierList.Add(new BibliographyIdentifier(fieldName, value));
         }
 
         private void SetScalar(BibliographyItem item, string fieldName, string value, Func<string?> read, Action<string> write) {
@@ -671,7 +671,7 @@ internal static class BibCodec {
 
         private void SetYear(BibliographyItem item, string value) {
             BibliographyDate date = item.GetDate(BibliographyDateRole.Issued) ?? new BibliographyDate { Role = BibliographyDateRole.Issued };
-            if (!item.Dates.Contains(date)) item.Dates.Add(date);
+            if (!item.DateList.Contains(date)) item.DateList.Add(date);
             if (item.BibFieldNames.ContainsKey("issued-year")) { PreserveAdditionalField(item, "year", value); return; }
             item.BibFieldNames["issued-year"] = "year";
             if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int year)) date.Year = year; else date.Literal = value;
@@ -679,7 +679,7 @@ internal static class BibCodec {
 
         private void SetIssuedDate(BibliographyItem item, string value) {
             if (item.GetDate(BibliographyDateRole.Issued) != null) { PreserveAdditionalField(item, "date", value); return; }
-            item.Dates.Add(CodecMappings.ParseDate(BibliographyDateRole.Issued, value));
+            item.DateList.Add(CodecMappings.ParseDate(BibliographyDateRole.Issued, value));
             item.BibFieldNames["issued-date"] = "date";
             item.BibFieldNames["issued-year"] = "date";
             item.BibFieldNames["issued-month"] = "date";
@@ -690,7 +690,7 @@ internal static class BibCodec {
             int? month = CodecMappings.ParseMonth(value);
             if (!month.HasValue) { PreserveAdditionalField(item, "month", value); return; }
             BibliographyDate date = item.GetDate(BibliographyDateRole.Issued) ?? new BibliographyDate { Role = BibliographyDateRole.Issued };
-            if (!item.Dates.Contains(date)) item.Dates.Add(date);
+            if (!item.DateList.Contains(date)) item.DateList.Add(date);
             item.BibFieldNames["issued-month"] = "month";
             item.BibMonthWasNumeric = int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out _);
             date.Month = month;

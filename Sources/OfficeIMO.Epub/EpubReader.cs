@@ -277,7 +277,7 @@ internal static partial class EpubReader {
                     Properties = item.Properties,
                     IsRemote = true,
                     RemoteUri = item.RemoteUri,
-                    LengthBytes = 0
+                    Length = 0
                 });
                 continue;
             }
@@ -336,7 +336,7 @@ internal static partial class EpubReader {
                 Href = item.Href,
                 MediaType = item.MediaType,
                 Properties = item.Properties,
-                LengthBytes = entry.Length,
+                Length = entry.Length,
                 Encryption = resourceEncryption,
                 WasDeobfuscated = data != null && resourceEncryption?.IsFontObfuscation == true,
                 Bytes = data

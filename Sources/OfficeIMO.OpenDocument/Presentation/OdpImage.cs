@@ -16,6 +16,8 @@ public sealed class OdpImage : OdpShape {
     public byte[] ToBytes() => Presentation.GetPackageEntryBytes(Path);
     /// <summary>Opens a read-only stream over a copy of the embedded image bytes.</summary>
     public Stream OpenRead() => new MemoryStream(ToBytes(), writable: false);
+    /// <summary>Gets the size of the image payload in bytes.</summary>
+    public long Length => ToBytes().LongLength;
     internal static OdpImage Create(OdpDocument presentation, byte[] data, string? fileName, OfficeRect bounds, string name) {
         string path = OdfImageStore.Add(presentation, data, fileName);
         var frame = new XElement(OdfNamespaces.Draw + "frame", new XAttribute(OdfNamespaces.Draw + "name", name),

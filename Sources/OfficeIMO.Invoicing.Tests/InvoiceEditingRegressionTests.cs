@@ -9,7 +9,7 @@ public class InvoiceEditingRegressionTests {
     [InlineData("DirectDebitMandateID", "DirectDebitMandateReference")]
     public void StandaloneCiiPaymentDataDoesNotInventAPaymentInstruction(string element, string field) {
         Invoice invoice = InvoiceFixture.Create();
-        invoice.Payments.Clear();
+        foreach (var removed in invoice.Payments.ToArray()) invoice.RemovePayment(removed);
         XNamespace ram = "urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100";
         XDocument document = XDocument.Parse(Encoding.UTF8.GetString(InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931())));
         XElement settlement = document.Descendants(ram + "ApplicableHeaderTradeSettlement").Single();
@@ -36,7 +36,7 @@ public class InvoiceEditingRegressionTests {
     [Fact]
     public void StandaloneUblCreditorIdentifierRoundTripsWithoutPaymentMeans() {
         Invoice invoice = InvoiceFixture.Create();
-        invoice.Payments.Clear();
+        foreach (var removed in invoice.Payments.ToArray()) invoice.RemovePayment(removed);
         invoice.CreditorIdentifier = "creditor-1";
         InvoiceXmlOptions options = InvoiceTestContracts.En16931(InvoiceSyntax.Ubl);
         byte[] xml = InvoiceSerializer.ToBytes(invoice, options);
@@ -197,7 +197,7 @@ public class InvoiceEditingRegressionTests {
     [Fact]
     public void HeaderOnlyCiiDirectDebitDataCannotBypassXRechnungRequirements() {
         Invoice invoice = InvoiceFixture.Create();
-        invoice.Payments.Clear();
+        foreach (var removed in invoice.Payments.ToArray()) invoice.RemovePayment(removed);
         invoice.DirectDebitMandateReference = "header-mandate";
         InvoiceXmlOptions options = InvoiceTestContracts.For(InvoiceSyntax.Cii, InvoiceProfile.XRechnung);
         Assert.Contains(InvoiceSerializer.InspectTarget(invoice, options), d => d.Location == "CreditorIdentifier");

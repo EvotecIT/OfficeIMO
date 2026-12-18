@@ -661,3 +661,43 @@ OfficeIMO.Project.ProjectEntityFluent
 OfficeIMO.Project.ProjectNamedEntityFluent
 static OfficeIMO.Project.ProjectEntityFluent.Guid<TSelf>(this TSelf! projectEntity, System.Guid? value) -> TSelf!
 static OfficeIMO.Project.ProjectNamedEntityFluent.Name<TSelf>(this TSelf! projectNamedEntity, string? value) -> TSelf!
+*REMOVED*OfficeIMO.Project.ProjectDocument.Author.get -> string?
+*REMOVED*OfficeIMO.Project.ProjectDocument.Author.set -> void
+*REMOVED*OfficeIMO.Project.ProjectDocument.Company.get -> string?
+*REMOVED*OfficeIMO.Project.ProjectDocument.Company.set -> void
+*REMOVED*OfficeIMO.Project.ProjectDocument.Manager.get -> string?
+*REMOVED*OfficeIMO.Project.ProjectDocument.Manager.set -> void
+*REMOVED*OfficeIMO.Project.ProjectDocument.Subject.get -> string?
+*REMOVED*OfficeIMO.Project.ProjectDocument.Subject.set -> void
+*REMOVED*OfficeIMO.Project.ProjectDocument.Title.get -> string?
+*REMOVED*OfficeIMO.Project.ProjectDocument.Title.set -> void
+*REMOVED*OfficeIMO.Project.ProjectRecurrenceRule.DaysOfWeek.get -> System.Collections.Generic.IList<System.DayOfWeek>!
+*REMOVED*static OfficeIMO.Project.ProjectDocumentFluent.Author(this OfficeIMO.Project.ProjectDocument! projectDocument, string? value) -> OfficeIMO.Project.ProjectDocument!
+*REMOVED*static OfficeIMO.Project.ProjectDocumentFluent.Company(this OfficeIMO.Project.ProjectDocument! projectDocument, string? value) -> OfficeIMO.Project.ProjectDocument!
+*REMOVED*static OfficeIMO.Project.ProjectDocumentFluent.Manager(this OfficeIMO.Project.ProjectDocument! projectDocument, string? value) -> OfficeIMO.Project.ProjectDocument!
+*REMOVED*static OfficeIMO.Project.ProjectDocumentFluent.Subject(this OfficeIMO.Project.ProjectDocument! projectDocument, string? value) -> OfficeIMO.Project.ProjectDocument!
+*REMOVED*static OfficeIMO.Project.ProjectDocumentFluent.Title(this OfficeIMO.Project.ProjectDocument! projectDocument, string? value) -> OfficeIMO.Project.ProjectDocument!
+*REMOVED*static OfficeIMO.Project.ProjectRecurrenceRuleFluent.DaysOfWeek(this OfficeIMO.Project.ProjectRecurrenceRule! projectRecurrenceRule, System.Collections.Generic.IEnumerable<System.DayOfWeek>! items) -> OfficeIMO.Project.ProjectRecurrenceRule!
+*REMOVED*static OfficeIMO.Project.ProjectRecurrenceRuleFluent.DaysOfWeek(this OfficeIMO.Project.ProjectRecurrenceRule! projectRecurrenceRule, System.DayOfWeek item) -> OfficeIMO.Project.ProjectRecurrenceRule!
+OfficeIMO.Project.ProjectDocumentProperties
+OfficeIMO.Project.ProjectDocumentPropertiesFluent
+static OfficeIMO.Project.ProjectRecurrenceRuleFluent.DaysOfWeek(this OfficeIMO.Project.ProjectRecurrenceRule! projectRecurrenceRule, System.Collections.Generic.IReadOnlyList<System.DayOfWeek>! value) -> OfficeIMO.Project.ProjectRecurrenceRule!
+static OfficeIMO.Project.ProjectDocumentPropertiesFluent.Title(this OfficeIMO.Project.ProjectDocumentProperties! projectDocumentProperties, string? value) -> OfficeIMO.Project.ProjectDocumentProperties!
+static OfficeIMO.Project.ProjectDocumentPropertiesFluent.Author(this OfficeIMO.Project.ProjectDocumentProperties! projectDocumentProperties, string? value) -> OfficeIMO.Project.ProjectDocumentProperties!
+static OfficeIMO.Project.ProjectDocumentPropertiesFluent.Manager(this OfficeIMO.Project.ProjectDocumentProperties! projectDocumentProperties, string? value) -> OfficeIMO.Project.ProjectDocumentProperties!
+static OfficeIMO.Project.ProjectDocumentPropertiesFluent.Company(this OfficeIMO.Project.ProjectDocumentProperties! projectDocumentProperties, string? value) -> OfficeIMO.Project.ProjectDocumentProperties!
+static OfficeIMO.Project.ProjectDocumentPropertiesFluent.Subject(this OfficeIMO.Project.ProjectDocumentProperties! projectDocumentProperties, string? value) -> OfficeIMO.Project.ProjectDocumentProperties!
+static OfficeIMO.Project.ProjectDocumentFluent.Properties(this OfficeIMO.Project.ProjectDocument! projectDocument, System.Action<OfficeIMO.Project.ProjectDocumentProperties!>! configure) -> OfficeIMO.Project.ProjectDocument!
+OfficeIMO.Project.ProjectDocumentProperties.Title.get -> string?
+OfficeIMO.Project.ProjectDocumentProperties.Title.set -> void
+OfficeIMO.Project.ProjectDocumentProperties.Author.get -> string?
+OfficeIMO.Project.ProjectDocumentProperties.Author.set -> void
+OfficeIMO.Project.ProjectDocumentProperties.Subject.get -> string?
+OfficeIMO.Project.ProjectDocumentProperties.Subject.set -> void
+OfficeIMO.Project.ProjectDocumentProperties.Company.get -> string?
+OfficeIMO.Project.ProjectDocumentProperties.Company.set -> void
+OfficeIMO.Project.ProjectDocumentProperties.Manager.get -> string?
+OfficeIMO.Project.ProjectDocumentProperties.Manager.set -> void
+OfficeIMO.Project.ProjectRecurrenceRule.DaysOfWeek.get -> System.Collections.Generic.IReadOnlyList<System.DayOfWeek>!
+OfficeIMO.Project.ProjectRecurrenceRule.DaysOfWeek.set -> void
+OfficeIMO.Project.ProjectDocument.Properties.get -> OfficeIMO.Project.ProjectDocumentProperties!

@@ -93,7 +93,7 @@ internal sealed partial class IWorkPagesArchiveBuilder : IWorkNativeCreationGrap
             // Numbered markers inherit paragraph character defaults. Keep those defaults
             // independent of first-run emphasis; explicit character ranges carry item styling.
             IWorkTextRunData paragraphDefaults = paragraph.NumberedList is { } owner
-                ? new IWorkTextRunData(string.Empty, owner.FontName, owner.FontSize)
+                ? new IWorkTextRunData(string.Empty, owner.FontFamily, owner.FontSize)
                 : paragraph.Runs[0];
             Add(paragraphId, 2022, P().Message(1, paragraphStyle).Message(11, Character(paragraphDefaults))
                 .Message(12, ParagraphProperties(paragraph.Layout, selectedList)).UInt(10, customLayout ? 19u : 10u));
@@ -188,7 +188,7 @@ internal sealed partial class IWorkPagesArchiveBuilder : IWorkNativeCreationGrap
         return _customParagraphLayout ? style.Message(5, P().UInt(1, StylesheetId)) : style.Reference(5, StylesheetId);
     }
     private IWorkProtoWriter Character(IWorkTextRunData run) => P().Bool(1, run.Bold).Bool(2, run.Italic).Float(3, run.FontSizePoints)
-        .String(5, run.FontName).Message(7, Color(run.Color)).Bool(11, run.Underline).Bool(12, run.Strikethrough)
+        .String(5, run.FontFamily).Message(7, Color(run.Color)).Bool(11, run.Underline).Bool(12, run.Strikethrough)
         .Message(46, P().Message(1, Color(run.Color)));
     private IWorkProtoWriter ZeroPadding() => P().Float(1, 0).Float(2, 0).Float(3, 0).Float(4, 0);
     private IWorkProtoWriter Attribute(ulong reference) => P().Message(1, P().UInt(1, 0).Reference(2, reference));
