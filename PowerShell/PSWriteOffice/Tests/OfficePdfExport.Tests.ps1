@@ -29,7 +29,7 @@ Describe 'Office document PDF exports' {
             -IncludePageNumbers `
             -DefaultTableBorders:$false
         $word.GetType().FullName | Should -Be 'OfficeIMO.Word.Pdf.WordPdfExportOptions'
-        $word.PdfOptions.Metadata.Title | Should -Be 'Service report'
+        $word.PdfOptions.Properties.Title | Should -Be 'Service report'
         $word.IncludePageNumbers | Should -BeTrue
         $word.DefaultTableBorders | Should -BeFalse
 
@@ -63,11 +63,11 @@ Describe 'Office document PDF exports' {
         $base = New-OfficeMarkdownPdfOptions -Title 'Base title' -IncludeLocalImages -IncludeDataUriImages:$false
         $derived = $base | New-OfficeMarkdownPdfOptions -Author 'Evotec' -IncludeDataUriImages
 
-        $base.PdfOptions.Metadata.Title | Should -Be 'Base title'
-        $base.PdfOptions.Metadata.Author | Should -BeNullOrEmpty
+        $base.PdfOptions.Properties.Title | Should -Be 'Base title'
+        $base.PdfOptions.Properties.Author | Should -BeNullOrEmpty
         $base.PdfOptions.ResourcePolicy.AllowDataUris | Should -BeFalse
-        $derived.PdfOptions.Metadata.Title | Should -Be 'Base title'
-        $derived.PdfOptions.Metadata.Author | Should -Be 'Evotec'
+        $derived.PdfOptions.Properties.Title | Should -Be 'Base title'
+        $derived.PdfOptions.Properties.Author | Should -Be 'Evotec'
         $derived.PdfOptions.ResourcePolicy.AllowLocalFileAccess | Should -BeTrue
         $derived.PdfOptions.ResourcePolicy.AllowDataUris | Should -BeTrue
     }

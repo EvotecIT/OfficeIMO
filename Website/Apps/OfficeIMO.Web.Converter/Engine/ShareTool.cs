@@ -229,7 +229,7 @@ internal static class ShareTool {
 
         OfficeHiddenDataResult result = OfficeDocument.RemoveHiddenData(file.Bytes, file.Name, removal);
         OfficeHiddenDataReport report = result.Report;
-        byte[] output = result.ToArray();
+        byte[] output = result.ToBytes();
         int headersMarked = 0;
         if (fixHeaders) (output, headersMarked) = MarkTableHeaderRows(output);
         OfficeHiddenDataReport after = OfficeDocument.InspectHiddenData(output, file.Name);
