@@ -26,13 +26,9 @@ namespace OfficeIMO.Access {
     }
 
     /// <summary>Options for a new in-memory database model. Creation does not produce a native file.</summary>
-    /// <remarks>
-    /// Access documents are saved only through <c>Save</c>, which checks the target first. The inherited
-    /// <see cref="OfficeCreateOptions.PersistenceMode"/> must stay <see cref="OfficeDocumentPersistenceMode.Explicit"/>;
-    /// <see cref="OfficeDocumentPersistenceMode.SaveOnDispose"/> throws <see cref="NotSupportedException"/>.
-    /// </remarks>
+    /// <remarks>Call <c>Save</c> to write the database. Disposing the model discards unsaved edits.</remarks>
     [PowerForge.Fluent.Fluent]
-    public sealed class AccessCreateOptions : OfficeCreateOptions {
+    public sealed class AccessCreateOptions {
         /// <summary>Target file family. New ACCDB models select ACE 12; MDB models select Jet 4.</summary>
         public AccessFileFormat Format { get; set; } = AccessFileFormat.Accdb;
         /// <summary>Optional explicit generation. New models target Jet4 for MDB and Ace12 for ACCDB.</summary>
@@ -60,9 +56,6 @@ namespace OfficeIMO.Access {
                 throw new NotSupportedException("Shared application resources require ACCDB.");
             if (Profile.HasValue && Profile.Value != (Format == AccessFileFormat.Mdb ? AccessFormatProfile.Jet4 : AccessFormatProfile.Ace12))
                 throw new NotSupportedException("New Access models currently target Jet4 MDB or Ace12 ACCDB; the explicit profile must agree with that family.");
-            if (!Enum.IsDefined(typeof(OfficeDocumentPersistenceMode), PersistenceMode)) throw new ArgumentOutOfRangeException(nameof(PersistenceMode));
-            // Disposal persistence is separate from the qualified explicit Save contract.
-            if (PersistenceMode != OfficeDocumentPersistenceMode.Explicit) throw new NotSupportedException("Access requires explicit persistence; use Save and AssessSave.");
         }
     }
 

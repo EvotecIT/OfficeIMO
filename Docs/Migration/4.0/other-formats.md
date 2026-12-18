@@ -29,6 +29,20 @@ Recompile callers of `Forms`, `Reports`, `Macros` and `Resources`. `AccessResour
 
 Use `document.Tables[tableName].EditRows(edits)` followed by `document.Save(destinationPath)`. Changes remain in the loaded document. Load a separate instance if you need to keep an unchanged view. Group related tables with `BeginUpdate()` and `Commit()`. Use `Save()` to write the associated file. Recompile callers of `Save`, `SaveAsync` and `AccessUpdateScope.Commit`. Recompile calls to `AccessRowEdit.Delete` and `Relationships.Add` for their new optional cascade parameters. Existing deletes still require explicit handling of dependent rows. Saves return an `OfficeConversionReport` (a task of that report for `SaveAsync`) and `Commit` accepts a cancellation token. For a void delegate use a lambda such as `() => document.Save()`.
 
+## Access creation uses explicit saves
+
+Remove `PersistenceMode` from `AccessCreateOptions` initializers. Pass `AccessCreateOptions` directly to `AccessDocument.Create` and call `Save()` to write to a bound path or stream. For a database created in memory, pass the target path or stream to `Save`.
+
+```csharp
+// Before
+using var database = AccessDocument.Create("contacts.accdb", new AccessCreateOptions { PersistenceMode = DocumentPersistenceMode.Explicit });
+database.Save();
+
+// After
+using var database = AccessDocument.Create("contacts.accdb");
+database.Save();
+```
+
 ## Access save options
 
 `AccessSaveOptions` derives from `OfficeOutputOptions`, like the save options of the other formats. Saving to a path now replaces an existing file, where 3.x refused it. Set `FileConflict = OfficeFileConflictPolicy.Fail` to keep the refusal. A save still fails when content would be lost. `LossPolicy = OfficeLossPolicy.Report` replaces `AllowLoss = true`.

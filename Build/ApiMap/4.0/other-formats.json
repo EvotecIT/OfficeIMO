@@ -77,6 +77,21 @@
       "replacement": "Use `document.Tables[tableName].EditRows(edits)` followed by `document.Save(destinationPath)`. Changes remain in the loaded document. Load a separate instance if you need to keep an unchanged view. Group related tables with `BeginUpdate()` and `Commit()`. Use `Save()` to write the associated file. Recompile callers of `Save`, `SaveAsync` and `AccessUpdateScope.Commit`. Recompile calls to `AccessRowEdit.Delete` and `Relationships.Add` for their new optional cascade parameters. Existing deletes still require explicit handling of dependent rows. Saves return an `OfficeConversionReport` (a task of that report for `SaveAsync`) and `Commit` accepts a cancellation token. For a void delegate use a lambda such as `() => document.Save()`."
     },
     {
+      "id": "access-create-explicit-persistence",
+      "title": "Access creation uses explicit saves",
+      "action": "remove",
+      "old": [
+        "AccessCreateOptions.PersistenceMode",
+        "AccessCreateOptions : DocumentCreateOptions"
+      ],
+      "replacement": "Remove `PersistenceMode` from `AccessCreateOptions` initializers. Pass `AccessCreateOptions` directly to `AccessDocument.Create` and call `Save()` to write to a bound path or stream. For a database created in memory, pass the target path or stream to `Save`.",
+      "example": {
+        "language": "csharp",
+        "before": "using var database = AccessDocument.Create(\"contacts.accdb\", new AccessCreateOptions { PersistenceMode = DocumentPersistenceMode.Explicit });\ndatabase.Save();",
+        "after": "using var database = AccessDocument.Create(\"contacts.accdb\");\ndatabase.Save();"
+      }
+    },
+    {
       "id": "access-associated-saves",
       "title": "Access save options",
       "action": "change",
