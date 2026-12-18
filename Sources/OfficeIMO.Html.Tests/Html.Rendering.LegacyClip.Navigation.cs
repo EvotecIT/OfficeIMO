@@ -70,7 +70,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(1, destination.PageNumber);
         Assert.Equal(9D, destination.DestinationLeft!.Value, 6);
         // Viewport dimensions resolve CSS units; the default print paper remains A4.
-        double paperHeight = PdfCore.PdfReadDocument.Open(pdf).Pages[0].GetPageSize().Height;
+        double paperHeight = PdfCore.PdfReadDocument.Open(pdf).Pages[0].GetPageSizeInPoints().Height;
         Assert.Equal(paperHeight - 53D * 0.75D, destination.DestinationTop!.Value, 6);
         Assert.DoesNotContain("Hidden", string.Join("", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).Pages.Select(page => page.ExtractText())));
     }
@@ -107,7 +107,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(expectedPage, destination.PageNumber);
         Assert.Equal(left * 0.75D, destination.DestinationLeft!.Value, 6);
         Assert.DoesNotContain("Hidden", PdfCore.PdfReadDocument.Open(pdf).ExtractText());
-        double surfaceHeight = PdfCore.PdfReadDocument.Open(pdf).Pages[expectedPage - 1].GetPageSize().Height;
+        double surfaceHeight = PdfCore.PdfReadDocument.Open(pdf).Pages[expectedPage - 1].GetPageSizeInPoints().Height;
         double sourceY = 50D + shift - (stitched ? 0D : (expectedPage - 1) * 100D);
         Assert.Equal(surfaceHeight - sourceY * 0.75D, destination.DestinationTop!.Value, 6);
     }

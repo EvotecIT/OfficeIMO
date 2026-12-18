@@ -84,8 +84,8 @@ public sealed class OpenOfficeAccessCommand : OfficeLifecycleCmdlet<AccessDocume
 
     private AccessDocument Load(string path) {
         AccessLoadOptions options = Untrusted.IsPresent ? AccessLoadOptions.UntrustedDefaults : LoadOptions?.Clone() ?? new AccessLoadOptions();
-        if (ReadOnly.IsPresent) options.AccessMode = DocumentAccessMode.ReadOnly;
-        options.PersistenceMode = DocumentPersistenceMode.Explicit;
+        if (ReadOnly.IsPresent) options.AccessMode = OfficeDocumentAccessMode.ReadOnly;
+        options.PersistenceMode = OfficeDocumentPersistenceMode.Explicit;
         if (Table != null) options.TableNames = Table;
         return AccessDocument.Load(path, options);
     }

@@ -11,7 +11,7 @@ internal sealed partial class PdfWorkspace {
     internal Task SetAnnotationReviewStateAsync(int objectNumber, PdfAnnotationReviewState state,
         CancellationToken cancellationToken, IProgress<PdfWorkspaceProgress>? progress = null) =>
         MutateAnnotationBytesAsync(PdfWorkspaceOperationKind.Annotation, "Updated comment review state", [],
-            bytes => LoadDocument(bytes).Annotations.SetReviewState(objectNumber, state, PdfMutationExecutionPreference.Automatic,
+            bytes => LoadDocument(bytes).Annotations.SetReviewState(objectNumber, state, PdfMutationExecutionPreference.Auto,
                 allowResidualDataInAppendOnly: true),
             cancellationToken, progress);
 }

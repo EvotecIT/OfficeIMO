@@ -41,7 +41,7 @@ namespace OfficeIMO.Tests {
             imported.Save(artifact);
             byte[] bytes = artifact.ToArray();
             using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes),
-                new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+                new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             WordEquation equation = Assert.Single(reopened.Equations);
             Assert.Equal(WordEquationRepresentation.Omml, equation.Representation);
             Assert.Equal(expectedText, equation.Text);
@@ -398,7 +398,7 @@ namespace OfficeIMO.Tests {
             document.Save(artifact);
             byte[] bytes = artifact.ToArray();
             using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes),
-                new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+                new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
 
             WordEquation equation = Assert.Single(reopened.Equations);
             Assert.Equal(WordEquationRepresentation.Omml, equation.Representation);

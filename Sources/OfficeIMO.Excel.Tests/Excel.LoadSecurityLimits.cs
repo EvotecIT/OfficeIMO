@@ -42,7 +42,7 @@ namespace OfficeIMO.Tests {
 
             using var input = new MemoryStream(package, writable: false);
             var options = new ExcelLoadOptions {
-                AccessMode = DocumentAccessMode.ReadOnly,
+                AccessMode = OfficeDocumentAccessMode.ReadOnly,
                 PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = 128 }
             };
 
@@ -62,7 +62,7 @@ namespace OfficeIMO.Tests {
                     document.Save(path);
                 }
                 var options = new ExcelLoadOptions {
-                    AccessMode = DocumentAccessMode.ReadOnly,
+                    AccessMode = OfficeDocumentAccessMode.ReadOnly,
                     PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = 128 }
                 };
 

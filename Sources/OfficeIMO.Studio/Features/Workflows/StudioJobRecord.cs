@@ -58,7 +58,7 @@ public sealed partial class StudioJobRecord : ObservableObject {
     public bool IsFailed => SharedOutcome == Infrastructure.StudioOutcome.Failed;
     /// <summary>The output may exist but was not confirmed; it is checked, not retried blindly.</summary>
     public bool NeedsChecking => SharedOutcome == Infrastructure.StudioOutcome.NeedsChecking;
-    public bool IsCancelled => Outcome == OfficeWorkflowStatus.Cancelled;
+    public bool IsCancelled => Outcome == OfficeWorkflowStatus.Canceled;
     [ObservableProperty]
     private string? _summary;
     [ObservableProperty]
@@ -139,7 +139,7 @@ public sealed partial class StudioJobRecord : ObservableObject {
             ? _localizer.GetOrDefault("Jobs.Unconfirmed", "Check output")
             : _completedWithNotes ? _localizer.GetOrDefault("Conversion.Job.CompletedWithWarnings", "Completed with warnings")
             : _localizer.GetOrDefault("Workflow.Status." + status, status.ToString());
-        Progress = status == OfficeWorkflowStatus.Cancelled ? Progress : 1D;
+        Progress = status == OfficeWorkflowStatus.Canceled ? Progress : 1D;
         Outcome = status;
         OnPropertyChanged(nameof(HasNotes)); OnPropertyChanged(nameof(IsSucceeded));
         _cancel = null;

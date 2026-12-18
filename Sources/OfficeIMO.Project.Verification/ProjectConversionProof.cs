@@ -7,7 +7,7 @@ internal static class ProjectConversionProof {
     internal static int Run(string output) {
         if (Directory.Exists(output)) throw new IOException("Choose a new output directory.");
         Directory.CreateDirectory(output);
-        var formats = Enum.GetValues<ProjectFileFormat>().Where(f => f != ProjectFileFormat.Automatic).ToArray();
+        var formats = Enum.GetValues<ProjectFileFormat>().Where(f => f != ProjectFileFormat.Auto).ToArray();
         static string Extension(ProjectFileFormat format) => format == ProjectFileFormat.Xml ? ".xml" : format == ProjectFileFormat.Mpx4 ? ".mpx" : format.ToString().StartsWith("Mpt", StringComparison.Ordinal) ? ".mpt" : ".mpp";
         var results = new List<object>(); int failures = 0;
         foreach (var source in formats) {

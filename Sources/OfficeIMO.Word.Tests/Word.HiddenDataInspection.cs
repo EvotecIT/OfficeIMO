@@ -17,14 +17,14 @@ namespace OfficeIMO.Tests {
                 errorsBefore = new HashSet<string>(document.ValidateDocument().Select(error => error.Description));
                 OfficeHiddenDataReport found = document.InspectHiddenData();
                 Assert.All(found.Findings, finding => Assert.Equal(OfficeHiddenDataOutcome.Found, finding.Outcome));
-                Assert.NotEmpty(found.GetFindings(OfficeHiddenDataKind.Comments));
-                Assert.NotEmpty(found.GetFindings(OfficeHiddenDataKind.TrackedChanges));
-                Assert.Contains(found.GetFindings(OfficeHiddenDataKind.PersonalIdentities), finding => finding.Value == "OfficeIMO Word Fixture");
+                Assert.NotEmpty(found.GetFindings(OfficeHiddenDataKinds.Comments));
+                Assert.NotEmpty(found.GetFindings(OfficeHiddenDataKinds.TrackedChanges));
+                Assert.Contains(found.GetFindings(OfficeHiddenDataKinds.PersonalIdentities), finding => finding.Value == "OfficeIMO Word Fixture");
 
                 OfficeHiddenDataReport removed = document.RemoveHiddenData();
-                Assert.All(removed.GetFindings(OfficeHiddenDataKind.Comments), finding => Assert.Equal(OfficeHiddenDataOutcome.Removed, finding.Outcome));
-                Assert.All(removed.GetFindings(OfficeHiddenDataKind.TrackedChanges), finding => Assert.Equal(OfficeHiddenDataOutcome.Retained, finding.Outcome));
-                Assert.Contains(removed.GetFindings(OfficeHiddenDataKind.PersonalIdentities), finding => finding.Outcome == OfficeHiddenDataOutcome.Anonymized);
+                Assert.All(removed.GetFindings(OfficeHiddenDataKinds.Comments), finding => Assert.Equal(OfficeHiddenDataOutcome.Removed, finding.Outcome));
+                Assert.All(removed.GetFindings(OfficeHiddenDataKinds.TrackedChanges), finding => Assert.Equal(OfficeHiddenDataOutcome.Retained, finding.Outcome));
+                Assert.Contains(removed.GetFindings(OfficeHiddenDataKinds.PersonalIdentities), finding => finding.Outcome == OfficeHiddenDataOutcome.Anonymized);
                 document.Save();
             }
 
@@ -38,11 +38,11 @@ namespace OfficeIMO.Tests {
             using (WordDocument reopened = WordDocument.Load(filePath)) {
                 Assert.Empty(reopened.ValidateDocument().Select(error => error.Description).Where(description => !errorsBefore.Contains(description)));
                 OfficeHiddenDataReport after = reopened.InspectHiddenData();
-                Assert.Empty(after.GetFindings(OfficeHiddenDataKind.Comments));
-                Assert.Empty(after.GetFindings(OfficeHiddenDataKind.DocumentProperties));
-                Assert.Empty(after.GetFindings(OfficeHiddenDataKind.RevisionIdentifiers));
-                Assert.NotEmpty(after.GetFindings(OfficeHiddenDataKind.TrackedChanges));
-                Assert.All(after.GetFindings(OfficeHiddenDataKind.PersonalIdentities), finding => Assert.Equal("Author", finding.Value));
+                Assert.Empty(after.GetFindings(OfficeHiddenDataKinds.Comments));
+                Assert.Empty(after.GetFindings(OfficeHiddenDataKinds.DocumentProperties));
+                Assert.Empty(after.GetFindings(OfficeHiddenDataKinds.RevisionIdentifiers));
+                Assert.NotEmpty(after.GetFindings(OfficeHiddenDataKinds.TrackedChanges));
+                Assert.All(after.GetFindings(OfficeHiddenDataKinds.PersonalIdentities), finding => Assert.Equal("Author", finding.Value));
             }
         }
 
@@ -71,11 +71,11 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 OfficeHiddenDataReport removed = document.RemoveHiddenData(new OfficeHiddenDataOptions {
-                    Kinds = OfficeHiddenDataKind.All,
+                    Kinds = OfficeHiddenDataKinds.All,
                     TrackedChanges = OfficeTrackedChangesAction.AcceptAll
                 });
-                Assert.Contains(removed.Findings, finding => finding.Kind == OfficeHiddenDataKind.HiddenContent && finding.Value == "Hidden draft note.");
-                Assert.Contains(removed.Findings, finding => finding.Kind == OfficeHiddenDataKind.ImageMetadata && finding.Description.Contains("GPS"));
+                Assert.Contains(removed.Findings, finding => finding.Kind == OfficeHiddenDataKinds.HiddenContent && finding.Value == "Hidden draft note.");
+                Assert.Contains(removed.Findings, finding => finding.Kind == OfficeHiddenDataKinds.ImageMetadata && finding.Description.Contains("GPS"));
                 Assert.DoesNotContain(removed.Findings, finding => finding.Outcome == OfficeHiddenDataOutcome.Retained);
                 document.Save();
             }
@@ -114,23 +114,23 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                OfficeHiddenDataFinding declaration = Assert.Single(document.InspectHiddenData().GetFindings(OfficeHiddenDataKind.Provenance));
+                OfficeHiddenDataFinding declaration = Assert.Single(document.InspectHiddenData().GetFindings(OfficeHiddenDataKinds.Provenance));
                 Assert.Equal(OfficeProvenanceDigitalSourceKind.TrainedAlgorithmicMedia, declaration.Provenance!.DigitalSourceKind);
 
                 OfficeHiddenDataReport removed = document.RemoveHiddenData();
-                Assert.Equal(OfficeHiddenDataOutcome.Removed, Assert.Single(removed.GetFindings(OfficeHiddenDataKind.ImageMetadata)).Outcome);
-                Assert.Equal(OfficeHiddenDataOutcome.Retained, Assert.Single(removed.GetFindings(OfficeHiddenDataKind.Provenance)).Outcome);
+                Assert.Equal(OfficeHiddenDataOutcome.Removed, Assert.Single(removed.GetFindings(OfficeHiddenDataKinds.ImageMetadata)).Outcome);
+                Assert.Equal(OfficeHiddenDataOutcome.Retained, Assert.Single(removed.GetFindings(OfficeHiddenDataKinds.Provenance)).Outcome);
                 document.Save();
             }
 
             Assert.True(WordDocument.InspectProvenance(filePath).HasGenerativeAiDeclaration);
             using (WordDocument document = WordDocument.Load(filePath)) {
                 OfficeHiddenDataReport kept = document.InspectHiddenData();
-                Assert.Empty(kept.GetFindings(OfficeHiddenDataKind.ImageMetadata));
+                Assert.Empty(kept.GetFindings(OfficeHiddenDataKinds.ImageMetadata));
                 Assert.DoesNotContain("Private Tool", Encoding.UTF8.GetString(document.Images.Single().ToBytes()));
 
-                OfficeHiddenDataReport removed = document.RemoveHiddenData(new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKind.Provenance });
-                Assert.Equal(OfficeHiddenDataOutcome.Removed, Assert.Single(removed.GetFindings(OfficeHiddenDataKind.Provenance)).Outcome);
+                OfficeHiddenDataReport removed = document.RemoveHiddenData(new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKinds.Provenance });
+                Assert.Equal(OfficeHiddenDataOutcome.Removed, Assert.Single(removed.GetFindings(OfficeHiddenDataKinds.Provenance)).Outcome);
                 document.Save();
             }
 
@@ -154,23 +154,23 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                OfficeHiddenDataFinding declaration = Assert.Single(document.InspectHiddenData().GetFindings(OfficeHiddenDataKind.Provenance));
+                OfficeHiddenDataFinding declaration = Assert.Single(document.InspectHiddenData().GetFindings(OfficeHiddenDataKinds.Provenance));
                 Assert.Equal(OfficeProvenanceCarrierKind.AiGeneratorMetadata, declaration.Provenance!.Carrier);
                 Assert.Equal("Midjourney", declaration.Value);
 
                 OfficeHiddenDataReport removed = document.RemoveHiddenData();
-                Assert.Equal(OfficeHiddenDataOutcome.Removed, Assert.Single(removed.GetFindings(OfficeHiddenDataKind.ImageMetadata)).Outcome);
-                Assert.Equal(OfficeHiddenDataOutcome.Retained, Assert.Single(removed.GetFindings(OfficeHiddenDataKind.Provenance)).Outcome);
+                Assert.Equal(OfficeHiddenDataOutcome.Removed, Assert.Single(removed.GetFindings(OfficeHiddenDataKinds.ImageMetadata)).Outcome);
+                Assert.Equal(OfficeHiddenDataOutcome.Retained, Assert.Single(removed.GetFindings(OfficeHiddenDataKinds.Provenance)).Outcome);
                 document.Save();
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 string image = Encoding.UTF8.GetString(document.Images.Single().ToBytes());
                 Assert.DoesNotContain("Private Person", image);
-                Assert.Empty(document.InspectHiddenData().GetFindings(OfficeHiddenDataKind.ImageMetadata));
+                Assert.Empty(document.InspectHiddenData().GetFindings(OfficeHiddenDataKinds.ImageMetadata));
 
-                OfficeHiddenDataReport removed = document.RemoveHiddenData(new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKind.Provenance });
-                Assert.Equal(OfficeHiddenDataOutcome.Removed, Assert.Single(removed.GetFindings(OfficeHiddenDataKind.Provenance)).Outcome);
+                OfficeHiddenDataReport removed = document.RemoveHiddenData(new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKinds.Provenance });
+                Assert.Equal(OfficeHiddenDataOutcome.Removed, Assert.Single(removed.GetFindings(OfficeHiddenDataKinds.Provenance)).Outcome);
                 document.Save();
             }
 
@@ -191,12 +191,12 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                OfficeHiddenDataFinding declaration = Assert.Single(document.InspectHiddenData().GetFindings(OfficeHiddenDataKind.Provenance));
+                OfficeHiddenDataFinding declaration = Assert.Single(document.InspectHiddenData().GetFindings(OfficeHiddenDataKinds.Provenance));
                 Assert.Equal("DALL-E", declaration.Value);
 
                 OfficeHiddenDataReport removed = document.RemoveHiddenData();
-                Assert.Equal(OfficeHiddenDataOutcome.Removed, Assert.Single(removed.GetFindings(OfficeHiddenDataKind.ImageMetadata)).Outcome);
-                Assert.Equal(OfficeHiddenDataOutcome.Retained, Assert.Single(removed.GetFindings(OfficeHiddenDataKind.Provenance)).Outcome);
+                Assert.Equal(OfficeHiddenDataOutcome.Removed, Assert.Single(removed.GetFindings(OfficeHiddenDataKinds.ImageMetadata)).Outcome);
+                Assert.Equal(OfficeHiddenDataOutcome.Retained, Assert.Single(removed.GetFindings(OfficeHiddenDataKinds.Provenance)).Outcome);
                 document.Save();
             }
 
@@ -204,10 +204,10 @@ namespace OfficeIMO.Tests {
                 OfficeImageMetadata kept = OfficeImageMetadata.Read(document.Images.Single().ToBytes());
                 Assert.Equal("DALL-E", kept.GetExifValue(OfficeExifTag.Software)?.Value);
                 Assert.Null(kept.GetExifValue(OfficeExifTag.Artist));
-                Assert.Empty(document.InspectHiddenData().GetFindings(OfficeHiddenDataKind.ImageMetadata));
+                Assert.Empty(document.InspectHiddenData().GetFindings(OfficeHiddenDataKinds.ImageMetadata));
 
-                OfficeHiddenDataReport removed = document.RemoveHiddenData(new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKind.Provenance });
-                Assert.Equal(OfficeHiddenDataOutcome.Removed, Assert.Single(removed.GetFindings(OfficeHiddenDataKind.Provenance)).Outcome);
+                OfficeHiddenDataReport removed = document.RemoveHiddenData(new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKinds.Provenance });
+                Assert.Equal(OfficeHiddenDataOutcome.Removed, Assert.Single(removed.GetFindings(OfficeHiddenDataKinds.Provenance)).Outcome);
                 document.Save();
             }
 
@@ -239,13 +239,13 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                OfficeHiddenDataFinding settings = Assert.Single(document.InspectHiddenData().GetFindings(OfficeHiddenDataKind.Provenance));
+                OfficeHiddenDataFinding settings = Assert.Single(document.InspectHiddenData().GetFindings(OfficeHiddenDataKinds.Provenance));
                 Assert.Equal(OfficeProvenanceCarrierKind.AiGeneratorMetadata, settings.Provenance!.Carrier);
                 Assert.Equal("parameters", settings.Value);
 
-                Assert.Equal(OfficeHiddenDataOutcome.Retained, Assert.Single(document.RemoveHiddenData().GetFindings(OfficeHiddenDataKind.Provenance)).Outcome);
-                OfficeHiddenDataReport removed = document.RemoveHiddenData(new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKind.Provenance });
-                Assert.Equal(OfficeHiddenDataOutcome.Removed, Assert.Single(removed.GetFindings(OfficeHiddenDataKind.Provenance)).Outcome);
+                Assert.Equal(OfficeHiddenDataOutcome.Retained, Assert.Single(document.RemoveHiddenData().GetFindings(OfficeHiddenDataKinds.Provenance)).Outcome);
+                OfficeHiddenDataReport removed = document.RemoveHiddenData(new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKinds.Provenance });
+                Assert.Equal(OfficeHiddenDataOutcome.Removed, Assert.Single(removed.GetFindings(OfficeHiddenDataKinds.Provenance)).Outcome);
                 document.Save();
             }
 
@@ -278,12 +278,12 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 OfficeHiddenDataReport removed = document.RemoveHiddenData();
-                OfficeHiddenDataFinding metadata = Assert.Single(removed.GetFindings(OfficeHiddenDataKind.ImageMetadata));
+                OfficeHiddenDataFinding metadata = Assert.Single(removed.GetFindings(OfficeHiddenDataKinds.ImageMetadata));
                 Assert.Equal(OfficeHiddenDataOutcome.Retained, metadata.Outcome);
                 Assert.Equal(OfficeHiddenDataReason.ProtectsContentCredentials, metadata.Reason);
-                OfficeHiddenDataFinding image = Assert.Single(removed.GetFindings(OfficeHiddenDataKind.Provenance), finding => finding.Location != "/META-INF/content_credential.c2pa");
+                OfficeHiddenDataFinding image = Assert.Single(removed.GetFindings(OfficeHiddenDataKinds.Provenance), finding => finding.Location != "/META-INF/content_credential.c2pa");
                 Assert.Equal(OfficeHiddenDataOutcome.Retained, image.Outcome);
-                OfficeHiddenDataFinding package = Assert.Single(removed.GetFindings(OfficeHiddenDataKind.Provenance), finding => finding.Location == "/META-INF/content_credential.c2pa");
+                OfficeHiddenDataFinding package = Assert.Single(removed.GetFindings(OfficeHiddenDataKinds.Provenance), finding => finding.Location == "/META-INF/content_credential.c2pa");
                 Assert.Equal(OfficeHiddenDataOutcome.Removed, package.Outcome);
                 Assert.Equal(OfficeHiddenDataScope.Package, package.Scope);
                 Assert.Equal(OfficeHiddenDataScope.EmbeddedImage, image.Scope);
@@ -295,10 +295,10 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeProvenanceCarrierKind.C2paManifest, Assert.Single(WordDocument.InspectProvenance(filePath).Evidence).Carrier);
             using (WordDocument document = WordDocument.Load(filePath)) {
                 OfficeHiddenDataReport removed = document.RemoveHiddenData(new OfficeHiddenDataOptions {
-                    Kinds = OfficeHiddenDataKind.Default | OfficeHiddenDataKind.Provenance
+                    Kinds = OfficeHiddenDataKinds.Default | OfficeHiddenDataKinds.Provenance
                 });
-                Assert.All(removed.GetFindings(OfficeHiddenDataKind.Provenance), finding => Assert.Equal(OfficeHiddenDataOutcome.Removed, finding.Outcome));
-                Assert.Equal(OfficeHiddenDataOutcome.Removed, Assert.Single(removed.GetFindings(OfficeHiddenDataKind.ImageMetadata)).Outcome);
+                Assert.All(removed.GetFindings(OfficeHiddenDataKinds.Provenance), finding => Assert.Equal(OfficeHiddenDataOutcome.Removed, finding.Outcome));
+                Assert.Equal(OfficeHiddenDataOutcome.Removed, Assert.Single(removed.GetFindings(OfficeHiddenDataKinds.ImageMetadata)).Outcome);
                 document.Save();
             }
 
@@ -330,13 +330,13 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                var options = new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKind.Provenance };
+                var options = new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKinds.Provenance };
                 options.Provenance.RemoveC2paManifests = false;
                 OfficeHiddenDataReport removed = document.RemoveHiddenData(options);
-                OfficeHiddenDataFinding credential = Assert.Single(removed.GetFindings(OfficeHiddenDataKind.Provenance),
+                OfficeHiddenDataFinding credential = Assert.Single(removed.GetFindings(OfficeHiddenDataKinds.Provenance),
                     finding => finding.Provenance!.Carrier == OfficeProvenanceCarrierKind.C2paManifest);
                 Assert.Equal(OfficeHiddenDataOutcome.Retained, credential.Outcome);
-                Assert.Equal(OfficeHiddenDataOutcome.Removed, Assert.Single(removed.GetFindings(OfficeHiddenDataKind.Provenance),
+                Assert.Equal(OfficeHiddenDataOutcome.Removed, Assert.Single(removed.GetFindings(OfficeHiddenDataKinds.Provenance),
                     finding => finding.Provenance!.Carrier == OfficeProvenanceCarrierKind.IptcDigitalSourceType).Outcome);
                 document.Save();
             }
@@ -365,19 +365,19 @@ namespace OfficeIMO.Tests {
                 // An unsaved edit that adds a part with its own relationships, which .NET Framework writes only when the package is flushed.
                 document.PageSetup.Header!.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
 
-                OfficeHiddenDataFinding found = Assert.Single(document.InspectHiddenData().GetFindings(OfficeHiddenDataKind.ImageMetadata),
+                OfficeHiddenDataFinding found = Assert.Single(document.InspectHiddenData().GetFindings(OfficeHiddenDataKinds.ImageMetadata),
                     finding => finding.Part == "/word/media/leftover.jpeg");
                 Assert.Equal(OfficeHiddenDataScope.EmbeddedImage, found.Scope);
                 Assert.Contains("not used", found.Description);
 
-                OfficeHiddenDataFinding removed = Assert.Single(document.RemoveHiddenData().GetFindings(OfficeHiddenDataKind.ImageMetadata),
+                OfficeHiddenDataFinding removed = Assert.Single(document.RemoveHiddenData().GetFindings(OfficeHiddenDataKinds.ImageMetadata),
                     finding => finding.Part == "/word/media/leftover.jpeg");
                 Assert.Equal(OfficeHiddenDataOutcome.Removed, removed.Outcome);
                 document.Save();
             }
 
             using (WordDocument reopened = WordDocument.Load(filePath)) {
-                Assert.Empty(reopened.InspectHiddenData().GetFindings(OfficeHiddenDataKind.ImageMetadata));
+                Assert.Empty(reopened.InspectHiddenData().GetFindings(OfficeHiddenDataKinds.ImageMetadata));
             }
         }
 

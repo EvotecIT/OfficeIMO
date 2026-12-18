@@ -40,18 +40,20 @@ public static partial class OfficeRasterContentSafety {
     }
 
     /// <summary>Reads and inspects one bounded raster file.</summary>
+#pragma warning disable RS0026 // The path and byte overloads share the same optional options and token.
     public static async Task<OfficeContentSafetyReport> InspectAsync(
-        string filePath,
+#pragma warning restore RS0026
+        string path,
         IOcrEngine engine,
         OfficeRasterContentSafetyOptions? options = null,
         CancellationToken cancellationToken = default) {
-        if ((filePath == null || string.IsNullOrWhiteSpace(filePath))) throw new ArgumentException("An image path is required.", nameof(filePath));
+        if ((path == null || string.IsNullOrWhiteSpace(path))) throw new ArgumentException("An image path is required.", nameof(path));
         ArgumentNullException.ThrowIfNull(engine);
         cancellationToken.ThrowIfCancellationRequested();
         OfficeRasterContentSafetyOptions effective = options ?? new OfficeRasterContentSafetyOptions();
         OfficeRasterContentSafetyOptions.Snapshot snapshot = effective.Capture();
         byte[] input = OfficeContentSafetyInputGuard.ReadAllBytes(
-            filePath,
+            path,
             snapshot.Inspection,
             inspectZipPackage: false,
             cancellationToken: cancellationToken);

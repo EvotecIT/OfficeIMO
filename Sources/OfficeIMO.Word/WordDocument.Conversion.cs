@@ -213,8 +213,8 @@ namespace OfficeIMO.Word {
             CancellationToken cancellationToken) {
             if (options.LoadOptions != null) {
                 var captured = options.LoadOptions.Snapshot();
-                captured.AccessMode = DocumentAccessMode.ReadWrite;
-                captured.PersistenceMode = DocumentPersistenceMode.Explicit;
+                captured.AccessMode = OfficeDocumentAccessMode.ReadWrite;
+                captured.PersistenceMode = OfficeDocumentPersistenceMode.Explicit;
                 captured.ReportUnsupportedContent = true;
                 return await LoadAsync(sourcePath, captured, cancellationToken).ConfigureAwait(false);
             }
@@ -307,7 +307,7 @@ namespace OfficeIMO.Word {
 
             foreach (OfficeDiagnostic finding in document._xmlSourceDiagnostics) {
                 diagnostics.Add(CreateWordDataLossDiagnostic(finding.Code, finding.Message,
-                    compatibilityMode, preserveLossySource, OfficeCompatibilityImpact.Semantic, finding.Location));
+                    compatibilityMode, preserveLossySource, OfficeCompatibilityImpacts.Semantic, finding.Location));
             }
             foreach (DocUnsupportedFeature feature in document.LegacyDocUnsupportedFeatures) {
                 diagnostics.Add(CreateWordDataLossDiagnostic(
@@ -324,8 +324,8 @@ namespace OfficeIMO.Word {
                     feature.Description,
                     compatibilityMode,
                     preserveLossySource,
-                    OfficeCompatibilityImpact.Semantic | OfficeCompatibilityImpact.Carrier
-                        | OfficeCompatibilityImpact.Editability));
+                    OfficeCompatibilityImpacts.Semantic | OfficeCompatibilityImpacts.Carrier
+                        | OfficeCompatibilityImpacts.Editability));
             }
             foreach (DocCompoundFeature feature in document.LegacyDocCompoundFeatures) {
                 diagnostics.Add(CreateWordDataLossDiagnostic(
@@ -350,7 +350,7 @@ namespace OfficeIMO.Word {
                     $"The source contains VBA, but {destinationFormat.Extension} cannot carry a VBA project.",
                     representsDataLoss: true,
                     macroState,
-                    OfficeCompatibilityImpact.Behavioral | OfficeCompatibilityImpact.Carrier | OfficeCompatibilityImpact.Security,
+                    OfficeCompatibilityImpacts.Behavioral | OfficeCompatibilityImpacts.Carrier | OfficeCompatibilityImpacts.Security,
                     sourceLocation: "word/vbaProject.bin"));
             }
 
@@ -373,7 +373,7 @@ namespace OfficeIMO.Word {
                             : "The source carries digital-signature metadata and the configured save policy blocks conversion because rewriting the package can invalidate the signature.",
                         representsDataLoss: true,
                         signatureState,
-                        OfficeCompatibilityImpact.Security | OfficeCompatibilityImpact.Carrier,
+                        OfficeCompatibilityImpacts.Security | OfficeCompatibilityImpacts.Carrier,
                         sourceLocation: "_xmlsignatures"));
                 }
             }
@@ -412,7 +412,7 @@ namespace OfficeIMO.Word {
             string message,
             OfficeCompatibilityMode mode,
             bool embedSource,
-            OfficeCompatibilityImpact impact,
+            OfficeCompatibilityImpacts impact,
             string? sourceLocation = null) {
             OfficeCompatibilityState state = GetWordGenericLossState(mode, embedSource);
             return new OfficeConversionDiagnostic(
@@ -438,40 +438,40 @@ namespace OfficeIMO.Word {
                 _ => OfficeCompatibilityState.Blocked
             };
 
-        private static OfficeCompatibilityImpact GetLegacyDocUnsupportedImpact(
+        private static OfficeCompatibilityImpacts GetLegacyDocUnsupportedImpact(
             DocUnsupportedFeatureKind kind) {
-            OfficeCompatibilityImpact impact = OfficeCompatibilityImpact.Semantic
-                | OfficeCompatibilityImpact.Carrier
-                | OfficeCompatibilityImpact.Editability;
+            OfficeCompatibilityImpacts impact = OfficeCompatibilityImpacts.Semantic
+                | OfficeCompatibilityImpacts.Carrier
+                | OfficeCompatibilityImpacts.Editability;
             if (kind is DocUnsupportedFeatureKind.VbaProject
                 or DocUnsupportedFeatureKind.ActiveXControl
                 or DocUnsupportedFeatureKind.OleObject
                 or DocUnsupportedFeatureKind.EmbeddedPackage) {
-                impact |= OfficeCompatibilityImpact.Behavioral;
+                impact |= OfficeCompatibilityImpacts.Behavioral;
             }
             if (kind is DocUnsupportedFeatureKind.VbaProject
                 or DocUnsupportedFeatureKind.ActiveXControl
                 or DocUnsupportedFeatureKind.DigitalSignature) {
-                impact |= OfficeCompatibilityImpact.Security;
+                impact |= OfficeCompatibilityImpacts.Security;
             }
             return impact;
         }
 
-        private static OfficeCompatibilityImpact GetLegacyDocCompoundImpact(
+        private static OfficeCompatibilityImpacts GetLegacyDocCompoundImpact(
             DocCompoundFeatureKind kind) {
-            OfficeCompatibilityImpact impact = OfficeCompatibilityImpact.Semantic
-                | OfficeCompatibilityImpact.Carrier
-                | OfficeCompatibilityImpact.Editability;
+            OfficeCompatibilityImpacts impact = OfficeCompatibilityImpacts.Semantic
+                | OfficeCompatibilityImpacts.Carrier
+                | OfficeCompatibilityImpacts.Editability;
             if (kind is DocCompoundFeatureKind.VbaProject
                 or DocCompoundFeatureKind.ActiveXControl
                 or DocCompoundFeatureKind.OleObject
                 or DocCompoundFeatureKind.EmbeddedPackage) {
-                impact |= OfficeCompatibilityImpact.Behavioral;
+                impact |= OfficeCompatibilityImpacts.Behavioral;
             }
             if (kind is DocCompoundFeatureKind.VbaProject
                 or DocCompoundFeatureKind.ActiveXControl
                 or DocCompoundFeatureKind.DigitalSignature) {
-                impact |= OfficeCompatibilityImpact.Security;
+                impact |= OfficeCompatibilityImpacts.Security;
             }
             return impact;
         }

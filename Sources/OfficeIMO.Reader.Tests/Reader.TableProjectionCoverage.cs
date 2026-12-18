@@ -12,7 +12,7 @@ public sealed class ReaderTableProjectionCoverageTests {
     public void PartialLocationsCannotConsumeLaterExplicitOccurrences(bool chunks, bool shared) {
         var unscoped = Table(); unscoped.Location = null;
         var first = Table();
-        var second = Table(); second.Location!.Page = 2;
+        var second = Table(); second.Location!.PageNumber = 2;
         var copy = Table();
         var document = new OfficeDocumentReadResult {
             Tables = chunks ? new[] { first, second } : new[] { unscoped, first },
@@ -26,7 +26,7 @@ public sealed class ReaderTableProjectionCoverageTests {
         foreach (var source in new[] { document, OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(document)) }) {
             var tables = System.Linq.Enumerable.ToArray(source.EnumerateTables());
             Assert.Equal(2, tables.Length);
-            Assert.Equal(new int?[] { 1, 2 }, System.Linq.Enumerable.OrderBy(System.Linq.Enumerable.Select(tables, table => table.Location!.Page), page => page));
+            Assert.Equal(new int?[] { 1, 2 }, System.Linq.Enumerable.OrderBy(System.Linq.Enumerable.Select(tables, table => table.Location!.PageNumber), page => page));
         }
     }
 
@@ -34,7 +34,7 @@ public sealed class ReaderTableProjectionCoverageTests {
     [InlineData(false)]
     [InlineData(true)]
     public void IncomparablePartialCoordinatesFindTheRemainingCompatibleOccurrence(bool chunks) {
-        var byPage = Table(); byPage.Location = new() { Page = 1 };
+        var byPage = Table(); byPage.Location = new() { PageNumber = 1 };
         var byIndex = Table(); byIndex.Location = new() { TableIndex = 0 };
         var first = Table();
         var second = Table(); second.Location!.TableIndex = 1;
@@ -65,7 +65,7 @@ public sealed class ReaderTableProjectionCoverageTests {
         var source = new OfficeDocumentReadResult {
             Tables = new[] { aggregate },
             Pages = chunkAlias ? System.Array.Empty<OfficeDocumentPage>() : new[] { new OfficeDocumentPage { Number = 1, Tables = new[] { alias } } },
-            Chunks = chunkAlias ? new[] { new ReaderChunk { Location = new() { Page = 1 }, Tables = new[] { alias } } } : System.Array.Empty<ReaderChunk>()
+            Chunks = chunkAlias ? new[] { new ReaderChunk { Location = new() { PageNumber = 1 }, Tables = new[] { alias } } } : System.Array.Empty<ReaderChunk>()
         };
         foreach (var document in new[] { source, OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source)) }) {
             var table = Assert.Single(document.EnumerateTables());
@@ -85,7 +85,7 @@ public sealed class ReaderTableProjectionCoverageTests {
 
     private static ReaderTable Table() => new() {
         Columns = new[] { "Item" }, Rows = new[] { new[] { "Widget" } }, TotalRowCount = 1,
-        Location = new() { Page = 1, TableIndex = 0 }
+        Location = new() { PageNumber = 1, TableIndex = 0 }
     };
 
     [Fact]

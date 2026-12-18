@@ -75,6 +75,6 @@ internal static partial class XpsReaderAdapter {
 
     private static ReaderLocation Map(OfficeDocumentModelLocation location) => new() { Path = location.Path,
         LogicalOrder = location.LogicalOrder,
-        Page = location.Page, SourceBlockIndex = location.SourceBlockIndex, SourceBlockKind = location.SourceBlockKind,
+        PageNumber = location.PageNumber, SourceBlockIndex = location.SourceBlockIndex, SourceBlockKind = location.SourceBlockKind,
         BlockIndex = location.BlockIndex, BlockAnchor = location.BlockAnchor, TableIndex = location.TableIndex };
 }

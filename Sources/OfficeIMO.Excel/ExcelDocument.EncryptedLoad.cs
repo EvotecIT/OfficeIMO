@@ -13,7 +13,7 @@ public partial class ExcelDocument {
         ExcelDocument document;
         if (ExcelDocumentLoadRouting.IsEncryptedLegacyXls(encryptedBytes, sourcePath)) {
             document = LoadEncryptedLegacyXls(encryptedBytes, password,
-                options.AccessMode == DocumentAccessMode.ReadOnly, options, cancellationToken);
+                options.AccessMode == OfficeDocumentAccessMode.ReadOnly, options, cancellationToken);
         } else {
             byte[] packageBytes = OfficeEncryption.DecryptPackage(encryptedBytes, password, cancellationToken,
                 maximumDecryptedPackageBytes: null, OfficeLimitOwners.Excel);

@@ -731,13 +731,13 @@ internal static partial class PdfReaderAdapter {
     }
 
     private static bool IsPageSelection(ReaderLocation location, int pageNumber, int selectionIndex) {
-        return location.Page == pageNumber && location.SourceBlockIndex == selectionIndex;
+        return location.PageNumber == pageNumber && location.SourceBlockIndex == selectionIndex;
     }
 
     private static ReaderLocation BuildLocation(SourceMetadata source, int pageNumber, int selectionIndex, string sourceBlockKind, string blockAnchor) {
         return new ReaderLocation {
             Path = source.Path,
-            Page = pageNumber,
+            PageNumber = pageNumber,
             SourceBlockIndex = selectionIndex,
             SourceBlockKind = sourceBlockKind,
             BlockAnchor = blockAnchor

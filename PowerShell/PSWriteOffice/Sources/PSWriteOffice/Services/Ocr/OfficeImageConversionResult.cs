@@ -38,9 +38,9 @@ public sealed class OfficeImageConversionResult : OfficeConversionReport
                     lossKind: OfficeConversionLossKind.Omission);
             foreach (var provider in page.ProviderDiagnostics)
                 yield return new OfficeDiagnostic(provider.Code.Length == 0 ? "ocr-provider" : provider.Code,
-                    provider.Severity == OcrDiagnosticSeverity.Error ? OfficeDiagnosticSeverity.Error :
-                    provider.Severity == OcrDiagnosticSeverity.Warning ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Information,
-                    provider.Message, lossKind: provider.Severity == OcrDiagnosticSeverity.Error ? OfficeConversionLossKind.Failure : OfficeConversionLossKind.None);
+                    provider.Severity == OfficeDiagnosticSeverity.Error ? OfficeDiagnosticSeverity.Error :
+                    provider.Severity == OfficeDiagnosticSeverity.Warning ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Information,
+                    provider.Message, lossKind: provider.Severity == OfficeDiagnosticSeverity.Error ? OfficeConversionLossKind.Failure : OfficeConversionLossKind.None);
             foreach (string message in page.Diagnostics)
                 yield return new OfficeDiagnostic("ocr-recognition-evidence", OfficeDiagnosticSeverity.Warning, message);
         }

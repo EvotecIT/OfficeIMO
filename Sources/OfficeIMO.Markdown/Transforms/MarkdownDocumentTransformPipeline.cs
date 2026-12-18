@@ -40,7 +40,7 @@ internal static class MarkdownDocumentTransformPipeline {
         }
 
         var current = document;
-        List<MarkdownSourceSpan?>? blockSpans = context.Diagnostics != null
+        List<MarkdownSourceSpan?>? blockSpans = context.DiagnosticSink != null
             ? InitializeBlockSpans(current.Blocks, context.TopLevelBlockSourceSpans, context.SyntaxTree)
             : null;
         foreach (var transform in transforms) {
@@ -51,15 +51,15 @@ internal static class MarkdownDocumentTransformPipeline {
 
             int beforeCount = current.Blocks.Count;
             var beforeRef = current;
-            string[]? beforeFingerprints = context.Diagnostics != null
+            string[]? beforeFingerprints = context.DiagnosticSink != null
                 ? MarkdownTransformSourceSpanHelper.CreateBlockFingerprints(current.Blocks)
                 : null;
-            MarkdownSyntaxNode?[]? beforeSyntaxNodes = context.Diagnostics != null
+            MarkdownSyntaxNode?[]? beforeSyntaxNodes = context.DiagnosticSink != null
                 ? BuildBlockSyntaxNodes(current.Blocks, blockSpans)
                 : null;
             current = transform.Transform(current, context) ?? current;
             cancellationToken.ThrowIfCancellationRequested();
-            if (context.Diagnostics == null) {
+            if (context.DiagnosticSink == null) {
                 continue;
             }
 
@@ -91,7 +91,7 @@ internal static class MarkdownDocumentTransformPipeline {
                     GetSyntaxNodeOrNull(afterSyntaxNodes, change.StartAfter),
                     change);
             }
-            context.Diagnostics.Add(diagnostic);
+            context.DiagnosticSink(diagnostic);
         }
         cancellationToken.ThrowIfCancellationRequested();
         return current;

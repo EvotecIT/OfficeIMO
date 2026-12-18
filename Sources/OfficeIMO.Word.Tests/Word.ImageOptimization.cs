@@ -95,7 +95,7 @@ public class WordImageOptimizationTests {
         using var bytes = new MemoryStream(word.ToBytes(options: new WordSaveOptions {
             SignatureMutationPolicy = OfficeSignatureMutationPolicy.PreserveSignatureMarkup
         }));
-        using WordDocument readOnly = WordDocument.Load(bytes, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        using WordDocument readOnly = WordDocument.Load(bytes, new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         Assert.Equal(1, readOnly.AnalyzeImageOptimization().OptimizedCount);
         Assert.Throws<InvalidOperationException>(() => readOnly.OptimizeImages());
     }

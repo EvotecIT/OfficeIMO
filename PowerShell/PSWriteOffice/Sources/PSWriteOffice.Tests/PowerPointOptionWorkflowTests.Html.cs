@@ -26,7 +26,7 @@ public sealed partial class PowerPointOptionWorkflowTests {
                 deck.Save(source);
             }
             byte[] original = File.ReadAllBytes(source);
-            using var live = PowerPointDocument.Load(source, new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            using var live = PowerPointDocument.Load(source, new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
             using var runspace = Open();
             runspace.SessionStateProxy.SetVariable("source", source);
             runspace.SessionStateProxy.SetVariable("live", live);

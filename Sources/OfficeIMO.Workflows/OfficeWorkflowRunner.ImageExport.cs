@@ -152,7 +152,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeOutputWorkflowRunner {
                 "cancel"));
             return new PdfPageImageExportResult(
                 validated?.Id ?? request.Id,
-                OfficeWorkflowStatus.Cancelled,
+                OfficeWorkflowStatus.Canceled,
                 OfficeWorkflowFailureKind.None,
                 null,
                 inputBytes,

@@ -91,7 +91,7 @@ public partial class DrawingTests {
 
     [Fact]
     public void ShapedTextRun_PositionsNegativeAdvanceGlyphsInsideMeasuredBounds() {
-        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoad(
+        OfficeTrueTypeFont? font = OfficeTrueTypeFont.LoadOrNull(
             ManagedTextShapingTestAssets.CreateFont(0x05D0));
         Assert.NotNull(font);
         OfficeTrueTypeFont.ShapedTextRun run = font!.CreateShapedTextRun(
@@ -177,7 +177,7 @@ public partial class DrawingTests {
     [Fact]
     public void RasterCanvas_IdentifiesTheSelectedTrueTypeCollectionFace() {
         byte[] collection = ManagedTextShapingTestAssets.CreateFontCollection('B');
-        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoad(collection, 1);
+        OfficeTrueTypeFont? font = OfficeTrueTypeFont.LoadOrNull(collection, 1);
         Assert.NotNull(font);
         var provider = new ManagedTextShapingTestAssets.RecordingProvider();
         var canvas = new OfficeRasterCanvas(
@@ -245,7 +245,7 @@ public partial class DrawingTests {
     public void ManagedFallback_ContextualizesArabicAndProducesVisualGlyphOrder() {
         OfficeManagedTextFallback fallback = OfficeManagedTextShaper.Resolve(
             "اب",
-            OfficeTrueTypeFont.TryLoad(ManagedTextShapingTestAssets.CreateFont(
+            OfficeTrueTypeFont.LoadOrNull(ManagedTextShapingTestAssets.CreateFont(
                 0x0627,
                 0x0628,
                 0xFE8D,
@@ -294,7 +294,7 @@ public partial class DrawingTests {
             ManagedTextShapingTestAssets.CreateFont(0x2764));
         var canvas = new OfficeRasterCanvas(
             new OfficeRasterImage(120, 40, OfficeColor.White),
-            font: OfficeTrueTypeFont.TryLoad(ManagedTextShapingTestAssets.CreateFont('A')),
+            font: OfficeTrueTypeFont.LoadOrNull(ManagedTextShapingTestAssets.CreateFont('A')),
             fonts: fonts,
             diagnosticSink: diagnostics,
             diagnosticSource: "variation-selector test");
@@ -311,7 +311,7 @@ public partial class DrawingTests {
     public void ManagedFallbackReportsIncompleteFallbackForZeroWidthJoinerSequence() {
         const string sequence = "\U0001F469\u200D\U0001F4BB";
         byte[] fontData = ManagedTextShapingTestAssets.CreateFont(0x1F469, 0x1F4BB);
-        OfficeManagedTextFallback fallback = OfficeManagedTextShaper.Resolve(sequence, OfficeTrueTypeFont.TryLoad(fontData)!);
+        OfficeManagedTextFallback fallback = OfficeManagedTextShaper.Resolve(sequence, OfficeTrueTypeFont.LoadOrNull(fontData)!);
         OfficeTextShapingResult? managedResult = OfficeManagedTextShapingProvider.Instance.ShapeText(
             new OfficeTextShapingRequest(
                 sequence,

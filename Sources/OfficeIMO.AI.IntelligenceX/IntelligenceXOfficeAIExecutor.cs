@@ -7,29 +7,29 @@ using IntelligenceX.Treatment;
 namespace OfficeIMO.AI.IntelligenceX;
 
 /// <summary>Thin adapter to IX Treatment. Each request starts fresh and supplies only inline evidence.</summary>
-public sealed class IntelligenceXOfficeAiExecutor : IOfficeAiExecutor, IDisposable {
+public sealed class IntelligenceXOfficeAIExecutor : IOfficeAIExecutor, IDisposable {
     private readonly IntelligenceXClient? _client;
     private readonly ITreatmentProvider _provider;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private int _disposeRequested;
     private int _clientDisposed;
 
-    private IntelligenceXOfficeAiExecutor(IntelligenceXClient client, OfficeAiExecutionProfile profile) {
+    private IntelligenceXOfficeAIExecutor(IntelligenceXClient client, OfficeAIExecutionProfile profile) {
         _client = client; _provider = new OpenAIChatTreatmentProvider(client); Profile = profile;
     }
 
     /// <inheritdoc />
-    public OfficeAiExecutionProfile Profile { get; }
+    public OfficeAIExecutionProfile Profile { get; }
 
     /// <summary>Connects a restricted SDK client. Local profiles require an explicit loopback-compatible endpoint.</summary>
-    public static async Task<IntelligenceXOfficeAiExecutor> ConnectAsync(OfficeAiExecutionProfile profile,
-        OfficeAiIntelligenceXOptions? connection = null, CancellationToken cancellationToken = default) {
+    public static async Task<IntelligenceXOfficeAIExecutor> ConnectAsync(OfficeAIExecutionProfile profile,
+        OfficeAIIntelligenceXOptions? connection = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(profile);
         connection ??= new();
         profile.Validate();
         var options = new IntelligenceXClientOptions { DefaultModel = profile.Model, EnableUsageTelemetry = false };
         switch (connection.Transport) {
-            case OfficeAiIntelligenceXTransport.CopilotNative:
+            case OfficeAIIntelligenceXTransport.CopilotNative:
                 if (profile.IsLocal || connection.Endpoint is not null || connection.PreferCurrentCodexSession)
                     throw new ArgumentException("Copilot uses its hosted inference service and GitHub credentials.", nameof(connection));
                 if (connection.CopilotOptions is not null && connection.ApiKey is not null)
@@ -37,7 +37,7 @@ public sealed class IntelligenceXOfficeAiExecutor : IOfficeAiExecutor, IDisposab
                 options.TransportKind = OpenAITransportKind.CopilotNative;
                 options.CopilotOptions = connection.CopilotOptions ?? new() { GitHubToken = connection.ApiKey, Streaming = connection.Streaming };
                 break;
-            case OfficeAiIntelligenceXTransport.ChatGpt:
+            case OfficeAIIntelligenceXTransport.ChatGpt:
                 if (profile.IsLocal || connection.Endpoint is not null || connection.ApiKey is not null)
                     throw new ArgumentException("ChatGPT uses the IX auth store and cannot be labelled local or redirected.", nameof(connection));
                 options.TransportKind = OpenAITransportKind.Native;
@@ -51,7 +51,7 @@ public sealed class IntelligenceXOfficeAiExecutor : IOfficeAiExecutor, IDisposab
                 options.NativeOptions.AllowSensitiveDiagnostics = false;
                 options.NativeOptions.ImageGeneration = new() { Enabled = false };
                 break;
-            case OfficeAiIntelligenceXTransport.CompatibleHttp:
+            case OfficeAIIntelligenceXTransport.CompatibleHttp:
                 Uri endpoint = connection.Endpoint ?? throw new ArgumentException("CompatibleHttp requires an explicit endpoint.", nameof(connection));
                 if (!endpoint.IsAbsoluteUri || endpoint.Scheme is not ("https" or "http") || endpoint.UserInfo.Length > 0
                     || endpoint.Query.Length > 0 || endpoint.Fragment.Length > 0)
@@ -70,7 +70,7 @@ public sealed class IntelligenceXOfficeAiExecutor : IOfficeAiExecutor, IDisposab
             default: throw new ArgumentOutOfRangeException(nameof(connection));
         }
         IntelligenceXClient client = await IntelligenceXClient.ConnectAsync(options, cancellationToken).ConfigureAwait(false);
-        return new IntelligenceXOfficeAiExecutor(client, profile with { });
+        return new IntelligenceXOfficeAIExecutor(client, profile with { });
     }
 
     /// <summary>Lists models available through this connection without sending document evidence.</summary>
@@ -108,7 +108,7 @@ public sealed class IntelligenceXOfficeAiExecutor : IOfficeAiExecutor, IDisposab
     }
 
     /// <inheritdoc />
-    public async Task<OfficeAiExecutionResponse> ExecuteAsync(OfficeAiExecutionRequest request, CancellationToken cancellationToken = default) {
+    public async Task<OfficeAIExecutionResponse> ExecuteAsync(OfficeAIExecutionRequest request, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(request);
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposeRequested) != 0, this);
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -123,25 +123,25 @@ public sealed class IntelligenceXOfficeAiExecutor : IOfficeAiExecutor, IDisposab
             cancellationToken.ThrowIfCancellationRequested();
             if (result.Text?.Length > request.MaxResponseCharacters) throw new InvalidDataException("Provider response exceeds the document output limit.");
             TurnInfo? turn = result.Raw as TurnInfo;
-            return new OfficeAiExecutionResponse(result.Text ?? string.Empty, result.Id,
+            return new OfficeAIExecutionResponse(result.Text ?? string.Empty, result.Id,
                 turn?.Usage?.InputTokens, turn?.Usage?.OutputTokens, string.Equals(result.Status, "completed", StringComparison.OrdinalIgnoreCase));
         } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
             throw;
         } catch (Exception exception) when (exception is not (OutOfMemoryException or InvalidDataException)) {
-            throw new OfficeAiExecutionException(IntelligenceXOfficeAiErrors.Classify(exception));
+            throw new OfficeAIExecutionException(IntelligenceXOfficeAIErrors.Classify(exception));
         } finally { ReleaseOperation(); }
     }
 
     /// <inheritdoc />
-    public int MeasureRequestCharacters(OfficeAiExecutionRequest request) => checked(request.Instructions.Length
+    public int MeasureRequestCharacters(OfficeAIExecutionRequest request) => checked(request.Instructions.Length
         + TreatmentPromptBuilder.Build(BuildTreatment(request, copyImages: false)).Length
         + (Profile.EnforcesJsonSchema ? request.OutputSchema.Length : 0));
 
-    private TreatmentRequest BuildTreatment(OfficeAiExecutionRequest request, bool copyImages) {
+    private TreatmentRequest BuildTreatment(OfficeAIExecutionRequest request, bool copyImages) {
             var inputs = new List<TreatmentInputArtifact> {
                 new() { Id = "document-request", MediaType = "application/json", Text = request.InputJson }
             };
-            foreach (OfficeAiImage image in request.Images) inputs.Add(new TreatmentInputArtifact {
+            foreach (OfficeAIImage image in request.Images) inputs.Add(new TreatmentInputArtifact {
                 Id = image.Id, Role = "source-image", MediaType = image.ContentType, ImageBytes = copyImages ? image.ToBytes() : null
             });
             return new TreatmentRequest {

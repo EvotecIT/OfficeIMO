@@ -42,7 +42,7 @@ public enum OfficeWorkflowStatus {
     /// <summary>The request completed and any requested artifact was published.</summary>
     Completed,
     /// <summary>The request was cancelled cooperatively and no staged artifact was published.</summary>
-    Cancelled,
+    Canceled,
     /// <summary>The request failed and no staged artifact was published.</summary>
     Failed,
     /// <summary>A provider write began but its final contents could not be verified. Check the destination before retrying.</summary>

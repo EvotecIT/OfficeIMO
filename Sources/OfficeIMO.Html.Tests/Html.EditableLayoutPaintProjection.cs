@@ -51,7 +51,7 @@ public sealed class HtmlEditableLayoutPaintProjectionTests {
                 using WordDocument document = result.Value;
                 document.Save(stream);
                 using WordDocument reopened = WordDocument.Load(new MemoryStream(stream.ToArray()),
-                    new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+                    new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
                 WordTextBox box = Assert.Single(reopened.TextBoxes);
                 Assert.Equal("Lead Alpha Tail", string.Join("", box.Paragraphs.Select(paragraph => paragraph.Text)).TrimEnd('\r', '\n'));
                 Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == HtmlEditableLayoutDiagnosticCodes.RegionProjected);
@@ -62,7 +62,7 @@ public sealed class HtmlEditableLayoutPaintProjectionTests {
                 using ExcelDocument document = result.Value;
                 document.Save(stream);
                 using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(stream.ToArray()),
-                    new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+                    new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
                 var cells = reopened.Sheets.SelectMany(sheet => sheet.EnumerateCells())
                     .Where(cell => cell.Value?.ToString() == "Lead Alpha Tail").ToList();
                 Assert.Single(cells);
@@ -74,7 +74,7 @@ public sealed class HtmlEditableLayoutPaintProjectionTests {
                 using PowerPointDocument document = result.Value;
                 document.Save(stream);
                 using PowerPointDocument reopened = PowerPointDocument.Load(new MemoryStream(stream.ToArray()),
-                    new PowerPointLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+                    new PowerPointLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
                 PowerPointTextBox box = Assert.Single(reopened.Slides.SelectMany(slide => slide.TextBoxes),
                     candidate => candidate.Text.Contains("Lead", StringComparison.Ordinal));
                 Assert.Equal("Lead Alpha Tail", box.Text);

@@ -11,15 +11,15 @@ public sealed class ArtifactCancellationTests {
     public async Task CancellationStopsExportBeforeAnotherRowOrArtifact(bool duringRows) {
         using var cancellation = new CancellationTokenSource();
         var rows = new CancellingRows(duringRows ? cancellation.Cancel : () => { });
-        var document = OfficeAiDocument.FromReadResult(new byte[] { 1 }, new OfficeDocumentReadResult {
+        var document = OfficeAIDocument.FromReadResult(new byte[] { 1 }, new OfficeDocumentReadResult {
             Blocks = new[] { new OfficeDocumentBlock { Text = "42" } }
         });
-        var result = new OfficeAiResult {
+        var result = new OfficeAIResult {
             RequestId = "cancellation", SourceHash = document.SourceHash, SnapshotHash = document.SnapshotHash,
-            Operation = OfficeAiOperation.Parse, Status = OfficeAiResultStatus.Completed,
+            Operation = OfficeAIOperation.Parse, Status = OfficeAIResultStatus.Completed,
             Profile = new() { Id = "export", Provider = "fixture", Model = "fixture", IsLocal = true },
-            Tables = new[] { new OfficeAiTable(new ReaderTable { Columns = new[] { "Count" }, Rows = rows },
-                new[] { new OfficeAiCitation("e1", null, "42", true) }) }
+            Tables = new[] { new OfficeAITable(new ReaderTable { Columns = new[] { "Count" }, Rows = rows },
+                new[] { new OfficeAICitation("e1", null, "42", true) }) }
         };
         string output = Path.Combine(Path.GetTempPath(), "officeimo-ai-cancel-" + Guid.NewGuid().ToString("N"));
         if (!duringRows) cancellation.Cancel();

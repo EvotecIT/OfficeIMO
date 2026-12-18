@@ -40,7 +40,7 @@ using OfficeIMO;
 using OfficeIMO.Access;
 
 using AccessDocument source = AccessDocument.Load("source.mdb", new AccessLoadOptions {
-    AccessMode = DocumentAccessMode.ReadOnly,
+    AccessMode = OfficeDocumentAccessMode.ReadOnly,
     TableNames = new[] { "Contacts" },
     MaxInputBytes = 64L * 1024 * 1024,
     MaxRows = 1_000_000

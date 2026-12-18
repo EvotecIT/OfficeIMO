@@ -1,7 +1,7 @@
 namespace OfficeIMO.AsciiDoc;
 
 /// <summary>A source-located AsciiDoc parser or writer diagnostic.</summary>
-public sealed class AsciiDocDiagnostic {
+public sealed class AsciiDocDiagnostic : IOfficeDiagnostic {
     internal AsciiDocDiagnostic(string code, OfficeDiagnosticSeverity severity, string message, AsciiDocSourceSpan span) {
         Code = code ?? throw new ArgumentNullException(nameof(code));
         Severity = severity;

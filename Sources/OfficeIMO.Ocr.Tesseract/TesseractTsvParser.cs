@@ -70,7 +70,7 @@ internal static class TesseractTsvParser {
             ? Array.Empty<OcrDiagnostic>()
             : new[] {
                 new OcrDiagnostic {
-                    Severity = OcrDiagnosticSeverity.Warning,
+                    Severity = OfficeDiagnosticSeverity.Warning,
                     Code = "tesseract-tsv-row-invalid",
                     Message = "One or more malformed Tesseract TSV rows were ignored.",
                     Source = "tesseract-cli",

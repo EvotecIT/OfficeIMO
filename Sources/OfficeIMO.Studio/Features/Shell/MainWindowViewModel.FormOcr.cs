@@ -34,7 +34,7 @@ public sealed partial class MainWindowViewModel {
         if (!CanRecognizeFormValues) return;
         await PrepareFormOcrAsync(async token => {
             var languages = OcrWorkbench.Languages.Where(choice => choice.IsSelected)
-                .Aggregate((TesseractOcrLanguage)0, (current, choice) => current | choice.Value);
+                .Aggregate((TesseractOcrLanguages)0, (current, choice) => current | choice.Value);
             if (languages == 0) throw new InvalidOperationException(_localizer.GetOrDefault("FormOcr.ChooseLanguage", "Choose an OCR language in the OCR workbench first."));
             return await _services.Ocr.CreateEngineAsync(languages, OcrWorkbench.ProvisionMissingLanguageData, token).ConfigureAwait(false);
         });

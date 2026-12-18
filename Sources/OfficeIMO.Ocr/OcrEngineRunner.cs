@@ -121,7 +121,7 @@ public static partial class OcrEngineRunner {
                 .ConfigureAwait(false);
             if (result == null) throw new OcrEngineExecutionException(OcrEngineFailureKind.InvalidResult);
             foreach (OcrDiagnostic diagnostic in result.Diagnostics ?? Array.Empty<OcrDiagnostic>()) {
-                if (diagnostic != null && diagnostic.Severity == OcrDiagnosticSeverity.Error && !diagnostic.IsRecoverable)
+                if (diagnostic != null && diagnostic.Severity == OfficeDiagnosticSeverity.Error && !diagnostic.IsRecoverable)
                     throw new OcrEngineExecutionException(OcrEngineFailureKind.NonRecoverableDiagnostic);
             }
             return result;

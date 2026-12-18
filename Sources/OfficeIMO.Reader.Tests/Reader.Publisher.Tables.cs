@@ -77,12 +77,12 @@ public sealed class ReaderPublisherTableTests {
         Assert.Equal(new[] { "Column 1", "Column 2" }, table.Columns);
         Assert.Equal(new[] { "Table on page 2", "Top right", "P2 table left", "P2 table right", "Bottom Left", "Bottom Right" }, table.Rows.SelectMany(row => row));
         Assert.Equal(3, table.TotalRowCount); Assert.False(table.Truncated);
-        Assert.Equal(2, table.Location!.Page); Assert.Equal(0, table.Location.TableIndex);
+        Assert.Equal(2, table.Location!.PageNumber); Assert.Equal(0, table.Location.TableIndex);
         Assert.Single(result.Tables); Assert.Single(result.Pages[1].Tables);
         Assert.Single(result.Chunks.SelectMany(chunk => chunk.Tables ?? Array.Empty<ReaderTable>()));
         OfficeDocumentBlock block = Assert.Single(result.Blocks, item => item.Kind == "table");
         Assert.Equal(table.Location.BlockAnchor, block.Location.BlockAnchor);
-        Assert.Equal(2, block.Location.Page);
+        Assert.Equal(2, block.Location.PageNumber);
         Assert.Equal(block.Text, string.Concat(result.Chunks.Where(chunk => chunk.Location.LogicalOrder == block.Location.LogicalOrder).Select(chunk => chunk.Text)));
         string csv = table.ToCsv();
         Assert.StartsWith("Column 1,Column 2", csv);
@@ -175,7 +175,7 @@ public sealed class ReaderPublisherTableTests {
         byte[] input = PublisherTableFixture.MoveToMaster(original, baseline.Pages[1].Id, master.Id);
         OfficeDocumentReadResult result = Read(input);
         ReaderTable table = Assert.Single(result.EnumerateTables());
-        Assert.Null(table.Location!.Page); Assert.Equal("publisher-master-table", table.Location.SourceBlockKind);
+        Assert.Null(table.Location!.PageNumber); Assert.Equal("publisher-master-table", table.Location.SourceBlockKind);
         ReaderTable chunkTable = Assert.Single(DocumentReaderEngine.ExtractTables(result.Chunks));
         Assert.NotNull(table.Location.LogicalOrder);
         Assert.Equal(table.Location.LogicalOrder, chunkTable.Location!.LogicalOrder);
@@ -201,7 +201,7 @@ public sealed class ReaderPublisherTableTests {
         OfficeDocumentReadResult result = Read(input);
         if (transport) result = OfficeDocumentReadResult.Parse(result.ToJson());
         ReaderTable[] tables = result.EnumerateTables().ToArray();
-        Assert.Equal(2, tables.Length); Assert.All(tables, table => Assert.Null(table.Location!.Page));
+        Assert.Equal(2, tables.Length); Assert.All(tables, table => Assert.Null(table.Location!.PageNumber));
         var exports = DocumentReaderEngine.ExportTables(tables);
         Assert.Equal(2, exports.Select(bundle => bundle.Id).Distinct().Count());
         Assert.Equal(2, exports.Select(bundle => bundle.FileNamePrefix).Distinct().Count());
@@ -254,18 +254,18 @@ public sealed class ReaderPublisherTableTests {
         foreach (ReaderTable[] tables in new[] { result.EnumerateTables().ToArray(), DocumentReaderEngine.ExtractTables(result.Chunks).ToArray() }) {
             Assert.Equal(2, tables.Length);
             ReaderTable master = Assert.Single(tables, table => table.Location!.SourceBlockKind == "publisher-master-table");
-            Assert.Null(master.Location!.Page);
+            Assert.Null(master.Location!.PageNumber);
             Assert.All(tables, table => {
                 Assert.Single(table.Rows); Assert.Equal(3, table.TotalRowCount); Assert.True(table.Truncated);
             });
-            Assert.Equal(1, Assert.Single(tables, table => table != master).Location!.Page);
+            Assert.Equal(1, Assert.Single(tables, table => table != master).Location!.PageNumber);
             var exports = DocumentReaderEngine.ExportTables(tables);
             Assert.Equal(2, exports.Select(bundle => bundle.Id).Distinct().Count());
             Assert.Equal(2, exports.Select(bundle => bundle.FileNamePrefix).Distinct().Count());
         }
         var publicExports = new OfficeDocumentReaderBuilder().AddPublisherHandler().Build().ReadDocument(input, "native.pub").ExportTables();
         Assert.Equal(2, publicExports.Select(bundle => bundle.FileNamePrefix).Distinct().Count());
-        Assert.All(result.Chunks.Where(chunk => chunk.Tables?.Count > 0), chunk => Assert.Null(chunk.Location.Page));
+        Assert.All(result.Chunks.Where(chunk => chunk.Tables?.Count > 0), chunk => Assert.Null(chunk.Location.PageNumber));
         Assert.Single(Regex.Matches(result.ToPageMarkedMarkdown(), "Table on page 2"));
         Assert.Single(Regex.Matches(Assert.IsType<string>(result.Markdown), "Table on page 2"));
     }

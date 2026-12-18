@@ -19,12 +19,12 @@ public sealed partial class RtfDocument {
 
     /// <summary>Inspects an RTF file without treating concealment as evidence of AI authorship.</summary>
     public static OfficeContentSafetyReport InspectContentSafety(
-        string filePath,
+        string path,
         OfficeContentSafetyOptions? options = null,
         RtfLoadOptions? readOptions = null) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
         OfficeContentSafetyOptions effective = options ?? new OfficeContentSafetyOptions();
-        return InspectContentSafety(OfficeContentSafetyInputGuard.ReadAllBytes(filePath, effective), effective, readOptions);
+        return InspectContentSafety(OfficeContentSafetyInputGuard.ReadAllBytes(path, effective), effective, readOptions);
     }
 
     /// <summary>Removes exact selected RTF run payloads and verifies the normalized rewritten artifact.</summary>

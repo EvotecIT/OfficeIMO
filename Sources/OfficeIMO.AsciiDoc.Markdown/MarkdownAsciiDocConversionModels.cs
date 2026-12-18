@@ -60,7 +60,7 @@ public sealed class MarkdownAsciiDocExportOptions : OfficeOutputOptions {
 }
 
 /// <summary>Diagnostic emitted while converting Markdown semantics to AsciiDoc.</summary>
-public sealed class MarkdownAsciiDocConversionDiagnostic {
+public sealed class MarkdownAsciiDocConversionDiagnostic : IOfficeDiagnostic {
     internal MarkdownAsciiDocConversionDiagnostic(
         string code,
         OfficeDiagnosticSeverity severity,

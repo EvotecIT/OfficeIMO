@@ -21,7 +21,7 @@ public sealed class SourceAndArtifactTests {
         Assert.Contains(document.Evidence, item => item.Kind == "table-row" && item.Text.Contains("A-100") && item.Text.Contains("Alpha"));
         Assert.DoesNotContain(document.Evidence, item => item.Text.Contains("Detected PDF table"));
         Assert.All(document.Evidence.Where(item => item.Kind == "table-row"), item => {
-            Assert.Equal(1, item.Page);
+            Assert.Equal(1, item.PageNumber);
             Assert.False(string.IsNullOrWhiteSpace(item.SourceAnchor));
         });
     }
@@ -32,13 +32,13 @@ public sealed class SourceAndArtifactTests {
     [InlineData("A\uFFFEB", false)]
     [InlineData("A\tB\nC😀", true)]
     public async Task XmlCellCompatibilityIsCheckedBeforeWritingArtifacts(string raw, bool exportable) {
-        var document = OfficeAiDocument.FromReadResult(Encoding.UTF8.GetBytes(raw), new OfficeDocumentReadResult {
+        var document = OfficeAIDocument.FromReadResult(Encoding.UTF8.GetBytes(raw), new OfficeDocumentReadResult {
             Blocks = new[] { new OfficeDocumentBlock { Text = raw } }
         });
-        var result = await new OfficeAiEngine(new LiteralExecutor(raw)).RunAsync(document, new() {
-            Operation = OfficeAiOperation.ExtractFields, Instruction = "Extract", Fields = new[] { new OfficeAiFieldDefinition("value") }
+        var result = await new OfficeAIEngine(new LiteralExecutor(raw)).RunAsync(document, new() {
+            Operation = OfficeAIOperation.ExtractFields, Instruction = "Extract", Fields = new[] { new OfficeAIFieldDefinition("value") }
         });
-        Assert.Equal(OfficeAiResultStatus.Completed, result.Status);
+        Assert.Equal(OfficeAIResultStatus.Completed, result.Status);
         string output = Path.Combine(Path.GetTempPath(), "officeimo-ai-xml-" + Guid.NewGuid().ToString("N"));
         try {
             if (exportable) {
@@ -55,11 +55,11 @@ public sealed class SourceAndArtifactTests {
     [Fact]
     public async Task WorkbookExportsRemainFaithfulOrFailBeforeWritingArtifacts() {
         const string raw = "A\rB\r\nC";
-        var document = OfficeAiDocument.FromReadResult(Encoding.UTF8.GetBytes(raw), new OfficeDocumentReadResult {
+        var document = OfficeAIDocument.FromReadResult(Encoding.UTF8.GetBytes(raw), new OfficeDocumentReadResult {
             Blocks = new[] { new OfficeDocumentBlock { Text = raw } }
         });
-        var result = await new OfficeAiEngine(new LiteralExecutor(raw)).RunAsync(document, new() {
-            Operation = OfficeAiOperation.ExtractFields, Instruction = "Extract", Fields = new[] { new OfficeAiFieldDefinition("value") }
+        var result = await new OfficeAIEngine(new LiteralExecutor(raw)).RunAsync(document, new() {
+            Operation = OfficeAIOperation.ExtractFields, Instruction = "Extract", Fields = new[] { new OfficeAIFieldDefinition("value") }
         });
         string output = Path.Combine(Path.GetTempPath(), "officeimo-ai-fidelity-" + Guid.NewGuid().ToString("N"));
         try {
@@ -79,15 +79,15 @@ public sealed class SourceAndArtifactTests {
     [InlineData(20000, false)]
     public async Task UnicodeExportChecksExcelLimitsBeforeWritingArtifacts(int emojiCount, bool exportable) {
         string raw = string.Concat(Enumerable.Repeat("😀", emojiCount));
-        var document = OfficeAiDocument.FromReadResult(Encoding.UTF8.GetBytes(raw), new OfficeDocumentReadResult {
+        var document = OfficeAIDocument.FromReadResult(Encoding.UTF8.GetBytes(raw), new OfficeDocumentReadResult {
             Blocks = new[] { new OfficeDocumentBlock { Text = raw } }
         });
-        var result = await new OfficeAiEngine(new LiteralExecutor(raw)).RunAsync(document, new OfficeAiRequest {
-            Operation = OfficeAiOperation.ExtractFields, Instruction = "Extract the literal value.",
-            Fields = new[] { new OfficeAiFieldDefinition("value") },
+        var result = await new OfficeAIEngine(new LiteralExecutor(raw)).RunAsync(document, new OfficeAIRequest {
+            Operation = OfficeAIOperation.ExtractFields, Instruction = "Extract the literal value.",
+            Fields = new[] { new OfficeAIFieldDefinition("value") },
             Limits = new() { MaxRequestCharacters = 1_000_000, MaxResponseCharacters = 1_000_000 }
         });
-        Assert.Equal(OfficeAiResultStatus.Completed, result.Status);
+        Assert.Equal(OfficeAIResultStatus.Completed, result.Status);
         string output = Path.Combine(Path.GetTempPath(), "officeimo-ai-unicode-" + Guid.NewGuid().ToString("N"));
         try {
             if (exportable) {
@@ -123,7 +123,7 @@ public sealed class SourceAndArtifactTests {
         Assert.Contains(document.Evidence, item => item.Text.Contains("NATIVE"));
         Assert.Equal(new[] { 1, 2 }, document.Pages);
         if (images) {
-            Assert.Equal(new[] { 1, 2 }, document.Images.Select(image => image.Page));
+            Assert.Equal(new[] { 1, 2 }, document.Images.Select(image => image.PageNumber));
             using var expectedDocument = PdfDocument.Load(new MemoryStream(source));
             var expected = expectedDocument.ToImages(new PdfImageExportOptions { Format = OfficeImageExportFormat.Png, Scale = 1.25D });
             Assert.Equal(expected[1].Bytes, document.Images[1].ToBytes());
@@ -137,7 +137,7 @@ public sealed class SourceAndArtifactTests {
         byte[] bytes = PdfDocument.Create(builder => builder.Content(content => content.Paragraph("Protected source")),
             new PdfCreateOptions().Encryption("open", "owner")).ToBytes();
         await Assert.ThrowsAnyAsync<Exception>(() => DocumentInputs.ReadAsync(bytes, "protected.pdf", images,
-            Array.Empty<int>(), new OfficeAiLimits(), CancellationToken.None));
+            Array.Empty<int>(), new OfficeAILimits(), CancellationToken.None));
     }
 
     [Theory]
@@ -159,16 +159,16 @@ public sealed class SourceAndArtifactTests {
     [Fact]
     public async Task MalformedPdfCannotBePromotedToEvidence() {
         await Assert.ThrowsAnyAsync<Exception>(() => DocumentInputs.ReadAsync(Encoding.ASCII.GetBytes("%PDF-1.7 broken"),
-            "broken.pdf", true, Array.Empty<int>(), new OfficeAiLimits(), CancellationToken.None));
+            "broken.pdf", true, Array.Empty<int>(), new OfficeAILimits(), CancellationToken.None));
     }
 
     [Fact]
     public async Task RenderedImagesKeepCallerSelectedPageIdentity() {
         byte[] bytes = PdfDocument.Create(builder => builder.Content(content => content.Paragraph("FIRST").PageBreak().Paragraph("SECOND"))).ToBytes();
-        var document = await DocumentInputs.ReadAsync(bytes, "pages.pdf", true, new[] { 2, 1 }, new OfficeAiLimits(), CancellationToken.None);
+        var document = await DocumentInputs.ReadAsync(bytes, "pages.pdf", true, new[] { 2, 1 }, new OfficeAILimits(), CancellationToken.None);
         using var sourceDocument = PdfDocument.Load(new MemoryStream(bytes));
         var direct = sourceDocument.ToImages(new PdfImageExportOptions { Format = OfficeImageExportFormat.Png, Scale = 1.25D });
-        Assert.Equal(new[] { 2, 1 }, document.Images.Select(image => image.Page));
+        Assert.Equal(new[] { 2, 1 }, document.Images.Select(image => image.PageNumber));
         Assert.Equal(direct[1].Bytes, document.Images[0].ToBytes());
         Assert.Equal(direct[0].Bytes, document.Images[1].ToBytes());
     }
@@ -176,13 +176,13 @@ public sealed class SourceAndArtifactTests {
     [Fact]
     public async Task ExtractedFormulaLikeTextRemainsLiteralInExcelAndEscapedInCsv() {
         const string raw = "=2+3";
-        var document = OfficeAiDocument.FromReadResult(Encoding.UTF8.GetBytes(raw), new OfficeDocumentReadResult {
+        var document = OfficeAIDocument.FromReadResult(Encoding.UTF8.GetBytes(raw), new OfficeDocumentReadResult {
             Blocks = new[] { new OfficeDocumentBlock { Text = raw } }
         });
-        var result = await new OfficeAiEngine(new LiteralExecutor()).RunAsync(document, new OfficeAiRequest {
-            Operation = OfficeAiOperation.ExtractFields, Instruction = "Extract the literal value.", Fields = new[] { new OfficeAiFieldDefinition("value") }
+        var result = await new OfficeAIEngine(new LiteralExecutor()).RunAsync(document, new OfficeAIRequest {
+            Operation = OfficeAIOperation.ExtractFields, Instruction = "Extract the literal value.", Fields = new[] { new OfficeAIFieldDefinition("value") }
         });
-        Assert.Equal(OfficeAiResultStatus.Completed, result.Status);
+        Assert.Equal(OfficeAIResultStatus.Completed, result.Status);
         string output = Path.Combine(Path.GetTempPath(), "officeimo-ai-artifact-" + Guid.NewGuid().ToString("N"));
         try {
             await ArtifactWriter.SaveAsync(output, document, result);
@@ -195,10 +195,10 @@ public sealed class SourceAndArtifactTests {
         } finally { if (Directory.Exists(output)) Directory.Delete(output, recursive: true); }
     }
 
-    private sealed class LiteralExecutor(string raw = "=2+3") : IOfficeAiExecutor {
-        public OfficeAiExecutionProfile Profile { get; } = new() { Id = "artifact", Provider = "fixture", Model = "fixture", IsLocal = true, MaxRequestCharacters = 1_000_000 };
-        public Task<OfficeAiExecutionResponse> ExecuteAsync(OfficeAiExecutionRequest request, CancellationToken cancellationToken = default) =>
-            Task.FromResult(new OfficeAiExecutionResponse(JsonSerializer.Serialize(new {
+    private sealed class LiteralExecutor(string raw = "=2+3") : IOfficeAIExecutor {
+        public OfficeAIExecutionProfile Profile { get; } = new() { Id = "artifact", Provider = "fixture", Model = "fixture", IsLocal = true, MaxRequestCharacters = 1_000_000 };
+        public Task<OfficeAIExecutionResponse> ExecuteAsync(OfficeAIExecutionRequest request, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new OfficeAIExecutionResponse(JsonSerializer.Serialize(new {
                 claims = Array.Empty<object>(), fields = new { field1 = new { status = "present",
                     rawValue = raw, evidence = new[] { new { id = "e1", quote = raw } } } }, blocks = Array.Empty<object>(), tables = Array.Empty<object>()
             })));

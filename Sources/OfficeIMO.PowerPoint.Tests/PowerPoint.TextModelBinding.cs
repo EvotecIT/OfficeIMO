@@ -37,7 +37,7 @@ public class PowerPointTextModelBindingTests {
             linked = presentation.ToBytes();
         }
 
-        using var readOnly = PowerPointDocument.Load(new MemoryStream(linked), new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        using var readOnly = PowerPointDocument.Load(new MemoryStream(linked), new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         PowerPointTextRun run = readOnly.Slides[0].TextBoxes.Single().Paragraphs[0].Runs[0];
         run.ClearHyperlink();
 

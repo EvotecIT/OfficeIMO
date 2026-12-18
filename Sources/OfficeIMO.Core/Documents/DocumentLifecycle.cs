@@ -1,7 +1,7 @@
 namespace OfficeIMO;
 
 /// <summary>Controls whether a document may be modified after it is opened.</summary>
-public enum DocumentAccessMode {
+public enum OfficeDocumentAccessMode {
     /// <summary>The document can be inspected but cannot be changed or saved.</summary>
     ReadOnly,
     /// <summary>The document can be changed and saved explicitly.</summary>
@@ -9,7 +9,7 @@ public enum DocumentAccessMode {
 }
 
 /// <summary>Controls when changes are written to associated storage.</summary>
-public enum DocumentPersistenceMode {
+public enum OfficeDocumentPersistenceMode {
     /// <summary>Changes are written only by an explicit save operation.</summary>
     Explicit,
     /// <summary>Changes are written during disposal and persistence failures are propagated.</summary>
@@ -18,16 +18,16 @@ public enum DocumentPersistenceMode {
 
 /// <summary>Common lifecycle policy for a newly created document.</summary>
 [PowerForge.Fluent.Fluent]
-public class DocumentCreateOptions {
+public class OfficeCreateOptions {
     /// <summary>Controls when the document is written to its associated destination.</summary>
-    public DocumentPersistenceMode PersistenceMode { get; set; } = DocumentPersistenceMode.Explicit;
+    public OfficeDocumentPersistenceMode PersistenceMode { get; set; } = OfficeDocumentPersistenceMode.Explicit;
 }
 
 /// <summary>Common lifecycle and reporting policy for a loaded document.</summary>
 [PowerForge.Fluent.Fluent]
-public class DocumentLoadOptions : DocumentCreateOptions {
+public class OfficeLoadOptions : OfficeCreateOptions {
     /// <summary>Controls whether the loaded document may be modified.</summary>
-    public DocumentAccessMode AccessMode { get; set; } = DocumentAccessMode.ReadWrite;
+    public OfficeDocumentAccessMode AccessMode { get; set; } = OfficeDocumentAccessMode.ReadWrite;
 
     /// <summary>
     /// Receives what the load could not carry over from the source. It runs once for each load, also when nothing was lost, and

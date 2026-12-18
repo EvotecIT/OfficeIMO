@@ -133,7 +133,7 @@ public sealed class PowerPointTransitionCompatibilitySaveTests {
     [InlineData(OfficeOpenXmlFileFormatVersion.Office2010, PowerPointSlideTransition.WarpIn)]
     public void DuplicatingAReadSlideKeepsBothTransitionBranches(OfficeOpenXmlFileFormatVersion target,
         PowerPointSlideTransition expected) {
-        using var deck = OpenForTarget(LoadFixture(), target, access: DocumentAccessMode.ReadWrite);
+        using var deck = OpenForTarget(LoadFixture(), target, access: OfficeDocumentAccessMode.ReadWrite);
         Assert.Equal(expected, deck.Slides[TransitionSlideIndex].Transition);
         deck.DuplicateSlide(TransitionSlideIndex);
         byte[] saved = deck.ToBytes();
@@ -168,7 +168,7 @@ public sealed class PowerPointTransitionCompatibilitySaveTests {
     public void StrictSaveTranslatesTheOriginalUntouchedTransitionBranches(OfficeOpenXmlFileFormatVersion target,
         PowerPointSlideTransition expected) {
         byte[] fixture = PowerPointUnchangedSaveTests.CreateStrictDeck(LoadFixture());
-        using var deck = OpenForTarget(fixture, target, access: DocumentAccessMode.ReadWrite);
+        using var deck = OpenForTarget(fixture, target, access: OfficeDocumentAccessMode.ReadWrite);
         Assert.Equal(expected, deck.Slides[TransitionSlideIndex].Transition);
         deck.Slides[0].Transition = PowerPointSlideTransition.PushLeft;
         byte[] saved = deck.ToBytes();
@@ -203,7 +203,7 @@ public sealed class PowerPointTransitionCompatibilitySaveTests {
 
     private static PowerPointDocument OpenForTarget(byte[] bytes, OfficeOpenXmlFileFormatVersion target,
         OfficeOpenXmlMarkupCompatibilityMode mode = OfficeOpenXmlMarkupCompatibilityMode.ProcessLoadedPartsOnly,
-        DocumentAccessMode access = DocumentAccessMode.ReadOnly) =>
+        OfficeDocumentAccessMode access = OfficeDocumentAccessMode.ReadOnly) =>
         PowerPointDocument.Load(new MemoryStream(bytes, writable: false), new PowerPointLoadOptions {
             AccessMode = access,
             PackageOptions = new OfficeOpenXmlPackageOptions { MarkupCompatibilityMode = mode, MarkupCompatibilityTargetVersion = target }

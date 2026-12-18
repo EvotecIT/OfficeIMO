@@ -9,7 +9,7 @@ public enum OfficeBatchRunState {
     /// <summary>The attempt encountered conversion or discovery failures.</summary>
     Failed,
     /// <summary>The caller cancelled the attempt.</summary>
-    Cancelled,
+    Canceled,
     /// <summary>No final record or live writer lease remains.</summary>
     Interrupted
 }

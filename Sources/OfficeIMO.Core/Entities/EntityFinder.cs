@@ -12,7 +12,7 @@ public sealed class EntityFinder {
     private readonly HashSet<string> _enabled = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string>? _languages;
     private readonly List<IEntityRecognizer> _recognizers = new();
-    private readonly EntityTokenShape _shapes;
+    private readonly EntityTokenShapes _shapes;
 
     /// <summary>Constructs a reusable finder. A null catalog uses all built-in packs.</summary>
     public EntityFinder(EntityCatalog? catalog = null, EntityFinderOptions? options = null) {

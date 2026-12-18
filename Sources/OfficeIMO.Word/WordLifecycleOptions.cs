@@ -17,13 +17,13 @@ namespace OfficeIMO.Word {
     }
 
     /// <summary>Controls creation and persistence of a Word document.</summary>
-    public sealed partial class WordCreateOptions : DocumentCreateOptions {
+    public sealed partial class WordCreateOptions : OfficeCreateOptions {
         /// <summary>Controls the Open XML package type when no destination extension is available.</summary>
         public WordDocumentType DocumentType { get; set; } = WordDocumentType.Document;
     }
 
     /// <summary>Controls access, persistence, and package behavior when loading a Word document.</summary>
-    public sealed partial class WordLoadOptions : DocumentLoadOptions {
+    public sealed partial class WordLoadOptions : OfficeLoadOptions {
         /// <summary>Returns an independent copy, so one call can change it without changing the options another call uses.</summary>
         public WordLoadOptions Clone() => Snapshot();
 

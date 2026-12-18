@@ -25,7 +25,7 @@ public partial class DrawingTests {
         WriteUInt16(loca, (levels + 1) * 2, glyf.Length / 2);
         byte[] data = CreateMinimalTrueTypeFont(CreateFormat4Cmap(levels, useRangeOffset: false),
             glyf, loca, glyphCount: (ushort)(levels + 1));
-        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(data));
+        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(data));
         using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(10));
 
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>

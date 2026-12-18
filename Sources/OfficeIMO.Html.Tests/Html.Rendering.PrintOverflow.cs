@@ -19,7 +19,7 @@ public sealed partial class HtmlRenderingTests {
                 new HtmlPdfExportOptions { Margins = HtmlRenderMargins.All(0D), SystemFontFallback = false }));
 
         Assert.InRange(result.RenderResult.Document.Pages[0].Width, 1199.99D, 1200.01D);
-        (double width, _) = PdfCore.PdfReadDocument.Open(result.Value.ToBytes()).Pages[0].GetPageSize();
+        (double width, _) = PdfCore.PdfReadDocument.Open(result.Value.ToBytes()).Pages[0].GetPageSizeInPoints();
         Assert.Equal(OfficePageSizes.A4.Width.ToInches() * 72D, width, 2);
         Assert.All(result.RenderResult.Document.Pages[0].Visuals.Where(visual => visual.Kind == HtmlRenderVisualKind.Shape),
             visual => Assert.IsType<HtmlRenderShape>(visual));

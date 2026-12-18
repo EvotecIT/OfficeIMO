@@ -103,7 +103,7 @@ Output is one compact JSON object. Inspect or search first, then fetch selected 
             };
             await standardOutput.WriteLineAsync(AgentJson.Serialize(result)).ConfigureAwait(false);
             if (result is AgentConvertResult { Workflow: { Succeeded: false } workflow })
-                return (int)(workflow.Status == OfficeWorkflowStatus.Cancelled
+                return (int)(workflow.Status == OfficeWorkflowStatus.Canceled
                     ? OfficeImoToolExitCode.Cancelled : OfficeImoToolExitCode.OperationFailed);
             return (int)OfficeImoToolExitCode.Success;
         } catch (OperationCanceledException) {

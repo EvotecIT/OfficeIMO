@@ -35,7 +35,7 @@ namespace OfficeIMO.Access {
             internal readonly byte Flags, Type;
             internal int RootPage, RelatedTable, RelatedIndex = -1, UniqueCount;
             internal byte RelatedType;
-            internal AccessCascade Cascade;
+            internal AccessCascades Cascade;
             internal readonly List<int> Pages = new List<int>();
         }
         private sealed class Table {

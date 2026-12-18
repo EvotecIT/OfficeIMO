@@ -116,7 +116,7 @@ internal static class ReaderComparisonScorer {
 
     private static bool HasLocatedContent(OfficeDocumentReadResult document, ReaderComparisonProbe probe) {
         ReaderLocation expected = probe.ExpectedLocation!;
-        if (expected.Page.HasValue) {
+        if (expected.PageNumber.HasValue) {
             // Search returns both the source text offset and the page that owns that occurrence.
             OfficeDocumentSearchResult search = document.Search(probe.Marker, new OfficeDocumentSearchOptions {
                 MatchCase = true
@@ -138,7 +138,7 @@ internal static class ReaderComparisonScorer {
             && (expected.Sheet == null || string.Equals(actual.Sheet, expected.Sheet, StringComparison.Ordinal))
             && (expected.A1Range == null || string.Equals(actual.A1Range, expected.A1Range, StringComparison.Ordinal))
             && (!expected.Slide.HasValue || actual.Slide == expected.Slide)
-            && (!expected.Page.HasValue || actual.Page == expected.Page);
+            && (!expected.PageNumber.HasValue || actual.PageNumber == expected.PageNumber);
 
     private static bool HasPathSuffix(string? actual, string expected) {
         if (actual == null || !actual.EndsWith(expected, StringComparison.Ordinal)) return false;

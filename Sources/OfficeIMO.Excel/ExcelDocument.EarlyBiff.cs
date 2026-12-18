@@ -42,14 +42,14 @@ public partial class ExcelDocument {
 
     private static void ValidateEarlyBiffSecurity(LegacyImportReport? report, OfficePackageSecurityOptions? policy) {
         if (report == null || policy == null) return;
-        LegacyInertContentKind content = report.InertContent;
-        if ((content & LegacyInertContentKind.Macros) != 0 && policy.Macros == OfficePackageContentPolicy.Reject) {
+        LegacyInertContentKinds content = report.InertContent;
+        if ((content & LegacyInertContentKinds.Macros) != 0 && policy.Macros == OfficePackageContentPolicy.Reject) {
             throw new OfficePackageSecurityException(OfficePackageSecurityRule.Macros, "The early BIFF source contains an Excel macro sheet.");
         }
-        if ((content & LegacyInertContentKind.EmbeddedObjects) != 0 && policy.EmbeddedPayloads == OfficePackageContentPolicy.Reject) {
+        if ((content & LegacyInertContentKinds.EmbeddedObjects) != 0 && policy.EmbeddedPayloads == OfficePackageContentPolicy.Reject) {
             throw new OfficePackageSecurityException(OfficePackageSecurityRule.EmbeddedPayloads, "The early BIFF source contains an embedded object record.");
         }
-        if ((content & LegacyInertContentKind.ExternalLinks) != 0 && policy.ExternalRelationships == OfficePackageContentPolicy.Reject) {
+        if ((content & LegacyInertContentKinds.ExternalLinks) != 0 && policy.ExternalRelationships == OfficePackageContentPolicy.Reject) {
             throw new OfficePackageSecurityException(OfficePackageSecurityRule.ExternalRelationships, "The early BIFF source contains an external reference record.");
         }
     }

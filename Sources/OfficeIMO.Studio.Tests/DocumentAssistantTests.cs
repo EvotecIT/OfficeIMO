@@ -30,7 +30,7 @@ public sealed partial class DocumentAssistantTests {
             });
             using var model = new DocumentAssistantViewModel(connections,
                 _ => new(workspace.CopyBytes(), workspace.FileName, null, () => true, workspace.CreateReaderOptions()),
-                _ => { }, services.Localizer, (_, _, _) => Task.FromResult<IOfficeAiExecutor>(executor));
+                _ => { }, services.Localizer, (_, _, _) => Task.FromResult<IOfficeAIExecutor>(executor));
             await model.PrepareEvidenceCommand.ExecuteAsync(null);
             model.Question = "What is in the source?";
             await model.AskCommand.ExecuteAsync(null);
@@ -71,7 +71,7 @@ public sealed partial class DocumentAssistantTests {
             byte[] bytes = PdfDocument.Create(document => document.Page(page => page.Content(content => content.Paragraph("A source sentence.")))).ToBytes();
             bool current = true;
             using var model = new DocumentAssistantViewModel(connections, _ => new(bytes, "source.pdf", null, () => current),
-                _ => { }, services.Localizer, (_, _, _) => Task.FromResult<IOfficeAiExecutor>(executor));
+                _ => { }, services.Localizer, (_, _, _) => Task.FromResult<IOfficeAIExecutor>(executor));
             await model.PrepareEvidenceCommand.ExecuteAsync(null);
             model.Question = "What is in the source?";
             Task pending = model.AskCommand.ExecuteAsync(null);
@@ -94,7 +94,7 @@ public sealed partial class DocumentAssistantTests {
             byte[] bytes = PdfDocument.Create(document => document.Page(page => page.Content(content => content.Paragraph("A source sentence.")))).ToBytes();
             int navigated = 0;
             using var model = new DocumentAssistantViewModel(connections, _ => new(bytes, "source.pdf", null, () => true),
-                page => navigated = page, services.Localizer, (_, _, _) => Task.FromResult<IOfficeAiExecutor>(executor));
+                page => navigated = page, services.Localizer, (_, _, _) => Task.FromResult<IOfficeAIExecutor>(executor));
             await model.PrepareEvidenceCommand.ExecuteAsync(null);
             model.Question = "What is in the source?";
             await model.AskCommand.ExecuteAsync(null);
@@ -109,7 +109,7 @@ public sealed partial class DocumentAssistantTests {
         }, CancellationToken.None);
     }
 
-    private static OfficeAiExecutionResponse Answer(OfficeAiExecutionRequest request) {
+    private static OfficeAIExecutionResponse Answer(OfficeAIExecutionRequest request) {
         using var input = JsonDocument.Parse(request.InputJson);
         var evidence = input.RootElement.GetProperty("evidence")[0];
         string json = JsonSerializer.Serialize(new { claims = new[] { new {
@@ -118,8 +118,8 @@ public sealed partial class DocumentAssistantTests {
         return new(json);
     }
 
-    private sealed class FixtureExecutor(OfficeAiExecutionProfile profile, Func<OfficeAiExecutionRequest, Task<OfficeAiExecutionResponse>> run) : IOfficeAiExecutor {
-        public OfficeAiExecutionProfile Profile => profile;
-        public Task<OfficeAiExecutionResponse> ExecuteAsync(OfficeAiExecutionRequest request, CancellationToken cancellationToken = default) => run(request);
+    private sealed class FixtureExecutor(OfficeAIExecutionProfile profile, Func<OfficeAIExecutionRequest, Task<OfficeAIExecutionResponse>> run) : IOfficeAIExecutor {
+        public OfficeAIExecutionProfile Profile => profile;
+        public Task<OfficeAIExecutionResponse> ExecuteAsync(OfficeAIExecutionRequest request, CancellationToken cancellationToken = default) => run(request);
     }
 }

@@ -6,7 +6,9 @@ using System.Xml;
 using System.Diagnostics;
 
 namespace OfficeIMO.Excel {
-    public partial class ExcelDocument : IDisposable, IAsyncDisposable {
+    public partial class ExcelDocument : IOfficeDocument, IAsyncDisposable {
+        OfficeDocumentFormat IOfficeDocument.Format => OfficeDocumentFormat.Excel;
+
 
         /// <summary>
         /// Path to the file backing this document.
@@ -44,11 +46,11 @@ namespace OfficeIMO.Excel {
             : ExcelPartRef.Workbook(this).IsReadOnly ? FileAccess.Read : FileAccess.ReadWrite;
 
         /// <summary>Gets whether the workbook was loaded for reading or editing.</summary>
-        public DocumentAccessMode AccessMode => FileOpenAccess == FileAccess.Read
-            ? DocumentAccessMode.ReadOnly
-            : DocumentAccessMode.ReadWrite;
+        public OfficeDocumentAccessMode AccessMode => FileOpenAccess == FileAccess.Read
+            ? OfficeDocumentAccessMode.ReadOnly
+            : OfficeDocumentAccessMode.ReadWrite;
 
         /// <summary>Gets the persistence policy selected when the workbook was created or loaded.</summary>
-        public DocumentPersistenceMode PersistenceMode => _persistenceMode;
+        public OfficeDocumentPersistenceMode PersistenceMode => _persistenceMode;
     }
 }

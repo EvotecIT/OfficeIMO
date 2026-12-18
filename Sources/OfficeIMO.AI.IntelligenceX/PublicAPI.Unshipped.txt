@@ -1,49 +1,49 @@
 #nullable enable
-OfficeIMO.AI.IntelligenceX.IntelligenceXOfficeAiErrors
-OfficeIMO.AI.IntelligenceX.IntelligenceXOfficeAiExecutor
-OfficeIMO.AI.IntelligenceX.IntelligenceXOfficeAiExecutor.Dispose() -> void
-OfficeIMO.AI.IntelligenceX.IntelligenceXOfficeAiExecutor.ExecuteAsync(OfficeIMO.AI.OfficeAiExecutionRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.AI.OfficeAiExecutionResponse!>!
-OfficeIMO.AI.IntelligenceX.IntelligenceXOfficeAiExecutor.GetAccountAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<IntelligenceX.OpenAI.AppServer.Models.AccountInfo!>!
-OfficeIMO.AI.IntelligenceX.IntelligenceXOfficeAiExecutor.ListModelsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<IntelligenceX.OpenAI.AppServer.Models.ModelListResult!>!
-OfficeIMO.AI.IntelligenceX.IntelligenceXOfficeAiExecutor.LoginChatGptAsync(System.Action<string!>! onUrl, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-OfficeIMO.AI.IntelligenceX.IntelligenceXOfficeAiExecutor.LoginCopilotAsync(System.Action<IntelligenceX.Authentication.GitHub.GitHubDeviceAuthorization!>! onCode, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<IntelligenceX.OpenAI.AppServer.Models.AccountInfo!>!
-OfficeIMO.AI.IntelligenceX.IntelligenceXOfficeAiExecutor.LogoutAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-OfficeIMO.AI.IntelligenceX.IntelligenceXOfficeAiExecutor.MeasureRequestCharacters(OfficeIMO.AI.OfficeAiExecutionRequest! request) -> int
-OfficeIMO.AI.IntelligenceX.IntelligenceXOfficeAiExecutor.Profile.get -> OfficeIMO.AI.OfficeAiExecutionProfile!
-OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions
-OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions.AccountId.get -> string?
-OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions.AccountId.set -> void
-OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions.ApiKey.get -> string?
-OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions.ApiKey.set -> void
-OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions.AuthStore.get -> IntelligenceX.OpenAI.Auth.IAuthBundleStore?
-OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions.AuthStore.set -> void
-OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions.CopilotOptions.get -> IntelligenceX.Copilot.Native.CopilotNativeOptions?
-OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions.CopilotOptions.set -> void
-OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions.Endpoint.get -> System.Uri?
-OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions.Endpoint.set -> void
-OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions.LoadCodexAuthJson.get -> bool
-OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions.LoadCodexAuthJson.set -> void
-OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions.OfficeAiIntelligenceXOptions() -> void
-OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions.PreferCurrentCodexSession.get -> bool
-OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions.PreferCurrentCodexSession.set -> void
-OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions.Streaming.get -> bool
-OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions.Streaming.set -> void
-OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions.Transport.get -> OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXTransport
-OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions.Transport.set -> void
-OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptionsFluent
-OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXTransport
-OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXTransport.ChatGpt = 0 -> OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXTransport
-OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXTransport.CompatibleHttp = 1 -> OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXTransport
-OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXTransport.CopilotNative = 2 -> OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXTransport
-static OfficeIMO.AI.IntelligenceX.IntelligenceXOfficeAiErrors.Classify(System.Exception! exception) -> OfficeIMO.AI.OfficeAiExecutionFailure
-static OfficeIMO.AI.IntelligenceX.IntelligenceXOfficeAiExecutor.ConnectAsync(OfficeIMO.AI.OfficeAiExecutionProfile! profile, OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions? connection = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.AI.IntelligenceX.IntelligenceXOfficeAiExecutor!>!
-static OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptionsFluent.AccountId(this OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions! officeAiIntelligenceXOptions, string? value) -> OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions!
-static OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptionsFluent.ApiKey(this OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions! officeAiIntelligenceXOptions, string? value) -> OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions!
-static OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptionsFluent.AuthStore(this OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions! officeAiIntelligenceXOptions, IntelligenceX.OpenAI.Auth.IAuthBundleStore? value) -> OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions!
-static OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptionsFluent.CopilotOptions(this OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions! officeAiIntelligenceXOptions, IntelligenceX.Copilot.Native.CopilotNativeOptions? value) -> OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions!
-static OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptionsFluent.CopilotOptions(this OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions! officeAiIntelligenceXOptions, System.Action<IntelligenceX.Copilot.Native.CopilotNativeOptions!>! configure) -> OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions!
-static OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptionsFluent.Endpoint(this OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions! officeAiIntelligenceXOptions, System.Uri? value) -> OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions!
-static OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptionsFluent.LoadCodexAuthJson(this OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions! officeAiIntelligenceXOptions, bool value = true) -> OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions!
-static OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptionsFluent.PreferCurrentCodexSession(this OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions! officeAiIntelligenceXOptions, bool value = true) -> OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions!
-static OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptionsFluent.Streaming(this OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions! officeAiIntelligenceXOptions, bool value = true) -> OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions!
-static OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptionsFluent.Transport(this OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions! officeAiIntelligenceXOptions, OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXTransport value) -> OfficeIMO.AI.IntelligenceX.OfficeAiIntelligenceXOptions!
+OfficeIMO.AI.IntelligenceX.IntelligenceXOfficeAIErrors
+OfficeIMO.AI.IntelligenceX.IntelligenceXOfficeAIExecutor
+OfficeIMO.AI.IntelligenceX.IntelligenceXOfficeAIExecutor.Dispose() -> void
+OfficeIMO.AI.IntelligenceX.IntelligenceXOfficeAIExecutor.ExecuteAsync(OfficeIMO.AI.OfficeAIExecutionRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.AI.OfficeAIExecutionResponse!>!
+OfficeIMO.AI.IntelligenceX.IntelligenceXOfficeAIExecutor.GetAccountAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<IntelligenceX.OpenAI.AppServer.Models.AccountInfo!>!
+OfficeIMO.AI.IntelligenceX.IntelligenceXOfficeAIExecutor.ListModelsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<IntelligenceX.OpenAI.AppServer.Models.ModelListResult!>!
+OfficeIMO.AI.IntelligenceX.IntelligenceXOfficeAIExecutor.LoginChatGptAsync(System.Action<string!>! onUrl, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+OfficeIMO.AI.IntelligenceX.IntelligenceXOfficeAIExecutor.LoginCopilotAsync(System.Action<IntelligenceX.Authentication.GitHub.GitHubDeviceAuthorization!>! onCode, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<IntelligenceX.OpenAI.AppServer.Models.AccountInfo!>!
+OfficeIMO.AI.IntelligenceX.IntelligenceXOfficeAIExecutor.LogoutAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+OfficeIMO.AI.IntelligenceX.IntelligenceXOfficeAIExecutor.MeasureRequestCharacters(OfficeIMO.AI.OfficeAIExecutionRequest! request) -> int
+OfficeIMO.AI.IntelligenceX.IntelligenceXOfficeAIExecutor.Profile.get -> OfficeIMO.AI.OfficeAIExecutionProfile!
+OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions
+OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions.AccountId.get -> string?
+OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions.AccountId.set -> void
+OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions.ApiKey.get -> string?
+OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions.ApiKey.set -> void
+OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions.AuthStore.get -> IntelligenceX.OpenAI.Auth.IAuthBundleStore?
+OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions.AuthStore.set -> void
+OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions.CopilotOptions.get -> IntelligenceX.Copilot.Native.CopilotNativeOptions?
+OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions.CopilotOptions.set -> void
+OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions.Endpoint.get -> System.Uri?
+OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions.Endpoint.set -> void
+OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions.LoadCodexAuthJson.get -> bool
+OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions.LoadCodexAuthJson.set -> void
+OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions.OfficeAIIntelligenceXOptions() -> void
+OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions.PreferCurrentCodexSession.get -> bool
+OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions.PreferCurrentCodexSession.set -> void
+OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions.Streaming.get -> bool
+OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions.Streaming.set -> void
+OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions.Transport.get -> OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXTransport
+OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions.Transport.set -> void
+OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptionsFluent
+OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXTransport
+OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXTransport.ChatGpt = 0 -> OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXTransport
+OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXTransport.CompatibleHttp = 1 -> OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXTransport
+OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXTransport.CopilotNative = 2 -> OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXTransport
+static OfficeIMO.AI.IntelligenceX.IntelligenceXOfficeAIErrors.Classify(System.Exception! exception) -> OfficeIMO.AI.OfficeAIExecutionFailure
+static OfficeIMO.AI.IntelligenceX.IntelligenceXOfficeAIExecutor.ConnectAsync(OfficeIMO.AI.OfficeAIExecutionProfile! profile, OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions? connection = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.AI.IntelligenceX.IntelligenceXOfficeAIExecutor!>!
+static OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptionsFluent.AccountId(this OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions! officeAIIntelligenceXOptions, string? value) -> OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions!
+static OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptionsFluent.ApiKey(this OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions! officeAIIntelligenceXOptions, string? value) -> OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions!
+static OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptionsFluent.AuthStore(this OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions! officeAIIntelligenceXOptions, IntelligenceX.OpenAI.Auth.IAuthBundleStore? value) -> OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions!
+static OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptionsFluent.CopilotOptions(this OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions! officeAIIntelligenceXOptions, IntelligenceX.Copilot.Native.CopilotNativeOptions? value) -> OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions!
+static OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptionsFluent.CopilotOptions(this OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions! officeAIIntelligenceXOptions, System.Action<IntelligenceX.Copilot.Native.CopilotNativeOptions!>! configure) -> OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions!
+static OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptionsFluent.Endpoint(this OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions! officeAIIntelligenceXOptions, System.Uri? value) -> OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions!
+static OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptionsFluent.LoadCodexAuthJson(this OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions! officeAIIntelligenceXOptions, bool value = true) -> OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions!
+static OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptionsFluent.PreferCurrentCodexSession(this OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions! officeAIIntelligenceXOptions, bool value = true) -> OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions!
+static OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptionsFluent.Streaming(this OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions! officeAIIntelligenceXOptions, bool value = true) -> OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions!
+static OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptionsFluent.Transport(this OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions! officeAIIntelligenceXOptions, OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXTransport value) -> OfficeIMO.AI.IntelligenceX.OfficeAIIntelligenceXOptions!

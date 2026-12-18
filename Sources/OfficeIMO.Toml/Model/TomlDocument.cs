@@ -11,7 +11,9 @@ namespace OfficeIMO.Toml;
 /// <para>Loading checks TOML 1.1 completely, including duplicate keys and the rules for defining and extending tables,
 /// and enforces the limits in <see cref="TomlLoadOptions"/>. Invalid input throws <see cref="TomlException"/>.</para>
 /// </remarks>
-public sealed partial class TomlDocument : IDisposable {
+public sealed partial class TomlDocument : IOfficeDocument {
+    OfficeDocumentFormat IOfficeDocument.Format => OfficeDocumentFormat.Toml;
+
     internal readonly bool _byteOrderMark;
     internal readonly TomlTable _root;
     private List<OfficeDiagnostic>? _diagnostics;

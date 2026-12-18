@@ -291,10 +291,10 @@ public sealed class EngineToolTests {
         byte[] cleaned = session.Artifact(removed.Artifacts.Single(static artifact => artifact.Role == "primary").Index);
         using var reopened = OfficeIMO.Word.WordDocument.Load(new MemoryStream(cleaned));
         OfficeIMO.OfficeHiddenDataReport after = reopened.InspectHiddenData();
-        Assert.Empty(after.GetFindings(OfficeIMO.OfficeHiddenDataKind.Comments));
-        Assert.Empty(after.GetFindings(OfficeIMO.OfficeHiddenDataKind.DocumentProperties));
-        Assert.NotEmpty(after.GetFindings(OfficeIMO.OfficeHiddenDataKind.Provenance));
-        Assert.NotEmpty(after.GetFindings(OfficeIMO.OfficeHiddenDataKind.TrackedChanges));
+        Assert.Empty(after.GetFindings(OfficeIMO.OfficeHiddenDataKinds.Comments));
+        Assert.Empty(after.GetFindings(OfficeIMO.OfficeHiddenDataKinds.DocumentProperties));
+        Assert.NotEmpty(after.GetFindings(OfficeIMO.OfficeHiddenDataKinds.Provenance));
+        Assert.NotEmpty(after.GetFindings(OfficeIMO.OfficeHiddenDataKinds.TrackedChanges));
     }
 
     [Fact]
@@ -316,7 +316,7 @@ public sealed class EngineToolTests {
         byte[] cleaned = session.Artifact(removed.Artifacts.Single(static artifact => artifact.Role == "primary").Index);
         using OfficeIMO.Pdf.PdfDocument reopened = OfficeIMO.Pdf.PdfDocument.Load(cleaned);
         // The kept title is reported by the removal, not left behind as something still to remove.
-        Assert.Empty(reopened.InspectHiddenData().GetFindings(OfficeIMO.OfficeHiddenDataKind.DocumentProperties));
+        Assert.Empty(reopened.InspectHiddenData().GetFindings(OfficeIMO.OfficeHiddenDataKinds.DocumentProperties));
     }
 
     [Fact]

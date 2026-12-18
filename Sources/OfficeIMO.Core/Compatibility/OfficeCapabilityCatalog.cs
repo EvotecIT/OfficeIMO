@@ -18,7 +18,7 @@ public sealed class OfficeCapability {
         OfficeCapabilityCoverageState legacyRoundTrip,
         OfficeCapabilityCoverageState modernToLegacy,
         OfficeCapabilityCoverageState legacyToModern,
-        OfficeCompatibilityImpact affectedFidelity = OfficeCompatibilityImpact.None,
+        OfficeCompatibilityImpacts affectedFidelity = OfficeCompatibilityImpacts.None,
         string? note = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         ArgumentException.ThrowIfNullOrWhiteSpace(formatId);
@@ -74,7 +74,7 @@ public sealed class OfficeCapability {
     public OfficeCapabilityCoverageState LegacyToModern { get; }
 
     /// <summary>Gets the fidelity dimensions affected when a non-native mapping is used.</summary>
-    public OfficeCompatibilityImpact AffectedFidelity { get; }
+    public OfficeCompatibilityImpacts AffectedFidelity { get; }
 
     /// <summary>Gets important limitations or fallback behavior.</summary>
     public string Note { get; }

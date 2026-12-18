@@ -208,8 +208,8 @@ namespace OfficeIMO.Excel {
 
         private static ExcelLoadOptions CreateProjectedBinaryLoadOptions(ExcelReaderOptions options) =>
             new() {
-                AccessMode = DocumentAccessMode.ReadOnly,
-                PersistenceMode = DocumentPersistenceMode.Explicit,
+                AccessMode = OfficeDocumentAccessMode.ReadOnly,
+                PersistenceMode = OfficeDocumentPersistenceMode.Explicit,
                 MaxInputBytes = options.MaxInputBytes,
                 XlsbImportOptions = new OfficeIMO.Excel.Xlsb.XlsbImportOptions {
                     MaxPackageBytes = options.MaxInputBytes,

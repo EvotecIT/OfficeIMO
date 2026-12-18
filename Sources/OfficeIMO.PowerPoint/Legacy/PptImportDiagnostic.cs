@@ -1,7 +1,7 @@
 
 namespace OfficeIMO.PowerPoint.Legacy {
     /// <summary>Describes a finding produced while reading a PowerPoint 97-2003 binary presentation.</summary>
-    public sealed class PptImportDiagnostic {
+    public sealed class PptImportDiagnostic : IOfficeDiagnostic {
         /// <summary>Creates an import diagnostic.</summary>
         public PptImportDiagnostic(string code, string message, OfficeDiagnosticSeverity severity,
             long? streamOffset = null) {

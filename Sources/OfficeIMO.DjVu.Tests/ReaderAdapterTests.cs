@@ -30,7 +30,7 @@ public sealed class ReaderAdapterTests {
         Assert.Equal(3, word.CharacterLength);
         var rich = document.ReadDocument();
         Assert.Equal(4, rich.Pages.Count);
-        Assert.Equal(new[] { 1, 3 }, rich.OcrCandidates.Select(c => c.Location.Page!.Value));
+        Assert.Equal(new[] { 1, 3 }, rich.OcrCandidates.Select(c => c.Location.PageNumber!.Value));
         Assert.Empty(rich.Assets);
         Assert.All(rich.Blocks, b => Assert.Null(b.Recognition));
         var first = rich.Pages[1].Blocks[0];
@@ -40,7 +40,7 @@ public sealed class ReaderAdapterTests {
         Assert.Equal(bounds.Y * 72.0 / 300, first.Region.Y, 8);
         Assert.Equal(96 * 72.0 / 300, rich.Pages[1].Width!.Value, 8);
         Assert.Equal(128 * 72.0 / 300, rich.Pages[1].Height!.Value, 8);
-        Assert.Contains(rich.Diagnostics, d => d.Code == "djvu.text.corrupt" && d.Location!.Page == 4);
+        Assert.Contains(rich.Diagnostics, d => d.Code == "djvu.text.corrupt" && d.Location!.PageNumber == 4);
         Assert.Equal(2, rich.Links.First(l => l.Text == "Stored text").DestinationPageNumber);
     }
 
@@ -84,18 +84,18 @@ public sealed class ReaderAdapterTests {
         AssertOrder(restored);
         restored.Blocks = Array.Empty<OfficeDocumentBlock>();
         foreach (var page in restored.Pages) page.Blocks = Array.Empty<OfficeDocumentBlock>();
-        Assert.Equal(new[] { 2, 1 }, restored.EnumerateContent().Select(item => item.Location!.Page!.Value).Distinct());
+        Assert.Equal(new[] { 2, 1 }, restored.EnumerateContent().Select(item => item.Location!.PageNumber!.Value).Distinct());
 
         static void AssertOrder(OfficeDocumentReadResult result) {
             Assert.Equal(new[] { 2, 1 }, result.Pages.Select(page => page.Number!.Value));
-            Assert.Equal(new[] { 2, 1 }, result.Chunks.Select(chunk => chunk.Location.Page!.Value).Distinct());
-            Assert.Equal(new[] { 2, 1 }, result.EnumerateBlocks().Select(block => block.Location!.Page!.Value).Distinct());
-            Assert.Equal(new[] { 2, 1 }, result.EnumerateContent().Select(item => item.Location!.Page!.Value).Distinct());
+            Assert.Equal(new[] { 2, 1 }, result.Chunks.Select(chunk => chunk.Location.PageNumber!.Value).Distinct());
+            Assert.Equal(new[] { 2, 1 }, result.EnumerateBlocks().Select(block => block.Location!.PageNumber!.Value).Distinct());
+            Assert.Equal(new[] { 2, 1 }, result.EnumerateContent().Select(item => item.Location!.PageNumber!.Value).Distinct());
             Assert.Equal(result.Blocks.Select(block => block.Text), result.EnumerateBlocks().Select(block => block.Text));
             Assert.Equal(new long?[] { 1, 2 }, result.Pages.Select(page => page.Location.LogicalOrder));
             foreach (var page in result.Pages) {
                 Assert.All(page.Blocks, block => Assert.Equal(page.Location.LogicalOrder, block.Location!.LogicalOrder));
-                Assert.All(result.Chunks.Where(chunk => chunk.Location.Page == page.Number), chunk => Assert.Equal(page.Location.LogicalOrder, chunk.Location.LogicalOrder));
+                Assert.All(result.Chunks.Where(chunk => chunk.Location.PageNumber == page.Number), chunk => Assert.Equal(page.Location.LogicalOrder, chunk.Location.LogicalOrder));
             }
         }
     }
@@ -118,7 +118,7 @@ public sealed class ReaderAdapterTests {
     public void ImagesAreOptInAndAggregateLimitsApplyBeforeProjection() {
         var document = DjVuDocument.Load(Fixture("reader-book.djvu"));
         var rich = document.ReadDocument(formatOptions: new ReaderDjVuOptions { ImageMode = ReaderDjVuImageMode.MissingTextPages });
-        Assert.Equal(new[] { 1, 3 }, rich.Assets.Select(a => a.Location.Page!.Value));
+        Assert.Equal(new[] { 1, 3 }, rich.Assets.Select(a => a.Location.PageNumber!.Value));
         Assert.All(rich.OcrCandidates, c => Assert.NotNull(c.AssetId));
         Assert.All(rich.Assets, a => { Assert.Equal("image/png", a.MediaType); Assert.True(a.PayloadBytes!.Length > 8); });
         var readerOptions = ReaderOptions.CreateSafeIngestion(); readerOptions.MaxChars = 3; readerOptions.ResourceLimits!.MaxChunks = 1;

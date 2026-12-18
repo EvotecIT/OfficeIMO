@@ -57,7 +57,7 @@ public class PowerPointReplaceWithoutSdkTests {
         destination.Write(source, 0, source.Length);
         destination.Position = 0;
 
-        var presentation = PowerPointDocument.Load(destination, new PowerPointLoadOptions { PersistenceMode = DocumentPersistenceMode.SaveOnDispose });
+        var presentation = PowerPointDocument.Load(destination, new PowerPointLoadOptions { PersistenceMode = OfficeDocumentPersistenceMode.SaveOnDispose });
         presentation.ReplaceAll("Third", "Last");
         presentation.Dispose();
 

@@ -62,7 +62,7 @@ public sealed class OfficeEntityFinding {
         ChunkIndex = match.SegmentIndex;
         Start = match.Start;
         Length = match.Length;
-        Page = location.Page;
+        PageNumber = location.PageNumber;
         Slide = location.Slide;
         BlockIndex = location.BlockIndex;
     }
@@ -80,7 +80,7 @@ public sealed class OfficeEntityFinding {
     /// <summary>Span length in UTF-16 code units.</summary>
     public int Length { get; }
     /// <summary>Reader page number when available.</summary>
-    public int? Page { get; }
+    public int? PageNumber { get; }
     /// <summary>Reader slide number when available.</summary>
     public int? Slide { get; }
     /// <summary>Reader block index when available.</summary>

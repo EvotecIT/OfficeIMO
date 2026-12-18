@@ -36,7 +36,7 @@ namespace OfficeIMO.Tests {
             foreach (PowerPointExtractionExtensions.PowerPointExtractOptions options in variants) {
                 string[] loaded;
                 using (var stream = new MemoryStream(package, writable: false))
-                using (PowerPointDocument presentation = PowerPointDocument.Load(stream, new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly })) {
+                using (PowerPointDocument presentation = PowerPointDocument.Load(stream, new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly })) {
                     loaded = presentation.ExtractMarkdownChunks(options, sourcePath: "deck.pptx").Select(Describe).ToArray();
                 }
                 string[] streamed;
@@ -256,7 +256,7 @@ namespace OfficeIMO.Tests {
                 Armed = true
             };
             var options = new PowerPointLoadOptions {
-                AccessMode = DocumentAccessMode.ReadOnly,
+                AccessMode = OfficeDocumentAccessMode.ReadOnly,
                 PackageSecurity = OfficePackageSecurityOptions.SecureDefaults,
                 CaptureSourcePackageSecurity = true
             };

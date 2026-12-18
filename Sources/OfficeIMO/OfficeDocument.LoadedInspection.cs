@@ -14,12 +14,28 @@ namespace OfficeIMO;
 
 public static partial class OfficeDocument {
     /// <summary>Inspects a live native model without opening its associated path, saving it or disposing caller-owned state.</summary>
-    /// <remarks>Counts describe the current in-memory model, including unsaved edits. Optional native details are detached snapshots.</remarks>
-#pragma warning disable RS0026 // The path and loaded-document overloads take different required inputs.
-    public static OfficeDocumentInfo Inspect(object document, OfficeInspectOptions? options = null,
+    /// <remarks>
+    /// Counts describe the current in-memory model, including unsaved edits. Optional native details are detached snapshots.
+    /// Word, Excel, PowerPoint, PDF, Visio and Markdown documents are supported; other formats throw <see cref="NotSupportedException"/>.
+    /// </remarks>
+#pragma warning disable RS0026 // The path, stream, document and read-result overloads take different required inputs.
+    public static OfficeDocumentInfo Inspect(IOfficeDocument document, OfficeInspectOptions? options = null,
 #pragma warning restore RS0026
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
+        return InspectLoaded(document, options, cancellationToken);
+    }
+
+    /// <summary>Summarizes a document that was already read with <see cref="OfficeDocumentReader"/>, without reading its source again.</summary>
+#pragma warning disable RS0026 // The path, stream, document and read-result overloads take different required inputs.
+    public static OfficeDocumentInfo Inspect(OfficeDocumentReadResult document, OfficeInspectOptions? options = null,
+#pragma warning restore RS0026
+        CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(document);
+        return InspectLoaded(document, options, cancellationToken);
+    }
+
+    private static OfficeDocumentInfo InspectLoaded(object document, OfficeInspectOptions? options, CancellationToken cancellationToken) {
         OfficeInspectOptions settings = options ?? new();
         if (settings.Reader == null || settings.Formats == null) throw new ArgumentException("Reader and format settings are required.", nameof(options));
         if (settings.ContentSafety != null || settings.Provenance != null || settings.PackageSignatures != null ||

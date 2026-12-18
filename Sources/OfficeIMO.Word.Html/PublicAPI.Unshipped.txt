@@ -111,8 +111,8 @@ OfficeIMO.Word.Html.WordFieldExportPolicy.VisibleResult = 0 -> OfficeIMO.Word.Ht
 OfficeIMO.Word.Html.WordFieldExportPolicy.VisibleResultWithReviewMetadata = 1 -> OfficeIMO.Word.Html.WordFieldExportPolicy
 OfficeIMO.Word.Html.WordHtmlConverterExtensions
 OfficeIMO.Word.Html.WordHtmlExportOptions
-OfficeIMO.Word.Html.WordHtmlExportOptions.AdditionalLinkTags.get -> System.Collections.Generic.IList<(string! Rel, string! Href)>!
-OfficeIMO.Word.Html.WordHtmlExportOptions.AdditionalMetaTags.get -> System.Collections.Generic.IList<(string! Name, string! Content)>!
+OfficeIMO.Word.Html.WordHtmlExportOptions.AdditionalLinkTags.get -> System.Collections.Generic.IList<OfficeIMO.Word.Html.WordHtmlLinkTag!>!
+OfficeIMO.Word.Html.WordHtmlExportOptions.AdditionalMetaTags.get -> System.Collections.Generic.IList<OfficeIMO.Word.Html.WordHtmlMetaTag!>!
 OfficeIMO.Word.Html.WordHtmlExportOptions.Clone() -> OfficeIMO.Word.Html.WordHtmlExportOptions!
 OfficeIMO.Word.Html.WordHtmlExportOptions.ContentControlPolicy.get -> OfficeIMO.Word.Html.WordContentControlExportPolicy
 OfficeIMO.Word.Html.WordHtmlExportOptions.ContentControlPolicy.set -> void
@@ -196,6 +196,24 @@ OfficeIMO.Word.Html.WordHtmlImageProcessingMode
 OfficeIMO.Word.Html.WordHtmlImageProcessingMode.Embed = 0 -> OfficeIMO.Word.Html.WordHtmlImageProcessingMode
 OfficeIMO.Word.Html.WordHtmlImageProcessingMode.EmbedDataUriOnly = 2 -> OfficeIMO.Word.Html.WordHtmlImageProcessingMode
 OfficeIMO.Word.Html.WordHtmlImageProcessingMode.LinkExternal = 1 -> OfficeIMO.Word.Html.WordHtmlImageProcessingMode
+OfficeIMO.Word.Html.WordHtmlLinkTag
+OfficeIMO.Word.Html.WordHtmlLinkTag.<Clone>$() -> OfficeIMO.Word.Html.WordHtmlLinkTag!
+OfficeIMO.Word.Html.WordHtmlLinkTag.Deconstruct(out string! Rel, out string! Href) -> void
+OfficeIMO.Word.Html.WordHtmlLinkTag.Equals(OfficeIMO.Word.Html.WordHtmlLinkTag? other) -> bool
+OfficeIMO.Word.Html.WordHtmlLinkTag.Href.get -> string!
+OfficeIMO.Word.Html.WordHtmlLinkTag.Href.init -> void
+OfficeIMO.Word.Html.WordHtmlLinkTag.Rel.get -> string!
+OfficeIMO.Word.Html.WordHtmlLinkTag.Rel.init -> void
+OfficeIMO.Word.Html.WordHtmlLinkTag.WordHtmlLinkTag(string! Rel, string! Href) -> void
+OfficeIMO.Word.Html.WordHtmlMetaTag
+OfficeIMO.Word.Html.WordHtmlMetaTag.<Clone>$() -> OfficeIMO.Word.Html.WordHtmlMetaTag!
+OfficeIMO.Word.Html.WordHtmlMetaTag.Content.get -> string!
+OfficeIMO.Word.Html.WordHtmlMetaTag.Content.init -> void
+OfficeIMO.Word.Html.WordHtmlMetaTag.Deconstruct(out string! Name, out string! Content) -> void
+OfficeIMO.Word.Html.WordHtmlMetaTag.Equals(OfficeIMO.Word.Html.WordHtmlMetaTag? other) -> bool
+OfficeIMO.Word.Html.WordHtmlMetaTag.Name.get -> string!
+OfficeIMO.Word.Html.WordHtmlMetaTag.Name.init -> void
+OfficeIMO.Word.Html.WordHtmlMetaTag.WordHtmlMetaTag(string! Name, string! Content) -> void
 OfficeIMO.Word.Html.WordHtmlNoteReferenceType
 OfficeIMO.Word.Html.WordHtmlNoteReferenceType.Endnote = 1 -> OfficeIMO.Word.Html.WordHtmlNoteReferenceType
 OfficeIMO.Word.Html.WordHtmlNoteReferenceType.Footnote = 0 -> OfficeIMO.Word.Html.WordHtmlNoteReferenceType
@@ -221,6 +239,12 @@ OfficeIMO.Word.Html.WordTrackedChangeExportPolicy
 OfficeIMO.Word.Html.WordTrackedChangeExportPolicy.Final = 0 -> OfficeIMO.Word.Html.WordTrackedChangeExportPolicy
 OfficeIMO.Word.Html.WordTrackedChangeExportPolicy.Markup = 2 -> OfficeIMO.Word.Html.WordTrackedChangeExportPolicy
 OfficeIMO.Word.Html.WordTrackedChangeExportPolicy.Original = 1 -> OfficeIMO.Word.Html.WordTrackedChangeExportPolicy
+override OfficeIMO.Word.Html.WordHtmlLinkTag.Equals(object? obj) -> bool
+override OfficeIMO.Word.Html.WordHtmlLinkTag.GetHashCode() -> int
+override OfficeIMO.Word.Html.WordHtmlLinkTag.ToString() -> string!
+override OfficeIMO.Word.Html.WordHtmlMetaTag.Equals(object? obj) -> bool
+override OfficeIMO.Word.Html.WordHtmlMetaTag.GetHashCode() -> int
+override OfficeIMO.Word.Html.WordHtmlMetaTag.ToString() -> string!
 static OfficeIMO.Word.Html.HtmlWordExportOptions.CreateOfficeIMOProfile() -> OfficeIMO.Word.Html.HtmlWordExportOptions!
 static OfficeIMO.Word.Html.HtmlWordExportOptions.CreateTrustedDocumentProfile() -> OfficeIMO.Word.Html.HtmlWordExportOptions!
 static OfficeIMO.Word.Html.HtmlWordExportOptions.UntrustedDefaults.get -> OfficeIMO.Word.Html.HtmlWordExportOptions!
@@ -317,10 +341,10 @@ static OfficeIMO.Word.Html.WordHtmlConverterExtensions.ToWord(this OfficeIMO.Htm
 static OfficeIMO.Word.Html.WordHtmlConverterExtensions.ToWordAsync(this OfficeIMO.Html.HtmlConversionDocument! document, OfficeIMO.Word.Html.HtmlWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Word.WordDocument!>!>!
 static OfficeIMO.Word.Html.WordHtmlExportOptions.CreateDocumentRoundTripProfile(OfficeIMO.OfficeHtmlStyle style = OfficeIMO.OfficeHtmlStyle.Report) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
 static OfficeIMO.Word.Html.WordHtmlExportOptions.CreatePrintReviewProfile(OfficeIMO.OfficeHtmlStyle style = OfficeIMO.OfficeHtmlStyle.WordLike) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
-static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.AdditionalLinkTag(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, (string! Rel, string! Href) item) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
-static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.AdditionalLinkTags(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, System.Collections.Generic.IEnumerable<(string! Rel, string! Href)>! items) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
-static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.AdditionalMetaTag(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, (string! Name, string! Content) item) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
-static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.AdditionalMetaTags(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, System.Collections.Generic.IEnumerable<(string! Name, string! Content)>! items) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.AdditionalLinkTag(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, OfficeIMO.Word.Html.WordHtmlLinkTag! item) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.AdditionalLinkTags(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Word.Html.WordHtmlLinkTag!>! items) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.AdditionalMetaTag(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, OfficeIMO.Word.Html.WordHtmlMetaTag! item) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.AdditionalMetaTags(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Word.Html.WordHtmlMetaTag!>! items) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
 static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.Configure(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, System.Action<OfficeIMO.Word.Html.WordHtmlExportOptions!>! configure) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
 static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.ContentControlPolicy(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, OfficeIMO.Word.Html.WordContentControlExportPolicy value) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
 static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.DocumentOutput(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, OfficeIMO.OfficeHtmlDocumentOptions! value) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
@@ -362,3 +386,7 @@ static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.Progress(this OfficeIMO.W
 static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.Style(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, OfficeIMO.OfficeHtmlStyle value) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
 static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.Theme(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, OfficeIMO.OfficeTheme? value) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
 static OfficeIMO.Word.Html.WordHtmlExportOptionsFluent.TrackedChangePolicy(this OfficeIMO.Word.Html.WordHtmlExportOptions! wordHtmlExportOptions, OfficeIMO.Word.Html.WordTrackedChangeExportPolicy value) -> OfficeIMO.Word.Html.WordHtmlExportOptions!
+static OfficeIMO.Word.Html.WordHtmlLinkTag.operator !=(OfficeIMO.Word.Html.WordHtmlLinkTag? left, OfficeIMO.Word.Html.WordHtmlLinkTag? right) -> bool
+static OfficeIMO.Word.Html.WordHtmlLinkTag.operator ==(OfficeIMO.Word.Html.WordHtmlLinkTag? left, OfficeIMO.Word.Html.WordHtmlLinkTag? right) -> bool
+static OfficeIMO.Word.Html.WordHtmlMetaTag.operator !=(OfficeIMO.Word.Html.WordHtmlMetaTag? left, OfficeIMO.Word.Html.WordHtmlMetaTag? right) -> bool
+static OfficeIMO.Word.Html.WordHtmlMetaTag.operator ==(OfficeIMO.Word.Html.WordHtmlMetaTag? left, OfficeIMO.Word.Html.WordHtmlMetaTag? right) -> bool

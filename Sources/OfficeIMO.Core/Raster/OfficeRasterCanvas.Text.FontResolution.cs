@@ -20,7 +20,7 @@ internal sealed partial class OfficeRasterCanvas {
         if (_scopedFontResolutionOnly) return null;
 
         if (!string.IsNullOrWhiteSpace(fontFamily)) {
-            OfficeTrueTypeFont? installed = OfficeTrueTypeFont.TryLoadFontFamilyForText(fontFamily, RequestedTextFace(style), text, out resolvedStyle);
+            OfficeTrueTypeFont? installed = OfficeTrueTypeFont.LoadFontFamilyForTextOrNull(fontFamily, RequestedTextFace(style), text, out resolvedStyle);
             installed = installed?.ForInstalledOpticalSize(size / FontMetricScale, RequestedTextFace(style).Weight >= 600);
             if (installed?.HasSelectedBoldWeight == true) resolvedStyle |= OfficeFontStyle.Bold;
             if (installed != null) return ResolveMetricScale(installed);

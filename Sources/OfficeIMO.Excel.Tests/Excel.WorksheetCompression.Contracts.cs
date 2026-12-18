@@ -4,15 +4,15 @@ using Xunit;
 namespace OfficeIMO.Tests {
     public partial class Excel {
         [Theory]
-        [InlineData(ExcelFileFormat.Xlsb, 4095, ExcelExecutionMode.Automatic, null, false)]
-        [InlineData(ExcelFileFormat.Xlsb, 4096, ExcelExecutionMode.Automatic, null, false)]
+        [InlineData(ExcelFileFormat.Xlsb, 4095, ExcelExecutionMode.Auto, null, false)]
+        [InlineData(ExcelFileFormat.Xlsb, 4096, ExcelExecutionMode.Auto, null, false)]
         [InlineData(ExcelFileFormat.Xlsb, 4096, ExcelExecutionMode.Sequential, null, false)]
-        [InlineData(ExcelFileFormat.Xlsb, 4096, ExcelExecutionMode.Automatic, 1, false)]
-        [InlineData(ExcelFileFormat.Xlsb, 4096, ExcelExecutionMode.Automatic, null, true)]
-        [InlineData(ExcelFileFormat.Xlsx, 16384, ExcelExecutionMode.Automatic, null, false)]
+        [InlineData(ExcelFileFormat.Xlsb, 4096, ExcelExecutionMode.Auto, 1, false)]
+        [InlineData(ExcelFileFormat.Xlsb, 4096, ExcelExecutionMode.Auto, null, true)]
+        [InlineData(ExcelFileFormat.Xlsx, 16384, ExcelExecutionMode.Auto, null, false)]
         [InlineData(ExcelFileFormat.Xlsx, 16384, ExcelExecutionMode.Sequential, null, false)]
-        [InlineData(ExcelFileFormat.Xlsx, 16384, ExcelExecutionMode.Automatic, 1, false)]
-        [InlineData(ExcelFileFormat.Xlsx, 16384, ExcelExecutionMode.Automatic, null, true)]
+        [InlineData(ExcelFileFormat.Xlsx, 16384, ExcelExecutionMode.Auto, 1, false)]
+        [InlineData(ExcelFileFormat.Xlsx, 16384, ExcelExecutionMode.Auto, null, true)]
         public void BufferedSave_PreservesCapturedSelectorsAndValuesAcrossPolicies(
             ExcelFileFormat format, int rowCount, ExcelExecutionMode mode, int? degree, bool diagnostics) {
             int caller = Thread.CurrentThread.ManagedThreadId;

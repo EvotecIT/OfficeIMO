@@ -119,7 +119,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
     }
 
     private static bool IsSameContainer(ReaderLocation candidate, ReaderLocation asset) {
-        if (candidate.Page.HasValue) return candidate.Page == asset.Page;
+        if (candidate.PageNumber.HasValue) return candidate.PageNumber == asset.PageNumber;
         if (candidate.Slide.HasValue) return candidate.Slide == asset.Slide;
         if (!string.IsNullOrWhiteSpace(candidate.Sheet)) return string.Equals(candidate.Sheet, asset.Sheet, StringComparison.Ordinal);
         if (!string.IsNullOrWhiteSpace(candidate.A1Range)) return string.Equals(candidate.A1Range, asset.A1Range, StringComparison.Ordinal);
@@ -314,8 +314,8 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
         string engineId,
         OfficeDocumentOcrCandidate candidate) => new OfficeDocumentDiagnostic {
             Severity = diagnostic.Severity switch {
-                OcrDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
-                OcrDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
                 _ => OfficeDiagnosticSeverity.Information
             },
             Category = OfficeDocumentDiagnosticCategory.Ocr,

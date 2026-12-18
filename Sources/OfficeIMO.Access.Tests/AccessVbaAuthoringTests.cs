@@ -103,7 +103,7 @@ namespace OfficeIMO.Access.Tests {
             using AccessDocument saved = AccessDocument.Load(new MemoryStream(Save(document)));
             Assert.Equal(3, saved.VbaProject.Modules.Count); Assert.Contains(saved.VbaProject.Modules, x => x.Name == "FirstAdded");
             Assert.Contains(saved.VbaProject.Modules, x => x.Name == "SecondAdded");
-            using AccessDocument readOnly = AccessDocument.Load(new MemoryStream(Save(document)), new AccessLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            using AccessDocument readOnly = AccessDocument.Load(new MemoryStream(Save(document)), new AccessLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
             Assert.Throws<InvalidOperationException>(() => readOnly.SetVbaProject(second));
         }
 

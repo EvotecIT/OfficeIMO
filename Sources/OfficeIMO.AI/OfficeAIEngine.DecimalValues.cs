@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace OfficeIMO.AI;
 
-public sealed partial class OfficeAiEngine {
+public sealed partial class OfficeAIEngine {
     // TryParse may succeed after rounding excess precision or underflowing to zero.
     // Compare exact decimal digit/scale representations before admitting normalization.
     private static bool IsExactDecimal(string raw, decimal value, NumberFormatInfo format) =>

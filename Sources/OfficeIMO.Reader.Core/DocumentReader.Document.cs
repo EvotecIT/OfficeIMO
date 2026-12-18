@@ -257,18 +257,18 @@ internal static partial class DocumentReaderEngine {
         }
 
         var pages = new List<OfficeDocumentPage>();
-        var chunksByPage = chunks.ToLookup(chunk => chunk.Location.Page);
-        var blocksByPage = blocks.ToLookup(block => block.Location.Page);
-        var tablesByPage = tables.ToLookup(table => table.Location?.Page);
-        var assetsByPage = assets.ToLookup(asset => asset.Location.Page);
-        var ocrCandidatesByPage = ocrCandidates.ToLookup(candidate => candidate.Location.Page);
+        var chunksByPage = chunks.ToLookup(chunk => chunk.Location.PageNumber);
+        var blocksByPage = blocks.ToLookup(block => block.Location.PageNumber);
+        var tablesByPage = tables.ToLookup(table => table.Location?.PageNumber);
+        var assetsByPage = assets.ToLookup(asset => asset.Location.PageNumber);
+        var ocrCandidatesByPage = ocrCandidates.ToLookup(candidate => candidate.Location.PageNumber);
 
         var pageNumbers = chunks
-            .Where(static chunk => chunk.Location.Page.HasValue)
-            .Select(static chunk => chunk.Location.Page!.Value)
-            .Concat(tables.Where(static table => table.Location?.Page != null).Select(static table => table.Location!.Page!.Value))
-            .Concat(assets.Where(static asset => asset.Location.Page.HasValue).Select(static asset => asset.Location.Page!.Value))
-            .Concat(ocrCandidates.Where(static candidate => candidate.Location.Page.HasValue).Select(static candidate => candidate.Location.Page!.Value))
+            .Where(static chunk => chunk.Location.PageNumber.HasValue)
+            .Select(static chunk => chunk.Location.PageNumber!.Value)
+            .Concat(tables.Where(static table => table.Location?.PageNumber != null).Select(static table => table.Location!.PageNumber!.Value))
+            .Concat(assets.Where(static asset => asset.Location.PageNumber.HasValue).Select(static asset => asset.Location.PageNumber!.Value))
+            .Concat(ocrCandidates.Where(static candidate => candidate.Location.PageNumber.HasValue).Select(static candidate => candidate.Location.PageNumber!.Value))
             .Distinct()
             .OrderBy(static page => page);
         foreach (int pageNumber in pageNumbers) {
@@ -365,9 +365,9 @@ internal static partial class DocumentReaderEngine {
             Path = source.Path,
             Sheet = source.Sheet,
             Slide = source.Slide,
-            Page = source.Page,
+            PageNumber = source.PageNumber,
             SourceBlockKind = containerKind,
-            BlockAnchor = containerKind + "-" + (source.Page?.ToString(CultureInfo.InvariantCulture) ?? source.Slide?.ToString(CultureInfo.InvariantCulture) ?? source.Sheet ?? "0")
+            BlockAnchor = containerKind + "-" + (source.PageNumber?.ToString(CultureInfo.InvariantCulture) ?? source.Slide?.ToString(CultureInfo.InvariantCulture) ?? source.Sheet ?? "0")
         };
     }
 
@@ -398,8 +398,8 @@ internal static partial class DocumentReaderEngine {
 
     private static int CountSubstantiveTextBlocksForAssetContainer(IReadOnlyList<OfficeDocumentBlock> blocks, ReaderLocation location) {
         IEnumerable<OfficeDocumentBlock> candidates = blocks;
-        if (location.Page.HasValue) {
-            candidates = candidates.Where(block => block.Location.Page == location.Page);
+        if (location.PageNumber.HasValue) {
+            candidates = candidates.Where(block => block.Location.PageNumber == location.PageNumber);
         } else if (location.Slide.HasValue) {
             candidates = candidates.Where(block => block.Location.Slide == location.Slide);
         } else if (!string.IsNullOrWhiteSpace(location.Sheet)) {

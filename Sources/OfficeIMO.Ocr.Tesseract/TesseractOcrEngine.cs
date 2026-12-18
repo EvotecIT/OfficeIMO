@@ -98,7 +98,7 @@ public sealed partial class TesseractOcrEngine : IOcrEngine {
             if (processResult.StandardOutputTruncated) {
                 result.Diagnostics = (result.Diagnostics ?? Array.Empty<OcrDiagnostic>()).Concat(new[] {
                     new OcrDiagnostic {
-                        Severity = OcrDiagnosticSeverity.Warning,
+                        Severity = OfficeDiagnosticSeverity.Warning,
                         Code = "tesseract-stdout-limit",
                         Message = "Tesseract standard output exceeded its configured retention limit.",
                         Source = Id,

@@ -111,9 +111,9 @@ public sealed class UnprotectOfficeDocumentCommand : OfficeCmdlet {
     }
 
     private IDisposable Load(string path, OfficeProtectionFamily family, PdfLoadOptions? pdf) => family switch {
-        OfficeProtectionFamily.Word => WordDocument.Load(path, new WordLoadOptions { Password = Password.ToPlainText(), AccessMode = DocumentAccessMode.ReadWrite, PersistenceMode = DocumentPersistenceMode.Explicit, AllowLegacyProjection = false }),
-        OfficeProtectionFamily.Excel => ExcelDocument.Load(path, new ExcelLoadOptions { Password = Password.ToPlainText(), AccessMode = DocumentAccessMode.ReadWrite, PersistenceMode = DocumentPersistenceMode.Explicit, AllowBinaryProjection = false }),
-        OfficeProtectionFamily.PowerPoint => PowerPointDocument.Load(path, new PowerPointLoadOptions { Password = Password.ToPlainText(), AccessMode = DocumentAccessMode.ReadWrite, PersistenceMode = DocumentPersistenceMode.Explicit, AllowLegacyProjection = false }),
+        OfficeProtectionFamily.Word => WordDocument.Load(path, new WordLoadOptions { Password = Password.ToPlainText(), AccessMode = OfficeDocumentAccessMode.ReadWrite, PersistenceMode = OfficeDocumentPersistenceMode.Explicit, AllowLegacyProjection = false }),
+        OfficeProtectionFamily.Excel => ExcelDocument.Load(path, new ExcelLoadOptions { Password = Password.ToPlainText(), AccessMode = OfficeDocumentAccessMode.ReadWrite, PersistenceMode = OfficeDocumentPersistenceMode.Explicit, AllowBinaryProjection = false }),
+        OfficeProtectionFamily.PowerPoint => PowerPointDocument.Load(path, new PowerPointLoadOptions { Password = Password.ToPlainText(), AccessMode = OfficeDocumentAccessMode.ReadWrite, PersistenceMode = OfficeDocumentPersistenceMode.Explicit, AllowLegacyProjection = false }),
         _ => PdfDocument.Load(path, pdf)
     };
 
@@ -192,9 +192,9 @@ public sealed class UnprotectOfficeDocumentCommand : OfficeCmdlet {
 
     private static bool SamePath(string? input, string output) => input != null && OfficePath.AreEquivalent(input, output);
 
-    private static void CheckEditable(DocumentAccessMode access, DocumentPersistenceMode persistence, bool signed) {
-        if (access != DocumentAccessMode.ReadWrite) throw new PSArgumentException("Unprotection requires an editable document.");
-        if (persistence != DocumentPersistenceMode.Explicit) throw new PSArgumentException("Use Explicit persistence before changing protection through this command.");
+    private static void CheckEditable(OfficeDocumentAccessMode access, OfficeDocumentPersistenceMode persistence, bool signed) {
+        if (access != OfficeDocumentAccessMode.ReadWrite) throw new PSArgumentException("Unprotection requires an editable document.");
+        if (persistence != OfficeDocumentPersistenceMode.Explicit) throw new PSArgumentException("Use Explicit persistence before changing protection through this command.");
         if (signed) throw new PSInvalidOperationException("Native safe-save policy blocks rewriting signed documents.");
     }
 }

@@ -31,16 +31,16 @@ internal static class OfficeDocumentImageSource {
         token.ThrowIfCancellationRequested();
         switch (format) {
             case OfficeDocumentFormat.Word:
-                options.WordLoad.AccessMode = DocumentAccessMode.ReadOnly;
-                options.WordLoad.PersistenceMode = DocumentPersistenceMode.Explicit;
+                options.WordLoad.AccessMode = OfficeDocumentAccessMode.ReadOnly;
+                options.WordLoad.PersistenceMode = OfficeDocumentPersistenceMode.Explicit;
                 return await WordDocument.LoadAsync(path, options.WordLoad, token).ConfigureAwait(false);
             case OfficeDocumentFormat.Excel:
-                options.ExcelLoad.AccessMode = DocumentAccessMode.ReadOnly;
-                options.ExcelLoad.PersistenceMode = DocumentPersistenceMode.Explicit;
+                options.ExcelLoad.AccessMode = OfficeDocumentAccessMode.ReadOnly;
+                options.ExcelLoad.PersistenceMode = OfficeDocumentPersistenceMode.Explicit;
                 return await ExcelDocument.LoadAsync(path, options.ExcelLoad, token).ConfigureAwait(false);
             case OfficeDocumentFormat.PowerPoint:
-                options.PowerPointLoad.AccessMode = DocumentAccessMode.ReadOnly;
-                options.PowerPointLoad.PersistenceMode = DocumentPersistenceMode.Explicit;
+                options.PowerPointLoad.AccessMode = OfficeDocumentAccessMode.ReadOnly;
+                options.PowerPointLoad.PersistenceMode = OfficeDocumentPersistenceMode.Explicit;
                 return await PowerPointDocument.LoadAsync(path, options.PowerPointLoad, token).ConfigureAwait(false);
             case OfficeDocumentFormat.Pdf: return await PdfDocument.LoadAsync(path, options.PdfLoad, token).ConfigureAwait(false);
             case OfficeDocumentFormat.Visio: return await VisioDocument.LoadAsync(path, options.VisioLoad, token).ConfigureAwait(false);

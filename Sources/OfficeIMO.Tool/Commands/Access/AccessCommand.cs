@@ -149,7 +149,7 @@ CSV escapes formula-like text. XLSX writes text as literal cells.
     internal static AccessLoadOptions CreateLoadOptions(AccessArguments arguments) {
         bool export = arguments.Operation is AccessOperation.ExportTable or AccessOperation.ExportAttachments;
         var options = new AccessLoadOptions {
-            AccessMode = arguments.Operation is AccessOperation.Convert or AccessOperation.Edit ? DocumentAccessMode.ReadWrite : DocumentAccessMode.ReadOnly,
+            AccessMode = arguments.Operation is AccessOperation.Convert or AccessOperation.Edit ? OfficeDocumentAccessMode.ReadWrite : OfficeDocumentAccessMode.ReadOnly,
             DecodeApplicationObjects = !export,
             TableNames = export ? [arguments.Table!] : null
         };

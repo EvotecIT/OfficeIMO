@@ -66,8 +66,8 @@ public sealed partial class OfficeWorkflowRunner {
                     diagnostics.Add(WorkflowDiagnostics.Create((diagnostic.Code == null || string.IsNullOrWhiteSpace(diagnostic.Code)) ? "OcrProviderDiagnostic" : diagnostic.Code,
                         (diagnostic.Message == null || string.IsNullOrWhiteSpace(diagnostic.Message)) ? "The OCR provider reported a recognition condition." : diagnostic.Message,
                         diagnostic.Severity switch {
-                            OcrDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
-                            OcrDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+                            OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                            OfficeDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
                             _ => OfficeDiagnosticSeverity.Information
                         },
                         "recognize", new Dictionary<string, string> {
@@ -131,7 +131,7 @@ public sealed partial class OfficeWorkflowRunner {
         } catch (OperationCanceledException error) when (cancellationToken.IsCancellationRequested) {
             ReportInputStagingCleanupFailure(error, diagnostics);
             inputs.Cleanup(diagnostics);
-            return new PdfSearchableWorkflowResult(OfficeWorkflowStatus.Cancelled, null, "OCR cancelled before publication.", words, pages, providerName, diagnostics);
+            return new PdfSearchableWorkflowResult(OfficeWorkflowStatus.Canceled, null, "OCR cancelled before publication.", words, pages, providerName, diagnostics);
         } catch (Exception error) when (error is not OutOfMemoryException and not StackOverflowException) {
             ReportInputStagingCleanupFailure(error, diagnostics);
             inputs.Cleanup(diagnostics);

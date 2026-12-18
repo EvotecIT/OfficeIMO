@@ -26,13 +26,13 @@ public sealed partial class EpubDocument {
 
     /// <summary>Inspects concealed machine-readable HTML across a bounded EPUB file.</summary>
     public static OfficeContentSafetyReport InspectContentSafety(
-        string filePath,
+        string path,
         OfficeContentSafetyOptions? options = null,
         EpubLoadOptions? readOptions = null,
         CancellationToken cancellationToken = default) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
         OfficeContentSafetyOptions effective = options ?? new OfficeContentSafetyOptions();
-        byte[] input = OfficeContentSafetyInputGuard.ReadAllBytes(filePath, effective, inspectZipPackage: true, cancellationToken);
+        byte[] input = OfficeContentSafetyInputGuard.ReadAllBytes(path, effective, inspectZipPackage: true, cancellationToken);
         return InspectContentSafety(input, effective, readOptions, cancellationToken);
     }
 

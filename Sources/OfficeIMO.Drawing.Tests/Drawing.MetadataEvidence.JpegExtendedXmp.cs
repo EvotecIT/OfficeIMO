@@ -113,10 +113,10 @@ public sealed partial class ImageMetadataEvidenceTests {
     }
 
     [Theory]
-    [InlineData(OfficeIMO.OfficeHiddenDataKind.ImageMetadata, true)]
-    [InlineData(OfficeIMO.OfficeHiddenDataKind.Provenance, false)]
-    [InlineData(OfficeIMO.OfficeHiddenDataKind.Provenance | OfficeIMO.OfficeHiddenDataKind.ImageMetadata, false)]
-    public void HiddenDataCleanupReportsTheAiDeclarationOfAJpegWithManyDocumentAncestors(OfficeIMO.OfficeHiddenDataKind kinds, bool keepsDeclaration) {
+    [InlineData(OfficeIMO.OfficeHiddenDataKinds.ImageMetadata, true)]
+    [InlineData(OfficeIMO.OfficeHiddenDataKinds.Provenance, false)]
+    [InlineData(OfficeIMO.OfficeHiddenDataKinds.Provenance | OfficeIMO.OfficeHiddenDataKinds.ImageMetadata, false)]
+    public void HiddenDataCleanupReportsTheAiDeclarationOfAJpegWithManyDocumentAncestors(OfficeIMO.OfficeHiddenDataKinds kinds, bool keepsDeclaration) {
         byte[] jpeg = ApplyXmp("<rdf:Description rdf:about='' xmlns:photoshop='http://ns.adobe.com/photoshop/1.0/' xmlns:xmp='http://ns.adobe.com/xap/1.0/' xmp:CreatorTool='Midjourney'><photoshop:DocumentAncestors><rdf:Bag>" +
             string.Concat(Enumerable.Range(0, 40_000).Select(index => "<rdf:li>xmp.did:" + index + "</rdf:li>")) + "</rdf:Bag></photoshop:DocumentAncestors></rdf:Description>");
         var collector = new OfficeIMO.Core.Internal.OfficeHiddenDataCollector("probe", new OfficeIMO.OfficeHiddenDataOptions { Kinds = kinds });
@@ -125,12 +125,12 @@ public sealed partial class ImageMetadataEvidenceTests {
 
         byte[]? profile = OfficeImageMetadata.Read(Assert.IsType<byte[]>(cleaned)).XmpProfile;
         string xmp = profile == null ? string.Empty : Encoding.UTF8.GetString(profile);
-        bool removesMetadata = (kinds & OfficeIMO.OfficeHiddenDataKind.ImageMetadata) != 0;
+        bool removesMetadata = (kinds & OfficeIMO.OfficeHiddenDataKinds.ImageMetadata) != 0;
         Assert.Equal(keepsDeclaration, xmp.Contains("Midjourney"));
         Assert.Equal(!removesMetadata, xmp.Contains("DocumentAncestors"));
         OfficeIMO.OfficeHiddenDataReport report = collector.Build();
-        Assert.Equal(removesMetadata, Assert.Single(report.GetFindings(OfficeIMO.OfficeHiddenDataKind.ImageMetadata)).Outcome == OfficeIMO.OfficeHiddenDataOutcome.Removed);
-        Assert.Equal(!keepsDeclaration, Assert.Single(report.GetFindings(OfficeIMO.OfficeHiddenDataKind.Provenance)).Outcome == OfficeIMO.OfficeHiddenDataOutcome.Removed);
+        Assert.Equal(removesMetadata, Assert.Single(report.GetFindings(OfficeIMO.OfficeHiddenDataKinds.ImageMetadata)).Outcome == OfficeIMO.OfficeHiddenDataOutcome.Removed);
+        Assert.Equal(!keepsDeclaration, Assert.Single(report.GetFindings(OfficeIMO.OfficeHiddenDataKinds.Provenance)).Outcome == OfficeIMO.OfficeHiddenDataOutcome.Removed);
     }
 
     [Theory]

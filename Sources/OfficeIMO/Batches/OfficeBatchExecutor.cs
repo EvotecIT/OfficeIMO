@@ -103,7 +103,7 @@ internal static partial class OfficeBatchExecutor {
                     else if (item.Status == OfficeBatchItemStatus.Completed) {
                         Interlocked.Increment(ref completed);
                         if (item.Reused) Interlocked.Increment(ref reused);
-                    } else if (item.Status == OfficeBatchItemStatus.Cancelled) cancelled = true;
+                    } else if (item.Status == OfficeBatchItemStatus.Canceled) cancelled = true;
                     else Interlocked.Increment(ref failed);
                     progress?.Report(item);
                 }).ConfigureAwait(false);
@@ -192,7 +192,7 @@ internal static partial class OfficeBatchExecutor {
             OfficeConversionReport? publicReport = result.Report == null ? null : new OfficeConversionReport(
                 result.Report.Source, result.Report.Target, result.Succeeded ? output : null,
                 result.Report.ItemsWritten, result.Report.Elapsed, result.Report.Diagnostics);
-            if (result.Status == OfficeBatchItemStatus.Cancelled) return new(input, output, result.Status, false, result.Summary, result.Diagnostics) { Report = publicReport };
+            if (result.Status == OfficeBatchItemStatus.Canceled) return new(input, output, result.Status, false, result.Summary, result.Diagnostics) { Report = publicReport };
             string? outputHash = result.Succeeded
                 ? await HashFileAsync(stagingPath, settings.OutputDirectory, settings.MaxOutputBytes, CancellationToken.None).ConfigureAwait(false) : null;
             if (result.Succeeded) {
@@ -215,7 +215,7 @@ internal static partial class OfficeBatchExecutor {
                 await CompletePublicationAsync(settings, input, output, receiptPath, completedReceipt, token, publicationGuard, resourceRoot, resourceIdentity).ConfigureAwait(false);
             return new(input, output, result.Status, false, result.Summary, result.Diagnostics) { Report = publicReport };
         } catch (OperationCanceledException) when (token.IsCancellationRequested) {
-            return new(input, output, OfficeBatchItemStatus.Cancelled, false, "Batch item cancelled; completed outputs remain available.", []);
+            return new(input, output, OfficeBatchItemStatus.Canceled, false, "Batch item cancelled; completed outputs remain available.", []);
         } catch (Exception error) when (error is not OutOfMemoryException and not StackOverflowException) {
             // Never replace an earlier receipt after changed-source or output-integrity failures.
             return new(input, output, OfficeBatchItemStatus.Failed, false, error.Message, []);

@@ -15,7 +15,7 @@ public sealed partial class ProjectDocument {
         LoadTemplate(options, () => Load(stream, options, cancellationToken));
 
     private static ProjectDocument LoadTemplate(ProjectLoadOptions? options, Func<ProjectDocument> load) {
-        if (options?.PersistenceMode == DocumentPersistenceMode.SaveOnDispose || options?.AccessMode == DocumentAccessMode.ReadOnly)
+        if (options?.PersistenceMode == OfficeDocumentPersistenceMode.SaveOnDispose || options?.AccessMode == OfficeDocumentAccessMode.ReadOnly)
             throw new ArgumentException("Template authoring requires explicit persistence and read/write access.", nameof(options));
         var document = load();
         document._path = null; document._associatedStream = null; document._associatedFormat = document.NativeInfo?.Profile.Format(false) ?? ProjectFileFormat.Mpp14;
@@ -28,11 +28,11 @@ public sealed partial class ProjectDocument {
         ProjectFileFormat requested = options.Format;
         if (path != null) {
             var inferred = FormatFromPath(path);
-            if (requested != ProjectFileFormat.Automatic && requested != inferred &&
+            if (requested != ProjectFileFormat.Auto && requested != inferred &&
                 !(inferred == ProjectFileFormat.Mpp14 && (requested == ProjectFileFormat.Mpp12 || requested == ProjectFileFormat.Mpp9 || requested == ProjectFileFormat.Mpp8)) &&
                 !(inferred == ProjectFileFormat.Mpt14 && (requested == ProjectFileFormat.Mpt12 || requested == ProjectFileFormat.Mpt9 || requested == ProjectFileFormat.Mpt8)))
                 throw new ArgumentException("The requested Project format does not match the destination extension.", nameof(options));
-            if (requested != ProjectFileFormat.Automatic) return requested;
+            if (requested != ProjectFileFormat.Auto) return requested;
             if (IsNativeFormat(inferred)) {
                 var profile = IsNativeFormat(_associatedFormat)
                     ? ProjectNativeProfile.ForFormat(_associatedFormat) : NativeInfo?.Profile;
@@ -40,11 +40,11 @@ public sealed partial class ProjectDocument {
             }
             return inferred;
         }
-        if (requested != ProjectFileFormat.Automatic) return requested;
-        if (_associatedFormat != ProjectFileFormat.Automatic) return _associatedFormat;
+        if (requested != ProjectFileFormat.Auto) return requested;
+        if (_associatedFormat != ProjectFileFormat.Auto) return _associatedFormat;
         return MpxSource != null ? ProjectFileFormat.Mpx4 : NativeInfo == null ? ProjectFileFormat.Xml : NativeInfo.Profile.Format(NativeInfo.IsTemplate);
     }
-    private static bool IsNativeFormat(ProjectFileFormat format) => format != ProjectFileFormat.Automatic && format != ProjectFileFormat.Xml && format != ProjectFileFormat.Mpx4;
+    private static bool IsNativeFormat(ProjectFileFormat format) => format != ProjectFileFormat.Auto && format != ProjectFileFormat.Xml && format != ProjectFileFormat.Mpx4;
     private static ProjectFileFormat FormatFromPath(string path) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         RejectGlobalTemplate(path);

@@ -369,7 +369,7 @@ if (args.Length == 3 && args[0] == "--edit-schema") {
     var product = input.Tables["Products"].Columns["CompanyId"];
     input.Relationships.Add("Temporary", company, product);
     input.Relationships.Remove("Temporary");
-    input.Relationships.Add("CompanyProducts", company, product, AccessCascade.Update | AccessCascade.Delete);
+    input.Relationships.Add("CompanyProducts", company, product, AccessCascades.Update | AccessCascades.Delete);
     var companies = input.Tables["Companies"];
     companies.EditRows(new[] { AccessRowEdit.ChangeKey(1, 4), AccessRowEdit.Insert(2, new AccessRowValues { ["Title"] = "Discard" }) });
     products.EditRows(new[] { AccessRowEdit.Insert(25, new AccessRowValues { ["CompanyId"] = 2, ["Code"] = "Discard" }) });
@@ -795,7 +795,7 @@ ExpectUnsupported(() => database.Save("contacts.accdb"));
 ExpectUnsupported(() => database.AssessSave("contacts.mdb", new AccessSaveOptions { LossPolicy = OfficeLossPolicy.Fail }).ThrowIfLoss());
 
 foreach (string file in new[] { "jet4.mdb", "ace12.accdb" }) {
-    using AccessDocument source = await AccessDocument.LoadAsync(Path.Combine(corpus, file), new AccessLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+    using AccessDocument source = await AccessDocument.LoadAsync(Path.Combine(corpus, file), new AccessLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
     source.ValidateSourceIdentity();
     Require(source.CatalogStatus == AccessCatalogStatus.Decoded && source.Forms.CatalogStatus == AccessCatalogStatus.Decoded && source.VbaProject.CatalogStatus == AccessCatalogStatus.Decoded, "Separate native inventories");
     Require(source.Tables["Contacts"].Indexes["PK_Contacts"].IsPrimaryKey && source.Relationships.Count == 1, "Native schema");

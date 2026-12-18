@@ -554,7 +554,7 @@ public sealed partial class HtmlRenderingTests {
         PdfCore.PdfDocumentConversionResult result = await OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToPdfWithEvidenceAsync(options);
         byte[] pdf = result.ToBytes();
         PdfCore.PdfReadDocument read = PdfCore.PdfReadDocument.Open(pdf);
-        (double width, double height) = read.Pages[0].GetPageSize();
+        (double width, double height) = read.Pages[0].GetPageSizeInPoints();
 
         Assert.Equal(288D, width, 2);
         Assert.Equal(216D, height, 2);

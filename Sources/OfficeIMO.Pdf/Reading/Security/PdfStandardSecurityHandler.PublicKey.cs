@@ -32,7 +32,7 @@ internal sealed partial class PdfStandardSecurityHandler {
         };
 
         if (publicKeyDecryption is null) {
-            throw new PdfRecipientCertificateRequiredException(
+            throw new OfficePasswordException(OfficeLimitOwners.Pdf, OfficePasswordFailureReason.CertificateRequired,
                 "This PDF is encrypted for certificate recipients. Set PdfLoadOptions.PublicKeyDecryption with a security provider and a recipient certificate that has its private key.");
         }
 
@@ -249,11 +249,11 @@ internal sealed partial class PdfStandardSecurityHandler {
         }
 
         if (failures.Count > 0) {
-            throw new PdfRecipientDecryptionException(
+            throw new OfficePasswordException(OfficeLimitOwners.Pdf, OfficePasswordFailureReason.CertificateRejected,
                 "A supplied certificate could not open the PDF public-key recipient data: " + failures[0]);
         }
 
-        throw new PdfRecipientNotFoundException(
+        throw new OfficePasswordException(OfficeLimitOwners.Pdf, OfficePasswordFailureReason.CertificateNotRecipient,
             "None of the supplied certificates matches a recipient of this public-key encrypted PDF.");
     }
 

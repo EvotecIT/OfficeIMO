@@ -149,15 +149,15 @@ public sealed partial class RtfLosslessEditor {
             rawText: "\\" + controlName + value.Value.ToString(CultureInfo.InvariantCulture)));
     }
 
-    private static void AddFileSourceControls(List<RtfNode> children, RtfFileSource sources) {
-        AddFileSourceControl(children, sources, RtfFileSource.Mac, "fvalidmac");
-        AddFileSourceControl(children, sources, RtfFileSource.Dos, "fvaliddos");
-        AddFileSourceControl(children, sources, RtfFileSource.Ntfs, "fvalidntfs");
-        AddFileSourceControl(children, sources, RtfFileSource.Hpfs, "fvalidhpfs");
-        AddFileSourceControl(children, sources, RtfFileSource.Network, "fnetwork");
+    private static void AddFileSourceControls(List<RtfNode> children, RtfFileSources sources) {
+        AddFileSourceControl(children, sources, RtfFileSources.Mac, "fvalidmac");
+        AddFileSourceControl(children, sources, RtfFileSources.Dos, "fvaliddos");
+        AddFileSourceControl(children, sources, RtfFileSources.Ntfs, "fvalidntfs");
+        AddFileSourceControl(children, sources, RtfFileSources.Hpfs, "fvalidhpfs");
+        AddFileSourceControl(children, sources, RtfFileSources.Network, "fnetwork");
     }
 
-    private static void AddFileSourceControl(List<RtfNode> children, RtfFileSource sources, RtfFileSource flag, string controlName) {
+    private static void AddFileSourceControl(List<RtfNode> children, RtfFileSources sources, RtfFileSources flag, string controlName) {
         if ((sources & flag) != flag) {
             return;
         }

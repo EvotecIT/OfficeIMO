@@ -1105,7 +1105,7 @@ public sealed class ReaderDocumentReaderTests {
             var chunks = OfficeIMO.Reader.Tests.ReaderTestReaders.All.Enumerate(path).ToList();
             Assert.NotEmpty(chunks);
             Assert.Contains(chunks, c => c.Kind == ReaderInputKind.Pdf);
-            Assert.Contains(chunks, c => c.Location.Page.HasValue && c.Location.Page.Value >= 1);
+            Assert.Contains(chunks, c => c.Location.PageNumber.HasValue && c.Location.PageNumber.Value >= 1);
             var pdfChunk = Assert.Single(chunks, c => c.Kind == ReaderInputKind.Pdf);
             Assert.NotNull(pdfChunk.Markdown);
             Assert.Contains("# PDF Title", pdfChunk.Markdown, StringComparison.Ordinal);

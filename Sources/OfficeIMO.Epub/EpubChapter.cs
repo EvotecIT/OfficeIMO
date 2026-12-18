@@ -4,6 +4,8 @@ namespace OfficeIMO.Epub;
 /// Represents an extracted EPUB chapter-like content unit.
 /// </summary>
 public sealed class EpubChapter {
+    internal EpubChapter() { }
+
     /// <summary>
     /// 1-based chapter order.
     /// </summary>

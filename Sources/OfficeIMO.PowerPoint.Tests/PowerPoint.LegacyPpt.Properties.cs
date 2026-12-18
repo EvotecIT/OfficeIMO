@@ -128,10 +128,10 @@ namespace OfficeIMO.Tests {
             using var input = new MemoryStream(bytes, writable: false);
             using PowerPointDocument reopened =
                 PowerPointDocument.Load(input, new PowerPointLoadOptions {
-                    AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly
+                    AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly
                 });
 
-            Assert.Equal(OfficeIMO.DocumentAccessMode.ReadOnly,
+            Assert.Equal(OfficeIMO.OfficeDocumentAccessMode.ReadOnly,
                 reopened.AccessMode);
             Assert.Equal(PowerPointFileFormat.Ppt, reopened.SourceFormat);
             Assert.Equal("Read-only metadata",

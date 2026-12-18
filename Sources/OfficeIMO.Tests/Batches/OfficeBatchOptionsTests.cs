@@ -178,10 +178,10 @@ public sealed class OfficeBatchOptionsTests {
         var job = scope.Job() with { ResumeFrom = Path.Combine(scope.State, "plan.json"), MaxParallelism = 1 };
         using var cancellation = new CancellationTokenSource(); var progress = new CancelAfterFirstCompletion(cancellation);
         OfficeBatchReport interrupted = await OfficeConverter.ConvertBatchAsync(job, progress, cancellation.Token);
-        Assert.True(interrupted.Summary.Cancelled); Assert.Equal(1, interrupted.Summary.Completed);
+        Assert.True(interrupted.Summary.Canceled); Assert.Equal(1, interrupted.Summary.Completed);
         string output = Assert.IsType<string>(progress.OutputPath); byte[] firstBytes = File.ReadAllBytes(output); Assert.NotEmpty(firstBytes);
         OfficeBatchReport resumed = await OfficeConverter.ConvertBatchAsync(job);
-        Assert.False(resumed.Summary.Cancelled); Assert.Equal(2, resumed.Summary.Completed); Assert.Equal(1, resumed.Summary.Reused); Assert.Equal(0, resumed.Summary.Failed);
+        Assert.False(resumed.Summary.Canceled); Assert.Equal(2, resumed.Summary.Completed); Assert.Equal(1, resumed.Summary.Reused); Assert.Equal(0, resumed.Summary.Failed);
         Assert.Equal(firstBytes, File.ReadAllBytes(output)); Assert.Equal(2, Directory.GetFiles(scope.Output, "*.pdf").Length);
     }
 
@@ -193,7 +193,7 @@ public sealed class OfficeBatchOptionsTests {
         var job = scope.Job() with { ResumeFrom = checkpointed ? Path.Combine(scope.State, "plan.json") : null, MaxFiles = 1 };
         OfficeBatchReport refused = await OfficeConverter.ConvertBatchAsync(job);
         Assert.Contains("file limit", OfficeBatchReport.Parse(refused.ToJson()).Summary.FailureSummary);
-        Assert.Equal(0, refused.Summary.Completed); Assert.False(refused.Summary.Cancelled);
+        Assert.Equal(0, refused.Summary.Completed); Assert.False(refused.Summary.Canceled);
         Assert.False(Directory.Exists(scope.Output)); Assert.False(Directory.Exists(scope.State));
         job.MaxFiles = 2; OfficeBatchReport converted = await OfficeConverter.ConvertBatchAsync(job);
         Assert.Null(converted.Summary.FailureSummary); Assert.Equal(2, converted.Summary.Completed);

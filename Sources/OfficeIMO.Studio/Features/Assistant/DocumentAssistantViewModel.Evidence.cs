@@ -24,14 +24,14 @@ internal sealed partial class DocumentAssistantViewModel {
             using var stream = new MemoryStream(source.Bytes, writable: false);
             var readerOptions = source.ReaderOptions?.Clone() ?? ReaderPdfOptions.CreateOfficeIMOProfile();
             readerOptions.IncludeMixedPageOcrCandidates = true;
-            OfficeAiDocument document = await OfficeAiDocument.ReadAsync(new OfficeDocumentReaderBuilder().AddPdfHandler(readerOptions).Build(),
+            OfficeAIDocument document = await OfficeAIDocument.ReadAsync(new OfficeDocumentReaderBuilder().AddPdfHandler(readerOptions).Build(),
                 stream, source.Name, cancellationToken: cancellation.Token);
             if (_disposed || generation != _generation || cancellation.IsCancellationRequested || !source.IsCurrent()) return;
             if (_snapshotHash != document.SnapshotHash) { _history.Clear(); Messages.Clear(); LastAnswerText = string.Empty; }
             _source = source with { Bytes = [] };
             _snapshotHash = document.SnapshotHash;
             _preparedDocument = document;
-            _readiness = OfficeAiEvidenceReadiness.Inspect(document, source.Page.HasValue ? [source.Page.Value] : null);
+            _readiness = OfficeAIEvidenceReadiness.Inspect(document, source.Page.HasValue ? [source.Page.Value] : null);
             EvidenceSummary = _localizer.FormatOrDefault("Assistant.EvidenceReady",
                 "Pages: {0} · Text items: {1} · Characters: {2:N0}. Pages without extractable text: {3}. Prepared locally in {4:N0} ms.",
                 _readiness.Pages.Count, _readiness.TextItems, _readiness.TextCharacters, _readiness.PagesWithoutText.Count, timer.Elapsed.TotalMilliseconds);

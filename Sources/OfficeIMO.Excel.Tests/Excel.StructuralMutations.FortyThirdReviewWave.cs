@@ -102,8 +102,8 @@ namespace OfficeIMO.Tests {
             sheet.Protect();
             sheet.SetAllowedEditRange("Source", new[] { "A1" });
             sheet.SetAllowedEditRange("Destination", new[] { "C1" });
-            sheet.AddIgnoredErrorRegion(new[] { "A1" }, ExcelIgnoredErrorKind.NumberStoredAsText);
-            sheet.AddIgnoredErrorRegion(new[] { "C1" }, ExcelIgnoredErrorKind.Formula);
+            sheet.AddIgnoredErrorRegion(new[] { "A1" }, ExcelIgnoredErrorKinds.NumberStoredAsText);
+            sheet.AddIgnoredErrorRegion(new[] { "C1" }, ExcelIgnoredErrorKinds.Formula);
 
             sheet.Range("A1").MoveTo("C1");
 
@@ -118,7 +118,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(new[] { "C1" }, allowed.Ranges);
             ExcelIgnoredErrorRegionInfo ignored = Assert.Single(sheet.GetIgnoredErrorRegions());
             Assert.Equal(new[] { "C1" }, ignored.Ranges);
-            Assert.Equal(ExcelIgnoredErrorKind.NumberStoredAsText, ignored.Errors);
+            Assert.Equal(ExcelIgnoredErrorKinds.NumberStoredAsText, ignored.Errors);
             Assert.Empty(document.StructuralFindings());
         }
     }

@@ -25,7 +25,7 @@ public sealed partial class DocumentAssistantTests {
             byte[] bytes = PdfDocument.Create(document => document.Page(page => page.Content(content => content.Paragraph("A source sentence.")))).ToBytes();
             string? operation = null;
             using var model = new DocumentAssistantViewModel(connections, _ => new(bytes, "source.pdf", null, () => true),
-                _ => { }, services.Localizer, (profile, _, _) => Task.FromResult<IOfficeAiExecutor>(new FixtureExecutor(profile, request => {
+                _ => { }, services.Localizer, (profile, _, _) => Task.FromResult<IOfficeAIExecutor>(new FixtureExecutor(profile, request => {
                     using var input = JsonDocument.Parse(request.InputJson);
                     operation = input.RootElement.GetProperty("operation").GetString();
                     return Task.FromResult(Answer(request));

@@ -108,27 +108,27 @@ OfficeIMO.Word.Markdown.WordMarkdownImageHintPrecedence.LayoutThenMarkdown = 1 -
 OfficeIMO.Word.Markdown.WordMarkdownImageHintPrecedence.MarkdownThenLayout = 0 -> OfficeIMO.Word.Markdown.WordMarkdownImageHintPrecedence
 OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic
 OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.Context.get -> string!
-OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.Context.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.Context.init -> void
 OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.EffectiveMaxHeight.get -> OfficeIMO.OfficeLength?
-OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.EffectiveMaxHeight.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.EffectiveMaxHeight.init -> void
 OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.EffectiveMaxWidth.get -> OfficeIMO.OfficeLength?
-OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.EffectiveMaxWidth.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.EffectiveMaxWidth.init -> void
 OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.FinalHeight.get -> OfficeIMO.OfficeLength?
-OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.FinalHeight.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.FinalHeight.init -> void
 OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.FinalWidth.get -> OfficeIMO.OfficeLength?
-OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.FinalWidth.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.FinalWidth.init -> void
 OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.NaturalHeight.get -> OfficeIMO.OfficeLength?
-OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.NaturalHeight.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.NaturalHeight.init -> void
 OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.NaturalWidth.get -> OfficeIMO.OfficeLength?
-OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.NaturalWidth.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.NaturalWidth.init -> void
 OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.RequestedHeight.get -> OfficeIMO.OfficeLength?
-OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.RequestedHeight.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.RequestedHeight.init -> void
 OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.RequestedWidth.get -> OfficeIMO.OfficeLength?
-OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.RequestedWidth.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.RequestedWidth.init -> void
 OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.ScaledByLayout.get -> bool
-OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.ScaledByLayout.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.ScaledByLayout.init -> void
 OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.Source.get -> string!
-OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.Source.set -> void
+OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.Source.init -> void
 OfficeIMO.Word.Markdown.WordMarkdownImageLayoutDiagnostic.WordMarkdownImageLayoutDiagnostic() -> void
 OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptions
 OfficeIMO.Word.Markdown.WordMarkdownImageLayoutOptions.AllowUpscale.get -> bool

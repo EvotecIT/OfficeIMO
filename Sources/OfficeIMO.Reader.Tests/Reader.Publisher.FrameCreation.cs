@@ -50,7 +50,7 @@ public sealed class ReaderPublisherFrameCreationTests {
         Assert.Equal(OfficeDocumentPageProvenance.Native, result.GetPageProvenance());
         Assert.Null(result.Source.SourceHash);
         Assert.Null(result.Source.Length);
-        Assert.All(result.Blocks, block => Assert.Null(block.Location.Page));
+        Assert.All(result.Blocks, block => Assert.Null(block.Location.PageNumber));
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "PUB_READER_LAYOUT_OMITTED");
 
         document.ReplaceStoryParagraphs(original.StoryId, new[] {

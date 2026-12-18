@@ -105,15 +105,15 @@ public sealed partial class PdfBatchExportViewModel : ObservableObject, IDisposa
             _hasRun = true;
             OnPropertyChanged(nameof(RunLabel));
             Status = _localizer.FormatOrDefault(result.FailureSummary is not null ? "Conversion.BatchExport.StoppedResult"
-                    : result.Cancelled ? "Conversion.BatchExport.CancelledResult" : "Conversion.BatchExport.FinishedResult",
+                    : result.Canceled ? "Conversion.BatchExport.CancelledResult" : "Conversion.BatchExport.FinishedResult",
                 result.FailureSummary is not null ? "Stopped: {0} completed, {1} reused, {2} failed, {3} skipped. Completed outputs remain available."
-                    : result.Cancelled ? "Cancelled: {0} completed, {1} reused, {2} failed, {3} skipped." : "Finished: {0} completed, {1} reused, {2} failed, {3} skipped.",
+                    : result.Canceled ? "Cancelled: {0} completed, {1} reused, {2} failed, {3} skipped." : "Finished: {0} completed, {1} reused, {2} failed, {3} skipped.",
                 result.Completed, result.Reused, result.Failed, result.Skipped);
             if (result.FailureSummary is { } batchFailure) Status += " " + batchFailure;
             if (progress.FirstFailure is { } failure) Status += " " + failure;
             OfficeWorkflowStatus outcome = progress.HasUnconfirmed ? OfficeWorkflowStatus.Unconfirmed
                 : result.FailureSummary is not null ? OfficeWorkflowStatus.Failed
-                : result.Cancelled ? OfficeWorkflowStatus.Cancelled : result.Failed > 0 ? OfficeWorkflowStatus.Failed : OfficeWorkflowStatus.Completed;
+                : result.Canceled ? OfficeWorkflowStatus.Canceled : result.Failed > 0 ? OfficeWorkflowStatus.Failed : OfficeWorkflowStatus.Completed;
             bool hasVerifiedOutput = result.Completed > 0 || result.Reused > 0;
             if (recorded is not null) {
                 _jobs!.RecordRun(job, recorded, reportPath!);
@@ -125,7 +125,7 @@ public sealed partial class PdfBatchExportViewModel : ObservableObject, IDisposa
             }
         } catch (OperationCanceledException) when (cancellation.IsCancellationRequested) {
             Status = _localizer.GetOrDefault("Conversion.BatchExport.Cancelled", "Batch cancelled. Completed files remain available.");
-            job?.CompleteBatch(OfficeWorkflowStatus.Cancelled, progress.Completed > 0 ? request.OutputDirectory : null, Status, [], progress.Completed > 0, isDirectoryOutput: true);
+            job?.CompleteBatch(OfficeWorkflowStatus.Canceled, progress.Completed > 0 ? request.OutputDirectory : null, Status, [], progress.Completed > 0, isDirectoryOutput: true);
         }
         catch (Exception error) when (error is not OutOfMemoryException and not StackOverflowException) {
             Status = error.Message;

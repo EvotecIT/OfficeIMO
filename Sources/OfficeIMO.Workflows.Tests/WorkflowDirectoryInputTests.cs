@@ -54,7 +54,7 @@ public sealed class WorkflowDirectoryInputTests {
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         var cancelled = await new OfficeWorkflowRunner().AssemblePdfAsync(fixture.Request(), cancellationToken: cancellation.Token);
-        Assert.Equal(OfficeWorkflowStatus.Cancelled, cancelled.Status);
+        Assert.Equal(OfficeWorkflowStatus.Canceled, cancelled.Status);
         Assert.False(System.IO.File.Exists(fixture.Output));
     }
 

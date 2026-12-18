@@ -565,11 +565,11 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Embeds an object with custom options.
         /// </summary>
-        /// <param name="filePath">Path to the object file.</param>
+        /// <param name="path">Path to the object file.</param>
         /// <param name="options">Embedding options.</param>
         /// <returns>The created embedded object.</returns>
-        public WordEmbeddedObject AddEmbeddedObject(string filePath, WordEmbeddedObjectOptions? options = null) {
-            return this.AddParagraph().AddEmbeddedObject(filePath, options);
+        public WordEmbeddedObject AddEmbeddedObject(string path, WordEmbeddedObjectOptions? options = null) {
+            return this.AddParagraph().AddEmbeddedObject(path, options);
         }
 
         /// <summary>

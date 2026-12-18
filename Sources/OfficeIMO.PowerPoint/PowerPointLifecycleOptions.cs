@@ -4,7 +4,7 @@ using OfficeIMO.PowerPoint.LegacyPpt;
 namespace OfficeIMO.PowerPoint {
     /// <summary>Controls creation and persistence of a PowerPoint presentation.</summary>
     [PowerForge.Fluent.Fluent]
-    public sealed class PowerPointCreateOptions : DocumentCreateOptions {
+    public sealed class PowerPointCreateOptions : OfficeCreateOptions {
         /// <summary>
         /// Optional `.pptx` or `.potx` template copied into a new presentation with its masters, layouts, theme, and assets.
         /// <see cref="TemplateSlides"/> selects which of its slides are kept.
@@ -27,7 +27,7 @@ namespace OfficeIMO.PowerPoint {
 
     /// <summary>Controls access, persistence, and package behavior when loading a PowerPoint presentation.</summary>
     [PowerForge.Fluent.Fluent]
-    public sealed class PowerPointLoadOptions : DocumentLoadOptions {
+    public sealed class PowerPointLoadOptions : OfficeLoadOptions {
         /// <summary>Returns an independent copy, so one call can change it without changing the options another call uses.</summary>
         public PowerPointLoadOptions Clone() => Snapshot();
 

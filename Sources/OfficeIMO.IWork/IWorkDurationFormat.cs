@@ -20,6 +20,8 @@ public sealed class IWorkDurationFormat {
 
 /// <summary>Qualified native duration units.</summary>
 public enum IWorkDurationUnit {
+    /// <summary>No unit. The default value; native duration formats always name a unit.</summary>
+    None = 0,
     /// <summary>Total elapsed days.</summary>
     Day = 2,
     /// <summary>Total elapsed hours.</summary>

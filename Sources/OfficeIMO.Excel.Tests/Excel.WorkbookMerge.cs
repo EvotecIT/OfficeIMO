@@ -17,7 +17,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var target = ExcelDocument.Create(targetPath))
-            using (var source = ExcelDocument.Load(sourcePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var source = ExcelDocument.Load(sourcePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 target.AddSheet("Summary");
                 ExcelWorkbookMergeResult result = target.MergeWorkbookFrom(source, new ExcelWorkbookMergeOptions {
                     SheetNames = new[] { "South" },
@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests {
                 target.Save();
             }
 
-            using (var reloaded = ExcelDocument.Load(targetPath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var reloaded = ExcelDocument.Load(targetPath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 Assert.True(reloaded["Imported South"].TryGetCellText(1, 1, out var importedValue));
                 Assert.Equal("South value", importedValue);
             }
@@ -50,7 +50,7 @@ namespace OfficeIMO.Tests {
 
             sourceStream.Position = 0;
             using (var target = ExcelDocument.Create(targetStream))
-            using (var source = ExcelDocument.Load(sourceStream, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var source = ExcelDocument.Load(sourceStream, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 target.AddSheet("Target");
                 ExcelWorkbookMergeResult result = target.MergeWorkbookFrom(source);
 
@@ -61,7 +61,7 @@ namespace OfficeIMO.Tests {
             }
 
             targetStream.Position = 0;
-            using var reloaded = ExcelDocument.Load(targetStream, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var reloaded = ExcelDocument.Load(targetStream, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.Equal(2, reloaded.Sheets.Count);
             Assert.True(reloaded["Source"].TryGetCellText(1, 1, out var value));
             Assert.Equal("Imported", value);
@@ -110,7 +110,7 @@ namespace OfficeIMO.Tests {
             AddWorkbookDefinedName(sourcePath, "TotalWithTax", "PeopleTotal*TaxRate");
 
             using (var target = ExcelDocument.Create(targetPath))
-            using (var source = ExcelDocument.Load(sourcePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var source = ExcelDocument.Load(sourcePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 ExcelSheet existing = target.AddSheet("Existing");
                 existing.Cell(1, 1).Value("Name");
                 existing.Cell(2, 1).Value("Grace");
@@ -174,7 +174,7 @@ namespace OfficeIMO.Tests {
             AddExternalWorkbookReference(targetPath);
 
             using (var target = ExcelDocument.Load(targetPath))
-            using (var source = ExcelDocument.Load(sourcePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var source = ExcelDocument.Load(sourcePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 target.MergeWorkbookFrom(source, new ExcelWorkbookMergeOptions {
                     CopyMode = ExcelWorksheetCopyMode.Package,
                     CopyExternalWorkbookReferences = true

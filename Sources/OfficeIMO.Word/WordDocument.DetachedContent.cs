@@ -16,7 +16,7 @@ namespace OfficeIMO.Word {
         /// A document on OfficeIMO's own package to hold a paragraph created without a document.
         /// </summary>
         internal static WordDocument CreateDetachedParagraphHost() {
-            WordDocument host = CreateOwned(filePath: null, stream: null, DocumentPersistenceMode.Explicit,
+            WordDocument host = CreateOwned(filePath: null, stream: null, OfficeDocumentPersistenceMode.Explicit,
                 DefaultThemedDocumentPackage.Value);
             host.IsDetachedParagraphHost = true;
             return host;

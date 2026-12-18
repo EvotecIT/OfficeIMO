@@ -19,8 +19,8 @@ public sealed class PdfReadingFrameRegressionTests {
         PdfUnderstandingPageResult result = Run(pipeline, default);
         Assert.Equal(1, stage.Calls);
         Assert.Equal(90D, stage.Angle);
-        Assert.Equal(page.GetPageSize().Width, stage.Width);
-        Assert.Equal(page.GetPageSize().Height, stage.Height);
+        Assert.Equal(page.GetPageSizeInPoints().Width, stage.Width);
+        Assert.Equal(page.GetPageSizeInPoints().Height, stage.Height);
         Assert.Equal(90D, Assert.Single(result.Lines).RotationDegrees);
 
         using var cancellation = new System.Threading.CancellationTokenSource();

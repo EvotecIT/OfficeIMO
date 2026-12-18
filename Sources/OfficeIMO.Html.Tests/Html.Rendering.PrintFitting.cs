@@ -121,7 +121,7 @@ public sealed partial class HtmlRenderingTests {
 
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf(options)).ToBytes();
         PdfCore.PdfDocument read = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf));
-        (double width, double height) = read.Pages[0].GetPageSize();
+        (double width, double height) = read.Pages[0].GetPageSizeInPoints();
         PdfCore.PdfLogicalPage page = PdfCore.PdfDocumentReadResult.Load(pdf).Pages[0];
         PdfCore.PdfLogicalTextBlock first = Assert.Single(page.TextBlocks, block => block.Text.Contains("FirstCard", StringComparison.Ordinal));
         PdfCore.PdfLogicalTextBlock second = Assert.Single(page.TextBlocks, block => block.Text.Contains("SecondCard", StringComparison.Ordinal));
@@ -172,13 +172,13 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(2, regular.Pages.Count);
         Assert.Single(automatic.Pages);
         Assert.Single(fitted.Pages);
-        (double regularWidth, double regularHeight) = regular.Pages[0].GetPageSize();
-        (double fittedWidth, double fittedHeight) = fitted.Pages[0].GetPageSize();
+        (double regularWidth, double regularHeight) = regular.Pages[0].GetPageSizeInPoints();
+        (double fittedWidth, double fittedHeight) = fitted.Pages[0].GetPageSizeInPoints();
         Assert.Equal(576D, regularWidth, 1);
         Assert.Equal(720D, regularHeight, 1);
         Assert.Equal(regularWidth, fittedWidth, 1);
         Assert.Equal(regularHeight, fittedHeight, 1);
-        Assert.Equal(fittedWidth, automatic.Pages[0].GetPageSize().Width, 1);
+        Assert.Equal(fittedWidth, automatic.Pages[0].GetPageSizeInPoints().Width, 1);
         Assert.Contains("Row 35", fitted.ExtractText(), StringComparison.Ordinal);
         Assert.Contains("Row 35", automatic.ExtractText(), StringComparison.Ordinal);
     }
@@ -243,8 +243,8 @@ public sealed partial class HtmlRenderingTests {
         PdfCore.PdfReadDocument read = PdfCore.PdfReadDocument.Open(pdf);
 
         Assert.Equal(2, read.Pages.Count);
-        Assert.Equal(225D, read.Pages[0].GetPageSize().Width, 1);
-        Assert.Equal(135D, read.Pages[1].GetPageSize().Width, 1);
+        Assert.Equal(225D, read.Pages[0].GetPageSizeInPoints().Width, 1);
+        Assert.Equal(135D, read.Pages[1].GetPageSizeInPoints().Width, 1);
     }
 
     [Fact]
@@ -306,7 +306,7 @@ public sealed partial class HtmlRenderingTests {
             HtmlConversionDocument.Parse(html).SaveRenderCapabilityGallery(directory, options);
             PdfCore.PdfReadDocument pdf = PdfCore.PdfReadDocument.Open(File.ReadAllBytes(Path.Combine(directory, "authored-fit.pdf")));
             Assert.Single(pdf.Pages);
-            Assert.Equal(576D, pdf.Pages[0].GetPageSize().Width, 1);
+            Assert.Equal(576D, pdf.Pages[0].GetPageSizeInPoints().Width, 1);
             Assert.Contains("Row 35", pdf.ExtractText(), StringComparison.Ordinal);
         } finally {
             if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);

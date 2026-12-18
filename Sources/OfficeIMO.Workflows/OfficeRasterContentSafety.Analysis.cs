@@ -32,11 +32,11 @@ public static partial class OfficeRasterContentSafety {
             options,
             cancellationToken);
         if (rawDiagnostics.Any(diagnostic => diagnostic != null &&
-            !Enum.IsDefined(typeof(OcrDiagnosticSeverity), diagnostic.Severity))) {
+            !Enum.IsDefined(typeof(OfficeDiagnosticSeverity), diagnostic.Severity))) {
             throw new InvalidDataException("OCR reported an undefined diagnostic severity.");
         }
         if (rawDiagnostics.Any(diagnostic => diagnostic != null &&
-            (!diagnostic.IsRecoverable || diagnostic.Severity == OcrDiagnosticSeverity.Error))) {
+            (!diagnostic.IsRecoverable || diagnostic.Severity == OfficeDiagnosticSeverity.Error))) {
             throw new InvalidDataException(
                 "OCR reported an error or non-recoverable diagnostic, so recognition could not be accepted.");
         }

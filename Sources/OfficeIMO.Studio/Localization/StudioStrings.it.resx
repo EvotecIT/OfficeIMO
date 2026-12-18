@@ -3677,7 +3677,7 @@ Difetti recuperati: {7:N0} · Solo rilevati: {8:N0}</value>
   <data name="Redaction.DrawnArea" xml:space="preserve">
     <value>Area disegnata</value>
   </data>
-  <data name="Workflow.Status.Cancelled" xml:space="preserve">
+  <data name="Workflow.Status.Canceled" xml:space="preserve">
     <value>Annullato</value>
   </data>
   <data name="Connections.PreferencesFailed" xml:space="preserve">

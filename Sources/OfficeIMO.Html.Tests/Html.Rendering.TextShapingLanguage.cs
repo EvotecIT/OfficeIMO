@@ -104,7 +104,7 @@ public sealed partial class HtmlRenderingTests {
     // advances observable without depending on a particular font's locl table.
     private sealed class LanguageAdvanceTextShapingProvider : IOfficeTextShapingProvider {
         internal LanguageAdvanceTextShapingProvider(byte[] font) {
-            Program = OfficeTrueTypeFont.TryLoad(font)!;
+            Program = OfficeTrueTypeFont.LoadOrNull(font)!;
         }
         internal IOfficeFontProgram Program { get; }
         internal List<OfficeTextShapingRequest> Requests { get; } = new();

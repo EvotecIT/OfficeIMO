@@ -257,7 +257,7 @@ public sealed partial class IWorkWorkflowTests {
         });
         var request = files.Request("pages-docx"); request.RouteOptions = null;
         var result = await new OfficeWorkflowRunner(null, null, conversions: [converter]).RunAsync(request, cancellationToken: cancellation.Token);
-        Assert.Equal(OfficeWorkflowStatus.Cancelled, result.Status);
+        Assert.Equal(OfficeWorkflowStatus.Canceled, result.Status);
         var evidence = Assert.IsType<OfficeWorkflowConversionEvidence>(result.ConversionEvidence);
         Assert.Equal("registered-converter", evidence.Facts["producer"]);
         OfficeDiagnostic finding = Assert.Single(result.Diagnostics, item => item.Code == "ConversionEvidence");
@@ -297,7 +297,7 @@ public sealed partial class IWorkWorkflowTests {
         using var cancelled = new CancellationTokenSource();
         cancelled.Cancel();
         OfficeWorkflowResult result = await IWorkWorkflow.CreateRunner().RunAsync(files.Request("numbers-xlsx"), cancellationToken: cancelled.Token);
-        Assert.Equal(OfficeWorkflowStatus.Cancelled, result.Status);
+        Assert.Equal(OfficeWorkflowStatus.Canceled, result.Status);
         Assert.False(File.Exists(files.Output));
     }
 
@@ -376,7 +376,7 @@ public sealed partial class IWorkWorkflowTests {
             Task.FromResult<Stream>(new CancellingInput(File.ReadAllBytes(files.Input), cancellation)));
         OfficeWorkflowResult result = await IWorkWorkflow.CreateRunner().RunAsync(request,
             new InlineProgress(update => { if (duringValidation && update.Stage == "validate-output") cancellation.Cancel(); }), cancellation.Token);
-        Assert.Equal(OfficeWorkflowStatus.Cancelled, result.Status);
+        Assert.Equal(OfficeWorkflowStatus.Canceled, result.Status);
         Assert.False(File.Exists(files.Output));
         Assert.Single(Directory.GetFiles(files.Root));
         if (duringValidation) Assert.NotNull(result.ConversionEvidence);

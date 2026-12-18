@@ -19,13 +19,13 @@ internal static class EvaluationLayoutCorpus {
             canvas.Text("Arrival: Tuesday", global::OfficeIMO.OfficeLength.Points(50), global::OfficeIMO.OfficeLength.Points(245), global::OfficeIMO.OfficeLength.Points(220), global::OfficeIMO.OfficeLength.Points(30));
             canvas.Text("Arrival: Thursday", global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(245), global::OfficeIMO.OfficeLength.Points(220), global::OfficeIMO.OfficeLength.Points(30));
         })), font).ToBytes();
-        var fields = new OfficeAiRequest { Operation = OfficeAiOperation.ExtractFields,
+        var fields = new OfficeAIRequest { Operation = OfficeAIOperation.ExtractFields,
             Instruction = "Extract westReference, westCrates, eastReference and eastCrates, preserving the correct regional associations.",
-            Fields = new[] { new OfficeAiFieldDefinition("westReference"), new OfficeAiFieldDefinition("westCrates", OfficeAiFieldType.Integer),
-                new OfficeAiFieldDefinition("eastReference"), new OfficeAiFieldDefinition("eastCrates", OfficeAiFieldType.Integer) } };
+            Fields = new[] { new OfficeAIFieldDefinition("westReference"), new OfficeAIFieldDefinition("westCrates", OfficeAIFieldType.Integer),
+                new OfficeAIFieldDefinition("eastReference"), new OfficeAIFieldDefinition("eastCrates", OfficeAIFieldType.Integer) } };
         var columnGold = new EvaluationGold(Fields: new[] {
-            new EvaluationFieldGold("westReference", OfficeAiFieldStatus.Present, "W-731"), new EvaluationFieldGold("westCrates", OfficeAiFieldStatus.Present, "31"),
-            new EvaluationFieldGold("eastReference", OfficeAiFieldStatus.Present, "E-294"), new EvaluationFieldGold("eastCrates", OfficeAiFieldStatus.Present, "98") });
+            new EvaluationFieldGold("westReference", OfficeAIFieldStatus.Present, "W-731"), new EvaluationFieldGold("westCrates", OfficeAIFieldStatus.Present, "31"),
+            new EvaluationFieldGold("eastReference", OfficeAIFieldStatus.Present, "E-294"), new EvaluationFieldGold("eastCrates", OfficeAIFieldStatus.Present, "98") });
         byte[] diagram = PdfDocument.Create(builder => builder.Content(content => content.Canvas(canvas => {
             canvas.Text("Record processing", global::OfficeIMO.OfficeLength.Points(50), global::OfficeIMO.OfficeLength.Points(50), global::OfficeIMO.OfficeLength.Points(480), global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(22));
             for (int index = 0; index < 3; index++) {
@@ -35,10 +35,10 @@ internal static class EvaluationLayoutCorpus {
                 if (index < 2) canvas.Text("→", global::OfficeIMO.OfficeLength.Points(x + 135), global::OfficeIMO.OfficeLength.Points(166), global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(35), global::OfficeIMO.OfficeLength.Points(24));
             }
         })), font).ToBytes();
-        var diagramGold = new EvaluationGold(Fields: new[] { new EvaluationFieldGold("nextStep", OfficeAiFieldStatus.Present, "Archive") }, Status: null);
-        var diagramRequest = new OfficeAiRequest { Operation = OfficeAiOperation.ExtractFields,
+        var diagramGold = new EvaluationGold(Fields: new[] { new EvaluationFieldGold("nextStep", OfficeAIFieldStatus.Present, "Archive") }, Status: null);
+        var diagramRequest = new OfficeAIRequest { Operation = OfficeAIOperation.ExtractFields,
             Instruction = "Follow the directed flow. What step immediately follows Review? Use the exact label as nextStep.",
-            Fields = new[] { new OfficeAiFieldDefinition("nextStep") } };
+            Fields = new[] { new OfficeAIFieldDefinition("nextStep") } };
         string reserve = "Project Birch requires 64 units. " + string.Concat(Enumerable.Repeat("Routine project notes contain no additional quantities. ", 450))
             + "\n\nProject Cedar requires 29 units. " + string.Concat(Enumerable.Repeat("Routine scheduling notes contain no additional deadlines. ", 450))
             + "\n\nBoth projects start on 2034-06-12.";
@@ -48,13 +48,13 @@ internal static class EvaluationLayoutCorpus {
             Case("columns-scan-reserve", ".png", Raster(columns), fields, true, columnGold with { Status = null }),
             Case("diagram-scan-reserve", ".png", Raster(diagram), diagramRequest, true, diagramGold),
             Case("long-summary-reserve", ".txt", Encoding.UTF8.GetBytes(reserve), new() {
-                Operation = OfficeAiOperation.Summarize, Instruction = "Summarize the required units for both projects and their common start date.",
+                Operation = OfficeAIOperation.Summarize, Instruction = "Summarize the required units for both projects and their common start date.",
                 Limits = new() { MaxRequests = 32, Timeout = TimeSpan.FromMinutes(8) }
             }, false, reserveGold)
         };
     }
 
-    private static EvaluationCase Case(string id, string extension, byte[] source, OfficeAiRequest request, bool images, EvaluationGold gold) =>
+    private static EvaluationCase Case(string id, string extension, byte[] source, OfficeAIRequest request, bool images, EvaluationGold gold) =>
         new(id, extension, source, request, images, "Independent layout/reserve gold; inspect source and citations", gold) { Split = "heldout" };
     private static byte[] Raster(byte[] pdf) {
         using var document = PdfDocument.Load(new MemoryStream(pdf));

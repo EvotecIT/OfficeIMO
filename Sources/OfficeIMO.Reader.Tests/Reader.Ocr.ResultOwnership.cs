@@ -56,7 +56,7 @@ public sealed class ReaderOcrResultOwnershipTests {
     [Fact]
     public async Task TerminalDiagnosticOutsideRetainedPrefixStillRejectsRecognition() {
         var engine = new DelegateOcrEngine("terminal", (_, _) => Task.FromResult(new OcrResult {
-            Diagnostics = new[] { new OcrDiagnostic(), new OcrDiagnostic { Severity = OcrDiagnosticSeverity.Error, IsRecoverable = false } }
+            Diagnostics = new[] { new OcrDiagnostic(), new OcrDiagnostic { Severity = OfficeDiagnosticSeverity.Error, IsRecoverable = false } }
         }));
         var error = await Assert.ThrowsAsync<OcrEngineExecutionException>(() =>
             OcrEngineRunner.CreateExecution(engine).RecognizeAsync(new OcrRequest(), TimeSpan.FromSeconds(5), new OcrResultCaptureLimits(1, 1, 1), CancellationToken.None));

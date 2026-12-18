@@ -23,19 +23,19 @@ namespace OfficeIMO.Excel {
 
     /// <summary>Controls creation and persistence of an Excel workbook.</summary>
     [PowerForge.Fluent.Fluent]
-    public sealed partial class ExcelCreateOptions : DocumentCreateOptions {
+    public sealed partial class ExcelCreateOptions : OfficeCreateOptions {
         /// <summary>Controls the Open XML workbook type when no destination extension is available.</summary>
         public ExcelDocumentType DocumentType { get; set; } = ExcelDocumentType.Workbook;
     }
 
     /// <summary>Controls access, persistence, and package behavior when loading an Excel workbook.</summary>
     /// <remarks>
-    /// Worksheet cells load on first use, and the <see cref="DocumentLoadOptions.OnReport"/> report adds each worksheet's
+    /// Worksheet cells load on first use, and the <see cref="OfficeLoadOptions.OnReport"/> report adds each worksheet's
     /// findings as it is loaded, so read <see cref="OfficeConversionReport.Diagnostics"/> after reading the cells. For a
     /// complete check up front, call <see cref="ExcelDocument.ValidateDocument"/>, which parses every worksheet and reports
     /// structural errors.
     /// </remarks>
-    public sealed partial class ExcelLoadOptions : DocumentLoadOptions {
+    public sealed partial class ExcelLoadOptions : OfficeLoadOptions {
         /// <summary>Cancellation for one snapshotted load, including buffering and native projection.</summary>
         internal CancellationToken LoadCancellationToken {
             get => _xlsbImportOptions?.CancellationToken ?? default;
@@ -111,7 +111,7 @@ namespace OfficeIMO.Excel {
     }
 
     /// <summary>Controls creation of a workbook from a template package.</summary>
-    internal sealed class ExcelTemplateCreateOptions : DocumentCreateOptions {
+    internal sealed class ExcelTemplateCreateOptions : OfficeCreateOptions {
         /// <summary>Controls whether an existing destination is replaced.</summary>
         public bool Overwrite { get; set; } = true;
 

@@ -98,7 +98,7 @@ public sealed class PdfCupsSubmissionTests {
 
     [Fact]
     public void MixedOrientationKeepsOneMediaAndMixedSizesLetEachPageChooseItsMedia() {
-        PrintPlan mixedOrientation = Plan(PrintOrientation.Automatic, page => page.Size(OfficeIMO.OfficeLength.Points(200), OfficeIMO.OfficeLength.Points(300)),
+        PrintPlan mixedOrientation = Plan(PrintOrientation.Auto, page => page.Size(OfficeIMO.OfficeLength.Points(200), OfficeIMO.OfficeLength.Points(300)),
             page => page.Size(OfficeIMO.OfficeLength.Points(300), OfficeIMO.OfficeLength.Points(200)), OfficePageSizes.A4);
         List<string> arguments = CupsPdfPrinter.CreateArguments(mixedOrientation, new PrintDeliveryOptions { PrinterName = "queue" }, [], null);
         Assert.Contains("media=A4", arguments);

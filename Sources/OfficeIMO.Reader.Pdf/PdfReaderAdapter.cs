@@ -767,7 +767,7 @@ internal static partial class PdfReaderAdapter {
             result.Add(new ReaderTable {
                 Kind = table.DetectionKind,
                 Location = new ReaderLocation {
-                    Page = table.PageNumber,
+                    PageNumber = table.PageNumber,
                     TableIndex = table.TableIndex,
                     SourceBlockIndex = selectionIndex,
                     SourceBlockKind = "table",

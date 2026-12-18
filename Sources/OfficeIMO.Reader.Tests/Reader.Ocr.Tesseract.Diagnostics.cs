@@ -7,12 +7,12 @@ namespace OfficeIMO.Tests;
 
 public sealed class TesseractDiagnosticsTests {
     [Theory]
-    [InlineData("Estimating resolution as 447\n", false, OcrDiagnosticSeverity.Info)]
-    [InlineData("Estimating resolution as 447\r\nEstimating resolution as 300\r\n", false, OcrDiagnosticSeverity.Info)]
-    [InlineData("Warning: Invalid resolution 0 dpi. Using 70 instead.\n", false, OcrDiagnosticSeverity.Warning)]
-    [InlineData("Estimating resolution as 447\nunknown provider warning\n", false, OcrDiagnosticSeverity.Warning)]
-    [InlineData("Estimating resolution as 447", true, OcrDiagnosticSeverity.Warning)]
-    public void OnlyCompleteKnownInformationalStderrCanPassReviewPolicy(string message, bool truncated, OcrDiagnosticSeverity severity) {
+    [InlineData("Estimating resolution as 447\n", false, OfficeDiagnosticSeverity.Information)]
+    [InlineData("Estimating resolution as 447\r\nEstimating resolution as 300\r\n", false, OfficeDiagnosticSeverity.Information)]
+    [InlineData("Warning: Invalid resolution 0 dpi. Using 70 instead.\n", false, OfficeDiagnosticSeverity.Warning)]
+    [InlineData("Estimating resolution as 447\nunknown provider warning\n", false, OfficeDiagnosticSeverity.Warning)]
+    [InlineData("Estimating resolution as 447", true, OfficeDiagnosticSeverity.Warning)]
+    public void OnlyCompleteKnownInformationalStderrCanPassReviewPolicy(string message, bool truncated, OfficeDiagnosticSeverity severity) {
         OcrDiagnostic diagnostic = new TesseractOcrEngine().CreateStandardErrorDiagnostic(new OcrProcessResult {
             StandardError = message, StandardErrorTruncated = truncated
         }, "tesseract-stderr")!;
@@ -23,6 +23,6 @@ public sealed class TesseractDiagnosticsTests {
             Text = "Invoice", Spans = new[] { new OcrTextSpan { Level = OcrTextSpanLevel.Word, Text = "Invoice", Confidence = 0.99 } },
             Diagnostics = new[] { diagnostic }
         });
-        Assert.Equal(severity == OcrDiagnosticSeverity.Info, assessment.MeetsThresholds);
+        Assert.Equal(severity == OfficeDiagnosticSeverity.Information, assessment.MeetsThresholds);
     }
 }

@@ -12,7 +12,7 @@ public sealed partial class OfficeWorkflowRunner {
         using var source = new MemoryStream(input, writable: false);
         WordLoadOptions load = CreateWordLoadOptions(request.Limits);
         bool analyze = request.Operation == OfficeWorkflowOperation.AnalyzeWordImages;
-        load.AccessMode = analyze ? DocumentAccessMode.ReadOnly : DocumentAccessMode.ReadWrite;
+        load.AccessMode = analyze ? OfficeDocumentAccessMode.ReadOnly : OfficeDocumentAccessMode.ReadWrite;
         using WordDocument word = WordDocument.LoadAsync(source, load, cancellationToken: token).GetAwaiter().GetResult();
         if (word.SourceFormat == WordFileFormat.Doc &&
             (word.LegacyDocUnsupportedFeatures.Count != 0 || word.LegacyDocPreservedFeatures.Count != 0 || word.LegacyDocCompoundFeatures.Count != 0)) {

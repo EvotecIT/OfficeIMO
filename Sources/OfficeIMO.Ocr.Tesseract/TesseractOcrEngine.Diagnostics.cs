@@ -11,7 +11,7 @@ public sealed partial class TesseractOcrEngine {
         string[] lines = process.StandardError.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
         bool informational = !process.StandardErrorTruncated && lines.Length > 0 && lines.All(IsResolutionEstimate);
         return new OcrDiagnostic {
-            Code = code, Severity = informational ? OcrDiagnosticSeverity.Info : OcrDiagnosticSeverity.Warning,
+            Code = code, Severity = informational ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Warning,
             Message = process.StandardError, Source = Id, IsRecoverable = true,
             Attributes = new Dictionary<string, string>(StringComparer.Ordinal) {
                 ["truncated"] = process.StandardErrorTruncated ? "true" : "false"

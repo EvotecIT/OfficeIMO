@@ -260,169 +260,169 @@ public sealed class ReaderChunk {
 /// </summary>
 public sealed class ReaderChunkDiagnostics {
     /// <summary>Source adapter that produced the diagnostics, for example "pdf".</summary>
-    public string SourceKind { get; set; } = string.Empty;
+    public string SourceKind { get; init; } = string.Empty;
 
     /// <summary>Total logical page count in the loaded source document.</summary>
-    public int PageCount { get; set; }
+    public int PageCount { get; init; }
 
     /// <summary>Number of pages selected for this read operation.</summary>
-    public int SelectedPageCount { get; set; }
+    public int SelectedPageCount { get; init; }
 
     /// <summary>One-based PDF page number for page-scoped chunks, when applicable.</summary>
-    public int? PageNumber { get; set; }
+    public int? PageNumber { get; init; }
 
     /// <summary>Number of logical tables in the selected scope.</summary>
-    public int TableCount { get; set; }
+    public int TableCount { get; init; }
 
     /// <summary>Number of logical tables in the selected scope that expose placement geometry.</summary>
-    public int TableGeometryCount { get; set; }
+    public int TableGeometryCount { get; init; }
 
     /// <summary>Ratio of tables with placement geometry to all tables in the selected scope.</summary>
-    public double TableGeometryCoverage { get; set; }
+    public double TableGeometryCoverage { get; init; }
 
     /// <summary>Lowest table detection confidence in the selected scope, when tables are present.</summary>
-    public double? MinTableConfidence { get; set; }
+    public double? MinTableConfidence { get; init; }
 
     /// <summary>Average table detection confidence in the selected scope, when tables are present.</summary>
-    public double? AverageTableConfidence { get; set; }
+    public double? AverageTableConfidence { get; init; }
 
     /// <summary>Number of logical tables whose confidence is below the reader's high-confidence threshold.</summary>
-    public int LowConfidenceTableCount { get; set; }
+    public int LowConfidenceTableCount { get; init; }
 
     /// <summary>Number of numeric-looking table columns in the selected scope.</summary>
-    public int NumericTableColumnCount { get; set; }
+    public int NumericTableColumnCount { get; init; }
 
     /// <summary>Number of table columns whose names could not be established from source structure.</summary>
-    public int UnnamedTableColumnCount { get; set; }
+    public int UnnamedTableColumnCount { get; init; }
 
     /// <summary>Number of expected table cells that were empty or unavailable in the selected scope.</summary>
-    public int MissingTableCellCount { get; set; }
+    public int MissingTableCellCount { get; init; }
 
     /// <summary>Number of logical images in the selected scope.</summary>
-    public int ImageCount { get; set; }
+    public int ImageCount { get; init; }
 
     /// <summary>Number of logical images in the selected scope that expose placement geometry.</summary>
-    public int ImageGeometryCount { get; set; }
+    public int ImageGeometryCount { get; init; }
 
     /// <summary>Ratio of images with placement geometry to all images in the selected scope.</summary>
-    public double ImageGeometryCoverage { get; set; }
+    public double ImageGeometryCoverage { get; init; }
 
     /// <summary>Number of logical images in the selected scope whose primary placement is not axis-aligned.</summary>
-    public int ImageNonAxisAlignedCount { get; set; }
+    public int ImageNonAxisAlignedCount { get; init; }
 
     /// <summary>Ratio of non-axis-aligned image placements to all images with placement geometry in the selected scope.</summary>
-    public double ImageNonAxisAlignedCoverage { get; set; }
+    public double ImageNonAxisAlignedCoverage { get; init; }
 
     /// <summary>Number of logical link annotations in the selected scope.</summary>
-    public int LinkCount { get; set; }
+    public int LinkCount { get; init; }
 
     /// <summary>True when the source exposes readable XMP metadata.</summary>
-    public bool HasXmpMetadata { get; set; }
+    public bool HasXmpMetadata { get; init; }
 
     /// <summary>Number of readable output intents in the source document catalog.</summary>
-    public int OutputIntentCount { get; set; }
+    public int OutputIntentCount { get; init; }
 
     /// <summary>Number of readable embedded or associated file attachments in the source document.</summary>
-    public int AttachmentCount { get; set; }
+    public int AttachmentCount { get; init; }
 
     /// <summary>True when the source exposes tagged PDF structure metadata.</summary>
-    public bool HasTaggedContent { get; set; }
+    public bool HasTaggedContent { get; init; }
 
     /// <summary>Number of readable tagged PDF structure elements in the source document.</summary>
-    public int TaggedStructureElementCount { get; set; }
+    public int TaggedStructureElementCount { get; init; }
 
     /// <summary>Number of readable tagged PDF marked-content references in the source document.</summary>
-    public int TaggedMarkedContentReferenceCount { get; set; }
+    public int TaggedMarkedContentReferenceCount { get; init; }
 
     /// <summary>Number of readable optional-content groups/layers in the source document catalog.</summary>
-    public int OptionalContentGroupCount { get; set; }
+    public int OptionalContentGroupCount { get; init; }
 
     /// <summary>Number of optional-content groups/layers initially hidden by the default configuration.</summary>
-    public int OptionalContentInitiallyHiddenCount { get; set; }
+    public int OptionalContentInitiallyHiddenCount { get; init; }
 
     /// <summary>Number of optional-content groups/layers locked by the default configuration.</summary>
-    public int OptionalContentLockedCount { get; set; }
+    public int OptionalContentLockedCount { get; init; }
 
     /// <summary>True when the source exposes a readable document open action.</summary>
-    public bool HasOpenAction { get; set; }
+    public bool HasOpenAction { get; init; }
 
     /// <summary>True when the source exposes active catalog-level actions.</summary>
-    public bool HasCatalogActions { get; set; }
+    public bool HasCatalogActions { get; init; }
 
     /// <summary>True when the selected chunk scope exposes page-level actions.</summary>
-    public bool HasPageActions { get; set; }
+    public bool HasPageActions { get; init; }
 
     /// <summary>True when the selected chunk scope exposes annotation-level actions.</summary>
-    public bool HasAnnotationActions { get; set; }
+    public bool HasAnnotationActions { get; init; }
 
     /// <summary>True when the source exposes active catalog, selected page, or selected annotation actions.</summary>
-    public bool HasActiveContent { get; set; }
+    public bool HasActiveContent { get; init; }
 
     /// <summary>Number of selected actions whose type can execute script, launch external content, submit/import data, or play rich media.</summary>
-    public int PotentiallyUnsafeActionCount { get; set; }
+    public int PotentiallyUnsafeActionCount { get; init; }
 
     /// <summary>Number of selected JavaScript actions.</summary>
-    public int JavaScriptActionCount { get; set; }
+    public int JavaScriptActionCount { get; init; }
 
     /// <summary>Number of selected launch actions.</summary>
-    public int LaunchActionCount { get; set; }
+    public int LaunchActionCount { get; init; }
 
     /// <summary>Number of selected form submission actions.</summary>
-    public int SubmitFormActionCount { get; set; }
+    public int SubmitFormActionCount { get; init; }
 
     /// <summary>Number of selected import-data actions.</summary>
-    public int ImportDataActionCount { get; set; }
+    public int ImportDataActionCount { get; init; }
 
     /// <summary>Number of active catalog-level actions in the loaded source document.</summary>
-    public int CatalogActionCount { get; set; }
+    public int CatalogActionCount { get; init; }
 
     /// <summary>Number of page-level actions in the loaded source document.</summary>
-    public int PageActionCount { get; set; }
+    public int PageActionCount { get; init; }
 
     /// <summary>Number of page-level actions in this chunk's selected page scope.</summary>
-    public int SelectedPageActionCount { get; set; }
+    public int SelectedPageActionCount { get; init; }
 
     /// <summary>Number of annotation-level actions in the loaded source document.</summary>
-    public int AnnotationActionCount { get; set; }
+    public int AnnotationActionCount { get; init; }
 
     /// <summary>Number of annotation-level actions in this chunk's selected page scope.</summary>
-    public int SelectedAnnotationActionCount { get; set; }
+    public int SelectedAnnotationActionCount { get; init; }
 
     /// <summary>Total form field count in the loaded source document.</summary>
-    public int FormFieldCount { get; set; }
+    public int FormFieldCount { get; init; }
 
     /// <summary>Total form widget count in the loaded source document.</summary>
-    public int FormWidgetCount { get; set; }
+    public int FormWidgetCount { get; init; }
 
     /// <summary>Number of form widgets in this chunk's selected page scope.</summary>
-    public int SelectedFormWidgetCount { get; set; }
+    public int SelectedFormWidgetCount { get; init; }
 
     /// <summary>Number of selected form widgets that expose a current appearance state.</summary>
-    public int SelectedFormWidgetAppearanceStateCount { get; set; }
+    public int SelectedFormWidgetAppearanceStateCount { get; init; }
 
     /// <summary>Ratio of selected form widgets with a current appearance state to all selected form widgets.</summary>
-    public double SelectedFormWidgetAppearanceStateCoverage { get; set; }
+    public double SelectedFormWidgetAppearanceStateCoverage { get; init; }
 
     /// <summary>Total readable normal appearance states across selected form widgets.</summary>
-    public int SelectedFormWidgetNormalAppearanceStateCount { get; set; }
+    public int SelectedFormWidgetNormalAppearanceStateCount { get; init; }
 
     /// <summary>True when the source exposes encryption, signature, permission, or incremental-update markers.</summary>
-    public bool HasSecurityState { get; set; }
+    public bool HasSecurityState { get; init; }
 
     /// <summary>True when the source PDF contains an encryption marker.</summary>
-    public bool HasEncryption { get; set; }
+    public bool HasEncryption { get; init; }
 
     /// <summary>True when the source PDF contains signature markers, fields, or values.</summary>
-    public bool HasSignatures { get; set; }
+    public bool HasSignatures { get; init; }
 
     /// <summary>True when the source PDF contains incremental-update markers.</summary>
-    public bool HasIncrementalUpdates { get; set; }
+    public bool HasIncrementalUpdates { get; init; }
 
     /// <summary>Number of readable PDF revision markers.</summary>
-    public int RevisionCount { get; set; }
+    public int RevisionCount { get; init; }
 
     /// <summary>True when mutation should preserve the existing PDF by appending a new revision.</summary>
-    public bool RequiresAppendOnlyMutation { get; set; }
+    public bool RequiresAppendOnlyMutation { get; init; }
 }
 
 /// <summary>
@@ -518,7 +518,8 @@ public sealed class ReaderLocation {
     /// <summary>
     /// Optional 1-based page number (PDF).
     /// </summary>
-    public int? Page { get; set; }
+    [System.Text.Json.Serialization.JsonPropertyName("page")]
+    public int? PageNumber { get; set; }
 
     /// <summary>
     /// Optional 0-based table index within the closest source container, such as a PDF page or spreadsheet sheet.

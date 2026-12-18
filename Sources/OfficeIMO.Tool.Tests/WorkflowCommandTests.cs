@@ -23,7 +23,7 @@ public sealed class WorkflowCommandTests {
         string pdfPath = Assert.Single(Directory.GetFiles(output, "*.pdf"));
         var pdf = PdfReadDocument.Open(File.ReadAllBytes(pdfPath));
         Assert.Equal(2, pdf.Pages.Count);
-        Assert.Equal((180D, 120D), pdf.Pages[1].GetPageSize());
+        Assert.Equal(new OfficePageSize(OfficeLength.Points(180D), OfficeLength.Points(120D)), pdf.Pages[1].GetPageSize());
         Assert.Contains("ToolCaption", pdf.ExtractText());
     }
 

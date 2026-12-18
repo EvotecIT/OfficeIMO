@@ -49,7 +49,7 @@ public static partial class OfficeDocument {
     /// <remarks>PDF removal is one verified full rewrite that refuses signed PDFs whatever <paramref name="signatureMutationPolicy"/> says.</remarks>
     /// <param name="data">The encoded document.</param>
     /// <param name="fileName">A file name whose extension identifies the format.</param>
-    /// <param name="options">Categories to remove; defaults to <see cref="OfficeHiddenDataKind.Default"/>.</param>
+    /// <param name="options">Categories to remove; defaults to <see cref="OfficeHiddenDataKinds.Default"/>.</param>
     /// <param name="signatureMutationPolicy">How the save treats digital signatures that cleaning invalidates. Defaults to blocking the save.</param>
     /// <returns>The report and the cleaned bytes.</returns>
     public static OfficeHiddenDataResult RemoveHiddenData(byte[] data, string fileName, OfficeHiddenDataOptions? options = null,

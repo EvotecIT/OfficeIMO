@@ -19,7 +19,7 @@ namespace OfficeIMO.Examples.Excel {
 
             using (ExcelDocument document = ExcelDocument.Load(filePath)) {
                 OfficeHiddenDataReport report = document.RemoveHiddenData(new OfficeHiddenDataOptions {
-                    Kinds = OfficeHiddenDataKind.Default | OfficeHiddenDataKind.HiddenContent
+                    Kinds = OfficeHiddenDataKinds.Default | OfficeHiddenDataKinds.HiddenContent
                 });
                 foreach (OfficeHiddenDataFinding finding in report.Findings) {
                     Console.WriteLine($"    {finding.Outcome} {finding.Kind} at {finding.Location}: {finding.Description}");

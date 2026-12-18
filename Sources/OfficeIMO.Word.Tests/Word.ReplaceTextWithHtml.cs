@@ -18,7 +18,7 @@ namespace OfficeIMO.Tests {
             }
 
             output.Position = 0;
-            using WordDocument reopened = WordDocument.Load(output, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            using WordDocument reopened = WordDocument.Load(output, new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
             Assert.Collection(WordPartXml.Body(reopened).ChildElements,
                 item => Assert.Equal("first ", Assert.IsType<Paragraph>(item).InnerText),
                 item => Assert.IsType<AltChunk>(item),
@@ -131,7 +131,7 @@ namespace OfficeIMO.Tests {
             }
 
             output.Position = 0;
-            using WordDocument reopened = WordDocument.Load(output, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            using WordDocument reopened = WordDocument.Load(output, new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
             var children = WordPartXml.Body(reopened).ChildElements;
             Paragraph before = Assert.IsType<Paragraph>(children[0]);
             Assert.IsType<AltChunk>(children[1]);

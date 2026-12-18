@@ -99,14 +99,14 @@ public sealed class IWorkPagesRichNumberedItemNativeExportTests {
                     Assert.True(at > previous, scenario.GetProperty("case").GetString() + "/" + producer + ": " + wanted); previous = at;
                 }
                 var spans = page.GetTextSpans();
-                Assert.Contains("Boldfirst", Compact(string.Concat(spans.Where(span => span.IsBold && !span.IsItalic).Select(span => span.Text))));
-                Assert.Contains("Childitalic", Compact(string.Concat(spans.Where(span => !span.IsBold && span.IsItalic).Select(span => span.Text))));
-                Assert.Contains("Combineddecoration", Compact(string.Concat(spans.Where(span => span.IsBold && span.IsItalic).Select(span => span.Text))));
-                Assert.Contains(spans, span => span.IsBold && !span.IsItalic && span.Color?.ToString() == "#003366");
-                Assert.Contains(spans, span => !span.IsBold && span.IsItalic && span.Color?.ToString() == "#008000");
-                Assert.Contains(spans, span => span.IsBold && span.IsItalic && span.Color?.ToString() == "#660066");
+                Assert.Contains("Boldfirst", Compact(string.Concat(spans.Where(span => span.Bold && !span.Italic).Select(span => span.Text))));
+                Assert.Contains("Childitalic", Compact(string.Concat(spans.Where(span => !span.Bold && span.Italic).Select(span => span.Text))));
+                Assert.Contains("Combineddecoration", Compact(string.Concat(spans.Where(span => span.Bold && span.Italic).Select(span => span.Text))));
+                Assert.Contains(spans, span => span.Bold && !span.Italic && span.Color?.ToString() == "#003366");
+                Assert.Contains(spans, span => !span.Bold && span.Italic && span.Color?.ToString() == "#008000");
+                Assert.Contains(spans, span => span.Bold && span.Italic && span.Color?.ToString() == "#660066");
                 Assert.All(spans.Where(span => Regex.IsMatch(span.Text.Trim(), @"^\d+\.$")), span => {
-                    Assert.False(span.IsBold); Assert.False(span.IsItalic);
+                    Assert.False(span.Bold); Assert.False(span.Italic);
                 });
                 Assert.Contains("Plaingap", text);
             }

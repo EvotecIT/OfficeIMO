@@ -39,7 +39,7 @@ internal static class OfficeImageExportFontDiagnostics {
                     source);
             }
 
-            OfficeTrueTypeFont? platform = OfficeTrueTypeFont.TryLoadFontFamilyForText(
+            OfficeTrueTypeFont? platform = OfficeTrueTypeFont.LoadFontFamilyForTextOrNull(
                 OfficeFontFamilyParser.Quote(family), requestedStyle, text!, out OfficeFontStyle platformStyle);
             if (platform != null) {
                 bool matchesFamily = OfficeSystemFontFamilyAliases.IsSystemUi(family) ||

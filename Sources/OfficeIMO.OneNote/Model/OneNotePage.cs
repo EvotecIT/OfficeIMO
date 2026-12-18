@@ -94,7 +94,7 @@ public sealed class OneNotePage {
 /// <summary>Native OneNote page-size identifiers.</summary>
 public enum OneNotePageSize {
     /// <summary>The page automatically grows to fit its content.</summary>
-    Automatic = 0,
+    Auto = 0,
     /// <summary>U.S. statement, 5.5 by 8.5 inches.</summary>
     Statement = 1,
     /// <summary>ANSI letter, 8.5 by 11 inches.</summary>

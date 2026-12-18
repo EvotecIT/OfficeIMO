@@ -3,7 +3,9 @@ using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Markdown;
 
-public partial class MarkdownDocument : IDisposable {
+public partial class MarkdownDocument : IOfficeDocument {
+    OfficeDocumentFormat IOfficeDocument.Format => OfficeDocumentFormat.Markdown;
+
     private System.IO.Stream? _destinationStream;
 
     private static readonly Encoding Utf8WithoutBom = new UTF8Encoding(false);

@@ -39,7 +39,7 @@ public sealed partial class HtmlRenderingTests {
         string css = firstLine ? "#probe::first-line{color:green}" : string.Empty;
         HtmlRenderDocument rendered = RenderArabicContext(split, width, css);
         HtmlRenderDocument plain = RenderArabicContext(ArabicContextWord, width, css);
-        OfficeTrueTypeFont font = OfficeTrueTypeFont.TryLoad(ArabicContextFont())!;
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(ArabicContextFont())!;
         double expected = font.Measure(ArabicContextForms, 20D);
 
         Assert.NotEqual(font.Measure(ArabicContextWord, 20D), expected);
@@ -87,7 +87,7 @@ public sealed partial class HtmlRenderingTests {
             ArabicContextPaintedGlyphIds(text.Where(item => item.Color == OfficeColor.Red)));
         Assert.Equal(ArabicContextGlyphIds("\uFE8E\uFE92\uFEA3\uFEAD"),
             ArabicContextPaintedGlyphIds(text.Where(item => item.Color == OfficeColor.Blue)));
-        OfficeTrueTypeFont font = OfficeTrueTypeFont.TryLoad(ArabicContextFont())!;
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(ArabicContextFont())!;
         Assert.Equal(font.Measure("\uFEE1", 20D),
             text.Where(item => item.Color == OfficeColor.Red).Sum(item => item.TextAdvanceWidth ?? 0D), 6);
         Assert.Equal(font.Measure("\uFEAD\uFEA3\uFE92\uFE8E", 20D),
@@ -154,7 +154,7 @@ public sealed partial class HtmlRenderingTests {
             : ArabicContextGlyphIds(item.Text)).ToArray();
 
     private static int[] ArabicContextGlyphIds(string forms) {
-        IOfficeFontProgram font = OfficeTrueTypeFont.TryLoad(ArabicContextFont())!;
+        IOfficeFontProgram font = OfficeTrueTypeFont.LoadOrNull(ArabicContextFont())!;
         return forms.Select(scalar => {
             Assert.True(font.TryGetGlyphMetrics(scalar, out int glyph, out _));
             return glyph;

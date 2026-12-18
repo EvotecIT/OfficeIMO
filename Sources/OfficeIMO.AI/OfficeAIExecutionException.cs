@@ -1,7 +1,7 @@
 namespace OfficeIMO.AI;
 
 /// <summary>Safe, provider-neutral failure categories. Unknown failures never expose raw provider messages.</summary>
-public enum OfficeAiExecutionFailure {
+public enum OfficeAIExecutionFailure {
     /// <summary>No trustworthy classification was available.</summary>
     Unknown,
     /// <summary>Authentication is missing, rejected, or no longer usable.</summary>
@@ -21,22 +21,22 @@ public enum OfficeAiExecutionFailure {
 }
 
 /// <summary>Carries only an allowlisted failure category across the provider boundary, without credentials or response text.</summary>
-public sealed class OfficeAiExecutionException : InvalidOperationException {
+public sealed class OfficeAIExecutionException : InvalidOperationException {
     /// <summary>Creates a content-free provider failure. Raw exceptions are deliberately not retained.</summary>
-    public OfficeAiExecutionException(OfficeAiExecutionFailure failure) : base("Document provider execution failed.") {
-        Failure = Enum.IsDefined(failure) ? failure : OfficeAiExecutionFailure.Unknown;
+    public OfficeAIExecutionException(OfficeAIExecutionFailure failure) : base("Document provider execution failed.") {
+        Failure = Enum.IsDefined(failure) ? failure : OfficeAIExecutionFailure.Unknown;
     }
     /// <summary>Safe category supplied by the adapter.</summary>
-    public OfficeAiExecutionFailure Failure { get; }
+    public OfficeAIExecutionFailure Failure { get; }
     /// <summary>Stable non-content diagnostic code suitable for reports and localized UI mapping.</summary>
     public string DiagnosticCode => Failure switch {
-        OfficeAiExecutionFailure.AuthenticationRequired => "provider-authentication-required",
-        OfficeAiExecutionFailure.AccessDenied => "provider-access-denied",
-        OfficeAiExecutionFailure.NotFound => "provider-not-found",
-        OfficeAiExecutionFailure.RateLimited => "provider-rate-limited",
-        OfficeAiExecutionFailure.Unavailable => "provider-unavailable",
-        OfficeAiExecutionFailure.TimedOut => "provider-timed-out",
-        OfficeAiExecutionFailure.InvalidRequest => "provider-invalid-request",
+        OfficeAIExecutionFailure.AuthenticationRequired => "provider-authentication-required",
+        OfficeAIExecutionFailure.AccessDenied => "provider-access-denied",
+        OfficeAIExecutionFailure.NotFound => "provider-not-found",
+        OfficeAIExecutionFailure.RateLimited => "provider-rate-limited",
+        OfficeAIExecutionFailure.Unavailable => "provider-unavailable",
+        OfficeAIExecutionFailure.TimedOut => "provider-timed-out",
+        OfficeAIExecutionFailure.InvalidRequest => "provider-invalid-request",
         _ => "provider-execution-failed"
     };
 }

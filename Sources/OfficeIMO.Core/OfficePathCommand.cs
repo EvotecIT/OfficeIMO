@@ -4,7 +4,7 @@ namespace OfficeIMO.Drawing;
 /// Dependency-free path command used by shared drawing descriptors.
 /// Coordinates are expressed in the path's local top-left coordinate space.
 /// </summary>
-public struct OfficePathCommand : IEquatable<OfficePathCommand> {
+public readonly struct OfficePathCommand : IEquatable<OfficePathCommand> {
     /// <summary>Command type.</summary>
     public OfficePathCommandKind Kind { get; }
 

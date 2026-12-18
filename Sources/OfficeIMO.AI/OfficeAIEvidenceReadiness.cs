@@ -1,7 +1,7 @@
 namespace OfficeIMO.AI;
 
 /// <summary>Local text-evidence availability. It does not certify recognition quality or model reasoning.</summary>
-public sealed record OfficeAiEvidenceReadiness {
+public sealed record OfficeAIEvidenceReadiness {
     /// <summary>Known pages in the requested scope, in document order.</summary>
     public required IReadOnlyList<int> Pages { get; init; }
     /// <summary>Known scoped pages without any extractable text observations.</summary>
@@ -16,7 +16,7 @@ public sealed record OfficeAiEvidenceReadiness {
     public bool HasSourceDiagnostics { get; init; }
 
     /// <summary>Inspects already prepared immutable evidence without contacting a provider or re-reading the source.</summary>
-    public static OfficeAiEvidenceReadiness Inspect(OfficeAiDocument document, IEnumerable<int>? pages = null) {
+    public static OfficeAIEvidenceReadiness Inspect(OfficeAIDocument document, IEnumerable<int>? pages = null) {
         ArgumentNullException.ThrowIfNull(document);
         int[] selected = pages?.Distinct().OrderBy(page => page).ToArray() ?? [];
         if (selected.Any(page => page < 1 || !document.Pages.Contains(page)))
@@ -24,9 +24,9 @@ public sealed record OfficeAiEvidenceReadiness {
         bool scoped = selected.Length > 0;
         int[] knownPages = scoped ? selected : document.Pages.ToArray();
         var scope = selected.ToHashSet();
-        OfficeAiEvidence[] text = document.Evidence.Where(item => !string.IsNullOrWhiteSpace(item.Text)
-            && (!scoped || item.Page.HasValue && scope.Contains(item.Page.Value))).ToArray();
-        var textPages = text.Where(item => item.Page.HasValue).Select(item => item.Page!.Value).ToHashSet();
+        OfficeAIEvidence[] text = document.Evidence.Where(item => !string.IsNullOrWhiteSpace(item.Text)
+            && (!scoped || item.PageNumber.HasValue && scope.Contains(item.PageNumber.Value))).ToArray();
+        var textPages = text.Where(item => item.PageNumber.HasValue).Select(item => item.PageNumber!.Value).ToHashSet();
         return new() {
             Pages = Array.AsReadOnly(knownPages),
             PagesWithoutText = Array.AsReadOnly(knownPages.Where(page => !textPages.Contains(page)).ToArray()),

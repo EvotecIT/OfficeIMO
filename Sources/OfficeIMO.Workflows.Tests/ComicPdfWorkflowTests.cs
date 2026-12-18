@@ -23,9 +23,9 @@ public sealed class ComicPdfWorkflowTests {
             Assert.True(result.Succeeded, result.Summary);
             using PdfDocument pdf = PdfDocument.Load(output);
             Assert.Collection(pdf.Pages,
-                cover => Assert.Equal((75D, 112.5D), cover.GetPageSize()),
-                second => Assert.Equal((90D, 120D), second.GetPageSize()),
-                third => Assert.Equal((108D, 135D), third.GetPageSize()));
+                cover => Assert.Equal((75D, 112.5D), cover.GetPageSizeInPoints()),
+                second => Assert.Equal((90D, 120D), second.GetPageSizeInPoints()),
+                third => Assert.Equal((108D, 135D), third.GetPageSizeInPoints()));
         } finally {
             directory.Delete(recursive: true);
         }
@@ -92,7 +92,7 @@ public sealed class ComicPdfWorkflowTests {
                 cancellationToken: cancellation.Token);
 
             if (cancelAtPublication) {
-                Assert.Equal(OfficeWorkflowStatus.Cancelled, result.Status);
+                Assert.Equal(OfficeWorkflowStatus.Canceled, result.Status);
                 Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ConversionOutputReopened);
             } else {
                 Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);

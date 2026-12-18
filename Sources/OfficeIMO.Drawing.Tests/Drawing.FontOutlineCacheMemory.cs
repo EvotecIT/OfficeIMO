@@ -37,7 +37,7 @@ public sealed class FontOutlineCacheMemoryTests {
         DrawingTests.WriteUInt16(loca, (glyphCount + 1) * 2, glyf.Length / 2);
         byte[] data = DrawingTests.CreateMinimalTrueTypeFont(CreateSequentialCmap(glyphCount),
             glyf, loca, glyphCount: (ushort)(glyphCount + 1));
-        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(data));
+        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(data));
 
         long before = GC.GetTotalMemory(forceFullCollection: true);
         for (int glyph = 0; glyph < glyphCount; glyph++) {

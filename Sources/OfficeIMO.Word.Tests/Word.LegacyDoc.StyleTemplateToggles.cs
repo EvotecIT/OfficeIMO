@@ -69,8 +69,8 @@ public partial class Word {
         PdfTextSpan[] spans = PdfDocument.Load(new System.IO.MemoryStream(File.ReadAllBytes(output))).Pages.SelectMany(page => page.GetTextSpans()).ToArray();
         foreach (WordParagraphStyle heading in new[] { WordParagraphStyle.Heading1, WordParagraphStyle.Heading4 }) {
             PdfTextSpan marker = Assert.Single(spans, span => span.Text.Contains("SourceMarker" + heading));
-            Assert.Equal(inheritedEmphasis, marker.IsBold);
-            Assert.Equal(inheritedEmphasis, marker.IsItalic);
+            Assert.Equal(inheritedEmphasis, marker.Bold);
+            Assert.Equal(inheritedEmphasis, marker.Italic);
         }
     }
 }

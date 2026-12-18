@@ -12,7 +12,7 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_WordAuthoredCachedTocKeepsTextWhenATextBoxTargetIsUnprojected() {
         string path = GetFixtureDoc(Path.Combine("Word", "PremiumGaps", "FieldEvaluation", "word-generated-toc-table-text-box.docx"));
-        using WordDocument document = WordDocument.Load(path, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        using WordDocument document = WordDocument.Load(path, new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         string original = WordPartXml.Document(document).OuterXml;
         var options = FootnoteDiagnosticOptions();
         var callerPdfOptions = new PdfCreateOptions { DefaultFont = PdfStandardFont.TimesRoman };

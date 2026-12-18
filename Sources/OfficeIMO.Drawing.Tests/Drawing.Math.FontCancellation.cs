@@ -29,7 +29,10 @@ public sealed class DrawingMathFontCancellationTests {
     }
 
     private sealed class FixedProvider(IOfficeFontProgram program) : IOfficeFontProgramProvider {
-        public OfficeFontProgramLoadResult TryLoad(OfficeFontProgramLoadRequest request) => new(program, request.Bytes.Length);
+        public bool TryLoad(OfficeFontProgramLoadRequest request, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out OfficeFontProgramLoadResult? result) {
+            result = new(program, request.Bytes.Length);
+            return true;
+        }
     }
 
     private sealed class RecordingProgram(IOfficeFontProgram inner) : IOfficeFontProgram {
@@ -46,10 +49,10 @@ public sealed class DrawingMathFontCancellationTests {
         public double Measure(string text, double size) => inner.Measure(text, size);
         public IReadOnlyList<double> MeasureTextElements(IReadOnlyList<string> elements, double size) => inner.MeasureTextElements(elements, size);
         public double LineHeight(double size) => inner.LineHeight(size);
-        public List<List<OfficePoint>> GetTextContours(string text, double x, double y, double size) => inner.GetTextContours(text, x, y, size);
+        public IReadOnlyList<IReadOnlyList<OfficePoint>> GetTextContours(string text, double x, double y, double size) => inner.GetTextContours(text, x, y, size);
         public bool TryGetGlyphMetrics(int scalar, out int glyphId, out int advance) => inner.TryGetGlyphMetrics(scalar, out glyphId, out advance);
         public double MeasureShapedText(string text, OfficeTextShapingResult result, double size) => inner.MeasureShapedText(text, result, size);
-        public List<List<OfficePoint>> GetShapedTextContours(string text, OfficeTextShapingResult result, double x, double y, double size) =>
+        public IReadOnlyList<IReadOnlyList<OfficePoint>> GetShapedTextContours(string text, OfficeTextShapingResult result, double x, double y, double size) =>
             inner.GetShapedTextContours(text, result, x, y, size);
     }
 }

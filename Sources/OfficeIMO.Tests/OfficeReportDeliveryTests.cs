@@ -176,7 +176,7 @@ public sealed class OfficeReportDeliveryTests {
             Assert.False(Assert.Single(reports).HasLoss);
 
             Assert.Throws<FormatException>(() => ExcelDocument.Load(path, new ExcelLoadOptions {
-                PersistenceMode = DocumentPersistenceMode.SaveOnDispose, OnReport = _ => throw new FormatException("Rejected by the caller")
+                PersistenceMode = OfficeDocumentPersistenceMode.SaveOnDispose, OnReport = _ => throw new FormatException("Rejected by the caller")
             }));
             Assert.Equal(before, File.ReadAllBytes(path));
             using FileStream released = File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);

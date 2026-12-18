@@ -58,7 +58,7 @@ public sealed class ReaderVisioModularTests {
         ReaderChunk chunk = Assert.Single(chunks);
         Assert.Equal(ReaderInputKind.Visio, chunk.Kind);
         Assert.Equal("topology.vsdx", chunk.Location.Path);
-        Assert.Equal(1, chunk.Location.Page);
+        Assert.Equal(1, chunk.Location.PageNumber);
         Assert.Contains("Gateway", chunk.Markdown, StringComparison.Ordinal);
         Assert.Contains("Gateway -> Service", chunk.Markdown, StringComparison.Ordinal);
         Assert.False(string.IsNullOrWhiteSpace(chunk.SourceId));
@@ -125,7 +125,7 @@ public sealed class ReaderVisioModularTests {
         ReaderTable table = Assert.Single(tables);
         Assert.Equal("visio-shape-data", table.Kind);
         Assert.Equal("tables-only.vsdx", table.Location?.Path);
-        Assert.Equal(1, table.Location?.Page);
+        Assert.Equal(1, table.Location?.PageNumber);
         Assert.Contains(table.Rows, row => row[0] == "shape" && row[3] == "Owner" && row[5] == "Platform");
         Assert.Contains(table.Rows, row => row[0] == "connector" && row[3] == "Protocol" && row[5] == "TLS");
 
@@ -229,8 +229,8 @@ public sealed class ReaderVisioModularTests {
 
         OfficeDocumentLink earlierLink = Assert.Single(result.Links, link => link.Text == "Earlier details");
         OfficeDocumentLink laterLink = Assert.Single(result.Links, link => link.Text == "Later details");
-        Assert.Equal(1, earlierLink.Location.Page);
-        Assert.Equal(2, laterLink.Location.Page);
+        Assert.Equal(1, earlierLink.Location.PageNumber);
+        Assert.Equal(2, laterLink.Location.PageNumber);
 
         OfficeDocumentAsset earlierAsset = Assert.Single(result.Pages[0].Assets);
         OfficeDocumentAsset laterAsset = Assert.Single(result.Pages[1].Assets);

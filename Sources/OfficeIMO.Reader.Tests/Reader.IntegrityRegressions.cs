@@ -60,10 +60,10 @@ public sealed class ReaderIntegrityRegressionsTests {
     [InlineData("slide")]
     [InlineData("sheet")]
     public void PageMarkdownKeepsTablePreviewsFromOtherSourceContainers(string container) {
-        var previewLocation = new ReaderLocation { BlockAnchor = "table-1", Path = "a.doc", Page = 1, Slide = 1, Sheet = "A" };
-        var tableLocation = new ReaderLocation { BlockAnchor = "table-1", Path = "a.doc", Page = 1, Slide = 1, Sheet = "A" };
+        var previewLocation = new ReaderLocation { BlockAnchor = "table-1", Path = "a.doc", PageNumber = 1, Slide = 1, Sheet = "A" };
+        var tableLocation = new ReaderLocation { BlockAnchor = "table-1", Path = "a.doc", PageNumber = 1, Slide = 1, Sheet = "A" };
         if (container == "path") tableLocation.Path = "b.doc";
-        else if (container == "page") tableLocation.Page = 2;
+        else if (container == "page") tableLocation.PageNumber = 2;
         else if (container == "slide") tableLocation.Slide = 2;
         else tableLocation.Sheet = "B";
         var page = new OfficeDocumentPage {

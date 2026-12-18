@@ -60,7 +60,7 @@ public sealed class ExportOfficeWordGoogleDocsCommand : GoogleExportCmdlet<WordD
             () => new GoogleDocsSaveOptions(), value => value.Clone());
         options.PageRenderer ??= RenderPages;
         return WithInputsAsync(path => WordDocument.Load(path, new WordLoadOptions {
-            AccessMode = DocumentAccessMode.ReadOnly, PersistenceMode = DocumentPersistenceMode.Explicit
+            AccessMode = OfficeDocumentAccessMode.ReadOnly, PersistenceMode = OfficeDocumentPersistenceMode.Explicit
         }), (document, path) => ExportAsync(document, path, options));
     }
 

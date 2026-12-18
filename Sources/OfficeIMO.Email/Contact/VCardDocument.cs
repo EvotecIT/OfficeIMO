@@ -20,7 +20,9 @@ public sealed class VCardCreateOptions {
 }
 
 /// <summary>A standalone vCard stream containing one or more ordered VCARD objects.</summary>
-public sealed partial class VCardDocument : IDisposable {
+public sealed partial class VCardDocument : IOfficeDocument {
+    OfficeDocumentFormat IOfficeDocument.Format => OfficeDocumentFormat.VCard;
+
     /// <summary>Releases the document. Its in-memory model holds no open files or streams.</summary>
     public void Dispose() { }
 

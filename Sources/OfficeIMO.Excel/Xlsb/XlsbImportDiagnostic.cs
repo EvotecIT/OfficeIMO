@@ -1,6 +1,6 @@
 namespace OfficeIMO.Excel.Xlsb {
     /// <summary>Describes one structured XLSB import finding.</summary>
-    public sealed class XlsbImportDiagnostic {
+    public sealed class XlsbImportDiagnostic : IOfficeDiagnostic {
         internal XlsbImportDiagnostic(
             string code,
             OfficeDiagnosticSeverity severity,

@@ -36,7 +36,7 @@ public sealed class PdfAnnotationReplyOptions : IPdfOperationCancellation {
     public bool PopupOpen { get; set; }
 
     /// <summary>Preferred full-rewrite or append-only mutation mode.</summary>
-    public PdfMutationExecutionPreference ExecutionPreference { get; set; } = PdfMutationExecutionPreference.Automatic;
+    public PdfMutationExecutionPreference ExecutionPreference { get; set; } = PdfMutationExecutionPreference.Auto;
 }
 
 /// <summary>Resource limits for building annotation reply-thread trees.</summary>
@@ -241,7 +241,7 @@ public static class PdfAnnotationReviewEditor {
             pdf,
             PdfMutationOperation.ModifyAnnotations,
             readOptions,
-            executionPreference: options?.ExecutionPreference ?? PdfMutationExecutionPreference.Automatic, cancellationToken: cancellationToken);
+            executionPreference: options?.ExecutionPreference ?? PdfMutationExecutionPreference.Auto, cancellationToken: cancellationToken);
         PdfAnnotation? parent = mutationPlan.Preflight.UncheckedDocumentInfo?.Annotations
             .FirstOrDefault(annotation => annotation.ObjectNumber == parentObjectNumber);
         if (parent is null || !parent.PageNumber.HasValue) {
@@ -276,7 +276,7 @@ public static class PdfAnnotationReviewEditor {
     }
 
     /// <summary>Sets a standard review state on one indirect annotation and validates readback.</summary>
-    public static PdfAnnotationEditResult SetState(byte[] pdf, int annotationObjectNumber, PdfAnnotationReviewState state, PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Automatic, bool allowResidualDataInAppendOnly = false, PdfLoadOptions? readOptions = null, CancellationToken cancellationToken = default) {
+    public static PdfAnnotationEditResult SetState(byte[] pdf, int annotationObjectNumber, PdfAnnotationReviewState state, PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Auto, bool allowResidualDataInAppendOnly = false, PdfLoadOptions? readOptions = null, CancellationToken cancellationToken = default) {
         return PdfAnnotationEditor.UpdateAnnotation(pdf, annotationObjectNumber, new PdfAnnotationUpdateOptions {
             CancellationToken = cancellationToken,
             ReviewState = state,

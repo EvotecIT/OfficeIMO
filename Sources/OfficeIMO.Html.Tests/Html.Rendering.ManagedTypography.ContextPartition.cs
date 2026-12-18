@@ -13,7 +13,7 @@ public sealed partial class HtmlRenderingTests {
             "Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/NotoSansArabic-Regular.ttf"));
         HtmlRenderDocument rendered = RenderTypographyPartition("<bdi lang='ar' dir='rtl'>" + source + "</bdi>", data);
         HtmlRenderText[] text = TypographyPartitionText(rendered);
-        OfficeTrueTypeFont font = OfficeTrueTypeFont.TryLoad(data)!;
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(data)!;
         OfficeTextShapingResult shaped = Assert.IsType<OfficeTextShapingResult>(OfficeManagedTextShapingProvider.Instance.ShapeText(
             new OfficeTextShapingRequest(source, "Typography", data, false, font.UnitsPerEm,
                 OfficeTextDirection.RightToLeft, "ar")));

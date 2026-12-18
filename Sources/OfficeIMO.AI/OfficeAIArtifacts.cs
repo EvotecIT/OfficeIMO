@@ -5,21 +5,21 @@ using OfficeIMO.Reader;
 namespace OfficeIMO.AI;
 
 /// <summary>Portable review artifacts. Saving or reopening an artifact does not approve model-authored content.</summary>
-public static partial class OfficeAiArtifacts {
+public static partial class OfficeAIArtifacts {
     /// <summary>Serializes a result with its captured text evidence and image descriptors, without image payloads or credentials.</summary>
-    public static string SerializeReport(OfficeAiDocument document, OfficeAiResult result) {
+    public static string SerializeReport(OfficeAIDocument document, OfficeAIResult result) {
         CheckSource(document, result);
-        return JsonSerializer.Serialize(new OfficeAiReportPayload("officeimo.ai.report.v1",
+        return JsonSerializer.Serialize(new OfficeAIReportPayload("officeimo.ai.report.v1",
             new(document.SourceHash, document.SnapshotHash, checked((int)document.SourceLength), document.PageProvenance, document.Pages),
             document.Evidence,
-            document.Images.Select(image => new OfficeAiReportImage(image.Id, image.Page, image.ContentType, image.Width,
-                image.Height, checked((int)image.Length), image.ContentHash)), result), OfficeAiReportJsonContext.Default.OfficeAiReportPayload);
+            document.Images.Select(image => new OfficeAIReportImage(image.Id, image.PageNumber, image.ContentType, image.Width,
+                image.Height, checked((int)image.Length), image.ContentHash)), result), OfficeAIReportJsonContext.Default.OfficeAIReportPayload);
     }
 
     /// <summary>Projects parsed blocks and tables into Reader's transport model, explicitly marked as AI proposals requiring review.</summary>
-    public static OfficeDocumentReadResult CreateProposedReadResult(OfficeAiDocument document, OfficeAiResult result) {
+    public static OfficeDocumentReadResult CreateProposedReadResult(OfficeAIDocument document, OfficeAIResult result) {
         CheckSource(document, result);
-        if (result.Operation != OfficeAiOperation.Parse) throw new ArgumentException("Reader structure is produced by Parse operations.", nameof(result));
+        if (result.Operation != OfficeAIOperation.Parse) throw new ArgumentException("Reader structure is produced by Parse operations.", nameof(result));
         var proposed = new OfficeDocumentReadResult {
             Source = new() { SourceHash = document.SourceHash, Length = document.SourceLength },
             CapabilitiesUsed = new[] { "officeimo.ai.parse.proposed" },
@@ -33,7 +33,7 @@ public static partial class OfficeAiArtifacts {
         return OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(proposed));
     }
 
-    private static void CheckSource(OfficeAiDocument document, OfficeAiResult result) {
+    private static void CheckSource(OfficeAIDocument document, OfficeAIResult result) {
         ArgumentNullException.ThrowIfNull(document); ArgumentNullException.ThrowIfNull(result);
         if (!string.Equals(document.SourceHash, result.SourceHash, StringComparison.Ordinal)
             || !string.Equals(document.SnapshotHash, result.SnapshotHash, StringComparison.Ordinal))

@@ -209,8 +209,8 @@ public sealed class DrawingMissingSpaceMetricsTests {
         const double size = 20D;
         double letterWidth = font.Measure("A", size);
         IReadOnlyList<double> elements = font.MeasureTextElements(new[] { "A", "\u2003", "A" }, size);
-        List<List<OfficePoint>> single = font.GetTextContours("A", 0, 0, size);
-        List<List<OfficePoint>> mixed = font.GetTextContours("A\u2003A", 0, 0, size);
+        IReadOnlyList<IReadOnlyList<OfficePoint>> single = font.GetTextContours("A", 0, 0, size);
+        IReadOnlyList<IReadOnlyList<OfficePoint>> mixed = font.GetTextContours("A\u2003A", 0, 0, size);
 
         Assert.False(font.HasGlyphs("\u2003"));
         Assert.Equal(new[] { letterWidth, size, letterWidth }, elements);
@@ -224,7 +224,7 @@ public sealed class DrawingMissingSpaceMetricsTests {
 
     [Fact]
     public void DirectColorContoursKeepTheMissingEmSeparatorAdvance() {
-        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(
+        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(
             ManagedTextShapingTestAssets.CreateColorFont('A')));
         Assert.True(font.TryGetColorTextContours("A", 0, 0, 20D, null, OfficeColor.Black, int.MaxValue,
             default, out List<OfficeColorGlyphContours> single));
@@ -261,7 +261,7 @@ public sealed class DrawingMissingSpaceMetricsTests {
 
     [Fact]
     public void DirectRasterFontKeepsItsSyntheticBlankDuringMeasurementAndPainting() {
-        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(FontWithAdvance(250, 'A')));
+        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(FontWithAdvance(250, 'A')));
         var image = new OfficeRasterImage(60, 30, OfficeColor.White);
         var canvas = new OfficeRasterCanvas(image, font);
 

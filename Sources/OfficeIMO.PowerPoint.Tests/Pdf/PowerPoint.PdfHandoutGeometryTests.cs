@@ -28,7 +28,7 @@ public sealed class PowerPointPdfHandoutGeometryTests {
             HandoutSlidesPerPage = 3
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         PdfCore.PdfReadPage page = Assert.Single(PdfCore.PdfReadDocument.Open(bytes).Pages);
-        (double pageWidth, double pageHeight) = page.GetPageSize();
+        (double pageWidth, double pageHeight) = page.GetPageSizeInPoints();
         var placements = page.GetImagePlacements();
         Assert.Equal(3, placements.Count);
         const double margin = 36D, gutter = 18D;

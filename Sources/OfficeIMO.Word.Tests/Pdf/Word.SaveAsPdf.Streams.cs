@@ -114,7 +114,7 @@ public partial class Word {
     public void Test_WordDocument_SaveAsPdf_LoadedFixtureWithoutSettingsPart_ToBytes_UsesNativeEngine() {
         string docPath = GetFixtureDoc("BasicDocument.docx");
 
-        using WordDocument document = WordDocument.Load(docPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+        using WordDocument document = WordDocument.Load(docPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
 
         byte[] bytes = document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
 

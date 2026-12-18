@@ -90,7 +90,7 @@ internal static class WordPageImageExport {
                 execution.ThrowIfCancellationRequested();
                 PdfCore.PdfReadPage page = pages.Document.Pages[pageNumber - 1];
                 OfficeDrawing drawing = page.ToDrawing(execution.Token, scene => scene.ApplyImageExportOptions(options),
-                    options.GetEffectiveScale(page.GetPageSize().Width, page.GetPageSize().Height), options.MaxRasterPixels);
+                    options.GetEffectiveScale(page.GetPageSizeInPoints().Width, page.GetPageSizeInPoints().Height), options.MaxRasterPixels);
                 var diagnostics = new List<OfficeDiagnostic>(PdfCore.PdfImageExportEngine.MapConversionDiagnostics(pages.Conversion));
                 foreach (PdfCore.PdfRenderCapabilityDiagnostic diagnostic in page.GetRenderCapabilityDiagnostics(cancellationToken: execution.Token))
                     diagnostics.Add(OfficeImageExportDiagnostics.Create(

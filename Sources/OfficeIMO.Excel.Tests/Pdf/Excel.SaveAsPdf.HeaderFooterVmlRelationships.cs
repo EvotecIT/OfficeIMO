@@ -50,7 +50,7 @@ public partial class Excel {
 
         workbook.Position = 0;
         using ExcelDocument document = ExcelDocument.Load(workbook, new ExcelLoadOptions {
-            AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly
+            AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly
         });
         ExcelSheet.ExcelHeaderFooterInfo snapshot = document.Sheets[0].GetHeaderFooter();
         ExcelHeaderFooterImageInfo? image = shapeId == "LH" ? snapshot.HeaderLeftImage : snapshot.FooterRightImage;

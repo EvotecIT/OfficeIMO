@@ -39,9 +39,9 @@ public sealed class ProtectDocumentWorkflowTests {
             output = Path.Combine(aliasDirectory, "source" + extension);
         }
         using (IDisposable document = extension switch {
-            ".docx" => WordDocument.Load(source, new WordLoadOptions { PersistenceMode = DocumentPersistenceMode.SaveOnDispose }),
-            ".xlsx" => ExcelDocument.Load(source, new ExcelLoadOptions { PersistenceMode = DocumentPersistenceMode.SaveOnDispose }),
-            _ => PowerPointDocument.Load(source, new PowerPointLoadOptions { PersistenceMode = DocumentPersistenceMode.SaveOnDispose })
+            ".docx" => WordDocument.Load(source, new WordLoadOptions { PersistenceMode = OfficeDocumentPersistenceMode.SaveOnDispose }),
+            ".xlsx" => ExcelDocument.Load(source, new ExcelLoadOptions { PersistenceMode = OfficeDocumentPersistenceMode.SaveOnDispose }),
+            _ => PowerPointDocument.Load(source, new PowerPointLoadOptions { PersistenceMode = OfficeDocumentPersistenceMode.SaveOnDispose })
         }) {
             Set(runspace, ("document", document), ("output", output), ("password", password));
             Assert.Contains("Explicit persistence", Fail(runspace,

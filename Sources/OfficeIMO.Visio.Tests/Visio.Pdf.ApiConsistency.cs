@@ -24,7 +24,7 @@ public sealed class VisioPdfApiConsistencyTests {
         Assert.Equal("document.vsdx", normalized.Source.Path);
         Assert.False(string.IsNullOrWhiteSpace(normalized.Source.SourceId));
         // The default draws the physical page; the semantic report stays available on request.
-        Assert.Equal((576D, 360D), Assert.Single(drawn.Pages).GetPageSize());
+        Assert.Equal(new OfficePageSize(OfficeLength.Points(576D), OfficeLength.Points(360D)), Assert.Single(drawn.Pages).GetPageSize());
         Assert.Contains("Gateway service", drawn.ExtractText(), StringComparison.Ordinal);
         Assert.DoesNotContain(conversionReport.Diagnostics, static warning => warning.Code == "pdf-projection-visio-semantic-fallback");
         Assert.Contains(semanticReport.Diagnostics, static warning => warning.Code == "pdf-projection-visio-semantic-fallback");

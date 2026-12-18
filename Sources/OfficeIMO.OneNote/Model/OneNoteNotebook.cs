@@ -4,7 +4,9 @@ namespace OfficeIMO.OneNote;
 /// A OneNote notebook with ordered section groups and sections.
 /// </summary>
 [PowerForge.Fluent.Fluent]
-public sealed partial class OneNoteNotebook : IDisposable {
+public sealed partial class OneNoteNotebook : IOfficeDocument {
+    OfficeDocumentFormat IOfficeDocument.Format => OfficeDocumentFormat.OneNote;
+
     internal OneNoteNotebook() { }
 
     internal OneNoteExtendedGuid? TableOfContentsRootObjectId { get; set; }

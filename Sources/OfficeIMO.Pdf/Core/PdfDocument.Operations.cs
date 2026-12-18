@@ -132,7 +132,7 @@ public sealed partial class PdfDocument {
     }
 
     /// <summary>Chooses a full-rewrite, append-only, or blocked path for an existing-document mutation.</summary>
-    public PdfMutationPlan PlanMutation(PdfMutationOperation operation, IEnumerable<string>? fieldNames = null, PdfLoadOptions? options = null, PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Automatic, CancellationToken cancellationToken = default) {
+    public PdfMutationPlan PlanMutation(PdfMutationOperation operation, IEnumerable<string>? fieldNames = null, PdfLoadOptions? options = null, PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Auto, CancellationToken cancellationToken = default) {
         return PlanMutation(operation, fieldNames, options, executionPreference, signatureProfile: null, cancellationToken);
     }
 
@@ -411,7 +411,7 @@ public sealed partial class PdfDocument {
         Func<PdfMutationExecutionMode, T> operation,
         IEnumerable<string>? fieldNames = null,
         PdfLoadOptions? options = null,
-        PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Automatic,
+        PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Auto,
         PdfSignatureProfile? signatureProfile = null,
         CancellationToken cancellationToken = default) where T : class {
         Guard.NotNullOrWhiteSpace(operationName, nameof(operationName));
@@ -446,7 +446,7 @@ public sealed partial class PdfDocument {
         PdfMutationOperation mutationOperation,
         Func<T> operation,
         PdfLoadOptions? options = null,
-        PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Automatic,
+        PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Auto,
         CancellationToken cancellationToken = default) where T : class {
         Guard.NotNull(operation, nameof(operation));
         return TryMutationOperation(
@@ -855,13 +855,13 @@ public sealed partial class PdfDocument {
     /// <remarks>
     /// The rewritten PDF is inspected again before it is returned, and the call throws when a selected item remains or when anything
     /// outside the selection changed. Content Credentials sign the whole file, so they are always removed and the finding says so.
-    /// Signed PDFs are refused, because the rewrite would invalidate their signatures. <see cref="OfficeHiddenDataKind.ActiveContent"/> removes
+    /// Signed PDFs are refused, because the rewrite would invalidate their signatures. <see cref="OfficeHiddenDataKinds.ActiveContent"/> removes
     /// JavaScript, launch, form-submission, remote go-to and media actions, rich media, and links whose scheme is not http, https, mailto or tel;
-    /// ordinary web, mail and phone links stay. With <see cref="OfficeHiddenDataKind.Attachments"/> and
+    /// ordinary web, mail and phone links stay. With <see cref="OfficeHiddenDataKinds.Attachments"/> and
     /// <see cref="OfficeHiddenDataOptions.QuarantineAttachments"/>, the removed embedded files come back in <see cref="OfficeHiddenDataResult.Quarantined"/>;
     /// attached Content Credentials come back whenever quarantine is on, because they are always removed.
     /// </remarks>
-    /// <param name="options">Categories to remove; defaults to <see cref="OfficeHiddenDataKind.Default"/>.</param>
+    /// <param name="options">Categories to remove; defaults to <see cref="OfficeHiddenDataKinds.Default"/>.</param>
     /// <param name="cancellationToken">Cancels the removal.</param>
     public OfficeHiddenDataResult RemoveHiddenData(OfficeHiddenDataOptions? options = null, System.Threading.CancellationToken cancellationToken = default) =>
         RemoveHiddenDataCore(options, maximumOutputBytes: null, cancellationToken).Result;

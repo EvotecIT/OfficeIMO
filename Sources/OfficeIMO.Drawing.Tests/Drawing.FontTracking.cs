@@ -10,7 +10,7 @@ public sealed class DrawingFontTrackingTests {
         new[] { new short[] { -120, -40 }, new short[] { -80, 40 } });
 
     private static IOfficeFontProgram Font(bool color = false) =>
-        Assert.IsAssignableFrom<IOfficeFontProgram>(OfficeTrueTypeFont.TryLoad(
+        Assert.IsAssignableFrom<IOfficeFontProgram>(OfficeTrueTypeFont.LoadOrNull(
             ManagedTextShapingTestAssets.CreateTrackingFont(Table(), color)));
 
     [Theory]
@@ -154,7 +154,7 @@ public sealed class DrawingFontTrackingTests {
         byte[] table = ManagedTextShapingTestAssets.CreateTrackingTable(new[] { 10D, 20D }, new[] { 0D },
             new[] { new short[] { 200, 300 } });
         byte[] data = ManagedTextShapingTestAssets.CreateTrackingFont(table, color: true);
-        IOfficeFontProgram font = Assert.IsAssignableFrom<IOfficeFontProgram>(OfficeTrueTypeFont.TryLoad(data));
+        IOfficeFontProgram font = Assert.IsAssignableFrom<IOfficeFontProgram>(OfficeTrueTypeFont.LoadOrNull(data));
         var fonts = new OfficeFontFaceCollection().Add("Tracked", data);
         var expected = new OfficeDrawing(40, 30)
             .AddPositionedText("A", 0, 0, 15, 20, new OfficeFontInfo("Tracked", 15), OfficeColor.Black, textAdvanceWidth: font.Measure("A", 15))
@@ -181,6 +181,6 @@ public sealed class DrawingFontTrackingTests {
             case 3: Array.Copy(table, 20, table, 28, 4); break; // Duplicate tracks.
             case 4: Array.Copy(table, 36, table, 40, 4); break; // Duplicate sizes.
         }
-        Assert.Null(OfficeTrueTypeFont.TryLoad(ManagedTextShapingTestAssets.CreateTrackingFont(table)));
+        Assert.Null(OfficeTrueTypeFont.LoadOrNull(ManagedTextShapingTestAssets.CreateTrackingFont(table)));
     }
 }

@@ -2,31 +2,31 @@ using System.Text.Json;
 
 namespace OfficeIMO.AI;
 
-public sealed partial class OfficeAiEngine {
-    private sealed record Batch(OfficeAiExecutionRequest Request, IReadOnlyDictionary<string, OfficeAiEvidence> Evidence,
-        IReadOnlyDictionary<string, OfficeAiImage> Images, IReadOnlyList<string> Ids,
+public sealed partial class OfficeAIEngine {
+    private sealed record Batch(OfficeAIExecutionRequest Request, IReadOnlyDictionary<string, OfficeAIEvidence> Evidence,
+        IReadOnlyDictionary<string, OfficeAIImage> Images, IReadOnlyList<string> Ids,
         IReadOnlyDictionary<string, EvidenceSlice> Slices);
     private sealed record EvidenceSlice(string OriginalId, int Start, int Length);
     private sealed record Plan(IReadOnlyList<Batch> Batches, IReadOnlyList<string> Omitted, IReadOnlyList<int> EmptyPages);
-    private sealed record PlanningItem(OfficeAiEvidence? Text, OfficeAiImage? Image) {
+    private sealed record PlanningItem(OfficeAIEvidence? Text, OfficeAIImage? Image) {
         public string Id => Text?.Id ?? Image!.Id;
     }
 
-    private Plan Prepare(OfficeAiDocument document, OfficeAiRequest request, OfficeAiExecutionProfile profile, string requestId, CancellationToken token) {
+    private Plan Prepare(OfficeAIDocument document, OfficeAIRequest request, OfficeAIExecutionProfile profile, string requestId, CancellationToken token) {
         var pageScope = request.Pages.ToHashSet();
         var idScope = request.EvidenceIds.ToHashSet(StringComparer.Ordinal);
         if (pageScope.Any(page => !document.Pages.Contains(page))) throw new ArgumentException("A selected page is absent from the captured document.");
         bool InPage(int? page) => pageScope.Count == 0 || (page.HasValue && pageScope.Contains(page.Value));
-        var text = document.Evidence.Where(item => InPage(item.Page)).ToArray();
-        var images = request.IncludeImages ? document.Images.Where(item => InPage(item.Page)).ToArray() : Array.Empty<OfficeAiImage>();
+        var text = document.Evidence.Where(item => InPage(item.PageNumber)).ToArray();
+        var images = request.IncludeImages ? document.Images.Where(item => InPage(item.PageNumber)).ToArray() : Array.Empty<OfficeAIImage>();
         var allowedIds = text.Select(item => item.Id).Concat(images.Select(item => item.Id)).ToHashSet(StringComparer.Ordinal);
         if (idScope.Any(id => !allowedIds.Contains(id))) throw new ArgumentException("An evidence selection is outside the permitted page/image scope.");
         text = text.Where(item => idScope.Count == 0 || idScope.Contains(item.Id)).ToArray();
         images = images.Where(item => idScope.Count == 0 || idScope.Contains(item.Id)).ToArray();
         if (images.Length > 0 && !profile.SupportsImages)
             throw new NotSupportedException("The selected evidence requires a vision profile or locally recognized text.");
-        var pagesWithEvidence = text.Where(item => item.Page.HasValue).Select(item => item.Page!.Value)
-            .Concat(images.Select(item => item.Page)).ToHashSet();
+        var pagesWithEvidence = text.Where(item => item.PageNumber.HasValue).Select(item => item.PageNumber!.Value)
+            .Concat(images.Select(item => item.PageNumber)).ToHashSet();
         int[] emptyPages = (pageScope.Count > 0 ? pageScope : document.Pages.ToHashSet())
             .Where(page => !pagesWithEvidence.Contains(page))
             .OrderBy(page => page).ToArray();
@@ -36,23 +36,23 @@ public sealed partial class OfficeAiEngine {
         var batches = new List<Batch>();
         var omitted = new List<string>();
         string outputSchema = CreateOutputSchema(request);
-        OfficeAiExecutionRequest? CreateRequest(IReadOnlyList<PlanningItem> items) {
-            OfficeAiEvidence[] observations = items.Where(item => item.Text is not null).Select(item => item.Text!).ToArray();
-            OfficeAiImage[] attachments = items.Where(item => item.Image is not null).Select(item => item.Image!).ToArray();
+        OfficeAIExecutionRequest? CreateRequest(IReadOnlyList<PlanningItem> items) {
+            OfficeAIEvidence[] observations = items.Where(item => item.Text is not null).Select(item => item.Text!).ToArray();
+            OfficeAIImage[] attachments = items.Where(item => item.Image is not null).Select(item => item.Image!).ToArray();
             if (attachments.Sum(image => image.Length) > Math.Min(profile.MaxImageBytes, request.Limits.MaxImageBytes)
                 || attachments.Sum(image => (long)image.Width * image.Height) > request.Limits.MaxImagePixels) return null;
-            string input = JsonSerializer.Serialize(new OfficeAiPlanningPayload("officeimo.ai.request.v1", document.SourceHash,
+            string input = JsonSerializer.Serialize(new OfficeAIPlanningPayload("officeimo.ai.request.v1", document.SourceHash,
                 document.SnapshotHash, document.PageProvenance, request.Operation.ToString(), request.Instruction, request.ConversationContext,
                 new(request.Limits.MaxResultItems, request.Limits.MaxTableCells, request.Limits.MaxTableColumns),
-                request.Fields.Select((field, index) => new OfficeAiPlanningField(FieldKey(index), field.Name, field.Type.ToString(), field.DateFormat)),
-                observations.Select(item => new OfficeAiPlanningEvidence(item.Id, item.Kind, item.Text, item.Page, item.Recognition,
-                    item.SourceBlockId, item.SourceAnchor, item.SourceLocation)),
-                attachments.Select(item => new OfficeAiPlanningImage(item.Id, item.Page, item.Width, item.Height))),
-                OfficeAiJsonContext.Default.OfficeAiPlanningPayload);
+                request.Fields.Select((field, index) => new OfficeAIPlanningField(FieldKey(index), field.Name, field.Type.ToString(), field.DateFormat)),
+                observations.Select(item => new OfficeAIPlanningEvidence(item.Id, item.Kind, item.Text, item.PageNumber, item.Recognition,
+                    item.SourceBlockId, item.SourceAnchor, OfficeAISnapshotLocation.From(item.SourceLocation))),
+                attachments.Select(item => new OfficeAIPlanningImage(item.Id, item.PageNumber, item.Width, item.Height))),
+                OfficeAIJsonContext.Default.OfficeAIPlanningPayload);
             return new(requestId + "-" + (batches.Count + 1), Instructions, input, outputSchema,
                 Array.AsReadOnly(attachments), request.Limits.MaxResponseCharacters);
         }
-        void AddBatch(IReadOnlyList<PlanningItem> items, OfficeAiExecutionRequest execution, EvidenceSlice? slice = null) {
+        void AddBatch(IReadOnlyList<PlanningItem> items, OfficeAIExecutionRequest execution, EvidenceSlice? slice = null) {
             batches.Add(new(execution,
                 items.Where(item => item.Text is not null).ToDictionary(item => item.Id, item => item.Text!, StringComparer.Ordinal),
                 items.Where(item => item.Image is not null).ToDictionary(item => item.Id, item => item.Image!, StringComparer.Ordinal),
@@ -62,13 +62,13 @@ public sealed partial class OfficeAiEngine {
         }
         if (FindFittingPrefix(1, maxCharacters, _ => CreateRequest(Array.Empty<PlanningItem>()), token).Count == 0)
             throw new ArgumentException("Instructions and schema exceed the execution profile's request limit. For table parsing, reduce MaxTableColumns or increase the request budget.");
-        var textByPage = text.ToLookup(item => item.Page ?? 0);
-        var imagesByPage = images.ToLookup(item => item.Page);
+        var textByPage = text.ToLookup(item => item.PageNumber ?? 0);
+        var imagesByPage = images.ToLookup(item => item.PageNumber);
         // Keep page images next to the page's native observations, in the established source order.
-        PlanningItem[] ordered = text.Select(item => item.Page ?? 0).Concat(images.Select(item => item.Page)).Distinct()
+        PlanningItem[] ordered = text.Select(item => item.PageNumber ?? 0).Concat(images.Select(item => item.PageNumber)).Distinct()
             .SelectMany(page => textByPage[page].Select(item => new PlanningItem(item, null))
                 .Concat(imagesByPage[page].Select(item => new PlanningItem(null, item)))).ToArray();
-        bool combinesClaims = request.Operation is OfficeAiOperation.Ask or OfficeAiOperation.Explain or OfficeAiOperation.Summarize;
+        bool combinesClaims = request.Operation is OfficeAIOperation.Ask or OfficeAIOperation.Explain or OfficeAIOperation.Summarize;
         int reserve = combinesClaims ? Math.Min(request.Limits.ReservedSynthesisRequests, Math.Max(0, request.Limits.MaxRequests - 2)) : 0;
         int maximumEvidenceRequests = request.Limits.MaxRequests - reserve;
         int position = 0;
@@ -83,7 +83,7 @@ public sealed partial class OfficeAiEngine {
                 continue;
             }
             PlanningItem oversized = ordered[position++];
-            if (oversized.Text is OfficeAiEvidence item) {
+            if (oversized.Text is OfficeAIEvidence item) {
                 // Split using actual serialized/transport size and keep original offsets outside model control.
                 int offset = 0;
                 while (offset < item.Text.Length) {

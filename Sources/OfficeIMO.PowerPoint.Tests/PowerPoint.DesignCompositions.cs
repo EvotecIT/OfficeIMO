@@ -1086,7 +1086,7 @@ namespace OfficeIMO.Tests {
                     .AddSection("Mixed plan", "Semantic structure with a custom detail slide.", "cover")
                     .AddCustom("Custom detail", composer => {
                         composer.AddTitle("Custom detail", "A raw composition can live inside the plan.");
-                        OfficeRect[] columns = composer.ContentColumns(2);
+                        IReadOnlyList<OfficeRect> columns = composer.ContentColumns(2);
                         composer.AddCardGrid(new[] {
                             new PowerPointCardContent("Choice", new[] { "Semantic plan" }),
                             new PowerPointCardContent("Escape hatch", new[] { "Raw composer" })

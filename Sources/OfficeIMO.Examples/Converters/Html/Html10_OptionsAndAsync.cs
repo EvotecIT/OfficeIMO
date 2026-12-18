@@ -17,9 +17,9 @@ namespace OfficeIMO.Examples.Html {
                 IncludeFontStyles = true,
                 IncludeListStyles = true
             };
-            options.AdditionalMetaTags.Add(("x-example", "demo"));
+            options.AdditionalMetaTags.Add(new WordHtmlMetaTag("x-example", "demo"));
             // Example link tag
-            options.AdditionalLinkTags.Add(("stylesheet", "/css/site.css"));
+            options.AdditionalLinkTags.Add(new WordHtmlLinkTag("stylesheet", "/css/site.css"));
             options.DocumentOutput.DefaultStyles = OfficeHtmlStyleDelivery.Inline;
             doc.SaveAsHtml(syncPath, options);
 

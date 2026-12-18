@@ -34,7 +34,7 @@ namespace OfficeIMO.Tests {
             }
 
             using var stream = new MemoryStream(bytes);
-            using ExcelDocument document = ExcelDocument.Load(stream, new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            using ExcelDocument document = ExcelDocument.Load(stream, new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
             int compared = 0;
             foreach (ExcelWorksheetInfo sheet in document.Inspect(readOptions).Worksheets) {
                 foreach (ExcelCellInfo cell in sheet.Cells) {
@@ -50,7 +50,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void InspectionReportsRichTextRunsOnlyForSharedStringsThatHaveThem() {
             using var stream = new MemoryStream(CreateCellKindsWorkbook());
-            using ExcelDocument document = ExcelDocument.Load(stream, new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            using ExcelDocument document = ExcelDocument.Load(stream, new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
             ExcelWorksheetInfo sheet = Assert.Single(document.Inspect().Worksheets);
 
             ExcelRichTextRun[] rich = sheet.Cells.Single(cell => cell.Row == 1 && cell.Column == 2).RichTextRuns.ToArray();

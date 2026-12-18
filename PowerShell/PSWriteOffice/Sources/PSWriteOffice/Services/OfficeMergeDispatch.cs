@@ -39,13 +39,13 @@ internal static partial class OfficeMergeDispatch {
     internal static string? ValidateDocument(object document, string extension) {
         switch (document) {
             case WordDocument word:
-                if (word.AccessMode != DocumentAccessMode.ReadWrite) throw new PSArgumentException("Document must be editable.");
+                if (word.AccessMode != OfficeDocumentAccessMode.ReadWrite) throw new PSArgumentException("Document must be editable.");
                 ValidateFormat(word.SourceFormatDescriptor, extension);
                 if (word.InspectSignatures().HasSignatures)
                     throw new PSArgumentException("Signed Word merge targets cannot be changed without invalidating their signatures.");
                 return word.FilePath;
             case ExcelDocument excel:
-                if (excel.AccessMode != DocumentAccessMode.ReadWrite) throw new PSArgumentException("Document must be editable.");
+                if (excel.AccessMode != OfficeDocumentAccessMode.ReadWrite) throw new PSArgumentException("Document must be editable.");
                 ValidateFormat(excel.SourceFormatDescriptor, extension);
                 if (excel.InspectSignatures().HasSignatures)
                     throw new PSArgumentException("Signed Excel merge targets cannot be changed without invalidating their signatures.");
@@ -77,12 +77,12 @@ internal static partial class OfficeMergeDispatch {
                 bool primary = document == null && index == 0;
                 IDisposable source = family switch {
                     OfficeMergeFamily.Word => WordDocument.Load(paths[index], new WordLoadOptions {
-                        AccessMode = primary ? DocumentAccessMode.ReadWrite : DocumentAccessMode.ReadOnly,
-                        PersistenceMode = DocumentPersistenceMode.Explicit, AllowLegacyProjection = false, Password = password
+                        AccessMode = primary ? OfficeDocumentAccessMode.ReadWrite : OfficeDocumentAccessMode.ReadOnly,
+                        PersistenceMode = OfficeDocumentPersistenceMode.Explicit, AllowLegacyProjection = false, Password = password
                     }),
                     OfficeMergeFamily.Excel => ExcelDocument.Load(paths[index], new ExcelLoadOptions {
-                        AccessMode = primary ? DocumentAccessMode.ReadWrite : DocumentAccessMode.ReadOnly,
-                        PersistenceMode = DocumentPersistenceMode.Explicit, AllowBinaryProjection = false, Password = password
+                        AccessMode = primary ? OfficeDocumentAccessMode.ReadWrite : OfficeDocumentAccessMode.ReadOnly,
+                        PersistenceMode = OfficeDocumentPersistenceMode.Explicit, AllowBinaryProjection = false, Password = password
                     }),
                     _ => PdfDocument.Load(paths[index], (readOptions ?? new PdfLoadOptions()).Clone(null, password))
                 };

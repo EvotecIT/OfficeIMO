@@ -65,8 +65,8 @@ public sealed class HtmlWordToHtmlLinkSafetyTests {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Body");
         var options = new WordHtmlExportOptions();
-        options.AdditionalLinkTags.Add(("stylesheet", "javascript:alert(1)"));
-        options.AdditionalLinkTags.Add(("stylesheet", "https://example.com/site.css"));
+        options.AdditionalLinkTags.Add(new WordHtmlLinkTag("stylesheet", "javascript:alert(1)"));
+        options.AdditionalLinkTags.Add(new WordHtmlLinkTag("stylesheet", "https://example.com/site.css"));
 
         HtmlTextConversionResult result = document.ConvertToHtmlWithEvidence(options);
         string html = result.RequireValue();

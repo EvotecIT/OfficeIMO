@@ -129,7 +129,7 @@ public sealed class PdfSplitWorkflowTests {
                 }
             });
             var result = await new OfficeWorkflowRunner().SplitPdfAsync(request, progress, cancellation.Token);
-            Assert.Equal(cancelDuringGeneration ? OfficeWorkflowStatus.Cancelled : OfficeWorkflowStatus.Failed, result.Status);
+            Assert.Equal(cancelDuringGeneration ? OfficeWorkflowStatus.Canceled : OfficeWorkflowStatus.Failed, result.Status);
             Assert.Equal(cancelDuringGeneration ? 2 : 1, started);
             Assert.Empty(result.Files);
             Assert.False(Directory.Exists(request.OutputDirectory));

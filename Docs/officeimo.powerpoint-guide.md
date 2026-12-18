@@ -34,6 +34,7 @@ deck.Save();
 `AddTable` and `AddChart` take any `IEnumerable<T>`, the same way as in Word and Excel, and return the native table or chart:
 
 ```csharp
+using System.Collections.Generic;
 using OfficeIMO.Drawing;
 using OfficeIMO;
 using OfficeIMO.PowerPoint;
@@ -43,7 +44,7 @@ Region[] regions = [new("North", 5.7m, 0.36), new("South", 4.1m, 0.31), new("Wes
 using var deck = PowerPointDocument.Create("Regions.pptx");
 OfficeRect page = deck.SlideSize.GetContentBox(OfficeLength.Centimeters(1.5));
 OfficeRect titleBand = page.TakeTop(OfficeLength.Centimeters(2.5));
-OfficeRect[] halves = page.Inset(new OfficeInsets(OfficeLength.Zero, OfficeLength.Centimeters(3.5), OfficeLength.Zero, OfficeLength.Zero))
+IReadOnlyList<OfficeRect> halves = page.Inset(new OfficeInsets(OfficeLength.Zero, OfficeLength.Centimeters(3.5), OfficeLength.Zero, OfficeLength.Zero))
     .SplitColumns(2, OfficeLength.Centimeters(1));
 
 PowerPointSlide slide = deck.AddSlide();
@@ -213,7 +214,7 @@ foreach (OfficeHiddenDataFinding finding in report.Findings) Console.WriteLine($
 presentation.Save("Pitch-shared.pptx");
 ```
 
-`RemoveHiddenData()` removes properties, comments, speaker notes, custom XML, image metadata and the thumbnail, and reports each item. Hidden slides, hidden shapes and off-slide shapes are removed only when `OfficeHiddenDataKind.HiddenContent` is selected. Comments you keep can have their authors anonymized. Provenance, such as Content Credentials and an image's AI-generated declaration, is reported and kept unless `OfficeHiddenDataKind.Provenance` is selected; `PowerPointDocument.RemoveProvenance(inputPath, outputPath)` removes only provenance from a file. See the [hidden data matrix](../Docs/officeimo.hidden-data-support-matrix.md).
+`RemoveHiddenData()` removes properties, comments, speaker notes, custom XML, image metadata and the thumbnail, and reports each item. Hidden slides, hidden shapes and off-slide shapes are removed only when `OfficeHiddenDataKinds.HiddenContent` is selected. Comments you keep can have their authors anonymized. Provenance, such as Content Credentials and an image's AI-generated declaration, is reported and kept unless `OfficeHiddenDataKinds.Provenance` is selected; `PowerPointDocument.RemoveProvenance(inputPath, outputPath)` removes only provenance from a file. See the [hidden data matrix](../Docs/officeimo.hidden-data-support-matrix.md).
 
 ## Inspection without export payloads
 
@@ -253,7 +254,7 @@ using OfficeIMO;
 using OfficeIMO.PowerPoint;
 
 using var presentation = PowerPointDocument.Load("review.pptx", new PowerPointLoadOptions {
-    AccessMode = DocumentAccessMode.ReadOnly,
+    AccessMode = OfficeDocumentAccessMode.ReadOnly,
     PackageSecurity = new OfficePackageSecurityOptions { MaxPackageBytes = 64L * 1024 * 1024 },
     CaptureSourcePackageSecurity = true
 });
@@ -277,7 +278,7 @@ edited.ReplaceAll("Draft", "Approved");
 edited.Save();
 
 using var inspected = PowerPointDocument.Load("deck.pptx",
-    new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+    new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
 
 using var output = new MemoryStream();
 using var streamed = PowerPointDocument.Create(output);
@@ -876,7 +877,7 @@ Generated and imported decks can be inspected with structured policies before th
 
 ```csharp
 using var presentation = PowerPointDocument.Load("incoming.pptx",
-    new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+    new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
 
 var options = new PowerPointInspectionOptions {
     InspectFeatures = true,

@@ -7,7 +7,7 @@ namespace OfficeIMO.Studio.Features.Assistant;
 /// <summary>Localized next actions for safe provider categories; raw exception text never reaches the UI.</summary>
 internal static class StudioAiFailureText {
     internal static string FromException(IStudioLocalizer localizer, Exception exception) =>
-        FromCode(localizer, new OfficeAiExecutionException(IntelligenceXOfficeAiErrors.Classify(exception)).DiagnosticCode);
+        FromCode(localizer, new OfficeAIExecutionException(IntelligenceXOfficeAIErrors.Classify(exception)).DiagnosticCode);
 
     internal static string FromCode(IStudioLocalizer localizer, string code) {
         (string key, string fallback) = code switch {

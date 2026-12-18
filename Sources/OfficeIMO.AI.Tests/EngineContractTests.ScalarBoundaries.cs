@@ -13,12 +13,12 @@ public sealed partial class EngineContractTests {
     [InlineData("\u2029")]
     public async Task CurrencyContextDoesNotCrossLineBoundaries(string separator) {
         string source = "Total: 42 USD" + separator + "- Delivery included";
-        var result = await new OfficeAiEngine(new Executor(Field("42", "e1"))).RunAsync(Document(source), Request() with {
-            Operation = OfficeAiOperation.ExtractFields,
-            Fields = new[] { new OfficeAiFieldDefinition("total", OfficeAiFieldType.Decimal) }
+        var result = await new OfficeAIEngine(new Executor(Field("42", "e1"))).RunAsync(Document(source), Request() with {
+            Operation = OfficeAIOperation.ExtractFields,
+            Fields = new[] { new OfficeAIFieldDefinition("total", OfficeAIFieldType.Decimal) }
         });
         var field = Assert.Single(result.Fields);
-        Assert.Equal(OfficeAiFieldStatus.Present, field.Status);
+        Assert.Equal(OfficeAIFieldStatus.Present, field.Status);
         Assert.Equal("42", field.NormalizedValue);
     }
 }

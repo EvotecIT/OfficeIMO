@@ -56,7 +56,7 @@ public class HtmlFidelityScoreV2 {
         using MemoryStream artifact = new System.IO.MemoryStream(document.ToBytes());
         using WordDocument reloaded = WordDocument.Load(
             new MemoryStream(artifact.ToArray()),
-            new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
         string reloadedExport = reloaded.ToHtml();
 
         HtmlRoundTripScore score = HtmlRoundTripScorer.Compare(
@@ -90,7 +90,7 @@ public class HtmlFidelityScoreV2 {
         string initialExport = workbook.ToHtml();
         using MemoryStream artifact = new System.IO.MemoryStream(workbook.ToBytes());
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(artifact.ToArray()),
-            new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
 
         HtmlRoundTripScore score = HtmlRoundTripScorer.Compare(source,
             HtmlConversionDocument.Parse(initialExport),
@@ -111,7 +111,7 @@ public class HtmlFidelityScoreV2 {
         using MemoryStream artifact = new System.IO.MemoryStream(presentation.ToBytes());
         using PowerPointDocument reloaded = PowerPointDocument.Load(
             new MemoryStream(artifact.ToArray()),
-            new PowerPointLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            new PowerPointLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
 
         HtmlRoundTripScore score = HtmlRoundTripScorer.Compare(source,
             HtmlConversionDocument.Parse(initialExport),

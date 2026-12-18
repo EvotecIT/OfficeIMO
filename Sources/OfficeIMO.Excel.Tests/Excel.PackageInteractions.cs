@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests {
                     "<timelineCacheDefinition xmlns=\"http://schemas.microsoft.com/office/spreadsheetml/2011/1/timeline\"/>");
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 ExcelWorkbookInfo snapshot = document.Inspect();
                 Assert.Equal(1, snapshot.SlicerPartCount);
                 Assert.Equal(1, snapshot.TimelinePartCount);
@@ -93,7 +93,7 @@ namespace OfficeIMO.Tests {
                     "<timelineCacheDefinition xmlns=\"http://schemas.microsoft.com/office/spreadsheetml/2011/1/main\" name=\"NativeOrderDate\" sourceName=\"NativeOrderDateSource\"><state/></timelineCacheDefinition>");
             }
 
-            using (var document = ExcelDocument.Load(filePath, new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(filePath, new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly })) {
                 IReadOnlyList<ExcelPivotInteractionCacheInfo> slicers = document.GetWorkbookSlicerCaches();
                 Assert.Equal(2, slicers.Count);
                 ExcelPivotInteractionCacheInfo slicer = Assert.Single(slicers, cache => cache.Name == "LegacyRegion");
@@ -154,7 +154,7 @@ namespace OfficeIMO.Tests {
                 "application/vnd.ms-excel.sheet.macroEnabled.main+xml",
                 GetWorkbookOverrideContentType(destinationPath));
 
-            using (var document = ExcelDocument.Load(destinationPath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(destinationPath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 using (SpreadsheetDocument package = SpreadsheetDocument.Open(destinationPath, false)) {
                     var worksheetPart = package.WorkbookPart!.WorksheetParts.Single();
                     Assert.Equal("Value", GetCellValue(package, worksheetPart, "A1"));
@@ -191,7 +191,7 @@ namespace OfficeIMO.Tests {
                 workbookPart.Workbook.Save();
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 ExcelWorkbookInfo snapshot = document.Inspect();
                 ExcelWorksheetInfo worksheet = Assert.Single(snapshot.Worksheets);
                 Assert.Equal("Data", worksheet.Name);
@@ -231,7 +231,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 ExcelWorkbookInfo snapshot = document.Inspect();
                 Assert.Equal(1, snapshot.ConnectionPartCount);
                 Assert.Equal(1, snapshot.QueryTablePartCount);
@@ -306,7 +306,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 ExcelWorkbookInfo snapshot = document.Inspect();
                 Assert.Equal(0, snapshot.SlicerPartCount);
                 Assert.Equal(0, snapshot.TimelinePartCount);
@@ -382,7 +382,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("CurrentOrderDate", metadata);
             }
 
-            using (ExcelDocument document = ExcelDocument.Load(filePath, new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly })) {
+            using (ExcelDocument document = ExcelDocument.Load(filePath, new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly })) {
                 Assert.Equal("LegacyRegion", Assert.Single(document.GetWorkbookSlicerCaches()).Name);
                 Assert.Equal("CurrentOrderDate", Assert.Single(document.GetWorkbookTimelineCaches()).Name);
             }
@@ -404,7 +404,7 @@ namespace OfficeIMO.Tests {
                 part.FeedData(stream);
             }
 
-            using ExcelDocument inspected = ExcelDocument.Load(filePath, new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            using ExcelDocument inspected = ExcelDocument.Load(filePath, new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
             Assert.Empty(inspected.GetWorkbookSlicerCaches());
             Assert.Empty(inspected.GetWorkbookTimelineCaches());
             ExcelWorkbookInfo snapshot = inspected.Inspect();
@@ -435,7 +435,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using ExcelDocument inspected = ExcelDocument.Load(filePath, new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            using ExcelDocument inspected = ExcelDocument.Load(filePath, new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
             Assert.Equal("Region", Assert.Single(inspected.GetWorkbookSlicerCaches()).Name);
             Assert.Empty(inspected.GetWorkbookTimelineCaches());
             Assert.Equal(1, inspected.Inspect().SlicerBindingMetadataPartCount);

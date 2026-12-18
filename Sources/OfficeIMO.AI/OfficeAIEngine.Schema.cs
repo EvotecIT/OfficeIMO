@@ -2,26 +2,26 @@ using System.Text.Json.Nodes;
 
 namespace OfficeIMO.AI;
 
-public sealed partial class OfficeAiEngine {
+public sealed partial class OfficeAIEngine {
     // Generation and local validation share the operation's output shape.
-    private static string CreateOutputSchema(OfficeAiRequest request) {
+    private static string CreateOutputSchema(OfficeAIRequest request) {
         string[] enabled = request.Operation switch {
-            OfficeAiOperation.Ask or OfficeAiOperation.Explain or OfficeAiOperation.Summarize => new[] { "claims" },
-            OfficeAiOperation.ExtractFields => new[] { "fields" },
-            OfficeAiOperation.Parse => new[] { "blocks", "tables" },
+            OfficeAIOperation.Ask or OfficeAIOperation.Explain or OfficeAIOperation.Summarize => new[] { "claims" },
+            OfficeAIOperation.ExtractFields => new[] { "fields" },
+            OfficeAIOperation.Parse => new[] { "blocks", "tables" },
             _ => throw new ArgumentOutOfRangeException(nameof(request))
         };
         JsonNode schema = JsonNode.Parse(Schema)!;
         JsonNode properties = schema["properties"]!;
         foreach (string name in new[] { "claims", "fields", "blocks", "tables" })
             properties[name]!["maxItems"] = enabled.Contains(name, StringComparer.Ordinal) ? request.Limits.MaxResultItems : 0;
-        if (request.Operation == OfficeAiOperation.ExtractFields) AddRequestedFields(schema, request.Fields);
-        if (request.Operation == OfficeAiOperation.Parse) AddRectangularTableShapes(schema, request.Limits);
+        if (request.Operation == OfficeAIOperation.ExtractFields) AddRequestedFields(schema, request.Fields);
+        if (request.Operation == OfficeAIOperation.Parse) AddRectangularTableShapes(schema, request.Limits);
         BoundStrings(schema);
         return schema.ToJsonString();
     }
 
-    private static void AddRequestedFields(JsonNode schema, IReadOnlyList<OfficeAiFieldDefinition> fields) {
+    private static void AddRequestedFields(JsonNode schema, IReadOnlyList<OfficeAIFieldDefinition> fields) {
         JsonNode value = schema["properties"]!["fields"]!["items"]!.DeepClone();
         value["properties"]!.AsObject().Remove("name");
         value["required"] = new JsonArray("status", "rawValue", "evidence");
@@ -55,7 +55,7 @@ public sealed partial class OfficeAiEngine {
 
     private static string FieldKey(int index) => "field" + (index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-    private static void AddRectangularTableShapes(JsonNode schema, OfficeAiLimits limits) {
+    private static void AddRectangularTableShapes(JsonNode schema, OfficeAILimits limits) {
         JsonNode tables = schema["properties"]!["tables"]!;
         var definitions = new JsonObject {
             ["text"] = new JsonObject { ["type"] = "string" },
@@ -83,7 +83,7 @@ public sealed partial class OfficeAiEngine {
         static JsonObject Reference(string name) => new() { ["$ref"] = "#/$defs/" + name };
     }
 
-    private static string CreateSynthesisSchema(OfficeAiLimits limits) {
+    private static string CreateSynthesisSchema(OfficeAILimits limits) {
         JsonNode schema = JsonNode.Parse(SynthesisSchema)!;
         schema["properties"]!["claims"]!["maxItems"] = limits.MaxResultItems;
         BoundStrings(schema);

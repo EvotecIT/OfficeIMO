@@ -22,8 +22,8 @@ public static partial class OcrEngineRunner {
             checkDeadline();
             OcrDiagnostic diagnostic = diagnostics[index];
             checkDeadline();
-            if (diagnostic != null && diagnostic.Severity == OcrDiagnosticSeverity.Error && !diagnostic.IsRecoverable) {
-                captured.Diagnostics = new[] { new OcrDiagnostic { Severity = OcrDiagnosticSeverity.Error, IsRecoverable = false } };
+            if (diagnostic != null && diagnostic.Severity == OfficeDiagnosticSeverity.Error && !diagnostic.IsRecoverable) {
+                captured.Diagnostics = new[] { new OcrDiagnostic { Severity = OfficeDiagnosticSeverity.Error, IsRecoverable = false } };
                 return captured;
             }
             if (index < limits.MaxDiagnostics) retainedDiagnostics.Add(CaptureDiagnostic(diagnostic, ref remainingAttributes, checkDeadline));

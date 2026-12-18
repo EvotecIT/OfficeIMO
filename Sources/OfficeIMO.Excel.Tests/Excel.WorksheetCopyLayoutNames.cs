@@ -26,7 +26,7 @@ namespace OfficeIMO.Tests {
                 createdTarget.Save();
             }
 
-            using (var sourceDocument = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var sourceDocument = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             using (var targetDocument = ExcelDocument.Load(targetPath)) {
                 OfficeIMO.Excel.OpenXml.ExcelPartRef sourcePart = OfficeIMO.Excel.OpenXml.ExcelPartRef.WorksheetParts(sourceDocument).Single();
                 if (merge) {
@@ -49,7 +49,7 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(new OpenXmlValidator().Validate(target));
             }
 
-            using (var reloaded = ExcelDocument.Load(targetPath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var reloaded = ExcelDocument.Load(targetPath, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 Assert.True(reloaded["Copy"].TryGetCellText(3000, 1, out string last));
                 Assert.Equal("3000", last);
             }
@@ -105,7 +105,7 @@ namespace OfficeIMO.Tests {
             // The target already links one workbook, so the copied link becomes [2].
             AddLinkedWorkbook(targetPath, "Rates.xlsx");
 
-            using (var sourceDocument = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var sourceDocument = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             using (var targetDocument = ExcelDocument.Load(targetPath)) {
                 Action copy = merge
                     ? () => targetDocument.MergeWorkbookFrom(sourceDocument, new ExcelWorkbookMergeOptions {
@@ -140,7 +140,7 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(new OpenXmlValidator().Validate(target));
             }
 
-            using (var reloaded = ExcelDocument.Load(targetPath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var reloaded = ExcelDocument.Load(targetPath, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 Assert.True(reloaded["Copy"].TryGetCellText(2, 1, out string value));
                 Assert.Equal("2", value);
             }
@@ -164,7 +164,7 @@ namespace OfficeIMO.Tests {
                 createdTarget.Save();
             }
 
-            using var sourceDocument = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var sourceDocument = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             using var targetDocument = ExcelDocument.Load(targetPath);
             void Copy(int maximumNames, int maximumCharacters) {
                 if (merge) {
@@ -220,7 +220,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var sourceDocument = ExcelDocument.Load(sourcePath, new ExcelLoadOptions {
-                AccessMode = editedSource ? OfficeIMO.DocumentAccessMode.ReadWrite : OfficeIMO.DocumentAccessMode.ReadOnly
+                AccessMode = editedSource ? OfficeIMO.OfficeDocumentAccessMode.ReadWrite : OfficeIMO.OfficeDocumentAccessMode.ReadOnly
             }))
             using (var targetDocument = ExcelDocument.Load(targetPath)) {
                 if (editedSource) {
@@ -240,7 +240,7 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(new OpenXmlValidator().Validate(target));
             }
 
-            using (var reloaded = ExcelDocument.Load(targetPath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var reloaded = ExcelDocument.Load(targetPath, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 Assert.True(reloaded["Copy"].TryGetCellText(10, 1, out string ten));
                 Assert.Equal("5", ten);
                 Assert.True(reloaded["Copy"].TryGetCellText(11, 1, out string eleven));
@@ -282,7 +282,7 @@ namespace OfficeIMO.Tests {
                 createdTarget.Save();
             }
 
-            using (var sourceDocument = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var sourceDocument = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             using (var targetDocument = ExcelDocument.Load(targetPath)) {
                 targetDocument.ImportSheet(sourceDocument.GetSheet("Data"), "Copy", ExcelSheetNameValidationMode.Strict, new ExcelSheetImportOptions { CopyMode = mode });
                 targetDocument.Save();

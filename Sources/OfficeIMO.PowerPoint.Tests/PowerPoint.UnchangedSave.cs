@@ -21,8 +21,8 @@ public class PowerPointUnchangedSaveTests {
     public void ReadsStrictSlidesThroughThePackage() {
         byte[] source = CreateDeckWithStaleProperties();
         using var actual = PowerPointDocument.Load(new MemoryStream(CreateStrictDeck(source)),
-            new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
-        using var expected = PowerPointDocument.Load(new MemoryStream(source), new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
+        using var expected = PowerPointDocument.Load(new MemoryStream(source), new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
 
         Assert.Equal(expected.Slides.Count, actual.Slides.Count);
         Assert.Equal(expected.Slides.SelectMany(slide => slide.TextBoxes).Select(box => box.Text).ToArray(),
@@ -283,7 +283,7 @@ public class PowerPointUnchangedSaveTests {
     public void ReadOnlyLoadsCopyTheLoadedPackageWithoutTheSdk() {
         byte[] source = CreateDeckWithStaleProperties();
         using var presentation = PowerPointDocument.Load(new MemoryStream(source),
-            new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
 
         byte[] saved = presentation.ToBytes();
 
@@ -298,7 +298,7 @@ public class PowerPointUnchangedSaveTests {
         destination.Write(source, 0, source.Length);
         destination.Position = 0;
 
-        var presentation = PowerPointDocument.Load(destination, new PowerPointLoadOptions { PersistenceMode = DocumentPersistenceMode.SaveOnDispose });
+        var presentation = PowerPointDocument.Load(destination, new PowerPointLoadOptions { PersistenceMode = OfficeDocumentPersistenceMode.SaveOnDispose });
         presentation.Dispose();
 
         AssertSamePackage(source, Resave(source), destination.ToArray());

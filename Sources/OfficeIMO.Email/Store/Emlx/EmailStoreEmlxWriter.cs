@@ -37,13 +37,13 @@ internal sealed class EmailStoreEmlxWriter {
     }
 
     /// <summary>Atomically writes one EMLX file using a bounded, owner-only staging file.</summary>
-    public EmailSaveReport Write(EmailDocument document, string filePath) {
-        ArgumentNullException.ThrowIfNull(filePath);
-        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(_options.FileConflict, nameof(_options.FileConflict), filePath);
+    public EmailSaveReport Write(EmailDocument document, string path) {
+        ArgumentNullException.ThrowIfNull(path);
+        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(_options.FileConflict, nameof(_options.FileConflict), path);
         using EmlxArtifact artifact = Stage(document);
         if (artifact.Result.HasErrors) return artifact.Result;
-        OfficeFileCommit.Write(filePath, artifact.CopyTo, conflict);
-        return Completed(artifact.Result, Path.GetFullPath(filePath));
+        OfficeFileCommit.Write(path, artifact.CopyTo, conflict);
+        return Completed(artifact.Result, Path.GetFullPath(path));
     }
 
     /// <summary>Writes one EMLX artifact to a caller-owned stream without closing it.</summary>
@@ -57,15 +57,15 @@ internal sealed class EmailStoreEmlxWriter {
     }
 
     /// <summary>Asynchronously stages message and attachment I/O and atomically writes one EMLX file.</summary>
-    public async Task<EmailSaveReport> WriteAsync(EmailDocument document, string filePath,
+    public async Task<EmailSaveReport> WriteAsync(EmailDocument document, string path,
         CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(filePath);
-        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(_options.FileConflict, nameof(_options.FileConflict), filePath);
+        ArgumentNullException.ThrowIfNull(path);
+        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(_options.FileConflict, nameof(_options.FileConflict), path);
         using EmlxArtifact artifact = await StageAsync(document, cancellationToken).ConfigureAwait(false);
         if (artifact.Result.HasErrors) return artifact.Result;
-        await OfficeFileCommit.WriteAsync(filePath, artifact.CopyToAsync, conflictPolicy: conflict,
+        await OfficeFileCommit.WriteAsync(path, artifact.CopyToAsync, conflictPolicy: conflict,
             cancellationToken: cancellationToken).ConfigureAwait(false);
-        return Completed(artifact.Result, Path.GetFullPath(filePath));
+        return Completed(artifact.Result, Path.GetFullPath(path));
     }
 
     /// <summary>Asynchronously writes to a caller-owned stream without closing it.</summary>

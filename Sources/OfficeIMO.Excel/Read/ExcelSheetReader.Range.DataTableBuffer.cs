@@ -32,7 +32,7 @@ namespace OfficeIMO.Excel {
             var policy = _opt.Execution;
             var decided = mode ?? policy.Mode;
             int workload = checked((int)cellCount);
-            bool automaticDecision = decided == OfficeIMO.Excel.ExcelExecutionMode.Automatic;
+            bool automaticDecision = decided == OfficeIMO.Excel.ExcelExecutionMode.Auto;
             if (TryFillDataTableXmlBufferedSinglePass(dt, r1, c1, r2, c2, rows, cols, headersInFirstRow, workload, ct)
                 || TryFillDataTableXmlFast(dt, r1, c1, r2, c2, rows, cols, headersInFirstRow, ct)
                 || TryFillDataTableSequentialSinglePass(dt, r1, c1, r2, c2, rows, cols, headersInFirstRow, ct)) {

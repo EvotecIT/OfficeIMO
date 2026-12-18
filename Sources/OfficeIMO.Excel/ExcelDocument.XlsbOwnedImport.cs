@@ -80,7 +80,7 @@ namespace OfficeIMO.Excel {
                 _xlsbDocumentPropertiesSnapshot = XlsbDocumentPropertyParts.Snapshot.Take(this);
             } else {
                 using ExcelDocument baseline = LoadFromByteArray(original,
-                    new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly }, filePath: null);
+                    new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly }, filePath: null);
                 _xlsbPreservationGuard = XlsbProjectionPreservationGuard.Capture(baseline);
                 _xlsbDocumentPropertiesSnapshot = XlsbDocumentPropertyParts.Snapshot.Take(baseline);
             }

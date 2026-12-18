@@ -42,7 +42,7 @@ internal static partial class OfficeDocumentModelTraversal {
     /// <summary>Matches source containers without treating absent provenance as a conflicting container.</summary>
     internal static bool SameContainerWhenKnown(ReaderLocation left, ReaderLocation right) =>
         (string.IsNullOrWhiteSpace(left.Path) || string.IsNullOrWhiteSpace(right.Path) || left.Path == right.Path)
-        && (!left.Page.HasValue || !right.Page.HasValue || left.Page == right.Page)
+        && (!left.PageNumber.HasValue || !right.PageNumber.HasValue || left.PageNumber == right.PageNumber)
         && (!left.Slide.HasValue || !right.Slide.HasValue || left.Slide == right.Slide)
         && (string.IsNullOrWhiteSpace(left.Sheet) || string.IsNullOrWhiteSpace(right.Sheet) || left.Sheet == right.Sheet);
 

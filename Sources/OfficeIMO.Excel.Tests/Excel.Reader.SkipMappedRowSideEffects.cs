@@ -52,7 +52,7 @@ public partial class Excel {
                 var worksheet = reader.GetSheet("Data");
                 return readPath switch {
                     "XmlMaterialized" => worksheet.ReadObjects<RejectsNullValueRow>("A1:B3", ExcelExecutionMode.Sequential).ToArray(),
-                    "XmlOrdered" => worksheet.ReadObjects<RejectsNullValueRow>("A1:B3", ExcelExecutionMode.Automatic).ToArray(),
+                    "XmlOrdered" => worksheet.ReadObjects<RejectsNullValueRow>("A1:B3", ExcelExecutionMode.Auto).ToArray(),
                     "ParallelSnapshot" => worksheet.ReadObjects<RejectsNullValueRow>("A1:B3", ExcelExecutionMode.Parallel).ToArray(),
                     _ => worksheet.ReadObjectsStream<RejectsNullValueRow>("A1:B3").ToArray()
                 };

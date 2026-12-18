@@ -132,7 +132,7 @@ internal sealed partial class StudioNativeDocument {
                     // Removal throws when the rewritten copy still holds a selected item or changed anything else.
                     using PdfDocument document = _workspace.CreateDocumentSnapshot(cancellationToken);
                     OfficeHiddenDataResult result = document.RemoveHiddenData(
-                        new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKind.ActiveContent | OfficeHiddenDataKind.Attachments }, cancellationToken);
+                        new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKinds.ActiveContent | OfficeHiddenDataKinds.Attachments }, cancellationToken);
                     int removed = result.Report.Findings.Count(static finding => finding.Outcome == OfficeHiddenDataOutcome.Removed);
                     return (result.ToArray(), string.Create(CultureInfo.InvariantCulture,
                         $"Removed {removed} item(s) such as scripts, actions and attachments; 0 remain."));
@@ -197,8 +197,8 @@ internal sealed partial class StudioNativeDocument {
             if (planned.Count == 0) throw new ArgumentException("Mark at least one area to redact.", nameof(request));
             PdfRedactionPlan plan = await _workspace.PlanRedactionsAsync(planned, cancellationToken).ConfigureAwait(false);
             OfficeHiddenDataOptions? sanitization = apply.Sanitize ? new OfficeHiddenDataOptions {
-                Kinds = OfficeHiddenDataKind.DocumentProperties | OfficeHiddenDataKind.Attachments |
-                    OfficeHiddenDataKind.ActiveContent | OfficeHiddenDataKind.Comments
+                Kinds = OfficeHiddenDataKinds.DocumentProperties | OfficeHiddenDataKinds.Attachments |
+                    OfficeHiddenDataKinds.ActiveContent | OfficeHiddenDataKinds.Comments
             } : null;
             PdfVerifiedRedactionResult verified = await _workspace.ApplyVerifiedRedactionAsync(plan, expectedRevision,
                 string.IsNullOrWhiteSpace(apply.RemovedText) ? null : apply.RemovedText, cancellationToken, hiddenDataOptions: sanitization).ConfigureAwait(false);

@@ -37,7 +37,7 @@ public sealed class OcrReliabilityWorkflowTests {
                 ? throw new InvalidOperationException("Authorization=FAKE_AUDIT_SENTINEL")
                 : Task.FromResult(failure == "empty" ? new OcrResult() : new OcrResult {
                     Text = "Do not publish", Spans = [Word("Do not publish")], Diagnostics = [
-                        new OcrDiagnostic { Severity = OcrDiagnosticSeverity.Error, Code = "terminal", IsRecoverable = false }
+                        new OcrDiagnostic { Severity = OfficeDiagnosticSeverity.Error, Code = "terminal", IsRecoverable = false }
                     ] }));
             var result = await new OfficeWorkflowRunner().MakePdfSearchableAsync(new() {
                 InputPath = source, OutputPath = output, FileConflict = OfficeFileConflictPolicy.Replace
@@ -60,10 +60,10 @@ public sealed class OcrReliabilityWorkflowTests {
     }
 
     [Theory]
-    [InlineData(OcrDiagnosticSeverity.Info, OfficeDiagnosticSeverity.Information)]
-    [InlineData(OcrDiagnosticSeverity.Warning, OfficeDiagnosticSeverity.Warning)]
-    [InlineData(OcrDiagnosticSeverity.Error, OfficeDiagnosticSeverity.Error)]
-    public async Task CorrectionsAndRecoverableDiagnosticsSurviveSessionAndPdfReopen(OcrDiagnosticSeverity providerSeverity,
+    [InlineData(OfficeDiagnosticSeverity.Information, OfficeDiagnosticSeverity.Information)]
+    [InlineData(OfficeDiagnosticSeverity.Warning, OfficeDiagnosticSeverity.Warning)]
+    [InlineData(OfficeDiagnosticSeverity.Error, OfficeDiagnosticSeverity.Error)]
+    public async Task CorrectionsAndRecoverableDiagnosticsSurviveSessionAndPdfReopen(OfficeDiagnosticSeverity providerSeverity,
         OfficeDiagnosticSeverity expectedSeverity) {
         string root = Path.Combine(Path.GetTempPath(), "officeimo-ocr-correct-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);

@@ -34,7 +34,7 @@ namespace OfficeIMO.Tests {
             CreateTableSource(targetPath, "Existing", "Sales");
             AddLinkedWorkbook(targetPath, "Rates.xlsx");
 
-            using (var sourceDocument = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var sourceDocument = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             using (var targetDocument = ExcelDocument.Load(targetPath)) {
                 if (merge) {
                     targetDocument.MergeWorkbookFrom(sourceDocument, new ExcelWorkbookMergeOptions {
@@ -80,7 +80,7 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(new OpenXmlValidator().Validate(target));
             }
 
-            using (var reloaded = ExcelDocument.Load(targetPath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var reloaded = ExcelDocument.Load(targetPath, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 Assert.True(reloaded["Copy"].TryGetCellText(2, 2, out string amount));
                 Assert.Equal("10", amount);
             }
@@ -123,7 +123,7 @@ namespace OfficeIMO.Tests {
                 createdTarget.Save();
             }
 
-            using (var sourceDocument = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var sourceDocument = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             using (var targetDocument = ExcelDocument.Load(targetPath)) {
                 // External links are not allowed here, and the inline list must not be mistaken for a use of Red.
                 if (merge) {
@@ -169,7 +169,7 @@ namespace OfficeIMO.Tests {
                 createdTarget.Save();
             }
 
-            using (var sourceDocument = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var sourceDocument = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             using (var targetDocument = ExcelDocument.Load(targetPath)) {
                 targetDocument.ImportSheet(sourceDocument.GetSheet("Data"), "Copy", ExcelSheetNameValidationMode.Strict, new ExcelSheetImportOptions { CopyMode = mode });
                 targetDocument.Save();
@@ -224,7 +224,7 @@ namespace OfficeIMO.Tests {
                 createdTarget.Save();
             }
 
-            using (var sourceDocument = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var sourceDocument = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             using (var targetDocument = ExcelDocument.Load(targetPath)) {
                 targetDocument.MergeWorkbookFrom(sourceDocument, new ExcelWorkbookMergeOptions { CopyMode = mode, SheetNamePrefix = "In " });
                 targetDocument.Save();

@@ -76,7 +76,7 @@ Explicit generation or exchange format.
 Type: ProjectFileFormat
 Parameter Sets: Document
 Aliases: None
-Possible values: Automatic, Xml, Mpp14, Mpt14, Mpp12, Mpt12, Mpp9, Mpt9, Mpp8, Mpt8, Mpx4
+Possible values: Auto, Xml, Mpp14, Mpt14, Mpp12, Mpt12, Mpp9, Mpt9, Mpp8, Mpt8, Mpx4
 
 Required: False
 Position: named

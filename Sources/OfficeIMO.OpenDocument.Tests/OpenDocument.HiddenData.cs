@@ -24,9 +24,9 @@ public sealed class OpenDocumentHiddenDataTests {
 
         OdtDocument document = OdtDocument.Load(new MemoryStream(source.ToBytes()));
         OfficeHiddenDataReport report = document.RemoveHiddenData();
-        Assert.Equal(OfficeHiddenDataOutcome.Removed, Assert.Single(report.GetFindings(OfficeHiddenDataKind.ImageMetadata)).Outcome);
-        Assert.Equal(OfficeHiddenDataOutcome.Retained, Assert.Single(report.GetFindings(OfficeHiddenDataKind.Provenance)).Outcome);
-        Assert.Equal(OfficeHiddenDataOutcome.Retained, Assert.Single(report.GetFindings(OfficeHiddenDataKind.TrackedChanges)).Outcome);
+        Assert.Equal(OfficeHiddenDataOutcome.Removed, Assert.Single(report.GetFindings(OfficeHiddenDataKinds.ImageMetadata)).Outcome);
+        Assert.Equal(OfficeHiddenDataOutcome.Retained, Assert.Single(report.GetFindings(OfficeHiddenDataKinds.Provenance)).Outcome);
+        Assert.Equal(OfficeHiddenDataOutcome.Retained, Assert.Single(report.GetFindings(OfficeHiddenDataKinds.TrackedChanges)).Outcome);
 
         OdtDocument scrubbed = OdtDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.True(scrubbed.Validate().IsValid);
@@ -37,14 +37,14 @@ public sealed class OpenDocumentHiddenDataTests {
         Assert.Equal("Author", Assert.Single(scrubbed.TrackedChanges).Creator);
         byte[] image = scrubbed.GetPackageEntryBytes(scrubbed.BinaryPayloadEntries.Single(path => path.StartsWith("Pictures/", StringComparison.Ordinal)));
         Assert.DoesNotContain(OfficeImageMetadata.Read(image).ExifValues, value => value.Tag.Directory == OfficeExifDirectory.Gps);
-        OfficeHiddenDataFinding declaration = Assert.Single(scrubbed.InspectHiddenData().GetFindings(OfficeHiddenDataKind.Provenance));
+        OfficeHiddenDataFinding declaration = Assert.Single(scrubbed.InspectHiddenData().GetFindings(OfficeHiddenDataKinds.Provenance));
         Assert.Equal(OfficeProvenanceDigitalSourceKind.TrainedAlgorithmicMedia, declaration.Provenance!.DigitalSourceKind);
 
         OfficeHiddenDataReport provenance = scrubbed.RemoveHiddenData(new OfficeHiddenDataOptions {
-            Kinds = OfficeHiddenDataKind.Default | OfficeHiddenDataKind.Provenance
+            Kinds = OfficeHiddenDataKinds.Default | OfficeHiddenDataKinds.Provenance
         });
-        Assert.Equal(OfficeHiddenDataOutcome.Removed, Assert.Single(provenance.GetFindings(OfficeHiddenDataKind.Provenance)).Outcome);
-        Assert.Empty(OdtDocument.Load(new MemoryStream(scrubbed.ToBytes())).InspectHiddenData().GetFindings(OfficeHiddenDataKind.Provenance));
+        Assert.Equal(OfficeHiddenDataOutcome.Removed, Assert.Single(provenance.GetFindings(OfficeHiddenDataKinds.Provenance)).Outcome);
+        Assert.Empty(OdtDocument.Load(new MemoryStream(scrubbed.ToBytes())).InspectHiddenData().GetFindings(OfficeHiddenDataKinds.Provenance));
     }
 
     private static byte[] CreateTaggedPng() {

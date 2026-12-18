@@ -1,7 +1,7 @@
 namespace OfficeIMO.Rtf;
 
 /// <summary>Describes how one RTF feature was handled by a conversion boundary.</summary>
-public sealed class RtfConversionDiagnostic {
+public sealed class RtfConversionDiagnostic : IOfficeDiagnostic {
     /// <summary>Initializes a conversion diagnostic.</summary>
     public RtfConversionDiagnostic(
         OfficeDiagnosticSeverity severity,

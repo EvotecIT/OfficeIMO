@@ -8,9 +8,9 @@ namespace OfficeIMO.Excel {
 
         private bool _disposed;
 
-        /// <summary>Releases the document without the save that <see cref="DocumentPersistenceMode.SaveOnDispose"/> would make.</summary>
+        /// <summary>Releases the document without the save that <see cref="OfficeDocumentPersistenceMode.SaveOnDispose"/> would make.</summary>
         internal void DiscardWithoutSaving() {
-            _persistenceMode = DocumentPersistenceMode.Explicit;
+            _persistenceMode = OfficeDocumentPersistenceMode.Explicit;
             Dispose();
         }
 
@@ -29,7 +29,7 @@ namespace OfficeIMO.Excel {
                 // A workbook that never opened its package has none to close.
                 if (_deferredWorkbook != null || HasMaterializedWorkbook()) {
                     try {
-                        if (_persistenceMode == DocumentPersistenceMode.SaveOnDispose) {
+                        if (_persistenceMode == OfficeDocumentPersistenceMode.SaveOnDispose) {
                             bool shouldSave = FileOpenAccess != FileAccess.Read &&
                                               (IsPackageDirty || _copyPackageToSourceOnDispose || _copyPackageToFilePathOnDispose);
                             _copyPackageToSourceOnDispose = false;
@@ -115,7 +115,7 @@ namespace OfficeIMO.Excel {
                 // A workbook that never opened its package has none to close.
                 if (_deferredWorkbook != null || HasMaterializedWorkbook()) {
                     try {
-                        if (_persistenceMode == DocumentPersistenceMode.SaveOnDispose) {
+                        if (_persistenceMode == OfficeDocumentPersistenceMode.SaveOnDispose) {
                             bool shouldSave = FileOpenAccess != FileAccess.Read &&
                                               (IsPackageDirty || _copyPackageToSourceOnDispose || _copyPackageToFilePathOnDispose);
                             _copyPackageToSourceOnDispose = false;

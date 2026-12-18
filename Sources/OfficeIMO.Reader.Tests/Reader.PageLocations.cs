@@ -615,7 +615,7 @@ public sealed class ReaderPageLocationTests {
         return new OfficeDocumentPage {
             Number = number,
             Name = "Page " + number,
-            Location = new ReaderLocation { Page = number },
+            Location = new ReaderLocation { PageNumber = number },
             Blocks = new[] { block }
         };
     }
@@ -629,7 +629,7 @@ public sealed class ReaderPageLocationTests {
             Kind = source.Kind,
             Text = text ?? source.Text,
             Location = new ReaderLocation {
-                Page = page,
+                PageNumber = page,
                 BlockAnchor = source.Id
             }
         };

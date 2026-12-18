@@ -73,7 +73,7 @@ public sealed class ExportOfficeExcelGoogleSheetsCommand : GoogleExportCmdlet<Ex
         var options = GoogleExportOptionBinding.Capture((EngineIntrinsics)SessionState.PSVariable.GetValue("ExecutionContext"), Options,
             () => new GoogleSheetsSaveOptions(), value => value.Clone());
         return WithInputsAsync(path => ExcelDocument.Load(path, new ExcelLoadOptions {
-            AccessMode = DocumentAccessMode.ReadOnly, PersistenceMode = DocumentPersistenceMode.Explicit
+            AccessMode = OfficeDocumentAccessMode.ReadOnly, PersistenceMode = OfficeDocumentPersistenceMode.Explicit
         }), (document, path) => ExportAsync(document, path, options));
     }
 

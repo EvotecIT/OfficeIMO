@@ -102,7 +102,7 @@ public sealed partial class PowerPointSlideEditWorkflowTests {
     }
 
     private static PowerPointDocument Create() {
-        var document = PowerPointDocument.Create(options: new PowerPointCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.Explicit });
+        var document = PowerPointDocument.Create(options: new PowerPointCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.Explicit });
         document.AddSlide().AddTitle("First"); document.AddSlide().AddTitle("Second");
         return document;
     }

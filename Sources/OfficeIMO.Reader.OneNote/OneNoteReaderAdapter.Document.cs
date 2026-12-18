@@ -242,7 +242,7 @@ internal static partial class OneNoteReaderAdapter {
             page.Width = nativePage.WidthHalfInches;
             page.Height = nativePage.HeightHalfInches;
             int pageNumber = index + 1;
-            page.Links = links.Where(link => link.Location.Page == pageNumber).ToArray();
+            page.Links = links.Where(link => link.Location.PageNumber == pageNumber).ToArray();
         }
     }
 

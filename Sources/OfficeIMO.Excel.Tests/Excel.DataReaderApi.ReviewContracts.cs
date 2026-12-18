@@ -611,7 +611,7 @@ public partial class Excel {
         using (var document = ExcelDocument.Create(
             memory,
             new ExcelCreateOptions {
-                PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose
+                PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose
             })) {
             ExcelSheet sheet = document.AddSheet("Data");
             string[] headers = {

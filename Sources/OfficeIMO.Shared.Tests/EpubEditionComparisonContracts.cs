@@ -27,11 +27,11 @@ public sealed class EpubEditionComparisonContracts {
         Assert.Equal("Original", paragraph.PreviousText); Assert.Equal("Revised", paragraph.CurrentText);
         var change = Assert.Single(report.Resources);
         Assert.Equal("one", change.ManifestId);
-        Assert.Equal(EpubEditionChangeKind.Xml | EpubEditionChangeKind.Text, change.Kind);
+        Assert.Equal(EpubEditionChangeKinds.Xml | EpubEditionChangeKinds.Text, change.Kind);
         xml.Descendants().Single(e => (string?)e.Attribute("id") == "paragraph").Value = "Original";
         xml.Descendants().Single(e => (string?)e.Attribute("id") == "paragraph").SetAttributeValue("class", "emphasis");
         after.SetContentXml("one", xml);
-        Assert.Equal(EpubEditionChangeKind.Xml, Assert.Single(before.CompareTo(after).Resources).Kind);
+        Assert.Equal(EpubEditionChangeKinds.Xml, Assert.Single(before.CompareTo(after).Resources).Kind);
     }
     [Fact]
     public void RenamesAndBinaryResourceChangesRetainManifestIdentity() {
@@ -41,14 +41,14 @@ public sealed class EpubEditionComparisonContracts {
         var change = Assert.Single(before.CompareTo(after).Resources);
         Assert.Equal("asset", change.ManifestId);
         Assert.Equal("EPUB/data.png", change.PreviousPath); Assert.Equal("EPUB/new.png", change.CurrentPath);
-        Assert.Equal(EpubEditionChangeKind.Location | EpubEditionChangeKind.Declaration | EpubEditionChangeKind.Binary, change.Kind);
+        Assert.Equal(EpubEditionChangeKinds.Location | EpubEditionChangeKinds.Declaration | EpubEditionChangeKinds.Binary, change.Kind);
     }
     [Fact]
     public void AddedAndRemovedResourcesAndCancellationAreExplicit() {
         var before = Book(); before.AddResource("old", "EPUB/old.bin", "application/octet-stream", new byte[] { 1 });
         var after = EpubPublication.Load(new MemoryStream(before.Write().Bytes));
         after.RemoveResource("old"); after.AddResource("new", "EPUB/new.bin", "application/octet-stream", new byte[] { 2 });
-        Assert.Equal(new[] { EpubEditionChangeKind.Added, EpubEditionChangeKind.Removed }, before.CompareTo(after).Resources.Select(item => item.Kind));
+        Assert.Equal(new[] { EpubEditionChangeKinds.Added, EpubEditionChangeKinds.Removed }, before.CompareTo(after).Resources.Select(item => item.Kind));
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => before.CompareTo(after, cancellation.Token));
     }
@@ -57,7 +57,7 @@ public sealed class EpubEditionComparisonContracts {
         var before = Book(); var after = EpubPublication.Load(new MemoryStream(before.Write().Bytes));
         string xml = System.Text.Encoding.UTF8.GetString(after.GetResourceBytes("one"));
         after.UpdateResource("one", System.Text.Encoding.UTF8.GetBytes(xml.Replace("\"", "'")));
-        Assert.Equal(EpubEditionChangeKind.Serialization, Assert.Single(before.CompareTo(after).Resources).Kind);
+        Assert.Equal(EpubEditionChangeKinds.Serialization, Assert.Single(before.CompareTo(after).Resources).Kind);
     }
     [Fact]
     public void UnmanifestedExtensionChangesAreNotOverlooked() {
@@ -70,7 +70,7 @@ public sealed class EpubEditionComparisonContracts {
             return EpubPublication.Load(new MemoryStream(stream.ToArray()));
         }
         var change = Assert.Single(LoadWithExtension(1).CompareTo(LoadWithExtension(2)).Resources);
-        Assert.Null(change.ManifestId); Assert.Equal("vendor/state.bin", change.PreviousPath); Assert.Equal(EpubEditionChangeKind.Binary, change.Kind);
+        Assert.Null(change.ManifestId); Assert.Equal("vendor/state.bin", change.PreviousPath); Assert.Equal(EpubEditionChangeKinds.Binary, change.Kind);
     }
 
     [Fact]

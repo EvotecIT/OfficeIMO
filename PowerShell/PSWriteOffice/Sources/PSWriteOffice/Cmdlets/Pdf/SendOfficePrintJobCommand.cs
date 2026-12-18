@@ -159,7 +159,7 @@ public abstract class OfficePrintCommandBase : OfficePrinterCommandBase {
             request.Layout = new PrintLayoutOptions {
                 PageSelector = Page, PagesPerSheet = PagesPerSheet, Margin = Margin,
                 MarginLeft = MarginLeft, MarginTop = MarginTop, MarginRight = MarginRight, MarginBottom = MarginBottom,
-                Orientation = Orientation.HasValue ? Orientation.Value == OfficePageOrientation.Landscape ? PrintOrientation.Landscape : PrintOrientation.Portrait : PrintOrientation.Automatic,
+                Orientation = Orientation.HasValue ? Orientation.Value == OfficePageOrientation.Landscape ? PrintOrientation.Landscape : PrintOrientation.Portrait : PrintOrientation.Auto,
                 ScaleMode = MyInvocation.BoundParameters.ContainsKey(nameof(CustomScalePercent)) ? PrintScaleMode.Custom : (PrintScaleMode)Enum.Parse(typeof(PrintScaleMode), ScaleMode, true),
                 CustomScalePercent = CustomScalePercent,
                 Alignment = (PrintAlignment)Enum.Parse(typeof(PrintAlignment), Alignment, true),

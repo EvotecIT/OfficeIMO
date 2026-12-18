@@ -23,12 +23,12 @@ public sealed class MarkdownAllSeverityBatch11SecurityTests {
     public void MarkdownVisualContract_RejectsOversizedOrMismatchedPayloadsBeforeDecoding() {
         string oversized = new('A', ((MarkdownVisualElementContract.MaxDecodedPayloadBytes + 2) / 3 * 4) + 1);
         Assert.True(MarkdownVisualElementContract.TryParse(CreateVisualAttributes(oversized), out MarkdownVisualElement? element));
-        Assert.Null(MarkdownVisualElementContract.TryDecodePayload(element));
+        Assert.False(MarkdownVisualElementContract.TryDecodePayload(element, out _));
 
         var wrongVersion = CreateVisualAttributes(Convert.ToBase64String(Encoding.UTF8.GetBytes("{}")));
         wrongVersion[MarkdownVisualElementContract.AttributeVisualContract] = "v2";
         Assert.True(MarkdownVisualElementContract.TryParse(wrongVersion, out element));
-        Assert.Null(MarkdownVisualElementContract.TryDecodePayload(element));
+        Assert.False(MarkdownVisualElementContract.TryDecodePayload(element, out _));
     }
 
     [Fact]

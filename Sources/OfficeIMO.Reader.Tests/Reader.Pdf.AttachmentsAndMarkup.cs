@@ -36,7 +36,7 @@ public sealed class ReaderPdfAttachmentsAndMarkupTests {
         // Chunk-only consumers see the attachment text after the page chunks, located at the attachment path.
         ReaderChunk attachmentChunk = Assert.Single(result.Chunks, chunk => chunk.Location.Path == nested.Path);
         Assert.Contains("Embedded quarterly notes", attachmentChunk.Markdown ?? attachmentChunk.Text, StringComparison.Ordinal);
-        Assert.Equal(1, attachmentChunk.Location.Page);
+        Assert.Equal(1, attachmentChunk.Location.PageNumber);
         Assert.Same(result.Chunks[result.Chunks.Count - 1], attachmentChunk);
         // The chunk's source identity describes the attachment bytes, not the containing PDF.
         Assert.Equal(Sha256(inner), attachmentChunk.SourceHash);
@@ -191,7 +191,7 @@ public sealed class ReaderPdfAttachmentsAndMarkupTests {
         Assert.Equal("Quarterly revenue grew strongly", highlight.Attributes["coveredText"]);
         Assert.Equal("Alice", highlight.Attributes["author"]);
         Assert.Equal("Confirm the figure", highlight.Value);
-        Assert.Equal(1, highlight.Location!.Page);
+        Assert.Equal(1, highlight.Location!.PageNumber);
         OfficeDocumentMetadataEntry strikeOut = Assert.Single(result.Metadata, entry => entry.Category == "pdf.annotation" && entry.Name == "StrikeOut");
         Assert.Equal("Operating costs stayed flat", strikeOut.Attributes["coveredText"]);
         OfficeDocumentMetadataEntry note = Assert.Single(result.Metadata, entry => entry.Category == "pdf.annotation" && entry.Name == "Text");

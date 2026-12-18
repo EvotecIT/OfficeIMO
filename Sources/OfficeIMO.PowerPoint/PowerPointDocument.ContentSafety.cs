@@ -79,8 +79,8 @@ public sealed partial class PowerPointDocument {
 
     private static PowerPointDocument LoadContentSafetyDocument(byte[] bytes, string fileName, bool readOnly) =>
         LoadDocument(bytes, fileName, sourceStream: null, new PowerPointLoadOptions {
-            AccessMode = readOnly ? DocumentAccessMode.ReadOnly : DocumentAccessMode.ReadWrite,
-            PersistenceMode = DocumentPersistenceMode.Explicit
+            AccessMode = readOnly ? OfficeDocumentAccessMode.ReadOnly : OfficeDocumentAccessMode.ReadWrite,
+            PersistenceMode = OfficeDocumentPersistenceMode.Explicit
         }, CancellationToken.None);
 
     private static OfficeContentSafetyReport InspectContentSafetyDocument(

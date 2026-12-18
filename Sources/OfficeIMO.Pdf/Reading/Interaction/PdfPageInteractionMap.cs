@@ -496,7 +496,7 @@ public sealed partial class PdfPageInteractionMap {
         PdfImageClipInfo? clip = placement.Clip;
         if (clip is null) return true;
         if (clip.Width <= 0D || clip.Height <= 0D) return false;
-        double sourceHeight = page.GetPageSize().Height;
+        double sourceHeight = page.GetPageSizeInPoints().Height;
         if (!TryFromUserRectangle(
                 page,
                 clip.X,

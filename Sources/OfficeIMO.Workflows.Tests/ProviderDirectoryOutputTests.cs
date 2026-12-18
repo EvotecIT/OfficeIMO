@@ -80,7 +80,7 @@ public sealed class ProviderDirectoryOutputTests {
         var request = provider.Request();
         request.PublicationGuard = new Guard(provider);
         var result = await new OfficeWorkflowRunner().ExportPdfPagesAsync(request, cancellationToken: provider.Cancellation.Token);
-        Assert.Equal(failure == "cancel-before" ? OfficeWorkflowStatus.Cancelled : OfficeWorkflowStatus.Failed, result.Status);
+        Assert.Equal(failure == "cancel-before" ? OfficeWorkflowStatus.Canceled : OfficeWorkflowStatus.Failed, result.Status);
         Assert.Single(result.Files);
         Assert.Equal(1, provider.WriteCount);
         Assert.Empty(result.OutputRecoveries);

@@ -80,7 +80,7 @@ public sealed class ExcelSheetMergeWorkflowTests {
             ExcelSheetMergeResult result = Assert.IsType<ExcelSheetMergeResult>(
                 Assert.Single(Invoke(runspace, command + arguments + " -Confirm:$false")).BaseObject);
             Assert.Equal(1, result.RowsCopied);
-            using var merged = ExcelDocument.Load(targetPath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var merged = ExcelDocument.Load(targetPath, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.Equal("Keep", merged["Data"].Cell(2, 1).GetValue<string>());
             Assert.Equal("APAC", merged["Data"].Cell(3, 1).GetValue<string>());
             Assert.Equal(sourceBefore, File.ReadAllBytes(sourcePath));

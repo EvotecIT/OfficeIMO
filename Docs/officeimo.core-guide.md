@@ -529,9 +529,9 @@ PNG optimal encoding preserves exact scan samples using grayscale, gray-alpha, R
 ```csharp
 using OfficeIMO;
 
-var loadOptions = new DocumentLoadOptions {
-    AccessMode = DocumentAccessMode.ReadOnly,
-    PersistenceMode = DocumentPersistenceMode.Explicit
+var loadOptions = new OfficeLoadOptions {
+    AccessMode = OfficeDocumentAccessMode.ReadOnly,
+    PersistenceMode = OfficeDocumentPersistenceMode.Explicit
 };
 ```
 
@@ -1624,8 +1624,7 @@ using System.Collections.Generic;
 using System.IO;
 using OfficeIMO.Drawing;
 
-OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault();
-if (font != null) {
+if (OfficeTrueTypeFont.TryLoadDefault(out OfficeTrueTypeFont? font)) {
     Console.WriteLine("The default font is available.");
 }
 
@@ -1647,7 +1646,7 @@ TrueType font collection before selecting variation axes.
 ## What it provides
 
 
-- `DocumentAccessMode`, `DocumentPersistenceMode`, `DocumentCreateOptions`, and `DocumentLoadOptions` for one lifecycle vocabulary across document packages.
+- `OfficeDocumentAccessMode`, `OfficeDocumentPersistenceMode`, `OfficeCreateOptions`, and `OfficeLoadOptions` for one lifecycle vocabulary across document packages.
 - Dependency-free `IOfficeSecurityProvider`, CMS/X.509/XML-signature requests, options, findings, and results under the `OfficeIMO.Security` namespace. The same layer owns bounded OPC, VBA, and ODF/EPUB XML package-signature structure and atomic commit policy. The optional `OfficeIMO.Security` package supplies the concrete cryptographic provider.
 - Dependency-free provenance inspection and selective removal contracts under `OfficeIMO.Provenance`, including exact C2PA carriers and IPTC AI-source declarations. Optional cryptographic verification remains in `OfficeIMO.Security`.
 - `OfficeColor` immutable RGBA values with named colors and hex parsing.

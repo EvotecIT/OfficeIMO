@@ -35,7 +35,7 @@ internal sealed class MicrosoftWorksWordAdapter : LegacyWordAdapterBase {
         if (inspectionIncomplete) {
             model.Findings.Add(Loss("LEGACY_COMPOUND_INVENTORY_INCOMPLETE", "Security", "The compound directory could not be inspected within configured safety limits; active-content inventory is indeterminate and no compound stream was activated."));
         }
-        if (model.InertContent != LegacyInertContentKind.None) {
+        if (model.InertContent != LegacyInertContentKinds.None) {
             model.Findings.Add(Inert("WORKS_ACTIVE_CONTENT_INERT", "Security", "Active or externally resolved Works compound streams were inventoried but never activated, executed, or resolved."));
         }
         return model;

@@ -50,7 +50,7 @@ public partial class WordDocument {
                     finding.Message, representsDataLoss: true,
                     !allowsLoss ? OfficeCompatibilityState.Blocked
                         : omitted ? OfficeCompatibilityState.Dropped : OfficeCompatibilityState.Approximated,
-                    omitted ? OfficeCompatibilityImpact.Semantic | OfficeCompatibilityImpact.Visual : OfficeCompatibilityImpact.Visual,
+                    omitted ? OfficeCompatibilityImpacts.Semantic | OfficeCompatibilityImpacts.Visual : OfficeCompatibilityImpacts.Visual,
                     sourceLocation: finding.Location));
             }
             return null;
@@ -85,7 +85,7 @@ public partial class WordDocument {
                     $"Native DOC output is unsupported and the visual fallback has renderer omissions ({codes}). Native writer: {exception.Message}",
                     representsDataLoss: false,
                     OfficeCompatibilityState.Blocked,
-                    OfficeCompatibilityImpact.Visual | OfficeCompatibilityImpact.Semantic));
+                    OfficeCompatibilityImpacts.Visual | OfficeCompatibilityImpacts.Semantic));
                 return null;
             }
 
@@ -97,7 +97,7 @@ public partial class WordDocument {
                     "Native DOC output is unsupported and the visual fallback did not render any pages. Native writer: " + exception.Message,
                     representsDataLoss: false,
                     OfficeCompatibilityState.Blocked,
-                    OfficeCompatibilityImpact.Visual | OfficeCompatibilityImpact.Semantic));
+                    OfficeCompatibilityImpacts.Visual | OfficeCompatibilityImpacts.Semantic));
                 return null;
             }
 
@@ -108,7 +108,7 @@ public partial class WordDocument {
                 $"The editable document is represented by {pages.Count} static page image(s) because native DOC writing rejected part of the source model. {exception.Message}",
                 representsDataLoss: true,
                 OfficeCompatibilityState.Rasterized,
-                GetLegacyWriterFailureImpact(document) | OfficeCompatibilityImpact.Editability,
+                GetLegacyWriterFailureImpact(document) | OfficeCompatibilityImpacts.Editability,
                 fallbackArtifact: LegacyVisualFallbackArtifact));
 
             bool embedSource = options.EmbedSourceWhenLossy
@@ -124,13 +124,13 @@ public partial class WordDocument {
         SignatureMutationPolicy = source?.SignatureMutationPolicy ?? OfficeSignatureMutationPolicy.BlockSave
     };
 
-    private static OfficeCompatibilityImpact GetLegacyWriterFailureImpact(WordDocument document) {
-        OfficeCompatibilityImpact impact = OfficeCompatibilityImpact.Editability;
+    private static OfficeCompatibilityImpacts GetLegacyWriterFailureImpact(WordDocument document) {
+        OfficeCompatibilityImpacts impact = OfficeCompatibilityImpacts.Editability;
         if (document.Charts.Count > 0 || document.SmartArts.Count > 0 || document.Shapes.Count > 0) {
-            impact |= OfficeCompatibilityImpact.Visual | OfficeCompatibilityImpact.Semantic;
+            impact |= OfficeCompatibilityImpacts.Visual | OfficeCompatibilityImpacts.Semantic;
         }
         if (document.HasVbaProject) {
-            impact |= OfficeCompatibilityImpact.Behavioral | OfficeCompatibilityImpact.Security | OfficeCompatibilityImpact.Carrier;
+            impact |= OfficeCompatibilityImpacts.Behavioral | OfficeCompatibilityImpacts.Security | OfficeCompatibilityImpacts.Carrier;
         }
         return impact;
     }
@@ -213,10 +213,10 @@ public partial class WordDocument {
                 : "The complete original source is not retained. Set EmbedSourceWhenLossy when deliberate byte-level recovery is required.",
             representsDataLoss: !embedded,
             embedded ? OfficeCompatibilityState.EmbeddedSource : OfficeCompatibilityState.Dropped,
-            OfficeCompatibilityImpact.Carrier | OfficeCompatibilityImpact.Editability
+            OfficeCompatibilityImpacts.Carrier | OfficeCompatibilityImpacts.Editability
                 | (hasMacros
-                    ? OfficeCompatibilityImpact.Security | OfficeCompatibilityImpact.Behavioral
-                    : OfficeCompatibilityImpact.None),
+                    ? OfficeCompatibilityImpacts.Security | OfficeCompatibilityImpacts.Behavioral
+                    : OfficeCompatibilityImpacts.None),
             fallbackArtifact: embedded ? OfficeCompatibilitySourceCarrier.PayloadPath : null));
     }
 }

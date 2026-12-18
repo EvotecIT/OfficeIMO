@@ -51,7 +51,7 @@ public partial class Excel {
         } else {
             using var input = new MemoryStream(bytes);
             using var document = ExcelDocument.Load(input, new ExcelLoadOptions {
-                AccessMode = route == "grid-readonly" ? DocumentAccessMode.ReadOnly : DocumentAccessMode.ReadWrite
+                AccessMode = route == "grid-readonly" ? OfficeDocumentAccessMode.ReadOnly : OfficeDocumentAccessMode.ReadWrite
             });
             byte[]? originalXml = null;
             if (route is "loaded" or "parallel" or "grid-loaded") {

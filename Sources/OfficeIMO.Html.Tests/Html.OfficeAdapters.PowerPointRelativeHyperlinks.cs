@@ -53,7 +53,7 @@ public partial class HtmlOfficeAdapters {
         using var stream = new MemoryStream();
         presentation.Save(stream);
         using PowerPointDocument reopened = PowerPointDocument.Load(new MemoryStream(stream.ToArray()),
-            new PowerPointLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            new PowerPointLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
 
         PowerPointImage picture = Assert.Single(reopened.Slides.SelectMany(slide => slide.Images));
         Assert.Equal("https://www.cdc.gov/", picture.Hyperlink?.AbsoluteUri);

@@ -36,7 +36,7 @@ namespace OfficeIMO.Excel {
     }
 
     /// <summary>One post-edit package diagnostic.</summary>
-    public sealed class ExcelMutationDiagnostic {
+    public sealed class ExcelMutationDiagnostic : IOfficeDiagnostic {
         internal ExcelMutationDiagnostic(string code, OfficeDiagnosticSeverity severity, string message, string? partUri) {
             Code = code;
             Severity = severity;

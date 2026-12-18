@@ -219,7 +219,7 @@ public sealed partial class PdfAssemblyViewModel : ObservableObject, IDisposable
             Summary = result.Summary;
             Status = result.Status switch {
                 OfficeWorkflowStatus.Completed => T("Status.Completed", "Assembled PDF ready"),
-                OfficeWorkflowStatus.Cancelled => T("Status.Cancelled", "Assembly cancelled"),
+                OfficeWorkflowStatus.Canceled => T("Status.Cancelled", "Assembly cancelled"),
                 OfficeWorkflowStatus.Unconfirmed => _localizer.GetOrDefault("Jobs.Unconfirmed", "Check output"),
                 _ => _localizer.GetOrDefault("Assembly.Status.Failed", result.Summary)
             };
@@ -228,9 +228,9 @@ public sealed partial class PdfAssemblyViewModel : ObservableObject, IDisposable
             OnPropertyChanged(nameof(HasOutput));
         } catch (OperationCanceledException) when (operation.IsCancellationRequested) {
             Status = ownerStarted ? _localizer.GetOrDefault("Jobs.Unconfirmed", "Check output")
-                : _localizer.GetOrDefault("Workflow.Status.Cancelled", "Cancelled");
+                : _localizer.GetOrDefault("Workflow.Status.Canceled", "Cancelled");
             if (ownerStarted) job?.Unconfirmed(Status);
-            else job?.Complete(OfficeWorkflowStatus.Cancelled, null, Status);
+            else job?.Complete(OfficeWorkflowStatus.Canceled, null, Status);
         } catch (Exception exception) {
             Status = exception.Message;
             job?.Unconfirmed(exception.Message);

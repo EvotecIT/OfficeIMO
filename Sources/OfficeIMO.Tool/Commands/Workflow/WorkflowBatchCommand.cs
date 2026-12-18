@@ -115,7 +115,7 @@ internal static class WorkflowBatchCommand {
 
     internal static int ExitCode(OfficeBatchReport report, bool allowEmpty) {
         OfficeBatchSummary result = report.Summary;
-        return (int)(result.Cancelled ? OfficeImoToolExitCode.Cancelled : result.FailureSummary != null || result.Failed > 0 || (!allowEmpty && result.Selected == 0)
+        return (int)(result.Canceled ? OfficeImoToolExitCode.Cancelled : result.FailureSummary != null || result.Failed > 0 || (!allowEmpty && result.Selected == 0)
             ? OfficeImoToolExitCode.OperationFailed : OfficeImoToolExitCode.Success);
     }
 

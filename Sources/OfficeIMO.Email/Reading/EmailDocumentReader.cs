@@ -20,9 +20,9 @@ internal sealed partial class EmailDocumentReader {
     public EmailLoadOptions Options => _options;
 
     /// <summary>Reads an artifact from a file.</summary>
-    public EmailReadResult ReadDocument(string filePath, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(filePath);
-        using (FileStream stream = File.OpenRead(filePath)) return ReadDocument(stream, filePath, cancellationToken);
+    public EmailReadResult ReadDocument(string path, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(path);
+        using (FileStream stream = File.OpenRead(path)) return ReadDocument(stream, path, cancellationToken);
     }
 
     /// <summary>Reads an artifact from memory.</summary>
@@ -111,11 +111,11 @@ internal sealed partial class EmailDocumentReader {
     }
 
     /// <summary>Asynchronously reads an artifact from a file.</summary>
-    public async Task<EmailReadResult> ReadDocumentAsync(string filePath, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(filePath);
-        using (FileStream stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read,
+    public async Task<EmailReadResult> ReadDocumentAsync(string path, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(path);
+        using (FileStream stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
             81920, FileOptions.Asynchronous | FileOptions.SequentialScan)) {
-            return await ReadDocumentAsync(stream, filePath, cancellationToken).ConfigureAwait(false);
+            return await ReadDocumentAsync(stream, path, cancellationToken).ConfigureAwait(false);
         }
     }
 

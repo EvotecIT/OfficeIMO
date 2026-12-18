@@ -77,7 +77,7 @@ public partial class Excel {
 
         using var native = SpreadsheetDocument.Open(source, false);
         using var recalculated = SpreadsheetDocument.Open(output, false);
-        using var reopened = ExcelDocument.Load(output, new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        using var reopened = ExcelDocument.Load(output, new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         Assert.Equal(version == 2, reopened.ReadUnicodeFormulaTextPositionMode());
         var expectedCells = native.WorkbookPart!.WorksheetParts.Single().Worksheet!.Descendants<Cell>()
             .ToDictionary(cell => cell.CellReference!.Value!);

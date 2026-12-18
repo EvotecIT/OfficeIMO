@@ -6,7 +6,7 @@ internal static class UnitedKingdomRecognizers {
     internal static void Recognize(EntityRecognitionContext context, EntityToken token) {
         if (token.TouchesWord) return;
         string text = context.Text;
-        if (token.Shape == EntityTokenShape.DigitRun) {
+        if (token.Shape == EntityTokenShapes.DigitRun) {
             if (token.CharacterCount == 8 && !context.RejectDigitRun(token)) {
                 IdentifierReadings.Submit(context, UnitedKingdomSchemes.Company, token.Start, token.Start + token.Length,
                     EntityCandidateStrength.ShapeOnly, needsContext: true);

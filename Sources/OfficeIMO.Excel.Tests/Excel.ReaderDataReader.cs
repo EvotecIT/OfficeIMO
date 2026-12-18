@@ -14,7 +14,7 @@ namespace OfficeIMO.Tests {
             var expectedDate = new DateTime(2026, 7, 8);
             using var memory = new MemoryStream();
 
-            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("Id");
                 sheet.Cell(1, 2).Value("Amount");
@@ -59,7 +59,7 @@ namespace OfficeIMO.Tests {
         public void Reader_ReadRangeAsDataReader_LoadsDataTableWithDisambiguatedHeaders() {
             using var memory = new MemoryStream();
 
-            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("Status");
                 sheet.Cell(1, 2).Value("Status");
@@ -84,7 +84,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Reader_ReadRangeAsDataReader_RejectsRangesBeyondBufferedCellBudget() {
             using var memory = new MemoryStream();
-            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
                 document.AddSheet("Data").Cell(1, 1).Value("Header");
             }
             using var reader = ExcelDocumentReader.Open(memory.ToArray(), new ExcelReaderOptions {
@@ -102,7 +102,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Reader_ReadRangeAsDataReader_BoundsUnsortedXmlFallbackBuffer() {
             using var source = new MemoryStream();
-            using (var document = ExcelDocument.Create(source, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+            using (var document = ExcelDocument.Create(source, new ExcelCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
                 ExcelSheet sheet = document.AddSheet("Data");
                 for (int row = 1; row <= 4; row++) {
                     sheet.Cell(row, 1).Value(row);
@@ -144,7 +144,7 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(
                        memory,
                        new ExcelCreateOptions {
-                           PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose
+                           PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose
                        })) {
                 ExcelSheet sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("Header");
@@ -170,7 +170,7 @@ namespace OfficeIMO.Tests {
         public void Reader_ReadRangeAsDataReader_WithoutHeadersPreservesBlankRowsInsideRange() {
             using var memory = new MemoryStream();
 
-            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("Alpha");
                 sheet.Cell(1, 3).Value(10);
@@ -205,7 +205,7 @@ namespace OfficeIMO.Tests {
         public void Reader_ReadRangeAsDataReader_ReturnsSampledAndRemainingRows() {
             using var memory = new MemoryStream();
 
-            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("Id");
                 sheet.Cell(1, 2).Value("Name");
@@ -238,7 +238,7 @@ namespace OfficeIMO.Tests {
         public void Reader_ReadRangeAsDataReader_WithoutSchemaSamples_StreamsRows() {
             using var memory = new MemoryStream();
 
-            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("Id");
                 sheet.Cell(1, 2).Value("Name");
@@ -289,7 +289,7 @@ namespace OfficeIMO.Tests {
         public void Reader_ReadRangeAsDataReader_XmlFastPathDoesNotChargeUnusedChunkBuffer() {
             using var memory = new MemoryStream();
 
-            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("First");
                 sheet.Cell(5000, 1000).Value("Last");
@@ -308,7 +308,7 @@ namespace OfficeIMO.Tests {
             var expectedDate = new DateTime(2026, 7, 9);
             using var memory = new MemoryStream();
 
-            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("Id");
                 sheet.Cell(1, 2).Value("Created");
@@ -339,7 +339,7 @@ namespace OfficeIMO.Tests {
             var expectedDate = new DateTime(2026, 7, 29);
             using var memory = new MemoryStream();
 
-            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("DateAsDouble");
                 sheet.Cell(1, 2).Value("DateAsInt32");
@@ -365,7 +365,7 @@ namespace OfficeIMO.Tests {
             var expectedDate = new DateTime(2026, 7, 10, 12, 30, 0);
             using var memory = new MemoryStream();
 
-            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
                 string[] headers = { "Id", "Direct", "Shared", "Created", "Formula", "Active", "Error", "Lines" };
                 for (int column = 0; column < headers.Length; column++) {
@@ -438,7 +438,7 @@ namespace OfficeIMO.Tests {
             var expectedDate = new DateTime(2026, 7, 10);
             using var memory = new MemoryStream();
 
-            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("Shared");
                 sheet.Cell(1, 2).Value("Amount");
@@ -476,7 +476,7 @@ namespace OfficeIMO.Tests {
         public void Reader_ReadRangeAsDataReader_WithoutSchemaSamples_SupportsSimpleInlineStrings() {
             using var memory = new MemoryStream();
 
-            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("Id");
                 sheet.Cell(1, 2).Value("Name");
@@ -509,7 +509,7 @@ namespace OfficeIMO.Tests {
         public void Reader_ReadRangeAsDataReader_WithoutSchemaSamples_FallsBackForRichInlineStrings() {
             using var memory = new MemoryStream();
 
-            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("Id");
                 sheet.Cell(1, 2).Value("Name");
@@ -544,7 +544,7 @@ namespace OfficeIMO.Tests {
         public void Reader_ReadRangeAsDataReader_WithoutSchemaSamples_ResolvesPaddedSharedStringIndexes() {
             using var memory = new MemoryStream();
 
-            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("Name");
                 sheet.Cell(2, 1).Value("Padded");
@@ -573,7 +573,7 @@ namespace OfficeIMO.Tests {
         public void Reader_ReadRangeAsDataReader_WithoutSchemaSamples_AllowsSelectiveColumnAccess() {
             using var memory = new MemoryStream();
 
-            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("Id");
                 sheet.Cell(1, 2).Value("Name");
@@ -614,7 +614,7 @@ namespace OfficeIMO.Tests {
         public void Reader_ReadRangeAsDataReader_WithoutSchemaSamples_PreservesOutOfOrderCellsAcrossAccessOrders() {
             using var memory = new MemoryStream();
 
-            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("Id");
                 sheet.Cell(1, 2).Value("Name");

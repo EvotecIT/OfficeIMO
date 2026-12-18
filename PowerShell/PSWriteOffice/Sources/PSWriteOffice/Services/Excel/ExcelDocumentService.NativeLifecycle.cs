@@ -8,8 +8,8 @@ namespace PSWriteOffice.Services.Excel;
 internal static partial class ExcelDocumentService {
     /// <summary>Rejects disposal or saves that could implicitly publish a live workbook.</summary>
     internal static void EnsureExplicitPersistence(ExcelDocument document) {
-        if (document.PersistenceMode != DocumentPersistenceMode.Explicit)
-            throw new InvalidOperationException("Use DocumentPersistenceMode.Explicit before saving or closing an Excel workbook through PSWriteOffice.");
+        if (document.PersistenceMode != OfficeDocumentPersistenceMode.Explicit)
+            throw new InvalidOperationException("Use OfficeDocumentPersistenceMode.Explicit before saving or closing an Excel workbook through PSWriteOffice.");
     }
 
     /// <summary>Clones native policy, preserving an omitted password and applying only supplied overrides.</summary>

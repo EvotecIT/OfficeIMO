@@ -98,7 +98,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeInvoiceWorkflowRunner 
             return Result(OfficeWorkflowStatus.Completed, published, "Invoice artifact created.");
         } catch (OperationCanceledException error) when (cancellationToken.IsCancellationRequested) {
             ReportInputStagingCleanupFailure(error, diagnostics);
-            return Result(OfficeWorkflowStatus.Cancelled, null, "Invoice operation cancelled before publication.");
+            return Result(OfficeWorkflowStatus.Canceled, null, "Invoice operation cancelled before publication.");
         } catch (Exception error) when (error is not OutOfMemoryException and not StackOverflowException) {
             ReportInputStagingCleanupFailure(error, diagnostics);
             diagnostics.Add(WorkflowDiagnostics.Create("InvoiceStorageWorkflowFailed", error.Message, OfficeDiagnosticSeverity.Error));

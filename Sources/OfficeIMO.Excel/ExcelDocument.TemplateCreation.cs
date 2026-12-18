@@ -17,8 +17,8 @@ namespace OfficeIMO.Excel {
             ArgumentException.ThrowIfNullOrWhiteSpace(templatePath);
             using var source = File.OpenRead(templatePath);
             return Load(source, new ExcelLoadOptions {
-                AccessMode = DocumentAccessMode.ReadWrite,
-                PersistenceMode = DocumentPersistenceMode.Explicit
+                AccessMode = OfficeDocumentAccessMode.ReadWrite,
+                PersistenceMode = OfficeDocumentPersistenceMode.Explicit
             });
         }
 

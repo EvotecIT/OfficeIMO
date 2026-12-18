@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests {
             using MemoryStream sourceStream = CreateRelatedPartCopySource();
             using var targetStream = new MemoryStream();
 
-            using (var sourceDocument = ExcelDocument.Load(sourceStream, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var sourceDocument = ExcelDocument.Load(sourceStream, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             using (var targetDocument = ExcelDocument.Create(targetStream)) {
                 if (targetHasCommentedSheet) {
                     ExcelSheet existing = targetDocument.AddSheet("Existing");
@@ -35,7 +35,7 @@ namespace OfficeIMO.Tests {
             }
 
             targetStream.Position = 0;
-            using (var reopened = ExcelDocument.Load(targetStream, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var reopened = ExcelDocument.Load(targetStream, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 AssertCopiedRelatedFeatures(reopened, "Copy1");
                 AssertCopiedRelatedFeatures(reopened, "Copy2");
                 Assert.Empty(reopened.ValidateDocument());
@@ -104,7 +104,7 @@ namespace OfficeIMO.Tests {
             }
             editedSource.Position = 0;
             using var targetStream = new MemoryStream();
-            using (var source = ExcelDocument.Load(editedSource, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var source = ExcelDocument.Load(editedSource, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             using (var created = ExcelDocument.Create()) {
                 ExcelSheet createdExisting = created.AddSheet("Existing");
                 createdExisting.AddThreadedComment("A1", "Existing 1", "Other person 1");
@@ -135,7 +135,7 @@ namespace OfficeIMO.Tests {
                 target.Save(targetStream);
             }
             targetStream.Position = 0;
-            using var reopened = ExcelDocument.Load(targetStream, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var reopened = ExcelDocument.Load(targetStream, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             using var savedTarget = SdkPackageSnapshot.Open(targetStream.ToArray());
             Assert.Equal(new[] { "Other person 1", "Other person 2", "Other person 3" }, reopened["Existing"].GetThreadedComments().Select(x => x.Author));
             foreach (string name in new[] { "Imported Report", "Imported Second" }) {
@@ -173,7 +173,7 @@ namespace OfficeIMO.Tests {
             }
             sourceStream.Position = 0;
             using var targetStream = new MemoryStream();
-            using (var source = ExcelDocument.Load(sourceStream, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var source = ExcelDocument.Load(sourceStream, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             using (var created = ExcelDocument.Create()) {
                 using (var savedSource = SdkPackageSnapshot.Open(sourceStream.ToArray())) Assert.DoesNotContain(savedSource.WorkbookPart.WorkbookPersonParts.Single().PersonList!.Elements<Threaded.Person>(), x => x.Id == missingId);
                 Assert.Null(source["Report"].GetThreadedComments().Single(x => x.ParentId == null).Author);
@@ -188,7 +188,7 @@ namespace OfficeIMO.Tests {
                 target.Save(targetStream);
             }
             targetStream.Position = 0;
-            using var reopened = ExcelDocument.Load(targetStream, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var reopened = ExcelDocument.Load(targetStream, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.Equal("Unrelated", Assert.Single(reopened["Existing"].GetThreadedComments()).Author);
             Assert.Null(reopened["Imported"].GetThreadedComments().Single(x => x.ParentId == null).Author);
         }
@@ -208,7 +208,7 @@ namespace OfficeIMO.Tests {
             }
 
             stream.Position = 0;
-            using var reopened = ExcelDocument.Load(stream, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var reopened = ExcelDocument.Load(stream, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             AssertCopiedRelatedFeatures(reopened, "Report");
             AssertCopiedRelatedFeatures(reopened, "Copy1");
             AssertCopiedRelatedFeatures(reopened, "Copy2");
@@ -245,7 +245,7 @@ namespace OfficeIMO.Tests {
 
             sourceStream.Position = 0;
             using var targetStream = new MemoryStream();
-            using (var sourceDocument = ExcelDocument.Load(sourceStream, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var sourceDocument = ExcelDocument.Load(sourceStream, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             using (var targetDocument = ExcelDocument.Create(targetStream)) {
                 targetDocument.AddSheet("Existing").AddComment("A1", "Existing note", "Target Author");
                 targetDocument.ImportSheet(sourceDocument.GetSheet("Report"), "Copy", ExcelSheetNameValidationMode.Strict, new ExcelSheetImportOptions {
@@ -255,7 +255,7 @@ namespace OfficeIMO.Tests {
             }
 
             targetStream.Position = 0;
-            using (var reopened = ExcelDocument.Load(targetStream, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var reopened = ExcelDocument.Load(targetStream, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 AssertCopiedRelatedFeatures(reopened, "Copy");
                 Assert.Empty(reopened.ValidateDocument());
             }
@@ -294,7 +294,7 @@ namespace OfficeIMO.Tests {
             }
             sourceStream.Position = 0;
             using var targetStream = new MemoryStream();
-            using (var source = ExcelDocument.Load(sourceStream, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var source = ExcelDocument.Load(sourceStream, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             using (var target = ExcelDocument.Create(targetStream)) {
                 var existing = target.AddSheet("Existing");
                 existing.Cell(1, 1).Value("Sales");
@@ -341,7 +341,7 @@ namespace OfficeIMO.Tests {
                 chart.ChartSpace!.Descendants<C.Formula>().First().Text = "[1]Sheet1!$A$1:$A$2";
                 chart.ChartSpace.Save();
             }
-            using (var source = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var source = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             using (var target = ExcelDocument.Load(targetPath)) {
                 target.ImportSheet(source.GetSheet("Report"), "Copy", ExcelSheetNameValidationMode.Strict,
                     new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package, CopyExternalWorkbookReferences = true });

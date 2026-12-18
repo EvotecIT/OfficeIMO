@@ -310,7 +310,7 @@ public sealed class PowerPointVbaProjectReadTests {
         byte[] fixture = CreateFixture(ReadInertProject(), includeSignature: false);
         using var presentation = PowerPointDocument.Load(new MemoryStream(fixture, writable: false),
             new PowerPointLoadOptions {
-                AccessMode = DocumentAccessMode.ReadOnly,
+                AccessMode = OfficeDocumentAccessMode.ReadOnly,
                 PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = 1_000_000 }
             });
 
@@ -446,7 +446,7 @@ public sealed class PowerPointVbaProjectReadTests {
 
     private static PowerPointDocument LoadReadOnly(byte[] fixture) =>
         PowerPointDocument.Load(new MemoryStream(fixture, writable: false),
-            new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
 
     private static byte[] ReadInertProject() {
         string source = Path.Combine(AppContext.BaseDirectory, "Documents", "ExcelPreservationCorpus", "inert-macro-control.xlsm");

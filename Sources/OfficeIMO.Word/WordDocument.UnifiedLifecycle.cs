@@ -10,12 +10,12 @@ public partial class WordDocument {
     private static WordDocument AssociateEncryptedDocument(WordDocument document, string? path, string password, Stream? source = null, WordLoadOptions? options = null) {
         try {
             if (source != null) OfficeIMO.Core.Internal.OfficeDocumentLifecycle.EnsureSaveOnDisposeDestination(source,
-                options?.PersistenceMode ?? DocumentPersistenceMode.Explicit, nameof(source));
+                options?.PersistenceMode ?? OfficeDocumentPersistenceMode.Explicit, nameof(source));
         } catch { document.Dispose(); throw; }
         document.FilePath = path;
         document._loadedPassword = password;
-        document._persistenceMode = options?.PersistenceMode ?? DocumentPersistenceMode.Explicit;
-        if (source != null) document.OriginalStream = OfficeIMO.Core.Internal.OfficeDocumentLifecycle.ResolveAssociatedDestination(source, DocumentAccessMode.ReadWrite)!;
+        document._persistenceMode = options?.PersistenceMode ?? OfficeDocumentPersistenceMode.Explicit;
+        if (source != null) document.OriginalStream = OfficeIMO.Core.Internal.OfficeDocumentLifecycle.ResolveAssociatedDestination(source, OfficeDocumentAccessMode.ReadWrite)!;
         return document;
     }
 

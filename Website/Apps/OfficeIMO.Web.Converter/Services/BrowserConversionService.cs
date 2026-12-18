@@ -138,7 +138,7 @@ public sealed partial class BrowserConversionService {
         using var stream = new MemoryStream(file.Bytes, writable: false);
         using WordDocument document = WordDocument.Load(stream,
             new WordLoadOptions {
-                AccessMode = DocumentAccessMode.ReadOnly,
+                AccessMode = OfficeDocumentAccessMode.ReadOnly,
                 PackageSecurity = CreateBrowserPackageSecurity()
             });
         var options = new WordPdfExportOptions {
@@ -163,7 +163,7 @@ public sealed partial class BrowserConversionService {
         using var stream = new MemoryStream(file.Bytes, writable: false);
         using ExcelDocument document = ExcelDocument.Load(stream,
             new ExcelLoadOptions {
-                AccessMode = DocumentAccessMode.ReadOnly,
+                AccessMode = OfficeDocumentAccessMode.ReadOnly,
                 PackageSecurity = CreateBrowserPackageSecurity()
             });
         ExcelBrowserReadPlan readPlan = CreateExcelBrowserReadPlan(document, limitRowsPerSheet);
@@ -235,7 +235,7 @@ public sealed partial class BrowserConversionService {
         using var stream = new MemoryStream(file.Bytes, writable: false);
         using PowerPointDocument presentation = PowerPointDocument.Load(stream,
             new PowerPointLoadOptions {
-                AccessMode = DocumentAccessMode.ReadOnly,
+                AccessMode = OfficeDocumentAccessMode.ReadOnly,
                 PackageSecurity = CreateBrowserPackageSecurity()
             });
         var options = new PowerPointPdfExportOptions {

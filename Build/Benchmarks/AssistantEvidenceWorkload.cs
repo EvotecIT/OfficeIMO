@@ -10,9 +10,9 @@ using OfficeIMO.Reader.Pdf;
 public sealed class AssistantEvidenceWorkload {
     private readonly byte[] _bytes;
     private readonly OfficeDocumentReader _reader;
-    private readonly OfficeAiDocument _prepared;
-    public OfficeAiDocument Result { get; private set; }
-    public OfficeAiEvidenceReadiness Readiness { get; private set; }
+    private readonly OfficeAIDocument _prepared;
+    public OfficeAIDocument Result { get; private set; }
+    public OfficeAIEvidenceReadiness Readiness { get; private set; }
     public long AllocatedBytes { get; private set; }
     public int PageCount { get; }
 
@@ -30,21 +30,21 @@ public sealed class AssistantEvidenceWorkload {
         _reader = new OfficeDocumentReaderBuilder().AddPdfHandler().Build();
         _prepared = Read();
         Result = _prepared;
-        Readiness = OfficeAiEvidenceReadiness.Inspect(Result);
+        Readiness = OfficeAIEvidenceReadiness.Inspect(Result);
         Validate();
     }
 
     public void PrepareAgain() {
         long allocated = GC.GetTotalAllocatedBytes(true);
         Result = Read();
-        Readiness = OfficeAiEvidenceReadiness.Inspect(Result);
+        Readiness = OfficeAIEvidenceReadiness.Inspect(Result);
         AllocatedBytes = GC.GetTotalAllocatedBytes(true) - allocated;
     }
 
     public void ReusePrepared() {
         long allocated = GC.GetTotalAllocatedBytes(true);
         Result = _prepared;
-        Readiness = OfficeAiEvidenceReadiness.Inspect(Result);
+        Readiness = OfficeAIEvidenceReadiness.Inspect(Result);
         AllocatedBytes = GC.GetTotalAllocatedBytes(true) - allocated;
     }
 
@@ -54,8 +54,8 @@ public sealed class AssistantEvidenceWorkload {
             throw new InvalidDataException("The measured lane did not preserve the document evidence.");
     }
 
-    private OfficeAiDocument Read() {
+    private OfficeAIDocument Read() {
         using (var stream = new MemoryStream(_bytes, false))
-            return OfficeAiDocument.ReadAsync(_reader, stream, "benchmark.pdf", cancellationToken: CancellationToken.None).GetAwaiter().GetResult();
+            return OfficeAIDocument.ReadAsync(_reader, stream, "benchmark.pdf", cancellationToken: CancellationToken.None).GetAwaiter().GetResult();
     }
 }

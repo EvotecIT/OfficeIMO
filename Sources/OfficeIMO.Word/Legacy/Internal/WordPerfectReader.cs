@@ -262,7 +262,7 @@ internal sealed partial class WordPerfectReader {
         if (_budget.Reported.Add(code)) _model.Findings.Add(LegacyWordAdapterBase.LossFinding(code, category, message));
     }
 
-    private void Inert(string code, LegacyInertContentKind kind, string message) {
+    private void Inert(string code, LegacyInertContentKinds kind, string message) {
         _model.InertContent |= kind;
         if (_budget.Reported.Add(code)) _model.Findings.Add(LegacyWordAdapterBase.InertFinding(code, "Security", message));
     }

@@ -15,7 +15,7 @@ public partial class Word {
 
         PdfReadDocument pdf = PdfReadDocument.Open(document.ToPdf(new WordPdfExportOptions { PdfOptions = pdfOptions }).ToBytes());
 
-        (double width, double height) = pdf.Pages[0].GetPageSize();
+        (double width, double height) = pdf.Pages[0].GetPageSizeInPoints();
         Assert.Equal(OfficePageSizes.A5.Width.ToPoints(), width, 1);
         Assert.Equal(OfficePageSizes.A5.Height.ToPoints(), height, 1);
     }

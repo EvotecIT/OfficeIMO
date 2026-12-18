@@ -97,7 +97,8 @@ public sealed partial class FormOcrReviewViewModel : ObservableObject, IDisposab
         PreviewRegion = null;
         if (FullPage || SelectedSource is not { } source) return;
         var evidence = source.Evidence;
-        var (width, height) = _review.GetPageSize(evidence.PageNumber);
+        OfficePageSize pageSize = _review.GetPageSize(evidence.PageNumber);
+        double width = pageSize.Width.ToPoints(), height = pageSize.Height.ToPoints();
         var bounds = evidence.WidgetBounds;
         double cropWidth = Math.Min(width, Math.Max(240, bounds.Width + 60));
         double cropHeight = Math.Min(height, Math.Max(100, bounds.Height + 70));

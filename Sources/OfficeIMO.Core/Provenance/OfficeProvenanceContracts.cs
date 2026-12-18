@@ -415,9 +415,9 @@ public interface IOfficeProvenanceVerifier {
     /// <summary>Gets the provider name.</summary>
     string Name { get; }
     /// <summary>Verifies provenance carried by an asset file.</summary>
-    /// <param name="filePath">Asset to verify.</param>
+    /// <param name="path">Asset to verify.</param>
     /// <param name="options">Verification policy, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels long-running provider work.</param>
-    OfficeProvenanceVerificationResult Verify(string filePath, OfficeProvenanceVerificationOptions? options = null,
+    OfficeProvenanceVerificationResult Verify(string path, OfficeProvenanceVerificationOptions? options = null,
         CancellationToken cancellationToken = default);
 }

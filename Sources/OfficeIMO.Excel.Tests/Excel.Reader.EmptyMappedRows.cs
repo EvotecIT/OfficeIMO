@@ -102,7 +102,7 @@ public partial class Excel {
 
             var mode = readPath switch {
                 "Parallel" or "ParallelSnapshot" => ExcelExecutionMode.Parallel,
-                "XmlOrdered" => ExcelExecutionMode.Automatic,
+                "XmlOrdered" => ExcelExecutionMode.Auto,
                 _ => ExcelExecutionMode.Sequential
             };
             return sheet.ReadObjects<EmptyMappedRow>(range, mode).ToArray();

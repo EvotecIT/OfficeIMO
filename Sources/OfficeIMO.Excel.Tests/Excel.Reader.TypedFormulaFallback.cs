@@ -7,14 +7,14 @@ public partial class Excel {
     public static IEnumerable<object[]> TypedFormulaFallbackCases() {
         foreach (int lastRow in new[] { 3, 5000 })
             foreach (bool useCachedResult in new[] { false, true })
-                foreach (string api in new[] { "Automatic", "Sequential", "Parallel", "Stream" })
+                foreach (string api in new[] { "Auto", "Sequential", "Parallel", "Stream" })
                     yield return new object[] { lastRow, useCachedResult, api };
     }
 
     [Theory]
-    [InlineData("Style", ExcelExecutionMode.Automatic)]
+    [InlineData("Style", ExcelExecutionMode.Auto)]
     [InlineData("Style", ExcelExecutionMode.Sequential)]
-    [InlineData("SharedString", ExcelExecutionMode.Automatic)]
+    [InlineData("SharedString", ExcelExecutionMode.Auto)]
     [InlineData("SharedString", ExcelExecutionMode.Sequential)]
     public void Reader_TypedIndexFallbackDoesNotHideInvalidCellReferences(string invalidReference, ExcelExecutionMode mode) {
         string path = CreateCompactFastPathWorkbook();

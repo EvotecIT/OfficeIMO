@@ -31,7 +31,7 @@ public sealed partial class SearchablePdfOcrViewModel {
         Status = T("Text.Preparing", "Recognizing text on the selected scan page…");
         try {
             var languages = Languages.Where(choice => choice.IsSelected)
-                .Aggregate((TesseractOcrLanguage)0, (current, choice) => current | choice.Value);
+                .Aggregate((TesseractOcrLanguages)0, (current, choice) => current | choice.Value);
             var settings = Scan.ApplyTo(new PdfOcrMergeOptions {
                 ReadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(Scan.PageNumber) },
                 Dpi = RenderDpi, MinConfidence = MinimumConfidencePercent / 100D

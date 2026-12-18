@@ -46,7 +46,7 @@ public sealed class ProjectNativeTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => project.Save(destination, copy));
         Assert.Empty(destination.ToArray());
         project.Save(destination, options);
-        Assert.Equal(ProjectFileFormat.Automatic, options.Format);
+        Assert.Equal(ProjectFileFormat.Auto, options.Format);
         Assert.Equal(OfficeLossPolicy.Fail, options.LossPolicy);
         Assert.Equal(File.ReadAllBytes(Fixture("delivery.mpp")), destination.ToArray());
     }

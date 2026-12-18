@@ -47,7 +47,7 @@ internal static partial class PdfReaderAdapter {
                     SourceBlockIndex = sourceBlockIndex,
                     SourceBlockKind = blockKind,
                     BlockAnchor = count == 1 ? blockAnchor : blockAnchor + "-part-" + i.ToString("D4", CultureInfo.InvariantCulture),
-                    Page = page
+                    PageNumber = page
                 },
                 Text = i < textParts.Count ? textParts[i] : string.Empty,
                 Markdown = markdownPart?.Text,

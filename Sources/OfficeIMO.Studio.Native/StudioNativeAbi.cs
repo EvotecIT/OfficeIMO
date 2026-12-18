@@ -28,6 +28,7 @@ internal static class StudioNativeAbi {
         PdfImportPasswordException { Invalid: true } => InvalidPassword,
         PdfImportPasswordException => PasswordRequired,
         OfficePasswordException { Reason: OfficePasswordFailureReason.Required } => PasswordRequired,
+        OfficePasswordException { IsPasswordFailure: false } => Unsupported,
         OfficePasswordException => InvalidPassword,
         StudioNativeCertificatePasswordException => InvalidPassword,
         PdfUnsupportedEncryptionException => Unsupported,

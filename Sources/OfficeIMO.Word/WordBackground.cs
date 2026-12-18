@@ -58,14 +58,14 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Sets the background image for the document.
         /// </summary>
-        /// <param name="filePath">Path to the image file.</param>
+        /// <param name="path">Path to the image file.</param>
         /// <param name="width">Optional physical width of the image.</param>
         /// <param name="height">Optional physical height of the image.</param>
         /// <returns>The current instance.</returns>
         [PowerForge.Fluent.FluentMutator]
-        internal WordBackground SetImage(string filePath, OfficeLength? width = null, OfficeLength? height = null) {
-            using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-            return SetImageCore(stream, System.IO.Path.GetFileName(filePath), width, height);
+        internal WordBackground SetImage(string path, OfficeLength? width = null, OfficeLength? height = null) {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            return SetImageCore(stream, System.IO.Path.GetFileName(path), width, height);
         }
 
         /// <summary>

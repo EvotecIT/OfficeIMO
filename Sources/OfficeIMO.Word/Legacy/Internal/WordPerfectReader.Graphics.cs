@@ -50,7 +50,7 @@ internal sealed partial class WordPerfectReader {
             return;
         }
         if (!cached && content.Children.Length == 0)
-            Inert("wordperfect-graphic-reference-inert", LegacyInertContentKind.ExternalLinks,
+            Inert("wordperfect-graphic-reference-inert", LegacyInertContentKinds.ExternalLinks,
                 "A graphic without cached content was not loaded from its source filename.");
     }
 }

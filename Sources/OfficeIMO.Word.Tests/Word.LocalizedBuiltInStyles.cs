@@ -218,7 +218,7 @@ namespace OfficeIMO.Tests {
                 package = output.ToArray();
             }
             using var input = new MemoryStream(package, writable: false);
-            using WordDocument document = WordDocument.Load(input, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument document = WordDocument.Load(input, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
 
             Assert.Equal(WordParagraphStyle.Heading1, document.Paragraphs.Single(paragraph => paragraph.Text == "Overview").Style);
             Assert.Equal("Quote", document.Paragraphs.Single(paragraph => paragraph.Text == "Quoted").BuiltInStyleId);
@@ -251,7 +251,7 @@ namespace OfficeIMO.Tests {
                 package = output.ToArray();
             }
             using var input = new MemoryStream(package, writable: false);
-            using WordDocument document = WordDocument.Load(input, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument document = WordDocument.Load(input, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             if (loadStyles) _ = WordPartXml.Styles(document);
 
             Assert.Equal("Titre1", document.FindBuiltInStyleId("Heading1"));

@@ -27,7 +27,7 @@ public sealed class DrawingRasterGlyphFallbackTests {
     public void UncoveredComplexTextReportsOneIncompleteFallback(string text) {
         var diagnostics = new List<OfficeDiagnostic>();
         var canvas = new OfficeRasterCanvas(new OfficeRasterImage(120, 70),
-            font: OfficeTrueTypeFont.TryLoad(ManagedTextShapingTestAssets.CreateFont('A')),
+            font: OfficeTrueTypeFont.LoadOrNull(ManagedTextShapingTestAssets.CreateFont('A')),
             fonts: null, diagnosticSink: diagnostics, diagnosticSource: "uncovered shaping test");
         canvas.MeasureText(text, 18D);
         canvas.DrawTextLine(text, 20D, 20D, 18D, OfficeColor.Black);
@@ -154,7 +154,7 @@ public sealed class DrawingRasterGlyphFallbackTests {
 
     [Fact]
     public void CoveredGlyphRetainsItsFontMetricsAndOutline() {
-        OfficeTrueTypeFont font = OfficeTrueTypeFont.TryLoad(ManagedTextShapingTestAssets.CreateFont('A'))!;
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(ManagedTextShapingTestAssets.CreateFont('A'))!;
         var image = new OfficeRasterImage(100, 70);
         var canvas = new OfficeRasterCanvas(image, font: font);
         Assert.Equal(font.Measure("A", SymbolSize), canvas.MeasureText("A", SymbolSize));
@@ -164,7 +164,7 @@ public sealed class DrawingRasterGlyphFallbackTests {
     }
 
     private static OfficeRasterCanvas CreateSparseCanvas(OfficeRasterImage image) =>
-        new(image, font: OfficeTrueTypeFont.TryLoad(ManagedTextShapingTestAssets.CreateFont('A')));
+        new(image, font: OfficeTrueTypeFont.LoadOrNull(ManagedTextShapingTestAssets.CreateFont('A')));
 
     private static (int Left, int Top, int Right, int Bottom, int Pixels) InkBounds(OfficeRasterImage image) {
         int left = image.Width, top = image.Height, right = -1, bottom = -1, pixels = 0;

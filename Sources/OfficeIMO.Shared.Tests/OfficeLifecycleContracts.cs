@@ -6,11 +6,11 @@ namespace OfficeIMO.Tests;
 public class OfficeLifecycleContractTests {
     [Fact]
     public void LifecycleOptionsUseSafeExplicitReadWriteDefaults() {
-        var createOptions = new DocumentCreateOptions();
-        var loadOptions = new DocumentLoadOptions();
+        var createOptions = new OfficeCreateOptions();
+        var loadOptions = new OfficeLoadOptions();
 
-        Assert.Equal(DocumentPersistenceMode.Explicit, createOptions.PersistenceMode);
-        Assert.Equal(DocumentPersistenceMode.Explicit, loadOptions.PersistenceMode);
-        Assert.Equal(DocumentAccessMode.ReadWrite, loadOptions.AccessMode);
+        Assert.Equal(OfficeDocumentPersistenceMode.Explicit, createOptions.PersistenceMode);
+        Assert.Equal(OfficeDocumentPersistenceMode.Explicit, loadOptions.PersistenceMode);
+        Assert.Equal(OfficeDocumentAccessMode.ReadWrite, loadOptions.AccessMode);
     }
 }

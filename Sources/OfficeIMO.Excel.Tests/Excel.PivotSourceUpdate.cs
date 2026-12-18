@@ -54,7 +54,7 @@ namespace OfficeIMO.Tests
                 Assert.Empty(records.ChildElements);
             }
 
-            using (ExcelDocument document = ExcelDocument.Load(filePath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (ExcelDocument document = ExcelDocument.Load(filePath, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             {
                 ExcelPivotTableInfo pivot = Assert.Single(document.GetPivotTables());
                 Assert.Equal("Expanded", pivot.SourceSheet);
@@ -111,7 +111,7 @@ namespace OfficeIMO.Tests
                 document.Save(filePath);
             }
 
-            using (ExcelDocument document = ExcelDocument.Load(filePath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (ExcelDocument document = ExcelDocument.Load(filePath, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             {
                 Assert.Empty(document.ValidateDocument());
             }

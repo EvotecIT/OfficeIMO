@@ -46,7 +46,7 @@ public sealed class NewOfficeWordCommand : OfficeNewLifecycleCmdlet<WordDocument
     /// <inheritdoc />
     protected override void ProcessRecord() {
         var options = new WordCreateOptions {
-            PersistenceMode = DocumentPersistenceMode.Explicit,
+            PersistenceMode = OfficeDocumentPersistenceMode.Explicit,
             Theme = Theme?.Resolve(OfficeTheme.FromDocument),
             Template = Template == null ? null : ResolveOutputPath(Template)
         };

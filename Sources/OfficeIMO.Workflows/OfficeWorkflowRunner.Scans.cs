@@ -19,8 +19,8 @@ public sealed partial class OfficeWorkflowRunner {
         var preparation = settings.Preparation;
         if (settings.PageSelector is not null)
             preparation.ReadOptions = ResolveOcrReadSelection(preparation.ReadOptions, settings.PageSelector, pageCount, preparation.MaxPages);
-        int[] pages = preparation.GetSelectedPages(pageCount);
-        if (pages.Length == 0 || pages.Length > preparation.MaxPages) throw new InvalidOperationException("Scan page selection exceeds its page limit.");
+        IReadOnlyList<int> pages = preparation.GetSelectedPages(pageCount);
+        if (pages.Count == 0 || pages.Count > preparation.MaxPages) throw new InvalidOperationException("Scan page selection exceeds its page limit.");
         var documents = new List<PdfDocument>();
         long retainedBytes = 0;
         long diagnosticCount = 0;
@@ -45,9 +45,9 @@ public sealed partial class OfficeWorkflowRunner {
         PdfDocument result = documents.Count == 1 ? documents[0] : PdfDocument.Merge(documents, token);
         byte[] bytes = result.ToBytes();
         if (sourceProtection != null) bytes = sourceProtection.ProtectGenerated(bytes, request.Limits.MaxOutputBytes, token);
-        if (PdfDocument.Load(bytes, request.OutputPdfLoadOptions).Inspect(request.OutputPdfLoadOptions, token).PageCount != pages.Length)
+        if (PdfDocument.Load(bytes, request.OutputPdfLoadOptions).Inspect(request.OutputPdfLoadOptions, token).PageCount != pages.Count)
             throw new IOException("The prepared scan page count could not be verified.");
         diagnostics.Add(WorkflowDiagnostics.Create("RasterScanCopy", "Saved rendered page appearances only; native text and interactive content are omitted.", OfficeDiagnosticSeverity.Warning, "scan"));
-        return new OperationArtifact(bytes, $"Created a prepared raster copy containing {pages.Length} page(s).", null);
+        return new OperationArtifact(bytes, $"Created a prepared raster copy containing {pages.Count} page(s).", null);
     }
 }

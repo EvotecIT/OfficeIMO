@@ -69,15 +69,15 @@ public sealed class PdfProvenanceAiDeclarationTests {
     public void HiddenDataKeepsImageDeclarationsUnlessProvenanceIsSelected() {
         byte[] source = CreatePdf(out _);
         using var kept = PdfDocument.Load(source);
-        OfficeHiddenDataResult defaults = kept.RemoveHiddenData(new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKind.Comments });
-        OfficeHiddenDataFinding image = Assert.Single(defaults.Report.GetFindings(OfficeHiddenDataKind.Provenance),
+        OfficeHiddenDataResult defaults = kept.RemoveHiddenData(new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKinds.Comments });
+        OfficeHiddenDataFinding image = Assert.Single(defaults.Report.GetFindings(OfficeHiddenDataKinds.Provenance),
             finding => finding.Location.Contains("/Image/", StringComparison.Ordinal));
         Assert.Equal(OfficeHiddenDataOutcome.Retained, image.Outcome);
         Assert.Contains(PdfProvenance.Inspect(defaults.ToArray()).Evidence, item => item.Location.Contains("/Image/", StringComparison.Ordinal));
 
         using var selected = PdfDocument.Load(source);
-        OfficeHiddenDataResult removed = selected.RemoveHiddenData(new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKind.Provenance });
-        Assert.All(removed.Report.GetFindings(OfficeHiddenDataKind.Provenance), finding => Assert.Equal(OfficeHiddenDataOutcome.Removed, finding.Outcome));
+        OfficeHiddenDataResult removed = selected.RemoveHiddenData(new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKinds.Provenance });
+        Assert.All(removed.Report.GetFindings(OfficeHiddenDataKinds.Provenance), finding => Assert.Equal(OfficeHiddenDataOutcome.Removed, finding.Outcome));
         Assert.Empty(PdfProvenance.Inspect(removed.ToArray()).Evidence);
     }
 
@@ -160,11 +160,11 @@ public sealed class PdfProvenanceAiDeclarationTests {
         byte[] source = shared ? CreatePdf(out _, sharedMetadata: true) : CreatePdf(out _, imageMetadata: true);
         using var document = PdfDocument.Load(source);
 
-        OfficeHiddenDataResult result = document.RemoveHiddenData(new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKind.DocumentProperties });
+        OfficeHiddenDataResult result = document.RemoveHiddenData(new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKinds.DocumentProperties });
 
         PdfReadDocument output = PdfReadDocument.Open(result.ToArray());
         Assert.Contains("trainedAlgorithmicMedia", Encoding.UTF8.GetString(ImageMetadata(output).Data));
-        OfficeHiddenDataFinding[] findings = result.Report.GetFindings(OfficeHiddenDataKind.Provenance)
+        OfficeHiddenDataFinding[] findings = result.Report.GetFindings(OfficeHiddenDataKinds.Provenance)
             .Where(finding => finding.Provenance!.Carrier == OfficeProvenanceCarrierKind.IptcDigitalSourceType).ToArray();
         Assert.Equal(OfficeHiddenDataOutcome.Removed,
             Assert.Single(findings, finding => finding.Location.StartsWith("PDF/Catalog/", StringComparison.Ordinal)).Outcome);

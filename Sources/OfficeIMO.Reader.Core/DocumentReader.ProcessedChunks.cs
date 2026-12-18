@@ -267,7 +267,7 @@ internal static partial class DocumentReaderEngine {
             string? sheet = page.Location?.Sheet ?? page.Name;
             return string.Equals(location.Sheet, sheet, StringComparison.Ordinal);
         }
-        return location.Page == (page.Location?.Page ?? page.Number);
+        return location.PageNumber == (page.Location?.PageNumber ?? page.Number);
     }
 
     private static string FirstNonEmpty(string? first, string? second, string? third, string fallback) {

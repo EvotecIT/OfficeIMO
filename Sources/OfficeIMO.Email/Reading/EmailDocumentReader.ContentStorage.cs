@@ -18,10 +18,10 @@ internal sealed partial class EmailDocumentReader {
         };
 
     /// <summary>Reads a complete file using explicit payload storage.</summary>
-    public EmailReadResult ReadDocument(string filePath, EmailReadContentStorage contentStorage, CancellationToken cancellationToken = default) =>
+    public EmailReadResult ReadDocument(string path, EmailReadContentStorage contentStorage, CancellationToken cancellationToken = default) =>
         contentStorage switch {
-            EmailReadContentStorage.Memory => ReadDocument(filePath, cancellationToken),
-            EmailReadContentStorage.TemporaryFiles => ReadFileBacked(filePath, cancellationToken),
+            EmailReadContentStorage.Memory => ReadDocument(path, cancellationToken),
+            EmailReadContentStorage.TemporaryFiles => ReadFileBacked(path, cancellationToken),
             _ => throw new ArgumentOutOfRangeException(nameof(contentStorage))
         };
 
@@ -34,10 +34,10 @@ internal sealed partial class EmailDocumentReader {
         };
 
     /// <summary>Reads a complete file asynchronously using explicit payload storage.</summary>
-    public Task<EmailReadResult> ReadDocumentAsync(string filePath, EmailReadContentStorage contentStorage, CancellationToken cancellationToken = default) =>
+    public Task<EmailReadResult> ReadDocumentAsync(string path, EmailReadContentStorage contentStorage, CancellationToken cancellationToken = default) =>
         contentStorage switch {
-            EmailReadContentStorage.Memory => ReadDocumentAsync(filePath, cancellationToken),
-            EmailReadContentStorage.TemporaryFiles => ReadFileBackedAsync(filePath, cancellationToken),
+            EmailReadContentStorage.Memory => ReadDocumentAsync(path, cancellationToken),
+            EmailReadContentStorage.TemporaryFiles => ReadFileBackedAsync(path, cancellationToken),
             _ => throw new ArgumentOutOfRangeException(nameof(contentStorage))
         };
 }

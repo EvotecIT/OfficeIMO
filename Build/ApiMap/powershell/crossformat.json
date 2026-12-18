@@ -8743,7 +8743,7 @@
           "parameters": [
             {
               "name": "Language",
-              "type": "TesseractOcrLanguage[]",
+              "type": "TesseractOcrLanguages[]",
               "mandatory": false,
               "pipeline": "none"
             },
@@ -10765,7 +10765,7 @@
           "parameters": [
             {
               "name": "Kind",
-              "type": "OfficeHiddenDataKind[]",
+              "type": "OfficeHiddenDataKinds[]",
               "mandatory": false,
               "position": 0,
               "pipeline": "none",

@@ -708,46 +708,46 @@ public sealed class OfficeDocumentOcrCandidate {
 /// <summary>
 /// Diagnostic emitted by a document read adapter.
 /// </summary>
-public sealed class OfficeDocumentDiagnostic {
+public sealed class OfficeDocumentDiagnostic : IOfficeDiagnostic {
     /// <summary>
     /// Diagnostic severity.
     /// </summary>
-    public OfficeDiagnosticSeverity Severity { get; set; } = OfficeDiagnosticSeverity.Warning;
+    public OfficeDiagnosticSeverity Severity { get; init; } = OfficeDiagnosticSeverity.Warning;
 
     /// <summary>
     /// Stable diagnostic category for host filtering.
     /// </summary>
-    public OfficeDocumentDiagnosticCategory Category { get; set; } = OfficeDocumentDiagnosticCategory.General;
+    public OfficeDocumentDiagnosticCategory Category { get; init; } = OfficeDocumentDiagnosticCategory.General;
 
     /// <summary>
     /// Stable diagnostic code.
     /// </summary>
-    public string Code { get; set; } = string.Empty;
+    public string Code { get; init; } = string.Empty;
 
     /// <summary>
     /// Human-readable diagnostic message.
     /// </summary>
-    public string Message { get; set; } = string.Empty;
+    public string Message { get; init; } = string.Empty;
 
     /// <summary>
     /// Optional component or adapter that emitted the diagnostic.
     /// </summary>
-    public string? Source { get; set; }
+    public string? Source { get; init; }
 
     /// <summary>
     /// Whether processing can continue without caller intervention, when known.
     /// </summary>
-    public bool? IsRecoverable { get; set; }
+    public bool? IsRecoverable { get; init; }
 
     /// <summary>
     /// Optional source location for the diagnostic.
     /// </summary>
-    public ReaderLocation? Location { get; set; }
+    public ReaderLocation? Location { get; init; }
 
     /// <summary>
     /// Stable machine-readable diagnostic details.
     /// </summary>
-    public IReadOnlyDictionary<string, string> Attributes { get; set; } = new Dictionary<string, string>();
+    public IReadOnlyDictionary<string, string> Attributes { get; init; } = new Dictionary<string, string>();
 }
 
 /// <summary>

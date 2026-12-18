@@ -48,7 +48,7 @@ namespace OfficeIMO.Tests {
                 worksheetPart.Worksheet.Save();
             }
 
-            using (ExcelDocument document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (ExcelDocument document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 ExcelWorkbookInfo snapshot = document.Inspect();
                 ExcelWorksheetInfo worksheet = snapshot.Worksheets.Single();
                 ExcelCellInfo first = worksheet.Cells.Single(cell => cell.Row == 1 && cell.Column == 1);

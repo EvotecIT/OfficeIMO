@@ -17,18 +17,18 @@ namespace OfficeIMO.Tests {
 
             Assert.All(sheet.GetFormulaCells(), formula => {
                 Assert.Equal("4", formula.CachedValue);
-                Assert.True(formula.State.HasFlag(ExcelFormulaState.Dirty));
-                Assert.True(formula.State.HasFlag(ExcelFormulaState.Deferred));
-                Assert.False(formula.State.HasFlag(ExcelFormulaState.Evaluated));
+                Assert.True(formula.State.HasFlag(ExcelFormulaStates.Dirty));
+                Assert.True(formula.State.HasFlag(ExcelFormulaStates.Deferred));
+                Assert.False(formula.State.HasFlag(ExcelFormulaStates.Evaluated));
             });
 
             sheet.Cell(1, 1).Formula("3+3");
 
             Assert.All(sheet.GetFormulaCells(), formula => {
                 Assert.Equal("4", formula.CachedValue);
-                Assert.True(formula.State.HasFlag(ExcelFormulaState.Dirty));
-                Assert.True(formula.State.HasFlag(ExcelFormulaState.Deferred));
-                Assert.False(formula.State.HasFlag(ExcelFormulaState.Evaluated));
+                Assert.True(formula.State.HasFlag(ExcelFormulaStates.Dirty));
+                Assert.True(formula.State.HasFlag(ExcelFormulaStates.Deferred));
+                Assert.False(formula.State.HasFlag(ExcelFormulaStates.Evaluated));
             });
         }
 

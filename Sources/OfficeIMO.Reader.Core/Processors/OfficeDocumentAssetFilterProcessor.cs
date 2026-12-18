@@ -126,7 +126,7 @@ public sealed class OfficeDocumentAssetFilterProcessor : OfficeDocumentProcessor
     private static string BuildOcrSignature(string? reason, ReaderLocation? location) => string.Concat(new[] {
         reason ?? string.Empty,
         location?.Path ?? string.Empty,
-        location?.Page?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty,
+        location?.PageNumber?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty,
         location?.Slide?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty,
         location?.Sheet ?? string.Empty,
         location?.BlockAnchor ?? string.Empty

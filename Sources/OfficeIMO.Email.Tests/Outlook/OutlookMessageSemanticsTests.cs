@@ -27,7 +27,7 @@ public sealed class OutlookMessageSemanticsTests {
         source.MessageMetadata.Reminder.SoundFile = "notify.wav";
         source.MessageMetadata.Voting.Options.Add(new OutlookVoteOption("Yes") {
             Id = 1,
-            SendBehavior = OutlookVoteSendBehavior.Automatic,
+            SendBehavior = OutlookVoteSendBehavior.Auto,
             UseUsReplyHeaders = true
         });
         source.MessageMetadata.Voting.Options.Add(new OutlookVoteOption("No") {
@@ -59,7 +59,7 @@ public sealed class OutlookMessageSemanticsTests {
             option => {
                 Assert.Equal("Yes", option.DisplayName);
                 Assert.Equal(1, option.Id);
-                Assert.Equal(OutlookVoteSendBehavior.Automatic, option.SendBehavior);
+                Assert.Equal(OutlookVoteSendBehavior.Auto, option.SendBehavior);
                 Assert.True(option.UseUsReplyHeaders);
             },
             option => {

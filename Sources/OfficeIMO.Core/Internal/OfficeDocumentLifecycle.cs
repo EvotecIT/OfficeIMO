@@ -6,11 +6,11 @@ namespace OfficeIMO.Core.Internal {
     internal static class OfficeDocumentLifecycle {
         /// <summary>Rejects lifecycle combinations that cannot persist safely.</summary>
         public static void Validate(
-            DocumentAccessMode accessMode,
-            DocumentPersistenceMode persistenceMode,
+            OfficeDocumentAccessMode accessMode,
+            OfficeDocumentPersistenceMode persistenceMode,
             string subject) {
-            if (accessMode == DocumentAccessMode.ReadOnly &&
-                persistenceMode == DocumentPersistenceMode.SaveOnDispose) {
+            if (accessMode == OfficeDocumentAccessMode.ReadOnly &&
+                persistenceMode == OfficeDocumentPersistenceMode.SaveOnDispose) {
                 throw new ArgumentException($"A read-only {subject} cannot use SaveOnDispose persistence.");
             }
         }
@@ -31,9 +31,9 @@ namespace OfficeIMO.Core.Internal {
         /// <summary>Validates a source stream when disposal must copy the complete artifact back to it.</summary>
         public static void EnsureSaveOnDisposeDestination(
             Stream stream,
-            DocumentPersistenceMode persistenceMode,
+            OfficeDocumentPersistenceMode persistenceMode,
             string parameterName) {
-            if (persistenceMode != DocumentPersistenceMode.SaveOnDispose) return;
+            if (persistenceMode != OfficeDocumentPersistenceMode.SaveOnDispose) return;
             if (!stream.CanWrite) {
                 throw new ArgumentException(
                     "Stream must be writable when SaveOnDispose is enabled.",
@@ -51,8 +51,8 @@ namespace OfficeIMO.Core.Internal {
         /// </summary>
         public static Stream? ResolveAssociatedDestination(
             Stream? stream,
-            DocumentAccessMode accessMode) =>
-            accessMode == DocumentAccessMode.ReadWrite &&
+            OfficeDocumentAccessMode accessMode) =>
+            accessMode == OfficeDocumentAccessMode.ReadWrite &&
             stream != null &&
             OfficeStreamWriter.CanReplaceContents(stream)
                 ? stream

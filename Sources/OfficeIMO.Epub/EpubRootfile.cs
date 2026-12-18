@@ -2,6 +2,8 @@ namespace OfficeIMO.Epub;
 
 /// <summary>Represents a rootfile declaration from META-INF/container.xml.</summary>
 public sealed class EpubRootfile {
+    internal EpubRootfile() { }
+
     /// <summary>Normalized package path in the EPUB container.</summary>
     public string FullPath { get; internal set; } = string.Empty;
 

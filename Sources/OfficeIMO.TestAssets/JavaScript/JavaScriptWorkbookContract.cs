@@ -18,7 +18,7 @@ internal static class JavaScriptWorkbookContract {
         using SpreadsheetDocument sdk = SpreadsheetDocument.Open(path, false);
         string[] errors = new OpenXmlValidator().Validate(sdk).Select(e => e.Description).ToArray();
         Require(errors.Length == 0, Path.GetFileName(path) + ": " + string.Join("; ", errors));
-        using var model = ExcelDocument.Load(path, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+        using var model = ExcelDocument.Load(path, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
         var readerOptions = new ReaderOptions();
         if (maxCharactersInPart.HasValue) readerOptions.OpenXmlMaxCharactersInPart = maxCharactersInPart.Value;
         var generic = new OfficeDocumentReaderBuilder().AddExcelHandler().Build().ReadDocument(path, readerOptions);

@@ -102,8 +102,8 @@ public class HtmlWordToHtmlAltChunks {
         inner.Save(saved);
         using var document = CreateWithChunk(AlternativeFormatImportPartType.WordprocessingML, saved.ToArray());
         var options = new WordHtmlExportOptions { LossPolicy = OfficeLossPolicy.Fail };
-        options.AdditionalMetaTags.Add(("reviewer", "team"));
-        options.AdditionalLinkTags.Add(("stylesheet", "review.css"));
+        options.AdditionalMetaTags.Add(new WordHtmlMetaTag("reviewer", "team"));
+        options.AdditionalLinkTags.Add(new WordHtmlLinkTag("stylesheet", "review.css"));
         var html = new HtmlParser().ParseDocument(document.ToHtml(options));
         Assert.Single(html.QuerySelectorAll("head meta[name=reviewer]"));
         Assert.Single(html.QuerySelectorAll("head link[href='review.css']"));

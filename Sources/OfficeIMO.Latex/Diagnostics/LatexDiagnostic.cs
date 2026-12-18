@@ -1,7 +1,7 @@
 namespace OfficeIMO.Latex;
 
 /// <summary>Source-located LaTeX parser or recovery diagnostic.</summary>
-public sealed class LatexDiagnostic {
+public sealed class LatexDiagnostic : IOfficeDiagnostic {
     internal LatexDiagnostic(string code, OfficeDiagnosticSeverity severity, string message, LatexSourceSpan span) {
         Code = code;
         Severity = severity;

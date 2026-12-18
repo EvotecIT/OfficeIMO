@@ -51,7 +51,7 @@ public sealed class AsciiDocProcessorOptions {
 }
 
 /// <summary>Diagnostic from explicit preprocessing.</summary>
-public sealed class AsciiDocProcessingDiagnostic {
+public sealed class AsciiDocProcessingDiagnostic : IOfficeDiagnostic {
     internal AsciiDocProcessingDiagnostic(
         string code,
         OfficeDiagnosticSeverity severity,

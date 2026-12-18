@@ -29,7 +29,7 @@ namespace OfficeIMO.PowerPoint {
             var packageStream = new MemoryStream(packageBytes.Length + StreamBufferSize);
             packageStream.Write(packageBytes, 0, packageBytes.Length);
             packageStream.Position = 0;
-            var presentation = new PowerPointDocument(filePath ?? string.Empty, DocumentAccessMode.ReadWrite) {
+            var presentation = new PowerPointDocument(filePath ?? string.Empty, OfficeDocumentAccessMode.ReadWrite) {
                 _packageStream = packageStream,
                 _sourceStream = sourceStream,
                 _persistenceMode = options.PersistenceMode,

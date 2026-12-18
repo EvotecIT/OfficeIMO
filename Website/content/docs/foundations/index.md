@@ -135,7 +135,7 @@ using OfficeIMO.Ocr;
 using OfficeIMO.Ocr.Tesseract;
 
 TesseractOcrSession session = await TesseractOcr.CreateSessionAsync(new TesseractOcrSessionOptions {
-    Languages = TesseractOcrLanguage.English | TesseractOcrLanguage.Polish,
+    Languages = TesseractOcrLanguages.English | TesseractOcrLanguages.Polish,
     ProvisionMissingLanguageData = false,
     Engine = new TesseractOcrEngineOptions {
         PageSegmentationMode = 3,

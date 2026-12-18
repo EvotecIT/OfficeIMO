@@ -38,7 +38,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
             Assert.Contains(findings.Findings, finding => finding.Scope == WordComparisonScope.Table &&
                 finding.ChangeKind == WordComparisonChangeKind.Deleted);
 
-            using WordDocument reopened = WordDocument.Load(output, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            using WordDocument reopened = WordDocument.Load(output, new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
             Assert.Contains(reopened.Paragraphs, paragraph => paragraph.Text == "Pending target edit");
             Assert.Contains(reopened.InspectReview().Revisions, revision => revision.IsInTable &&
                 revision.RevisionType == WordReviewRevisionType.Deletion &&

@@ -9,9 +9,9 @@ namespace OfficeIMO.Word {
         /// <summary>Whether this document has released its package and owned resources.</summary>
         public bool IsDisposed => _disposed;
 
-        /// <summary>Releases the document without the save that <see cref="DocumentPersistenceMode.SaveOnDispose"/> would make.</summary>
+        /// <summary>Releases the document without the save that <see cref="OfficeDocumentPersistenceMode.SaveOnDispose"/> would make.</summary>
         internal void DiscardWithoutSaving() {
-            _persistenceMode = DocumentPersistenceMode.Explicit;
+            _persistenceMode = OfficeDocumentPersistenceMode.Explicit;
             Dispose();
         }
 
@@ -24,7 +24,7 @@ namespace OfficeIMO.Word {
             }
 
             Exception? persistenceFailure = null;
-            if (_ownedModel != null && _persistenceMode == DocumentPersistenceMode.SaveOnDispose && !IsOwnedReadOnly) {
+            if (_ownedModel != null && _persistenceMode == OfficeDocumentPersistenceMode.SaveOnDispose && !IsOwnedReadOnly) {
                 try {
                     Save();
                 } catch (Exception ex) {
@@ -43,7 +43,7 @@ namespace OfficeIMO.Word {
             }
 
             Exception? persistenceFailure = null;
-            if (_ownedModel != null && _persistenceMode == DocumentPersistenceMode.SaveOnDispose && !IsOwnedReadOnly) {
+            if (_ownedModel != null && _persistenceMode == OfficeDocumentPersistenceMode.SaveOnDispose && !IsOwnedReadOnly) {
                 try {
                     if (string.IsNullOrEmpty(FilePath) && OriginalStream != null) {
                         await SaveAsync(OriginalStream).ConfigureAwait(false);

@@ -106,7 +106,7 @@ public static partial class OfficeConverter {
             case "docx-markdown": {
                 WordLoadOptions loadOptions = WordInputOptions(settings);
                 if (id == "docx-pdf" && settings.WordLoad == null && settings.Theme == null)
-                    loadOptions.AccessMode = DocumentAccessMode.ReadOnly;
+                    loadOptions.AccessMode = OfficeDocumentAccessMode.ReadOnly;
                 using MemoryStream? borrowed = BorrowCapturedPackage(input, loadOptions.AccessMode);
                 using WordDocument document = await WordDocument.LoadAsync(borrowed ?? input, loadOptions, token).ConfigureAwait(false);
                 sourceReport = document.CreateLoadReport(settings.SourceName!, timer.Elapsed);
@@ -145,7 +145,7 @@ public static partial class OfficeConverter {
                 // A PPTX to PDF route only reads the presentation. Opening it read-only keeps
                 // disposal from rewriting every package entry the conversion read. Caller-supplied
                 // load options keep the access they asked for.
-                if (id == "pptx-pdf" && settings.PowerPointLoad == null) loadOptions.AccessMode = DocumentAccessMode.ReadOnly;
+                if (id == "pptx-pdf" && settings.PowerPointLoad == null) loadOptions.AccessMode = OfficeDocumentAccessMode.ReadOnly;
                 using MemoryStream? borrowed = BorrowCapturedPackage(input, loadOptions.AccessMode);
                 using PowerPointDocument document = await PowerPointDocument.LoadAsync(borrowed ?? input, loadOptions, token).ConfigureAwait(false);
                 sourceReport = document.CreateLoadReport(settings.SourceName!, timer.Elapsed);

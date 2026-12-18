@@ -72,7 +72,7 @@ public sealed class DrawingContextualKerningTests {
             null, cancellation.Token, out _));
     }
 
-    private static OfficeTrueTypeFont Load(byte[] bytes) => Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(bytes));
+    private static OfficeTrueTypeFont Load(byte[] bytes) => Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(bytes));
     private static OfficeOpenTypeSubstitution.GlyphToken Token(int glyph, int scalar) =>
         new(glyph, char.ConvertFromUtf32(scalar), 0, scalar);
 }

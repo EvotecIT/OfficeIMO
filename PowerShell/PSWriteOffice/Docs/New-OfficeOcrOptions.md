@@ -11,7 +11,7 @@ Creates OCR settings without starting a provider or downloading language data.
 ## SYNTAX
 ### Tesseract (Default)
 ```powershell
-New-OfficeOcrOptions [-Language <TesseractOcrLanguage[]>] [-LanguageExpression <string>] [-TesseractPath <string>] [-DataDirectory <string>] [-NoLanguageDownload] [-Dpi <Int32>] [-TimeoutSeconds <Int32>] [-SessionOptions <TesseractOcrSessionOptions>] [-ExecutionOptions <OfficeDocumentOcrExecutionOptions>] [-RecognitionOptions <PdfOcrMergeOptions>] [-MinimumConfidence <Double>] [<CommonParameters>]
+New-OfficeOcrOptions [-Language <TesseractOcrLanguages[]>] [-LanguageExpression <string>] [-TesseractPath <string>] [-DataDirectory <string>] [-NoLanguageDownload] [-Dpi <Int32>] [-TimeoutSeconds <Int32>] [-SessionOptions <TesseractOcrSessionOptions>] [-ExecutionOptions <OfficeDocumentOcrExecutionOptions>] [-RecognitionOptions <PdfOcrMergeOptions>] [-MinimumConfidence <Double>] [<CommonParameters>]
 ```
 
 ### Process
@@ -114,10 +114,10 @@ Accept wildcard characters: False
 Friendly languages for the local Tesseract provider.
 
 ```yaml
-Type: TesseractOcrLanguage[]
+Type: TesseractOcrLanguages[]
 Parameter Sets: Tesseract
 Aliases: None
-Possible values: English, Polish, Arabic, ChineseSimplified, ChineseTraditional, Czech, Danish, Dutch, Finnish, French, German, Greek, Hebrew, Hindi, Hungarian, Italian, Japanese, Korean, Norwegian, Portuguese, Romanian, Russian, Slovak, Spanish, Swedish, Turkish, Ukrainian, Vietnamese
+Possible values: None, English, Polish, Arabic, ChineseSimplified, ChineseTraditional, Czech, Danish, Dutch, Finnish, French, German, Greek, Hebrew, Hindi, Hungarian, Italian, Japanese, Korean, Norwegian, Portuguese, Romanian, Russian, Slovak, Spanish, Swedish, Turkish, Ukrainian, Vietnamese
 
 Required: False
 Position: named

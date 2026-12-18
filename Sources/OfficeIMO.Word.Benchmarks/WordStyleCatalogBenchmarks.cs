@@ -60,5 +60,5 @@ public class WordStyleCatalogBenchmarks {
     }
 
     private WordDocument Load() =>
-        WordDocument.Load(new MemoryStream(_document, writable: false), new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        WordDocument.Load(new MemoryStream(_document, writable: false), new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
 }

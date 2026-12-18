@@ -484,7 +484,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable 
                 return await PdfWorkspace.OpenAsync(path, cancellationToken,
                     recoveryStore: _services.Recovery, password: password, storage: _services.Storage,
                     canPublishOutput: (destination, token) => new ValueTask<bool>(_publicationGuard.CanPublishAsync(destination, false, token))).ConfigureAwait(true);
-            } catch (OfficePasswordException exception) {
+            } catch (OfficePasswordException exception) when (exception.IsPasswordFailure) {
                 invalidPassword = exception.Reason == OfficePasswordFailureReason.Incorrect;
             }
 

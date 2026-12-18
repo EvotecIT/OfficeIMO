@@ -42,8 +42,8 @@ public sealed class DrawPdfCommandTests {
             Assert.Equal((int)OfficeImoToolExitCode.Success, exit);
             var pdf = PdfReadDocument.Open(File.ReadAllBytes(destination));
             Assert.Equal(2, pdf.Pages.Count);
-            Assert.Equal((360D, 220D), pdf.Pages[0].GetPageSize());
-            Assert.Equal((180D, 120D), pdf.Pages[1].GetPageSize());
+            Assert.Equal(new OfficePageSize(OfficeLength.Points(360D), OfficeLength.Points(220D)), pdf.Pages[0].GetPageSize());
+            Assert.Equal(new OfficePageSize(OfficeLength.Points(180D), OfficeLength.Points(120D)), pdf.Pages[1].GetPageSize());
             Assert.Contains("Draw CLI caption", pdf.ExtractText(), StringComparison.Ordinal);
             Assert.Equal(destination + Environment.NewLine, Encoding.UTF8.GetString(output.ToArray()));
             Assert.Contains("ODF_SKIPPED", error.ToString(), StringComparison.Ordinal);

@@ -21,13 +21,13 @@ public sealed partial class IWorkWorkflowTests {
         if (edited) Assert.True(text.IndexOf("3.Nativechildplain", StringComparison.Ordinal) > previous);
         Assert.Contains(Compact(title), text); Assert.Contains("Plaingapretainscounters", text);
         var spans = page.GetTextSpans();
-        Assert.Contains(spans, span => span.BaseFont == "Times-Bold" && span.IsBold && !span.IsItalic
+        Assert.Contains(spans, span => span.BaseFont == "Times-Bold" && span.Bold && !span.Italic
             && span.FontSize == 12 && span.Color?.ToString() == "#003366");
-        Assert.Contains(spans, span => span.BaseFont == "Courier-Oblique" && !span.IsBold && span.IsItalic
+        Assert.Contains(spans, span => span.BaseFont == "Courier-Oblique" && !span.Bold && span.Italic
             && span.FontSize == 12 && span.Color?.ToString() == "#008000");
-        Assert.Contains(spans, span => span.Text == "plain" && span.BaseFont == "Helvetica" && !span.IsBold && !span.IsItalic);
+        Assert.Contains(spans, span => span.Text == "plain" && span.BaseFont == "Helvetica" && !span.Bold && !span.Italic);
         Assert.All(spans.Where(span => Regex.IsMatch(span.Text.Trim(), @"^(\d+\.|\(\d+\)|\d+\))$")), span => {
-            Assert.False(span.IsBold); Assert.False(span.IsItalic);
+            Assert.False(span.Bold); Assert.False(span.Italic);
         });
         Assert.Contains(spans, span => span.Text == "(3)" && span.BaseFont == "Times-Roman");
         Assert.Contains(spans, span => span.Text == "5)" && span.BaseFont == "Courier");

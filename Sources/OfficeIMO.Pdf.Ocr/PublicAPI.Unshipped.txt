@@ -16,7 +16,7 @@ OfficeIMO.Pdf.Ocr.PdfFormOcrProposal.SuggestedValue.get -> string!
 OfficeIMO.Pdf.Ocr.PdfFormOcrReview
 OfficeIMO.Pdf.Ocr.PdfFormOcrReview.Apply(OfficeIMO.Pdf.PdfDocument! currentDocument, System.Collections.Generic.IReadOnlyDictionary<OfficeIMO.Pdf.Ocr.PdfFormOcrProposal!, OfficeIMO.Pdf.PdfFormFieldValue!>! acceptedValues, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
 OfficeIMO.Pdf.Ocr.PdfFormOcrReview.Assess(OfficeIMO.Pdf.Ocr.PdfFormOcrProposal! proposal, OfficeIMO.Pdf.PdfFormFieldValue! value) -> OfficeIMO.Pdf.PdfFormFieldValueAssessment!
-OfficeIMO.Pdf.Ocr.PdfFormOcrReview.GetPageSize(int pageNumber) -> (double Width, double Height)
+OfficeIMO.Pdf.Ocr.PdfFormOcrReview.GetPageSize(int pageNumber) -> OfficeIMO.OfficePageSize
 OfficeIMO.Pdf.Ocr.PdfFormOcrReview.Ocr.get -> OfficeIMO.Pdf.Ocr.PdfOcrMergeResult!
 OfficeIMO.Pdf.Ocr.PdfFormOcrReview.Proposals.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.Ocr.PdfFormOcrProposal!>!
 OfficeIMO.Pdf.Ocr.PdfFormOcrReview.RenderPage(int pageNumber, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfPageRenderResult!
@@ -31,7 +31,7 @@ OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.DetectOrientation.get -> bool
 OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.DetectOrientation.set -> void
 OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.Dpi.get -> double
 OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.Dpi.set -> void
-OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.GetSelectedPages(int pageCount) -> int[]!
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.GetSelectedPages(int pageCount) -> System.Collections.Generic.IReadOnlyList<int>!
 OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.ImageCodec.get -> OfficeIMO.Drawing.IOfficeRasterImageCodec?
 OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.ImageCodec.set -> void
 OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.Language.get -> string?
@@ -129,7 +129,7 @@ OfficeIMO.Pdf.Ocr.PdfOcrProviderDiagnostic
 OfficeIMO.Pdf.Ocr.PdfOcrProviderDiagnostic.Code.get -> string!
 OfficeIMO.Pdf.Ocr.PdfOcrProviderDiagnostic.IsRecoverable.get -> bool
 OfficeIMO.Pdf.Ocr.PdfOcrProviderDiagnostic.Message.get -> string!
-OfficeIMO.Pdf.Ocr.PdfOcrProviderDiagnostic.Severity.get -> OfficeIMO.Ocr.OcrDiagnosticSeverity
+OfficeIMO.Pdf.Ocr.PdfOcrProviderDiagnostic.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
 OfficeIMO.Pdf.Ocr.PdfOcrRedactionCandidate
 OfficeIMO.Pdf.Ocr.PdfOcrRedactionCandidate.Area.get -> OfficeIMO.Pdf.PdfRedactionArea!
 OfficeIMO.Pdf.Ocr.PdfOcrRedactionCandidate.Criterion.get -> string!
@@ -197,7 +197,7 @@ OfficeIMO.Pdf.Ocr.PdfSearchableOcrReview.ApplyAll(System.Threading.CancellationT
 OfficeIMO.Pdf.Ocr.PdfSearchableOcrReview.ApplyCorrections(System.Collections.Generic.IReadOnlyDictionary<OfficeIMO.Pdf.Ocr.PdfRecognizedWord!, string!>! selectedWords, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.Ocr.PdfSearchableOcrResult!
 OfficeIMO.Pdf.Ocr.PdfSearchableOcrReview.ExtractText(System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.Ocr.PdfRecognizedWord!>! selectedWords, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
 OfficeIMO.Pdf.Ocr.PdfSearchableOcrReview.ExtractText(System.Collections.Generic.IReadOnlyDictionary<OfficeIMO.Pdf.Ocr.PdfRecognizedWord!, string!>! selectedWords, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
-OfficeIMO.Pdf.Ocr.PdfSearchableOcrReview.GetPageSize(int pageNumber) -> (double Width, double Height)
+OfficeIMO.Pdf.Ocr.PdfSearchableOcrReview.GetPageSize(int pageNumber) -> OfficeIMO.OfficePageSize
 OfficeIMO.Pdf.Ocr.PdfSearchableOcrReview.Ocr.get -> OfficeIMO.Pdf.Ocr.PdfOcrMergeResult!
 OfficeIMO.Pdf.Ocr.PdfSearchableOcrReview.RenderPage(int pageNumber, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfPageRenderResult!
 static OfficeIMO.Pdf.Ocr.PdfFormOcrExtensions.PrepareFormOcrAsync(this OfficeIMO.Pdf.PdfDocument! document, OfficeIMO.Ocr.IOcrEngine! engine, OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Pdf.Ocr.PdfFormOcrReview!>!

@@ -26,7 +26,7 @@ internal static partial class PdfOcr {
         var execution = OcrEngineRunner.CreateExecution(engine);
         EnsurePngSupport(execution.Capabilities);
         var read = PdfReadDocument.Open(source.GetBytesForOperation(token), source.ReadOptions, token);
-        int[] selected = options.GetSelectedPages(read.Pages.Count);
+        IReadOnlyList<int> selected = options.GetSelectedPages(read.Pages.Count);
         var pages = new List<PdfPageOrientationProposal>();
         foreach (int page in selected) {
             token.ThrowIfCancellationRequested();

@@ -15,9 +15,9 @@ namespace OfficeIMO.Tests
         }
 
         [Theory]
-        [InlineData(DocumentAccessMode.ReadOnly)]
-        [InlineData(DocumentAccessMode.ReadWrite)]
-        public void StreamLoad_DoesNotShareTheCallersBuffer(DocumentAccessMode mode)
+        [InlineData(OfficeDocumentAccessMode.ReadOnly)]
+        [InlineData(OfficeDocumentAccessMode.ReadWrite)]
+        public void StreamLoad_DoesNotShareTheCallersBuffer(OfficeDocumentAccessMode mode)
         {
             byte[] callerBuffer = CreateStreamLoadWorkbook("Detached");
             using var source = new MemoryStream(callerBuffer, writable: false);
@@ -36,7 +36,7 @@ namespace OfficeIMO.Tests
         {
             byte[] original = LargePartPackages.WithLargePart(CreateStreamLoadWorkbook("Large"), "xl");
 
-            foreach (DocumentAccessMode mode in new[] { DocumentAccessMode.ReadOnly, DocumentAccessMode.ReadWrite })
+            foreach (OfficeDocumentAccessMode mode in new[] { OfficeDocumentAccessMode.ReadOnly, OfficeDocumentAccessMode.ReadWrite })
             {
                 using var source = new MemoryStream(original, writable: false);
                 GC.Collect();

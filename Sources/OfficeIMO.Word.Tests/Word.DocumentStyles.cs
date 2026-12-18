@@ -80,7 +80,7 @@ public partial class Word {
         XNamespace extension = "urn:officeimo:style-extension-test";
         using var sourceBytes = Package("Imported", "SourceGhost");
         using var targetBytes = Package(null, "TargetGhost");
-        using WordDocument source = WordDocument.Load(sourceBytes, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        using WordDocument source = WordDocument.Load(sourceBytes, new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         using WordDocument target = WordDocument.Load(targetBytes);
 
         Assert.Throws<KeyNotFoundException>(() => target.Styles.Import(source, styleIds: new[] { "SourceGhost" }));
@@ -291,7 +291,7 @@ public partial class Word {
     [Fact]
     public void DocumentStyles_ImportFromWordTemplateMatchesLocalizedBuiltInStylesByName() {
         using WordDocument template = WordDocument.Load(Path.Combine(_directoryDocuments, "ExampleTemplate.dotx"),
-            new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         using WordDocument document = WordDocument.Create();
 
         WordStyleImportReport report = document.Styles.Import(template, styleIds: new[] { "Liste", "Titel" });

@@ -10,7 +10,7 @@ internal static partial class PdfOcr {
         PdfReadDocument document,
         PdfReadDocument overlapDocument,
         PdfDocumentReadResult logical,
-        int[] selectedPages,
+        IReadOnlyList<int> selectedPages,
         OcrEngineExecution engine,
         PdfOcrMergeOptions options,
         CancellationToken cancellationToken) {
@@ -25,14 +25,14 @@ internal static partial class PdfOcr {
             MaxDiagnosticCharactersPerPage = options.MaxDiagnosticCharactersPerPage
         };
         renderOptions.Validate();
-        var results = new PdfOcrPageMergeResult[selectedPages.Length];
+        var results = new PdfOcrPageMergeResult[selectedPages.Count];
         var pending = new List<Task>();
         ExceptionDispatchInfo? providerFailure = null;
         var nativePages = logical.Pages.GroupBy(static page => page.PageNumber)
             .ToDictionary(static group => group.Key, static group => group.First());
         using var workCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         try {
-            for (int index = 0; index < selectedPages.Length; index++) {
+            for (int index = 0; index < selectedPages.Count; index++) {
                 if (pending.Count >= concurrency) {
                     Task completed = await Task.WhenAny(pending).ConfigureAwait(false);
                     await completed.ConfigureAwait(false);

@@ -143,8 +143,8 @@ internal static class ReaderComparisonCorpus {
         return Case("pdf", "evidence-report.pdf", document.ToBytes(),
             Probe("heading", ReaderComparisonProbeKind.MarkdownHeading, "PDF evidence heading"),
             Probe("page-two", ReaderComparisonProbeKind.ContainsText, "PDF second-page retention marker"),
-            Source("first-page-citation", "PDF first-page retention marker.", new ReaderLocation { Page = 1 }),
-            Source("second-page-citation", "PDF second-page retention marker.", new ReaderLocation { Page = 2 }));
+            Source("first-page-citation", "PDF first-page retention marker.", new ReaderLocation { PageNumber = 1 }),
+            Source("second-page-citation", "PDF second-page retention marker.", new ReaderLocation { PageNumber = 2 }));
     }
 
     private static ReaderComparisonCase CreateBrowserColumnPdf() {
@@ -160,10 +160,10 @@ internal static class ReaderComparisonCorpus {
     private static ReaderComparisonCase CreateWrappedTablePdf() {
         const string fileName = "word-themed-report.pdf";
         return new ReaderComparisonCase("pdf-wrapped-tables", fileName, ReadPdfFixture(fileName), new[] {
-            Cell("revenue-total-q2", "Total", "Q2 revenue", "$12,602,400", new ReaderLocation { Page = 1 }),
-            Cell("revenue-total-empty-owner", "Total", "Owner", "", new ReaderLocation { Page = 1 }),
+            Cell("revenue-total-q2", "Total", "Q2 revenue", "$12,602,400", new ReaderLocation { PageNumber = 1 }),
+            Cell("revenue-total-empty-owner", "Total", "Owner", "", new ReaderLocation { PageNumber = 1 }),
             Cell("wrapped-risk-mitigation", "R-02", "Mitigation", "Hedge 60% of forecast exposure on a rolling basis",
-                new ReaderLocation { Page = 1 })
+                new ReaderLocation { PageNumber = 1 })
         }, "OfficeIMO Word-to-PDF frozen regression fixture");
     }
 

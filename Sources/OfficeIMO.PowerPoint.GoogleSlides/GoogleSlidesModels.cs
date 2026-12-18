@@ -50,6 +50,8 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
 
     /// <summary>Basic editable shape appearance supported by Google Slides.</summary>
     public sealed class GoogleSlidesShapeStyle {
+        internal GoogleSlidesShapeStyle() { }
+
         /// <summary>Solid fill color as RGB or RGBA hex.</summary>
         public string? FillColorHex { get; internal set; }
         /// <summary>Fill transparency percentage from 0 (opaque) to 100 (transparent).</summary>

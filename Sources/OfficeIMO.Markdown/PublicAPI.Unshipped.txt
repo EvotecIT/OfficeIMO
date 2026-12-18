@@ -27,6 +27,32 @@
 *REMOVED*OfficeIMO.Markdown.MarkdownDocument.ToMarkdown() -> string!
 *REMOVED*OfficeIMO.Markdown.MarkdownDocument.ToMarkdown(OfficeIMO.Markdown.MarkdownSaveOptions? options) -> string!
 *REMOVED*OfficeIMO.Markdown.MarkdownDocument.ToMarkdown(OfficeIMO.Markdown.MarkdownSaveOptions? options, System.Threading.CancellationToken cancellationToken) -> string!
+*REMOVED*OfficeIMO.Markdown.MarkdownDocumentTransformContext.Diagnostics.get -> System.Collections.Generic.ICollection<OfficeIMO.Markdown.MarkdownDocumentTransformDiagnostic!>?
+*REMOVED*OfficeIMO.Markdown.MarkdownDocumentTransformContext.MarkdownDocumentTransformContext(OfficeIMO.Markdown.MarkdownDocumentTransformSource source, OfficeIMO.Markdown.MarkdownLoadOptions? readerOptions = null) -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownDocumentTransformContext.MarkdownDocumentTransformContext(OfficeIMO.Markdown.MarkdownDocumentTransformSource source, OfficeIMO.Markdown.MarkdownLoadOptions? readerOptions, object? sourceOptions) -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownDocumentTransformContext.MarkdownDocumentTransformContext(OfficeIMO.Markdown.MarkdownDocumentTransformSource source, OfficeIMO.Markdown.MarkdownLoadOptions? readerOptions, object? sourceOptions, System.Collections.Generic.ICollection<OfficeIMO.Markdown.MarkdownDocumentTransformDiagnostic!>? diagnostics) -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownDocumentTransformContext.MarkdownDocumentTransformContext(OfficeIMO.Markdown.MarkdownDocumentTransformSource source, OfficeIMO.Markdown.MarkdownLoadOptions? readerOptions, object? sourceOptions, System.Collections.Generic.ICollection<OfficeIMO.Markdown.MarkdownDocumentTransformDiagnostic!>? diagnostics, OfficeIMO.Markdown.MarkdownSyntaxNode? syntaxTree) -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownDocumentTransformContext.MarkdownDocumentTransformContext(OfficeIMO.Markdown.MarkdownDocumentTransformSource source, OfficeIMO.Markdown.MarkdownLoadOptions? readerOptions, object? sourceOptions, System.Collections.Generic.ICollection<OfficeIMO.Markdown.MarkdownDocumentTransformDiagnostic!>? diagnostics, OfficeIMO.Markdown.MarkdownSyntaxNode? syntaxTree, System.Collections.Generic.IReadOnlyList<OfficeIMO.Markdown.MarkdownSourceSpan?>? topLevelBlockSourceSpans, string? sourceMarkdown = null, string? originalMarkdown = null, bool preservesOriginalMarkdown = false) -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownDocumentTransformContext.MarkdownDocumentTransformContext(OfficeIMO.Markdown.MarkdownDocumentTransformSource source, object? sourceOptions) -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownDocumentTransformDiagnostic.AffectedFinalBlockPath.set -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownDocumentTransformDiagnostic.AffectedFinalBlockSpan.set -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownDocumentTransformDiagnostic.AffectedFinalNodePath.set -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownDocumentTransformDiagnostic.AffectedFinalNodeSpan.set -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownDocumentTransformDiagnostic.AffectedOriginalBlockPath.set -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownDocumentTransformDiagnostic.AffectedOriginalBlockSpan.set -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownDocumentTransformDiagnostic.AffectedOriginalNodePath.set -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownDocumentTransformDiagnostic.AffectedOriginalNodeSpan.set -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownDocumentTransformDiagnostic.AffectedSourceSpan.set -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownDocumentTransformDiagnostic.AffectedSourceSpans.set -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownDocumentTransformDiagnostic.BlockCountAfter.set -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownDocumentTransformDiagnostic.BlockCountBefore.set -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownDocumentTransformDiagnostic.ChangedBlockCountAfter.set -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownDocumentTransformDiagnostic.ChangedBlockCountBefore.set -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownDocumentTransformDiagnostic.ChangedBlockStartAfter.set -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownDocumentTransformDiagnostic.ChangedBlockStartBefore.set -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownDocumentTransformDiagnostic.ReplacedDocument.set -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownDocumentTransformDiagnostic.Source.set -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownDocumentTransformDiagnostic.TransformName.set -> void
 *REMOVED*OfficeIMO.Markdown.MarkdownFrontMatterRenderingMode
 *REMOVED*OfficeIMO.Markdown.MarkdownFrontMatterRenderingMode.Omit = 1 -> OfficeIMO.Markdown.MarkdownFrontMatterRenderingMode
 *REMOVED*OfficeIMO.Markdown.MarkdownFrontMatterRenderingMode.Preserve = 0 -> OfficeIMO.Markdown.MarkdownFrontMatterRenderingMode
@@ -81,6 +107,8 @@
 *REMOVED*OfficeIMO.Markdown.MarkdownSaveOptions.AllowLoss.set -> void
 *REMOVED*OfficeIMO.Markdown.MarkdownSaveOptions.OutputLineEnding.get -> string?
 *REMOVED*OfficeIMO.Markdown.MarkdownSaveOptions.OutputLineEnding.set -> void
+*REMOVED*OfficeIMO.Markdown.MarkdownVisualElement.TryDecodePayload() -> string?
+*REMOVED*OfficeIMO.Markdown.MarkdownVisualElementRoundTripHint.TryCreateBlock(OfficeIMO.Markdown.MarkdownVisualElementRoundTripContext! context) -> OfficeIMO.Markdown.SemanticFencedBlock?
 *REMOVED*OfficeIMO.Markdown.MarkdownVisualTheme.Kind.get -> OfficeIMO.Drawing.OfficeVisualThemeKind
 *REMOVED*OfficeIMO.Markdown.MarkdownVisualThemePreset.Kind.get -> OfficeIMO.Drawing.OfficeVisualThemeKind
 *REMOVED*OfficeIMO.Markdown.QuoteBlock.ChildBlocks.get -> System.Collections.Generic.List<OfficeIMO.Markdown.IMarkdownBlock!>!
@@ -108,8 +136,10 @@
 *REMOVED*static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.Prism(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, OfficeIMO.Markdown.MarkdownPrismOptions? value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
 *REMOVED*static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.ReaderOptions(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, OfficeIMO.Markdown.MarkdownLoadOptions? value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
 *REMOVED*static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.Title(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, string! value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+*REMOVED*static OfficeIMO.Markdown.MarkdownProvenance.InspectFile(string! filePath, OfficeIMO.Provenance.OfficeProvenanceOptions? options = null) -> OfficeIMO.Provenance.OfficeProvenanceReport!
 *REMOVED*static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.AllowLoss(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownSaveOptions!
 *REMOVED*static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.OutputLineEnding(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, string? value) -> OfficeIMO.Markdown.MarkdownSaveOptions!
+*REMOVED*static OfficeIMO.Markdown.MarkdownVisualElementContract.TryDecodePayload(OfficeIMO.Markdown.MarkdownVisualElement? element) -> string?
 *REMOVED*static OfficeIMO.Markdown.MarkdownVisualTheme.Create(OfficeIMO.Drawing.OfficeVisualThemeKind kind) -> OfficeIMO.Markdown.MarkdownVisualTheme!
 *REMOVED*static OfficeIMO.Markdown.MarkdownVisualTheme.Create(OfficeIMO.Drawing.OfficeVisualThemeKind kind, OfficeIMO.Markdown.MarkdownColorSchemeKind colorScheme) -> OfficeIMO.Markdown.MarkdownVisualTheme!
 *REMOVED*static OfficeIMO.Markdown.MarkdownVisualTheme.ResolveOrDefault(OfficeIMO.Markdown.MarkdownVisualTheme? theme, bool applyDefaultTheme = true) -> OfficeIMO.Markdown.MarkdownVisualTheme?
@@ -123,6 +153,7 @@
 *REMOVED*static OfficeIMO.Markdown.MarkdownTableOptionsFluent.Name(this OfficeIMO.Markdown.MarkdownTableOptions! markdownTableOptions, string? value) -> OfficeIMO.Markdown.MarkdownTableOptions!
 *REMOVED*static OfficeIMO.Markdown.MarkdownTableOptionsFluent.Order(this OfficeIMO.Markdown.MarkdownTableOptions! markdownTableOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Markdown.MarkdownTableOptions!
 *REMOVED*static OfficeIMO.Markdown.MarkdownTableOptionsFluent.Order(this OfficeIMO.Markdown.MarkdownTableOptions! markdownTableOptions, string! item) -> OfficeIMO.Markdown.MarkdownTableOptions!
+*REMOVED*virtual OfficeIMO.Markdown.MarkdownRewriter.RewriteBlocks(System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.IMarkdownBlock!>! blocks) -> System.Collections.Generic.List<OfficeIMO.Markdown.IMarkdownBlock!>!
 OfficeIMO.Markdown.DetailsBlock.ChildBlocks.get -> System.Collections.Generic.IList<OfficeIMO.Markdown.IMarkdownBlock!>!
 OfficeIMO.Markdown.MarkdownAssetOutputMode
 OfficeIMO.Markdown.MarkdownAssetOutputMode.Include = 0 -> OfficeIMO.Markdown.MarkdownAssetOutputMode
@@ -138,6 +169,18 @@ OfficeIMO.Markdown.MarkdownDocument.SaveAsync(string! path, OfficeIMO.Markdown.M
 OfficeIMO.Markdown.MarkdownDocument.ToHtml(OfficeIMO.Markdown.MarkdownHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
 OfficeIMO.Markdown.MarkdownDocument.ToHtmlParts(OfficeIMO.Markdown.MarkdownHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Markdown.MarkdownHtmlParts!
 OfficeIMO.Markdown.MarkdownDocument.ToMarkdown(OfficeIMO.Markdown.MarkdownSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+OfficeIMO.Markdown.MarkdownDocumentTransformContext.MarkdownDocumentTransformContext(OfficeIMO.Markdown.MarkdownDocumentTransformSource source, OfficeIMO.Markdown.MarkdownLoadOptions? readerOptions = null, object? sourceOptions = null, System.Action<OfficeIMO.Markdown.MarkdownDocumentTransformDiagnostic!>? diagnosticSink = null, OfficeIMO.Markdown.MarkdownSyntaxNode? syntaxTree = null, System.Collections.Generic.IReadOnlyList<OfficeIMO.Markdown.MarkdownSourceSpan?>? topLevelBlockSourceSpans = null, string? sourceMarkdown = null, string? originalMarkdown = null, bool preservesOriginalMarkdown = false) -> void
+OfficeIMO.Markdown.MarkdownDocumentTransformDiagnostic.AffectedSourceSpan.init -> void
+OfficeIMO.Markdown.MarkdownDocumentTransformDiagnostic.AffectedSourceSpans.init -> void
+OfficeIMO.Markdown.MarkdownDocumentTransformDiagnostic.BlockCountAfter.init -> void
+OfficeIMO.Markdown.MarkdownDocumentTransformDiagnostic.BlockCountBefore.init -> void
+OfficeIMO.Markdown.MarkdownDocumentTransformDiagnostic.ChangedBlockCountAfter.init -> void
+OfficeIMO.Markdown.MarkdownDocumentTransformDiagnostic.ChangedBlockCountBefore.init -> void
+OfficeIMO.Markdown.MarkdownDocumentTransformDiagnostic.ChangedBlockStartAfter.init -> void
+OfficeIMO.Markdown.MarkdownDocumentTransformDiagnostic.ChangedBlockStartBefore.init -> void
+OfficeIMO.Markdown.MarkdownDocumentTransformDiagnostic.ReplacedDocument.init -> void
+OfficeIMO.Markdown.MarkdownDocumentTransformDiagnostic.Source.init -> void
+OfficeIMO.Markdown.MarkdownDocumentTransformDiagnostic.TransformName.init -> void
 OfficeIMO.Markdown.MarkdownHtmlColorOverrides.Clone() -> OfficeIMO.Markdown.MarkdownHtmlColorOverrides!
 OfficeIMO.Markdown.MarkdownHtmlExportOptions.ArticleClass.get -> string?
 OfficeIMO.Markdown.MarkdownHtmlExportOptions.ArticleClass.set -> void
@@ -155,6 +198,8 @@ OfficeIMO.Markdown.MarkdownNativeDiagnostic.Severity.get -> OfficeIMO.OfficeDiag
 OfficeIMO.Markdown.MarkdownPrismOptions.Clone() -> OfficeIMO.Markdown.MarkdownPrismOptions!
 OfficeIMO.Markdown.MarkdownSaveOptions.NewLine.get -> string?
 OfficeIMO.Markdown.MarkdownSaveOptions.NewLine.set -> void
+OfficeIMO.Markdown.MarkdownVisualElement.TryDecodePayload(out string? payload) -> bool
+OfficeIMO.Markdown.MarkdownVisualElementRoundTripHint.TryCreateBlock(OfficeIMO.Markdown.MarkdownVisualElementRoundTripContext! context, out OfficeIMO.Markdown.SemanticFencedBlock? block) -> bool
 OfficeIMO.Markdown.MarkdownVisualTheme.Kind.get -> OfficeIMO.OfficeHtmlStyle
 OfficeIMO.Markdown.MarkdownVisualThemePreset.Kind.get -> OfficeIMO.OfficeHtmlStyle
 OfficeIMO.Markdown.QuoteBlock.ChildBlocks.get -> System.Collections.Generic.IList<OfficeIMO.Markdown.IMarkdownBlock!>!
@@ -172,6 +217,7 @@ static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.Prism(this OfficeIMO.M
 static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.Progress(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
 static OfficeIMO.Markdown.MarkdownHtmlExportOptionsFluent.ReaderOptions(this OfficeIMO.Markdown.MarkdownHtmlExportOptions! markdownHtmlExportOptions, OfficeIMO.Markdown.MarkdownLoadOptions! value) -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
 static OfficeIMO.Markdown.MarkdownLoadOptionsFluent.Configure(this OfficeIMO.Markdown.MarkdownLoadOptions! markdownLoadOptions, System.Action<OfficeIMO.Markdown.MarkdownLoadOptions!>! configure) -> OfficeIMO.Markdown.MarkdownLoadOptions!
+static OfficeIMO.Markdown.MarkdownProvenance.InspectFile(string! path, OfficeIMO.Provenance.OfficeProvenanceOptions? options = null) -> OfficeIMO.Provenance.OfficeProvenanceReport!
 static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.Configure(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, System.Action<OfficeIMO.Markdown.MarkdownSaveOptions!>! configure) -> OfficeIMO.Markdown.MarkdownSaveOptions!
 static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.FileConflict(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Markdown.MarkdownSaveOptions!
 static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.LossPolicy(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Markdown.MarkdownSaveOptions!
@@ -179,6 +225,7 @@ static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.MaxOutputBytes(this OfficeIM
 static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.NewLine(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, string? value) -> OfficeIMO.Markdown.MarkdownSaveOptions!
 static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.Progress(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Markdown.MarkdownSaveOptions!
 static OfficeIMO.Markdown.MarkdownVisualElementContract.MaxDecodedPayloadBytes.get -> int
+static OfficeIMO.Markdown.MarkdownVisualElementContract.TryDecodePayload(OfficeIMO.Markdown.MarkdownVisualElement? element, out string? payload) -> bool
 static OfficeIMO.Markdown.MarkdownVisualTheme.Create(OfficeIMO.OfficeHtmlStyle kind) -> OfficeIMO.Markdown.MarkdownVisualTheme!
 static OfficeIMO.Markdown.MarkdownVisualTheme.Create(OfficeIMO.OfficeHtmlStyle kind, OfficeIMO.Markdown.MarkdownColorSchemeKind colorScheme) -> OfficeIMO.Markdown.MarkdownVisualTheme!
 static OfficeIMO.Markdown.MarkdownVisualThemeFluent.Kind(this OfficeIMO.Markdown.MarkdownVisualTheme! markdownVisualTheme, OfficeIMO.OfficeHtmlStyle value) -> OfficeIMO.Markdown.MarkdownVisualTheme!
@@ -560,6 +607,7 @@ static OfficeIMO.Markdown.MarkdownLoadOptions.CreateProfile(OfficeIMO.Markdown.M
 static OfficeIMO.Markdown.MarkdownSaveOptions.CreateProfile(OfficeIMO.Markdown.MarkdownProfile profile) -> OfficeIMO.Markdown.MarkdownSaveOptions!
 static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.AbbreviationDefinitionRendering(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, OfficeIMO.Markdown.MarkdownMetadataRenderingMode value) -> OfficeIMO.Markdown.MarkdownSaveOptions!
 static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.FrontMatterRendering(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, OfficeIMO.Markdown.MarkdownMetadataRenderingMode value) -> OfficeIMO.Markdown.MarkdownSaveOptions!
+virtual OfficeIMO.Markdown.MarkdownRewriter.RewriteBlocks(System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.IMarkdownBlock!>! blocks) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Markdown.IMarkdownBlock!>!
 virtual OfficeIMO.Markdown.MarkdownVisitor.VisitMany(System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.MarkdownObject!>? nodes) -> void
 *REMOVED*const OfficeIMO.Markdown.MarkdownTocOptions.DefaultMaxLevel = 3 -> int
 static OfficeIMO.Markdown.MarkdownTocOptions.DefaultMaxLevel.get -> int

@@ -250,7 +250,7 @@ internal static partial class DocumentReaderEngine {
         AppendHashValue(builder, new HashName(prefix, ".sheet"), location.Sheet);
         AppendHashValue(builder, new HashName(prefix, ".a1Range"), location.A1Range);
         AppendHashValue(builder, new HashName(prefix, ".slide"), location.Slide);
-        AppendHashValue(builder, new HashName(prefix, ".page"), location.Page);
+        AppendHashValue(builder, new HashName(prefix, ".page"), location.PageNumber);
         AppendHashValue(builder, new HashName(prefix, ".tableIndex"), location.TableIndex);
     }
 

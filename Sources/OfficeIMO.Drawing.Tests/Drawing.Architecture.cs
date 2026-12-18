@@ -21,10 +21,10 @@ public class DrawingArchitectureTests {
 
     [Fact]
     public void LifecycleContractsAreOwnedByDependencyFreeCore() {
-        Assert.Same(typeof(OfficeColor).Assembly, typeof(DocumentAccessMode).Assembly);
-        Assert.Same(typeof(OfficeColor).Assembly, typeof(DocumentPersistenceMode).Assembly);
-        Assert.Same(typeof(OfficeColor).Assembly, typeof(DocumentCreateOptions).Assembly);
-        Assert.Same(typeof(OfficeColor).Assembly, typeof(DocumentLoadOptions).Assembly);
+        Assert.Same(typeof(OfficeColor).Assembly, typeof(OfficeDocumentAccessMode).Assembly);
+        Assert.Same(typeof(OfficeColor).Assembly, typeof(OfficeDocumentPersistenceMode).Assembly);
+        Assert.Same(typeof(OfficeColor).Assembly, typeof(OfficeCreateOptions).Assembly);
+        Assert.Same(typeof(OfficeColor).Assembly, typeof(OfficeLoadOptions).Assembly);
         Assert.True(File.Exists(Path.Combine(RepositoryRoot, "Sources", "OfficeIMO.Core", "OfficeIMO.Core.csproj")));
     }
 

@@ -27,10 +27,11 @@ public sealed class PdfFormOcrReview {
     public IReadOnlyList<PdfFormOcrProposal> Proposals { get; }
 
     /// <summary>Returns the captured visual page dimensions used by widget and word evidence.</summary>
-    public (double Width, double Height) GetPageSize(int pageNumber) {
+    public OfficePageSize GetPageSize(int pageNumber) {
         var page = Ocr.NativeDocument.Pages.SingleOrDefault(page => page.PageNumber == pageNumber)
             ?? throw new ArgumentOutOfRangeException(nameof(pageNumber));
-        return page.GetVisualPageSize();
+        (double width, double height) = page.GetVisualPageSize();
+        return new OfficePageSize(OfficeLength.Points(width), OfficeLength.Points(height));
     }
 
     /// <summary>Renders a captured source page for reviewing the value and its original geometry.</summary>
@@ -88,7 +89,7 @@ public sealed class PdfFormOcrReview {
         cancellationToken.ThrowIfCancellationRequested();
         if (values.Count == 0) return PdfDocument.LoadOwned(_sourceBytes, _source.ReadOptions, cancellationToken);
         var plan = _source.PlanMutation(PdfMutationOperation.FillFormFields, values.Keys,
-            options: null, PdfMutationExecutionPreference.Automatic, cancellationToken);
+            options: null, PdfMutationExecutionPreference.Auto, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         var result = plan.ExecutionMode == PdfMutationExecutionMode.AppendOnly
             ? _source.Forms.AppendRevisionWithReadOptions(values, new PdfIncrementalFormFieldUpdateOptions {

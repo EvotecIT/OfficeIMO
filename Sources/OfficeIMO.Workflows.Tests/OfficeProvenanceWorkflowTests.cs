@@ -412,7 +412,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
             cancellationToken: cancellation.Token);
 
         Assert.Equal(1, moveNextCount);
-        Assert.Equal(OfficeWorkflowStatus.Cancelled, Assert.Single(results).Status);
+        Assert.Equal(OfficeWorkflowStatus.Canceled, Assert.Single(results).Status);
     }
 
     [Fact]
@@ -555,7 +555,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
         Assert.Collection(
             results,
             result => Assert.Equal(OfficeWorkflowStatus.Completed, result.Status),
-            result => Assert.Equal(OfficeWorkflowStatus.Cancelled, result.Status));
+            result => Assert.Equal(OfficeWorkflowStatus.Canceled, result.Status));
     }
 
     [Fact]
@@ -603,7 +603,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
             },
             cancellationToken: cancellation.Token);
 
-        Assert.Equal(OfficeWorkflowStatus.Cancelled, result.Status);
+        Assert.Equal(OfficeWorkflowStatus.Canceled, result.Status);
     }
 
     [Fact]
@@ -708,7 +708,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
                 OutputPath = output
             }, cancellationToken: cancellation.Token);
 
-        Assert.Equal(OfficeWorkflowStatus.Cancelled, result.Status);
+        Assert.Equal(OfficeWorkflowStatus.Canceled, result.Status);
         Assert.False(File.Exists(output));
     }
 
@@ -748,7 +748,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
         public string Name => "test-verifier";
 
         public OfficeProvenanceVerificationResult Verify(
-            string filePath,
+            string path,
             OfficeProvenanceVerificationOptions? options = null, CancellationToken cancellationToken = default) =>
             new(OfficeProvenanceVerificationStatus.Valid, Name, ["content binding verified"]);
     }
@@ -757,7 +757,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
         public string Name => "test-detector";
         public OfficeProvenanceSignalKind SignalKind => OfficeProvenanceSignalKind.DeterministicArtifact;
 
-        public OfficeProvenanceSignalResult Detect(string filePath, CancellationToken cancellationToken = default) =>
+        public OfficeProvenanceSignalResult Detect(string path, CancellationToken cancellationToken = default) =>
             new(Name, SignalKind, OfficeProvenanceSignalStatus.Detected, ["test signal"]);
     }
 
@@ -769,7 +769,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
         public string Name => "cancelling-detector";
         public OfficeProvenanceSignalKind SignalKind => OfficeProvenanceSignalKind.DeterministicArtifact;
 
-        public OfficeProvenanceSignalResult Detect(string filePath, CancellationToken cancellationToken = default) {
+        public OfficeProvenanceSignalResult Detect(string path, CancellationToken cancellationToken = default) {
             _cancellation.Cancel();
             return new OfficeProvenanceSignalResult(Name, SignalKind, OfficeProvenanceSignalStatus.NotDetected);
         }

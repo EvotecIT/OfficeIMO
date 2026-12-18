@@ -7,6 +7,7 @@
 *REMOVED*OfficeIMO.Printing.PrintJobOptions.MaximumSheets.set -> void
 *REMOVED*OfficeIMO.Printing.PrintLayoutOptions.Pages.get -> OfficeIMO.OfficePageSelector?
 *REMOVED*OfficeIMO.Printing.PrintLayoutOptions.Pages.set -> void
+*REMOVED*OfficeIMO.Printing.PrintOrientation.Automatic = 0 -> OfficeIMO.Printing.PrintOrientation
 *REMOVED*static OfficeIMO.Printing.PrintJobOptionsFluent.MaximumContentBytes(this OfficeIMO.Printing.PrintJobOptions! printJobOptions, long value) -> OfficeIMO.Printing.PrintJobOptions!
 *REMOVED*static OfficeIMO.Printing.PrintJobOptionsFluent.MaximumPixelsPerImage(this OfficeIMO.Printing.PrintJobOptions! printJobOptions, long value) -> OfficeIMO.Printing.PrintJobOptions!
 *REMOVED*static OfficeIMO.Printing.PrintJobOptionsFluent.MaximumSheets(this OfficeIMO.Printing.PrintJobOptions! printJobOptions, int value) -> OfficeIMO.Printing.PrintJobOptions!
@@ -19,6 +20,7 @@ OfficeIMO.Printing.PrintJobOptions.MaxPixelsPerImage.get -> long
 OfficeIMO.Printing.PrintJobOptions.MaxPixelsPerImage.set -> void
 OfficeIMO.Printing.PrintJobOptions.MaxSheets.get -> int
 OfficeIMO.Printing.PrintJobOptions.MaxSheets.set -> void
+OfficeIMO.Printing.PrintOrientation.Auto = 0 -> OfficeIMO.Printing.PrintOrientation
 static OfficeIMO.Printing.PdfPrintExtensions.ToPrintRequest(this OfficeIMO.Pdf.PdfDocument! document, string? printerName = null) -> OfficeIMO.Printing.PrintRequest!
 static OfficeIMO.Printing.PrintJobOptionsFluent.MaxContentBytes(this OfficeIMO.Printing.PrintJobOptions! printJobOptions, long value) -> OfficeIMO.Printing.PrintJobOptions!
 static OfficeIMO.Printing.PrintJobOptionsFluent.MaxPixelsPerImage(this OfficeIMO.Printing.PrintJobOptions! printJobOptions, long value) -> OfficeIMO.Printing.PrintJobOptions!

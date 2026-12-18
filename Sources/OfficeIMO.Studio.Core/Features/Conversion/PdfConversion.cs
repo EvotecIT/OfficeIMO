@@ -114,7 +114,7 @@ internal static class PdfConversion {
                     .Where(static diagnostic => diagnostic.Severity != OfficeDiagnosticSeverity.Information && !RouteStatements.Contains(diagnostic.Code))
                     .Select(static diagnostic => new PdfConversionNote(diagnostic.Severity == OfficeDiagnosticSeverity.Error ? "error" : "warning",
                         PlainNote(diagnostic.Code), diagnostic.Code)).ToArray());
-            case OfficeWorkflowStatus.Cancelled:
+            case OfficeWorkflowStatus.Canceled:
                 throw new OperationCanceledException(cancellationToken);
             default:
                 string detail = result.Diagnostics.FirstOrDefault(static diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error)?.Message

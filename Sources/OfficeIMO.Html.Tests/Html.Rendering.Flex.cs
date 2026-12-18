@@ -795,7 +795,7 @@ public sealed partial class HtmlRenderingTests {
             diagnostic.Code == HtmlRenderDiagnosticCodes.VisualFragmentUnsupported);
         var visibleText = new List<string>();
         foreach (PdfCore.PdfReadPage page in pdf.Pages) {
-            double pageHeight = page.GetPageSize().Height;
+            double pageHeight = page.GetPageSizeInPoints().Height;
             foreach (PdfCore.PdfTextSpan span in page.GetTextSpans()) {
                 if (!span.Text.StartsWith("Line", StringComparison.Ordinal)
                     && !span.Text.StartsWith("Figure", StringComparison.Ordinal)) continue;

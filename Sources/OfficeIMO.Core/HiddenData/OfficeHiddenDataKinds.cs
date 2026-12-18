@@ -2,7 +2,7 @@ namespace OfficeIMO;
 
 /// <summary>Categories of metadata and hidden data that can travel with a shared Office document.</summary>
 [Flags]
-public enum OfficeHiddenDataKind {
+public enum OfficeHiddenDataKinds {
     /// <summary>No category.</summary>
     None = 0,
     /// <summary>Identity and tracking properties: author, last modified by, last printed, revision number, company, manager, template path and total edit time.</summary>

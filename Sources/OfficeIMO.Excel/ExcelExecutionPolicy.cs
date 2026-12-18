@@ -29,9 +29,9 @@ namespace OfficeIMO.Excel {
     [PowerForge.Fluent.Fluent]
     public sealed class ExcelExecutionPolicy {
         /// <summary>
-        /// Global execution mode. When <see cref="ExcelExecutionMode.Automatic"/>, the policy selects sequential or parallel per operation.
+        /// Global execution mode. When <see cref="ExcelExecutionMode.Auto"/>, the policy selects sequential or parallel per operation.
         /// </summary>
-        public ExcelExecutionMode Mode { get; set; } = ExcelExecutionMode.Automatic;
+        public ExcelExecutionMode Mode { get; set; } = ExcelExecutionMode.Auto;
 
         /// <summary>Default threshold above which Automatic permits parallel compute when no faster specialized reader applies.</summary>
         public int ParallelThreshold { get; set; } = 10_000;

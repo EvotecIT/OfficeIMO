@@ -54,7 +54,7 @@ internal static class OfficeBatchReportSerializer {
             throw new InvalidDataException("The batch report summary or observations are invalid.");
         var summary = report.Summary;
         ValidateSummary(summary);
-        if (report.Succeeded && (summary.Cancelled || summary.Failed != 0 || summary.FailureSummary != null))
+        if (report.Succeeded && (summary.Canceled || summary.Failed != 0 || summary.FailureSummary != null))
             throw new InvalidDataException("A stopped or failed batch cannot be reported as successful.");
         int remaining = OfficeBatchReportCollector.MaxItemBytes;
         foreach (var item in report.Items) {

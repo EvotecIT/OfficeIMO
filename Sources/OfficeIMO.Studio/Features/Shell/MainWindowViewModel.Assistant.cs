@@ -50,7 +50,7 @@ public sealed partial class MainWindowViewModel {
             throw new AssistantSourceUnavailableException(_localizer.GetOrDefault("Assistant.OpenPdf", "Open a PDF before asking a document question."));
         if (IsWorkspaceBusy || IsOpening || HasFormDrafts || !workspace.ViewInfo.CanExtractContent)
             throw new AssistantSourceUnavailableException(_localizer.GetOrDefault("Assistant.Unavailable", "Finish the current operation and apply form drafts first. The PDF must allow content extraction."));
-        if (workspace.FileSize > new OfficeIMO.AI.OfficeAiLimits().MaxInputBytes)
+        if (workspace.FileSize > new OfficeIMO.AI.OfficeAILimits().MaxInputBytes)
             throw new AssistantSourceUnavailableException(_localizer.GetOrDefault("Assistant.TooLarge", "The assistant accepts PDF snapshots up to 32 MiB."));
         long revision = workspace.Revision;
         int? page = currentPageOnly ? SelectedPage?.PageNumber : null;

@@ -13,10 +13,10 @@ public sealed partial class PowerPointDocument {
 #pragma warning disable RS0026 // The required first parameter selects a file path or stream; both retain the default validation policy.
     /// <summary>Validates a saved PPTX/PPTM package through an explicitly supplied security provider.</summary>
     public static OfficePackageSignatureValidationReport ValidateSignatures(
-        string filePath,
+        string path,
         IOfficeSecurityProvider securityProvider,
         OfficePackageSignatureValidationOptions? options = null) =>
-        OfficePackageSignatureService.Validate(filePath, securityProvider, options);
+        OfficePackageSignatureService.Validate(path, securityProvider, options);
 
     /// <summary>Validates an encoded PPTX/PPTM package from a caller-owned stream.</summary>
     /// <param name="source">A readable stream containing the original package bytes.</param>
@@ -41,9 +41,9 @@ public sealed partial class PowerPointDocument {
     /// every other failure is reported in the result and leaves the file unchanged.
     /// </summary>
     public static OfficePackageSigningResult SignPackage(
-        string filePath,
+        string path,
         IOfficeSecurityProvider securityProvider,
         X509Certificate2 signingCertificate,
         OfficePackageSigningOptions? options = null) =>
-        OfficePackageSignatureService.Sign(filePath, securityProvider, signingCertificate, options);
+        OfficePackageSignatureService.Sign(path, securityProvider, signingCertificate, options);
 }

@@ -38,7 +38,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(12D, heading.X, 6);
         Assert.Equal(53D, heading.Y, 6);
         Assert.Equal(1, outline.PageNumber);
-        double height = PdfCore.PdfReadDocument.Open(bytes).Pages[0].GetPageSize().Height;
+        double height = PdfCore.PdfReadDocument.Open(bytes).Pages[0].GetPageSizeInPoints().Height;
         Assert.Equal(height - 53D * 0.75D, outline.DestinationTop!.Value, 6);
         Assert.Equal(outline.DestinationTop.Value, destination.DestinationTop!.Value, 6);
         Assert.Equal(9D, destination.DestinationLeft!.Value, 6);

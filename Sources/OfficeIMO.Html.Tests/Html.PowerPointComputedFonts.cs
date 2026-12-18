@@ -77,7 +77,7 @@ public sealed class HtmlPowerPointComputedFontsTests {
         imported.Save(artifact);
         using var input = new MemoryStream(artifact.ToArray());
         using PowerPointDocument reopened = PowerPointDocument.Load(input,
-            new PowerPointLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            new PowerPointLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
         assert(reopened);
     }
 }

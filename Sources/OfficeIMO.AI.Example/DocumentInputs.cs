@@ -16,8 +16,8 @@ internal static class DocumentInputs {
         return bytes;
     }
 
-    public static async Task<OfficeAiDocument> ReadAsync(byte[] bytes, string name, bool includeImages,
-        IReadOnlyList<int> pages, OfficeAiLimits limits, CancellationToken cancellationToken) {
+    public static async Task<OfficeAIDocument> ReadAsync(byte[] bytes, string name, bool includeImages,
+        IReadOnlyList<int> pages, OfficeAILimits limits, CancellationToken cancellationToken) {
         var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddPdfHandler().AddImageHandler().Build();
         OfficeDocumentReadResult result = await reader.ReadDocumentAsync(bytes, name, new ReaderOptions {
             MaxInputBytes = limits.MaxInputBytes, MaxChars = Math.Min(limits.MaxDocumentCharacters, 8000),
@@ -25,7 +25,7 @@ internal static class DocumentInputs {
         }, cancellationToken);
         if (result.Diagnostics.Any(item => item.Severity == OfficeDiagnosticSeverity.Error))
             throw new InvalidDataException("The reader reported a blocking source diagnostic.");
-        var images = new List<OfficeAiImage>();
+        var images = new List<OfficeAIImage>();
         bool pdf = result.Kind == ReaderInputKind.Pdf;
         if (includeImages && pdf) {
             using PdfDocument document = PdfDocument.Load(new MemoryStream(bytes), new PdfLoadOptions {
@@ -68,6 +68,6 @@ internal static class DocumentInputs {
             }
         }
         cancellationToken.ThrowIfCancellationRequested();
-        return OfficeAiDocument.FromReadResult(bytes, result, images, limits);
+        return OfficeAIDocument.FromReadResult(bytes, result, images, limits);
     }
 }

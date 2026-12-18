@@ -173,7 +173,7 @@ public sealed class OfficeDocumentModelLocation {
     /// <summary>One-based slide number.</summary>
     public int? Slide { get; set; }
     /// <summary>One-based page number.</summary>
-    public int? Page { get; set; }
+    public int? PageNumber { get; set; }
     /// <summary>Zero-based table index in the closest source container.</summary>
     public int? TableIndex { get; set; }
 }
@@ -401,23 +401,23 @@ public sealed class OfficeDocumentModelMetadataEntry {
 }
 
 /// <summary>Diagnostic emitted while constructing or consuming a neutral model.</summary>
-public sealed class OfficeDocumentModelDiagnostic {
+public sealed class OfficeDocumentModelDiagnostic : IOfficeDiagnostic {
     /// <summary>Diagnostic severity.</summary>
-    public OfficeDiagnosticSeverity Severity { get; set; } = OfficeDiagnosticSeverity.Warning;
+    public OfficeDiagnosticSeverity Severity { get; init; } = OfficeDiagnosticSeverity.Warning;
     /// <summary>Diagnostic category.</summary>
-    public OfficeDocumentModelDiagnosticCategory Category { get; set; }
+    public OfficeDocumentModelDiagnosticCategory Category { get; init; }
     /// <summary>Stable diagnostic code.</summary>
-    public string Code { get; set; } = string.Empty;
+    public string Code { get; init; } = string.Empty;
     /// <summary>Human-readable message.</summary>
-    public string Message { get; set; } = string.Empty;
+    public string Message { get; init; } = string.Empty;
     /// <summary>Producing component.</summary>
-    public string? Source { get; set; }
+    public string? Source { get; init; }
     /// <summary>Whether processing can continue.</summary>
-    public bool? IsRecoverable { get; set; }
+    public bool? IsRecoverable { get; init; }
     /// <summary>Source location.</summary>
-    public OfficeDocumentModelLocation? Location { get; set; }
+    public OfficeDocumentModelLocation? Location { get; init; }
     /// <summary>Machine-readable details.</summary>
-    public IReadOnlyDictionary<string, string> Attributes { get; set; } = new Dictionary<string, string>(StringComparer.Ordinal);
+    public IReadOnlyDictionary<string, string> Attributes { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
 }
 
 /// <summary>Neutral diagnostic category.</summary>

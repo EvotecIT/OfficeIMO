@@ -119,7 +119,7 @@ public sealed class IWorkDirectoryWorkflowTests {
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         var cancelled = await IWorkWorkflow.CreateRunner().RunAsync(bundle.Request("numbers-xlsx"), cancellationToken: cancellation.Token);
-        Assert.Equal(OfficeWorkflowStatus.Cancelled, cancelled.Status);
+        Assert.Equal(OfficeWorkflowStatus.Canceled, cancelled.Status);
         Assert.False(File.Exists(bundle.Output));
     }
 

@@ -116,7 +116,6 @@ OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesShape.Style.get -> OfficeIMO.Power
 OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesShapeStyle
 OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesShapeStyle.FillColorHex.get -> string?
 OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesShapeStyle.FillTransparencyPercent.get -> int?
-OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesShapeStyle.GoogleSlidesShapeStyle() -> void
 OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesShapeStyle.OutlineColorHex.get -> string?
 OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesShapeStyle.OutlineWidthPoints.get -> double?
 OfficeIMO.PowerPoint.GoogleSlides.GoogleSlidesSlide

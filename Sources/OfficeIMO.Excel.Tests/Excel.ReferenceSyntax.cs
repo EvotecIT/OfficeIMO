@@ -143,19 +143,19 @@ namespace OfficeIMO.Tests {
             sheet.SetArrayFormula("D1:D2", "A1:A2*2");
 
             ExcelFormulaCellInfo deferred = sheet.GetFormulaCells().Single(item => item.CellReference == "B1");
-            Assert.True(deferred.State.HasFlag(ExcelFormulaState.Authored));
-            Assert.True(deferred.State.HasFlag(ExcelFormulaState.Deferred));
-            Assert.False(deferred.State.HasFlag(ExcelFormulaState.Cached));
+            Assert.True(deferred.State.HasFlag(ExcelFormulaStates.Authored));
+            Assert.True(deferred.State.HasFlag(ExcelFormulaStates.Deferred));
+            Assert.False(deferred.State.HasFlag(ExcelFormulaStates.Cached));
 
             Assert.Equal(1, sheet.Calculate());
             ExcelFormulaCellInfo evaluated = sheet.GetFormulaCells().Single(item => item.CellReference == "B1");
-            Assert.True(evaluated.State.HasFlag(ExcelFormulaState.Cached));
-            Assert.True(evaluated.State.HasFlag(ExcelFormulaState.Evaluated));
-            Assert.False(evaluated.State.HasFlag(ExcelFormulaState.Deferred));
+            Assert.True(evaluated.State.HasFlag(ExcelFormulaStates.Cached));
+            Assert.True(evaluated.State.HasFlag(ExcelFormulaStates.Evaluated));
+            Assert.False(evaluated.State.HasFlag(ExcelFormulaStates.Deferred));
 
             ExcelFormulaCellInfo unsupported = sheet.GetFormulaCells().Single(item => item.CellReference == "C1");
-            Assert.True(unsupported.State.HasFlag(ExcelFormulaState.Unsupported));
-            Assert.True(unsupported.State.HasFlag(ExcelFormulaState.Deferred));
+            Assert.True(unsupported.State.HasFlag(ExcelFormulaStates.Unsupported));
+            Assert.True(unsupported.State.HasFlag(ExcelFormulaStates.Deferred));
 
             ExcelFormulaCellInfo array = sheet.GetFormulaCells().Single(item => item.CellReference == "D1");
             Assert.Equal("D1:D2", array.Array!.Range);

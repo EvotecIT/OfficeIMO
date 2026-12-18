@@ -82,7 +82,7 @@ public partial class WordDocument {
     private static WordDocument? TryLoadWordXml(byte[] bytes, string? sourcePath, WordLoadOptions options, CancellationToken cancellationToken = default) {
         XDocument? xml = WordXmlInterchange.TryRead(bytes, options.MaxInputBytes, cancellationToken);
         if (xml == null) return null;
-        if (options.PersistenceMode == DocumentPersistenceMode.SaveOnDispose) {
+        if (options.PersistenceMode == OfficeDocumentPersistenceMode.SaveOnDispose) {
             throw new NotSupportedException("Word XML input is detached. Save explicitly to a Word package or export Flat OPC.");
         }
 

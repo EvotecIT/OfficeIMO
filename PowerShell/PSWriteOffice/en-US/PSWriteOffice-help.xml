@@ -146413,7 +146413,7 @@ attachments and bookmarks change what readers see or what the file discloses, so
           <maml:description>
             <maml:para>Categories to remove, combined. Defaults to Default; All selects every category.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">OfficeHiddenDataKind[]</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OfficeHiddenDataKinds[]</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">DocumentProperties</command:parameterValue>
@@ -146438,7 +146438,7 @@ attachments and bookmarks change what readers see or what the file discloses, so
             <command:parameterValue required="false" variableLength="false">All</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>OfficeHiddenDataKind[]</maml:name>
+            <maml:name>OfficeHiddenDataKinds[]</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -146497,7 +146497,7 @@ attachments and bookmarks change what readers see or what the file discloses, so
         <maml:description>
           <maml:para>Categories to remove, combined. Defaults to Default; All selects every category.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">OfficeHiddenDataKind[]</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">OfficeHiddenDataKinds[]</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">DocumentProperties</command:parameterValue>
@@ -146522,7 +146522,7 @@ attachments and bookmarks change what readers see or what the file discloses, so
           <command:parameterValue required="false" variableLength="false">All</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>OfficeHiddenDataKind[]</maml:name>
+          <maml:name>OfficeHiddenDataKinds[]</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -153134,8 +153134,9 @@ $notebook | Close-OfficeJupyter</dev:code>
           <maml:description>
             <maml:para>Friendly languages for the local Tesseract provider.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">TesseractOcrLanguage[]</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">TesseractOcrLanguages[]</command:parameterValue>
           <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">English</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Polish</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Arabic</command:parameterValue>
@@ -153166,7 +153167,7 @@ $notebook | Close-OfficeJupyter</dev:code>
             <command:parameterValue required="false" variableLength="false">Vietnamese</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>TesseractOcrLanguage[]</maml:name>
+            <maml:name>TesseractOcrLanguages[]</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -153413,8 +153414,9 @@ $notebook | Close-OfficeJupyter</dev:code>
         <maml:description>
           <maml:para>Friendly languages for the local Tesseract provider.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">TesseractOcrLanguage[]</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">TesseractOcrLanguages[]</command:parameterValue>
         <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">None</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">English</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Polish</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Arabic</command:parameterValue>
@@ -153445,7 +153447,7 @@ $notebook | Close-OfficeJupyter</dev:code>
           <command:parameterValue required="false" variableLength="false">Vietnamese</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>TesseractOcrLanguage[]</maml:name>
+          <maml:name>TesseractOcrLanguages[]</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -202178,7 +202180,7 @@ content also stores its report, and a save that fails for another reason sets it
           </maml:description>
           <command:parameterValue required="false" variableLength="false">ProjectFileFormat</command:parameterValue>
           <command:parameterValueGroup>
-            <command:parameterValue required="false" variableLength="false">Automatic</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Auto</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Xml</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Mpp14</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Mpt14</command:parameterValue>
@@ -202314,7 +202316,7 @@ content also stores its report, and a save that fails for another reason sets it
         </maml:description>
         <command:parameterValue required="false" variableLength="false">ProjectFileFormat</command:parameterValue>
         <command:parameterValueGroup>
-          <command:parameterValue required="false" variableLength="false">Automatic</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Auto</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Xml</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Mpp14</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Mpt14</command:parameterValue>

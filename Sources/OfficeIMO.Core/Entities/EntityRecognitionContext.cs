@@ -46,7 +46,7 @@ public sealed class EntityRecognitionContext {
     public CancellationToken CancellationToken { get; }
 
     /// <summary>Enumerates shared tokens that have any of the requested shapes.</summary>
-    public IEnumerable<EntityToken> GetTokens(EntityTokenShape shapes) {
+    public IEnumerable<EntityToken> GetTokens(EntityTokenShapes shapes) {
         for (int index = 0; index < _tokens.Count; index++) {
             if ((index & 4095) == 0) CancellationToken.ThrowIfCancellationRequested();
             EntityToken token = _tokens[index];

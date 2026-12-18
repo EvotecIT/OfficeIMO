@@ -170,7 +170,7 @@ public sealed partial class ProvenanceWorkbenchViewModel : ObservableObject, IDi
             foreach (string diagnostic in report?.Diagnostics ?? Array.Empty<string>()) Diagnostics.Add(diagnostic);
         } catch (OperationCanceledException) when (cancellation.IsCancellationRequested) {
             string message = L(remove && ownerStarted ? "Provenance.Status.CancelledCheckOutput" : "Provenance.Status.Cancelled");
-            job?.Complete(remove && ownerStarted ? OfficeWorkflowStatus.Unconfirmed : OfficeWorkflowStatus.Cancelled, null, message);
+            job?.Complete(remove && ownerStarted ? OfficeWorkflowStatus.Unconfirmed : OfficeWorkflowStatus.Canceled, null, message);
             if (!_disposed) { Status = message; _review = null; }
         }
         catch (Exception error) when (error is not OutOfMemoryException and not StackOverflowException) {
@@ -211,7 +211,7 @@ public sealed partial class ProvenanceWorkbenchViewModel : ObservableObject, IDi
             if (_disposed || revision != _revision) return;
             ReportPath = path; Status = L("Provenance.Status.ReportExported");
         } catch (OperationCanceledException) when (cancellation.IsCancellationRequested) {
-            job?.Complete(OfficeWorkflowStatus.Cancelled, null, L("Provenance.Status.ReportCancelled"));
+            job?.Complete(OfficeWorkflowStatus.Canceled, null, L("Provenance.Status.ReportCancelled"));
             if (!_disposed) Status = L("Provenance.Status.ReportCancelled");
         } catch (Exception error) when (error is not OutOfMemoryException and not StackOverflowException) {
             string message = F("Provenance.Status.ReportFailed", error.Message);

@@ -53,11 +53,11 @@ internal static class ExcelCompatibilityCatalog {
                 OfficeCapabilityCoverageState.Dropped,
                 "Existing binary metadata is detected or preserved. Unsupported modern output either blocks or uses the omission-gated worksheet cell-raster fallback."),
             XlsOpaque("Embedded.Vba", "Embedded", "VBA project storage and macro-sheet behavior.",
-                OfficeCompatibilityImpact.Behavioral | OfficeCompatibilityImpact.Security | OfficeCompatibilityImpact.Carrier),
+                OfficeCompatibilityImpacts.Behavioral | OfficeCompatibilityImpacts.Security | OfficeCompatibilityImpacts.Carrier),
             XlsOpaque("Embedded.OleActiveX", "Embedded", "OLE packages, ActiveX controls, and cached previews.",
-                OfficeCompatibilityImpact.Behavioral | OfficeCompatibilityImpact.Security | OfficeCompatibilityImpact.Carrier),
+                OfficeCompatibilityImpacts.Behavioral | OfficeCompatibilityImpacts.Security | OfficeCompatibilityImpacts.Carrier),
             XlsOpaque("Security.DigitalSignatures", "Security", "Legacy digital-signature streams and storages.",
-                OfficeCompatibilityImpact.Security | OfficeCompatibilityImpact.Carrier),
+                OfficeCompatibilityImpacts.Security | OfficeCompatibilityImpacts.Carrier),
             new OfficeCapability(
                 "Excel.Security.Encryption", XlsFormatId, OfficeDocumentFamily.Excel, "Security",
                 "BIFF8 XOR, classic RC4, and RC4 CryptoAPI password-to-open encryption.",
@@ -65,10 +65,10 @@ internal static class ExcelCompatibilityCatalog {
                 OfficeCapabilityCoverageState.Native, OfficeCapabilityCoverageState.Native,
                 OfficeCapabilityCoverageState.PreservedOpaque, OfficeCapabilityCoverageState.Native,
                 OfficeCapabilityCoverageState.Dropped,
-                OfficeCompatibilityImpact.Security | OfficeCompatibilityImpact.Carrier,
+                OfficeCompatibilityImpacts.Security | OfficeCompatibilityImpacts.Carrier,
                 "XOR, classic RC4 and supported CryptoAPI input can be loaded with a password. Classic BIFF8 RC4/MD5 output includes retained pivot-cache and revision streams; VBA and format-exempt metadata stay unencrypted. Cross-generation conversion reports removal of password protection and blocks by default."),
             XlsOpaque("Preservation.UnknownRecords", "Preservation", "Unknown BIFF records, compound streams, and storages.",
-                OfficeCompatibilityImpact.Semantic | OfficeCompatibilityImpact.Carrier | OfficeCompatibilityImpact.Editability),
+                OfficeCompatibilityImpacts.Semantic | OfficeCompatibilityImpacts.Carrier | OfficeCompatibilityImpacts.Editability),
             SourceCarrier(XlsFormatId, "Excel.Xls.Preservation.SourceCarrier")
         });
 
@@ -110,13 +110,13 @@ internal static class ExcelCompatibilityCatalog {
             XlsbVisualFallback("Analytics.Pivots", "Analytics", "Pivot tables, caches, slicers, timelines, and connections.",
                 "Existing package parts are preservation-owned. Unsupported cross-format output either blocks or uses the omission-gated worksheet cell-raster fallback."),
             XlsbOpaque("Embedded.Vba", "Embedded", "VBA project and related macro carrier parts.",
-                OfficeCompatibilityImpact.Behavioral | OfficeCompatibilityImpact.Security | OfficeCompatibilityImpact.Carrier),
+                OfficeCompatibilityImpacts.Behavioral | OfficeCompatibilityImpacts.Security | OfficeCompatibilityImpacts.Carrier),
             XlsbOpaque("Embedded.OleActiveX", "Embedded", "OLE packages, ActiveX controls, and relationship-backed embedded content.",
-                OfficeCompatibilityImpact.Behavioral | OfficeCompatibilityImpact.Security | OfficeCompatibilityImpact.Carrier),
+                OfficeCompatibilityImpacts.Behavioral | OfficeCompatibilityImpacts.Security | OfficeCompatibilityImpacts.Carrier),
             XlsbOpaque("Security.DigitalSignatures", "Security", "Open Packaging Conventions digital signatures.",
-                OfficeCompatibilityImpact.Security | OfficeCompatibilityImpact.Carrier),
+                OfficeCompatibilityImpacts.Security | OfficeCompatibilityImpacts.Carrier),
             XlsbOpaque("Preservation.UnknownRecords", "Preservation", "Unknown BIFF12 records and package parts.",
-                OfficeCompatibilityImpact.Semantic | OfficeCompatibilityImpact.Carrier | OfficeCompatibilityImpact.Editability),
+                OfficeCompatibilityImpacts.Semantic | OfficeCompatibilityImpacts.Carrier | OfficeCompatibilityImpacts.Editability),
             SourceCarrier(XlsbFormatId, "Excel.Xlsb.Preservation.SourceCarrier")
         });
 
@@ -134,7 +134,7 @@ internal static class ExcelCompatibilityCatalog {
         OfficeCapabilityCoverageState.Native, OfficeCapabilityCoverageState.Approximated,
         OfficeCapabilityCoverageState.PreservedOpaque, OfficeCapabilityCoverageState.Approximated,
         OfficeCapabilityCoverageState.Native,
-        OfficeCompatibilityImpact.Visual | OfficeCompatibilityImpact.Editability, note);
+        OfficeCompatibilityImpacts.Visual | OfficeCompatibilityImpacts.Editability, note);
 
     private static OfficeCapability XlsVisualFallback(
         string id,
@@ -146,9 +146,9 @@ internal static class ExcelCompatibilityCatalog {
         OfficeCapabilityCoverageState.PreservedOpaque, OfficeCapabilityCoverageState.Blocked,
         OfficeCapabilityCoverageState.PreservedOpaque, OfficeCapabilityCoverageState.Rasterized,
         legacyToModern,
-        OfficeCompatibilityImpact.Visual | OfficeCompatibilityImpact.Editability | OfficeCompatibilityImpact.Carrier, note);
+        OfficeCompatibilityImpacts.Visual | OfficeCompatibilityImpacts.Editability | OfficeCompatibilityImpacts.Carrier, note);
 
-    private static OfficeCapability XlsOpaque(string id, string category, string description, OfficeCompatibilityImpact impact) => Capability(
+    private static OfficeCapability XlsOpaque(string id, string category, string description, OfficeCompatibilityImpacts impact) => Capability(
         XlsFormatId, "Excel.Xls." + id, category, description, OfficeCapabilityRepresentability.Opaque,
         OfficeCapabilityCoverageState.PreservedOpaque, OfficeCapabilityCoverageState.Blocked,
         OfficeCapabilityCoverageState.PreservedOpaque, OfficeCapabilityCoverageState.Blocked,
@@ -167,16 +167,16 @@ internal static class ExcelCompatibilityCatalog {
         OfficeCapabilityCoverageState.Native, OfficeCapabilityCoverageState.Approximated,
         OfficeCapabilityCoverageState.PreservedOpaque, OfficeCapabilityCoverageState.Approximated,
         OfficeCapabilityCoverageState.Native,
-        OfficeCompatibilityImpact.Editability | OfficeCompatibilityImpact.Carrier, note);
+        OfficeCompatibilityImpacts.Editability | OfficeCompatibilityImpacts.Carrier, note);
 
     private static OfficeCapability XlsbVisualFallback(string id, string category, string description, string note) => Capability(
         XlsbFormatId, "Excel.Xlsb." + id, category, description, OfficeCapabilityRepresentability.Approximation,
         OfficeCapabilityCoverageState.PreservedOpaque, OfficeCapabilityCoverageState.Blocked,
         OfficeCapabilityCoverageState.PreservedOpaque, OfficeCapabilityCoverageState.Rasterized,
         OfficeCapabilityCoverageState.EmbeddedSource,
-        OfficeCompatibilityImpact.Visual | OfficeCompatibilityImpact.Editability | OfficeCompatibilityImpact.Carrier, note);
+        OfficeCompatibilityImpacts.Visual | OfficeCompatibilityImpacts.Editability | OfficeCompatibilityImpacts.Carrier, note);
 
-    private static OfficeCapability XlsbOpaque(string id, string category, string description, OfficeCompatibilityImpact impact) => Capability(
+    private static OfficeCapability XlsbOpaque(string id, string category, string description, OfficeCompatibilityImpacts impact) => Capability(
         XlsbFormatId, "Excel.Xlsb." + id, category, description, OfficeCapabilityRepresentability.Opaque,
         OfficeCapabilityCoverageState.PreservedOpaque, OfficeCapabilityCoverageState.Blocked,
         OfficeCapabilityCoverageState.PreservedOpaque, OfficeCapabilityCoverageState.Blocked,
@@ -194,7 +194,7 @@ internal static class ExcelCompatibilityCatalog {
         OfficeCapabilityCoverageState.PreservedOpaque,
         OfficeCapabilityCoverageState.EmbeddedSource,
         OfficeCapabilityCoverageState.EmbeddedSource,
-        OfficeCompatibilityImpact.Carrier | OfficeCompatibilityImpact.Editability | OfficeCompatibilityImpact.Security,
+        OfficeCompatibilityImpacts.Carrier | OfficeCompatibilityImpacts.Editability | OfficeCompatibilityImpacts.Security,
         "Embedding is explicit because original bytes may contain macros, hidden sheets, or embedded payloads. PreservationOnly enables it automatically; callers can recover the verified payload through TryGetCompatibilitySourcePayload.");
 
     private static OfficeCapability Capability(
@@ -208,7 +208,7 @@ internal static class ExcelCompatibilityCatalog {
         OfficeCapabilityCoverageState legacyRoundTrip,
         OfficeCapabilityCoverageState modernToLegacy,
         OfficeCapabilityCoverageState legacyToModern,
-        OfficeCompatibilityImpact impact = OfficeCompatibilityImpact.None,
+        OfficeCompatibilityImpacts impact = OfficeCompatibilityImpacts.None,
         string? note = null) => new(
         id, formatId, OfficeDocumentFamily.Excel, category, description, representability,
         legacyImport, newLegacyWrite, legacyRoundTrip, modernToLegacy, legacyToModern, impact, note);

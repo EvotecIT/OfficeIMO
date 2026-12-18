@@ -139,7 +139,7 @@ internal sealed partial class WordPerfectReader {
             BeginCell(); Justification(_data[data + 10]);
         } else if (code == 0xdc && sub == 1 || code == 0xdd && (sub == 1 || sub == 3)) BeginRow(false);
         else if ((code == 0xdc || code == 0xdd) && sub == 2) EndTable();
-        else if (code == 0xd9) Inert("wordperfect-merge-inert", LegacyInertContentKind.EmbeddedCode, "WordPerfect 5 merge functions were not executed.");
+        else if (code == 0xd9) Inert("wordperfect-merge-inert", LegacyInertContentKinds.EmbeddedCode, "WordPerfect 5 merge functions were not executed.");
         else Loss("WORDPERFECT_FUNCTION_" + code.ToString("X2") + sub.ToString("X2"), "Structure", "A WordPerfect 5 function is outside the recovered profile.");
     }
 }

@@ -3,17 +3,17 @@ using System.Collections.ObjectModel;
 namespace OfficeIMO.AI;
 
 /// <summary>Caller-supplied model boundary. Implementations must not grant source content tool or filesystem authority.</summary>
-public interface IOfficeAiExecutor {
+public interface IOfficeAIExecutor {
     /// <summary>Immutable profile describing this executor's actual configured route.</summary>
-    OfficeAiExecutionProfile Profile { get; }
+    OfficeAIExecutionProfile Profile { get; }
     /// <summary>Measures request text including transport prompt wrappers, excluding encoded image bytes. Must not execute or send evidence.</summary>
-    int MeasureRequestCharacters(OfficeAiExecutionRequest request) => checked(request.Instructions.Length + request.InputJson.Length + request.OutputSchema.Length);
+    int MeasureRequestCharacters(OfficeAIExecutionRequest request) => checked(request.Instructions.Length + request.InputJson.Length + request.OutputSchema.Length);
     /// <summary>Runs exactly one bounded request. Output is untrusted until the document engine validates it.</summary>
-    Task<OfficeAiExecutionResponse> ExecuteAsync(OfficeAiExecutionRequest request, CancellationToken cancellationToken = default);
+    Task<OfficeAIExecutionResponse> ExecuteAsync(OfficeAIExecutionRequest request, CancellationToken cancellationToken = default);
 }
 
 /// <summary>Declared route and capabilities. Declaring a capability is not a model-quality certification.</summary>
-public sealed record OfficeAiExecutionProfile {
+public sealed record OfficeAIExecutionProfile {
     /// <summary>Stable, non-secret profile identifier.</summary>
     public required string Id { get; init; }
     /// <summary>Provider name; do not include credentials or endpoint query strings.</summary>
@@ -37,12 +37,12 @@ public sealed record OfficeAiExecutionProfile {
             if (string.IsNullOrWhiteSpace(value) || value.Length > 256 || value.Any(char.IsControl))
                 throw new ArgumentException("Profile identifiers must contain 1-256 non-control characters.");
         if (MaxRequestCharacters < 4096 || MaxRequestCharacters > 2_000_000 || MaxImageBytes < 1 || MaxImageBytes > 67_108_864)
-            throw new ArgumentOutOfRangeException(nameof(OfficeAiExecutionProfile));
+            throw new ArgumentOutOfRangeException(nameof(OfficeAIExecutionProfile));
     }
 }
 
 /// <summary>A source-bound inline image; payload access returns a defensive copy.</summary>
-public sealed class OfficeAiImage {
+public sealed class OfficeAIImage {
     private readonly byte[] _bytes;
     /// <summary>Creates an image whose dimensions must have been verified by the image-producing owner.</summary>
     /// <param name="id">Evidence identifier within its source snapshot.</param>
@@ -51,19 +51,19 @@ public sealed class OfficeAiImage {
     /// <param name="bytes">Encoded payload; copied.</param>
     /// <param name="width">Decoded width supplied by the image owner.</param>
     /// <param name="height">Decoded height supplied by the image owner.</param>
-    public OfficeAiImage(string id, int page, string contentType, byte[] bytes, int width, int height) {
+    public OfficeAIImage(string id, int page, string contentType, byte[] bytes, int width, int height) {
         ArgumentNullException.ThrowIfNull(bytes);
         if (string.IsNullOrWhiteSpace(id) || id.Length > 128 || id.Any(char.IsControl)) throw new ArgumentException("Invalid image identifier.", nameof(id));
         if (page < 1 || width < 1 || height < 1 || (long)width * height > 100_000_000) throw new ArgumentOutOfRangeException(nameof(width));
         if (contentType is not ("image/png" or "image/jpeg" or "image/webp")) throw new NotSupportedException("AI image evidence accepts PNG, JPEG and WebP.");
         if (bytes.Length is < 1 or > 67_108_864) throw new ArgumentOutOfRangeException(nameof(bytes));
-        Id = id; Page = page; ContentType = contentType; Width = width; Height = height; _bytes = (byte[])bytes.Clone();
+        Id = id; PageNumber = page; ContentType = contentType; Width = width; Height = height; _bytes = (byte[])bytes.Clone();
         ContentHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(_bytes)).ToLowerInvariant();
     }
     /// <summary>Evidence identifier within its source snapshot.</summary>
     public string Id { get; }
     /// <summary>One-based source page.</summary>
-    public int Page { get; }
+    public int PageNumber { get; }
     /// <summary>Content type (MIME type) of the encoded payload.</summary>
     public string ContentType { get; }
     /// <summary>Decoded width supplied by the image owner.</summary>
@@ -79,13 +79,13 @@ public sealed class OfficeAiImage {
 }
 
 /// <summary>Immutable single-batch request with no executable path or tool definitions.</summary>
-public sealed record OfficeAiExecutionRequest(
+public sealed record OfficeAIExecutionRequest(
     string RequestId, string Instructions, string InputJson, string OutputSchema,
-    IReadOnlyList<OfficeAiImage> Images, int MaxResponseCharacters);
+    IReadOnlyList<OfficeAIImage> Images, int MaxResponseCharacters);
 
 /// <summary>Provider response; usage may be unavailable and no monetary value is inferred.</summary>
-public sealed record OfficeAiExecutionResponse(string Json, string? ResponseId = null, long? InputTokens = null,
+public sealed record OfficeAIExecutionResponse(string Json, string? ResponseId = null, long? InputTokens = null,
     long? OutputTokens = null, bool IsComplete = true);
 
 /// <summary>Observable engine stages, never hidden model reasoning.</summary>
-public sealed record OfficeAiProgress(string Stage, int CompletedBatches, int TotalBatches);
+public sealed record OfficeAIProgress(string Stage, int CompletedBatches, int TotalBatches);

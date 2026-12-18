@@ -171,7 +171,7 @@ internal static partial class ExcelReaderAdapter {
 
     internal static ExcelDocument Load(string path, ReaderOptions options, CancellationToken cancellationToken = default) {
         var loadOptions = new ExcelLoadOptions {
-            AccessMode = DocumentAccessMode.ReadOnly,
+            AccessMode = OfficeDocumentAccessMode.ReadOnly,
             AllowBinaryProjection = options.Projection == ReaderProjection.Full,
             CaptureSourcePackageSecurity = options.Inspection?.IncludePackageContent == true,
             PackageSecurity = OpenXmlReaderAdmission.Policy(options, ExcelLoadOptions.DefaultMaxInputBytes),
@@ -189,7 +189,7 @@ internal static partial class ExcelReaderAdapter {
 
     internal static ExcelDocument Load(Stream stream, string? sourceName, ReaderOptions options, CancellationToken cancellationToken = default) {
         var loadOptions = new ExcelLoadOptions {
-            AccessMode = DocumentAccessMode.ReadOnly,
+            AccessMode = OfficeDocumentAccessMode.ReadOnly,
             AllowBinaryProjection = options.Projection == ReaderProjection.Full,
             CaptureSourcePackageSecurity = options.Inspection?.IncludePackageContent == true,
             PackageSecurity = OpenXmlReaderAdmission.Policy(options, ExcelLoadOptions.DefaultMaxInputBytes),

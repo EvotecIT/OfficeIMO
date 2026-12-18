@@ -104,7 +104,7 @@ internal static class PowerPointReaderAdapter {
         long maxInputBytes = options.MaxInputBytes ?? defaultMaxInputBytes;
         long legacyMaxInputBytes = options.MaxInputBytes ?? LegacyPptImportOptions.DefaultMaxInputBytes;
         return new PowerPointLoadOptions {
-            AccessMode = DocumentAccessMode.ReadOnly,
+            AccessMode = OfficeDocumentAccessMode.ReadOnly,
             AllowLegacyProjection = options.Projection == ReaderProjection.Full,
             CaptureSourcePackageSecurity = options.Inspection?.IncludePackageContent == true,
             PackageOptions = options.OpenXmlMaxCharactersInPart.HasValue

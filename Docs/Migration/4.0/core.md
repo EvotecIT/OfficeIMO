@@ -565,20 +565,23 @@ The size is an argument of `Resize(width, height, options)`; pass zero for one d
 
 ## `OfficeTrueTypeFont` loading
 
-`TryLoad(path, collectionIndex = null, faceName = null)` and `TryLoad(bytes, collectionIndex = null, faceName = null)` replace the overload ladders. The overloads with `out string? resolvedPath` are gone; the loaded font's `SourcePath` names the file it came from, and is null for fonts decoded from bytes.
+`TryLoad(path, out font, collectionIndex = null, faceName = null)` and `TryLoad(bytes, out font, collectionIndex = null, faceName = null)` replace the overload ladders. Like every `Try*` method in 4.0 they return `bool` and hand the font through `out`, instead of returning `null`. The overloads with `out string? resolvedPath` are gone; the loaded font's `SourcePath` names the file it came from, and is null for fonts decoded from bytes.
 
 | Before | After |
 | --- | --- |
-| `OfficeTrueTypeFont.TryLoadDefault(out string? path)` | `OfficeTrueTypeFont.TryLoadDefault()?.SourcePath` |
-| `OfficeTrueTypeFont.TryLoadFontFamily(family, out string? path)` | `OfficeTrueTypeFont.TryLoadFontFamily(family)?.SourcePath` |
+| `OfficeTrueTypeFont.TryLoad(path)` | `OfficeTrueTypeFont.TryLoad(path, out OfficeTrueTypeFont? font)` |
+| `OfficeTrueTypeFont.TryLoadDefault(out string? path)` | `OfficeTrueTypeFont.TryLoadDefault(out OfficeTrueTypeFont? font) and font.SourcePath` |
+| `OfficeTrueTypeFont.TryLoadFontFamily(family, out string? path)` | `OfficeTrueTypeFont.TryLoadFontFamily(family, out OfficeTrueTypeFont? font) and font.SourcePath` |
+| `OfficeTrueTypeFont.TryLoadFontFamilyForText(families, descriptor, text, out style)` | `OfficeTrueTypeFont.TryLoadFontFamilyForText(families, descriptor, text, out OfficeTrueTypeFont? font, out style)` |
 
 ```csharp
 // Before
 OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault(out string? path);
 
 // After
-OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault();
-string? path = font?.SourcePath;
+if (OfficeTrueTypeFont.TryLoadDefault(out OfficeTrueTypeFont? font)) {
+    string? path = font.SourcePath;
+}
 ```
 
 ## `OfficeFontFaceCollection` adds and resolves faces by descriptor
@@ -777,7 +780,7 @@ DrawingML `lgDash`, `lgDashDot`, `lgDashDotDot`, `sysDash`, `sysDot`, `sysDashDo
 
 ## One diagnostic severity enum
 
-Every diagnostic, finding and issue type reports its severity as `OfficeDiagnosticSeverity` (`Information`, `Warning`, `Error`). The per-format severity enums are gone; the diagnostic, finding and issue types themselves stay. Where the old enum had `Info`, use `OfficeDiagnosticSeverity.Information`. `OcrDiagnosticSeverity` stays, because the OCR contracts package does not depend on `OfficeIMO.Core`.
+Every diagnostic, finding and issue type reports its severity as `OfficeDiagnosticSeverity` (`Information`, `Warning`, `Error`). The per-format severity enums are gone; the diagnostic, finding and issue types themselves stay. Where the old enum had `Info`, use `OfficeDiagnosticSeverity.Information`. The OCR contracts package now builds on `OfficeIMO.Core`, so `OcrDiagnosticSeverity` is gone too.
 
 | Before | After |
 | --- | --- |
@@ -791,6 +794,7 @@ Every diagnostic, finding and issue type reports its severity as `OfficeDiagnost
 | `HtmlRtfConversionDiagnosticSeverity.Info` | `OfficeDiagnosticSeverity.Information` |
 | `LatexDiagnosticSeverity.Info` | `OfficeDiagnosticSeverity.Information` |
 | `MarkdownNativeDiagnosticSeverity.Info` | `OfficeDiagnosticSeverity.Information` |
+| `OcrDiagnosticSeverity.Info` | `OfficeDiagnosticSeverity.Information` |
 | `OdfDiagnosticSeverity.Info` | `OfficeDiagnosticSeverity.Information` |
 | `OfficeAccessibilitySeverity.Info` | `OfficeDiagnosticSeverity.Information` |
 | `OfficeMarkupDiagnosticSeverity.Info` | `OfficeDiagnosticSeverity.Information` |
@@ -817,7 +821,7 @@ Severities that used to print or serialize as `Info` now print and serialize as 
 
 ## Load report callback and package security on load options
 
-`OnReport` is declared once on `DocumentLoadOptions`, so Word, Excel, PowerPoint, Access and Project load options all have it; code that sets `options.OnReport` on Word, Excel or PowerPoint compiles unchanged. `PackageSecurity` and `CaptureSourcePackageSecurity` moved from `DocumentLoadOptions` to the Word, Excel and PowerPoint load options (Visio already has its own). Access and Project load options no longer have them, so code that set them there (which threw `NotSupportedException`) no longer compiles. Code that set these members through a `DocumentLoadOptions` variable must use the format's own options type.
+`OnReport` is declared once on `OfficeLoadOptions`, so Word, Excel, PowerPoint, Access and Project load options all have it; code that sets `options.OnReport` on Word, Excel or PowerPoint compiles unchanged. `PackageSecurity` and `CaptureSourcePackageSecurity` moved from `OfficeLoadOptions` to the Word, Excel and PowerPoint load options (Visio already has its own). Access and Project load options no longer have them, so code that set them there (which threw `NotSupportedException`) no longer compiles. Code that set these members through a `OfficeLoadOptions` variable must use the format's own options type.
 
 ```csharp
 // Before
@@ -905,7 +909,7 @@ These types were plumbing for the process-backed OCR engines. Use `ProcessOcrEng
 
 ## `OfficeAiLimits` properties are settable
 
-Like every other options type, `OfficeAiLimits` has settable properties; the engine copies the limits when an operation starts, so later changes don't affect it. `MaxInputBytes` is a `long`, like the other input limits. Object initializers and `with` expressions keep working.
+Like every other options type, `OfficeAILimits` has settable properties; the engine copies the limits when an operation starts, so later changes don't affect it. `MaxInputBytes` is a `long`, like the other input limits. Object initializers and `with` expressions keep working.
 
 ## Table, list and tab alignment
 
@@ -923,3 +927,61 @@ Read-only payloads are named `Bytes` in every format. Both properties still retu
 | --- | --- |
 | `OfficeFontFace.Data` | `OfficeFontFace.Bytes` |
 | `OfficeFontProgramLoadRequest.Data` | `OfficeFontProgramLoadRequest.Bytes` |
+
+## Lifecycle base types carry the `Office` prefix
+
+The shared lifecycle types in the `OfficeIMO` namespace follow the rule that Core concepts start with `Office`. Members and values are unchanged.
+
+| Before | After |
+| --- | --- |
+| `DocumentLoadOptions` | `OfficeLoadOptions` |
+| `DocumentCreateOptions` | `OfficeCreateOptions` |
+| `DocumentAccessMode` | `OfficeDocumentAccessMode` |
+| `DocumentPersistenceMode` | `OfficeDocumentPersistenceMode` |
+
+```csharp
+// Before
+var options = new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly };
+
+// After
+var options = new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly };
+```
+
+## Diagnostics share `IOfficeDiagnostic`
+
+Every public diagnostic type implements `IOfficeDiagnostic` with `Code`, `Severity` and `Message`, so one handler can log or filter diagnostics from any format. `OcrDiagnostic.Severity` is now `OfficeDiagnosticSeverity`. The reader's `OfficeDocumentDiagnostic` and the model's `OfficeDocumentModelDiagnostic` stay separate types, because their locations differ.
+
+## Cross-format helpers take `IOfficeDocument` instead of `object`
+
+Every document type implements `IOfficeDocument`, which exposes `Format` and `IDisposable`. `OfficeDocument.Inspect` and `InspectAccessibility` take it, so passing something that is not a document fails at compile time; `Inspect` keeps an overload for a reader result and `InspectAccessibility` one for a path. `EmailDataOpenResult.Artifact` is gone; use the typed property that matches `Kind` (`EmailDocument`, `Calendar`, `Contact`, `Store` or `AddressBook`).
+
+| Before | After |
+| --- | --- |
+| `OfficeDocument.Inspect((object)document, options)` | `OfficeDocument.Inspect(document, options)` |
+| `result.Artifact` | `result.EmailDocument, result.Calendar, result.Contact, result.Store or result.AddressBook` |
+
+```csharp
+// Before
+OfficeDocumentInfo info = OfficeDocument.Inspect((object)workbook, options);
+
+// After
+OfficeDocumentInfo info = OfficeDocument.Inspect(workbook, options);
+```
+
+## Raster text and Markdown transform diagnostics go to a callback
+
+Options and contexts no longer hold a collection for output. Pass a callback, such as a list's `Add` method, and it receives each diagnostic as it is raised. `MarkdownDocumentTransformContext` now has one constructor with optional parameters in place of its six overloads; pass HTML import options as `sourceOptions:`.
+
+| Before | After |
+| --- | --- |
+| `DiagnosticSink = diagnostics` | `DiagnosticSink = diagnostics.Add` |
+| `new MarkdownDocumentTransformContext(source, options, null, diagnostics)` | `new MarkdownDocumentTransformContext(source, options, null, diagnostics.Add)` |
+| `new MarkdownDocumentTransformContext(MarkdownDocumentTransformSource.HtmlToMarkdown, htmlOptions)` | `new MarkdownDocumentTransformContext(MarkdownDocumentTransformSource.HtmlToMarkdown, sourceOptions: htmlOptions)` |
+
+```csharp
+// Before
+var options = new OfficeRasterTextOptions { DiagnosticSink = diagnostics };
+
+// After
+var options = new OfficeRasterTextOptions { DiagnosticSink = diagnostics.Add };
+```

@@ -39,23 +39,19 @@ OfficeIMO.Ocr.OcrCoordinateUnit.Pixels = 0 -> OfficeIMO.Ocr.OcrCoordinateUnit
 OfficeIMO.Ocr.OcrCoordinateUnit.Points = 1 -> OfficeIMO.Ocr.OcrCoordinateUnit
 OfficeIMO.Ocr.OcrDiagnostic
 OfficeIMO.Ocr.OcrDiagnostic.Attributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
-OfficeIMO.Ocr.OcrDiagnostic.Attributes.set -> void
+OfficeIMO.Ocr.OcrDiagnostic.Attributes.init -> void
 OfficeIMO.Ocr.OcrDiagnostic.Code.get -> string!
-OfficeIMO.Ocr.OcrDiagnostic.Code.set -> void
+OfficeIMO.Ocr.OcrDiagnostic.Code.init -> void
 OfficeIMO.Ocr.OcrDiagnostic.IsRecoverable.get -> bool
-OfficeIMO.Ocr.OcrDiagnostic.IsRecoverable.set -> void
+OfficeIMO.Ocr.OcrDiagnostic.IsRecoverable.init -> void
 OfficeIMO.Ocr.OcrDiagnostic.Message.get -> string!
-OfficeIMO.Ocr.OcrDiagnostic.Message.set -> void
+OfficeIMO.Ocr.OcrDiagnostic.Message.init -> void
 OfficeIMO.Ocr.OcrDiagnostic.OcrDiagnostic() -> void
 OfficeIMO.Ocr.OcrDiagnostic.OmittedAttributeCount.get -> int
-OfficeIMO.Ocr.OcrDiagnostic.Severity.get -> OfficeIMO.Ocr.OcrDiagnosticSeverity
-OfficeIMO.Ocr.OcrDiagnostic.Severity.set -> void
+OfficeIMO.Ocr.OcrDiagnostic.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
+OfficeIMO.Ocr.OcrDiagnostic.Severity.init -> void
 OfficeIMO.Ocr.OcrDiagnostic.Source.get -> string?
-OfficeIMO.Ocr.OcrDiagnostic.Source.set -> void
-OfficeIMO.Ocr.OcrDiagnosticSeverity
-OfficeIMO.Ocr.OcrDiagnosticSeverity.Error = 2 -> OfficeIMO.Ocr.OcrDiagnosticSeverity
-OfficeIMO.Ocr.OcrDiagnosticSeverity.Info = 0 -> OfficeIMO.Ocr.OcrDiagnosticSeverity
-OfficeIMO.Ocr.OcrDiagnosticSeverity.Warning = 1 -> OfficeIMO.Ocr.OcrDiagnosticSeverity
+OfficeIMO.Ocr.OcrDiagnostic.Source.init -> void
 OfficeIMO.Ocr.OcrEngineCapabilities
 OfficeIMO.Ocr.OcrEngineCapabilities.Clone() -> OfficeIMO.Ocr.OcrEngineCapabilities!
 OfficeIMO.Ocr.OcrEngineCapabilities.OcrEngineCapabilities() -> void
@@ -107,12 +103,12 @@ OfficeIMO.Ocr.OcrOperation.DetectOrientation = 1 -> OfficeIMO.Ocr.OcrOperation
 OfficeIMO.Ocr.OcrOperation.RecognizeText = 0 -> OfficeIMO.Ocr.OcrOperation
 OfficeIMO.Ocr.OcrOrientationResult
 OfficeIMO.Ocr.OcrOrientationResult.ClockwiseRotationDegrees.get -> int
-OfficeIMO.Ocr.OcrOrientationResult.ClockwiseRotationDegrees.set -> void
+OfficeIMO.Ocr.OcrOrientationResult.ClockwiseRotationDegrees.init -> void
 OfficeIMO.Ocr.OcrOrientationResult.Confidence.get -> double
-OfficeIMO.Ocr.OcrOrientationResult.Confidence.set -> void
+OfficeIMO.Ocr.OcrOrientationResult.Confidence.init -> void
 OfficeIMO.Ocr.OcrOrientationResult.OcrOrientationResult() -> void
 OfficeIMO.Ocr.OcrOrientationResult.Script.get -> string?
-OfficeIMO.Ocr.OcrOrientationResult.Script.set -> void
+OfficeIMO.Ocr.OcrOrientationResult.Script.init -> void
 OfficeIMO.Ocr.OcrQualityAssessment
 OfficeIMO.Ocr.OcrQualityAssessment.HasOmittedSpans.get -> bool
 OfficeIMO.Ocr.OcrQualityAssessment.HasWarningsOrErrors.get -> bool

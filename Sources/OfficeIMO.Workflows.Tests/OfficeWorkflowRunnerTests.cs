@@ -859,7 +859,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
 
         OfficeWorkflowResult result = await run;
 
-        Assert.True(result.Status == OfficeWorkflowStatus.Cancelled, result.Summary);
+        Assert.True(result.Status == OfficeWorkflowStatus.Canceled, result.Summary);
         Assert.False(File.Exists(output));
         Assert.Empty(Directory.GetFiles(scope.Path, ".*.tmp"));
     }
@@ -984,7 +984,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
             OutputPath = output
         }, cancellationToken: cancellation.Token);
 
-        Assert.Equal(OfficeWorkflowStatus.Cancelled, result.Status);
+        Assert.Equal(OfficeWorkflowStatus.Canceled, result.Status);
         Assert.Equal(OfficeWorkflowFailureKind.None, result.FailureKind);
         Assert.False(File.Exists(output));
         Assert.Empty(Directory.GetFiles(scope.Path, ".*.tmp"));
@@ -1006,7 +1006,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
             OutputPath = output
         }, progress, cancellation.Token);
 
-        Assert.Equal(OfficeWorkflowStatus.Cancelled, result.Status);
+        Assert.Equal(OfficeWorkflowStatus.Canceled, result.Status);
         Assert.False(File.Exists(output));
         Assert.Empty(Directory.GetFiles(scope.Path, ".*.tmp"));
     }
@@ -1029,7 +1029,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
             FileConflict = OfficeFileConflictPolicy.Replace
         }, progress, cancellation.Token);
 
-        Assert.Equal(OfficeWorkflowStatus.Cancelled, result.Status);
+        Assert.Equal(OfficeWorkflowStatus.Canceled, result.Status);
         Assert.Equal("existing artifact", await File.ReadAllTextAsync(output));
         Assert.Empty(Directory.GetFiles(scope.Path, ".*.tmp"));
     }
@@ -1053,7 +1053,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
 
         OfficeWorkflowResult result = await new OfficeWorkflowRunner().RunAsync(request, progress, cancellation.Token);
 
-        Assert.Equal(OfficeWorkflowStatus.Cancelled, result.Status);
+        Assert.Equal(OfficeWorkflowStatus.Canceled, result.Status);
         Assert.Equal("original-request", result.RequestId);
         Assert.Equal(OfficeWorkflowOperation.Inspect, result.Operation);
     }

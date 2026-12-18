@@ -63,13 +63,13 @@ public sealed partial class PdfReadPage {
                 fontResources.Fonts,
                 spans,
                 new HashSet<PdfStream>(),
-                GetPageSize().Height,
+                GetPageSizeInPoints().Height,
                 includeArtifactText: true,
                 textOutputBudget: budget._textOutputBudget,
                 textClippingBudget: budget._textClippingBudget,
                 pageContentBudget: budget._pageContentBudget);
 
-            double pageHeight = GetPageSize().Height;
+            double pageHeight = GetPageSizeInPoints().Height;
             string presentedText = string.Concat(spans
                 .Where(span => span.IsVisible &&
                     span.Color?.A > 3 &&

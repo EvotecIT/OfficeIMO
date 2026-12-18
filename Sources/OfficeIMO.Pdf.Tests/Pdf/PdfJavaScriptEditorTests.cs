@@ -66,8 +66,8 @@ public class PdfJavaScriptEditorTests {
         Assert.Contains(strictPreservation.Issues, static issue => issue.Feature == "CatalogActions.Count");
 
         OfficeHiddenDataResult cleaned = authored.ToDocument().RemoveHiddenData();
-        Assert.NotEmpty(cleaned.Report.GetFindings(OfficeHiddenDataKind.ActiveContent));
-        Assert.All(cleaned.Report.GetFindings(OfficeHiddenDataKind.ActiveContent),
+        Assert.NotEmpty(cleaned.Report.GetFindings(OfficeHiddenDataKinds.ActiveContent));
+        Assert.All(cleaned.Report.GetFindings(OfficeHiddenDataKinds.ActiveContent),
             static finding => Assert.Equal(OfficeHiddenDataOutcome.Removed, finding.Outcome));
         Assert.Empty(PdfDocument.Load(cleaned.ToArray()).JavaScript.List());
         Assert.False(PdfDocument.Load(cleaned.ToArray()).Inspect().HasActiveContent);

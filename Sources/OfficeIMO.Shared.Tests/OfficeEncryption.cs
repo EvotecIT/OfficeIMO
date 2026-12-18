@@ -95,7 +95,7 @@ namespace OfficeIMO.Shared.Tests {
                 document.AddParagraph("Explicit encrypted edit");
                 document.Save();
             }
-            using (var document = WordDocument.Load(file, new WordLoadOptions { Password = Password, PersistenceMode = DocumentPersistenceMode.SaveOnDispose }))
+            using (var document = WordDocument.Load(file, new WordLoadOptions { Password = Password, PersistenceMode = OfficeDocumentPersistenceMode.SaveOnDispose }))
                 document.AddParagraph("Automatic encrypted edit");
             AssertEncryptedContainer(file);
             using var reopened = WordDocument.Load(file, new WordLoadOptions { Password = Password });
@@ -150,7 +150,7 @@ namespace OfficeIMO.Shared.Tests {
                 document.Sheets[0].Cell(2, 1).Value("Explicit encrypted edit");
                 document.Save();
             }
-            using (var document = ExcelDocument.Load(file, new ExcelLoadOptions { Password = Password, PersistenceMode = DocumentPersistenceMode.SaveOnDispose }))
+            using (var document = ExcelDocument.Load(file, new ExcelLoadOptions { Password = Password, PersistenceMode = OfficeDocumentPersistenceMode.SaveOnDispose }))
                 document.Sheets[0].Cell(3, 1).Value("Automatic encrypted edit");
             AssertEncryptedContainer(file);
             using var reopened = ExcelDocument.Load(file, new ExcelLoadOptions { Password = Password });

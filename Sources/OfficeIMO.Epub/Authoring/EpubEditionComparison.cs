@@ -2,7 +2,7 @@ namespace OfficeIMO.Epub;
 
 /// <summary>Observable changes between publication editions.</summary>
 [Flags]
-public enum EpubEditionChangeKind {
+public enum EpubEditionChangeKinds {
     /// <summary>No difference.</summary>
     None = 0,
     /// <summary>A manifest resource or retained entry was added.</summary>
@@ -25,7 +25,7 @@ public enum EpubEditionChangeKind {
 
 /// <summary>A changed resource, matched by manifest ID, or an unmanifested entry matched by path.</summary>
 public sealed class EpubEditionResourceChange {
-    internal EpubEditionResourceChange(string? id, string? before, string? after, EpubEditionChangeKind kind) {
+    internal EpubEditionResourceChange(string? id, string? before, string? after, EpubEditionChangeKinds kind) {
         ManifestId = id; PreviousPath = before; CurrentPath = after; Kind = kind;
     }
     /// <summary>Manifest identity, or null for an unmanifested retained entry.</summary>
@@ -35,7 +35,7 @@ public sealed class EpubEditionResourceChange {
     /// <summary>Revised resolved URL or retained entry path.</summary>
     public string? CurrentPath { get; }
     /// <summary>Combined observed differences.</summary>
-    public EpubEditionChangeKind Kind { get; }
+    public EpubEditionChangeKinds Kind { get; }
 }
 
 /// <summary>Read-only edition differences. No content is modified or rendered.</summary>

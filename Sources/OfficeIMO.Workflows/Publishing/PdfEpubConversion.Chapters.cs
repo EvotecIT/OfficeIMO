@@ -62,8 +62,8 @@ internal static partial class PdfEpubConversion {
         PdfLogicalVisualBounds? bounds = VisualBounds(page, line);
         if (bounds == null || bounds.Top > page.GetVisualPageSize().Height * 0.30) return false;
         return line.FontSize >= bodySize * 1.15 ||
-            line.FontSize >= bodySize && line.Runs.Any(run => run.IsBold) &&
-            page.Paragraphs.Any(paragraph => paragraph.Lines.Any(body => body.FontSize <= bodySize && !body.Runs.Any(run => run.IsBold)));
+            line.FontSize >= bodySize && line.Runs.Any(run => run.Bold) &&
+            page.Paragraphs.Any(paragraph => paragraph.Lines.Any(body => body.FontSize <= bodySize && !body.Runs.Any(run => run.Bold)));
     }
 
     private static PdfLogicalVisualBounds? VisualBounds(PdfLogicalPage page, PdfLogicalTextBlock line) {

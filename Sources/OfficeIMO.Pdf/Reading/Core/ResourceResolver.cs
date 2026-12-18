@@ -788,7 +788,7 @@ internal static partial class ResourceResolver {
         if ((string.Equals(embeddedProgramSubtype, "TrueType", StringComparison.Ordinal) ||
                 string.Equals(embeddedProgramSubtype, "OpenType", StringComparison.Ordinal)) &&
             !PdfFontProgramCompatibility.IsCompatibleOpenTypeProgram(programFontSubtype, bytes)) return PdfEmbeddedTrueTypeProgramSource.DecodedProgram.None;
-        bool loads = OfficeTrueTypeFont.TryLoad(bytes) != null;
+        bool loads = OfficeTrueTypeFont.LoadOrNull(bytes) != null;
         // CIDFontType2 subsets often omit cmap because glyphs are selected through CIDToGIDMap.
         return loads || string.Equals(programFontSubtype, "CIDFontType2", StringComparison.Ordinal)
             ? new PdfEmbeddedTrueTypeProgramSource.DecodedProgram(bytes, loads)

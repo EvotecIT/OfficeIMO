@@ -13,7 +13,7 @@ public enum AsciiDocMarkdownConversionOutcome {
 }
 
 /// <summary>Source-located conversion diagnostic.</summary>
-public sealed class AsciiDocMarkdownConversionDiagnostic {
+public sealed class AsciiDocMarkdownConversionDiagnostic : IOfficeDiagnostic {
     internal AsciiDocMarkdownConversionDiagnostic(
         string code,
         OfficeDiagnosticSeverity severity,

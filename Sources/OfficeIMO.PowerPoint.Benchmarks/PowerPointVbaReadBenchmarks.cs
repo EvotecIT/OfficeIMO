@@ -42,7 +42,7 @@ public class PowerPointVbaReadBenchmarks {
     }
 
     private PowerPointDocument Load() => PowerPointDocument.Load(new MemoryStream(_presentation, writable: false),
-        new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
 
     internal static byte[] CreateFixture(byte[] project) {
         using var presentation = PowerPointDocument.Create();

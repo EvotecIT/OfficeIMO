@@ -24,7 +24,7 @@ public sealed class PdfDrawingNumericFontTests {
         byte[] bytes = PdfDocument.Create(options).Compose(c => c.Page(p => p.Content(content => content.Drawing(drawing)))).ToBytes();
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
         var letter = Assert.Single(pdf.GetPage(1).Letters);
-        double expected = OfficeTrueTypeFont.TryLoad(medium)!.Measure("A", 20);
+        double expected = OfficeTrueTypeFont.LoadOrNull(medium)!.Measure("A", 20);
         Assert.InRange(Math.Abs(letter.Width - expected), 0, .01D);
         Assert.Equal(font, Assert.Single(drawing.Elements.OfType<OfficeDrawingText>()).Font);
     }

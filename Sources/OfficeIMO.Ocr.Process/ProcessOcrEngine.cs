@@ -76,7 +76,7 @@ public sealed class ProcessOcrEngine : IOcrEngine {
             if (!string.IsNullOrWhiteSpace(processResult.StandardError)) {
                 result.Diagnostics = (result.Diagnostics ?? Array.Empty<OcrDiagnostic>()).Concat(new[] {
                     new OcrDiagnostic {
-                        Severity = OcrDiagnosticSeverity.Warning,
+                        Severity = OfficeDiagnosticSeverity.Warning,
                         Code = "ocr-process-stderr",
                         Message = processResult.StandardError,
                         Source = Id,
@@ -90,7 +90,7 @@ public sealed class ProcessOcrEngine : IOcrEngine {
             if (processResult.StandardOutputTruncated) {
                 result.Diagnostics = (result.Diagnostics ?? Array.Empty<OcrDiagnostic>()).Concat(new[] {
                     new OcrDiagnostic {
-                        Severity = OcrDiagnosticSeverity.Warning,
+                        Severity = OfficeDiagnosticSeverity.Warning,
                         Code = "ocr-process-stdout-limit",
                         Message = "OCR process standard output exceeded its configured retention limit.",
                         Source = Id,

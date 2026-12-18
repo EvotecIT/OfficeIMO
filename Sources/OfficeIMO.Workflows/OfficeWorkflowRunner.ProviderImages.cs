@@ -20,7 +20,7 @@ public sealed partial class OfficeWorkflowRunner {
             ? $"Exported and verified {files.Length:N0} page images in the provider folder."
             : $"Verified {files.Length:N0} of {saved.Files.Count:N0} page images. Previously verified files remain in the destination. {failure}";
         return new(request.Id, status,
-            status is OfficeWorkflowStatus.Completed or OfficeWorkflowStatus.Cancelled ? OfficeWorkflowFailureKind.None : OfficeWorkflowFailureKind.OutputFailed,
+            status is OfficeWorkflowStatus.Completed or OfficeWorkflowStatus.Canceled ? OfficeWorkflowFailureKind.None : OfficeWorkflowFailureKind.OutputFailed,
             files.Length > 0 ? request.OutputDirectory : null, inputBytes, outputBytes, stopwatch.Elapsed, summary, files, diagnostics, recoveries);
     }
 

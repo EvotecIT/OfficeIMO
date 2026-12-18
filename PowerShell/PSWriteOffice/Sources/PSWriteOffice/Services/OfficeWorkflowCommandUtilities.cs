@@ -40,7 +40,7 @@ internal static class OfficeWorkflowCommandUtilities {
         if (result.Failed > 0)
             return new ErrorRecord(new InvalidOperationException($"{result.Failed} conversion(s) failed. Inspect the summary and per-file evidence."),
                 errorPrefix + "Failed", ErrorCategory.InvalidOperation, result);
-        if (result.Selected == 0 && !result.Cancelled && !allowEmpty)
+        if (result.Selected == 0 && !result.Canceled && !allowEmpty)
             return new ErrorRecord(new InvalidOperationException("The batch selected no executable inputs. Inspect skipped files or use -AllowEmpty for an intentional empty selection."),
                 errorPrefix + "Empty", ErrorCategory.InvalidResult, result);
         return null;
@@ -52,7 +52,7 @@ internal static class OfficeWorkflowCommandUtilities {
         if (!string.IsNullOrWhiteSpace(reportVariable)) command.SessionState.PSVariable.Set(reportVariable, result);
         ErrorRecord? error = GetBatchError(result, allowEmpty, "OfficeConversionJob");
         if (report?.RecordingError is { } recordingError) {
-            string conversion = error?.Exception.Message ?? (result.Cancelled
+            string conversion = error?.Exception.Message ?? (result.Canceled
                 ? "The conversion attempt was cancelled." : "The conversion attempt finished.");
             error = new ErrorRecord(new IOException(conversion + " The run report could not be finalized: " + recordingError +
                 " Completed outputs and the conversion summary remain available."), "OfficeConversionJobReportFailed", ErrorCategory.WriteError, report);

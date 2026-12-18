@@ -35,10 +35,10 @@ public sealed partial class CrystalReportProgramTests {
         var spans = Assert.Single(rendered.Pages).GetTextSpans();
         var printDate = Assert.Single(spans, span => span.Text.Contains("12/3/2026", StringComparison.Ordinal));
         var savedDate = Assert.Single(spans, span => span.Text.Contains("10/21/2012", StringComparison.Ordinal));
-        Assert.False(printDate.IsBold);
-        Assert.False(savedDate.IsBold);
+        Assert.False(printDate.Bold);
+        Assert.False(savedDate.Bold);
         var label = Assert.Single(spans, span => span.Text.Contains("Last", StringComparison.Ordinal));
-        Assert.Equal(boldLabels, label.IsBold);
+        Assert.Equal(boldLabels, label.Bold);
         var ink = OfficeColor.FromRgb(90, 121, 165);
         Assert.Equal(ink, label.Color);
         Assert.Equal(boldLabels ? OfficeColor.FromRgb(0, 0, 0) : ink, savedDate.Color);

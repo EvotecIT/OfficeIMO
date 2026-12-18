@@ -53,7 +53,7 @@ public sealed class DrawingCompatibilityTests {
                     "Chart was rendered as a picture.",
                     OfficeCompatibilityState.Rasterized,
                     OfficeDiagnosticSeverity.Warning,
-                    OfficeCompatibilityImpact.Editability | OfficeCompatibilityImpact.Behavioral,
+                    OfficeCompatibilityImpacts.Editability | OfficeCompatibilityImpacts.Behavioral,
                     representsLoss: true,
                     sourceLocation: "body/chart1")
             });
@@ -61,7 +61,7 @@ public sealed class DrawingCompatibilityTests {
         Assert.True(report.HasLoss);
         Assert.False(report.HasBlockedFeatures);
         Assert.False(report.IsStrictlyCompatible);
-        Assert.Single(report.GetFindings(OfficeCompatibilityImpact.Behavioral));
+        Assert.Single(report.GetFindings(OfficeCompatibilityImpacts.Behavioral));
         Assert.ThrowsAny<OfficeConversionException>(report.ThrowIfLoss);
     }
 
@@ -112,7 +112,7 @@ public sealed class DrawingCompatibilityTests {
             OfficeConversionDiagnosticSeverity.Error,
             "A legacy record could not be parsed.",
             OfficeCompatibilityState.Dropped,
-            OfficeCompatibilityImpact.Semantic,
+            OfficeCompatibilityImpacts.Semantic,
             representsDataLoss: true);
 
         Assert.Equal(OfficeConversionLossKind.Failure, diagnostic.LossKind);

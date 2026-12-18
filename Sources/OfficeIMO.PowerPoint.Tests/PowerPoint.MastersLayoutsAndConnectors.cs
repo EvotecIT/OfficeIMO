@@ -83,7 +83,7 @@ namespace OfficeIMO.Tests {
             seedMaster.AddLayout("Replacement layout");
             seed.AddSlide(seedLayout);
             using var presentation = PowerPointDocument.Load(new MemoryStream(seed.ToBytes()),
-                new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+                new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
             PowerPointSlideMaster master = presentation.SlideMasters[0];
             var original = Assert.Single(master.Layouts, layout => layout.Name == "Original layout");
             var replacement = Assert.Single(master.Layouts, layout => layout.Name == "Replacement layout");

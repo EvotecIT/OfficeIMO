@@ -11,8 +11,10 @@ namespace OfficeIMO.Csv;
 /// Represents a CSV document with a fluent, document-centric API. Thread-safe for independent read enumeration; not thread-safe for concurrent mutations on the same instance.
 /// </summary>
 [PowerForge.Fluent.Fluent]
-public sealed partial class CsvDocument : IDisposable
+public sealed partial class CsvDocument : IOfficeDocument
 {
+    OfficeDocumentFormat IOfficeDocument.Format => OfficeDocumentFormat.Csv;
+
     private const int FileBufferSize = 256 * 1024;
     private readonly List<string> _header = new();
     private List<CsvRow> _rows = new();

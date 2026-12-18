@@ -118,7 +118,6 @@ public sealed class OfficeDocumentAccessibilityTests {
             string text = Path.Combine(root, "notes.txt");
             File.WriteAllText(text, "plain");
             Assert.Throws<NotSupportedException>(() => OfficeDocument.InspectAccessibility(text));
-            Assert.Throws<NotSupportedException>(() => OfficeDocument.InspectAccessibility(new object()));
         } finally {
             Directory.Delete(root, recursive: true);
         }

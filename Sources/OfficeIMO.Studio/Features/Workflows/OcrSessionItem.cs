@@ -36,7 +36,7 @@ public sealed partial class OcrSessionItem : ObservableObject {
     private string? _outputPath;
     [ObservableProperty] private string? _summary;
     [ObservableProperty] private OfficeWorkflowOutputRecovery? _recovery;
-    public bool CanRetry => Status is OfficeWorkflowStatus.Failed or OfficeWorkflowStatus.Cancelled;
+    public bool CanRetry => Status is OfficeWorkflowStatus.Failed or OfficeWorkflowStatus.Canceled;
     /// <summary>The finished state shared with Convert and Jobs.</summary>
     internal Infrastructure.StudioOutcome Outcome => IsRunning ? Infrastructure.StudioOutcome.None
         : Status == OfficeWorkflowStatus.Completed && _hasWarningDiagnostics ? Infrastructure.StudioOutcome.CompletedWithNotes

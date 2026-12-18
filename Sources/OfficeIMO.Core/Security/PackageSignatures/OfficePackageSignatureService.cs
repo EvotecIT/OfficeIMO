@@ -23,7 +23,7 @@ internal static partial class OfficePackageSignatureService {
     /// Creates an OPC XML signature in a saved package. Throws for caller errors; reports every other failure in the result.
     /// </summary>
     public static OfficePackageSigningResult Sign(
-        string filePath,
+        string path,
         IOfficeSecurityProvider securityProvider,
         X509Certificate2 signingCertificate,
         OfficePackageSigningOptions? options = null) {
@@ -53,14 +53,14 @@ internal static partial class OfficePackageSignatureService {
                 ? null
                 : "The created OPC package signature failed bounded cryptographic validation readback.";
         };
-        return OfficePackageSignatureWriter.Sign(filePath, signingCertificate, securityProvider, options);
+        return OfficePackageSignatureWriter.Sign(path, signingCertificate, securityProvider, options);
     }
 
     /// <summary>Inspects a saved OPC package without loading a host-specific document model.</summary>
     public static OfficePackageSignatureInfo Inspect(
-        string filePath,
+        string path,
         OfficePackageSignatureInspectionOptions? options = null) {
-        byte[] packageBytes = ReadPackage(filePath, options ?? new OfficePackageSignatureInspectionOptions());
+        byte[] packageBytes = ReadPackage(path, options ?? new OfficePackageSignatureInspectionOptions());
         return Inspect(packageBytes, options);
     }
 
@@ -105,14 +105,14 @@ internal static partial class OfficePackageSignatureService {
 
     /// <summary>Validates OPC reference digests, XML signature math, signer trust, and revocation through a caller provider.</summary>
     public static OfficePackageSignatureValidationReport Validate(
-        string filePath,
+        string path,
         IOfficeSecurityProvider securityProvider,
         OfficePackageSignatureValidationOptions? options = null) {
         ArgumentNullException.ThrowIfNull(securityProvider);
         options ??= new OfficePackageSignatureValidationOptions();
         options.Inspection.VerifyDigests = true;
         options.Validate();
-        byte[] packageBytes = ReadPackage(filePath, options.Inspection);
+        byte[] packageBytes = ReadPackage(path, options.Inspection);
         return Validate(packageBytes, securityProvider, options);
     }
 

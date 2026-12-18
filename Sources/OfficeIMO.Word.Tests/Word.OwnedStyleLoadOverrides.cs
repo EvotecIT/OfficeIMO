@@ -28,7 +28,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         });
 
         using (WordDocument readOnly = WordDocument.Load(new MemoryStream(fixture.ToArray()),
-                   new WordLoadOptions { OverrideStyles = true, AccessMode = DocumentAccessMode.ReadOnly })) {
+                   new WordLoadOptions { OverrideStyles = true, AccessMode = OfficeDocumentAccessMode.ReadOnly })) {
             Assert.Equal("Publisher-only footer", readOnly.Styles["Footer"].Name);
         }
 

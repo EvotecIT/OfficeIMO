@@ -13,7 +13,7 @@ using XRay.Content.Core;
 using XRay.Office;
 using XRay.Office.Core.Documents;
 using XRay.Office.Rendering.Pdf;
-using CoreDocumentAccessMode = OfficeIMO.DocumentAccessMode;
+using CoreDocumentAccessMode = OfficeIMO.OfficeDocumentAccessMode;
 using PowerPointDocument = OfficeIMO.PowerPoint.PowerPointDocument;
 using XRayLayoutOptions = XRay.Office.Core.Documents.LayoutOptions;
 

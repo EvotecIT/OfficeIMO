@@ -3,7 +3,9 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Email;
 
 /// <summary>A standalone iCalendar stream containing one or more VCALENDAR objects.</summary>
-public sealed partial class IcsDocument : IDisposable {
+public sealed partial class IcsDocument : IOfficeDocument {
+    OfficeDocumentFormat IOfficeDocument.Format => OfficeDocumentFormat.Calendar;
+
     /// <summary>Releases the document. Its in-memory model holds no open files or streams.</summary>
     public void Dispose() { }
 

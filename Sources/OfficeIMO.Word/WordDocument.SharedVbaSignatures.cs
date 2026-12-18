@@ -12,10 +12,10 @@ public partial class WordDocument {
 
     /// <summary>Validates VBA signatures through the package-neutral core shared with Excel and PowerPoint.</summary>
     public static OfficeVbaSignatureValidationResult ValidateVbaSignatures(
-        string filePath,
+        string path,
         IOfficeSecurityProvider securityProvider,
         OfficeVbaSignatureInspectionOptions? options = null) =>
-        OfficeVbaSignatureService.Validate(filePath, securityProvider, options);
+        OfficeVbaSignatureService.Validate(path, securityProvider, options);
 
     /// <summary>
     /// Creates and atomically validates legacy, agile, and V3 VBA signatures through the shared owner.
@@ -23,10 +23,10 @@ public partial class WordDocument {
     /// every other failure is reported in the result and leaves the file unchanged.
     /// </summary>
     public static OfficeVbaSigningResult SignVbaProject(
-        string filePath,
+        string path,
         IOfficeSecurityProvider securityProvider,
         X509Certificate2 signingCertificate,
         OfficeVbaSigningOptions? options = null,
         IEnumerable<X509Certificate2>? certificateChain = null) =>
-        OfficeVbaSignatureService.Sign(filePath, securityProvider, signingCertificate, options, certificateChain);
+        OfficeVbaSignatureService.Sign(path, securityProvider, signingCertificate, options, certificateChain);
 }

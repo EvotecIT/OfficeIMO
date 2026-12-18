@@ -219,7 +219,7 @@ public partial class PdfInspectorTests {
         Assert.Equal(new[] { "Approval", "Final" }, signature.SeedValue.Reasons);
         Assert.Equal(3, signature.SeedValue.Flags);
         Assert.True(signature.SeedValue.AddRevInfo);
-        Assert.Equal(2, signature.SeedValue.MDPPermissionLevel);
+        Assert.Equal(2, signature.SeedValue.MdpPermissionLevel);
         Assert.Equal("Adobe.PPKLite", signature.Filter);
         Assert.Equal("adbe.pkcs7.detached", signature.SubFilter);
         Assert.Equal("Alice", signature.SignerName);

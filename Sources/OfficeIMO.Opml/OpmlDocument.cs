@@ -6,7 +6,9 @@ using System.Xml.Linq;
 namespace OfficeIMO.Opml;
 
 /// <summary>A source-preserving OPML 1.0/2.0 document with typed editing helpers.</summary>
-public sealed partial class OpmlDocument : IDisposable {
+public sealed partial class OpmlDocument : IOfficeDocument {
+    OfficeDocumentFormat IOfficeDocument.Format => OfficeDocumentFormat.Opml;
+
     /// <summary>Releases the document. Its in-memory model holds no open files or streams.</summary>
     public void Dispose() { }
 

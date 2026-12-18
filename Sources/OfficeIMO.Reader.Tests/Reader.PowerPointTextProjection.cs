@@ -33,7 +33,7 @@ public sealed class ReaderPowerPointTextProjectionTests {
             using (FileStream stream = File.OpenRead(path)) fromStream = reader.ReadDocument(stream, path, options);
             OfficeDocumentReadResult lean = reader.ReadDocument(path, new ReaderOptions { Projection = ReaderProjection.TextAndMetadata, MaxTableRows = 2 });
             OfficeDocumentReadResult model;
-            using (PowerPointDocument presentation = PowerPointDocument.Load(path, new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly })) {
+            using (PowerPointDocument presentation = PowerPointDocument.Load(path, new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly })) {
                 model = presentation.ReadDocument(path, options, formatOptions);
             }
 

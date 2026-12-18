@@ -5,10 +5,10 @@ namespace OfficeIMO.Workflows.Tests;
 
 public sealed class ImageOcrWorkflowTests {
     [Theory]
-    [InlineData(OcrDiagnosticSeverity.Info, OfficeDiagnosticSeverity.Information)]
-    [InlineData(OcrDiagnosticSeverity.Warning, OfficeDiagnosticSeverity.Warning)]
-    [InlineData(OcrDiagnosticSeverity.Error, OfficeDiagnosticSeverity.Error)]
-    public async Task RecognizedImageRetainsProviderDiagnosticSeverity(OcrDiagnosticSeverity providerSeverity,
+    [InlineData(OfficeDiagnosticSeverity.Information, OfficeDiagnosticSeverity.Information)]
+    [InlineData(OfficeDiagnosticSeverity.Warning, OfficeDiagnosticSeverity.Warning)]
+    [InlineData(OfficeDiagnosticSeverity.Error, OfficeDiagnosticSeverity.Error)]
+    public async Task RecognizedImageRetainsProviderDiagnosticSeverity(OfficeDiagnosticSeverity providerSeverity,
         OfficeDiagnosticSeverity expectedSeverity) {
         string root = Path.Combine(Path.GetTempPath(), "officeimo-image-ocr-diagnostics-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
@@ -123,7 +123,7 @@ public sealed class ImageOcrWorkflowTests {
                 Assert.Equal("Reviewed zażółć 🚀".Length, result.CharacterCount);
                 Assert.Equal(image, File.ReadAllBytes(source));
             } else {
-                Assert.Equal(action == "cancel" ? OfficeWorkflowStatus.Cancelled : OfficeWorkflowStatus.Failed, result.Status);
+                Assert.Equal(action == "cancel" ? OfficeWorkflowStatus.Canceled : OfficeWorkflowStatus.Failed, result.Status);
                 Assert.Null(result.OutputPath);
                 Assert.Equal("Previous output", File.ReadAllText(output));
             }

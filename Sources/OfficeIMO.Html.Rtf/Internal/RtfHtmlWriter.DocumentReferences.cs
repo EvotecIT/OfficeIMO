@@ -16,7 +16,7 @@ internal static partial class RtfHtmlWriter {
             values[prefix + ".path"] = file.Path;
             AddNullableInt(values, prefix + ".relativePathStart", file.RelativePathStart);
             AddNullableInt(values, prefix + ".operatingSystemNumber", file.OperatingSystemNumber);
-            AddEnum(values, prefix + ".sources", (RtfFileSource?)file.Sources);
+            AddEnum(values, prefix + ".sources", (RtfFileSources?)file.Sources);
         }
 
         builder.Append(newline);

@@ -158,7 +158,7 @@ namespace OfficeIMO.PowerPoint {
             using PowerPointDocument copy = Load(package, new PowerPointLoadOptions {
                 MaxInputBytes = package.Length,
                 PackageOptions = settings,
-                PersistenceMode = DocumentPersistenceMode.Explicit
+                PersistenceMode = OfficeDocumentPersistenceMode.Explicit
             });
             try {
                 foreach (int index in indexes) copy.RemoveSlide(index);

@@ -73,7 +73,7 @@ public class PowerPointChartSecurityTests {
             using PowerPointDocument reopened = PowerPointDocument.Load(
                 path,
                 new PowerPointLoadOptions {
-                    AccessMode = DocumentAccessMode.ReadOnly
+                    AccessMode = OfficeDocumentAccessMode.ReadOnly
                 });
             PowerPointChart reopenedChart =
                 Assert.Single(reopened.Slides[0].Charts);

@@ -293,7 +293,7 @@ internal static partial class EmailReaderProjection {
             Sheet = source.Sheet,
             A1Range = source.A1Range,
             Slide = source.Slide,
-            Page = source.Page,
+            PageNumber = source.PageNumber,
             TableIndex = source.TableIndex
         };
 

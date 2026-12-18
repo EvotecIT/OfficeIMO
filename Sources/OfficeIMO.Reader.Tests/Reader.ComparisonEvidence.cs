@@ -174,33 +174,33 @@ public sealed class ReaderComparisonEvidenceTests {
     [Fact]
     public void Scorer_RequiresTheMatchedTextToResolveToTheExpectedPage() {
         var probe = new ReaderComparisonProbe("page-citation", ReaderComparisonProbeKind.SourceContent, "The retained quote",
-            expectedLocation: new ReaderLocation { Page = 2 });
+            expectedLocation: new ReaderLocation { PageNumber = 2 });
         var quote = new OfficeDocumentBlock {
             Id = "quote",
             Kind = "paragraph",
             Text = "Prefix. The retained quote.",
-            Location = new ReaderLocation { Page = 1 }
+            Location = new ReaderLocation { PageNumber = 1 }
         };
         var other = new OfficeDocumentBlock {
             Id = "other",
             Kind = "paragraph",
             Text = "Second page text.",
-            Location = new ReaderLocation { Page = 2 }
+            Location = new ReaderLocation { PageNumber = 2 }
         };
         var document = new OfficeDocumentReadResult {
             Kind = ReaderInputKind.Pdf,
             Blocks = new[] { quote, other },
             Pages = new[] {
-                new OfficeDocumentPage { Number = 1, Location = new ReaderLocation { Page = 1 }, Blocks = new[] { quote } },
-                new OfficeDocumentPage { Number = 2, Location = new ReaderLocation { Page = 2 }, Blocks = new[] { other } }
+                new OfficeDocumentPage { Number = 1, Location = new ReaderLocation { PageNumber = 1 }, Blocks = new[] { quote } },
+                new OfficeDocumentPage { Number = 2, Location = new ReaderLocation { PageNumber = 2 }, Blocks = new[] { other } }
             }
         };
 
         Assert.False(Assert.Single(ReaderComparisonScorer.ScoreOfficeDocument(
             string.Empty, document, new[] { probe }, rejected: false)).Passed);
 
-        quote.Location.Page = 2;
-        other.Location.Page = 1;
+        quote.Location.PageNumber = 2;
+        other.Location.PageNumber = 1;
         document.Pages[0].Blocks = new[] { other };
         document.Pages[1].Blocks = new[] { quote };
         Assert.True(Assert.Single(ReaderComparisonScorer.ScoreOfficeDocument(

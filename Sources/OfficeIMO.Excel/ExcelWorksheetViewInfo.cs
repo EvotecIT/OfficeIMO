@@ -3,6 +3,8 @@ namespace OfficeIMO.Excel {
     /// Read-only worksheet view metadata such as frozen panes, gridlines, zoom, and direction.
     /// </summary>
     public sealed class ExcelWorksheetViewInfo {
+        internal ExcelWorksheetViewInfo() { }
+
         internal bool ShowRowColumnHeadings { get; set; } = true;
         internal bool ShowZeros { get; set; } = true;
 

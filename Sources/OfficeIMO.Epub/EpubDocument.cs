@@ -5,7 +5,9 @@ namespace OfficeIMO.Epub;
 /// <summary>
 /// Represents extracted EPUB content.
 /// </summary>
-public sealed partial class EpubDocument : IDisposable {
+public sealed partial class EpubDocument : IOfficeDocument {
+    OfficeDocumentFormat IOfficeDocument.Format => OfficeDocumentFormat.Epub;
+
     /// <summary>Completes the document lifetime. The in-memory model holds no open input stream.</summary>
     public void Dispose() { }
 

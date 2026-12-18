@@ -11,7 +11,7 @@ public partial class WordDocument {
     public OfficeHiddenDataReport InspectHiddenData() => CollectHiddenData(null);
 
     /// <summary>Removes the selected categories of metadata and hidden data, then reports what was found and what happened to each item. Save the document to keep the result.</summary>
-    /// <param name="options">Categories to remove; defaults to <see cref="OfficeHiddenDataKind.Default"/>, which keeps tracked changes and hidden content.</param>
+    /// <param name="options">Categories to remove; defaults to <see cref="OfficeHiddenDataKinds.Default"/>, which keeps tracked changes and hidden content.</param>
     public OfficeHiddenDataReport RemoveHiddenData(OfficeHiddenDataOptions? options = null) =>
         CollectHiddenData(options ?? new OfficeHiddenDataOptions());
 
@@ -32,7 +32,7 @@ public partial class WordDocument {
         string? note = outcome == OfficeHiddenDataOutcome.Retained ? OfficeHiddenDataCollector.TrackedChangesKeptText : null;
         foreach (WordRevisionInfo revision in revisions) {
             string text = revision.AffectedText.Length > 0 ? revision.AffectedText : revision.LocationText;
-            collector.Record(OfficeHiddenDataKind.TrackedChanges, revision.LocationKind + " " + revision.PartUri,
+            collector.Record(OfficeHiddenDataKinds.TrackedChanges, revision.LocationKind + " " + revision.PartUri,
                 revision.RevisionType + " by " + (revision.Author ?? "unknown author"), text, outcome, note);
         }
     }

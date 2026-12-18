@@ -16,5 +16,5 @@ OfficeIMO.Provenance.C2pa.C2paToolProvenanceVerifier.C2paToolProvenanceVerifier(
 OfficeIMO.Provenance.C2pa.C2paToolProvenanceVerifier.CheckAvailability(System.TimeSpan? timeout = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Provenance.C2pa.C2paToolAvailability!
 OfficeIMO.Provenance.C2pa.C2paToolProvenanceVerifier.ExecutablePath.get -> string!
 OfficeIMO.Provenance.C2pa.C2paToolProvenanceVerifier.Name.get -> string!
-OfficeIMO.Provenance.C2pa.C2paToolProvenanceVerifier.Verify(string! filePath, OfficeIMO.Provenance.OfficeProvenanceVerificationOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Provenance.OfficeProvenanceVerificationResult!
+OfficeIMO.Provenance.C2pa.C2paToolProvenanceVerifier.Verify(string! path, OfficeIMO.Provenance.OfficeProvenanceVerificationOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Provenance.OfficeProvenanceVerificationResult!
 static OfficeIMO.Provenance.C2pa.C2paToolProvenanceSigner.CreateWithBuiltInTestCredentials(string! executablePath) -> OfficeIMO.Provenance.C2pa.C2paToolProvenanceSigner!

@@ -65,13 +65,13 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Returns columns inside the default content area. The default gutter is 0.65 cm.</summary>
-        public OfficeRect[] ContentColumns(int columnCount, OfficeLength? gutter = null,
+        public IReadOnlyList<OfficeRect> ContentColumns(int columnCount, OfficeLength? gutter = null,
             OfficeLength? top = null, OfficeLength? bottomMargin = null, OfficeLength? horizontalMargin = null) =>
             ContentArea(top, bottomMargin, horizontalMargin)
                 .SplitColumns(columnCount, gutter ?? OfficeLength.Centimeters(0.65));
 
         /// <summary>Returns rows inside the default content area. The default gutter is 0.55 cm.</summary>
-        public OfficeRect[] ContentRows(int rowCount, OfficeLength? gutter = null,
+        public IReadOnlyList<OfficeRect> ContentRows(int rowCount, OfficeLength? gutter = null,
             OfficeLength? top = null, OfficeLength? bottomMargin = null, OfficeLength? horizontalMargin = null) =>
             ContentArea(top, bottomMargin, horizontalMargin)
                 .SplitRows(rowCount, gutter ?? OfficeLength.Centimeters(0.55));

@@ -18,7 +18,7 @@ internal sealed class OfficeConversionExecutor : IOfficeConversionExecutor {
                 request.OutputPath ?? throw new ArgumentException("A conversion destination is required."), options, request.InputStream, cancellationToken).ConfigureAwait(false);
             return new(report.OutputPath, OfficeBatchItemStatus.Completed, "Converted and verified the published artifact.", report.Diagnostics, report);
         } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
-            return new(null, OfficeBatchItemStatus.Cancelled, "Conversion was cancelled before publication.", []);
+            return new(null, OfficeBatchItemStatus.Canceled, "Conversion was cancelled before publication.", []);
         } catch (Exception error) when (error is not OutOfMemoryException and not StackOverflowException) {
             OfficeConversionReport? partial = error is OfficeConversionException conversion ? conversion.Report as OfficeConversionReport : null;
             var diagnostics = (partial?.Diagnostics ?? Array.Empty<OfficeDiagnostic>()).ToList();

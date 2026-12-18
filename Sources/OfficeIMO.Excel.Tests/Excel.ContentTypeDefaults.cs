@@ -24,7 +24,7 @@ public sealed class ExcelContentTypeDefaultsTests {
         input.Position = 0;
         using var output = new MemoryStream();
         using (var document = ExcelDocument.Load(input, new ExcelLoadOptions {
-            PersistenceMode = DocumentPersistenceMode.Explicit
+            PersistenceMode = OfficeDocumentPersistenceMode.Explicit
         })) {
             ExcelSheet sheet = document["Data"];
             OfficeCustomProperty property = document.CustomProperties["Review"];

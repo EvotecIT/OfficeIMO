@@ -15,10 +15,10 @@ public partial class WordDocument {
     /// Validates a saved DOCX/DOCM package: OPC digests, XML signature math, signer trust, revocation and RFC 3161 timestamps.
     /// </summary>
     public static OfficePackageSignatureValidationReport ValidateSignatures(
-        string filePath,
+        string path,
         IOfficeSecurityProvider securityProvider,
         OfficePackageSignatureValidationOptions? options = null) =>
-        OfficePackageSignatureService.Validate(filePath, securityProvider, options);
+        OfficePackageSignatureService.Validate(path, securityProvider, options);
 
     /// <summary>Validates an encoded DOCX/DOCM package from a caller-owned stream.</summary>
     /// <param name="source">A readable stream containing the package bytes, such as a document saved to memory.</param>
@@ -38,9 +38,9 @@ public partial class WordDocument {
     /// every other failure is reported in the result and leaves the file unchanged.
     /// </summary>
     public static OfficePackageSigningResult SignPackage(
-        string filePath,
+        string path,
         IOfficeSecurityProvider securityProvider,
         X509Certificate2 signingCertificate,
         OfficePackageSigningOptions? options = null) =>
-        OfficePackageSignatureService.Sign(filePath, securityProvider, signingCertificate, options);
+        OfficePackageSignatureService.Sign(path, securityProvider, signingCertificate, options);
 }

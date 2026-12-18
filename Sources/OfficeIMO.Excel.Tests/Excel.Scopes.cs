@@ -143,7 +143,7 @@ public partial class Excel {
             captured = b.Model;
             b.Sheet("Partial");
             throw new FormatException("compose failed");
-        }, new ExcelCreateOptions { PersistenceMode = DocumentPersistenceMode.SaveOnDispose }));
+        }, new ExcelCreateOptions { PersistenceMode = OfficeDocumentPersistenceMode.SaveOnDispose }));
 
         Assert.Throws<ObjectDisposedException>(() => captured!.Save());
         Assert.False(File.Exists(filePath));

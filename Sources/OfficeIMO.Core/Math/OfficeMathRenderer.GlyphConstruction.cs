@@ -78,7 +78,7 @@ public static partial class OfficeMathRenderer {
             var run = new OfficeTextShapingResult(new[] { new OfficeShapedGlyph(glyph, text, 0) });
             double y = -((font as IOfficeFontBaselineMetrics)?.BaselineOffset(size) ?? size);
             if (font is IOfficeBoundedFontProgram bounded)
-                return bounded.GetShapedTextContoursBounded(text, run, 0D, y, size, MaximumMathOutlinePoints, _cancellationToken);
+                return OfficeFontContours.Mutable(bounded.GetShapedTextContoursBounded(text, run, 0D, y, size, MaximumMathOutlinePoints, _cancellationToken));
             // The glyph-data seam is internal and implemented only by the bounded first-party readers.
             throw new InvalidOperationException("Math glyph construction requires bounded outlines.");
         }

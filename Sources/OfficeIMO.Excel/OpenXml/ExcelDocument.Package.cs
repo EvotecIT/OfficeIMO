@@ -289,7 +289,7 @@ namespace OfficeIMO.Excel {
             bool normalized = ExcelPackageUtilities.NormalizeContentTypes(packageStream, leaveOpen: true, maxCharactersInPart: maximum);
             cancellationToken.ThrowIfCancellationRequested();
             packageStream.Position = 0;
-            ExcelPackage package = ExcelPackage.Open(packageStream, options.AccessMode == DocumentAccessMode.ReadOnly, settings, ownsSource: false);
+            ExcelPackage package = ExcelPackage.Open(packageStream, options.AccessMode == OfficeDocumentAccessMode.ReadOnly, settings, ownsSource: false);
             try {
                 cancellationToken.ThrowIfCancellationRequested();
                 ExcelDocument document = CreateDocument(package, filePath, ownedOpenStream: packageStream,
@@ -317,7 +317,7 @@ namespace OfficeIMO.Excel {
             Stream? ownedOpenStream = null,
             bool packageContentTypesKnownNormalized = false,
             byte[]? unchangedPackageBytes = null,
-            DocumentPersistenceMode persistenceMode = DocumentPersistenceMode.Explicit) {
+            OfficeDocumentPersistenceMode persistenceMode = OfficeDocumentPersistenceMode.Explicit) {
             bool keepPackageStream = copyPackageToSourceOnDispose || copyPackageToFilePathOnDispose;
             var document = new ExcelDocument {
                 FilePath = filePath,
@@ -357,7 +357,7 @@ namespace OfficeIMO.Excel {
             bool leaveSourceStreamOpen,
             bool copyBackToFilePath,
             byte[] unchangedPackageBytes,
-            DocumentPersistenceMode persistenceMode) {
+            OfficeDocumentPersistenceMode persistenceMode) {
             ExcelPackage package = ExcelPackage.Open(normalizedStream, readOnly, loadSettings, ownsSource: false);
             ExcelDocument document;
             try {

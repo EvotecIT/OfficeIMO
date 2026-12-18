@@ -78,7 +78,7 @@ project.Save(output);
 byte[] xml = output.ToArray();
 ```
 
-Caller streams remain open. Seekable input is read from its beginning and its position is restored; non-seekable input is buffered within `MaxInputBytes`. Stream output replaces the contents of seekable writable streams. A failed stream write may leave partial output. File saves use the shared atomic file writer and configurable existing-file policy. Explicit save is the default; inherited `DocumentLoadOptions` control access and persistence policy. Disposal does not implicitly save unless automatic persistence was selected.
+Caller streams remain open. Seekable input is read from its beginning and its position is restored; non-seekable input is buffered within `MaxInputBytes`. Stream output replaces the contents of seekable writable streams. A failed stream write may leave partial output. File saves use the shared atomic file writer and configurable existing-file policy. Explicit save is the default; inherited `OfficeLoadOptions` control access and persistence policy. Disposal does not implicitly save unless automatic persistence was selected.
 
 `LoadAsync` and `SaveAsync` support asynchronous stream/file I/O. Parsing and serialization are CPU work with cancellation checkpoints. `Parse` accepts an XML string and `ToXml` returns one. Use byte or stream operations when unchanged source-byte preservation matters.
 

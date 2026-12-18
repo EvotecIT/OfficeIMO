@@ -14,8 +14,8 @@ public sealed class RecognitionEvidenceTests {
     public async Task RecognitionSurvivesNestedTransportSnapshotAndExtraction(bool nested, bool disagree) {
         var scan = new OfficeDocumentReadResult {
             Source = new() { Path = "invoice.png" },
-            OcrCandidates = [new() { Id = "scan", AssetId = "image", Location = new() { Page = 1 } }],
-            Assets = [new() { Id = "image", Kind = "image", MediaType = "image/png", PayloadBytes = [1], Location = new() { Page = 1 } }]
+            OcrCandidates = [new() { Id = "scan", AssetId = "image", Location = new() { PageNumber = 1 } }],
+            Assets = [new() { Id = "image", Kind = "image", MediaType = "image/png", PayloadBytes = [1], Location = new() { PageNumber = 1 } }]
         };
         var source = nested ? new OfficeDocumentReadResult { Source = new() { Path = "bundle.zip" },
             NestedDocuments = [new() { Path = "invoice.png", Document = scan }] } : scan;
@@ -23,7 +23,7 @@ public sealed class RecognitionEvidenceTests {
             new OcrReviewPolicy(OcrRetryMode.CompareAll, minimumWordConfidence: .98));
         var execution = nested ? await source.ApplyOcrTreeAsync(engine) : await source.ApplyOcrAsync(engine);
         var transport = OfficeDocumentReadResult.Parse(execution.Document.ToJson());
-        var document = OfficeAiDocument.FromReadResult([1], transport);
+        var document = OfficeAIDocument.FromReadResult([1], transport);
         var evidence = Assert.Single(document.Evidence);
         Assert.NotNull(evidence.Recognition);
         Assert.Equal("test-ocr", evidence.Recognition!.Provider);
@@ -35,9 +35,9 @@ public sealed class RecognitionEvidenceTests {
         Assert.Equal(disagree, evidence.Recognition.ReviewRecommended);
         Assert.Equal("invoice.png", Path.GetFileName(evidence.SourceLocation!.Path));
         var executor = new ExtractionExecutor();
-        var result = await new OfficeAiEngine(executor).RunAsync(document, new() {
-            Operation = OfficeAiOperation.ExtractFields, Instruction = "Extract the invoice total.",
-            Fields = [new("total", OfficeAiFieldType.Decimal)]
+        var result = await new OfficeAIEngine(executor).RunAsync(document, new() {
+            Operation = OfficeAIOperation.ExtractFields, Instruction = "Extract the invoice total.",
+            Fields = [new("total", OfficeAIFieldType.Decimal)]
         });
         var field = Assert.Single(result.Fields);
         Assert.Equal("42", field.NormalizedValue);
@@ -46,12 +46,12 @@ public sealed class RecognitionEvidenceTests {
         Assert.Same(evidence.Recognition, Assert.Single(field.Citations).Recognition);
         using var request = JsonDocument.Parse(executor.Input!);
         Assert.Equal("test-ocr", request.RootElement.GetProperty("evidence")[0].GetProperty("recognition").GetProperty("Provider").GetString());
-        using var report = JsonDocument.Parse(OfficeAiArtifacts.SerializeReport(document, result));
+        using var report = JsonDocument.Parse(OfficeAIArtifacts.SerializeReport(document, result));
         Assert.Equal(disagree, report.RootElement.GetProperty("result").GetProperty("fields")[0].GetProperty("recognitionReviewRequired").GetBoolean());
         string originalHash = document.SnapshotHash;
         transport.Blocks[0].Recognition = new OfficeDocumentRecognitionEvidence(provider: "other-provider");
         Assert.Equal("test-ocr", evidence.Recognition.Provider);
-        Assert.NotEqual(originalHash, OfficeAiDocument.FromReadResult([1], transport).SnapshotHash);
+        Assert.NotEqual(originalHash, OfficeAIDocument.FromReadResult([1], transport).SnapshotHash);
     }
 
     [Fact]
@@ -73,7 +73,7 @@ public sealed class RecognitionEvidenceTests {
     public void SuppliedOcrWithoutAssessmentRemainsExplicitlyUnknownAfterTransport() {
         var source = new OfficeDocumentReadResult { OcrCandidates = [new() { Id = "scan" }] };
         var enriched = source.ApplyOcrResults([new() { CandidateId = "scan", Text = "Total 42", Provider = "external", Confidence = .99 }]).Document;
-        var document = OfficeAiDocument.FromReadResult([1], OfficeDocumentReadResult.Parse(enriched.ToJson()));
+        var document = OfficeAIDocument.FromReadResult([1], OfficeDocumentReadResult.Parse(enriched.ToJson()));
         var recognition = Assert.Single(document.Evidence).Recognition!;
         Assert.Equal(.99, recognition.Confidence);
         Assert.Null(recognition.ReviewRecommended);
@@ -87,14 +87,14 @@ public sealed class RecognitionEvidenceTests {
                 new() { Text = value, Level = OcrTextSpanLevel.Word, Confidence = .99 }]
         })));
 
-    private sealed class ExtractionExecutor : IOfficeAiExecutor {
-        public OfficeAiExecutionProfile Profile { get; } = new() { Id = "test", Provider = "fixture", Model = "fixture", IsLocal = true };
+    private sealed class ExtractionExecutor : IOfficeAIExecutor {
+        public OfficeAIExecutionProfile Profile { get; } = new() { Id = "test", Provider = "fixture", Model = "fixture", IsLocal = true };
         public string? Input { get; private set; }
-        public Task<OfficeAiExecutionResponse> ExecuteAsync(OfficeAiExecutionRequest request, CancellationToken cancellationToken = default) {
+        public Task<OfficeAIExecutionResponse> ExecuteAsync(OfficeAIExecutionRequest request, CancellationToken cancellationToken = default) {
             Input = request.InputJson;
             using var input = JsonDocument.Parse(request.InputJson);
             string id = input.RootElement.GetProperty("evidence")[0].GetProperty("id").GetString()!;
-            return Task.FromResult(new OfficeAiExecutionResponse(JsonSerializer.Serialize(new {
+            return Task.FromResult(new OfficeAIExecutionResponse(JsonSerializer.Serialize(new {
                 claims = Array.Empty<object>(), blocks = Array.Empty<object>(), tables = Array.Empty<object>(),
                 fields = new { field1 = new { status = "present", rawValue = "42", evidence = new[] { new { id, quote = "Total 42" } } } }
             })));

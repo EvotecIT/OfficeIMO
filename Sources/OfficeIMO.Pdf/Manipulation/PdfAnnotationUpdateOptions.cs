@@ -12,7 +12,7 @@ public sealed class PdfAnnotationUpdateOptions : IPdfOperationCancellation {
     object IPdfOperationCancellation.CloneForOperation() => MemberwiseClone();
 
     /// <summary>Preferred mutation mode. Automatic uses a full rewrite when safe and append-only when required.</summary>
-    public PdfMutationExecutionPreference ExecutionPreference { get; set; } = PdfMutationExecutionPreference.Automatic;
+    public PdfMutationExecutionPreference ExecutionPreference { get; set; } = PdfMutationExecutionPreference.Auto;
 
     /// <summary>Replacement /Contents text. Null leaves the value unchanged.</summary>
     public string? Contents { get; set; }

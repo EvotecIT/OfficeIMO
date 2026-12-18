@@ -25,7 +25,7 @@ public class PdfDestructiveCropTests {
         Assert.Equal(PdfMutationExecutionMode.FullRewrite, result.ContentPlan.ExecutionMode);
         Assert.True(result.PreservationReport.IsPreserved, string.Join(" ", result.PreservationReport.Issues.Select(static issue => issue.Message)));
         Assert.Single(result.Renders);
-        Assert.Equal((612D, 442D), read.Pages[0].GetPageSize());
+        Assert.Equal((612D, 442D), read.Pages[0].GetPageSizeInPoints());
         Assert.Equal(string.Empty, read.Pages[0].ExtractText());
         Assert.NotEmpty(read.Pages[0].GetImages(1));
         Assert.Contains("Untouched page marker", read.Pages[1].ExtractText(), StringComparison.Ordinal);

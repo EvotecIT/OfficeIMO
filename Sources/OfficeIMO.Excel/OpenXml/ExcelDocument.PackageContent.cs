@@ -301,7 +301,7 @@ namespace OfficeIMO.Excel {
         private const string CustomPropertiesLocation = "/docProps/custom.xml";
 
         private void CollectHiddenPackageProperties(OfficeHiddenDataCollector collector) {
-            const OfficeHiddenDataKind kind = OfficeHiddenDataKind.DocumentProperties;
+            const OfficeHiddenDataKinds kind = OfficeHiddenDataKinds.DocumentProperties;
             AddCore("creator", "Author");
             AddCore("lastModifiedBy", "Last modified by");
             if (ReadMaterializedCoreDate("lastPrinted") is DateTime printed) {
@@ -333,13 +333,13 @@ namespace OfficeIMO.Excel {
                 const int cp = OfficeXmlNamespaces.CustomProperties;
                 foreach (OfficeXmlNode property in custom.Children(cp, "property").ToList()) {
                     string name = property.Attribute("name") ?? string.Empty;
-                    collector.Add(OfficeHiddenDataKind.CustomProperties, CustomPropertiesLocation, "Custom property '" + name + "'",
+                    collector.Add(OfficeHiddenDataKinds.CustomProperties, CustomPropertiesLocation, "Custom property '" + name + "'",
                         property.InnerText, () => {
                             property.Remove();
                             CustomPropertyStore.Remove(name);
                         });
                 }
-                if (collector.Removes(OfficeHiddenDataKind.CustomProperties) && custom.Children(cp, "property").ToList().Count == 0) {
+                if (collector.Removes(OfficeHiddenDataKinds.CustomProperties) && custom.Children(cp, "property").ToList().Count == 0) {
                     DeleteMaterializedPropertiesPart(customPart);
                 }
             }
@@ -358,13 +358,13 @@ namespace OfficeIMO.Excel {
                 string? reason = rootNamespace == DataMashupNamespace
                     ? "Power Query stores the workbook's queries here; delete the queries in Excel to remove it."
                     : null;
-                collector.Add(OfficeHiddenDataKind.CustomXml, part.Name, "Custom XML data part", rootNamespace,
+                collector.Add(OfficeHiddenDataKinds.CustomXml, part.Name, "Custom XML data part", rootNamespace,
                     reason == null ? () => workbook.DeletePart(part) : null, reason);
             }
 
             ExcelPartRef thumbnail = PackageRootPart(ExcelPartKind.Thumbnail);
             if (thumbnail.Exists) {
-                collector.Add(OfficeHiddenDataKind.Thumbnail, thumbnail.Name, "Document thumbnail image", null,
+                collector.Add(OfficeHiddenDataKinds.Thumbnail, thumbnail.Name, "Document thumbnail image", null,
                     () => package.DeleteRelatedPart(null, thumbnail.PackagePart!));
             }
 
@@ -373,7 +373,7 @@ namespace OfficeIMO.Excel {
             foreach (PackagePartEdge edge in EnumeratePackageParts(package)
                 .Where(edge => (package.ContentTypeOf(edge.Part) ?? string.Empty).EndsWith(".printerSettings", StringComparison.OrdinalIgnoreCase))
                 .ToList()) {
-                collector.Add(OfficeHiddenDataKind.PrinterSettings, edge.Part.Name, "Printer settings", null, () => {
+                collector.Add(OfficeHiddenDataKinds.PrinterSettings, edge.Part.Name, "Printer settings", null, () => {
                     if (edge.Owner is { } owner && package.Part(owner) is { } ownerPart) RemovePrinterSettingsReferences(package, ownerPart, edge.RelationshipId);
                     package.DeleteRelatedPart(edge.Owner, edge.RelationshipId);
                 });

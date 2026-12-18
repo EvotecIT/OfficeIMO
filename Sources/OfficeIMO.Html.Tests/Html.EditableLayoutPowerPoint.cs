@@ -104,7 +104,7 @@ public sealed class HtmlEditableLayoutPowerPointTests {
 
         using PowerPointDocument reopened = PowerPointDocument.Load(
             new MemoryStream(stream.ToArray()),
-            new PowerPointLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            new PowerPointLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
         Assert.Single(Assert.Single(reopened.Slides).Images);
     }
 
@@ -272,7 +272,7 @@ public sealed class HtmlEditableLayoutPowerPointTests {
 
         using PowerPointDocument reopened = PowerPointDocument.Load(
             new MemoryStream(stream.ToArray()),
-            new PowerPointLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            new PowerPointLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
         PowerPointSlide slide = Assert.Single(reopened.Slides);
         PowerPointTextBox positioned = Assert.Single(slide.TextBoxes, box => box.Text == "Editable positioned");
         PowerPointTextBox grid = Assert.Single(slide.TextBoxes, box => box.Text == "Grid A Grid B");

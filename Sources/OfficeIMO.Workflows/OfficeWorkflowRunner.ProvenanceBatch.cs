@@ -36,7 +36,7 @@ public sealed partial class OfficeWorkflowRunner {
             OfficeProvenanceWorkflowResult result = await RunProvenanceAsync(
                 materialized[index], batchProgress, cancellationToken).ConfigureAwait(false);
             results.Add(result);
-            if (result.Status == OfficeWorkflowStatus.Cancelled) break;
+            if (result.Status == OfficeWorkflowStatus.Canceled) break;
             if (!validatedOptions.ContinueOnFailure && !result.Succeeded) break;
         }
         return results;

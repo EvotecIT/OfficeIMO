@@ -76,7 +76,7 @@ namespace OfficeIMO.Excel {
                 return ReadObjectsStreamBufferedIterator<T>(a1Range, r1, c1, r2, c2, cols, ct, enforcePendingLimit: false).ToList();
             }
 
-            if (decided == OfficeIMO.Excel.ExcelExecutionMode.Automatic) {
+            if (decided == OfficeIMO.Excel.ExcelExecutionMode.Auto) {
                 if (ShouldUseOrderedBufferedXmlStream(rows, c1, c2)
                     && TryReadObjectsStreamOrderedXmlFast<T>(a1Range, r1, c1, r2, c2, rows, cols, ct, out var orderedRows)) {
                     ReportActual(OfficeIMO.Excel.ExcelExecutionMode.Sequential);

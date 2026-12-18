@@ -21,7 +21,7 @@ public class PdfOfficeDefaultFontPolicyTests {
         string path = Path.Combine("/Applications", "Microsoft Word.app", "Contents", "Resources", "DFonts", fileName);
         if (!File.Exists(path)) return;
         Assert.True(PdfEmbeddedFontFamily.TryFromSystem(family, out _), family);
-        Assert.NotNull(OfficeTrueTypeFont.TryLoadFontFamily(family));
+        Assert.NotNull(OfficeTrueTypeFont.LoadFontFamilyOrNull(family));
     }
 
     [Theory]

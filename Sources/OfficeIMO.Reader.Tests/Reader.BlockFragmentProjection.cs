@@ -60,7 +60,7 @@ public sealed class ReaderBlockFragmentProjectionTests {
         foreach (var document in new[] { source, OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source)) }) {
             var blocks = document.EnumerateBlocks().Where(block => !string.IsNullOrWhiteSpace(block.Text)).ToArray();
             Assert.Equal(fragments.Select(block => block.Text), blocks.Select(block => block.Text));
-            Assert.Equal(fragments.Select(block => block.Location!.Page), blocks.Select(block => block.Location!.Page));
+            Assert.Equal(fragments.Select(block => block.Location!.PageNumber), blocks.Select(block => block.Location!.PageNumber));
             Assert.All(blocks, block => Assert.NotNull(block.Region));
         }
     }
@@ -94,7 +94,7 @@ public sealed class ReaderBlockFragmentProjectionTests {
             MaxInputChunks = 1, MaxTokens = 100, OverlapTokens = 0, IncludeContextInText = false });
         var chunk = Assert.Single(hierarchy.Chunks);
         Assert.Equal("Alpha.", chunk.Text);
-        Assert.Equal(1, chunk.Location.Page);
+        Assert.Equal(1, chunk.Location.PageNumber);
         Assert.Contains(hierarchy.Diagnostics, item => item.Code == "hierarchical-input-chunk-limit");
     }
 
@@ -104,7 +104,7 @@ public sealed class ReaderBlockFragmentProjectionTests {
     [InlineData("sheet", true)]
     [InlineData("path", true)]
     public void SharedSourceIdentityRetainsContainerFragments(string container, bool useId) {
-        ReaderLocation Location(int? number) => new() { BlockAnchor = "paragraph", Page = container == "page" ? number : null,
+        ReaderLocation Location(int? number) => new() { BlockAnchor = "paragraph", PageNumber = container == "page" ? number : null,
             Slide = container == "slide" ? number : null, Sheet = container == "sheet" && number.HasValue ? "Sheet" + number : null,
             Path = container == "path" && number.HasValue ? "file" + number : null };
         OfficeDocumentBlock Block(string text, int? number) => new() { Id = useId ? "paragraph" : "", Kind = "paragraph", Text = text,
@@ -123,6 +123,6 @@ public sealed class ReaderBlockFragmentProjectionTests {
                 MaxInputChunks = 10, MaxTokens = 100, OverlapTokens = 0, IncludeContextInText = false });
             Assert.Equal(new[] { "First fragment.", "Second fragment." }, hierarchy.Chunks.Select(chunk => chunk.Text));
         }
-        Assert.Null(aggregate.Location!.Page);
+        Assert.Null(aggregate.Location!.PageNumber);
     }
 }

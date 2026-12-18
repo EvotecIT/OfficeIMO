@@ -476,8 +476,8 @@ public sealed partial class MainWindowViewModel {
         }
         PdfVerifiedRedactionResult? proof = null;
         OfficeHiddenDataOptions? sanitization = SanitizeAfterRedaction ? new OfficeHiddenDataOptions {
-            Kinds = OfficeHiddenDataKind.DocumentProperties | OfficeHiddenDataKind.Attachments |
-                OfficeHiddenDataKind.ActiveContent | OfficeHiddenDataKind.Comments
+            Kinds = OfficeHiddenDataKinds.DocumentProperties | OfficeHiddenDataKinds.Attachments |
+                OfficeHiddenDataKinds.ActiveContent | OfficeHiddenDataKinds.Comments
         } : null;
         bool succeeded = await RunMutationAsync(async token => {
             proof = await workspace.ApplyVerifiedRedactionAsync(

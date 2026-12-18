@@ -25,7 +25,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlRenderResult retained = HtmlRenderEngine.Execute(document,
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Png, options));
         HtmlRenderText[] text = EnumerateRenderVisuals(retained.Document.Pages[0].Scene).OfType<HtmlRenderText>().ToArray();
-        OfficeTrueTypeFont font = OfficeTrueTypeFont.TryLoad(fontData)!;
+        OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(fontData)!;
         int[] expectedGlyphs = OfficeArabicTextShaper.Shape(arabic).Where(IsArabicForm).Reverse().Select(scalar => {
             Assert.True(font.TryGetGlyphMetrics(scalar, out int glyph, out _));
             return glyph;

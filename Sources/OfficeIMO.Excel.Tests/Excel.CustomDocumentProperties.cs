@@ -100,7 +100,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(Convert.ToBase64String(payload), binary.VTBlob!.Text);
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 OfficeCustomProperty property = document.CustomProperties["BinaryPayload"];
                 Assert.Equal(OfficeCustomPropertyType.Binary, property.PropertyType);
                 Assert.Equal(payload, property.Binary);
@@ -141,7 +141,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 Assert.Equal("Reviewed", document.CustomProperties["Workflow"].Text);
             }
         }

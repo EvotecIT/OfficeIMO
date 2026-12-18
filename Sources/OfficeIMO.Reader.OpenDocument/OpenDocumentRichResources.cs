@@ -92,6 +92,6 @@ internal sealed class OpenDocumentRichResources {
     };
 
     private static bool Matches(ReaderLocation left, ReaderLocation right) =>
-        right.Slide.HasValue ? left.Slide == right.Slide : right.Page.HasValue ? left.Page == right.Page :
+        right.Slide.HasValue ? left.Slide == right.Slide : right.PageNumber.HasValue ? left.PageNumber == right.PageNumber :
         !string.IsNullOrWhiteSpace(right.Sheet) && string.Equals(left.Sheet, right.Sheet, StringComparison.Ordinal);
 }

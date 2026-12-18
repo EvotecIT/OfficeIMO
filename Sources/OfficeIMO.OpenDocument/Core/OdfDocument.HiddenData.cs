@@ -15,7 +15,7 @@ public abstract partial class OdfDocument {
     public OfficeHiddenDataReport InspectHiddenData() => CollectHiddenData(null);
 
     /// <summary>Removes the selected categories of metadata and hidden data, then reports what was found and what happened to each item. Save the document to keep the result.</summary>
-    /// <param name="options">Categories to remove; defaults to <see cref="OfficeHiddenDataKind.Default"/>, which keeps tracked changes, hidden content and provenance.</param>
+    /// <param name="options">Categories to remove; defaults to <see cref="OfficeHiddenDataKinds.Default"/>, which keeps tracked changes, hidden content and provenance.</param>
     public OfficeHiddenDataReport RemoveHiddenData(OfficeHiddenDataOptions? options = null) =>
         CollectHiddenData(options ?? new OfficeHiddenDataOptions());
 
@@ -52,17 +52,17 @@ public abstract partial class OdfDocument {
         AddMeta(OdfNamespaces.Meta + "editing-duration", "Total editing time");
         // LibreOffice-style generators carry the build and operating system after '$'; a plain product name identifies nobody.
         foreach (XElement generator in meta.Elements(OdfNamespaces.Meta + "generator").Where(element => element.Value.IndexOf('$') >= 0).ToList()) {
-            collector.Add(OfficeHiddenDataKind.DocumentProperties, MetaPart, "Generator with build and platform", generator.Value,
+            collector.Add(OfficeHiddenDataKinds.DocumentProperties, MetaPart, "Generator with build and platform", generator.Value,
                 () => RemoveXml(generator, MetaPart));
         }
         foreach (XElement template in meta.Elements(OdfNamespaces.Meta + "template").ToList()) {
-            collector.Add(OfficeHiddenDataKind.DocumentProperties, MetaPart, "Template",
+            collector.Add(OfficeHiddenDataKinds.DocumentProperties, MetaPart, "Template",
                 (string?)template.Attribute(OdfNamespaces.XLink + "href"), () => RemoveXml(template, MetaPart));
         }
 
         void AddMeta(XName name, string description) {
             foreach (XElement element in meta.Elements(name).ToList()) {
-                collector.Add(OfficeHiddenDataKind.DocumentProperties, MetaPart, description, element.Value, () => RemoveXml(element, MetaPart));
+                collector.Add(OfficeHiddenDataKinds.DocumentProperties, MetaPart, description, element.Value, () => RemoveXml(element, MetaPart));
             }
         }
     }
@@ -70,7 +70,7 @@ public abstract partial class OdfDocument {
     private void CollectOdfCustomProperties(OfficeHiddenDataCollector collector) {
         XElement? meta = GetExistingXml(MetaPart)?.Root?.Element(OdfNamespaces.Office + "meta");
         foreach (XElement property in meta?.Elements(OdfNamespaces.Meta + "user-defined").ToList() ?? new List<XElement>()) {
-            collector.Add(OfficeHiddenDataKind.CustomProperties, MetaPart,
+            collector.Add(OfficeHiddenDataKinds.CustomProperties, MetaPart,
                 "Custom property '" + (string?)property.Attribute(OdfNamespaces.Meta + "name") + "'", property.Value,
                 () => RemoveXml(property, MetaPart));
         }
@@ -79,7 +79,7 @@ public abstract partial class OdfDocument {
     private void CollectOdfComments(OfficeHiddenDataCollector collector) {
         foreach ((string part, XDocument document) in ContentParts()) {
             foreach (XElement annotation in Annotations(document).ToList()) {
-                collector.Add(OfficeHiddenDataKind.Comments, Locate(annotation, part),
+                collector.Add(OfficeHiddenDataKinds.Comments, Locate(annotation, part),
                     "Comment by " + (annotation.Element(OdfNamespaces.Dc + "creator")?.Value ?? "unknown author"),
                     AnnotationText(annotation), () => {
                         string? name = (string?)annotation.Attribute(OdfNamespaces.Office + "name");
@@ -129,7 +129,7 @@ public abstract partial class OdfDocument {
                     outcome = OfficeHiddenDataOutcome.Retained;
                     note = "The tracked change has no identifier the document can resolve.";
                 }
-                collector.Record(OfficeHiddenDataKind.TrackedChanges, ContentPart, description, value, outcome, note);
+                collector.Record(OfficeHiddenDataKinds.TrackedChanges, ContentPart, description, value, outcome, note);
             }
             return;
         }
@@ -138,7 +138,7 @@ public abstract partial class OdfDocument {
             OfficeHiddenDataOutcome outcome = collector.Removal == null ? OfficeHiddenDataOutcome.Found : OfficeHiddenDataOutcome.Retained;
             string? note = collector.Removal == null ? null : action == OfficeTrackedChangesAction.Keep ? keptNote
                 : "Spreadsheet tracked changes are reported only; accept or reject them in a spreadsheet application.";
-            collector.Record(OfficeHiddenDataKind.TrackedChanges, ContentPart,
+            collector.Record(OfficeHiddenDataKinds.TrackedChanges, ContentPart,
                 "Tracked " + change.Name.LocalName + " by " + (change.Descendants(OdfNamespaces.Dc + "creator").FirstOrDefault()?.Value ?? "unknown author"),
                 null, outcome, note);
         }
@@ -166,7 +166,7 @@ public abstract partial class OdfDocument {
 
         foreach (IGrouping<string, (string Name, string Location, string Part, XElement Owner)> group in authored.GroupBy(item => item.Name, StringComparer.Ordinal)) {
             if (collector.Removal != null && group.Key == collector.Removal.AnonymousAuthor) continue;
-            collector.Add(OfficeHiddenDataKind.PersonalIdentities, string.Join(", ", group.Select(item => item.Location).Distinct()),
+            collector.Add(OfficeHiddenDataKinds.PersonalIdentities, string.Join(", ", group.Select(item => item.Location).Distinct()),
                 "Author on " + group.Count().ToString(CultureInfo.InvariantCulture) + " comments or tracked changes", group.Key, () => {
                     foreach ((_, _, string part, XElement owner) in group) {
                         owner.Element(OdfNamespaces.Dc + "creator")!.Value = collector.Removal!.AnonymousAuthor;
@@ -180,7 +180,7 @@ public abstract partial class OdfDocument {
     }
 
     private void CollectOdfHiddenContent(OfficeHiddenDataCollector collector) {
-        const OfficeHiddenDataKind kind = OfficeHiddenDataKind.HiddenContent;
+        const OfficeHiddenDataKinds kind = OfficeHiddenDataKinds.HiddenContent;
         if (GetExistingXml(ContentPart) is not XDocument content) return;
         switch (this) {
             case OdtDocument:
@@ -297,7 +297,7 @@ public abstract partial class OdfDocument {
         if (this is not OdpDocument presentation) return;
         foreach (OdpSlide slide in presentation.Slides) {
             foreach (XElement notes in slide.Element.Elements(OdfNamespaces.Presentation + "notes").ToList()) {
-                collector.Add(OfficeHiddenDataKind.SpeakerNotes, "Slide '" + slide.Name + "'", "Speaker notes",
+                collector.Add(OfficeHiddenDataKinds.SpeakerNotes, "Slide '" + slide.Name + "'", "Speaker notes",
                     OdfTextCodec.ReadJoined(notes.Descendants(OdfNamespaces.Text + "p")), () => RemoveXml(notes, ContentPart));
             }
         }
@@ -305,7 +305,7 @@ public abstract partial class OdfDocument {
 
     private void CollectOdfThumbnail(OfficeHiddenDataCollector collector) {
         if (!Package.ContainsEntry(ThumbnailEntry)) return;
-        collector.Add(OfficeHiddenDataKind.Thumbnail, ThumbnailEntry, "Document thumbnail image", null, () => Package.RemoveEntry(ThumbnailEntry));
+        collector.Add(OfficeHiddenDataKinds.Thumbnail, ThumbnailEntry, "Document thumbnail image", null, () => Package.RemoveEntry(ThumbnailEntry));
     }
 
     /// <summary>Provenance and image metadata in the package and its images, through the shared asset engine.</summary>
@@ -333,7 +333,7 @@ public abstract partial class OdfDocument {
                      (string?)item.Attribute(OdfNamespaces.Config + "name") is "PrinterName" or "PrinterSetup").ToList()) {
             if (item.Value.Length == 0) continue;
             string name = (string?)item.Attribute(OdfNamespaces.Config + "name") ?? string.Empty;
-            collector.Add(OfficeHiddenDataKind.PrinterSettings, SettingsPart, name == "PrinterName" ? "Printer name" : "Printer driver setup",
+            collector.Add(OfficeHiddenDataKinds.PrinterSettings, SettingsPart, name == "PrinterName" ? "Printer name" : "Printer driver setup",
                 name == "PrinterName" ? item.Value : null, () => RemoveXml(item, SettingsPart));
         }
     }
@@ -347,7 +347,7 @@ public abstract partial class OdfDocument {
                          element.Name == OdfNamespaces.Table + "table-source" || element.Name == OdfNamespaces.Table + "cell-range-source")) {
                 string? href = (string?)element.Attribute(OdfNamespaces.XLink + "href");
                 if (href == null || !IsExternalHref(href)) continue;
-                collector.Add(OfficeHiddenDataKind.ExternalReferences, Locate(element, part), "Linked " + element.Name.LocalName.Replace('-', ' '),
+                collector.Add(OfficeHiddenDataKinds.ExternalReferences, Locate(element, part), "Linked " + element.Name.LocalName.Replace('-', ' '),
                     href, null, "The document shows this linked content; removing the link would remove the content.");
             }
         }

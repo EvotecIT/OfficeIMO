@@ -32,7 +32,7 @@ public sealed class ExcelPartMarkupAndNameVariantTests {
         string path = Path.Combine(Path.GetTempPath(), $"OfficeIMO.Excel.PartVariants.{Guid.NewGuid():N}.xlsx");
         File.WriteAllBytes(path, package);
         try {
-            using (ExcelDocument document = ExcelDocument.Load(path, new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly })) {
+            using (ExcelDocument document = ExcelDocument.Load(path, new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly })) {
                 ExcelTableInfo table = Assert.Single(document.GetTables());
                 Assert.Equal("Items", table.Name);
                 ExcelSheet sheet = document.GetSheet("Data");

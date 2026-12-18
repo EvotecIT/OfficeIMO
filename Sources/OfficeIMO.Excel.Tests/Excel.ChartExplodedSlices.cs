@@ -187,7 +187,7 @@ public sealed class ExcelChartExplodedSlicesTests {
         });
 
         Assert.Matches("<svg[^>]* width=\"[0-9.]+pt\"", System.Text.Encoding.UTF8.GetString(points.Bytes));
-        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault();
+        OfficeTrueTypeFont? font = OfficeTrueTypeFont.LoadDefaultOrNull();
         if (font?.SourcePath is { Length: > 0 } fontPath) {
             chart.TitleTextStyle(fontFamily: "Chart Scope Font");
             var scoped = new OfficeIMO.OfficeChartImageExportOptions {

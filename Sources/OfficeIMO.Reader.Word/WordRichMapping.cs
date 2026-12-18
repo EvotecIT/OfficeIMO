@@ -113,7 +113,7 @@ internal static class WordRichMapping {
                     Text = line.Text,
                     Location = new ReaderLocation {
                         Path = sourcePath,
-                        Page = pageNumber,
+                        PageNumber = pageNumber,
                         SourceBlockKind = "text-line",
                         BlockAnchor = blockId
                     },
@@ -133,7 +133,7 @@ internal static class WordRichMapping {
                 Height = snapshot.Height,
                 Location = new ReaderLocation {
                     Path = sourcePath,
-                    Page = pageNumber,
+                    PageNumber = pageNumber,
                     SourceBlockKind = "page",
                     BlockAnchor = "word-page-" + pageNumber.ToString("D4", CultureInfo.InvariantCulture)
                 },

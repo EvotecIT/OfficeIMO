@@ -68,7 +68,7 @@ public static partial class BookManuscriptImporter {
             package.MaxTotalUncompressedBytes = 128L * 1024 * 1024;
             package.MaxXmlCharactersInPart = Math.Min(maximumXmlCharactersInPart, 16L * 1024 * 1024);
             package.Macros = package.ActiveX = OfficePackageContentPolicy.Reject;
-            using WordDocument document = WordDocument.Load(stream, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly,
+            using WordDocument document = WordDocument.Load(stream, new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly,
                 MaxInputBytes = MaximumManuscriptBytes, PackageSecurity = package,
                 PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = package.MaxXmlCharactersInPart } });
             if (!forWrite && string.IsNullOrWhiteSpace(document.Properties.Title)) operation.Title ??= fallbackTitle;

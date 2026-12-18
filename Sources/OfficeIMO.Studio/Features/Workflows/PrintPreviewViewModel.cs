@@ -81,7 +81,7 @@ public sealed partial class PrintPreviewViewModel : ObservableObject, IDisposabl
             new("A3", OfficePageSizes.A3)
         ];
         OrientationChoices = [
-            Orientation(PrintOrientation.Automatic),
+            Orientation(PrintOrientation.Auto),
             Orientation(PrintOrientation.Portrait),
             Orientation(PrintOrientation.Landscape)
         ];

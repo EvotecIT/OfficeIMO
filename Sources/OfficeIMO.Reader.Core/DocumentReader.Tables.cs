@@ -77,7 +77,7 @@ internal static partial class DocumentReaderEngine {
 
     private static bool NeedsLocationFallback(ReaderLocation location) {
         return string.IsNullOrWhiteSpace(location.Path)
-            || (!location.Page.HasValue && !location.Slide.HasValue && string.IsNullOrWhiteSpace(location.Sheet));
+            || (!location.PageNumber.HasValue && !location.Slide.HasValue && string.IsNullOrWhiteSpace(location.Sheet));
     }
 
     private static ReaderLocation MergeLocation(ReaderLocation? tableLocation, ReaderLocation chunkLocation, int fallbackTableIndex) {
@@ -101,7 +101,7 @@ internal static partial class DocumentReaderEngine {
             Sheet = tableLocation?.Sheet ?? chunkLocation.Sheet,
             A1Range = tableLocation?.A1Range ?? chunkLocation.A1Range,
             Slide = tableLocation?.Slide ?? chunkLocation.Slide,
-            Page = tableLocation?.Page ?? chunkLocation.Page,
+            PageNumber = tableLocation?.PageNumber ?? chunkLocation.PageNumber,
             TableIndex = tableLocation?.TableIndex ?? fallbackTableIndex
         };
     }
@@ -141,8 +141,8 @@ internal static partial class DocumentReaderEngine {
             return "-sheet-" + location.Sheet;
         }
 
-        if (location.Page.HasValue) {
-            return "-page-" + location.Page.Value.ToString("D4", CultureInfo.InvariantCulture);
+        if (location.PageNumber.HasValue) {
+            return "-page-" + location.PageNumber.Value.ToString("D4", CultureInfo.InvariantCulture);
         }
 
         if (location.Slide.HasValue) {
@@ -153,7 +153,7 @@ internal static partial class DocumentReaderEngine {
     }
 
     private static string BuildTableSelectionSuffix(ReaderLocation? location) {
-        if (location?.Page == null || location.SourceBlockIndex == null || location.SourceBlockIndex.Value <= 0) {
+        if (location?.PageNumber == null || location.SourceBlockIndex == null || location.SourceBlockIndex.Value <= 0) {
             return string.Empty;
         }
 

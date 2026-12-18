@@ -44,7 +44,7 @@ public partial class PdfReaderAndFooterRegressionTests {
         var doc = PdfReadDocument.Open(pdfBytes);
 
         Assert.Single(doc.Pages);
-        var (width, height) = doc.Pages[0].GetPageSize();
+        var (width, height) = doc.Pages[0].GetPageSizeInPoints();
         Assert.Equal(500, width);
         Assert.Equal(700, height);
     }
@@ -56,7 +56,7 @@ public partial class PdfReaderAndFooterRegressionTests {
         var doc = PdfReadDocument.Open(pdfBytes);
 
         Assert.Single(doc.Pages);
-        var (width, height) = doc.Pages[0].GetPageSize();
+        var (width, height) = doc.Pages[0].GetPageSizeInPoints();
         Assert.Equal(300, width);
         Assert.Equal(400, height);
     }
@@ -68,7 +68,7 @@ public partial class PdfReaderAndFooterRegressionTests {
         var doc = PdfReadDocument.Open(pdfBytes);
 
         Assert.Single(doc.Pages);
-        var (width, height) = doc.Pages[0].GetPageSize();
+        var (width, height) = doc.Pages[0].GetPageSizeInPoints();
         Assert.Equal(520, width);
         Assert.Equal(710, height);
     }
@@ -80,7 +80,7 @@ public partial class PdfReaderAndFooterRegressionTests {
         var doc = PdfReadDocument.Open(pdfBytes);
 
         Assert.Single(doc.Pages);
-        var (width, height) = doc.Pages[0].GetPageSize();
+        var (width, height) = doc.Pages[0].GetPageSizeInPoints();
         Assert.Equal(320, width);
         Assert.Equal(410, height);
     }

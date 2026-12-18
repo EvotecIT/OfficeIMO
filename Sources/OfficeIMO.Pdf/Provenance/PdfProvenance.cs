@@ -60,12 +60,12 @@ public static partial class PdfProvenance {
 
     /// <summary>Inspects a bounded PDF file.</summary>
     public static OfficeProvenanceReport InspectFile(
-        string filePath,
+        string path,
         OfficeProvenanceOptions? options = null,
         PdfLoadOptions? readOptions = null) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
         options ??= new OfficeProvenanceOptions();
-        byte[] pdf = ReadBounded(filePath, options.MaxAssetBytes, options.CancellationToken);
+        byte[] pdf = ReadBounded(path, options.MaxAssetBytes, options.CancellationToken);
         return Inspect(pdf, options, readOptions);
     }
 

@@ -13,7 +13,7 @@ namespace OfficeIMO.PowerPoint {
             }
 
             using PowerPointDocument presentation = Load(templatePath,
-                new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+                new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
             return presentation.InspectTemplate();
         }
 

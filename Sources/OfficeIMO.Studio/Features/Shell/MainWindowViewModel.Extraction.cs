@@ -47,7 +47,7 @@ public sealed partial class MainWindowViewModel {
                     result = await workspace.ExtractAsync(selectedPages, destination, token, progress, output, _publicationGuard).ConfigureAwait(true);
                     job.Complete(result.Status, result.OutputPath, result.Summary, result.Recovery);
                 } catch (OperationCanceledException) when (token.IsCancellationRequested) {
-                    job?.Complete(OfficeWorkflowStatus.Cancelled, null, UiText("Workspace.OperationCancelled"));
+                    job?.Complete(OfficeWorkflowStatus.Canceled, null, UiText("Workspace.OperationCancelled"));
                     throw;
                 } catch (Exception error) {
                     // The shared runner returns publication failures and uncertainty as typed results.

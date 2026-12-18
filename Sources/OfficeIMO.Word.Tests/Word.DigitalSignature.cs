@@ -97,7 +97,7 @@ namespace OfficeIMO.Tests {
 
             AddDigitalSignatureMetadata(filePath, signatureBytes);
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordSignatureInfo signatures = document.InspectSignatures();
 
                 Assert.True(signatures.HasSignatures);
@@ -154,7 +154,7 @@ namespace OfficeIMO.Tests {
                     includeXadesSigningTime: true,
                     xadesSigningTimeValue: xadesTimestampValue));
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordSignaturePartInfo signaturePart = Assert.Single(document.InspectSignatures().SignatureParts);
 
                 Assert.Equal(2, signaturePart.Timestamps.Count);
@@ -178,7 +178,7 @@ namespace OfficeIMO.Tests {
             string sourcePath = GetFixtureDoc(Path.Combine("Word", "PremiumGaps", "DigitalSignatures", "signed-valid.docx"));
             Assert.True(File.Exists(sourcePath), $"Missing signed DOCX fixture: {sourcePath}");
 
-            using (WordDocument document = WordDocument.Load(sourcePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(sourcePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordSignatureInfo signatures = document.InspectSignatures();
 
                 Assert.True(signatures.HasSignatures);
@@ -280,7 +280,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_DigitalSignature_MetadataInspectionDefersTransformAwareDigestsToValidation() {
             string sourcePath = GetFixtureDoc(Path.Combine("Word", "PremiumGaps", "DigitalSignatures", "signed-valid.docx"));
-            using (WordDocument document = WordDocument.Load(sourcePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(sourcePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordSignatureReferenceInfo[] inspectedTransformedReferences = document.InspectSignatures().SignatureParts
                     .SelectMany(part => part.SignedReferences)
                     .Where(reference => reference.TransformAlgorithms.Count > 0)
@@ -998,7 +998,7 @@ namespace OfficeIMO.Tests {
                 Assert.NotNull(package.ExtendedFilePropertiesPart?.Properties?.DigitalSignature);
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 WordFeatureFinding signatures = Assert.Single(document.InspectFeatures().FindFeatures("Digital signatures"));
 
                 Assert.Equal(OfficeFeatureSupportLevel.PartiallyEditable, signatures.SupportLevel);
@@ -1050,7 +1050,7 @@ namespace OfficeIMO.Tests {
                 document.Save(new WordSaveOptions { SignatureMutationPolicy = OfficeSignatureMutationPolicy.PreserveSignatureMarkup });
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 Assert.Contains(document.Paragraphs, paragraph => paragraph.Text == "Mutation after signing");
                 Assert.True(document.InspectSignatures().HasSignatures);
             }
@@ -1106,7 +1106,7 @@ namespace OfficeIMO.Tests {
                 Assert.Null(package.ExtendedFilePropertiesPart?.Properties?.DigitalSignature);
             }
 
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 Assert.Contains(document.Paragraphs, paragraph => paragraph.Text == "Second save");
                 Assert.False(document.InspectSignatures().HasSignatures);
             }
@@ -1214,13 +1214,13 @@ namespace OfficeIMO.Tests {
             AddDigitalSignatureMetadata(filePath, signatureBytes);
 
             WordDocument loaded = WordDocument.Load(filePath, new WordLoadOptions {
-                PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose
+                PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose
             });
             loaded.AddParagraph("Mutation that should not autosave");
             Assert.Throws<WordSignatureSavePolicyException>(() => loaded.Dispose());
 
             Assert.False(filePath.IsFileLocked());
-            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 Assert.DoesNotContain(document.Paragraphs, paragraph => paragraph.Text == "Mutation that should not autosave");
                 Assert.True(document.InspectSignatures().HasSignatures);
             }
@@ -1401,7 +1401,7 @@ namespace OfficeIMO.Tests {
 
             string existingSignatureUri;
             using (WordDocument original = WordDocument.Load(filePath, new WordLoadOptions {
-                AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly
+                AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly
             })) {
                 existingSignatureUri = Assert.Single(original.InspectSignatures().SignatureParts).Uri;
             }

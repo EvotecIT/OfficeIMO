@@ -105,7 +105,7 @@ public partial class Html {
         word.AddParagraph("Fragment body");
         WordHtmlExportOptions wordOptions = new WordHtmlExportOptions();
         wordOptions.DocumentOutput.Shell = OfficeHtmlShell.Fragment;
-        wordOptions.AdditionalMetaTags.Add(("review-id", "discarded-in-fragment"));
+        wordOptions.AdditionalMetaTags.Add(new WordHtmlMetaTag("review-id", "discarded-in-fragment"));
 
         HtmlTextConversionResult wordResult = word.ConvertToHtmlWithEvidence(wordOptions);
 

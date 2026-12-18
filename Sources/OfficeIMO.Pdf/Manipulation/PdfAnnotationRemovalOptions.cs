@@ -11,7 +11,7 @@ public sealed class PdfAnnotationRemovalOptions : IPdfOperationCancellation {
     object IPdfOperationCancellation.CloneForOperation() => MemberwiseClone();
 
     /// <summary>Preferred mutation mode. Automatic uses a full rewrite when safe and append-only when required.</summary>
-    public PdfMutationExecutionPreference ExecutionPreference { get; set; } = PdfMutationExecutionPreference.Automatic;
+    public PdfMutationExecutionPreference ExecutionPreference { get; set; } = PdfMutationExecutionPreference.Auto;
 
     /// <summary>Specific annotation object number to remove. When omitted, other filters decide the match.</summary>
     public int? ObjectNumber { get; set; }

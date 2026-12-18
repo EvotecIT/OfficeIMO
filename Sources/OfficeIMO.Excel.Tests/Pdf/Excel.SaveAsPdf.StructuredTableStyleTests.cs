@@ -121,7 +121,7 @@ public partial class Excel {
 
         using ExcelDocument document = ExcelDocument.Load(
             workbookPath,
-            new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         var worksheetPart = Assert.Single(OfficeIMO.Excel.OpenXml.ExcelPartRef.WorksheetParts(document));
         Assert.False(worksheetPart.IsRootLoaded);
 
@@ -242,7 +242,7 @@ public partial class Excel {
 
         using ExcelDocument document = ExcelDocument.Load(
             workbookPath,
-            new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         PdfCore.PdfDocumentConversionResult conversion = document.ConvertToPdfWithEvidence(new ExcelPdfExportOptions {
             IncludeSheetHeadings = false,
             MaxRowsPerSheet = 2,

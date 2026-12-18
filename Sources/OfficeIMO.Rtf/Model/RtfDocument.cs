@@ -416,7 +416,7 @@ public sealed partial class RtfDocument {
     }
 
     /// <summary>Adds a file table reference and returns it.</summary>
-    public RtfFileReference AddFileReference(string path, RtfFileSource sources = RtfFileSource.Ntfs) {
+    public RtfFileReference AddFileReference(string path, RtfFileSources sources = RtfFileSources.Ntfs) {
         ArgumentNullException.ThrowIfNull(path);
 
         int id = _fileReferences.Count == 0 ? 0 : _fileReferences.Max(file => file.Id) + 1;

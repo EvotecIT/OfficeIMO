@@ -128,8 +128,8 @@ public sealed class OpenDocumentPdfConversionContracts {
         PdfDocument reopened = PdfDocument.Load(new System.IO.MemoryStream(pdf.ToBytes()));
 
         Assert.Equal(2, reopened.Pages.Count);
-        Assert.Equal(source.PageWidth.ToPoints(), reopened.Pages[1].GetPageSize().Width, 0);
-        Assert.Equal(source.PageHeight.ToPoints(), reopened.Pages[1].GetPageSize().Height, 0);
+        Assert.Equal(source.PageWidth.ToPoints(), reopened.Pages[1].GetPageSize().Width.ToPoints(), 0);
+        Assert.Equal(source.PageHeight.ToPoints(), reopened.Pages[1].GetPageSize().Height.ToPoints(), 0);
         Assert.Equal("Quarterly overview Region Revenue North 1200", NormalizedText(reopened.Pages[0].ExtractText()));
         Assert.Equal("Second slide details", NormalizedText(reopened.Pages[1].ExtractText()));
         Assert.Single(reopened.Images.Extract());

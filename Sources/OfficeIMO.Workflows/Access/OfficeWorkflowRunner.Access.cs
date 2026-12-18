@@ -79,7 +79,7 @@ public sealed partial class OfficeWorkflowRunner {
     }
 
     private static void ValidateAccessOutput(Stream stream, string extension, long limit, CancellationToken token) {
-        var load = new AccessLoadOptions { AccessMode = DocumentAccessMode.ReadOnly };
+        var load = new AccessLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly };
         load.MaxInputBytes = Math.Min(load.MaxInputBytes, limit);
         using var reopened = AccessDocument.Load(stream, load, token);
         if (reopened.Profile != (extension == ".mdb" ? AccessFormatProfile.Jet4 : AccessFormatProfile.Ace12) ||

@@ -9,7 +9,7 @@ public interface IEntityRecognizer {
     /// <summary>Schemes this recognizer can submit.</summary>
     IReadOnlyList<EntityScheme> Schemes { get; }
     /// <summary>Token shapes used by this recognizer.</summary>
-    EntityTokenShape Shapes { get; }
+    EntityTokenShapes Shapes { get; }
     /// <summary>Examines tokens and submits validated readings from the current segment.</summary>
     void Recognize(EntityRecognitionContext context);
 }

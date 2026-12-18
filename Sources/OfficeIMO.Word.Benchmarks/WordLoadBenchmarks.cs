@@ -14,8 +14,8 @@ public class WordLoadBenchmarks {
     [Params(50, 500)]
     public int ImageCount { get; set; }
 
-    [Params(DocumentAccessMode.ReadOnly, DocumentAccessMode.ReadWrite)]
-    public DocumentAccessMode AccessMode { get; set; }
+    [Params(OfficeDocumentAccessMode.ReadOnly, OfficeDocumentAccessMode.ReadWrite)]
+    public OfficeDocumentAccessMode AccessMode { get; set; }
 
     internal int InputBytes => _document.Length;
 

@@ -63,7 +63,7 @@ public sealed partial class MainWindowViewModel {
                     importedCount = await workspace.ApplyImportAsync(preparation, selections, position, token, progress).ConfigureAwait(true);
                     job.Complete(OfficeWorkflowStatus.Completed, null, UiFormat("Workspace.ImportedPages", importedCount, selections.Length));
                 } catch (OperationCanceledException) when (token.IsCancellationRequested) {
-                    job.Complete(OfficeWorkflowStatus.Cancelled, null, UiText("Workspace.OperationCancelled")); throw;
+                    job.Complete(OfficeWorkflowStatus.Canceled, null, UiText("Workspace.OperationCancelled")); throw;
                 } catch (Exception error) { job.Complete(OfficeWorkflowStatus.Failed, null, error.Message); throw; }
             }, cancellationToken).ConfigureAwait(true);
             if (succeeded && ReferenceEquals(workspace, _workspace) && !_disposed) {

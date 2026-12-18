@@ -147,7 +147,7 @@ public partial class Word {
         byte[] original = File.ReadAllBytes(sourcePath);
         var options = new WordDocumentConversionOptions {
             Theme = ThemeForWordProof(),
-            LoadOptions = new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly, PersistenceMode = DocumentPersistenceMode.SaveOnDispose },
+            LoadOptions = new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly, PersistenceMode = OfficeDocumentPersistenceMode.SaveOnDispose },
             FileConflict = OfficeFileConflictPolicy.Replace
         };
         WordDocumentConversionReport analysis = await WordDocument.AnalyzeConversionAsync(sourcePath, destination, options);

@@ -76,7 +76,7 @@ internal static partial class DocumentReaderEngine {
     }
 
     private static bool IsSameContainer(ReaderLocation left, ReaderLocation right) {
-        if (right.Page.HasValue) return left.Page == right.Page;
+        if (right.PageNumber.HasValue) return left.PageNumber == right.PageNumber;
         if (right.Slide.HasValue) return left.Slide == right.Slide;
         if (!string.IsNullOrWhiteSpace(right.Sheet)) return string.Equals(left.Sheet, right.Sheet, StringComparison.Ordinal);
         return false;

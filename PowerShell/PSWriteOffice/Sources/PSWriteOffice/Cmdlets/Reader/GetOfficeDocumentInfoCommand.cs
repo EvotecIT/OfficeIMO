@@ -89,7 +89,13 @@ public sealed class GetOfficeDocumentInfoCommand : OfficeInputCmdlet {
                 IReadOnlyList<string> paths = ResolveInputs(literalInputs, literal: true);
                 await RunBatchAsync(paths, (path, token) => Task.FromResult<object?>(OfficeDocument.Inspect(path, _options, token)), "Inspecting documents");
             } else {
-                try { WriteObject(OfficeDocument.Inspect(value, _options, CancelToken)); }
+                try {
+                    WriteObject(value switch {
+                        IOfficeDocument document => OfficeDocument.Inspect(document, _options, CancelToken),
+                        OfficeIMO.Reader.OfficeDocumentReadResult read => OfficeDocument.Inspect(read, _options, CancelToken),
+                        _ => throw new NotSupportedException("Live inspection is not available for " + value.GetType().FullName + ".")
+                    });
+                }
                 catch (Exception error) when (error is not (OperationCanceledException or PipelineStoppedException or ActionPreferenceStopException)) {
                     WriteError(OfficeError.Create(error, "inspection-failed", value));
                 }

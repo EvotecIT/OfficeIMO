@@ -39,14 +39,14 @@ var security = OfficePackageSecurityOptions.UntrustedDefaults;
 using ExcelDocument workbook = ExcelDocument.Load(
     "incoming.xlsb",
     new ExcelLoadOptions {
-        AccessMode = DocumentAccessMode.ReadOnly,
+        AccessMode = OfficeDocumentAccessMode.ReadOnly,
         PackageSecurity = security
     });
 
 using WordDocument document = WordDocument.Load(
     "incoming.docx",
     new WordLoadOptions {
-        AccessMode = DocumentAccessMode.ReadOnly,
+        AccessMode = OfficeDocumentAccessMode.ReadOnly,
         PackageSecurity = security
     });
 ```

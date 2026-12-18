@@ -11,7 +11,7 @@ internal static class AccessReaderAdapter {
         ReaderAccessOptions options, CancellationToken token) {
         bool tablesOnly = options.TableNames.Count != 0 && options.ObjectNames.Count == 0;
         var load = new AccessLoadOptions {
-            AccessMode = DocumentAccessMode.ReadOnly,
+            AccessMode = OfficeDocumentAccessMode.ReadOnly,
             TableNames = tablesOnly ? options.TableNames : null,
             DecodeApplicationObjects = !tablesOnly,
             // Permit one lookahead so the aggregate reader guard owns the reported limit.

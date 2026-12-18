@@ -2,6 +2,8 @@
 namespace OfficeIMO.Word {
     /// <summary>Detached structural and metadata snapshot of a Word document.</summary>
     public sealed class WordDocumentInfo {
+        internal WordDocumentInfo() { }
+
         private readonly List<WordSectionInfo> _sections = new List<WordSectionInfo>();
 
         /// <summary>Gets the file path currently associated with the document, when one exists.</summary>
@@ -27,6 +29,8 @@ namespace OfficeIMO.Word {
 
     /// <summary>Page setup, headers, footers, and body elements for one Word section.</summary>
     public sealed class WordSectionInfo {
+        internal WordSectionInfo() { }
+
         private readonly List<WordBlockInfo> _elements = new List<WordBlockInfo>();
 
         /// <summary>Gets the zero-based section index.</summary>
@@ -122,8 +126,7 @@ namespace OfficeIMO.Word {
         private readonly List<WordInlineFieldInfo> _fields = new List<WordInlineFieldInfo>();
         private readonly List<WordTabStopInfo> _tabStops = new List<WordTabStopInfo>();
 
-        /// <summary>Creates an empty paragraph snapshot.</summary>
-        public WordParagraphInfo() : base("paragraph") {
+        internal WordParagraphInfo() : base("paragraph") {
         }
 
         /// <summary>Gets text extracted from the paragraph's runs, including text hidden by run formatting.</summary>
@@ -220,6 +223,8 @@ namespace OfficeIMO.Word {
 
     /// <summary>A simple Word field in a paragraph's inline order.</summary>
     public sealed class WordInlineFieldInfo {
+        internal WordInlineFieldInfo() { }
+
         /// <summary>Number of ordinary runs before this field.</summary>
         public int RunIndex { get; internal set; }
         /// <summary>Raw field instruction.</summary>
@@ -246,6 +251,8 @@ namespace OfficeIMO.Word {
 
     /// <summary>Extracted text, character formatting, links, notes, and images for one Word run.</summary>
     public sealed class WordRunInfo {
+        internal WordRunInfo() { }
+
         internal IReadOnlyDictionary<int, WordBreakType>? NonTextBreaks { get; set; }
         internal IReadOnlyList<WordPositionedImageSnapshot> PositionedImages { get; set; } = Array.Empty<WordPositionedImageSnapshot>();
         /// <summary>Gets text extracted from the run, including text hidden by run formatting.</summary>
@@ -304,6 +311,8 @@ namespace OfficeIMO.Word {
 
     /// <summary>Paragraph content for one referenced Word footnote.</summary>
     public sealed class WordFootnoteInfo {
+        internal WordFootnoteInfo() { }
+
         private readonly List<WordParagraphInfo> _paragraphs = new List<WordParagraphInfo>();
 
         /// <summary>Gets the footnote identifier from the reference element.</summary>
@@ -319,6 +328,8 @@ namespace OfficeIMO.Word {
 
     /// <summary>Paragraph content for one referenced Word endnote.</summary>
     public sealed class WordEndnoteInfo {
+        internal WordEndnoteInfo() { }
+
         private readonly List<WordParagraphInfo> _paragraphs = new List<WordParagraphInfo>();
 
         /// <summary>Gets the endnote identifier from the reference element.</summary>
@@ -334,6 +345,8 @@ namespace OfficeIMO.Word {
 
     /// <summary>Embedded image content, dimensions, accessibility text, and layout.</summary>
     public sealed class WordInlineImageInfo {
+        internal WordInlineImageInfo() { }
+
         /// <summary>Gets available image-origin text, such as a caller-supplied path or file name, a linked URI, or no value for package-loaded images.</summary>
         public string? FilePath { get; internal set; }
         /// <summary>Gets the image file name.</summary>
@@ -358,6 +371,8 @@ namespace OfficeIMO.Word {
 
     /// <summary>Ordered paragraphs and tables from one header or footer part.</summary>
     public sealed class WordHeaderFooterInfo {
+        internal WordHeaderFooterInfo() { }
+
         private readonly List<WordBlockInfo> _elements = new List<WordBlockInfo>();
 
         /// <summary>Gets whether the story is a header or footer.</summary>
@@ -384,8 +399,7 @@ namespace OfficeIMO.Word {
         private readonly List<WordTableRowInfo> _rows = new List<WordTableRowInfo>();
         private readonly List<OfficeLength> _columnWidths = new List<OfficeLength>();
 
-        /// <summary>Creates an empty table snapshot.</summary>
-        public WordTableInfo() : base("table") {
+        internal WordTableInfo() : base("table") {
         }
 
         /// <summary>Gets the row count.</summary>
@@ -423,6 +437,8 @@ namespace OfficeIMO.Word {
 
     /// <summary>Physical cell elements from one table row, in source order.</summary>
     public sealed class WordTableRowInfo {
+        internal WordTableRowInfo() { }
+
         private readonly List<WordTableCellInfo> _cells = new List<WordTableCellInfo>();
 
         /// <summary>Gets the zero-based row index.</summary>
@@ -438,6 +454,8 @@ namespace OfficeIMO.Word {
 
     /// <summary>Logical span, borders, shading, and paragraph content for one table cell.</summary>
     public sealed class WordTableCellInfo {
+        internal WordTableCellInfo() { }
+
         private readonly List<WordParagraphInfo> _paragraphs = new List<WordParagraphInfo>();
         private List<WordBlockInfo>? _orderedContent;
 
@@ -481,6 +499,8 @@ namespace OfficeIMO.Word {
 
     /// <summary>Style, color, and width of one table-cell border.</summary>
     public sealed class WordTableCellBorderInfo {
+        internal WordTableCellBorderInfo() { }
+
         /// <summary>Gets the authored Word border style.</summary>
         public WordBorderStyle? Style { get; internal set; }
         /// <summary>Gets the authored border color; automatic color reads as <see langword="null"/>.</summary>
@@ -491,6 +511,8 @@ namespace OfficeIMO.Word {
 
     /// <summary>Style, color, width, and spacing of one paragraph border.</summary>
     public sealed class WordParagraphBorderInfo {
+        internal WordParagraphBorderInfo() { }
+
         /// <summary>Gets the authored Word border style.</summary>
         public WordBorderStyle? Style { get; internal set; }
         /// <summary>Gets the authored border color; automatic color reads as <see langword="null"/>.</summary>
@@ -503,6 +525,8 @@ namespace OfficeIMO.Word {
 
     /// <summary>Alignment, leader, and position of an explicit paragraph tab stop.</summary>
     public sealed class WordTabStopInfo {
+        internal WordTabStopInfo() { }
+
         /// <summary>Gets tab-stop alignment.</summary>
         public WordTabAlignment Alignment { get; internal set; }
         /// <summary>Gets the leader character style.</summary>

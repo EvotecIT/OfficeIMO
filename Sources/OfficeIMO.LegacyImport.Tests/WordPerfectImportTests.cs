@@ -225,7 +225,7 @@ public sealed class WordPerfectImportTests {
         using WordProcessorImportResult result = Import(GraphicDocument(unsupported));
         Assert.Empty(result.Value.Images);
         Assert.Contains(result.Report.Findings, finding => finding.Code == "wordperfect-graphic-profile");
-        Assert.Equal(LegacyInertContentKind.None, result.Report.InertContent);
+        Assert.Equal(LegacyInertContentKinds.None, result.Report.InertContent);
     }
 
     [Fact]

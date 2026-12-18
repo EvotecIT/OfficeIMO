@@ -104,7 +104,7 @@ namespace OfficeIMO.Excel {
 
         private bool ShouldProjectPowerShellRowsInParallel(int rowCount) {
             ExcelExecutionMode mode = EffectiveExecution.Mode;
-            if (mode == ExcelExecutionMode.Automatic) {
+            if (mode == ExcelExecutionMode.Auto) {
                 mode = EffectiveExecution.Decide("InsertObjects.PowerShellProjection", rowCount);
             }
 

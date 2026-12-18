@@ -51,7 +51,7 @@ public sealed class ReaderPdfModularTests {
             Assert.Equal("pdf", c.Diagnostics!.SourceKind);
             Assert.Equal(2, c.Diagnostics.PageCount);
             Assert.Equal(2, c.Diagnostics.SelectedPageCount);
-            Assert.Equal(c.Location.Page, c.Diagnostics.PageNumber);
+            Assert.Equal(c.Location.PageNumber, c.Diagnostics.PageNumber);
             Assert.False(c.Diagnostics.HasSecurityState);
             Assert.False(c.Diagnostics.HasEncryption);
             Assert.False(c.Diagnostics.HasSignatures);
@@ -91,8 +91,8 @@ public sealed class ReaderPdfModularTests {
             Assert.Equal(0D, c.Diagnostics.SelectedFormWidgetAppearanceStateCoverage);
             Assert.Equal(0, c.Diagnostics.SelectedFormWidgetNormalAppearanceStateCount);
         });
-        Assert.Contains(chunks, c => c.Location.Page == 1 && (c.Markdown ?? c.Text).Contains("Reader PDF page one", StringComparison.Ordinal));
-        Assert.Contains(chunks, c => c.Location.Page == 2 && (c.Markdown ?? c.Text).Contains("Reader PDF page two", StringComparison.Ordinal));
+        Assert.Contains(chunks, c => c.Location.PageNumber == 1 && (c.Markdown ?? c.Text).Contains("Reader PDF page one", StringComparison.Ordinal));
+        Assert.Contains(chunks, c => c.Location.PageNumber == 2 && (c.Markdown ?? c.Text).Contains("Reader PDF page two", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -148,7 +148,7 @@ public sealed class ReaderPdfModularTests {
             }).ToList();
 
         var chunk = Assert.Single(chunks);
-        Assert.Equal(2, chunk.Location.Page);
+        Assert.Equal(2, chunk.Location.PageNumber);
         Assert.Contains("Reader PDF page two", chunk.Markdown ?? chunk.Text, StringComparison.Ordinal);
         Assert.DoesNotContain("Reader PDF page one", chunk.Markdown ?? chunk.Text, StringComparison.Ordinal);
     }
@@ -165,7 +165,7 @@ public sealed class ReaderPdfModularTests {
             }).ToList();
 
         var chunk = Assert.Single(chunks);
-        Assert.Equal(2, chunk.Location.Page);
+        Assert.Equal(2, chunk.Location.PageNumber);
         Assert.Contains("Reader PDF page two", chunk.Markdown ?? chunk.Text, StringComparison.Ordinal);
         Assert.DoesNotContain("Reader PDF page one", chunk.Markdown ?? chunk.Text, StringComparison.Ordinal);
     }
@@ -189,7 +189,7 @@ public sealed class ReaderPdfModularTests {
                 LoadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(2) }
             }).ToList());
 
-        Assert.Equal(2, chunk.Location.Page);
+        Assert.Equal(2, chunk.Location.PageNumber);
         Assert.NotNull(chunk.Diagnostics);
         Assert.False(chunk.Diagnostics!.HasOpenAction);
         Assert.Null(chunk.Actions);
@@ -219,8 +219,8 @@ public sealed class ReaderPdfModularTests {
         Assert.Contains("Reader PDF page two", result.Markdown, StringComparison.Ordinal);
         Assert.Equal(2, result.Pages.Count);
         Assert.Equal(2, result.Chunks.Count);
-        Assert.Contains(result.Blocks, block => block.Location.Page == 1 && block.Text.Contains("Reader PDF page one", StringComparison.Ordinal));
-        Assert.Contains(result.Blocks, block => block.Location.Page == 2 && block.Text.Contains("Reader PDF page two", StringComparison.Ordinal));
+        Assert.Contains(result.Blocks, block => block.Location.PageNumber == 1 && block.Text.Contains("Reader PDF page one", StringComparison.Ordinal));
+        Assert.Contains(result.Blocks, block => block.Location.PageNumber == 2 && block.Text.Contains("Reader PDF page two", StringComparison.Ordinal));
         Assert.All(result.Pages, page => Assert.NotEmpty(page.Blocks));
     }
 
@@ -253,7 +253,7 @@ public sealed class ReaderPdfModularTests {
                     Text = "Sample",
                     Location = new ReaderLocation {
                         Path = "sample.pdf",
-                        Page = 1,
+                        PageNumber = 1,
                         BlockAnchor = "page-1-block-1"
                     }
                 }
@@ -389,7 +389,7 @@ public sealed class ReaderPdfModularTests {
         Assert.Equal("FreeText", annotation.Name);
         Assert.Equal("Reader styled note", annotation.Value);
         Assert.Equal("5", annotation.SourceObjectId);
-        Assert.Equal(1, annotation.Location!.Page);
+        Assert.Equal(1, annotation.Location!.PageNumber);
         Assert.Equal("annotation", annotation.Location.SourceBlockKind);
         Assert.Equal("5", annotation.Attributes["objectNumber"]);
         Assert.Equal("FreeText", annotation.Attributes["subtype"]);
@@ -452,7 +452,7 @@ public sealed class ReaderPdfModularTests {
             });
 
         Assert.Equal(new int?[] { 2, 1 }, result.Pages.Select(page => page.Number).ToArray());
-        Assert.Equal(new int?[] { 2, 1 }, result.Chunks.Select(chunk => chunk.Location.Page).ToArray());
+        Assert.Equal(new int?[] { 2, 1 }, result.Chunks.Select(chunk => chunk.Location.PageNumber).ToArray());
         Assert.Contains("Reader PDF page two", result.Markdown, StringComparison.Ordinal);
         Assert.Contains("Reader PDF page one", result.Markdown, StringComparison.Ordinal);
     }
@@ -506,12 +506,12 @@ public sealed class ReaderPdfModularTests {
             entry.Category == "pdf.outline" &&
             entry.Name == "Catalog Root" &&
             entry.Attributes["level"] == "1" &&
-            entry.Location?.Page == 1);
+            entry.Location?.PageNumber == 1);
         Assert.Contains(result.Metadata, entry =>
             entry.Category == "pdf.destination" &&
             entry.Name == "Details" &&
             entry.Attributes["pageNumber"] == "1" &&
-            entry.Location?.Page == 1);
+            entry.Location?.PageNumber == 1);
 
         string json = result.ToJson();
         using JsonDocument document = JsonDocument.Parse(json);
@@ -1093,7 +1093,7 @@ public sealed class ReaderPdfModularTests {
             }).ToList();
 
         Assert.Equal(2, chunks.Count);
-        Assert.All(chunks, chunk => Assert.Equal(1, chunk.Location.Page));
+        Assert.All(chunks, chunk => Assert.Equal(1, chunk.Location.PageNumber));
         Assert.Equal(chunks.Count, chunks.Select(chunk => chunk.Id).Distinct(StringComparer.Ordinal).Count());
         Assert.Equal(chunks.Count, chunks.Select(chunk => chunk.Location.BlockAnchor).Distinct(StringComparer.Ordinal).Count());
     }
@@ -1164,7 +1164,7 @@ public sealed class ReaderPdfModularTests {
             },
             readerOptions: new ReaderOptions { MaxChars = 8_000 }).ToList());
 
-        Assert.Equal(2, chunk.Location.Page);
+        Assert.Equal(2, chunk.Location.PageNumber);
         Assert.NotNull(chunk.Diagnostics);
         Assert.True(chunk.Diagnostics!.HasCatalogActions);
         Assert.True(chunk.Diagnostics.HasActiveContent);
@@ -1239,7 +1239,7 @@ public sealed class ReaderPdfModularTests {
         Assert.NotNull(chunk.Tables);
         var table = Assert.Single(chunk.Tables!);
         Assert.NotNull(table.Location);
-        Assert.Equal(1, table.Location!.Page);
+        Assert.Equal(1, table.Location!.PageNumber);
         Assert.Equal(0, table.Location.TableIndex);
         Assert.Equal("table", table.Location.SourceBlockKind);
         Assert.Equal("page-1-selection-0000-table-0", table.Location.BlockAnchor);
@@ -1306,7 +1306,7 @@ public sealed class ReaderPdfModularTests {
         OfficeDocumentPage page = Assert.Single(result.Pages);
         Assert.Same(table, Assert.Single(page.Tables));
         Assert.Equal("table-readback.pdf", page.Tables[0].Location?.Path);
-        Assert.Contains(result.Blocks, block => block.Kind == "table" && block.Location.Page == 1);
+        Assert.Contains(result.Blocks, block => block.Kind == "table" && block.Location.PageNumber == 1);
     }
 
     [Fact]
@@ -1340,7 +1340,7 @@ public sealed class ReaderPdfModularTests {
 
         ReaderTable table = Assert.Single(tables);
         Assert.Equal("tables-only.pdf", table.Location?.Path);
-        Assert.Equal(1, table.Location?.Page);
+        Assert.Equal(1, table.Location?.PageNumber);
         Assert.Equal(new[] { "Code", "Name", "Qty" }, table.Columns);
         Assert.NotNull(table.Diagnostics);
         Assert.True(table.Diagnostics!.HasGeometry);
@@ -1567,7 +1567,7 @@ public sealed class ReaderPdfModularTests {
         ReaderVisual visual = Assert.Single(chunk.Visuals!);
         Assert.Equal("image", visual.Kind);
         Assert.Equal("pdf-image", visual.Language);
-        Assert.Equal(1, visual.Location!.Page);
+        Assert.Equal(1, visual.Location!.PageNumber);
         Assert.Equal("image", visual.Location.SourceBlockKind);
         Assert.Equal("page-1-selection-0000-image-0", visual.Location.BlockAnchor);
         Assert.False(string.IsNullOrWhiteSpace(visual.SourceName));
@@ -1819,7 +1819,7 @@ public sealed class ReaderPdfModularTests {
         Assert.Equal("1", Assert.Single(result.Metadata, metadata => metadata.Id == "pdf-ocr-candidate-geometry-count").Value);
         Assert.Equal("1", Assert.Single(result.Metadata, metadata => metadata.Id == "pdf-ocr-candidate-geometry-coverage").Value);
         Assert.Equal("image", candidate.Kind);
-        Assert.Equal(1, candidate.Location.Page);
+        Assert.Equal(1, candidate.Location.PageNumber);
         Assert.Equal(1, candidate.ImageCount);
         Assert.Equal(0, candidate.TextBlockCount);
         Assert.Equal(asset.Id, candidate.AssetId);
@@ -1827,7 +1827,7 @@ public sealed class ReaderPdfModularTests {
         Assert.True(candidate.Region!.Width > 0);
         Assert.Contains(result.Diagnostics, diagnostic =>
             diagnostic.Code == "ocr-needed" &&
-            diagnostic.Location?.Page == 1);
+            diagnostic.Location?.PageNumber == 1);
         OfficeDocumentPage page = Assert.Single(result.Pages);
         Assert.Same(candidate, Assert.Single(page.OcrCandidates));
 
@@ -1887,7 +1887,7 @@ public sealed class ReaderPdfModularTests {
 
         OfficeDocumentBlock block = Assert.Single(enriched.Blocks, item => item.Kind == "ocr-text");
         Assert.Equal("Invoice 1042\nTotal 123.45 EUR", block.Text);
-        Assert.Equal(candidate.Location.Page, block.Location.Page);
+        Assert.Equal(candidate.Location.PageNumber, block.Location.PageNumber);
         Assert.Equal(candidate.Region!.Width, block.Region!.Width);
         ReaderChunk chunk = Assert.Single(enriched.Chunks, item => item.Id == candidate.Id + "-chunk");
         Assert.Equal(block.Text, chunk.Text);
@@ -1913,7 +1913,7 @@ public sealed class ReaderPdfModularTests {
 
     [Fact]
     public void DocumentReaderPdf_ApplyOcrResults_KeepsDiagnosticsForUnresolvedCandidatesInSameContainer() {
-        var location = new ReaderLocation { Page = 1, Path = "scan.pdf" };
+        var location = new ReaderLocation { PageNumber = 1, Path = "scan.pdf" };
         var result = new OfficeDocumentReadResult {
             Source = new OfficeDocumentSource { Path = "scan.pdf" },
             OcrCandidates = new[] {
@@ -2093,7 +2093,7 @@ public sealed class ReaderPdfModularTests {
         Assert.NotNull(chunk.Tables);
         var table = Assert.Single(chunk.Tables!);
         Assert.NotNull(table.Location);
-        Assert.Equal(1, table.Location!.Page);
+        Assert.Equal(1, table.Location!.PageNumber);
         Assert.Equal(0, table.Location.TableIndex);
         Assert.Equal(new[] { "", "" }, table.Columns);
         Assert.Equal(3, table.TotalRowCount);

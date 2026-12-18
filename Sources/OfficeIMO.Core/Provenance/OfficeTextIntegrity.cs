@@ -116,17 +116,17 @@ internal static class OfficeTextIntegrityInspector {
 
     /// <summary>Inspects a BOM-aware UTF-8, UTF-16, or UTF-32 text file.</summary>
     public static OfficeTextIntegrityReport InspectFile(
-        string filePath,
+        string path,
         OfficeTextIntegrityOptions? options = null,
-        string? location = null) => InspectFile(filePath, options, location, CancellationToken.None);
+        string? location = null) => InspectFile(path, options, location, CancellationToken.None);
 
     /// <summary>Inspects a BOM-aware UTF-8, UTF-16, or UTF-32 text file with cooperative cancellation.</summary>
     public static OfficeTextIntegrityReport InspectFile(
-        string filePath,
+        string path,
         OfficeTextIntegrityOptions? options,
         string? location,
         CancellationToken cancellationToken) => InspectFile(
-            filePath,
+            path,
             options,
             location,
             encoding: null,

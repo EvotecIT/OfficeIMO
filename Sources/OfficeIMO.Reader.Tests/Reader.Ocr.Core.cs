@@ -12,7 +12,7 @@ public sealed partial class ReaderOcrCoreTests {
     public async Task ProviderFailuresCannotEnrichReaderOrExposeExceptionDetails(bool diagnosticFailure) {
         var engine = new DelegateOcrEngine("failure", (_, _) => diagnosticFailure
             ? Task.FromResult(new OcrResult { Text = "Untrusted text", Diagnostics = new[] {
-                new OcrDiagnostic { Code = "unrecoverable", Severity = OcrDiagnosticSeverity.Error, IsRecoverable = false }
+                new OcrDiagnostic { Code = "unrecoverable", Severity = OfficeDiagnosticSeverity.Error, IsRecoverable = false }
             } })
             : throw new InvalidOperationException("Authorization=FAKE_AUDIT_SENTINEL"));
         var result = await CreateDocument(1).ApplyOcrAsync(engine);
@@ -29,8 +29,8 @@ public sealed partial class ReaderOcrCoreTests {
 
     [Fact]
     public void OcrContracts_AreNeutralAndReaderExecutionStaysInTheOptionalIntegration() {
-        Assert.DoesNotContain(typeof(IOcrEngine).Assembly.GetReferencedAssemblies()
-, reference => reference.Name?.StartsWith("OfficeIMO.", StringComparison.Ordinal) == true);
+        Assert.Equal(["OfficeIMO.Core"], typeof(IOcrEngine).Assembly.GetReferencedAssemblies()
+            .Select(static reference => reference.Name).Where(static name => name?.StartsWith("OfficeIMO.", StringComparison.Ordinal) == true));
         Assert.Null(typeof(OfficeDocumentReadResult).Assembly.GetType("OfficeIMO.Reader.IOfficeOcrEngine"));
         Assert.Equal("OfficeIMO.Reader.Ocr", typeof(OfficeDocumentOcrExecutionExtensions).Assembly.GetName().Name);
     }
@@ -413,7 +413,7 @@ public sealed partial class ReaderOcrCoreTests {
             },
             Diagnostics = new OcrDiagnostic[] {
                 null!,
-                new OcrDiagnostic { Severity = OcrDiagnosticSeverity.Warning, Code = "provider-warning", Message = "Provider warning." }
+                new OcrDiagnostic { Severity = OfficeDiagnosticSeverity.Warning, Code = "provider-warning", Message = "Provider warning." }
             }
         }));
 
@@ -600,7 +600,7 @@ public sealed partial class ReaderOcrCoreTests {
         for (int index = 1; index <= count; index++) {
             byte[] payload = new[] { (byte)index };
             string assetId = "asset-" + index;
-            var location = new ReaderLocation { Path = "scan.pdf", Page = index, SourceBlockKind = "image", BlockAnchor = assetId };
+            var location = new ReaderLocation { Path = "scan.pdf", PageNumber = index, SourceBlockKind = "image", BlockAnchor = assetId };
             assets.Add(new OfficeDocumentAsset {
                 Id = assetId,
                 Kind = "image",
@@ -625,7 +625,7 @@ public sealed partial class ReaderOcrCoreTests {
                 Message = "OCR needed.",
                 Location = location
             });
-            pages.Add(new OfficeDocumentPage { Number = index, Location = new ReaderLocation { Path = "scan.pdf", Page = index }, OcrCandidates = new[] { candidate } });
+            pages.Add(new OfficeDocumentPage { Number = index, Location = new ReaderLocation { Path = "scan.pdf", PageNumber = index }, OcrCandidates = new[] { candidate } });
         }
         return new OfficeDocumentReadResult {
             Kind = ReaderInputKind.Pdf,

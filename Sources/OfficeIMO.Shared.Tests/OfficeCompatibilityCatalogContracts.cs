@@ -45,7 +45,7 @@ public sealed class OfficeCompatibilityCatalogContractTests {
                 Assert.Contains(capability.FormatId, knownFormats);
                 if (capability.GetState(OfficeCapabilityLane.LegacyToModern) == OfficeCapabilityCoverageState.Dropped
                     || capability.GetState(OfficeCapabilityLane.ModernToLegacy) == OfficeCapabilityCoverageState.Dropped) {
-                    Assert.NotEqual(OfficeCompatibilityImpact.None, capability.AffectedFidelity);
+                    Assert.NotEqual(OfficeCompatibilityImpacts.None, capability.AffectedFidelity);
                     Assert.False(string.IsNullOrWhiteSpace(capability.Note));
                 }
             });
@@ -73,9 +73,9 @@ public sealed class OfficeCompatibilityCatalogContractTests {
         OfficeCapability unknown = PowerPointCompatibilityCatalog.Current.Get("PowerPoint.Ppt.UnknownRecordsAndStreams");
 
         Assert.Equal(OfficeCapabilityCoverageState.Rasterized, chart.ModernToLegacy);
-        Assert.True(chart.AffectedFidelity.HasFlag(OfficeCompatibilityImpact.Editability));
+        Assert.True(chart.AffectedFidelity.HasFlag(OfficeCompatibilityImpacts.Editability));
         Assert.Equal(OfficeCapabilityCoverageState.PreservedOpaque, unknown.LegacyRoundTrip);
-        Assert.True(unknown.AffectedFidelity.HasFlag(OfficeCompatibilityImpact.Carrier));
+        Assert.True(unknown.AffectedFidelity.HasFlag(OfficeCompatibilityImpacts.Carrier));
     }
 
     [Fact]

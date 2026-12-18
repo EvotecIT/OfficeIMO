@@ -353,8 +353,8 @@ namespace OfficeIMO.Tests {
 
                 using (PowerPointDocument source = PowerPointDocument.Load(sourcePath,
                            new PowerPointLoadOptions {
-                               AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly,
-                               PersistenceMode = OfficeIMO.DocumentPersistenceMode.Explicit
+                               AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly,
+                               PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.Explicit
                            }))
                 using (PowerPointDocument target = PowerPointDocument.Create(targetPath)) {
                     PowerPointChart chart = Assert.Single(source.Slides[0].Charts);

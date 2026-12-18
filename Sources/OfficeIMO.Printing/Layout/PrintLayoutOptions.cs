@@ -8,7 +8,7 @@ public enum PrintOrientation {
     /// Choose, for each sheet, the paper orientation that places its source pages largest in the sheet's grid, as print
     /// dialogs turn two-up and six-up sheets of portrait pages to landscape. Ties follow the sheet's first source page.
     /// </summary>
-    Automatic,
+    Auto,
     /// <summary>Portrait paper.</summary>
     Portrait,
     /// <summary>Landscape paper.</summary>
@@ -77,7 +77,7 @@ public sealed class PrintLayoutOptions {
     /// <summary>Paper size, or null for the printer's own default paper. A4 is used when no printer names one.</summary>
     public OfficePageSize? PaperSize { get; set; }
     /// <summary>Paper orientation. By default each sheet turns to the orientation that shows its pages largest.</summary>
-    public PrintOrientation Orientation { get; set; } = PrintOrientation.Automatic;
+    public PrintOrientation Orientation { get; set; } = PrintOrientation.Auto;
     /// <summary>Source pages on each sheet: 1, 2, 4, 6, or 9, row by row.</summary>
     public int PagesPerSheet { get; set; } = 1;
     /// <summary>Margin on every edge. Defaults to a quarter inch (18 points).</summary>

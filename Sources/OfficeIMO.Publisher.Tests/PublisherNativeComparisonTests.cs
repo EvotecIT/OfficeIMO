@@ -150,10 +150,10 @@ public sealed partial class PublisherNativeComparisonTests {
         Assert.NotNull(contract.Expected.PanelWidthPoints);
         AssertNear(contract.Expected.WidthPoints / 3, contract.Expected.PanelWidthPoints!.Value);
         for (int index = 0; index < contract.Expected.Pages; index++) {
-            AssertNear(contract.Expected.WidthPoints, nativePdf.Pages[index].GetPageSize().Width);
-            AssertNear(contract.Expected.HeightPoints, nativePdf.Pages[index].GetPageSize().Height);
-            AssertNear(contract.Expected.WidthPoints, exported.Pages[index].GetPageSize().Width);
-            AssertNear(contract.Expected.HeightPoints, exported.Pages[index].GetPageSize().Height);
+            AssertNear(contract.Expected.WidthPoints, nativePdf.Pages[index].GetPageSize().Width.ToPoints());
+            AssertNear(contract.Expected.HeightPoints, nativePdf.Pages[index].GetPageSize().Height.ToPoints());
+            AssertNear(contract.Expected.WidthPoints, exported.Pages[index].GetPageSize().Width.ToPoints());
+            AssertNear(contract.Expected.HeightPoints, exported.Pages[index].GetPageSize().Height.ToPoints());
             ExpectedShape[] markers = contract.Expected.Shapes.Where(shape => shape.Kind == "Rectangle" && shape.PageIndex == index + 1).ToArray();
             Assert.Equal(3, markers.Length);
             foreach (ExpectedShape marker in markers) {

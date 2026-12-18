@@ -161,7 +161,7 @@ public sealed class OptimizeOfficePdfCommand : OfficeCmdlet {
             using var document = PdfDocument.Load(pair.Input, PdfCommandUtilities.CreateReadOptions(LoadOptions, Password, IgnorePermissionRestrictions));
             if (Sanitize) {
                 var result = document.RemoveHiddenData(HiddenDataOptions ?? new OfficeHiddenDataOptions {
-                    Kinds = OfficeHiddenDataKind.ActiveContent | OfficeHiddenDataKind.Attachments
+                    Kinds = OfficeHiddenDataKinds.ActiveContent | OfficeHiddenDataKinds.Attachments
                 });
                 PdfCommandUtilities.EnsureDirectory(pair.Output);
                 OfficeFile.Write(pair.Output, stream => { byte[] bytes = result.ToArray(); stream.Write(bytes, 0, bytes.Length); }, NoClobber ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace);

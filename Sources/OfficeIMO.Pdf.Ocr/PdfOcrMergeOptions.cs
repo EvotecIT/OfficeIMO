@@ -129,7 +129,7 @@ public sealed class PdfOcrMergeOptions {
 
     /// <summary>Resolves the page selection and optional region restriction against an actual document page count.</summary>
     /// <remarks>Preserves requested page order. Invalid region pages and the configured page budget are rejected before rendering.</remarks>
-    public int[] GetSelectedPages(int pageCount) {
+    public IReadOnlyList<int> GetSelectedPages(int pageCount) {
         Validate();
         ArgumentOutOfRangeException.ThrowIfNegative(pageCount);
         int[] pages = ReadOptions.PageSelector?.Resolve(pageCount).ToArray()

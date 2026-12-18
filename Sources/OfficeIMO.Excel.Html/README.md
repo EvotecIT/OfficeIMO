@@ -17,7 +17,7 @@ using OfficeIMO.Html;
 using OfficeIMO.Excel.Html;
 
 using ExcelDocument workbook = ExcelDocument.Load("report.xlsx", new ExcelLoadOptions {
-    AccessMode = DocumentAccessMode.ReadOnly
+    AccessMode = OfficeDocumentAccessMode.ReadOnly
 });
 string html = workbook.ToHtml();
 

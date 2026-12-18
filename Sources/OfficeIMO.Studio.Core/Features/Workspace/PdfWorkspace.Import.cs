@@ -37,7 +37,7 @@ internal sealed partial class PdfWorkspace {
                     break;
                 } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf && StudioPdfSecurityPolicy.IsOpenLimit(exception)) {
                     throw StudioPdfSecurityPolicy.DescribeOpenLimit(exception);
-                } catch (OfficePasswordException exception) {
+                } catch (OfficePasswordException exception) when (exception.IsPasswordFailure) {
                     invalidPassword = exception.Reason == OfficePasswordFailureReason.Incorrect;
                     if (promptPassword is null) throw new PdfImportPasswordException(index, name, invalidPassword, exception);
                 }

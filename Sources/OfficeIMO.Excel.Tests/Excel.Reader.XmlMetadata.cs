@@ -315,7 +315,7 @@ public partial class Excel {
                 </sheetData></worksheet>
                 """));
             using var document = ExcelDocument.Load(path, new ExcelLoadOptions {
-                AccessMode = DocumentAccessMode.ReadOnly,
+                AccessMode = OfficeDocumentAccessMode.ReadOnly,
                 PackageOptions = new OfficeOpenXmlPackageOptions {
                     MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts,
                     MarkupCompatibilityTargetVersion = version

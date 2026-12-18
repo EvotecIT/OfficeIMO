@@ -50,13 +50,13 @@ public static partial class OfficeImageReader {
     /// <summary>
     /// Identifies image metadata from a file.
     /// </summary>
-    public static OfficeImageInfo Identify(string filePath) {
-        using var stream = File.OpenRead(filePath);
-        if (TryIdentify(stream, filePath, out var info)) {
+    public static OfficeImageInfo Identify(string path) {
+        using var stream = File.OpenRead(path);
+        if (TryIdentify(stream, path, out var info)) {
             return info;
         }
 
-        throw new NotSupportedException($"Image format is not supported: {filePath}");
+        throw new NotSupportedException($"Image format is not supported: {path}");
     }
 
     /// <summary>

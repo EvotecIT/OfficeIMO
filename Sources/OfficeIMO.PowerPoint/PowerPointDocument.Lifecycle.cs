@@ -7,9 +7,9 @@ using OfficeIMO.PowerPoint.LegacyPpt;
 
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
-        /// <summary>Releases the document without the save that <see cref="DocumentPersistenceMode.SaveOnDispose"/> would make.</summary>
+        /// <summary>Releases the document without the save that <see cref="OfficeDocumentPersistenceMode.SaveOnDispose"/> would make.</summary>
         internal void DiscardWithoutSaving() {
-            _persistenceMode = DocumentPersistenceMode.Explicit;
+            _persistenceMode = OfficeDocumentPersistenceMode.Explicit;
             Dispose();
         }
 
@@ -22,7 +22,7 @@ namespace OfficeIMO.PowerPoint {
             Exception? pendingException = null;
             try {
                 if (!_discardChangesOnDispose &&
-                    _persistenceMode == DocumentPersistenceMode.SaveOnDispose) {
+                    _persistenceMode == OfficeDocumentPersistenceMode.SaveOnDispose) {
                     if (ShouldSaveOnDispose()) {
                         Save();
                     }
@@ -58,7 +58,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private bool ShouldSaveOnDispose() {
-            if (_accessMode == DocumentAccessMode.ReadOnly) return false;
+            if (_accessMode == OfficeDocumentAccessMode.ReadOnly) return false;
             return !_loadedWithSignatureCarrier || _pendingPackage?.HasContentChanges() == true;
         }
 
@@ -71,7 +71,7 @@ namespace OfficeIMO.PowerPoint {
             Exception? pendingException = null;
             try {
                 if (!_discardChangesOnDispose &&
-                    _persistenceMode == DocumentPersistenceMode.SaveOnDispose) {
+                    _persistenceMode == OfficeDocumentPersistenceMode.SaveOnDispose) {
                     if (ShouldSaveOnDispose()) {
                         await SaveAsync().ConfigureAwait(false);
                     }
@@ -142,7 +142,7 @@ namespace OfficeIMO.PowerPoint {
             Stream? sourceStream,
             PowerPointCreateOptions options,
             bool applyTheme = true) {
-            if (options.PersistenceMode == DocumentPersistenceMode.SaveOnDispose &&
+            if (options.PersistenceMode == OfficeDocumentPersistenceMode.SaveOnDispose &&
                 string.IsNullOrEmpty(filePath) && sourceStream == null) {
                 throw new ArgumentException("SaveOnDispose requires an associated file path or writable stream.", nameof(options));
             }
@@ -234,7 +234,7 @@ namespace OfficeIMO.PowerPoint {
                 (presentation, elapsed) => presentation.CreateLoadReport("PowerPoint stream", elapsed), DiscardLoaded);
 
         private static PowerPointDocument LoadCore(Stream stream, PowerPointLoadOptions? options, CancellationToken cancellationToken) {
-            if (options?.Password is string password) return AssociateEncryptedDocument(LoadEncrypted(stream, password, options, cancellationToken), null, password, options.AccessMode == DocumentAccessMode.ReadOnly ? null : stream);
+            if (options?.Password is string password) return AssociateEncryptedDocument(LoadEncrypted(stream, password, options, cancellationToken), null, password, options.AccessMode == OfficeDocumentAccessMode.ReadOnly ? null : stream);
             ArgumentNullException.ThrowIfNull(stream);
             if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
 
@@ -295,7 +295,7 @@ namespace OfficeIMO.PowerPoint {
                 (presentation, elapsed) => presentation.CreateLoadReport("PowerPoint stream", elapsed), DiscardLoaded);
 
         private static async Task<PowerPointDocument> LoadCoreAsync(Stream stream, PowerPointLoadOptions? options, CancellationToken cancellationToken) {
-            if (options?.Password is string password) return AssociateEncryptedDocument(await LoadEncryptedAsync(stream, password, options, cancellationToken).ConfigureAwait(false), null, password, options.AccessMode == DocumentAccessMode.ReadOnly ? null : stream);
+            if (options?.Password is string password) return AssociateEncryptedDocument(await LoadEncryptedAsync(stream, password, options, cancellationToken).ConfigureAwait(false), null, password, options.AccessMode == OfficeDocumentAccessMode.ReadOnly ? null : stream);
             ArgumentNullException.ThrowIfNull(stream);
             if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
             PowerPointLoadOptions resolved = options ?? new PowerPointLoadOptions();
@@ -637,7 +637,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static void EnsureEncryptedLoadUsesExplicitPersistence(PowerPointLoadOptions options) {
-            if (options.PersistenceMode != DocumentPersistenceMode.Explicit) {
+            if (options.PersistenceMode != OfficeDocumentPersistenceMode.Explicit) {
                 throw new NotSupportedException(
                     "SaveOnDispose is not supported for encrypted PowerPoint sources. Use SaveEncrypted to persist encrypted changes.");
             }

@@ -48,8 +48,8 @@ public sealed partial class MergeDocumentWorkflowTests {
         var before = files.Snapshot();
         string output = files.PathFor("absent/merged" + extension);
         using IDisposable document = extension == ".docx"
-            ? WordDocument.Load(target, new WordLoadOptions { PersistenceMode = DocumentPersistenceMode.Explicit })
-            : ExcelDocument.Load(target, new ExcelLoadOptions { PersistenceMode = DocumentPersistenceMode.Explicit });
+            ? WordDocument.Load(target, new WordLoadOptions { PersistenceMode = OfficeDocumentPersistenceMode.Explicit })
+            : ExcelDocument.Load(target, new ExcelLoadOptions { PersistenceMode = OfficeDocumentPersistenceMode.Explicit });
         string[] state = document is WordDocument word
             ? word.Paragraphs.Select(paragraph => paragraph.Text).ToArray()
             : ((ExcelDocument)document).Sheets.Select(sheet => sheet.Name).ToArray();

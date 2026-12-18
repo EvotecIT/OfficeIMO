@@ -5,6 +5,8 @@ namespace OfficeIMO.Excel {
     /// Immutable workbook inspection snapshot exposed by OfficeIMO.Excel for downstream integrations.
     /// </summary>
     public sealed class ExcelWorkbookInfo {
+        internal ExcelWorkbookInfo() { }
+
         private readonly List<ExcelWorksheetInfo> _worksheets = new List<ExcelWorksheetInfo>();
         private readonly List<ExcelNamedRangeInfo> _namedRanges = new List<ExcelNamedRangeInfo>();
 
@@ -149,6 +151,8 @@ namespace OfficeIMO.Excel {
     /// Immutable worksheet inspection snapshot.
     /// </summary>
     public sealed class ExcelWorksheetInfo {
+        internal ExcelWorksheetInfo() { }
+
         private readonly List<ExcelCellInfo> _cells = new List<ExcelCellInfo>();
         private readonly List<ExcelMergedRangeInfo> _mergedRanges = new List<ExcelMergedRangeInfo>();
         private readonly List<ExcelColumnInfo> _columns = new List<ExcelColumnInfo>();
@@ -332,6 +336,8 @@ namespace OfficeIMO.Excel {
     /// Immutable worksheet-protection metadata discovered during inspection.
     /// </summary>
     public sealed class ExcelWorksheetProtectionInfo {
+        internal ExcelWorksheetProtectionInfo() { }
+
         /// <summary>
         /// Whether selecting locked cells is allowed.
         /// </summary>
@@ -402,6 +408,8 @@ namespace OfficeIMO.Excel {
     /// Immutable cell inspection snapshot.
     /// </summary>
     public sealed class ExcelCellInfo {
+        internal ExcelCellInfo() { }
+
         /// <summary>
         /// One-based row index.
         /// </summary>
@@ -466,6 +474,8 @@ namespace OfficeIMO.Excel {
     /// Immutable threaded comment metadata discovered during inspection.
     /// </summary>
     public sealed class ExcelThreadedCommentInfo {
+        internal ExcelThreadedCommentInfo() { }
+
         /// <summary>
         /// Worksheet name that owns the threaded comment.
         /// </summary>
@@ -516,6 +526,8 @@ namespace OfficeIMO.Excel {
     /// Immutable merge-range inspection snapshot.
     /// </summary>
     public sealed class ExcelMergedRangeInfo {
+        internal ExcelMergedRangeInfo() { }
+
         /// <summary>
         /// Merged range in A1 notation.
         /// </summary>
@@ -546,6 +558,8 @@ namespace OfficeIMO.Excel {
     /// Immutable explicit column metadata discovered during inspection.
     /// </summary>
     public sealed class ExcelColumnInfo {
+        internal ExcelColumnInfo() { }
+
         /// <summary>
         /// One-based starting column index covered by the definition.
         /// </summary>
@@ -594,6 +608,8 @@ namespace OfficeIMO.Excel {
     /// Immutable explicit row metadata discovered during inspection.
     /// </summary>
     public sealed class ExcelRowInfo {
+        internal ExcelRowInfo() { }
+
         /// <summary>
         /// One-based row index.
         /// </summary>
@@ -642,6 +658,8 @@ namespace OfficeIMO.Excel {
     /// Immutable style metadata resolved for a cell.
     /// </summary>
     public sealed partial class ExcelCellStyleInfo {
+        internal ExcelCellStyleInfo() { }
+
         /// <summary>
         /// Original style index.
         /// </summary>
@@ -996,6 +1014,8 @@ namespace OfficeIMO.Excel {
     /// Immutable hyperlink metadata resolved for a cell.
     /// </summary>
     public sealed class ExcelHyperlinkInfo {
+        internal ExcelHyperlinkInfo() { }
+
         /// <summary>
         /// Whether the hyperlink targets an external address.
         /// </summary>

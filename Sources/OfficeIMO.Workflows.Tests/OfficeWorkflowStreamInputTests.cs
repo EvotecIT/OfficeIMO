@@ -228,7 +228,7 @@ public sealed class OfficeWorkflowStreamInputTests {
             Operation = OfficeWorkflowOperation.Optimize, OutputPath = output,
             PublicationGuard = new CallbackGuard(cancellation.Cancel)
         }, cancellationToken: cancellation.Token);
-        Assert.Equal(OfficeWorkflowStatus.Cancelled, result.Status);
+        Assert.Equal(OfficeWorkflowStatus.Canceled, result.Status);
         Assert.False(File.Exists(output));
         Assert.Equal(source.Reads, source.Closed);
     }

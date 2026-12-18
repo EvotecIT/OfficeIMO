@@ -23,14 +23,14 @@ internal sealed class EmailDocumentWriter {
     public EmailSaveOptions Options => _options.Clone();
 
     /// <summary>Writes an artifact to a file.</summary>
-    public EmailSaveReport Write(EmailDocument document, string filePath, EmailFileFormat format = EmailFileFormat.Eml) {
-        ArgumentNullException.ThrowIfNull(filePath);
-        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(_options.FileConflict, nameof(_options.FileConflict), filePath);
+    public EmailSaveReport Write(EmailDocument document, string path, EmailFileFormat format = EmailFileFormat.Eml) {
+        ArgumentNullException.ThrowIfNull(path);
+        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(_options.FileConflict, nameof(_options.FileConflict), path);
         WritePreparation preparation = Prepare(document, format);
         if (!preparation.CanWrite) return preparation.CreateBlockedResult();
         EmailSaveReport? result = null;
-        OfficeFileCommit.Write(filePath, stream => result = WritePrepared(preparation, stream), conflict);
-        return Completed(result!, Path.GetFullPath(filePath));
+        OfficeFileCommit.Write(path, stream => result = WritePrepared(preparation, stream), conflict);
+        return Completed(result!, Path.GetFullPath(path));
     }
 
     /// <summary>Writes an artifact to a stream without closing it.</summary>
@@ -55,10 +55,10 @@ internal sealed class EmailDocumentWriter {
     }
 
     /// <summary>Asynchronously writes an artifact to a file.</summary>
-    public async Task<EmailSaveReport> WriteAsync(EmailDocument document, string filePath,
+    public async Task<EmailSaveReport> WriteAsync(EmailDocument document, string path,
         EmailFileFormat format = EmailFileFormat.Eml, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(filePath);
-        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(_options.FileConflict, nameof(_options.FileConflict), filePath);
+        ArgumentNullException.ThrowIfNull(path);
+        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(_options.FileConflict, nameof(_options.FileConflict), path);
         cancellationToken.ThrowIfCancellationRequested();
         WritePreparation preparation = Prepare(document, format);
         if (!preparation.CanWrite) return preparation.CreateBlockedResult();
@@ -69,11 +69,11 @@ internal sealed class EmailDocumentWriter {
                        includeTaskPayload: format != EmailFileFormat.Eml).ConfigureAwait(false))
         using (staging.EnterScope()) {
             EmailSaveReport? result = null;
-            await OfficeFileCommit.WriteAsync(filePath,
+            await OfficeFileCommit.WriteAsync(path,
                 async (output, token) => result = await WritePreparedAsync(preparation, output, token)
                     .ConfigureAwait(false),
                 conflictPolicy: conflict, cancellationToken: cancellationToken).ConfigureAwait(false);
-            return Completed(result!, Path.GetFullPath(filePath));
+            return Completed(result!, Path.GetFullPath(path));
         }
     }
 

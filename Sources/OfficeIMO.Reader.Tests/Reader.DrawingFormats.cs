@@ -24,7 +24,7 @@ public class ReaderDrawingFormatTests {
         var reader = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler().Build();
         ReaderChunk chunk = Assert.Single(reader.Enumerate(stream.ToArray(), "drawing." + extension));
         Assert.Equal("First" + Environment.NewLine + "Nested" + Environment.NewLine + "Caption", chunk.Text);
-        Assert.Equal(1, chunk.Location.Page);
+        Assert.Equal(1, chunk.Location.PageNumber);
         Assert.Contains(chunk.Warnings!, warning => warning.Contains("hidden layers"));
         // The page name and the two original labels fit; the image caption must also charge the budget.
         var bounded = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler(new ReaderOpenDocumentOptions { MaxExtractedCharacters = 18 }).Build();

@@ -17,15 +17,15 @@ public sealed class SourceLocationBudgetTests {
                 Location = new ReaderLocation { Path = path }
             }]
         };
-        var limits = new OfficeAiLimits { MaxEvidenceMetadataCharacters = 100_000 };
+        var limits = new OfficeAILimits { MaxEvidenceMetadataCharacters = 100_000 };
 
         if (accepted) {
-            OfficeAiDocument snapshot = OfficeAiDocument.FromReadResult([1], source, limits: limits);
+            OfficeAIDocument snapshot = OfficeAIDocument.FromReadResult([1], source, limits: limits);
             Assert.Equal(rowCount + 1, snapshot.Evidence.Count);
             Assert.All(snapshot.Evidence, item => Assert.Equal(path, item.SourceLocation?.Path));
         } else {
             InvalidDataException error = Assert.Throws<InvalidDataException>(() =>
-                OfficeAiDocument.FromReadResult([1], source, limits: limits));
+                OfficeAIDocument.FromReadResult([1], source, limits: limits));
             Assert.Contains("metadata", error.Message, StringComparison.OrdinalIgnoreCase);
         }
     }

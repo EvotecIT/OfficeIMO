@@ -4,7 +4,9 @@ using OfficeIMO.Core.Internal.IO;
 namespace OfficeIMO.Xps;
 
 /// <summary>A portable XPS/OpenXPS document sequence. Retains unmodified native package parts.</summary>
-public sealed partial class XpsDocument : IDisposable {
+public sealed partial class XpsDocument : IOfficeDocument {
+    OfficeDocumentFormat IOfficeDocument.Format => OfficeDocumentFormat.Xps;
+
     /// <summary>Releases the document. Its in-memory model holds no open files or streams.</summary>
     public void Dispose() { }
 

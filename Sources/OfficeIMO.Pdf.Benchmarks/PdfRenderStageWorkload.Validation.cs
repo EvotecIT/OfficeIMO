@@ -125,7 +125,7 @@ public sealed partial class PdfRenderStageWorkload {
     private void ValidateSource(PdfDocument reader) {
         if (reader.Pages.Count != Pages) throw new InvalidDataException("Source page count changed.");
         for (int index = 0; index < reader.Pages.Count; index++) {
-            (double width, double height) = reader.Pages[index].GetPageSize();
+            (double width, double height) = reader.Pages[index].GetPageSizeInPoints();
             if (width != PdfRuntimeCorpus.PageWidth || height != PdfRuntimeCorpus.PageHeight) throw new InvalidDataException("Source page geometry changed.");
             CheckText(reader.Pages[index].ExtractText(), index + 1);
         }

@@ -23,7 +23,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(Directory.Exists(destinationDirectory));
                 Assert.True(File.Exists(destinationPath));
 
-                using (var reloaded = ExcelDocument.Load(destinationPath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+                using (var reloaded = ExcelDocument.Load(destinationPath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                     Assert.Equal(expectedSheetName, reloaded.Sheets[0].Name);
                     Assert.True(reloaded.Sheets[0].TryGetCellText(1, 1, out var actualValue));
                     Assert.Equal(expectedCellValue, actualValue);
@@ -55,7 +55,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(Directory.Exists(destinationDirectory));
                 Assert.True(File.Exists(destinationPath));
 
-                using (var reloaded = ExcelDocument.Load(destinationPath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+                using (var reloaded = ExcelDocument.Load(destinationPath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                     Assert.Equal(expectedSheetName, reloaded.Sheets[0].Name);
                     Assert.True(reloaded.Sheets[0].TryGetCellText(1, 1, out var actualValue));
                     Assert.Equal(expectedCellValue, actualValue);

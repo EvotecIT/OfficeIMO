@@ -121,7 +121,7 @@ internal sealed class WordStarStructuredParser {
                     ConsumeItem("resource reference");
                     ConsumeText(payloadText.Length);
                     _model.Resources.Add(new LegacyWordResource("Graphics", payloadText));
-                    _model.InertContent |= LegacyInertContentKind.ExternalLinks;
+                    _model.InertContent |= LegacyInertContentKinds.ExternalLinks;
                     if (++_graphicsReferenceCount == 1) {
                         _model.Findings.Add(LegacyWordAdapterBase.InertFinding("wordstar-graphics-reference-inert", "Images", "One or more WordStar graphics references were recorded but were not resolved or loaded; the total is available in metadata."));
                     }

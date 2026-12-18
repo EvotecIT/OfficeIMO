@@ -99,14 +99,14 @@ internal static partial class OfficeDrawingSvgExporter {
                 metrics?.CreateCffExecutionBudget());
         } else if (shaped == null) {
             contours = font is IOfficeCffBoundedFontProgram cff
-                ? cff.GetTextContoursBounded(text.RasterText, 0D, -baseline, size, MaximumOutlinePoints, token,
-                    metrics!.CreateCffExecutionBudget())
-                : font.GetTextContoursBounded(text.RasterText, 0D, -baseline, size, MaximumOutlinePoints, token);
+                ? OfficeFontContours.Mutable(cff.GetTextContoursBounded(text.RasterText, 0D, -baseline, size, MaximumOutlinePoints, token,
+                    metrics!.CreateCffExecutionBudget()))
+                : OfficeFontContours.Mutable(font.GetTextContoursBounded(text.RasterText, 0D, -baseline, size, MaximumOutlinePoints, token));
         } else {
             contours = font is IOfficeCffBoundedFontProgram cff
-                ? cff.GetShapedTextContoursBounded(text.RasterText, shaped, 0D, -baseline, size, MaximumOutlinePoints, token,
-                    metrics!.CreateCffExecutionBudget())
-                : font.GetShapedTextContoursBounded(text.RasterText, shaped, 0D, -baseline, size, MaximumOutlinePoints, token);
+                ? OfficeFontContours.Mutable(cff.GetShapedTextContoursBounded(text.RasterText, shaped, 0D, -baseline, size, MaximumOutlinePoints, token,
+                    metrics!.CreateCffExecutionBudget()))
+                : OfficeFontContours.Mutable(font.GetShapedTextContoursBounded(text.RasterText, shaped, 0D, -baseline, size, MaximumOutlinePoints, token));
         }
         output.Append("<g").AppendAttribute("role", "img").AppendAttribute("aria-label", text.Text);
         string? transform = OfficeSvgFormatting.FormatImageFrameTransform(text.CreateFrameTransform());

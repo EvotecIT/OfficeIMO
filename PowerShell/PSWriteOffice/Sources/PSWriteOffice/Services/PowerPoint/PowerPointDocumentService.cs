@@ -8,7 +8,7 @@ namespace PSWriteOffice.Services.PowerPoint;
 public static partial class PowerPointDocumentService {
     /// <summary>Creates a live presentation with explicit persistence and an associated path.</summary>
     public static PowerPointDocument CreateDocument(string filePath) =>
-        PowerPointDocument.Create(Path.GetFullPath(filePath), new PowerPointCreateOptions { PersistenceMode = DocumentPersistenceMode.Explicit });
+        PowerPointDocument.Create(Path.GetFullPath(filePath), new PowerPointCreateOptions { PersistenceMode = OfficeDocumentPersistenceMode.Explicit });
 
     /// <summary>Loads a presentation for explicit editing, preserving native source security.</summary>
     public static PowerPointDocument LoadDocument(string filePath, string? password = null) =>
@@ -29,8 +29,8 @@ public static partial class PowerPointDocumentService {
     public static PowerPointDocument LoadDocument(string filePath, string? password, bool readOnly, PowerPointLoadOptions? loadOptions, bool untrusted) {
         var options = loadOptions?.Clone() ?? new PowerPointLoadOptions();
         if (password != null || loadOptions == null) options.Password = password;
-        options.AccessMode = readOnly ? DocumentAccessMode.ReadOnly : DocumentAccessMode.ReadWrite;
-        options.PersistenceMode = DocumentPersistenceMode.Explicit;
+        options.AccessMode = readOnly ? OfficeDocumentAccessMode.ReadOnly : OfficeDocumentAccessMode.ReadWrite;
+        options.PersistenceMode = OfficeDocumentPersistenceMode.Explicit;
         if (untrusted) options.PackageSecurity = OfficePackageSecurityOptions.UntrustedDefaults;
         return PowerPointDocument.Load(Path.GetFullPath(filePath), options);
     }
@@ -70,7 +70,7 @@ public static partial class PowerPointDocumentService {
 
     private static void EnsureExplicitPersistence(PowerPointDocument presentation) {
         ArgumentNullException.ThrowIfNull(presentation);
-        if (presentation.PersistenceMode != DocumentPersistenceMode.Explicit)
-            throw new InvalidOperationException("Use DocumentPersistenceMode.Explicit before saving or closing a presentation through PSWriteOffice.");
+        if (presentation.PersistenceMode != OfficeDocumentPersistenceMode.Explicit)
+            throw new InvalidOperationException("Use OfficeDocumentPersistenceMode.Explicit before saving or closing a presentation through PSWriteOffice.");
     }
 }

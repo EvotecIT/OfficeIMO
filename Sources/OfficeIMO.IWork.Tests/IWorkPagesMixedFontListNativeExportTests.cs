@@ -104,10 +104,10 @@ public sealed class IWorkPagesMixedFontListNativeExportTests {
             foreach (JsonElement plain in scenario.GetProperty("expectedPlainParagraphs").EnumerateArray())
                 Assert.Contains(Compact(plain.GetString()!), text);
             var spans = page.GetTextSpans();
-            Assert.Contains(spans, span => span.IsBold && !span.IsItalic && span.Color?.ToString() == "#003366");
-            Assert.Contains(spans, span => !span.IsBold && span.IsItalic && span.Color?.ToString() == "#008000");
+            Assert.Contains(spans, span => span.Bold && !span.Italic && span.Color?.ToString() == "#003366");
+            Assert.Contains(spans, span => !span.Bold && span.Italic && span.Color?.ToString() == "#008000");
             Assert.All(spans.Where(span => Regex.IsMatch(span.Text.Trim(), @"^(\d+\.|\(\d+\)|\d+\))$")), span => {
-                Assert.False(span.IsBold); Assert.False(span.IsItalic);
+                Assert.False(span.Bold); Assert.False(span.Italic);
             });
         }
     }

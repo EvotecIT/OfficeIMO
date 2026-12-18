@@ -19,24 +19,24 @@ internal static partial class RtfDocumentWriter {
         builder.Append('}');
     }
 
-    private static void WriteFileSource(StringBuilder builder, RtfFileSource sources) {
-        if ((sources & RtfFileSource.Mac) == RtfFileSource.Mac) {
+    private static void WriteFileSource(StringBuilder builder, RtfFileSources sources) {
+        if ((sources & RtfFileSources.Mac) == RtfFileSources.Mac) {
             builder.Append(@"\fvalidmac");
         }
 
-        if ((sources & RtfFileSource.Dos) == RtfFileSource.Dos) {
+        if ((sources & RtfFileSources.Dos) == RtfFileSources.Dos) {
             builder.Append(@"\fvaliddos");
         }
 
-        if ((sources & RtfFileSource.Ntfs) == RtfFileSource.Ntfs) {
+        if ((sources & RtfFileSources.Ntfs) == RtfFileSources.Ntfs) {
             builder.Append(@"\fvalidntfs");
         }
 
-        if ((sources & RtfFileSource.Hpfs) == RtfFileSource.Hpfs) {
+        if ((sources & RtfFileSources.Hpfs) == RtfFileSources.Hpfs) {
             builder.Append(@"\fvalidhpfs");
         }
 
-        if ((sources & RtfFileSource.Network) == RtfFileSource.Network) {
+        if ((sources & RtfFileSources.Network) == RtfFileSources.Network) {
             builder.Append(@"\fnetwork");
         }
     }

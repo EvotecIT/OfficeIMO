@@ -106,7 +106,7 @@ public sealed class OfficeWorkflowPublicationGuardTests {
             return true;
         });
         var result = await RunAsync(scope, operation, target, OfficeFileConflictPolicy.Rename, guard, cancellation.Token);
-        Assert.Equal(throws ? OfficeWorkflowStatus.Failed : OfficeWorkflowStatus.Cancelled, result.Status);
+        Assert.Equal(throws ? OfficeWorkflowStatus.Failed : OfficeWorkflowStatus.Canceled, result.Status);
         Assert.False(File.Exists(target));
         Assert.False(Directory.Exists(target));
         Assert.Null(result.Path);

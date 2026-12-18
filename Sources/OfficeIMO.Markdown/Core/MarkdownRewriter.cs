@@ -15,7 +15,7 @@ public abstract class MarkdownRewriter {
     }
 
     /// <summary>Rewrites a block sequence in order.</summary>
-    protected virtual List<IMarkdownBlock> RewriteBlocks(IEnumerable<IMarkdownBlock> blocks) {
+    protected virtual IReadOnlyList<IMarkdownBlock> RewriteBlocks(IEnumerable<IMarkdownBlock> blocks) {
         var rewritten = new List<IMarkdownBlock>();
         foreach (var block in blocks) {
             if (block == null) {

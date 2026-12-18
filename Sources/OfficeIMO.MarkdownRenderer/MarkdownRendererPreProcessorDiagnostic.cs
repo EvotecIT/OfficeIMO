@@ -7,27 +7,27 @@ public sealed class MarkdownRendererPreProcessorDiagnostic {
     /// <summary>
     /// Pre-parse stage that produced this diagnostic.
     /// </summary>
-    public MarkdownRendererPreProcessorStage Stage { get; set; }
+    public MarkdownRendererPreProcessorStage Stage { get; init; }
 
     /// <summary>
     /// Processor name for custom pre-processors.
     /// </summary>
-    public string ProcessorName { get; set; } = string.Empty;
+    public string ProcessorName { get; init; } = string.Empty;
 
     /// <summary>
     /// Input length before the stage ran.
     /// </summary>
-    public int LengthBefore { get; set; }
+    public int LengthBefore { get; init; }
 
     /// <summary>
     /// Input length after the stage ran.
     /// </summary>
-    public int LengthAfter { get; set; }
+    public int LengthAfter { get; init; }
 
     /// <summary>
     /// Whether the stage changed the markdown text.
     /// </summary>
-    public bool Changed { get; set; }
+    public bool Changed { get; init; }
 }
 
 /// <summary>

@@ -63,7 +63,7 @@ public sealed class HtmlEditableLayoutWordTests {
 
         byte[] bytes = stream.ToArray();
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes),
-            new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
         Assert.Single(reopened.TextBoxes);
         using WordprocessingDocument package = WordprocessingDocument.Open(new MemoryStream(bytes), false);
         Assert.Single(package.MainDocumentPart!.ImageParts);
@@ -262,7 +262,7 @@ public sealed class HtmlEditableLayoutWordTests {
 
         using WordDocument reopened = WordDocument.Load(
             new MemoryStream(stream.ToArray()),
-            new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
         WordTextBox positioned = Assert.Single(reopened.TextBoxes, textBox =>
             textBox.Paragraphs.Any(paragraph => paragraph.Text.Contains("Editable positioned", StringComparison.Ordinal)));
         WordTextBox floating = Assert.Single(reopened.TextBoxes, textBox =>

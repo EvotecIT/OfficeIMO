@@ -58,7 +58,7 @@ OfficeIMO.Markdown.Html.MarkdownHtmlBlockConverter
 OfficeIMO.Markdown.Html.MarkdownHtmlBlockConverter.Id.get -> string!
 OfficeIMO.Markdown.Html.MarkdownHtmlBlockConverter.MarkdownHtmlBlockConverter(string! id, string! name, System.Func<OfficeIMO.Markdown.Html.MarkdownHtmlBlockConversionContext!, System.Collections.Generic.IReadOnlyList<OfficeIMO.Markdown.IMarkdownBlock!>?>! convert) -> void
 OfficeIMO.Markdown.Html.MarkdownHtmlBlockConverter.Name.get -> string!
-OfficeIMO.Markdown.Html.MarkdownHtmlBlockConverter.TryConvert(OfficeIMO.Markdown.Html.MarkdownHtmlBlockConversionContext! context) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Markdown.IMarkdownBlock!>?
+OfficeIMO.Markdown.Html.MarkdownHtmlBlockConverter.TryConvert(OfficeIMO.Markdown.Html.MarkdownHtmlBlockConversionContext! context, out System.Collections.Generic.IReadOnlyList<OfficeIMO.Markdown.IMarkdownBlock!>? blocks) -> bool
 OfficeIMO.Markdown.Html.MarkdownHtmlInlineConversionContext
 OfficeIMO.Markdown.Html.MarkdownHtmlInlineConversionContext.ConvertChildNodesToInlineSequence() -> OfficeIMO.Markdown.InlineSequence!
 OfficeIMO.Markdown.Html.MarkdownHtmlInlineConversionContext.ConvertNodesToInlineSequence(System.Collections.Generic.IEnumerable<OfficeIMO.Html.Dom.HtmlNode?>? nodes) -> OfficeIMO.Markdown.InlineSequence!

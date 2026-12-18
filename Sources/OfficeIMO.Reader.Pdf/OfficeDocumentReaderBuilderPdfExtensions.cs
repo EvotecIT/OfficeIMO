@@ -61,8 +61,8 @@ public static class OfficeDocumentReaderBuilderPdfExtensions {
 
     private static string? ClassifyReadError(Exception exception) => exception switch {
         // Certificate-protected files need a recipient key that the common read options cannot supply.
-        PdfUnsupportedEncryptionException or PdfRecipientCertificateRequiredException or PdfRecipientNotFoundException
-            or PdfRecipientDecryptionException => ReaderErrorCodes.UnsupportedEncryption,
+        PdfUnsupportedEncryptionException => ReaderErrorCodes.UnsupportedEncryption,
+        OfficePasswordException { IsPasswordFailure: false } => ReaderErrorCodes.UnsupportedEncryption,
         PdfPermissionDeniedException => ReaderErrorCodes.PermissionDenied,
         _ => null
     };

@@ -172,7 +172,7 @@ public partial class Excel {
             bytes = workbook.ToBytes();
         }
         using var input = new MemoryStream(bytes, writable: false);
-        using ExcelDocument loaded = ExcelDocument.Load(input, new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        using ExcelDocument loaded = ExcelDocument.Load(input, new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         ExcelPartRef worksheetPart = Assert.Single(ExcelPartRef.WorksheetParts(loaded));
         Assert.False(worksheetPart.IsRootLoaded);
         ExcelPdfExportOptions options = CreateDirectionPdfOptions(layout);

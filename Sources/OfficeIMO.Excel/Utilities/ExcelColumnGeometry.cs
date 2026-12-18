@@ -33,7 +33,7 @@ namespace OfficeIMO.Excel.Utilities {
             if (size <= 0D || double.IsNaN(size) || double.IsInfinity(size)) return 7D;
             OfficeTrueTypeFont? program = null;
             if (fonts == null) {
-                program = OfficeTrueTypeFont.TryLoadFontFamilyForText(family, style, "0123456789", out _);
+                program = OfficeTrueTypeFont.LoadFontFamilyForTextOrNull(family, style, "0123456789", out _);
                 if (program == null || !program.MatchesFamilyName(family!)) return 7D;
             }
             double maximum = 0D;

@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace OfficeIMO.AI;
 
-public sealed partial class OfficeAiEngine {
+public sealed partial class OfficeAIEngine {
     private static readonly string[] CurrencyTokens = CreateCurrencyTokens();
     // Substring provenance alone can drop a sign, leading digits, or a fractional part.
     // Check the original observation, including context outside a quote or request slice.

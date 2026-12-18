@@ -4,7 +4,7 @@ namespace OfficeIMO.Ocr.Tesseract;
 [PowerForge.Fluent.Fluent]
 public sealed class TesseractOcrSessionOptions {
     /// <summary>Discoverable languages to recognize. Combine values with <c>|</c>; English is the default.</summary>
-    public TesseractOcrLanguage Languages { get; set; } = TesseractOcrLanguage.English;
+    public TesseractOcrLanguages Languages { get; set; } = TesseractOcrLanguages.English;
 
     /// <summary>
     /// Advanced raw Tesseract language expression for caller-installed custom trained-data models.

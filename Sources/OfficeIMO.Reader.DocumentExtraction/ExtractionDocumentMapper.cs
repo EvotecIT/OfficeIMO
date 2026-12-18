@@ -579,7 +579,7 @@ internal sealed partial class ExtractionDocumentMapper {
     /// <summary>Anchors are local to a file, page, slide or sheet, so a match needs every value both sides know to agree.</summary>
     private static bool SameContainer(ReaderLocation left, ReaderLocation right) =>
         Compatible(left.Path, right.Path) && Compatible(left.Sheet, right.Sheet)
-        && (left.Page == null || right.Page == null || left.Page == right.Page)
+        && (left.PageNumber == null || right.PageNumber == null || left.PageNumber == right.PageNumber)
         && (left.Slide == null || right.Slide == null || left.Slide == right.Slide);
 
     private static bool Compatible(string? left, string? right) =>
@@ -673,7 +673,7 @@ internal sealed partial class ExtractionDocumentMapper {
 
     private static string? FrameKey(ReaderLocation location, out int? pageNumber) {
         pageNumber = null;
-        if (location.Page is int page && page > 0) {
+        if (location.PageNumber is int page && page > 0) {
             pageNumber = page;
             return PageKey(page);
         }
@@ -759,7 +759,7 @@ internal sealed partial class ExtractionDocumentMapper {
         SetIfPresent(value, "uri", link.Uri);
         SetIfPresent(value, "destinationName", link.DestinationName);
         if (link.DestinationPageNumber is int destinationPage) value["destinationPage"] = destinationPage;
-        if (link.Location.Page is int page) value["page"] = page;
+        if (link.Location.PageNumber is int page) value["page"] = page;
         SetIfPresent(value, "blockAnchor", link.Location.BlockAnchor);
         return value;
     }
@@ -770,7 +770,7 @@ internal sealed partial class ExtractionDocumentMapper {
         SetIfPresent(value, "value", field.Value);
         value["readOnly"] = field.IsReadOnly;
         value["required"] = field.IsRequired;
-        if (field.Location.Page is int page) value["page"] = page;
+        if (field.Location.PageNumber is int page) value["page"] = page;
         return value;
     }
 

@@ -90,7 +90,7 @@ namespace OfficeIMO.Visio {
                 _findings.Add(new OfficeCompatibilityFinding("VSD_CACHED_TEXT_FIELDS", "Text",
                     "Cached string fields are substituted in text; unresolved or numeric fields are omitted and native field recalculation is not retained.",
                     OfficeCompatibilityState.Approximated, OfficeDiagnosticSeverity.Warning,
-                    OfficeCompatibilityImpact.Semantic | OfficeCompatibilityImpact.Editability, representsLoss: true,
+                    OfficeCompatibilityImpacts.Semantic | OfficeCompatibilityImpacts.Editability, representsLoss: true,
                     sourceLocation: kind + ":" + id));
             }
             return sheet;

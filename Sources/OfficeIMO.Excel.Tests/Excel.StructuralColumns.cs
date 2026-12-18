@@ -23,7 +23,7 @@ namespace OfficeIMO.Tests
             sheet.Cell(4, 1).Formula("SUM(Sales[Amount])+C2");
             sheet.Protect(new ExcelSheetProtectionOptions { Password = "secret" });
             sheet.SetAllowedEditRange("Inputs", new[] { "B2:C2" });
-            sheet.AddIgnoredErrorRegion(new[] { "B2:C2" }, ExcelIgnoredErrorKind.NumberStoredAsText);
+            sheet.AddIgnoredErrorRegion(new[] { "B2:C2" }, ExcelIgnoredErrorKinds.NumberStoredAsText);
 
             ExcelStructuralMutationPlan plan = sheet.PlanInsertColumns(2);
             Assert.Equal("B:B", plan.SourceRange);

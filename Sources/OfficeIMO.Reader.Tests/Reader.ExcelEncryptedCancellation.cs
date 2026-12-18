@@ -57,7 +57,7 @@ public sealed class ReaderExcelEncryptedCancellationTests {
 
         OperationCanceledException error = await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => {
             using ExcelDocument document = await ExcelDocument.LoadAsync(input,
-                new ExcelLoadOptions { Password = password, AccessMode = DocumentAccessMode.ReadOnly }, cancellation.Token);
+                new ExcelLoadOptions { Password = password, AccessMode = OfficeDocumentAccessMode.ReadOnly }, cancellation.Token);
         });
 
         Assert.Equal(cancellation.Token, error.CancellationToken);

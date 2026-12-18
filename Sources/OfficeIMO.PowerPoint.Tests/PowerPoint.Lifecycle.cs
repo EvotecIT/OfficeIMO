@@ -101,7 +101,7 @@ namespace OfficeIMO.Tests {
                 source = created.ToBytes();
             }
             using var input = new MemoryStream(source);
-            using PowerPointDocument readOnly = PowerPointDocument.Load(input, new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            using PowerPointDocument readOnly = PowerPointDocument.Load(input, new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
             var reports = new List<OfficeConversionReport>();
 
             readOnly.ToBytes(new PowerPointSaveOptions { OnReport = reports.Add });
@@ -129,13 +129,13 @@ namespace OfficeIMO.Tests {
 
             Assert.Throws<ArgumentException>(() => PowerPointDocument.Load(stream,
                 new PowerPointLoadOptions {
-                    AccessMode = DocumentAccessMode.ReadOnly,
-                    PersistenceMode = DocumentPersistenceMode.SaveOnDispose
+                    AccessMode = OfficeDocumentAccessMode.ReadOnly,
+                    PersistenceMode = OfficeDocumentPersistenceMode.SaveOnDispose
                 }));
 
             using var encryptedSource = new MemoryStream(encrypted);
             byte[] original = encryptedSource.ToArray();
-            using var readOnly = PowerPointDocument.Load(encryptedSource, new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly, Password = password });
+            using var readOnly = PowerPointDocument.Load(encryptedSource, new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly, Password = password });
             using var captured = new MemoryStream(readOnly.ToBytes());
             using var reopened = PowerPointDocument.Load(captured, new PowerPointLoadOptions { Password = password });
             Assert.Single(reopened.Slides);
@@ -166,9 +166,9 @@ namespace OfficeIMO.Tests {
                 await presentation.SaveAsync(path);
 
                 using PowerPointDocument streamLoaded = PowerPointDocument.Load(stream,
-                    new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+                    new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
                 using PowerPointDocument loaded = PowerPointDocument.Load(path,
-                    new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+                    new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
                 Assert.Equal("Async", streamLoaded.Slides[0].TextBoxes.First().Text);
                 Assert.Equal("Async", loaded.Slides[0].TextBoxes.First().Text);
             } finally {

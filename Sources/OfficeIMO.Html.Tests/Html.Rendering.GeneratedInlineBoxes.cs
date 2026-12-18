@@ -163,7 +163,7 @@ public sealed partial class HtmlRenderingTests {
         // The pinned Noto program's isolated meem, required lam-alef and initial
         // seen are independently observed in the real-font HarfBuzz control.
         Assert.Equal(new[] { 770, 705, 1083 }, glyphs.Select(glyph => glyph.GlyphId));
-        Assert.All(glyphs, glyph => Assert.Equal(OfficeTrueTypeFont.TryLoad(font)!.Fingerprint, glyph.Program.Fingerprint));
+        Assert.All(glyphs, glyph => Assert.Equal(OfficeTrueTypeFont.LoadOrNull(font)!.Fingerprint, glyph.Program.Fingerprint));
         Assert.Single(visuals.OfType<HtmlRenderText>(), t => t.Text == "Host");
         rendered.ThrowIfLoss();
     }

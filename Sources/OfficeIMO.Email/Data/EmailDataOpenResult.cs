@@ -61,10 +61,6 @@ public sealed class EmailDataOpenResult : IDisposable {
     /// <summary>Open Offline Address Book session.</summary>
     public OfflineAddressBookSession? AddressBook { get; }
 
-    /// <summary>The selected owner result as its public OfficeIMO type.</summary>
-    public object Artifact => (object?)EmailDocument ?? Calendar ?? Contact ??
-        (object?)Store ?? AddressBook ?? throw new InvalidOperationException("No artifact is available.");
-
     /// <summary>Closes a store/OAB session or releases file-backed email content. Parsed ICS/VCF objects need no disposal.</summary>
     public void Dispose() {
         if (_disposed) return;

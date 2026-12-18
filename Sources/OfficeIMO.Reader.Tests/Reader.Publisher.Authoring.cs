@@ -29,7 +29,7 @@ public sealed class ReaderPublisherAuthoringTests {
         Assert.Equal(1, text.Split(new[] { "Created value" }, StringSplitOptions.None).Length - 1);
         ReaderTable current = Assert.Single(result.EnumerateTables());
         Assert.Equal("Created value", current.Rows[0][0]);
-        Assert.Equal(2, current.Location!.Page);
+        Assert.Equal(2, current.Location!.PageNumber);
         Assert.Null(result.Source.SourceHash); Assert.Null(result.Source.Length);
     }
 

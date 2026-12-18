@@ -24,7 +24,7 @@ cell.Value("Total").Bold();
 
 ## Public classes are sealed unless designed for inheritance
 
-Across the OfficeIMO packages, a public class that isn't abstract is sealed unless the libraries themselves derive from it. Abstract classes documented as extension points, such as `OfficeNamingPolicy` and the `OfficeTableFormat` providers, still take your own subclasses. The non-abstract classes that stay open are base classes: the shared options and results in `OfficeIMO.Core` (`OfficeConversionReport`, `OfficeConversionResult<T>`, `OfficeConversionException`, `DocumentCreateOptions`, `DocumentLoadOptions`, `OfficeChartOptions`, `OfficeTableOptions`, `OfficeTextSearchOptions`, `OfficeImageExportOptions`, `OfficeVbaSignatureInspectionOptions`), the format exceptions (`CsvException`, `TomlException`, `YamlException`, `PdfEncryptionException`), `HtmlNode`, `HtmlRenderOptions`, `CsvDataReader`, `AccessObjectCollection<T>`, `AdfProcessingOptions`, `AsciiDocDelimitedBlock`, `AsciiDocMacroInline`, `MapiPropertyKey`, `EmailStoreField<T>`, `GoogleDriveFileReference`, `OneNotePageRenderingOptions`, `PowerPointDesignerSlideOptions`, `PowerPointImage`, `YamlLintRuleOptions`, and the WPF `MarkdownView` control. If your code derived from any other non-abstract class, wrap an instance instead.
+Across the OfficeIMO packages, a public class that isn't abstract is sealed unless the libraries themselves derive from it. Abstract classes documented as extension points, such as `OfficeNamingPolicy` and the `OfficeTableFormat` providers, still take your own subclasses. The non-abstract classes that stay open are base classes: the shared options and results in `OfficeIMO.Core` (`OfficeConversionReport`, `OfficeConversionResult<T>`, `OfficeConversionException`, `OfficeCreateOptions`, `OfficeLoadOptions`, `OfficeChartOptions`, `OfficeTableOptions`, `OfficeTextSearchOptions`, `OfficeImageExportOptions`, `OfficeVbaSignatureInspectionOptions`), the format exceptions (`CsvException`, `TomlException`, `YamlException`, `PdfEncryptionException`), `HtmlNode`, `HtmlRenderOptions`, `CsvDataReader`, `AccessObjectCollection<T>`, `AdfProcessingOptions`, `AsciiDocDelimitedBlock`, `AsciiDocMacroInline`, `MapiPropertyKey`, `EmailStoreField<T>`, `GoogleDriveFileReference`, `OneNotePageRenderingOptions`, `PowerPointDesignerSlideOptions`, `PowerPointImage`, `YamlLintRuleOptions`, and the WPF `MarkdownView` control. If your code derived from any other non-abstract class, wrap an instance instead.
 
 ## Sealed option, style and result classes
 
@@ -485,7 +485,7 @@ var limits = new OfficeOperationLimits { MaxOutputBytes = 64L * 1024 * 1024 };
 
 ## Load, create and save parameters are named `path`, `stream`, `bytes` and `options`
 
-Only callers that pass these arguments by name need a change. `Load`, `LoadAsync`, `Create`, `Save`, `SaveAsync`, `Open`, `Extract` and `OpenInApplication` in Word, Excel, PowerPoint, PDF, Markdown, email, PST writing, iWork, archives, Parquet, Visio stencil packages, Crystal and RDL reports and report export take `path` for a file, `stream` for a stream, `bytes` for a byte array and `options` for their load options.
+Only callers that pass these arguments by name need a change. `Load`, `LoadAsync`, `Create`, `Save`, `SaveAsync`, `Open`, `Extract` and `OpenInApplication` in Word, Excel, PowerPoint, PDF, Markdown, email, PST writing, iWork, archives, Parquet, Visio stencil packages, Crystal and RDL reports and report export take `path` for a file, `stream` for a stream, `bytes` for a byte array and `options` for their load options. The same holds for every other public method that takes a file path, such as image, attachment, font and signature-image methods: the parameter is `path`.
 
 | Before | After | Notes |
 | --- | --- | --- |
@@ -519,7 +519,7 @@ The specific exception names remain available. Catch those before the broader .N
 | `JsonSchemaException : Exception` | `JsonSchemaException : FormatException` |
 | `TomlException : Exception` | `TomlException : FormatException` |
 | `YamlException : Exception` | `YamlException : FormatException` |
-| `OfficeAiExecutionException : Exception` | `OfficeAiExecutionException : InvalidOperationException` |
+| `OfficeAiExecutionException : Exception` | `OfficeAIExecutionException : InvalidOperationException` |
 | `ConfluenceApiException : Exception` | `ConfluenceApiException : InvalidOperationException` |
 | `OfficePatchException : Exception` | `OfficePatchException : InvalidOperationException` |
 | `GoogleWorkspaceExportException : Exception` | `GoogleWorkspaceExportException : InvalidOperationException` |
@@ -531,7 +531,7 @@ The specific exception names remain available. Catch those before the broader .N
 | `GoogleWorkspaceReceiptPersistenceException : Exception` | `GoogleWorkspaceReceiptPersistenceException : IOException` |
 | `GoogleDriveDownloadCheckpointPersistenceException : Exception` | `GoogleDriveDownloadCheckpointPersistenceException : IOException` |
 | `OfficeDocumentReadResultSchemaException : Exception` | `OfficeDocumentReadResultSchemaException : NotSupportedException` |
-| `WordException : Exception` | `WordException : NotSupportedException` |
+| `WordException : Exception` | `Removed; nothing threw it. Catch NotSupportedException.` |
 
 ## Set drawing tolerances and inspection limits on the options
 
@@ -637,3 +637,144 @@ Pass capability arrays through `Capabilities` and PDF validation results through
 ## Use public document and inspection models
 
 Use document variables, typed table widths, parsed cell borders and the public inspection and conversion results. The native token types, renderer snapshots, signature selectors and manifest records used internally by these models are no longer exported.
+
+## `[Flags]` enums have plural names and a `None` value
+
+A flags enum holds a set of values, so its name is plural, as .NET recommends. Member names are unchanged. `ReportOutputs`, `TesseractOcrLanguages` and `IWorkDurationUnit` gain a `None = 0` member for the empty set. The static class that listed Tesseract language codes is now `TesseractOcrLanguageCatalog`, because its old name now belongs to the enum.
+
+| Before | After |
+| --- | --- |
+| `TesseractOcrLanguage` | `TesseractOcrLanguages` |
+| `TesseractOcrLanguages (static class)` | `TesseractOcrLanguageCatalog` |
+| `HtmlCapabilityStage` | `HtmlCapabilityStages` |
+| `OutlookMeetingRequestType` | `OutlookMeetingRequestTypes` |
+| `OfficeCompatibilityImpact` | `OfficeCompatibilityImpacts` |
+| `LegacyInertContentKind` | `LegacyInertContentKinds` |
+| `OfficeHiddenDataKind` | `OfficeHiddenDataKinds` |
+| `EntityTokenShape` | `EntityTokenShapes` |
+| `EpubEditionChangeKind` | `EpubEditionChangeKinds` |
+| `AccessCascade` | `AccessCascades` |
+| `RtfFileSource` | `RtfFileSources` |
+| `ExcelFormulaState` | `ExcelFormulaStates` |
+| `ExcelIgnoredErrorKind` | `ExcelIgnoredErrorKinds` |
+
+```csharp
+// Before
+options.Languages = TesseractOcrLanguage.English | TesseractOcrLanguage.German;
+
+// After
+options.Languages = TesseractOcrLanguages.English | TesseractOcrLanguages.German;
+```
+
+## Members use .NET spelling and casing
+
+`Cancelled` becomes `Canceled` on the batch and workflow states, and batch reports written as JSON now say `Canceled`. `Automatic` becomes `Auto` on settings enums (`OneNotePageSize`, `OutlookVoteSendBehavior`, `ProjectFileFormat`, `PdfMutationExecutionPreference`, `PrintOrientation`, `RtfLineSpacingRule`, `ExcelExecutionMode`); enums that copy a file-format value keep their names. Two-letter acronyms are capitals, so the `OfficeAi*` types are `OfficeAI*`; longer acronyms are Pascal case. Package names and the KSeF namespace are unchanged.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `OfficeBatchItemStatus.Cancelled` | `OfficeBatchItemStatus.Canceled` |  |
+| `OfficeBatchRunState.Cancelled` | `OfficeBatchRunState.Canceled` |  |
+| `OfficeBatchSummary.Cancelled` | `OfficeBatchSummary.Canceled` |  |
+| `OfficeWorkflowStatus.Cancelled` | `OfficeWorkflowStatus.Canceled` |  |
+| `PrintOrientation.Automatic` | `PrintOrientation.Auto` |  |
+| `OfficeAiRequest` | `OfficeAIRequest` | Every `OfficeAi*` type follows the same pattern. |
+| `PdfSignatureSeedValueInfo.MDPPermissionLevel` | `PdfSignatureSeedValueInfo.MdpPermissionLevel` |  |
+| `ReaderErrorCodes.IOError` | `ReaderErrorCodes.IoError` |  |
+
+```csharp
+// Before
+if (item.Status == OfficeBatchItemStatus.Cancelled) { }
+
+// After
+if (item.Status == OfficeBatchItemStatus.Canceled) { }
+```
+
+## Page indexes are `PageNumber`; span style flags are `Bold` and `Italic`
+
+Every 1-based page property is named `PageNumber`. Text span style flags use the same adjectives as the authoring APIs. Reader JSON keeps its existing property names.
+
+| Before | After |
+| --- | --- |
+| `location.Page` | `location.PageNumber` |
+| `span.IsBold` | `span.Bold` |
+| `span.IsItalic` | `span.Italic` |
+
+```csharp
+// Before
+int? page = chunk.Location.Page;
+
+// After
+int? page = chunk.Location.PageNumber;
+```
+
+## `Try*` methods return `bool` with an `out` value
+
+These methods returned `null` when they failed. They now follow the .NET `Try` pattern: they return `bool` and hand the value through an `out` parameter. An `IOfficeFontProgramProvider` implementation returns `false` where it returned `null`.
+
+| Before | After |
+| --- | --- |
+| `OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoad(path);` | `OfficeTrueTypeFont.TryLoad(path, out OfficeTrueTypeFont? font)` |
+| `string? payload = element.TryDecodePayload();` | `element.TryDecodePayload(out string? payload)` |
+| `OfficeFontProgramLoadResult? TryLoad(OfficeFontProgramLoadRequest request)` | `bool TryLoad(OfficeFontProgramLoadRequest request, out OfficeFontProgramLoadResult? result)` |
+
+```csharp
+// Before
+OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoad(path);
+if (font != null) { }
+
+// After
+if (OfficeTrueTypeFont.TryLoad(path, out OfficeTrueTypeFont? font)) { }
+```
+
+## Results, reports and diagnostics are read-only
+
+Result, report, summary and diagnostic properties describe what happened, so they are `init`-only or set by the library alone; create them with an object initializer where a public constructor remains. Read-only snapshots whose members the library sets, such as the Word and Excel `*Info` types and the EPUB reading types, no longer have a public constructor. The reader's `OfficeDocumentReadResult` envelope and the `OcrResult` an OCR engine returns stay editable, because the pipeline edits them after they are returned. JSON round-trips work as before.
+
+```csharp
+// Before
+var diagnostic = new OcrDiagnostic();
+diagnostic.Code = "low-confidence";
+
+// After
+var diagnostic = new OcrDiagnostic { Code = "low-confidence" };
+```
+
+## Returned collections are read-only lists of named types
+
+Font contours, rewritten Markdown blocks, slide grids and selected OCR pages are returned as read-only lists instead of mutable lists or arrays; index and enumerate them as before. Page-size methods return `OfficePageSize`, so read points with `Width.ToPoints()`. Tuples in public collections are named records: `PdfStructuredPage.Toc` holds `PdfTocEntry(Title, PageNumber)`, and the Word HTML head tags are `WordHtmlLinkTag(Rel, Href)` and `WordHtmlMetaTag(Name, Content)`. `OfficePoint` and `OfficePathCommand` are `readonly struct`s.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `(double Width, double Height) size = page.GetPageSize();` | `OfficePageSize size = page.GetPageSize(); double width = size.Width.ToPoints();` |  |
+| `options.AdditionalLinkTags.Add(("stylesheet", "site.css"))` | `options.AdditionalLinkTags.Add(new WordHtmlLinkTag("stylesheet", "site.css"))` |  |
+| `entry.Page` | `entry.PageNumber` | On `PdfStructuredPage.Toc` entries. |
+| `protected override List<IMarkdownBlock> RewriteBlocks(...)` | `protected override IReadOnlyList<IMarkdownBlock> RewriteBlocks(...)` |  |
+
+```csharp
+// Before
+double width = pdf.Pages[0].GetPageSize().Width;
+
+// After
+double width = pdf.Pages[0].GetPageSize().Width.ToPoints();
+```
+
+## Certificate failures use `OfficePasswordException`; invalid models throw `InvalidOperationException`
+
+A certificate-encrypted PDF that cannot be opened with the supplied certificates throws `OfficePasswordException`, like a missing or wrong password; `Reason` says which credential failed and `IsPasswordFailure` is `false`. Only encryption the reader does not support still throws `PdfUnsupportedEncryptionException`. `OneNoteFormatException`, thrown when an in-memory OneNote model cannot be written, now derives from `InvalidOperationException`, because the model is invalid rather than a file. `WordException` and `WordImageFormatNotSupportedException` are removed; nothing threw them.
+
+| Before | After |
+| --- | --- |
+| `catch (PdfRecipientCertificateRequiredException)` | `catch (OfficePasswordException e) when (e.Reason == OfficePasswordFailureReason.CertificateRequired)` |
+| `catch (PdfRecipientNotFoundException)` | `catch (OfficePasswordException e) when (e.Reason == OfficePasswordFailureReason.CertificateNotRecipient)` |
+| `catch (PdfRecipientDecryptionException)` | `catch (OfficePasswordException e) when (e.Reason == OfficePasswordFailureReason.CertificateRejected)` |
+| `catch (IOException) around OneNote writes` | `catch (OneNoteFormatException)` |
+
+```csharp
+// Before
+try { PdfReadDocument.Open(bytes); }
+catch (PdfRecipientCertificateRequiredException) { }
+
+// After
+try { PdfReadDocument.Open(bytes); }
+catch (OfficePasswordException e) when (e.Reason == OfficePasswordFailureReason.CertificateRequired) { }
+```

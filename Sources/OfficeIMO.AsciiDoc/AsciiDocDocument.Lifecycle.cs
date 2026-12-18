@@ -1,6 +1,8 @@
 namespace OfficeIMO.AsciiDoc;
 
-public sealed partial class AsciiDocDocument : IDisposable {
+public sealed partial class AsciiDocDocument : IOfficeDocument {
+    OfficeDocumentFormat IOfficeDocument.Format => OfficeDocumentFormat.AsciiDoc;
+
     /// <summary>Creates a document bound to a writable, seekable stream. Saving replaces its contents and leaves it open.</summary>
     public static AsciiDocDocument Create(System.IO.Stream stream) {
         global::OfficeIMO.Core.Internal.OfficeDocumentLifecycle.EnsureAssociatedDestination(stream, nameof(stream));

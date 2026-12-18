@@ -58,6 +58,8 @@ public readonly struct OneNoteFileChunkReference {
 /// Decoded physical header for a <c>.one</c> or <c>.onetoc2</c> file.
 /// </summary>
 public sealed class OneNoteFileHeader {
+    internal OneNoteFileHeader() { }
+
     private readonly List<OneNoteDiagnostic> _diagnostics = new List<OneNoteDiagnostic>();
 
     /// <summary>Logical artifact kind.</summary>

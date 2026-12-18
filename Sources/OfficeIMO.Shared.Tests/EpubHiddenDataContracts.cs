@@ -19,12 +19,12 @@ public sealed class EpubHiddenDataContracts {
 
         EpubPublication book = EpubPublication.Load(new MemoryStream(source.Write().Bytes));
         OfficeHiddenDataReport report = book.RemoveHiddenData();
-        Assert.Equal(3, report.GetFindings(OfficeHiddenDataKind.DocumentProperties).Count(finding => finding.Outcome == OfficeHiddenDataOutcome.Removed));
-        Assert.Equal(OfficeHiddenDataOutcome.Retained, Assert.Single(report.GetFindings(OfficeHiddenDataKind.DocumentProperties),
+        Assert.Equal(3, report.GetFindings(OfficeHiddenDataKinds.DocumentProperties).Count(finding => finding.Outcome == OfficeHiddenDataOutcome.Removed));
+        Assert.Equal(OfficeHiddenDataOutcome.Retained, Assert.Single(report.GetFindings(OfficeHiddenDataKinds.DocumentProperties),
             finding => finding.Description == "Modification date").Outcome);
-        Assert.Equal(OfficeHiddenDataOutcome.Removed, Assert.Single(report.GetFindings(OfficeHiddenDataKind.ImageMetadata)).Outcome);
-        Assert.Equal(OfficeHiddenDataOutcome.Retained, Assert.Single(report.GetFindings(OfficeHiddenDataKind.Provenance)).Outcome);
-        Assert.Empty(report.GetFindings(OfficeHiddenDataKind.Comments));
+        Assert.Equal(OfficeHiddenDataOutcome.Removed, Assert.Single(report.GetFindings(OfficeHiddenDataKinds.ImageMetadata)).Outcome);
+        Assert.Equal(OfficeHiddenDataOutcome.Retained, Assert.Single(report.GetFindings(OfficeHiddenDataKinds.Provenance)).Outcome);
+        Assert.Empty(report.GetFindings(OfficeHiddenDataKinds.Comments));
 
         EpubPublication scrubbed = EpubPublication.Load(new MemoryStream(book.Write().Bytes));
         // The fixture has no accessibility metadata; scrubbing must not add any other preflight failure.
@@ -33,14 +33,14 @@ public sealed class EpubHiddenDataContracts {
         Assert.DoesNotContain("Private", scrubbed.GetPackageXml().ToString());
         Assert.Equal("Shared book", scrubbed.Read().Title);
         Assert.DoesNotContain(OfficeImageMetadata.Read(scrubbed.GetResourceBytes("photo")).ExifValues, value => value.Tag.Directory == OfficeExifDirectory.Gps);
-        OfficeHiddenDataFinding declaration = Assert.Single(scrubbed.InspectHiddenData().GetFindings(OfficeHiddenDataKind.Provenance));
+        OfficeHiddenDataFinding declaration = Assert.Single(scrubbed.InspectHiddenData().GetFindings(OfficeHiddenDataKinds.Provenance));
         Assert.Equal(OfficeProvenanceDigitalSourceKind.TrainedAlgorithmicMedia, declaration.Provenance!.DigitalSourceKind);
 
         OfficeHiddenDataReport provenance = scrubbed.RemoveHiddenData(new OfficeHiddenDataOptions {
-            Kinds = OfficeHiddenDataKind.Default | OfficeHiddenDataKind.Provenance
+            Kinds = OfficeHiddenDataKinds.Default | OfficeHiddenDataKinds.Provenance
         });
-        Assert.Equal(OfficeHiddenDataOutcome.Removed, Assert.Single(provenance.GetFindings(OfficeHiddenDataKind.Provenance)).Outcome);
-        Assert.Empty(EpubPublication.Load(new MemoryStream(scrubbed.Write().Bytes)).InspectHiddenData().GetFindings(OfficeHiddenDataKind.Provenance));
+        Assert.Equal(OfficeHiddenDataOutcome.Removed, Assert.Single(provenance.GetFindings(OfficeHiddenDataKinds.Provenance)).Outcome);
+        Assert.Empty(EpubPublication.Load(new MemoryStream(scrubbed.Write().Bytes)).InspectHiddenData().GetFindings(OfficeHiddenDataKinds.Provenance));
     }
 
     private static string[] FailedChecks(EpubPublication book) =>

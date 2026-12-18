@@ -436,7 +436,7 @@ internal static partial class TableDetector {
         for (int index = 0; index < line.Spans.Count; index++) {
             PdfTextSpan span = line.Spans[index];
             if (string.IsNullOrWhiteSpace(span.Text)) continue;
-            if (!span.IsBold) return false;
+            if (!span.Bold) return false;
             hasVisibleText = true;
         }
         return hasVisibleText;

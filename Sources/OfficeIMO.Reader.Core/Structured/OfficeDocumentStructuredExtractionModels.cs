@@ -134,26 +134,26 @@ public sealed class OfficeDocumentStructuredSection {
 /// <summary>Bounded, schema-friendly extraction of a shared document result.</summary>
 public sealed class OfficeDocumentStructuredExtractionResult {
     /// <summary>Structured extraction schema identifier.</summary>
-    public string SchemaId { get; set; } = OfficeDocumentStructuredExtractionSchema.Id;
+    public string SchemaId { get; init; } = OfficeDocumentStructuredExtractionSchema.Id;
 
     /// <summary>Structured extraction schema version.</summary>
-    public int SchemaVersion { get; set; } = OfficeDocumentStructuredExtractionSchema.Version;
+    public int SchemaVersion { get; init; } = OfficeDocumentStructuredExtractionSchema.Version;
 
     /// <summary>Source document metadata.</summary>
-    public OfficeDocumentSource Source { get; set; } = new OfficeDocumentSource();
+    public OfficeDocumentSource Source { get; init; } = new OfficeDocumentSource();
 
     /// <summary>Scalar structured records in deterministic category/source order.</summary>
-    public IReadOnlyList<OfficeDocumentStructuredRecord> Records { get; set; } = Array.Empty<OfficeDocumentStructuredRecord>();
+    public IReadOnlyList<OfficeDocumentStructuredRecord> Records { get; init; } = Array.Empty<OfficeDocumentStructuredRecord>();
 
     /// <summary>Heading-based sections in source order.</summary>
-    public IReadOnlyList<OfficeDocumentStructuredSection> Sections { get; set; } = Array.Empty<OfficeDocumentStructuredSection>();
+    public IReadOnlyList<OfficeDocumentStructuredSection> Sections { get; init; } = Array.Empty<OfficeDocumentStructuredSection>();
 
     /// <summary>Named tables in source order.</summary>
-    public IReadOnlyList<ReaderTable> Tables { get; set; } = Array.Empty<ReaderTable>();
+    public IReadOnlyList<ReaderTable> Tables { get; init; } = Array.Empty<ReaderTable>();
 
     /// <summary>Typed form fields in source order.</summary>
-    public IReadOnlyList<OfficeDocumentFormField> Forms { get; set; } = Array.Empty<OfficeDocumentFormField>();
+    public IReadOnlyList<OfficeDocumentFormField> Forms { get; init; } = Array.Empty<OfficeDocumentFormField>();
 
     /// <summary>Source and extraction-limit diagnostics.</summary>
-    public IReadOnlyList<OfficeDocumentDiagnostic> Diagnostics { get; set; } = Array.Empty<OfficeDocumentDiagnostic>();
+    public IReadOnlyList<OfficeDocumentDiagnostic> Diagnostics { get; init; } = Array.Empty<OfficeDocumentDiagnostic>();
 }

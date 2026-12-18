@@ -148,7 +148,7 @@ public sealed partial class DocumentHealthViewModel : ObservableObject, IDisposa
     public bool HasOutput => !string.IsNullOrWhiteSpace(OutputPath);
     public bool IsResultSuccessful => ResultStatus == OfficeWorkflowStatus.Completed;
     public bool IsResultFailed => ResultStatus == OfficeWorkflowStatus.Failed;
-    public bool IsResultCancelled => ResultStatus == OfficeWorkflowStatus.Cancelled;
+    public bool IsResultCancelled => ResultStatus == OfficeWorkflowStatus.Canceled;
     public bool IsFilesStep => CurrentStep == GuidedWorkflowStep.Files;
     public bool IsOptionsStep => CurrentStep == GuidedWorkflowStep.Options;
     public bool IsReviewStep => CurrentStep == GuidedWorkflowStep.Review;
@@ -381,9 +381,9 @@ public sealed partial class DocumentHealthViewModel : ObservableObject, IDisposa
             }
         } catch (OperationCanceledException) when (operationCancellation.IsCancellationRequested) {
             Status = ownerStarted ? _localizer.GetOrDefault("Jobs.Unconfirmed", "Check output")
-                : _localizer.GetOrDefault("Workflow.Status.Cancelled", "Cancelled");
+                : _localizer.GetOrDefault("Workflow.Status.Canceled", "Cancelled");
             if (ownerStarted) job?.Unconfirmed(Status);
-            else job?.Complete(OfficeWorkflowStatus.Cancelled, null, Status);
+            else job?.Complete(OfficeWorkflowStatus.Canceled, null, Status);
         } catch (Exception exception) {
             Status = exception.Message;
             job?.Unconfirmed(exception.Message);

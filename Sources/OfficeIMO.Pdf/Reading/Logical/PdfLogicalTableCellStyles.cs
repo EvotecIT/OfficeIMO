@@ -213,8 +213,8 @@ internal static class PdfLogicalTableCellStyleAnalysis {
                 cell.TotalWeight += weight;
                 cell.AddFontSize(fontSize);
                 if (run == null) continue;
-                if (run.IsBold) cell.BoldWeight += weight;
-                if (run.IsItalic) cell.ItalicWeight += weight;
+                if (run.Bold) cell.BoldWeight += weight;
+                if (run.Italic) cell.ItalicWeight += weight;
                 if (run.Color.HasValue) cell.AddColor(run.Color.Value, weight);
                 if (!string.IsNullOrWhiteSpace(run.BaseFont)) cell.AddFont(run.BaseFont!, weight);
             }

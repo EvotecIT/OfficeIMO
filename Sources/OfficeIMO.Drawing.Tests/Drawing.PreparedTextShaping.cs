@@ -14,7 +14,7 @@ public sealed class DrawingPreparedTextShapingTests {
     [InlineData(false)]
     [InlineData(true)]
     public void CompleteClusterSlicesRetainContinuationOriginsAndTracking(bool negative) {
-        var program = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(TrackedDistinctOutlines()));
+        var program = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(TrackedDistinctOutlines()));
         const string text = "AB\u0301D";
         OfficeShapedGlyph attached = new(2, "B\u0301", 1, advanceWidth: 0, offsetX: 71, offsetY: -113);
         OfficeShapedGlyph continuation = OfficeShapedGlyph.CreatePositionedUnicodeContinuation(

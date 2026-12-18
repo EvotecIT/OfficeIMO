@@ -2,6 +2,8 @@ namespace OfficeIMO.Epub;
 
 /// <summary>Manifest resource discovered in an EPUB package.</summary>
 public sealed class EpubResource {
+    internal EpubResource() { }
+
     private byte[]? _data;
 
     /// <summary>OPF manifest item identifier.</summary>

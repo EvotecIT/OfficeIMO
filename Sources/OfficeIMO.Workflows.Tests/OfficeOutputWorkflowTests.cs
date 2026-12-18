@@ -146,7 +146,7 @@ public sealed partial class OfficeOutputWorkflowTests {
             progress,
             cancellation.Token);
 
-        Assert.Equal(OfficeWorkflowStatus.Cancelled, result.Status);
+        Assert.Equal(OfficeWorkflowStatus.Canceled, result.Status);
         Assert.Equal("existing output", await File.ReadAllTextAsync(existing));
         Assert.Empty(Directory.GetDirectories(scope.Path, ".*.tmp"));
         Assert.Empty(Directory.GetDirectories(scope.Path, "pages.officeimo-recovery-*"));
@@ -167,7 +167,7 @@ public sealed partial class OfficeOutputWorkflowTests {
             progress,
             cancellation.Token);
 
-        Assert.Equal(OfficeWorkflowStatus.Cancelled, result.Status);
+        Assert.Equal(OfficeWorkflowStatus.Canceled, result.Status);
         Assert.False(Directory.Exists(output));
         Assert.Empty(Directory.GetDirectories(scope.Path, ".*.tmp"));
     }
@@ -1286,7 +1286,7 @@ public sealed partial class OfficeOutputWorkflowTests {
             OutputPath = output
         }, cancellationToken: cancellation.Token);
 
-        Assert.Equal(OfficeWorkflowStatus.Cancelled, result.Status);
+        Assert.Equal(OfficeWorkflowStatus.Canceled, result.Status);
         Assert.False(File.Exists(output));
         Assert.Empty(Directory.GetFiles(scope.Path, ".*.tmp"));
     }
@@ -1306,7 +1306,7 @@ public sealed partial class OfficeOutputWorkflowTests {
             OutputPath = output
         }, progress, cancellation.Token);
 
-        Assert.Equal(OfficeWorkflowStatus.Cancelled, result.Status);
+        Assert.Equal(OfficeWorkflowStatus.Canceled, result.Status);
         Assert.False(File.Exists(output));
         Assert.Empty(Directory.GetFiles(scope.Path, ".*.tmp"));
     }
@@ -1328,7 +1328,7 @@ public sealed partial class OfficeOutputWorkflowTests {
             FileConflict = OfficeFileConflictPolicy.Replace
         }, progress, cancellation.Token);
 
-        Assert.Equal(OfficeWorkflowStatus.Cancelled, result.Status);
+        Assert.Equal(OfficeWorkflowStatus.Canceled, result.Status);
         Assert.Equal(existingBytes, await File.ReadAllBytesAsync(output));
         Assert.Empty(Directory.GetFiles(scope.Path, ".*.tmp"));
     }

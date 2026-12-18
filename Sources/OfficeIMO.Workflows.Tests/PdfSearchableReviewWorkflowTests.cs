@@ -43,7 +43,7 @@ public sealed class PdfSearchableReviewWorkflowTests {
                 Assert.Equal(1, result.AddedWordCount);
                 Assert.Equal("Chosen", PdfReadDocument.Open(File.ReadAllBytes(output)).Pages.Single().ExtractText().Trim());
             } else {
-                Assert.Equal(action == "cancel" ? OfficeWorkflowStatus.Cancelled : OfficeWorkflowStatus.Failed, result.Status);
+                Assert.Equal(action == "cancel" ? OfficeWorkflowStatus.Canceled : OfficeWorkflowStatus.Failed, result.Status);
                 Assert.Null(result.OutputPath);
                 Assert.Equal(previous, File.ReadAllBytes(output));
             }

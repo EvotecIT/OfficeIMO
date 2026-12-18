@@ -55,7 +55,7 @@ public static class PdfTextRedline {
         if (annotations.Count == 0) {
             output = (byte[])newPdf.Clone();
         } else {
-            output = PdfAnnotationEditor.AddAnnotations(newPdf, annotations, options.NewReadOptions, PdfMutationExecutionPreference.Automatic, cancellationToken).Bytes;
+            output = PdfAnnotationEditor.AddAnnotations(newPdf, annotations, options.NewReadOptions, PdfMutationExecutionPreference.Auto, cancellationToken).Bytes;
         }
 
         return new PdfTextRedlineResult(output, changeSet, annotations.Count, annotationLimitReached, options.IgnoreCase, oldText.PlainText, newText.PlainText);

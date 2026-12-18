@@ -7,7 +7,7 @@ internal static class FinancialRecognizers {
         if (token.TouchesWord) return;
         string text = context.Text;
         int end = token.Start + token.Length;
-        if (token.Shape == EntityTokenShape.DigitRun) {
+        if (token.Shape == EntityTokenShapes.DigitRun) {
             if (token.CharacterCount < 12 || token.CharacterCount > 19 || context.RejectDigitRun(token)) return;
             bool knownRange = text[token.Start] is >= '3' and <= '6';
             IdentifierReadings.Submit(context, FinancialSchemes.Card, token.Start, end,

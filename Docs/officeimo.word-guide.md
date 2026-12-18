@@ -164,7 +164,7 @@ New styles are based on the default style of their type; set `BasedOnStyleId`, `
 Reading styles does not parse the whole styles part, which in Word-authored files is often hundreds of kilobytes of table and latent styles. Each style's identifier, name, type, base, next and linked styles are read once per document, and a style's formatting is parsed only when something reads it. Inspection, `WordDocumentComparer`, the Markdown, HTML, PDF and ODT converters and legacy `.doc` saving read styles this way in any document whose style definitions have no unsaved changes. `Count` and `Contains` do too, and in a document opened read-only so do the indexer and `Get`; listing every style reads every definition:
 
 ```csharp
-using var document = WordDocument.Load("Report.docx", new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+using var document = WordDocument.Load("Report.docx", new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
 WordStyle quote = document.Styles["Quote"];
 Console.WriteLine($"{quote.Name} is based on {quote.BasedOnStyleId ?? "nothing"} and linked to {quote.LinkedStyleId ?? "nothing"}");
 ```
@@ -218,7 +218,7 @@ foreach (OfficeAccessibilityFinding finding in accessibility.Findings) Console.W
 document.Save("Proposal-shared.docx");
 ```
 
-`InspectHiddenData()` reports properties, comments, tracked changes, reviewer names, hidden text, variables, custom XML, image GPS and other metadata without changing anything; `RemoveHiddenData` removes the selected categories and reports what happened to each item. Hidden text and tracked changes are only changed when you ask. Provenance, such as Content Credentials and an image's AI-generated declaration, is reported and kept unless you add `OfficeHiddenDataKind.Provenance`; `WordDocument.RemoveProvenance(inputPath, outputPath)` removes only provenance from a file. `InspectAccessibility()` checks alternative text, headings, tables, links, contrast, floating objects, blank-paragraph spacing, title and language. The [hidden data matrix](../Docs/officeimo.hidden-data-support-matrix.md) and the [Word guide](../Docs/officeimo.word-guide.md#accessibility-checks) list every rule.
+`InspectHiddenData()` reports properties, comments, tracked changes, reviewer names, hidden text, variables, custom XML, image GPS and other metadata without changing anything; `RemoveHiddenData` removes the selected categories and reports what happened to each item. Hidden text and tracked changes are only changed when you ask. Provenance, such as Content Credentials and an image's AI-generated declaration, is reported and kept unless you add `OfficeHiddenDataKinds.Provenance`; `WordDocument.RemoveProvenance(inputPath, outputPath)` removes only provenance from a file. `InspectAccessibility()` checks alternative text, headings, tables, links, contrast, floating objects, blank-paragraph spacing, title and language. The [hidden data matrix](../Docs/officeimo.hidden-data-support-matrix.md) and the [Word guide](../Docs/officeimo.word-guide.md#accessibility-checks) list every rule.
 
 ## Convert
 
@@ -426,7 +426,7 @@ using OfficeIMO;
 using OfficeIMO.Word;
 
 using var document = WordDocument.Load("review.docx", new WordLoadOptions {
-    AccessMode = DocumentAccessMode.ReadOnly,
+    AccessMode = OfficeDocumentAccessMode.ReadOnly,
     PackageSecurity = new OfficePackageSecurityOptions { MaxPackageBytes = 64L * 1024 * 1024 },
     CaptureSourcePackageSecurity = true
 });

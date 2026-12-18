@@ -132,7 +132,7 @@ public sealed class PdfPaintedGlyphRenderingTests {
         Assert.Equal(alias, aliases.Alias(2));
         Assert.Equal(2, aliases.Additions[alias]);
         byte[] rebuilt = Assert.IsType<byte[]>(PdfTrueTypeUnicodeCmap.TryAddMappings(program, aliases.Additions));
-        Assert.True(OfficeTrueTypeFont.TryLoad(rebuilt)?.HasGlyphs(char.ConvertFromUtf32(alias)));
+        Assert.True(OfficeTrueTypeFont.LoadOrNull(rebuilt)?.HasGlyphs(char.ConvertFromUtf32(alias)));
 
         PdfTextSpan visual = CreateGlyphRun("ffi", new[] { 3 }).WithVisualGlyph(alias);
         Assert.Equal(char.ConvertFromUtf32(alias), visual.Text);
@@ -231,7 +231,7 @@ public sealed class PdfPaintedGlyphRenderingTests {
         var aliases = new PdfReadPage.PaintedGlyphMap(program);
         int alias = aliases.Alias(0);
         byte[] rebuilt = Assert.IsType<byte[]>(PdfTrueTypeUnicodeCmap.TryAddMappings(program, aliases.Additions));
-        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(rebuilt));
+        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(rebuilt));
         string painted = char.ConvertFromUtf32(alias);
 
         Assert.True(font.HasGlyphs(painted));
@@ -249,7 +249,7 @@ public sealed class PdfPaintedGlyphRenderingTests {
                 break;
             }
         }
-        Assert.False(Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(ordinary)).HasGlyphs(painted));
+        Assert.False(Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(ordinary)).HasGlyphs(painted));
     }
 
     private static PdfTextSpan CreateGlyphRun(string text, int[] glyphLengths) => new(

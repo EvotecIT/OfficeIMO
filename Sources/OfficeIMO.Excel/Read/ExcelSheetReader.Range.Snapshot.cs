@@ -146,7 +146,7 @@ namespace OfficeIMO.Excel {
             var decided = mode ?? policy.Mode;
             var raw = new List<CellRaw>(capacity: GetSnapshotCapacity(workload));
             SnapshotCellsInto(raw, r1, c1, r2, c2, ct, out bool needsSharedStrings, out bool needsStyles);
-            if (decided == OfficeIMO.Excel.ExcelExecutionMode.Automatic) decided = policy.Decide(operationName, raw.Count);
+            if (decided == OfficeIMO.Excel.ExcelExecutionMode.Auto) decided = policy.Decide(operationName, raw.Count);
 
             if (decided == OfficeIMO.Excel.ExcelExecutionMode.Parallel && raw.Count > 0) {
                 PrepareCachesForParallelConversion(needsSharedStrings, needsStyles);

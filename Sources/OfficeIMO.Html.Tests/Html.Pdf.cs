@@ -1521,7 +1521,7 @@ public sealed class HtmlPdfTests {
             foreach (var span in diagnostic.Pages[0].GetTextSpans().Take(64))
                 _output.WriteLine("Span [{0}] X={1:R} Y={2:R} advance={3:R} font={4}/{5} size={6:R} weight={7} bold={8}",
                     span.Text, span.X, span.Y, span.Advance, span.FontResource, span.BaseFont,
-                    span.FontSize, span.FontWeight, span.IsBold);
+                    span.FontSize, span.FontWeight, span.Bold);
         }
         Assert.Equal(3, table.Rows.Count);
         Assert.Equal(new[] { "HTML", "OfficeIMO.Html", "Ready" }, table.Rows[1]);

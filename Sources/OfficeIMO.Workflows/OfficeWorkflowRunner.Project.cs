@@ -29,7 +29,7 @@ public sealed partial class OfficeWorkflowRunner {
         limits.MaxXmlCharacters = Math.Min(limits.MaxXmlCharacters, request.Limits.MaxXmlCharactersInPart);
         // Save is permitted on this detached model only. The input buffer cannot be written.
         limits.SourceName = request.InputStream?.Name ?? request.InputPath;
-        limits.AccessMode = DocumentAccessMode.ReadWrite;
+        limits.AccessMode = OfficeDocumentAccessMode.ReadWrite;
         using var source = new MemoryStream(input, writable: false);
         using var project = ProjectDocument.Load(source, limits, token);
         var format = project.Inspect(token).DefaultSaveFormat;

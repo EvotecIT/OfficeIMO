@@ -76,7 +76,7 @@ namespace OfficeIMO.Tests
         [Fact]
         public void PerformanceReview_SheetBatchReadOnlyActionDoesNotDirtyLoadedWorkbook() {
             using var memory = new MemoryStream();
-            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Batch");
                 sheet.Cell(1, 1).Value("Status");
                 document.Save(memory);
@@ -213,7 +213,7 @@ namespace OfficeIMO.Tests
                 document.Save();
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 Assert.True(document.Sheets[0].TryGetCellText(21, 1, out string? text));
                 Assert.Equal("Row 21", text);
             }
@@ -284,7 +284,7 @@ namespace OfficeIMO.Tests
         public void PerformanceReview_StreamSaveWithPackageProperties_PreservesProperties() {
             using var memory = new MemoryStream();
 
-            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("Value");
                 document.Properties.Title = "Performance Review";
@@ -292,7 +292,7 @@ namespace OfficeIMO.Tests
             }
 
             memory.Position = 0;
-            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.Equal("Performance Review", loaded.Properties.Title);
             Assert.Equal("Evotec", loaded.ApplicationProperties.Company);
         }
@@ -301,7 +301,7 @@ namespace OfficeIMO.Tests
         public void PerformanceReview_StreamFastPackage_PreservesRowMetadata() {
             using var memory = new MemoryStream();
 
-            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("Hidden");
                 var row = sheet.GetWorksheetGridIncludingPendingCells().Rows[0];
@@ -522,7 +522,7 @@ namespace OfficeIMO.Tests
         public void PerformanceReview_StreamFastPackage_PreservesHiddenSheetState() {
             using var memory = new MemoryStream();
 
-            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
                 document.AddSheet("Visible").Cell(1, 1).Value("Visible");
                 var hidden = document.AddSheet("Hidden");
                 hidden.Cell(1, 1).Value("Hidden");
@@ -1056,7 +1056,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal(ExcelSavePackageWriter.DirectDataSetPackage, document.LastSaveDiagnostics.Writer);
             }
 
-            using var loaded = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var loaded = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.True(loaded.Sheets[0].TryGetCellText(2, 1, out string? escaped));
             Assert.Equal("A&B <tag> \"quote\" 'single'", escaped);
             Assert.True(loaded.Sheets[0].TryGetCellText(3, 1, out string? sanitized));
@@ -1086,7 +1086,7 @@ namespace OfficeIMO.Tests
                 document.Save();
             }
 
-            using var loaded = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var loaded = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.True(loaded.Sheets[0].TryGetCellText(4, 1, out string? value));
             Assert.Equal("Gamma", value);
         }
@@ -1109,7 +1109,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal(ExcelSavePackageWriter.DirectDataSetPackage, document.LastSaveDiagnostics.Writer);
             }
 
-            using var loaded = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var loaded = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.True(loaded.Sheets[0].TryGetCellText(2, 1, out string? original));
             Assert.Equal("Original", original);
             Assert.False(loaded.Sheets[0].TryGetCellText(3, 1, out _));
@@ -1135,7 +1135,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal(ExcelSavePackageWriter.DirectDataSetPackage, document.LastSaveDiagnostics.Writer);
             }
 
-            using var loaded = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var loaded = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.Single(loaded.Sheets);
             Assert.True(loaded.Sheets[0].TryGetCellText(1, 1, out string? header));
             Assert.Equal("Name", header);
@@ -1203,7 +1203,7 @@ namespace OfficeIMO.Tests
                 Assert.NotEqual(ExcelSavePackageWriter.DirectDataSetPackage, document.LastSaveDiagnostics.Writer);
             }
 
-            using var loaded = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var loaded = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.True(loaded.Sheets[0].TryGetCellText(3, 1, out string? value));
             Assert.Equal("Workbook", value);
         }
@@ -1251,12 +1251,12 @@ namespace OfficeIMO.Tests
         public void PerformanceReview_StreamCreateDispose_PersistsWorkbook() {
             using var memory = new MemoryStream();
 
-            var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose });
+            var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose });
             document.AddSheet("Data").Cell(1, 1).Value("Closed");
             document.Dispose();
 
             memory.Position = 0;
-            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.True(loaded.Sheets[0].TryGetCellText(1, 1, out string? text));
             Assert.Equal("Closed", text);
         }
@@ -1265,17 +1265,17 @@ namespace OfficeIMO.Tests
         public void PerformanceReview_StreamLoadCopyWorksheet_PersistsInsteadOfWritingUnchangedPackage() {
             using var memory = new MemoryStream();
 
-            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
                 document.AddSheet("Source").Cell(1, 1).Value("Copied");
             }
 
             memory.Position = 0;
-            using (var document = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+            using (var document = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
                 document.DuplicateSheet(document.GetSheet("Source"), "Copy");
             }
 
             memory.Position = 0;
-            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.Contains(loaded.Sheets, sheet => sheet.Name == "Copy");
         }
 
@@ -1283,7 +1283,7 @@ namespace OfficeIMO.Tests
         public void PerformanceReview_StreamFastPackage_PreservesColumnPhoneticAttribute() {
             using var memory = new MemoryStream();
 
-            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("Value");
                 var columns = new Columns(new Column {
@@ -1319,7 +1319,7 @@ namespace OfficeIMO.Tests
             Assert.True(document.LastSaveDiagnostics.UsedFastPackageWriter);
 
             memory.Position = 0;
-            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.True(loaded.Sheets[0].TryGetCellText(2, 1, out string? text));
             Assert.Equal("OfficeIMO", text);
         }
@@ -1340,7 +1340,7 @@ namespace OfficeIMO.Tests
                 Assert.True(document.LastSaveDiagnostics.UsedFastPackageWriter);
             }
 
-            using (var loaded = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var loaded = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 Assert.True(loaded.Sheets[0].TryGetCellText(2, 1, out string? text));
                 Assert.Equal("OfficeIMO", text);
             }
@@ -1697,7 +1697,7 @@ namespace OfficeIMO.Tests
                     document.LastSaveDiagnostics.FastPackageSkipReason ?? "Simple package writer was not used.");
             }
 
-            using (var loaded = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var loaded = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 Assert.True(loaded.Sheets[0].TryGetCellText(3, 1, out string? text));
                 Assert.Equal("Again", text);
             }
@@ -1873,7 +1873,7 @@ namespace OfficeIMO.Tests
             }
 
             memory.Position = 0;
-            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.True(loaded.Sheets[0].TryGetCellText(701, 2, out string? value));
             Assert.Equal("Distinct value 701", value);
         }
@@ -1934,7 +1934,7 @@ namespace OfficeIMO.Tests
             }
 
             memory.Position = 0;
-            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.True(loaded.Sheets[0].TryGetCellText(1, 1, out string? firstValue));
             Assert.True(loaded.Sheets[0].TryGetCellText(100, 3, out string? lastValue));
             Assert.Equal("1.25", firstValue);
@@ -2352,7 +2352,7 @@ namespace OfficeIMO.Tests
             }
 
             memory.Position = 0;
-            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.True(loaded.Sheets[0].TryGetCellText(2, 2, out string? value));
             Assert.Equal("Delta", value);
         }
@@ -2398,7 +2398,7 @@ namespace OfficeIMO.Tests
             }
 
             memory.Position = 0;
-            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.True(loaded.Sheets[0].TryGetCellText(2, 2, out string? score));
             Assert.Equal("10", score);
         }
@@ -2556,7 +2556,7 @@ namespace OfficeIMO.Tests
             }
 
             memory.Position = 0;
-            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.True(loaded.Sheets[0].TryGetCellText(2, 1, out string? name));
             Assert.True(loaded.Sheets[0].TryGetCellText(3, 2, out string? scoreAfterSave));
             Assert.Equal("Alpha", name);
@@ -2578,7 +2578,7 @@ namespace OfficeIMO.Tests
             }
 
             memory.Position = 0;
-            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.True(loaded.Sheets[0].TryGetCellText(2, 1, out string? first));
             Assert.True(loaded.Sheets[0].TryGetCellText(3, 1, out string? second));
             Assert.Equal("Alpha", first);
@@ -2601,7 +2601,7 @@ namespace OfficeIMO.Tests
             }
 
             memory.Position = 0;
-            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.True(loaded.Sheets[0].TryGetCellText(2, 1, out string? value));
             Assert.Equal("Alpha", value);
         }
@@ -2621,7 +2621,7 @@ namespace OfficeIMO.Tests
             }
 
             memory.Position = 0;
-            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.True(loaded.Sheets[0].TryGetCellText(2, 1, out string? first));
             Assert.True(loaded.Sheets[0].TryGetCellText(3, 1, out string? second));
             Assert.Equal("Alpha", first);
@@ -2644,7 +2644,7 @@ namespace OfficeIMO.Tests
             }
 
             memory.Position = 0;
-            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.True(loaded.Sheets[0].TryGetCellText(2, 1, out string? first));
             Assert.True(loaded.Sheets[0].TryGetCellText(3, 1, out string? second));
             Assert.Equal("Alpha", first);
@@ -2693,7 +2693,7 @@ namespace OfficeIMO.Tests
             }
 
             memory.Position = 0;
-            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.True(loaded.Sheets[0].TryGetCellText(1, 1, out string? header));
             Assert.True(loaded.Sheets[0].TryGetCellText(2, 1, out string? text));
             Assert.Equal("Name", header);
@@ -2723,7 +2723,7 @@ namespace OfficeIMO.Tests
             }
 
             memory.Position = 0;
-            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.True(loaded.Sheets[0].TryGetCellText(2, 1, out string? appended));
             Assert.True(loaded.Sheets[0].TryGetCellText(5, 1, out string? manual));
             Assert.Equal("Alpha", appended);
@@ -2773,7 +2773,7 @@ namespace OfficeIMO.Tests
             }
 
             memory.Position = 0;
-            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.True(loaded.Sheets[0].TryGetCellText(1, 1, out string? original));
             Assert.True(loaded.Sheets[0].TryGetCellText(2, 1, out string? text));
             Assert.Equal("Original", original);
@@ -2801,7 +2801,7 @@ namespace OfficeIMO.Tests
             }
 
             memory.Position = 0;
-            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.True(loaded.Sheets[0].TryGetCellText(5, 1, out string? text));
             Assert.Equal("Manual edit", text);
         }
@@ -2823,7 +2823,7 @@ namespace OfficeIMO.Tests
             }
 
             memory.Position = 0;
-            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.True(loaded.Sheets[0].TryGetCellText(1, 1, out string? left));
             Assert.True(loaded.Sheets[0].TryGetCellText(1, 3, out string? right));
             Assert.Equal("Left", left);
@@ -3022,7 +3022,7 @@ namespace OfficeIMO.Tests
             }
 
             memory.Position = 0;
-            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.True(loaded.Sheets[0].TryGetCellText(1, 1, out string? loadedHeader));
             Assert.Equal(string.Empty, loadedHeader);
         }
@@ -3482,7 +3482,7 @@ namespace OfficeIMO.Tests
             }
 
             memory.Position = 0;
-            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.True(loaded.Sheets[0].TryGetCellText(4, 1, out string? text));
             Assert.Equal("Manual edit", text);
         }
@@ -5858,7 +5858,7 @@ namespace OfficeIMO.Tests
             }
 
             memory.Position = 0;
-            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.True(loaded.Sheets[0].TryGetCellText(5, 1, out string? text));
             Assert.Equal("Manual edit", text);
         }
@@ -6120,7 +6120,7 @@ namespace OfficeIMO.Tests
             }
 
             memory.Position = 0;
-            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.True(loaded.Sheets[0].TryGetCellText(5, 1, out string? text));
             Assert.Equal("Manual edit", text);
         }
@@ -6334,7 +6334,7 @@ namespace OfficeIMO.Tests
             }
 
             memory.Position = 0;
-            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.Equal("Sales Export", loaded.Properties.Title);
             Assert.True(loaded.Sheets[0].TryGetCellText(2, 1, out string? text));
             Assert.Equal("Alpha", text);
@@ -6429,7 +6429,7 @@ namespace OfficeIMO.Tests
             }
 
             memory.Position = 0;
-            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var loaded = ExcelDocument.Load(memory, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.True(loaded.Sheets[0].TryGetCellText(5, 1, out string? text));
             Assert.Equal("Manual edit", text);
         }

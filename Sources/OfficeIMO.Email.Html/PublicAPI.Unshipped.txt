@@ -3,7 +3,6 @@ OfficeIMO.Email.EmailBodyContentSafetyReport
 OfficeIMO.Email.EmailBodyContentSafetyReport.ConcealedFindingCount.get -> int
 OfficeIMO.Email.EmailBodyContentSafetyReport.ConcealedTextOmitted.get -> bool
 OfficeIMO.Email.EmailBodyContentSafetyReport.ConcealedTextRetained.get -> bool
-OfficeIMO.Email.EmailBodyContentSafetyReport.EmailBodyContentSafetyReport() -> void
 OfficeIMO.Email.EmailBodyContentSafetyReport.FindingLimitMayHaveBeenReached.get -> bool
 OfficeIMO.Email.EmailBodyContentSafetyReport.InspectionStatus.get -> string!
 OfficeIMO.Email.EmailBodyContentSafetyReport.InstructionSignals.get -> System.Collections.Generic.IReadOnlyList<string!>!

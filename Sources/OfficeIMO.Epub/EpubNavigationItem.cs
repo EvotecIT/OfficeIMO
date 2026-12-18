@@ -2,6 +2,8 @@ namespace OfficeIMO.Epub;
 
 /// <summary>Represents one ordered item in an EPUB table of contents, page list, or landmarks list.</summary>
 public sealed class EpubNavigationItem {
+    internal EpubNavigationItem() { }
+
     /// <summary>Package structure that supplied this item.</summary>
     public EpubNavigationSource Source { get; internal set; }
 

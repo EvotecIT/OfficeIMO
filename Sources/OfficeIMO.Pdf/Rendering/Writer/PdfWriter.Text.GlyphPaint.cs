@@ -106,7 +106,7 @@ internal static partial class PdfWriter {
                 else {
                     var shaped = new OfficeTextShapingResult(new[] { new OfficeShapedGlyph(glyphId, "x", 0) });
                     double ascent = ((IOfficeFontBaselineMetrics)outline).BaselineOffset(size);
-                    contours = outline.GetShapedTextContoursBounded("x", shaped, 0D, -ascent, size, 65536, cancellationToken);
+                    contours = OfficeFontContours.Mutable(outline.GetShapedTextContoursBounded("x", shaped, 0D, -ascent, size, 65536, cancellationToken));
                 }
                 // The diagnostic resolver can prove containment without borrowing mutable placement points.
                 if (contours == null) {
@@ -151,7 +151,7 @@ internal static partial class PdfWriter {
 
     private static IOfficeBoundedFontProgram LoadGlyphPaintFont(byte[] data) {
         if (GlyphPaintFonts.TryGetValue(data, out IOfficeBoundedFontProgram? shared)) return shared;
-        IOfficeBoundedFontProgram font = (IOfficeBoundedFontProgram?)OfficeTrueTypeFont.TryLoad(data)
+        IOfficeBoundedFontProgram font = (IOfficeBoundedFontProgram?)OfficeTrueTypeFont.LoadOrNull(data)
             ?? OfficeOpenTypeCffFont.TryLoad(data, null, out _) ?? throw new NotSupportedException("The selected PDF font has no inspectable outline program.");
         try {
             GlyphPaintFonts.Add(data, font);

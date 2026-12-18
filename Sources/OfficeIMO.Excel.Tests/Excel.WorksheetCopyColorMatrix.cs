@@ -24,7 +24,7 @@ namespace OfficeIMO.Tests {
             // The target gets its own theme accents and palette, so every theme and indexed color resolves differently.
             RecolorWorkbook(targetPath, "1A2B3C", "FF0F0F0F");
 
-            using (var sourceDocument = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var sourceDocument = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             using (var targetDocument = ExcelDocument.Load(targetPath)) {
                 if (merge) {
                     targetDocument.MergeWorkbookFrom(sourceDocument, new ExcelWorkbookMergeOptions {

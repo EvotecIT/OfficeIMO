@@ -28,20 +28,20 @@ public static partial class OfficeSvgDrawingReader {
     }
 
     /// <summary>Inspects a bounded SVG file without treating concealment as evidence of AI authorship.</summary>
-    /// <param name="filePath">Path to the SVG file.</param>
+    /// <param name="path">Path to the SVG file.</param>
     /// <param name="options">Inspection limits and policy.</param>
     /// <param name="readerOptions">SVG parser, viewport, and visual-comparison limits.</param>
     /// <param name="cancellationToken">Cancels parsing and visual comparison.</param>
 #pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public static OfficeContentSafetyReport InspectContentSafety(
 #pragma warning restore RS0026
-        string filePath,
+        string path,
         OfficeContentSafetyOptions? options = null,
         OfficeSvgDrawingReaderOptions? readerOptions = null,
         CancellationToken cancellationToken = default) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
         OfficeContentSafetyOptions effective = options ?? new OfficeContentSafetyOptions();
-        return InspectContentSafety(OfficeContentSafetyInputGuard.ReadAllBytes(filePath, effective), effective, readerOptions, cancellationToken);
+        return InspectContentSafety(OfficeContentSafetyInputGuard.ReadAllBytes(path, effective), effective, readerOptions, cancellationToken);
     }
 
     /// <summary>Removes only exact current SVG findings selected by the caller and then reopens and reinspects the result.</summary>

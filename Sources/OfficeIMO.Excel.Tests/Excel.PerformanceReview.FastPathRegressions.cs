@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests {
         public void PerformanceReview_Utf8ObjectReaderDoesNotCoerceFormulaTextIntoTypedProperties(bool useCachedFormulaResult) {
             using var memory = new MemoryStream();
             using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions {
-                PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose
+                PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose
             })) {
                 var sheet = document.AddSheet("Formula");
                 sheet.Cell(2, 1).Value("Id");
@@ -43,7 +43,7 @@ namespace OfficeIMO.Tests {
             var expectedDate = new DateTime(2026, 7, 14);
             using var memory = new MemoryStream();
             using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions {
-                PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose
+                PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose
             })) {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("Id");
@@ -86,7 +86,7 @@ namespace OfficeIMO.Tests {
             byte[] Save(bool addChart) {
                 using var stream = new MemoryStream();
                 using (var document = ExcelDocument.Create(stream, new ExcelCreateOptions {
-                    PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose
+                    PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose
                 })) {
                     var sheet = document.AddSheet("Data");
                     sheet.AddTable(table, new ExcelTableOptions { Name = "Scores", AutoFit = false }, row: 1, column: 1);
@@ -132,7 +132,7 @@ namespace OfficeIMO.Tests {
             string SheetData(bool readMetadata) {
                 using var stream = new MemoryStream();
                 using (var document = ExcelDocument.Create(stream, new ExcelCreateOptions {
-                    PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose
+                    PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose
                 })) {
                     var sheet = document.AddSheet("Data");
                     var created = sheet.AddTable(table, new ExcelTableOptions { Name = "Scores", AutoFit = false }, row: 1, column: 1);
@@ -439,7 +439,7 @@ namespace OfficeIMO.Tests {
             byte[] package;
             using (var stream = new MemoryStream()) {
                 using (var document = ExcelDocument.Create(stream, new ExcelCreateOptions {
-                    PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose
+                    PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose
                 })) {
                     var sheet = document.AddSheet("Values");
                     sheet.Cell(1, 1).Value("Header");

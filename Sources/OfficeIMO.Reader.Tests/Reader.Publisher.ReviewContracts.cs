@@ -58,13 +58,13 @@ public sealed class ReaderPublisherReviewTests {
     [InlineData(true)]
     public void ContinuousPdfHonorsExplicitOrderAcrossPhysicalPagesAndTables(bool transport) {
         OfficeDocumentBlock Block(string text, int page, long order, int localIndex) => new() {
-            Id = text, Text = text, Location = new() { Page = page, LogicalOrder = order, SourceBlockIndex = localIndex }
+            Id = text, Text = text, Location = new() { PageNumber = page, LogicalOrder = order, SourceBlockIndex = localIndex }
         };
         var first = Block("OrderAlpha", 2, 0, 0);
         var second = Block("OrderBravo", 2, 1, 1);
         var last = Block("OrderDelta", 1, 3, 0);
         var table = new ReaderTable { Columns = new[] { "OrderCharlie" }, Rows = new[] { new[] { "cell" } },
-            Location = new() { Page = 2, LogicalOrder = 2, SourceBlockIndex = 0 } };
+            Location = new() { PageNumber = 2, LogicalOrder = 2, SourceBlockIndex = 0 } };
         var source = new OfficeDocumentReadResult { Kind = ReaderInputKind.Xps, Blocks = new[] { last, second, first }, Tables = new[] { table },
             Pages = new[] {
                 new OfficeDocumentPage { Number = 1, Name = "PhysicalFirst", Blocks = new[] { last } },
@@ -93,7 +93,7 @@ public sealed class ReaderPublisherReviewTests {
     [InlineData(2, 2, true)]
     public void PdfMergesAggregateAndPageTablesWithoutLosingEqualOccurrences(int aggregateCount, int pageCount, bool transport) {
         var table = new ReaderTable { Columns = new[] { "OccurrenceTable" }, Rows = new[] { new[] { "cell" } },
-            Location = new() { Page = 1, LogicalOrder = 5 } };
+            Location = new() { PageNumber = 1, LogicalOrder = 5 } };
         var source = new OfficeDocumentReadResult { Tables = Enumerable.Repeat(table, aggregateCount).ToArray(),
             Pages = new[] { new OfficeDocumentPage { Number = 1, Tables = Enumerable.Repeat(table, pageCount).ToArray() } } };
         if (transport) source = OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source));
@@ -138,7 +138,7 @@ public sealed class ReaderPublisherReviewTests {
     [InlineData(true)]
     public void EqualTableContentWithConflictingSourcePositionsRemainsDistinct(bool transport) {
         ReaderTable Table(int page) => new() { Columns = new[] { "DistinctTable" }, Rows = new[] { new[] { "cell" } },
-            Location = new() { Page = page, LogicalOrder = page } };
+            Location = new() { PageNumber = page, LogicalOrder = page } };
         var source = new OfficeDocumentReadResult { Tables = new[] { Table(2) },
             Pages = new[] { new OfficeDocumentPage { Number = 1, Tables = new[] { Table(1) } } } };
         if (transport) source = OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(source));
@@ -160,7 +160,7 @@ public sealed class ReaderPublisherReviewTests {
         ReaderTable Table(int value) => new() {
             Columns = new[] { "SpanTable" }, Rows = new[] { new[] { "cell" } },
             Location = new() {
-                Page = 1, StartLine = 0,
+                PageNumber = 1, StartLine = 0,
                 EndLine = coordinate is 0 or 3 ? value : null,
                 NormalizedStartLine = coordinate is 1 or 3 ? value : null,
                 NormalizedEndLine = coordinate is 2 or 3 ? value + 2 : null

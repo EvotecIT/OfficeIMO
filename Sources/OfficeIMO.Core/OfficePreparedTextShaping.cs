@@ -97,10 +97,10 @@ internal sealed class OfficePreparedTextShaping {
         if (_trueTypeRun != null)
             return _trueTypeRun.GetContours(x, y, size, maximumPointCount, cancellationToken);
         return Program is IOfficeCffBoundedFontProgram cff
-            ? cff.GetShapedTextContoursBounded(Text, Result, x, y, size, maximumPointCount, cancellationToken,
-                cffBudget ?? _cffOperationBudget?.CreateExecutionScope() ?? new OfficeCffOperationBudget())
-            : ((IOfficeBoundedFontProgram)Program).GetShapedTextContoursBounded(Text, Result, x, y, size,
-                maximumPointCount, cancellationToken);
+            ? OfficeFontContours.Mutable(cff.GetShapedTextContoursBounded(Text, Result, x, y, size, maximumPointCount, cancellationToken,
+                cffBudget ?? _cffOperationBudget?.CreateExecutionScope() ?? new OfficeCffOperationBudget()))
+            : OfficeFontContours.Mutable(((IOfficeBoundedFontProgram)Program).GetShapedTextContoursBounded(Text, Result, x, y, size,
+                maximumPointCount, cancellationToken));
     }
 
     /// <summary>Slices whole logical clusters without reshaping or dropping continuation glyphs.</summary>

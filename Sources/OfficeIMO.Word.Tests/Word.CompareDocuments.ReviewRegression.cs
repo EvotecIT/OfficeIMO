@@ -238,7 +238,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Contains(result.Findings, finding => finding.Scope == WordComparisonScope.Field);
 
-            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             string redlineText = WordPartXml.Body(redline).InnerText;
             Assert.Contains("Tracked Changes", redlineText, StringComparison.Ordinal);
             Assert.Contains("Field", redlineText, StringComparison.Ordinal);
@@ -271,7 +271,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Contains(result.Findings, finding => finding.Message == "Run formatting changed.");
 
-            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Paragraph changedParagraph = WordPartXml.Body(redline).Elements<Paragraph>().Last();
             Run changedRun = Assert.Single(changedParagraph.Elements<Run>());
             Assert.NotNull(changedRun.RunProperties?.RunPropertiesChange);
@@ -303,7 +303,7 @@ namespace OfficeIMO.Tests {
                     RevisionAuthor = "OfficeIMO Tests"
                 });
 
-            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Paragraph[] paragraphs = WordPartXml.Body(redline).Elements<Paragraph>().ToArray();
             Assert.True(paragraphs[0].Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
             Assert.Empty(paragraphs[0].Descendants<InsertedRun>());
@@ -338,7 +338,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Contains(result.Findings, finding => finding.Message == "Paragraph style id changed.");
 
-            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Paragraph paragraph = Assert.Single(WordPartXml.Body(redline).Elements<Paragraph>(), item => item.InnerText == "Formatted paragraph");
             Assert.NotNull(paragraph.ParagraphProperties?.ParagraphPropertiesChange);
         }
@@ -371,7 +371,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(result.Findings, finding => finding.Message == "Paragraph deleted.");
             Assert.Contains(result.Findings, finding => finding.Message == "Run formatting changed.");
 
-            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Paragraph stableParagraph = Assert.Single(WordPartXml.Body(redline).Elements<Paragraph>(), paragraph => paragraph.InnerText == "Stable run");
             Run stableRun = Assert.Single(stableParagraph.Elements<Run>());
             Assert.NotNull(stableRun.RunProperties?.RunPropertiesChange);
@@ -403,7 +403,7 @@ namespace OfficeIMO.Tests {
                     RevisionAuthor = "OfficeIMO Tests"
                 });
 
-            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Paragraph[] paragraphs = WordPartXml.Body(redline).Elements<Paragraph>().ToArray();
             Run firstRun = Assert.Single(paragraphs[0].Elements<Run>());
             Run secondRun = Assert.Single(paragraphs[1].Elements<Run>());
@@ -443,7 +443,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Contains(result.Findings, finding => finding.Message == "Run formatting changed.");
 
-            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Paragraph changedParagraph = Assert.Single(WordPartXml.Body(redline).Elements<Paragraph>(), paragraph => paragraph.InnerText == "AB");
             Run changedRun = Assert.Single(changedParagraph.Elements<Run>());
             PreviousRunProperties previousProperties = Assert.IsType<PreviousRunProperties>(changedRun.RunProperties?.RunPropertiesChange?.FirstChild);
@@ -479,7 +479,7 @@ namespace OfficeIMO.Tests {
                     RevisionAuthor = "OfficeIMO Tests"
                 });
 
-            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             List<byte[]> deletedImages = GetDeletedDrawingImageBytes(redline);
             Assert.Equal(2, deletedImages.Count);
             Assert.Equal(File.ReadAllBytes(firstImage), deletedImages[0]);
@@ -612,7 +612,7 @@ namespace OfficeIMO.Tests {
                     RevisionAuthor = "OfficeIMO Tests"
                 });
 
-            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             string[] tableTexts = WordPartXml.Body(redline).Elements<Table>().Select(table => table.InnerText).ToArray();
             Assert.Equal(new[] { "Deleted A", "Deleted B", "Stable C" }, tableTexts);
         }
@@ -644,7 +644,7 @@ namespace OfficeIMO.Tests {
                     RevisionAuthor = "OfficeIMO Tests"
                 });
 
-            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Table[] topLevelTables = WordPartXml.Body(redline).Elements<Table>().ToArray();
             Assert.Equal(2, topLevelTables.Length);
             Assert.Contains(topLevelTables[0].Descendants<DeletedRun>(), run => run.InnerText == "Deleted top table");
@@ -677,7 +677,7 @@ namespace OfficeIMO.Tests {
                     RevisionAuthor = "OfficeIMO Tests"
                 });
 
-            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Table[] tables = WordPartXml.Body(redline).Elements<Table>().ToArray();
             Assert.Equal(2, tables.Length);
             Assert.Equal("Deleted table", tables[0].InnerText);
@@ -825,7 +825,7 @@ namespace OfficeIMO.Tests {
                     IncludedScopes = new System.Collections.Generic.HashSet<WordComparisonScope> { WordComparisonScope.Paragraph }
                 });
 
-            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Paragraph paragraph = Assert.Single(WordPartXml.Body(redline).Elements<Paragraph>());
             Hyperlink hyperlink = Assert.Single(paragraph.Descendants<Hyperlink>());
             Assert.Equal("ChangedBookmark", hyperlink.Anchor?.Value);
@@ -860,7 +860,7 @@ namespace OfficeIMO.Tests {
                     IncludedScopes = new System.Collections.Generic.HashSet<WordComparisonScope> { WordComparisonScope.Run }
                 });
 
-            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Paragraph paragraph = Assert.Single(WordPartXml.Body(redline).Elements<Paragraph>(), item => item.InnerText.Contains("Keep", StringComparison.Ordinal));
             OpenXmlElement[] textChildren = paragraph.ChildElements
                 .Where(child => child is Run || child is DeletedRun)
@@ -891,7 +891,7 @@ namespace OfficeIMO.Tests {
                     IncludedScopes = new System.Collections.Generic.HashSet<WordComparisonScope> { WordComparisonScope.ContentControl }
                 });
 
-            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             SdtBlock control = Assert.Single(WordPartXml.Body(redline).Descendants<SdtBlock>());
             Assert.Contains(control.Descendants<DeletedRun>(), run => run.InnerText.Contains("Outer old", StringComparison.Ordinal));
             Assert.Contains(control.Descendants<DeletedRun>(), run => run.InnerText.Contains("Child old", StringComparison.Ordinal));
@@ -921,7 +921,7 @@ namespace OfficeIMO.Tests {
                     IncludedScopes = new System.Collections.Generic.HashSet<WordComparisonScope> { WordComparisonScope.ContentControl }
                 });
 
-            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.Equal(1, WordPartXml.Body(redline).Descendants<DeletedRun>().Count(run => run.InnerText.Contains("Deleted child", StringComparison.Ordinal)));
         }
 
@@ -1146,7 +1146,7 @@ namespace OfficeIMO.Tests {
 
             // Revision differences stay in the comparison result; Word's Compare doesn't add text for them either.
             Assert.Contains(result.Limitations, limitation => limitation.Code == "redline-report-only-findings");
-            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.DoesNotContain(WordPartXml.Body(redline).Descendants<InsertedRun>(), run => run.Author?.Value == "Redline Bot");
             Assert.DoesNotContain("Tracked Review Changes", WordPartXml.Body(redline).InnerText, StringComparison.Ordinal);
         }
@@ -1177,7 +1177,7 @@ namespace OfficeIMO.Tests {
                     RevisionAuthor = "OfficeIMO Tests"
                 });
 
-            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.True(redline.InspectSignatures().HasSignatures);
             Assert.Contains(WordPartXml.Body(redline).Descendants<InsertedRun>(), run => run.InnerText == "Changed");
         }
@@ -1232,7 +1232,7 @@ namespace OfficeIMO.Tests {
                     RevisionAuthor = "OfficeIMO Tests"
                 });
 
-            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             string[] paragraphTexts = WordPartXml.Body(redline).Elements<Paragraph>()
                 .Select(paragraph => paragraph.InnerText)
                 .Where(text => text is "A" or "B" or "C" or "D")
@@ -1271,7 +1271,7 @@ namespace OfficeIMO.Tests {
                     RevisionAuthor = "OfficeIMO Tests"
                 });
 
-            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             string[] paragraphTexts = WordPartXml.Body(redline).Elements<Paragraph>()
                 .Select(paragraph => paragraph.InnerText)
                 .Where(text => text is "X" or "A" or "B" or "C")
@@ -1307,7 +1307,7 @@ namespace OfficeIMO.Tests {
                 finding.Scope == WordComparisonScope.ContentControl &&
                 finding.ChangeKind == WordComparisonChangeKind.Deleted);
 
-            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             DeletedRun deleted = Assert.Single(WordPartXml.Body(redline).Descendants<DeletedRun>(), run => run.InnerText.Contains("before; text=after", StringComparison.Ordinal));
             Assert.Equal("OfficeIMO Tests", deleted.Author?.Value);
         }
@@ -1335,7 +1335,7 @@ namespace OfficeIMO.Tests {
                 finding.Scope == WordComparisonScope.ContentControl &&
                 finding.ChangeKind == WordComparisonChangeKind.Modified);
 
-            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             DeletedRun deleted = Assert.Single(WordPartXml.Body(redline).Descendants<DeletedRun>(), run => run.InnerText == "Old value");
             InsertedRun inserted = Assert.Single(WordPartXml.Body(redline).Descendants<InsertedRun>(), run => run.InnerText == "New value");
             Assert.Equal("OfficeIMO Tests", deleted.Author?.Value);

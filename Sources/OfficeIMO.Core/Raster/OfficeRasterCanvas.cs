@@ -12,7 +12,7 @@ internal sealed partial class OfficeRasterCanvas {
     private const int MaximumContourCoverageTileWidth = 8192;
     private const double MinimumDashSegmentAdvance = 1E-9D;
     private const double MinimumRasterDashLength = 0.25D;
-    private static readonly Lazy<OfficeTrueTypeFont?> DefaultFont = new Lazy<OfficeTrueTypeFont?>(OfficeTrueTypeFont.TryLoadDefault);
+    private static readonly Lazy<OfficeTrueTypeFont?> DefaultFont = new Lazy<OfficeTrueTypeFont?>(OfficeTrueTypeFont.LoadDefaultOrNull);
     private readonly OfficeRasterImage? _image;
     private readonly OfficeRasterRenderTarget? _target;
     private readonly OfficeTrueTypeFont? _font;

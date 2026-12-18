@@ -228,7 +228,7 @@ public sealed class DocumentLifecycleCmdletTests {
         try {
             string path = Path.Combine(directory, "auto-save.docx");
             using var document = WordDocument.Create(path, new WordCreateOptions {
-                PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose
+                PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose
             });
             document.Save(path);
             byte[] original = File.ReadAllBytes(path);
@@ -331,7 +331,7 @@ public sealed class DocumentLifecycleCmdletTests {
 
             string implicitPath = Path.Combine(directory, "implicit-save.xlsx");
             using var implicitDocument = ExcelDocument.Create(implicitPath, new ExcelCreateOptions {
-                PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose
+                PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose
             });
             implicitDocument.AddSheet("Data").Cell(1, 1).Value("Original");
             implicitDocument.Save();

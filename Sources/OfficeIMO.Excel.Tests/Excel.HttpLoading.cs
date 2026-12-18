@@ -72,7 +72,7 @@ namespace OfficeIMO.Tests {
                 new Uri("https://example.test/workbook.xlsx"),
                 new ExcelLoadOptions { HttpMessageHandler = handler });
 
-            Assert.Equal(OfficeIMO.DocumentAccessMode.ReadWrite, document.AccessMode);
+            Assert.Equal(OfficeIMO.OfficeDocumentAccessMode.ReadWrite, document.AccessMode);
             Assert.Equal("Remote", document.Sheets[0].Name);
             Assert.Null(document.FilePath);
         }
@@ -86,7 +86,7 @@ namespace OfficeIMO.Tests {
             });
 
             ArgumentException exception = await Assert.ThrowsAsync<ArgumentException>(() => ExcelDocument.LoadAsync(
-                new Uri("https://example.test/workbook.xlsx"),                new ExcelLoadOptions { HttpMessageHandler = handler ,PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose }));
+                new Uri("https://example.test/workbook.xlsx"),                new ExcelLoadOptions { HttpMessageHandler = handler ,PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose }));
 
             Assert.Equal("options", exception.ParamName);
             Assert.Contains("detached", exception.Message, StringComparison.OrdinalIgnoreCase);
@@ -445,7 +445,7 @@ namespace OfficeIMO.Tests {
 
         private static byte[] CreateRemoteWorkbookBytes() {
             using var memory = new MemoryStream();
-            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+            using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Remote");
                 sheet.Cell(1, 1).Value("Value");
             }

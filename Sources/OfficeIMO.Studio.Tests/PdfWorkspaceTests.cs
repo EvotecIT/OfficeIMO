@@ -788,7 +788,7 @@ PdfDocument.Load(new System.IO.MemoryStream(workspace.CopyBytes())).Pages.Select
             using PdfWorkspace workspace = await PdfWorkspace.OpenAsync(source, CancellationToken.None);
 
             var result = await workspace.SplitAsync(output, 1, cancellation.Token, progress);
-            Assert.Equal(OfficeIMO.Workflows.OfficeWorkflowStatus.Cancelled, result.Status);
+            Assert.Equal(OfficeIMO.Workflows.OfficeWorkflowStatus.Canceled, result.Status);
 
             Assert.False(Directory.Exists(output));
         } finally {

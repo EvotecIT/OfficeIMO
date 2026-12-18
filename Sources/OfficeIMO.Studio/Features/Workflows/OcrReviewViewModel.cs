@@ -95,7 +95,8 @@ public sealed partial class OcrReviewViewModel : ObservableObject, IDisposable {
         Preview?.Dispose(); Preview = null;
         PreviewError = null; IsLoadingPreview = true;
         var evidence = _review.Ocr.Pages.Single(item => item.PageNumber == page.Number);
-        (PageWidth, PageHeight) = _review.GetPageSize(page.Number);
+        OfficePageSize pageSize = _review.GetPageSize(page.Number);
+        (PageWidth, PageHeight) = (pageSize.Width.ToPoints(), pageSize.Height.ToPoints());
         Words = evidence.WordEvidence.Select(item => {
             string reason = item.Disposition switch {
                 PdfOcrWordDisposition.Accepted => T("Eligible", "Eligible"),

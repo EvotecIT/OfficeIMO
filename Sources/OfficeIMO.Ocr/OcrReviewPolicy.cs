@@ -46,7 +46,7 @@ public sealed class OcrReviewPolicy {
             else if (span.Confidence.Value < MinimumWordConfidence) low++;
         }
         bool diagnostics = result.OmittedDiagnosticCount > 0 || (result.Diagnostics ?? Array.Empty<OcrDiagnostic>())
-            .Any(item => item == null || item.Severity != OcrDiagnosticSeverity.Info || item.OmittedAttributeCount > 0);
+            .Any(item => item == null || item.Severity != OfficeDiagnosticSeverity.Information || item.OmittedAttributeCount > 0);
         double fraction = words == 0 ? 1 : (double)(low + unknown) / words;
         bool meets = !string.IsNullOrWhiteSpace(result.Text) && words >= MinimumWordCount &&
             fraction <= MaximumUncertainWordFraction && result.OmittedSpanCount == 0 && !diagnostics;

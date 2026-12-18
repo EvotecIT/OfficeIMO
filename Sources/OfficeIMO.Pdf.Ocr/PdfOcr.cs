@@ -22,7 +22,7 @@ internal static partial class PdfOcr {
         PdfReadDocument overlapReadDocument = readOptions?.IncludeArtifactText == true
             ? readDocument
             : PdfReadDocument.Open(pdf, PdfLoadOptions.WithArtifactText(readOptions), cancellationToken);
-        int[] selectedPages = effectiveOptions.GetSelectedPages(readDocument.Pages.Count);
+        IReadOnlyList<int> selectedPages = effectiveOptions.GetSelectedPages(readDocument.Pages.Count);
 
         PdfDocumentReadResult logical = PdfDocumentReadEngine.Read(
             readDocument,

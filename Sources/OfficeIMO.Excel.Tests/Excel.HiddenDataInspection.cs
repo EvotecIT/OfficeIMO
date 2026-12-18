@@ -28,13 +28,13 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Load(filePath)) {
                 OfficeHiddenDataReport found = document.InspectHiddenData();
-                OfficeHiddenDataKind expected = OfficeHiddenDataKind.Comments | OfficeHiddenDataKind.PersonalIdentities |
-                    OfficeHiddenDataKind.HiddenContent | OfficeHiddenDataKind.DocumentProperties | OfficeHiddenDataKind.CustomProperties;
+                OfficeHiddenDataKinds expected = OfficeHiddenDataKinds.Comments | OfficeHiddenDataKinds.PersonalIdentities |
+                    OfficeHiddenDataKinds.HiddenContent | OfficeHiddenDataKinds.DocumentProperties | OfficeHiddenDataKinds.CustomProperties;
                 Assert.Equal(expected, found.Kinds & expected);
-                Assert.Contains(found.GetFindings(OfficeHiddenDataKind.HiddenContent), finding => finding.Location == "Secret");
-                Assert.Contains(found.GetFindings(OfficeHiddenDataKind.HiddenContent), finding => finding.Description.Contains("SecretSalary"));
+                Assert.Contains(found.GetFindings(OfficeHiddenDataKinds.HiddenContent), finding => finding.Location == "Secret");
+                Assert.Contains(found.GetFindings(OfficeHiddenDataKinds.HiddenContent), finding => finding.Description.Contains("SecretSalary"));
 
-                OfficeHiddenDataReport removed = document.RemoveHiddenData(new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKind.All });
+                OfficeHiddenDataReport removed = document.RemoveHiddenData(new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKinds.All });
                 Assert.DoesNotContain(removed.Findings, finding => finding.Outcome == OfficeHiddenDataOutcome.Retained);
                 document.Save();
             }
@@ -68,7 +68,7 @@ namespace OfficeIMO.Tests {
             document.SetNamedRange("VisibleTotal", "RawData!$A$1", save: false);
             document.SetNamedRange("HiddenTotal", "Data!$A$1", save: false);
 
-            var names = document.InspectHiddenData().GetFindings(OfficeHiddenDataKind.HiddenContent).Select(finding => finding.Description).ToList();
+            var names = document.InspectHiddenData().GetFindings(OfficeHiddenDataKinds.HiddenContent).Select(finding => finding.Description).ToList();
 
             Assert.Contains(names, description => description.Contains("'HiddenTotal'"));
             Assert.DoesNotContain(names, description => description.Contains("'VisibleTotal'"));
@@ -84,7 +84,7 @@ namespace OfficeIMO.Tests {
             sheet.AddComment(1, 1, "[Threaded comment] Is this final?", "tc=" + id);
             sheet.AddComment(2, 1, "Check the totals.", "Private Author");
 
-            OfficeHiddenDataReport removed = document.RemoveHiddenData(new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKind.PersonalIdentities });
+            OfficeHiddenDataReport removed = document.RemoveHiddenData(new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKinds.PersonalIdentities });
 
             Assert.DoesNotContain(removed.Findings, finding => finding.Value != null && finding.Value.StartsWith("tc=", StringComparison.Ordinal));
             var authors = sheet.GetComments().ToDictionary(note => note.CellReference, note => note.Author);
@@ -112,7 +112,7 @@ namespace OfficeIMO.Tests {
 
             OfficeHiddenDataReport removed = document.RemoveHiddenData();
 
-            OfficeHiddenDataFinding kept = Assert.Single(removed.GetFindings(OfficeHiddenDataKind.CustomXml), finding => finding.Location == mashupUri);
+            OfficeHiddenDataFinding kept = Assert.Single(removed.GetFindings(OfficeHiddenDataKinds.CustomXml), finding => finding.Location == mashupUri);
             Assert.Equal(OfficeHiddenDataOutcome.Retained, kept.Outcome);
             Assert.Equal(mashupUri, Assert.Single(document.SdkWorkbookPart().CustomXmlParts).Uri.ToString());
         }

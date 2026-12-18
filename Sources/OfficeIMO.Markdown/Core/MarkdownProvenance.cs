@@ -20,12 +20,12 @@ public static class MarkdownProvenance {
     }
 
     /// <summary>Inspects a bounded Markdown file.</summary>
-    public static OfficeProvenanceReport InspectFile(string filePath, OfficeProvenanceOptions? options = null) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+    public static OfficeProvenanceReport InspectFile(string path, OfficeProvenanceOptions? options = null) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
         options ??= new OfficeProvenanceOptions();
         OfficeProvenanceBinary.ValidateLimits(options);
         byte[] input;
-        using (var stream = File.OpenRead(Path.GetFullPath(filePath))) {
+        using (var stream = File.OpenRead(Path.GetFullPath(path))) {
             input = OfficeProvenanceBinary.ReadBounded(stream, options.MaxAssetBytes, options.CancellationToken);
         }
         string markdown = DecodeFileText(input, out _, out _);

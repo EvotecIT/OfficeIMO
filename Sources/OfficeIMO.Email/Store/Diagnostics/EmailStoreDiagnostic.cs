@@ -1,7 +1,7 @@
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Structured diagnostic emitted while reading a mailbox store.</summary>
-public sealed class EmailStoreDiagnostic {
+public sealed class EmailStoreDiagnostic : IOfficeDiagnostic {
     private const string SourceCatalogOperation = "enumerate-source-catalog";
 
     internal static EmailStoreDiagnostic CatalogOmission(string code, string message, string? location = null,

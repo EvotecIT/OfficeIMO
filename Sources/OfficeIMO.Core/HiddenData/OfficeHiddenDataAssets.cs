@@ -25,7 +25,7 @@ internal static class OfficeHiddenDataAssets {
         if (provenance.Count == 0 && description == null) return null;
         string suffix = unused ? UnusedSuffix : string.Empty;
 
-        bool removeProvenance = collector.Removes(OfficeHiddenDataKind.Provenance);
+        bool removeProvenance = collector.Removes(OfficeHiddenDataKinds.Provenance);
         OfficeProvenanceRemovalOptions? carriers = removeProvenance ? collector.Removal!.Provenance : null;
         bool keepSourceType = carriers?.RemoveAiSourceMetadata != true;
         byte[] current = original;
@@ -33,7 +33,7 @@ internal static class OfficeHiddenDataAssets {
 
         bool metadataRemoved = false;
         OfficeHiddenDataReason metadataReason = OfficeHiddenDataReason.None;
-        if (description != null && collector.Removes(OfficeHiddenDataKind.ImageMetadata)) {
+        if (description != null && collector.Removes(OfficeHiddenDataKinds.ImageMetadata)) {
             List<OfficeProvenanceEvidence> currentProvenance = ReferenceEquals(current, original) ? provenance : InspectImageProvenance(current, part);
             bool bound = currentProvenance.Any(IsContentBinding);
             // Declarations the provenance pass kept, because they were not selected or strict mode preserved them, survive the strip.
@@ -55,20 +55,20 @@ internal static class OfficeHiddenDataAssets {
         }
 
         if (description != null) {
-            OfficeHiddenDataOutcome outcome = collector.Resolve(OfficeHiddenDataKind.ImageMetadata, metadataRemoved, metadataReason, out OfficeHiddenDataReason reason);
-            collector.Record(OfficeHiddenDataKind.ImageMetadata, part, description + suffix, null, outcome, null,
+            OfficeHiddenDataOutcome outcome = collector.Resolve(OfficeHiddenDataKinds.ImageMetadata, metadataRemoved, metadataReason, out OfficeHiddenDataReason reason);
+            collector.Record(OfficeHiddenDataKinds.ImageMetadata, part, description + suffix, null, outcome, null,
                 scope: OfficeHiddenDataScope.EmbeddedImage, reason: metadataRemoved ? metadataReason : reason, part: part);
         }
 
         List<OfficeProvenanceEvidence> remaining = ReferenceEquals(current, original) ? provenance.ToList() : InspectImageProvenance(current, part);
         foreach (OfficeProvenanceEvidence evidence in provenance) {
             bool removed = !TakeMatch(remaining, evidence);
-            OfficeHiddenDataOutcome outcome = collector.Resolve(OfficeHiddenDataKind.Provenance, removed, OfficeHiddenDataReason.KeptByProvenanceChoices,
+            OfficeHiddenDataOutcome outcome = collector.Resolve(OfficeHiddenDataKinds.Provenance, removed, OfficeHiddenDataReason.KeptByProvenanceChoices,
                 out OfficeHiddenDataReason reason);
             if (!removed && collector.Removal != null && IsContentBinding(evidence) && !ReferenceEquals(current, original)) {
                 reason = OfficeHiddenDataReason.ContentCredentialsNoLongerVerify;
             }
-            collector.Record(OfficeHiddenDataKind.Provenance, part + "/" + evidence.Location, DescribeProvenance(evidence) + suffix,
+            collector.Record(OfficeHiddenDataKinds.Provenance, part + "/" + evidence.Location, DescribeProvenance(evidence) + suffix,
                 ProvenanceValue(evidence), outcome, null, evidence, OfficeHiddenDataScope.EmbeddedImage, reason, part);
         }
         return ReferenceEquals(current, original) ? null : current;
@@ -86,10 +86,10 @@ internal static class OfficeHiddenDataAssets {
             "ZIP/" + PackageManifestPath + "[0]", valid, manifest.Length)
             .WithManifest(valid ? OfficeC2paManifestStore.TryDescribe(manifest, 0, manifest.Length) : null);
         bool remove = collector.Removal != null;
-        OfficeHiddenDataReason reason = remove && !collector.Removes(OfficeHiddenDataKind.Provenance)
+        OfficeHiddenDataReason reason = remove && !collector.Removes(OfficeHiddenDataKinds.Provenance)
             ? OfficeHiddenDataReason.WholeFileCredentialsCannotSurvive
             : OfficeHiddenDataReason.None;
-        collector.Record(OfficeHiddenDataKind.Provenance, part, DescribeProvenance(evidence), ProvenanceValue(evidence),
+        collector.Record(OfficeHiddenDataKinds.Provenance, part, DescribeProvenance(evidence), ProvenanceValue(evidence),
             remove ? OfficeHiddenDataOutcome.Removed : OfficeHiddenDataOutcome.Found, null, evidence, OfficeHiddenDataScope.Package, reason, part);
         return remove;
     }

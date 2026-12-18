@@ -25,7 +25,7 @@ namespace OfficeIMO.Tests {
             Assert.True(sheet.TryGetColumnIndexByHeader("Header", out int headerColumn));
             Assert.Equal(1, headerColumn);
             Assert.Equal("A1", sheet.FindFirst("Header"));
-            Assert.True(Assert.Single(sheet.GetFormulaCells()).State.HasFlag(ExcelFormulaState.Evaluated));
+            Assert.True(Assert.Single(sheet.GetFormulaCells()).State.HasFlag(ExcelFormulaStates.Evaluated));
 
             sheet.SetInCellImage(1, 1, TinyPng, altText: "Replacement");
 
@@ -34,7 +34,7 @@ namespace OfficeIMO.Tests {
             Assert.True(sheet.TryGetColumnIndexByHeader("#VALUE!", out headerColumn));
             Assert.Equal(1, headerColumn);
             Assert.Equal("A1", sheet.FindFirst("#VALUE!"));
-            Assert.True(Assert.Single(sheet.GetFormulaCells()).State.HasFlag(ExcelFormulaState.Dirty));
+            Assert.True(Assert.Single(sheet.GetFormulaCells()).State.HasFlag(ExcelFormulaStates.Dirty));
 
             formulaCell.CellFormula!.CalculateCell = false;
             document.MarkFormulaSheetRecalculated(
@@ -45,9 +45,9 @@ namespace OfficeIMO.Tests {
             Assert.False(sheet.TryGetColumnIndexByHeader("#VALUE!", out _));
             Assert.Null(sheet.FindFirst("#VALUE!"));
             ExcelFormulaCellInfo stale = Assert.Single(sheet.GetFormulaCells());
-            Assert.True(stale.State.HasFlag(ExcelFormulaState.Dirty));
-            Assert.True(stale.State.HasFlag(ExcelFormulaState.Deferred));
-            Assert.False(stale.State.HasFlag(ExcelFormulaState.Evaluated));
+            Assert.True(stale.State.HasFlag(ExcelFormulaStates.Dirty));
+            Assert.True(stale.State.HasFlag(ExcelFormulaStates.Deferred));
+            Assert.False(stale.State.HasFlag(ExcelFormulaStates.Evaluated));
         }
 
         [Fact]

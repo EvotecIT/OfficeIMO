@@ -85,7 +85,7 @@ namespace OfficeIMO.Tests {
             document.MarkFormulaSheetRecalculated(
                 sheet.WorksheetPart.Uri,
                 document.CaptureFormulaInputMutationVersion());
-            Assert.False(Assert.Single(sheet.GetFormulaCells()).State.HasFlag(ExcelFormulaState.Dirty));
+            Assert.False(Assert.Single(sheet.GetFormulaCells()).State.HasFlag(ExcelFormulaStates.Dirty));
 
             Assert.Throws<InvalidOperationException>(() => sheet.ApplyTransactionalMutation(_ => {
                 sheet.Cell(1, 1).Value(5d);
@@ -96,8 +96,8 @@ namespace OfficeIMO.Tests {
             Assert.Equal(1d, sheet.Cell(1, 1).GetValue<double>());
             ExcelFormulaCellInfo restored = Assert.Single(sheet.GetFormulaCells());
             Assert.Equal("B1", restored.CellReference);
-            Assert.True(restored.State.HasFlag(ExcelFormulaState.Evaluated));
-            Assert.False(restored.State.HasFlag(ExcelFormulaState.Dirty));
+            Assert.True(restored.State.HasFlag(ExcelFormulaStates.Evaluated));
+            Assert.False(restored.State.HasFlag(ExcelFormulaStates.Dirty));
         }
 
         [Fact]

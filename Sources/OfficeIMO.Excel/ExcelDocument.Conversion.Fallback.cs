@@ -67,7 +67,7 @@ public partial class ExcelDocument {
                 representsDataLoss: true,
                 !allowsLoss ? OfficeCompatibilityState.Blocked
                     : approximated ? OfficeCompatibilityState.Approximated : OfficeCompatibilityState.Dropped,
-                OfficeCompatibilityImpact.Semantic | OfficeCompatibilityImpact.Visual,
+                OfficeCompatibilityImpacts.Semantic | OfficeCompatibilityImpacts.Visual,
                 sourceLocation: finding.Location));
         }
         return null;
@@ -81,8 +81,8 @@ public partial class ExcelDocument {
                     reason,
                     representsDataLoss: false,
                     OfficeCompatibilityState.Blocked,
-                    OfficeCompatibilityImpact.Semantic | OfficeCompatibilityImpact.Visual
-                        | OfficeCompatibilityImpact.Editability));
+                    OfficeCompatibilityImpacts.Semantic | OfficeCompatibilityImpacts.Visual
+                        | OfficeCompatibilityImpacts.Editability));
                 return null;
             }
 
@@ -114,7 +114,7 @@ public partial class ExcelDocument {
                     $"Native binary output is unsupported and the worksheet renderer has omissions ({codes}). Native writer: {reason}",
                     representsDataLoss: false,
                     OfficeCompatibilityState.Blocked,
-                    OfficeCompatibilityImpact.Semantic | OfficeCompatibilityImpact.Visual));
+                    OfficeCompatibilityImpacts.Semantic | OfficeCompatibilityImpacts.Visual));
                 return null;
             }
 
@@ -126,7 +126,7 @@ public partial class ExcelDocument {
                     "Native binary output is unsupported and the visual fallback found no worksheets to render. Native writer: " + reason,
                     representsDataLoss: false,
                     OfficeCompatibilityState.Blocked,
-                    OfficeCompatibilityImpact.Semantic | OfficeCompatibilityImpact.Visual));
+                    OfficeCompatibilityImpacts.Semantic | OfficeCompatibilityImpacts.Visual));
                 return null;
             }
 
@@ -137,8 +137,8 @@ public partial class ExcelDocument {
                 $"The workbook is represented by {sheets.Count} palette-quantized cell-raster worksheet(s) because the native binary writer rejected part of the editable model. {reason}",
                 representsDataLoss: true,
                 OfficeCompatibilityState.Rasterized,
-                OfficeCompatibilityImpact.Semantic | OfficeCompatibilityImpact.Visual
-                    | OfficeCompatibilityImpact.Behavioral | OfficeCompatibilityImpact.Editability,
+                OfficeCompatibilityImpacts.Semantic | OfficeCompatibilityImpacts.Visual
+                    | OfficeCompatibilityImpacts.Behavioral | OfficeCompatibilityImpacts.Editability,
                 fallbackArtifact: ExcelCellRasterFallbackArtifact));
 
             bool embedSource = options.EmbedSourceWhenLossy
@@ -324,11 +324,11 @@ public partial class ExcelDocument {
                 : "The original source carrier is not retained. Set EmbedSourceWhenLossy when deliberate byte-level recovery is required.",
             representsDataLoss: !embedded,
             embedded ? OfficeCompatibilityState.EmbeddedSource : OfficeCompatibilityState.Dropped,
-            OfficeCompatibilityImpact.Carrier | OfficeCompatibilityImpact.Editability
-                | (visualFallback ? OfficeCompatibilityImpact.Semantic : OfficeCompatibilityImpact.None)
+            OfficeCompatibilityImpacts.Carrier | OfficeCompatibilityImpacts.Editability
+                | (visualFallback ? OfficeCompatibilityImpacts.Semantic : OfficeCompatibilityImpacts.None)
                 | (hasMacros
-                    ? OfficeCompatibilityImpact.Security | OfficeCompatibilityImpact.Behavioral
-                    : OfficeCompatibilityImpact.None),
+                    ? OfficeCompatibilityImpacts.Security | OfficeCompatibilityImpacts.Behavioral
+                    : OfficeCompatibilityImpacts.None),
             fallbackArtifact: embedded ? OfficeCompatibilitySourceCarrier.PayloadPath : null));
     }
 }

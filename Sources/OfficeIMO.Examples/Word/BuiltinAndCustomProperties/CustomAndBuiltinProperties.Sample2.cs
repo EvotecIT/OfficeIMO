@@ -15,7 +15,7 @@ namespace OfficeIMO.Examples.Word {
             //filePath = @"C:\Support\GitHub\OfficeIMO\OfficeIMO.TestAssets\Documents\DocumentWithSection.docx";
             //filePath = @"C:\Support\GitHub\OfficeIMO\OfficeIMO.TestAssets\Documents\EmptyDocumentWithSection.docx";
 
-            using (WordDocument document = WordDocument.Load(filePath, new OfficeIMO.Word.WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (WordDocument document = WordDocument.Load(filePath, new OfficeIMO.Word.WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 Console.WriteLine("+ Document Path: " + document.FilePath);
                 Console.WriteLine("+ Document Title: " + document.Properties.Title);
                 Console.WriteLine("+ Document Author: " + document.Properties.Author);

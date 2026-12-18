@@ -11,7 +11,7 @@ public sealed class StudioOutcomeTests {
     [InlineData(null, false, StudioOutcome.None)]
     [InlineData(OfficeWorkflowStatus.Completed, false, StudioOutcome.Succeeded)]
     [InlineData(OfficeWorkflowStatus.Completed, true, StudioOutcome.CompletedWithNotes)]
-    [InlineData(OfficeWorkflowStatus.Cancelled, false, StudioOutcome.Cancelled)]
+    [InlineData(OfficeWorkflowStatus.Canceled, false, StudioOutcome.Cancelled)]
     [InlineData(OfficeWorkflowStatus.Unconfirmed, false, StudioOutcome.NeedsChecking)]
     [InlineData(OfficeWorkflowStatus.Failed, false, StudioOutcome.Failed)]
     public void Workflow_statuses_map_to_one_set_of_outcomes(OfficeWorkflowStatus? status, bool hasNotes, StudioOutcome expected) =>

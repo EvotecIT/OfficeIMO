@@ -204,7 +204,7 @@ internal static partial class PdfAnnotationEditor {
     private static PdfMutationPlan RequireAnnotationMutation(
         byte[] pdf,
         PdfLoadOptions? readOptions,
-        PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Automatic, CancellationToken cancellationToken = default) =>
+        PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Auto, CancellationToken cancellationToken = default) =>
         PdfMutationPlanner.Require(
             pdf,
             PdfMutationOperation.ModifyAnnotations,

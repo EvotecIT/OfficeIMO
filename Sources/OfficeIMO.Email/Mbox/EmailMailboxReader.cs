@@ -71,10 +71,10 @@ public sealed class EmailMailboxReader {
     }
 
     /// <summary>Enumerates a mailbox file while retaining at most one decoded message in memory.</summary>
-    public IEnumerable<EmailMailboxEntryReadResult> ReadEntries(string filePath,
+    public IEnumerable<EmailMailboxEntryReadResult> ReadEntries(string path,
         CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(filePath);
-        return EnumerateFile(filePath, cancellationToken);
+        ArgumentNullException.ThrowIfNull(path);
+        return EnumerateFile(path, cancellationToken);
     }
 
     /// <summary>

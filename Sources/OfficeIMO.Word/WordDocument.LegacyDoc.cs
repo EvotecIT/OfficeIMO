@@ -118,8 +118,8 @@ namespace OfficeIMO.Word {
 
         private static WordDocument LoadProjectedLegacyDocPackage(byte[] package, bool readOnly) {
             var options = new WordLoadOptions {
-                AccessMode = readOnly ? DocumentAccessMode.ReadOnly : DocumentAccessMode.ReadWrite,
-                PersistenceMode = DocumentPersistenceMode.Explicit
+                AccessMode = readOnly ? OfficeDocumentAccessMode.ReadOnly : OfficeDocumentAccessMode.ReadWrite,
+                PersistenceMode = OfficeDocumentPersistenceMode.Explicit
             };
             return LoadOwned(package, options, filePath: null, originalStream: null);
         }

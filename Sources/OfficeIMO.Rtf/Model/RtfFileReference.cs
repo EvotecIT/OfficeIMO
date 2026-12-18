@@ -26,5 +26,5 @@ public sealed partial class RtfFileReference {
     public int? OperatingSystemNumber { get; set; }
 
     /// <summary>File-system source flags such as <c>\fvalidntfs</c> and <c>\fnetwork</c>.</summary>
-    public RtfFileSource Sources { get; set; }
+    public RtfFileSources Sources { get; set; }
 }

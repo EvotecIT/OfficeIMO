@@ -73,7 +73,7 @@ internal sealed class TokenEntityRecognizer : IEntityRecognizer {
     private readonly Action<EntityRecognitionContext, EntityToken> _recognize;
     private readonly int _maximumDigits;
 
-    internal TokenEntityRecognizer(string id, EntityTokenShape shapes, Action<EntityRecognitionContext, EntityToken> recognize,
+    internal TokenEntityRecognizer(string id, EntityTokenShapes shapes, Action<EntityRecognitionContext, EntityToken> recognize,
         params EntityScheme[] schemes) {
         Id = id;
         Shapes = shapes;
@@ -84,12 +84,12 @@ internal sealed class TokenEntityRecognizer : IEntityRecognizer {
 
     public string Id { get; }
     public IReadOnlyList<EntityScheme> Schemes { get; }
-    public EntityTokenShape Shapes { get; }
+    public EntityTokenShapes Shapes { get; }
 
     public void Recognize(EntityRecognitionContext context) {
         foreach (EntityToken token in context.GetTokens(Shapes)) {
             _recognize(context, token);
-            if (token.Shape != EntityTokenShape.DigitRun || token.Length == token.CharacterCount || context.RejectDigitRun(token)) continue;
+            if (token.Shape != EntityTokenShapes.DigitRun || token.Length == token.CharacterCount || context.RejectDigitRun(token)) continue;
             context.DigitGroupRun = token;
             try {
                 foreach (EntityToken candidate in EntityDigitGroups.Candidates(context.Text, token, _maximumDigits, context.CancellationToken)) {

@@ -38,8 +38,8 @@ public sealed class PublisherPageAuthoringTests {
         if (caseName == "TableLabel") pdfOptions.TextFallbacks();
         using PdfDocument pdf = PublisherNativeTests.ExportAndReloadPdf(document, pdfOptions);
         Assert.Equal(document.Pages.Count, pdf.Pages.Count);
-        Assert.Equal(first.WidthPoints, pdf.Pages[pdf.Pages.Count - 1].GetPageSize().Width, 4);
-        Assert.Equal(first.HeightPoints, pdf.Pages[pdf.Pages.Count - 1].GetPageSize().Height, 4);
+        Assert.Equal(first.WidthPoints, pdf.Pages[pdf.Pages.Count - 1].GetPageSize().Width.ToPoints(), 4);
+        Assert.Equal(first.HeightPoints, pdf.Pages[pdf.Pages.Count - 1].GetPageSize().Height.ToPoints(), 4);
         Assert.Contains("New physical page", pdf.Pages[pdf.Pages.Count - 1].ExtractText());
     }
 

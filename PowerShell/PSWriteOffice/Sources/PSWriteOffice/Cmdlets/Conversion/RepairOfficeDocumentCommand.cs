@@ -76,7 +76,7 @@ public sealed class RepairOfficeDocumentCommand : OfficeCmdlet {
             string output = OutputPath == null ? path : ResolveOutputPath(OutputPath);
             if (!ShouldProcess(output, "Repair document and save")) continue;
             using var workbook = ExcelDocument.Load(path, new ExcelLoadOptions {
-                AccessMode = DocumentAccessMode.ReadWrite, PersistenceMode = DocumentPersistenceMode.Explicit,
+                AccessMode = OfficeDocumentAccessMode.ReadWrite, PersistenceMode = OfficeDocumentPersistenceMode.Explicit,
                 AllowBinaryProjection = false, Password = Password.ToPlainText()
             });
             Repair(workbook, output, options, approved: true);
@@ -84,7 +84,7 @@ public sealed class RepairOfficeDocumentCommand : OfficeCmdlet {
     }
 
     private void Repair(ExcelDocument workbook, string? output, ExcelWorkbookRepairOptions options, bool approved = false) {
-        if (workbook.AccessMode != DocumentAccessMode.ReadWrite) throw new PSArgumentException("Repair requires an editable workbook.");
+        if (workbook.AccessMode != OfficeDocumentAccessMode.ReadWrite) throw new PSArgumentException("Repair requires an editable workbook.");
         if (workbook.InspectSignatures().HasSignatures) throw new PSInvalidOperationException("Native safe-save policy blocks repair of signed workbooks.");
         if (!approved && !ShouldProcess(output ?? workbook.FilePath ?? "Live workbook", "Repair document")) return;
         var report = workbook.RepairWorkbook(options);

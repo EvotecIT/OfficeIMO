@@ -36,8 +36,8 @@ public partial class Excel {
 
         using var native = SpreadsheetDocument.Open(source, false);
         using var recalculated = SpreadsheetDocument.Open(output, false);
-        using var nativeValues = ExcelDocument.Load(source, new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
-        using var recalculatedValues = ExcelDocument.Load(output, new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        using var nativeValues = ExcelDocument.Load(source, new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
+        using var recalculatedValues = ExcelDocument.Load(output, new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         int formulaCount = 0, cacheCount = 0, richErrorCount = 0;
         foreach (string sheet in new[] { "TOCOL", "TOROW", "WRAPROWS", "WRAPCOLS", "EXPAND" }) {
             var expectedCells = ReadArrayReshapeCells(native.WorkbookPart!, sheet);

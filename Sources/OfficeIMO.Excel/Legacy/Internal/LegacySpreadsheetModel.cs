@@ -9,7 +9,7 @@ internal sealed class LegacySpreadsheetModel {
     internal List<LegacySpreadsheetName> Names { get; } = new();
     internal List<OfficeCompatibilityFinding> Findings { get; } = new();
     internal LegacyImportQuality Quality { get; set; } = LegacyImportQuality.Salvage;
-    internal LegacyInertContentKind InertContent { get; set; }
+    internal LegacyInertContentKinds InertContent { get; set; }
     internal int RecoveredCellCount { get; set; }
     internal bool PreserveSheetNames { get; set; }
     internal ExcelDateSystem? DateSystem { get; set; }

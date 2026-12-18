@@ -63,7 +63,7 @@ public sealed class PowerPointParagraphFlowContractTests {
         Assert.All(new[] { "gypsy", "playing", "quickly" }, text => Assert.True(Span(page, text).IsVisible));
         Assert.InRange(Span(page, "gypsy").Y - Span(page, "playing").Y, 17.9D, 18.1D);
         Assert.InRange(Span(page, "playing").Y - Span(page, "quickly").Y, 17.9D, 18.1D);
-        Assert.True(page.GetPageSize().Height - Span(page, "quickly").Y > 60D);
+        Assert.True(page.GetPageSizeInPoints().Height - Span(page, "quickly").Y > 60D);
     }
 
     [Theory]

@@ -140,7 +140,7 @@ public sealed class PowerPointInspectionWorkflowTests : IDisposable {
     }
 
     private static PowerPointDocument Create() {
-        var document = PowerPointDocument.Create(options: new PowerPointCreateOptions { PersistenceMode = DocumentPersistenceMode.Explicit });
+        var document = PowerPointDocument.Create(options: new PowerPointCreateOptions { PersistenceMode = OfficeDocumentPersistenceMode.Explicit });
         document.AddSlide().AddTextBox("First"); document.AddSlide().AddTextBox("Second");
         return document;
     }

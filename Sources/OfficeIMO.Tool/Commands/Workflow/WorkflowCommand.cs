@@ -198,7 +198,7 @@ Passwords are read only from the environment variables named by --source-passwor
     }
 
     internal static int MapStatus(OfficeWorkflowStatus status, OfficeWorkflowFailureKind failureKind) => status switch {
-        OfficeWorkflowStatus.Cancelled => (int)OfficeImoToolExitCode.Cancelled,
+        OfficeWorkflowStatus.Canceled => (int)OfficeImoToolExitCode.Cancelled,
         OfficeWorkflowStatus.Failed => failureKind switch {
             OfficeWorkflowFailureKind.ValidationFailed => (int)OfficeImoToolExitCode.Usage,
             OfficeWorkflowFailureKind.InputNotFound => (int)OfficeImoToolExitCode.InputNotFound,

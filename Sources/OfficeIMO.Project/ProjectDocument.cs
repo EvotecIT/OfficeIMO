@@ -4,7 +4,7 @@ namespace OfficeIMO.Project;
 
 /// <summary>A typed Microsoft Project document. XML editing preserves source data and never implicitly schedules tasks.</summary>
 [PowerForge.Fluent.Fluent]
-public sealed partial class ProjectDocument : IDisposable {
+public sealed partial class ProjectDocument : IDisposable, IAsyncDisposable {
     private bool _disposed;
     internal bool Loading;
     private long _savedRevision;
@@ -12,8 +12,8 @@ public sealed partial class ProjectDocument : IDisposable {
     private bool _batchChanged;
     internal bool HasPendingBatchChanges => _batchChanged;
     internal bool HasActiveUpdate => _batchDepth != 0;
-    private DocumentAccessMode _accessMode = DocumentAccessMode.ReadWrite;
-    private DocumentPersistenceMode _persistenceMode;
+    private OfficeDocumentAccessMode _accessMode = OfficeDocumentAccessMode.ReadWrite;
+    private OfficeDocumentPersistenceMode _persistenceMode;
     private string? _path;
     /// <summary>Gets the associated file path, or null for a document without one.</summary>
     public string? FilePath => _path;
@@ -108,7 +108,7 @@ public sealed partial class ProjectDocument : IDisposable {
     internal void EnsureNotDisposed() { if (_disposed) throw new ObjectDisposedException(nameof(ProjectDocument)); }
     internal void EnsureMutable() {
         EnsureNotDisposed();
-        if (_accessMode == DocumentAccessMode.ReadOnly && !Loading) throw new InvalidOperationException("The document is read-only.");
+        if (_accessMode == OfficeDocumentAccessMode.ReadOnly && !Loading) throw new InvalidOperationException("The document is read-only.");
     }
     internal void CheckMember(ProjectObject? value) {
         EnsureNotDisposed();

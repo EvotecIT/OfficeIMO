@@ -154,9 +154,9 @@ public partial class RtfDocumentRichFeatureTests {
     [Fact]
     public void Write_And_Read_File_Table_Metadata() {
         RtfDocument document = RtfDocument.Create();
-        RtfFileReference local = document.AddFileReference(@"C:\Private\Resume\Edu\File2.docx", RtfFileSource.Ntfs);
+        RtfFileReference local = document.AddFileReference(@"C:\Private\Resume\Edu\File2.docx", RtfFileSources.Ntfs);
         local.RelativePathStart = 18;
-        RtfFileReference network = document.AddFileReference(@"\\Server\Share\Linked.docx", RtfFileSource.Ntfs | RtfFileSource.Network);
+        RtfFileReference network = document.AddFileReference(@"\\Server\Share\Linked.docx", RtfFileSources.Ntfs | RtfFileSources.Network);
         network.OperatingSystemNumber = 42;
         document.AddParagraph("Body");
 
@@ -170,14 +170,14 @@ public partial class RtfDocumentRichFeatureTests {
                 Assert.Equal(@"C:\Private\Resume\Edu\File2.docx", file.Path);
                 Assert.Equal(18, file.RelativePathStart);
                 Assert.Null(file.OperatingSystemNumber);
-                Assert.Equal(RtfFileSource.Ntfs, file.Sources);
+                Assert.Equal(RtfFileSources.Ntfs, file.Sources);
             },
             file => {
                 Assert.Equal(1, file.Id);
                 Assert.Equal(@"\\Server\Share\Linked.docx", file.Path);
                 Assert.Null(file.RelativePathStart);
                 Assert.Equal(42, file.OperatingSystemNumber);
-                Assert.Equal(RtfFileSource.Ntfs | RtfFileSource.Network, file.Sources);
+                Assert.Equal(RtfFileSources.Ntfs | RtfFileSources.Network, file.Sources);
             });
         Assert.Equal("Body", Assert.Single(read.Paragraphs).ToPlainText());
     }

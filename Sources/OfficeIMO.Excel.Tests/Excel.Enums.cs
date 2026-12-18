@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void ExecutionPolicyDefaultsToAutomatic() {
             var policy = new ExcelExecutionPolicy();
-            Assert.Equal(ExcelExecutionMode.Automatic, policy.Mode);
+            Assert.Equal(ExcelExecutionMode.Auto, policy.Mode);
         }
 
         [Fact]

@@ -112,7 +112,7 @@ OfficeIMO.Rtf.RtfDestinationType.Unknown = 0 -> OfficeIMO.Rtf.RtfDestinationType
 OfficeIMO.Rtf.RtfDocument
 OfficeIMO.Rtf.RtfDocument.AddBlock(OfficeIMO.Rtf.IRtfBlock! block) -> void
 OfficeIMO.Rtf.RtfDocument.AddDocumentVariable(string! name, string! value) -> OfficeIMO.Rtf.RtfDocumentVariable!
-OfficeIMO.Rtf.RtfDocument.AddFileReference(string! path, OfficeIMO.Rtf.RtfFileSource sources = OfficeIMO.Rtf.RtfFileSource.Ntfs) -> OfficeIMO.Rtf.RtfFileReference!
+OfficeIMO.Rtf.RtfDocument.AddFileReference(string! path, OfficeIMO.Rtf.RtfFileSources sources = OfficeIMO.Rtf.RtfFileSources.Ntfs) -> OfficeIMO.Rtf.RtfFileReference!
 OfficeIMO.Rtf.RtfDocument.AddFont(string! name) -> int
 OfficeIMO.Rtf.RtfDocument.AddFooter(OfficeIMO.Rtf.RtfHeaderFooterKind kind = OfficeIMO.Rtf.RtfHeaderFooterKind.Footer) -> OfficeIMO.Rtf.RtfHeaderFooter!
 OfficeIMO.Rtf.RtfDocument.AddHeader(OfficeIMO.Rtf.RtfHeaderFooterKind kind = OfficeIMO.Rtf.RtfHeaderFooterKind.Header) -> OfficeIMO.Rtf.RtfHeaderFooter!
@@ -416,16 +416,16 @@ OfficeIMO.Rtf.RtfFileReference.Path.set -> void
 OfficeIMO.Rtf.RtfFileReference.RelativePathStart.get -> int?
 OfficeIMO.Rtf.RtfFileReference.RelativePathStart.set -> void
 OfficeIMO.Rtf.RtfFileReference.RtfFileReference(int id, string! path) -> void
-OfficeIMO.Rtf.RtfFileReference.Sources.get -> OfficeIMO.Rtf.RtfFileSource
+OfficeIMO.Rtf.RtfFileReference.Sources.get -> OfficeIMO.Rtf.RtfFileSources
 OfficeIMO.Rtf.RtfFileReference.Sources.set -> void
 OfficeIMO.Rtf.RtfFileReferenceFluent
-OfficeIMO.Rtf.RtfFileSource
-OfficeIMO.Rtf.RtfFileSource.Dos = 2 -> OfficeIMO.Rtf.RtfFileSource
-OfficeIMO.Rtf.RtfFileSource.Hpfs = 8 -> OfficeIMO.Rtf.RtfFileSource
-OfficeIMO.Rtf.RtfFileSource.Mac = 1 -> OfficeIMO.Rtf.RtfFileSource
-OfficeIMO.Rtf.RtfFileSource.Network = 16 -> OfficeIMO.Rtf.RtfFileSource
-OfficeIMO.Rtf.RtfFileSource.None = 0 -> OfficeIMO.Rtf.RtfFileSource
-OfficeIMO.Rtf.RtfFileSource.Ntfs = 4 -> OfficeIMO.Rtf.RtfFileSource
+OfficeIMO.Rtf.RtfFileSources
+OfficeIMO.Rtf.RtfFileSources.Dos = 2 -> OfficeIMO.Rtf.RtfFileSources
+OfficeIMO.Rtf.RtfFileSources.Hpfs = 8 -> OfficeIMO.Rtf.RtfFileSources
+OfficeIMO.Rtf.RtfFileSources.Mac = 1 -> OfficeIMO.Rtf.RtfFileSources
+OfficeIMO.Rtf.RtfFileSources.Network = 16 -> OfficeIMO.Rtf.RtfFileSources
+OfficeIMO.Rtf.RtfFileSources.None = 0 -> OfficeIMO.Rtf.RtfFileSources
+OfficeIMO.Rtf.RtfFileSources.Ntfs = 4 -> OfficeIMO.Rtf.RtfFileSources
 OfficeIMO.Rtf.RtfFont
 OfficeIMO.Rtf.RtfFont.AlternateName.get -> string?
 OfficeIMO.Rtf.RtfFont.AlternateName.set -> void
@@ -751,7 +751,7 @@ OfficeIMO.Rtf.RtfLineSpacing.RtfLineSpacing() -> void
 OfficeIMO.Rtf.RtfLineSpacing.Rule.get -> OfficeIMO.Rtf.RtfLineSpacingRule
 OfficeIMO.Rtf.RtfLineSpacingRule
 OfficeIMO.Rtf.RtfLineSpacingRule.AtLeast = 2 -> OfficeIMO.Rtf.RtfLineSpacingRule
-OfficeIMO.Rtf.RtfLineSpacingRule.Automatic = 0 -> OfficeIMO.Rtf.RtfLineSpacingRule
+OfficeIMO.Rtf.RtfLineSpacingRule.Auto = 0 -> OfficeIMO.Rtf.RtfLineSpacingRule
 OfficeIMO.Rtf.RtfLineSpacingRule.Exact = 3 -> OfficeIMO.Rtf.RtfLineSpacingRule
 OfficeIMO.Rtf.RtfLineSpacingRule.Multiple = 1 -> OfficeIMO.Rtf.RtfLineSpacingRule
 OfficeIMO.Rtf.RtfListDefinition
@@ -1945,7 +1945,7 @@ static OfficeIMO.Rtf.RtfDocument.Create() -> OfficeIMO.Rtf.RtfDocument!
 static OfficeIMO.Rtf.RtfDocument.Create(System.IO.Stream! stream) -> OfficeIMO.Rtf.RtfDocument!
 static OfficeIMO.Rtf.RtfDocument.Create(string! path) -> OfficeIMO.Rtf.RtfDocument!
 static OfficeIMO.Rtf.RtfDocument.InspectContentSafety(byte[]! rtf, OfficeIMO.ContentSafety.OfficeContentSafetyOptions? options = null, OfficeIMO.Rtf.RtfLoadOptions? readOptions = null) -> OfficeIMO.ContentSafety.OfficeContentSafetyReport!
-static OfficeIMO.Rtf.RtfDocument.InspectContentSafety(string! filePath, OfficeIMO.ContentSafety.OfficeContentSafetyOptions? options = null, OfficeIMO.Rtf.RtfLoadOptions? readOptions = null) -> OfficeIMO.ContentSafety.OfficeContentSafetyReport!
+static OfficeIMO.Rtf.RtfDocument.InspectContentSafety(string! path, OfficeIMO.ContentSafety.OfficeContentSafetyOptions? options = null, OfficeIMO.Rtf.RtfLoadOptions? readOptions = null) -> OfficeIMO.ContentSafety.OfficeContentSafetyReport!
 static OfficeIMO.Rtf.RtfDocument.Load(System.IO.Stream! stream, OfficeIMO.Rtf.RtfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Rtf.RtfDocument!
 static OfficeIMO.Rtf.RtfDocument.Load(System.ReadOnlyMemory<byte> bytes, OfficeIMO.Rtf.RtfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Rtf.RtfDocument!
 static OfficeIMO.Rtf.RtfDocument.Load(string! path, OfficeIMO.Rtf.RtfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Rtf.RtfDocument!
@@ -2039,7 +2039,7 @@ static OfficeIMO.Rtf.RtfFieldFluent.Result(this OfficeIMO.Rtf.RtfField! rtfField
 static OfficeIMO.Rtf.RtfFileReferenceFluent.OperatingSystemNumber(this OfficeIMO.Rtf.RtfFileReference! rtfFileReference, int? value) -> OfficeIMO.Rtf.RtfFileReference!
 static OfficeIMO.Rtf.RtfFileReferenceFluent.Path(this OfficeIMO.Rtf.RtfFileReference! rtfFileReference, string! value) -> OfficeIMO.Rtf.RtfFileReference!
 static OfficeIMO.Rtf.RtfFileReferenceFluent.RelativePathStart(this OfficeIMO.Rtf.RtfFileReference! rtfFileReference, int? value) -> OfficeIMO.Rtf.RtfFileReference!
-static OfficeIMO.Rtf.RtfFileReferenceFluent.Sources(this OfficeIMO.Rtf.RtfFileReference! rtfFileReference, OfficeIMO.Rtf.RtfFileSource value) -> OfficeIMO.Rtf.RtfFileReference!
+static OfficeIMO.Rtf.RtfFileReferenceFluent.Sources(this OfficeIMO.Rtf.RtfFileReference! rtfFileReference, OfficeIMO.Rtf.RtfFileSources value) -> OfficeIMO.Rtf.RtfFileReference!
 static OfficeIMO.Rtf.RtfFontEmbeddingFluent.FileCodePage(this OfficeIMO.Rtf.RtfFontEmbedding! rtfFontEmbedding, int? value) -> OfficeIMO.Rtf.RtfFontEmbedding!
 static OfficeIMO.Rtf.RtfFontEmbeddingFluent.FileName(this OfficeIMO.Rtf.RtfFontEmbedding! rtfFontEmbedding, string? value) -> OfficeIMO.Rtf.RtfFontEmbedding!
 static OfficeIMO.Rtf.RtfFontEmbeddingFluent.Type(this OfficeIMO.Rtf.RtfFontEmbedding! rtfFontEmbedding, OfficeIMO.Rtf.RtfEmbeddedFontType value) -> OfficeIMO.Rtf.RtfFontEmbedding!

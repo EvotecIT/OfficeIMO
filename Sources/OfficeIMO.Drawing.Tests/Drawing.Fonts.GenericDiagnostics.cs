@@ -12,7 +12,7 @@ namespace OfficeIMO.Tests {
             const string text = "OfficeIMO";
             var fonts = new OfficeFontFaceCollection();
             OfficeDiagnostic? direct = fonts.CreateSubstitutionDiagnostic(text, family);
-            OfficeTrueTypeFont? platform = OfficeTrueTypeFont.TryLoadFontFamilyForText(
+            OfficeTrueTypeFont? platform = OfficeTrueTypeFont.LoadFontFamilyForTextOrNull(
                 family, OfficeFontFaceDescriptor.Regular, text, out _);
             if (platform != null) Assert.Null(direct);
             else {

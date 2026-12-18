@@ -109,10 +109,10 @@ OfficeIMO.Access.AccessBounds.Top.init -> void
 OfficeIMO.Access.AccessBounds.Width.get -> OfficeIMO.OfficeLength
 OfficeIMO.Access.AccessBounds.Width.init -> void
 OfficeIMO.Access.AccessCapabilities
-OfficeIMO.Access.AccessCascade
-OfficeIMO.Access.AccessCascade.Delete = 2 -> OfficeIMO.Access.AccessCascade
-OfficeIMO.Access.AccessCascade.None = 0 -> OfficeIMO.Access.AccessCascade
-OfficeIMO.Access.AccessCascade.Update = 1 -> OfficeIMO.Access.AccessCascade
+OfficeIMO.Access.AccessCascades
+OfficeIMO.Access.AccessCascades.Delete = 2 -> OfficeIMO.Access.AccessCascades
+OfficeIMO.Access.AccessCascades.None = 0 -> OfficeIMO.Access.AccessCascades
+OfficeIMO.Access.AccessCascades.Update = 1 -> OfficeIMO.Access.AccessCascades
 OfficeIMO.Access.AccessCatalogEntry
 OfficeIMO.Access.AccessCatalogEntry.Flags.get -> int
 OfficeIMO.Access.AccessCatalogEntry.IsSystem.get -> bool
@@ -399,7 +399,7 @@ OfficeIMO.Access.AccessDesignerSectionCollection.Count.get -> int
 OfficeIMO.Access.AccessDesignerSectionCollection.GetEnumerator() -> System.Collections.Generic.IEnumerator<OfficeIMO.Access.AccessDesignerSection!>!
 OfficeIMO.Access.AccessDesignerSectionCollection.this[OfficeIMO.Access.AccessSection kind].get -> OfficeIMO.Access.AccessDesignerSection!
 OfficeIMO.Access.AccessDocument
-OfficeIMO.Access.AccessDocument.AccessMode.get -> OfficeIMO.DocumentAccessMode
+OfficeIMO.Access.AccessDocument.AccessMode.get -> OfficeIMO.OfficeDocumentAccessMode
 OfficeIMO.Access.AccessDocument.ApplicationStreams.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Access.AccessStorageStream!>!
 OfficeIMO.Access.AccessDocument.AssessSave(OfficeIMO.Access.AccessSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Access.AccessOperationReport!
 OfficeIMO.Access.AccessDocument.AssessSave(string! path, OfficeIMO.Access.AccessSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Access.AccessOperationReport!
@@ -425,7 +425,7 @@ OfficeIMO.Access.AccessDocument.Inspection.get -> OfficeIMO.Access.AccessInspect
 OfficeIMO.Access.AccessDocument.IsModified.get -> bool
 OfficeIMO.Access.AccessDocument.Macros.get -> OfficeIMO.Access.AccessMacroCollection!
 OfficeIMO.Access.AccessDocument.NativeProperties.get -> OfficeIMO.Access.AccessOpaqueValue?
-OfficeIMO.Access.AccessDocument.PersistenceMode.get -> OfficeIMO.DocumentPersistenceMode
+OfficeIMO.Access.AccessDocument.PersistenceMode.get -> OfficeIMO.OfficeDocumentPersistenceMode
 OfficeIMO.Access.AccessDocument.Profile.get -> OfficeIMO.Access.AccessFormatProfile
 OfficeIMO.Access.AccessDocument.Properties.get -> System.Collections.Generic.IReadOnlyDictionary<string!, object?>!
 OfficeIMO.Access.AccessDocument.Queries.get -> OfficeIMO.Access.AccessQueryCollection!
@@ -505,7 +505,7 @@ OfficeIMO.Access.AccessFormatProfile.Jet4 = 2 -> OfficeIMO.Access.AccessFormatPr
 OfficeIMO.Access.AccessFormatProfile.Unknown = 0 -> OfficeIMO.Access.AccessFormatProfile
 OfficeIMO.Access.AccessGoToPageAction
 OfficeIMO.Access.AccessGoToPageAction.Down.get -> OfficeIMO.OfficeLength?
-OfficeIMO.Access.AccessGoToPageAction.Page.get -> int
+OfficeIMO.Access.AccessGoToPageAction.PageNumber.get -> int
 OfficeIMO.Access.AccessGoToPageAction.Right.get -> OfficeIMO.OfficeLength?
 OfficeIMO.Access.AccessGroupKeepTogether
 OfficeIMO.Access.AccessGroupKeepTogether.None = 0 -> OfficeIMO.Access.AccessGroupKeepTogether
@@ -683,7 +683,7 @@ OfficeIMO.Access.AccessQueryRecord.Name1.get -> string?
 OfficeIMO.Access.AccessQueryRecord.Name2.get -> string?
 OfficeIMO.Access.AccessQueryRecord.NativeBytes.get -> OfficeIMO.Access.AccessOpaqueValue!
 OfficeIMO.Access.AccessRelationship
-OfficeIMO.Access.AccessRelationship.Cascade.get -> OfficeIMO.Access.AccessCascade
+OfficeIMO.Access.AccessRelationship.Cascade.get -> OfficeIMO.Access.AccessCascades
 OfficeIMO.Access.AccessRelationship.CascadeDeletes.get -> bool
 OfficeIMO.Access.AccessRelationship.CascadeUpdates.get -> bool
 OfficeIMO.Access.AccessRelationship.Child.get -> OfficeIMO.Access.AccessColumn!
@@ -692,7 +692,7 @@ OfficeIMO.Access.AccessRelationship.IsEnforced.get -> bool
 OfficeIMO.Access.AccessRelationship.NativeFlags.get -> int
 OfficeIMO.Access.AccessRelationship.Parent.get -> OfficeIMO.Access.AccessColumn!
 OfficeIMO.Access.AccessRelationshipCollection
-OfficeIMO.Access.AccessRelationshipCollection.Add(string! name, OfficeIMO.Access.AccessColumn! parent, OfficeIMO.Access.AccessColumn! child, OfficeIMO.Access.AccessCascade cascade = OfficeIMO.Access.AccessCascade.None) -> OfficeIMO.Access.AccessRelationship!
+OfficeIMO.Access.AccessRelationshipCollection.Add(string! name, OfficeIMO.Access.AccessColumn! parent, OfficeIMO.Access.AccessColumn! child, OfficeIMO.Access.AccessCascades cascade = OfficeIMO.Access.AccessCascades.None) -> OfficeIMO.Access.AccessRelationship!
 OfficeIMO.Access.AccessRelationshipCollection.Remove(string! name) -> void
 OfficeIMO.Access.AccessRelationshipField
 OfficeIMO.Access.AccessRelationshipField.Child.get -> OfficeIMO.Access.AccessColumn!

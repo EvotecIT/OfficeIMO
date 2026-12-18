@@ -53,7 +53,7 @@ namespace OfficeIMO.Tests
                 document.Save();
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 Assert.Empty(document.ValidateDocument());
             }
         }
@@ -91,7 +91,7 @@ namespace OfficeIMO.Tests
                 document.Save();
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 var sheet = document.Sheets.First();
                 var comments = sheet.GetComments().OrderBy(comment => comment.CellReference).ToList();
 
@@ -149,7 +149,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal("FF0563C1", runs[1].RunProperties!.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.Color>()!.Rgb!.Value);
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 var comment = Assert.Single(document.Sheets.First().GetComments());
                 Assert.Equal("Bob (BB)", comment.Author);
                 Assert.Equal("Reviewed item", comment.Text);
@@ -310,7 +310,7 @@ namespace OfficeIMO.Tests
                 document.Save();
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 Assert.Empty(document.ValidateDocument());
             }
 
@@ -361,7 +361,7 @@ namespace OfficeIMO.Tests
                 }
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             {
                 Assert.Empty(document.ValidateDocument());
             }
@@ -400,7 +400,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal("H2:H2", sparkline.GetFirstChild<OfficeReferenceSequence>()!.Text);
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             {
                 Assert.Empty(document.ValidateDocument());
             }
@@ -437,7 +437,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal(new[] { "E2", "E3", "E4" }, sparklines.Select(s => s.GetFirstChild<OfficeReferenceSequence>()!.Text).ToArray());
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             {
                 Assert.Empty(document.ValidateDocument());
             }
@@ -472,7 +472,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal(new[] { "C5", "D5" }, sparklines.Select(s => s.GetFirstChild<OfficeReferenceSequence>()!.Text).ToArray());
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             {
                 Assert.Empty(document.ValidateDocument());
             }
@@ -648,7 +648,7 @@ namespace OfficeIMO.Tests
                 Assert.True(row.Collapsed!.Value);
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 ExcelSheet sheet = document.Sheets.First();
                 ExcelColumnInfo column = Assert.Single(sheet.GetColumnDefinitions());
                 ExcelRowInfo row = Assert.Single(sheet.GetRowDefinitions());
@@ -683,7 +683,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal("FF336699", tabColor.Rgb!.Value);
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 ExcelWorksheetInfo worksheet = Assert.Single(document.Inspect().Worksheets);
                 Assert.Equal("FF336699", worksheet.TabColorArgb);
             }
@@ -750,7 +750,7 @@ namespace OfficeIMO.Tests
                 document.Save();
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 var sheet = document.Sheets.First();
                 ExcelWorksheetViewInfo view = sheet.View.Inspect();
 
@@ -792,7 +792,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal(SheetViewValues.PageLayout, sheetView.View!.Value);
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 var sheet = document.Sheets.First();
                 ExcelWorksheetViewInfo view = sheet.View.Inspect();
                 Assert.False(view.ShowGridlines);
@@ -814,7 +814,7 @@ namespace OfficeIMO.Tests
         public void Test_WorksheetViewOptions_StreamBackedWorkbookPersistsOnDispose() {
             using var stream = new MemoryStream();
             using (var document = ExcelDocument.Create(stream, new ExcelCreateOptions {
-                PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose
+                PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose
             })) {
                 var sheet = document.AddSheet("View");
                 sheet.Cell(1, 1).Value("Header");
@@ -871,7 +871,7 @@ namespace OfficeIMO.Tests
                 }
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 ExcelWorkbookInfo snapshot = document.Inspect();
                 Assert.Equal(1, snapshot.ActiveWorksheetIndex);
                 Assert.Equal("Details", snapshot.ActiveWorksheetName);
@@ -1038,7 +1038,7 @@ namespace OfficeIMO.Tests
                 Assert.True(columnD.Collapsed!.Value);
             }
 
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 ExcelWorksheetInfo worksheet = Assert.Single(document.Inspect().Worksheets);
                 Assert.True(worksheet.OutlineSummaryBelow);
                 Assert.True(worksheet.OutlineSummaryRight);

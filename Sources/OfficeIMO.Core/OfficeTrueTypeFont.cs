@@ -163,10 +163,20 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
     public string? SourcePath { get; private set; }
 
     /// <summary>Attempts to load a common platform font without using operating-system font APIs.</summary>
-    /// <returns>The first suitable font found, or <see langword="null"/> when none can be loaded. <see cref="SourcePath"/> names its file.</returns>
-    public static OfficeTrueTypeFont? TryLoadDefault() {
+    /// <param name="font">The first suitable font found. <see cref="SourcePath"/> names its file.</param>
+    /// <returns><see langword="true"/> when a suitable font was loaded.</returns>
+    public static bool TryLoadDefault(
+#if NETCOREAPP3_0_OR_GREATER
+            [System.Diagnostics.CodeAnalysis.NotNullWhen(true)]
+#endif
+            out OfficeTrueTypeFont? font) {
+        font = LoadDefaultOrNull();
+        return font != null;
+    }
+
+    internal static OfficeTrueTypeFont? LoadDefaultOrNull() {
         foreach (var path in CandidatePaths()) {
-            var font = TryLoad(path);
+            var font = LoadOrNull(path);
             if (font != null && font.HasGlyphs("OfficeIMO 0123456789")) return font;
         }
 
@@ -176,8 +186,19 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
     /// <summary>
     /// Attempts to load the first resolvable font from a CSS/Office-style font-family fallback list.
     /// </summary>
-    /// <returns>The resolved font, or <see langword="null"/> when no family in the list can be loaded. <see cref="SourcePath"/> names its file.</returns>
-    public static OfficeTrueTypeFont? TryLoadFontFamily(string? fontFamily) {
+    /// <param name="fontFamily">CSS/Office-style font-family fallback list.</param>
+    /// <param name="font">The resolved font. <see cref="SourcePath"/> names its file.</param>
+    /// <returns><see langword="true"/> when a family in the list was loaded.</returns>
+    public static bool TryLoadFontFamily(string? fontFamily,
+#if NETCOREAPP3_0_OR_GREATER
+            [System.Diagnostics.CodeAnalysis.NotNullWhen(true)]
+#endif
+            out OfficeTrueTypeFont? font) {
+        font = LoadFontFamilyOrNull(fontFamily);
+        return font != null;
+    }
+
+    internal static OfficeTrueTypeFont? LoadFontFamilyOrNull(string? fontFamily) {
         string cacheKey = NormalizeFontFamilyCacheKey(fontFamily);
         lock (FontCacheLock) {
             if (FontFamilyCache.TryGetValue(cacheKey, out FontFamilyResolution cached)) return cached.Font;
@@ -196,10 +217,20 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
     /// <param name="path">Path to a TrueType font file or collection, including OpenType fonts that use TrueType <c>glyf</c> outlines.</param>
     /// <param name="collectionIndex">Zero-based collection face index, or <see langword="null"/> to search the collection for the first suitable face.</param>
     /// <param name="faceName">Preferred family, full, or PostScript face name; <see langword="null"/> accepts any suitable face.</param>
-    /// <returns>The matching font, or <see langword="null"/> when the file cannot be read or no matching supported face exists.</returns>
+    /// <param name="font">The matching font.</param>
+    /// <returns><see langword="false"/> when the file cannot be read or no matching supported face exists.</returns>
 #pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
-    public static OfficeTrueTypeFont? TryLoad(string? path, int? collectionIndex = null, string? faceName = null) {
+    public static bool TryLoad(string? path,
+#if NETCOREAPP3_0_OR_GREATER
+            [System.Diagnostics.CodeAnalysis.NotNullWhen(true)]
+#endif
+            out OfficeTrueTypeFont? font, int? collectionIndex = null, string? faceName = null) {
 #pragma warning restore RS0026
+        font = LoadOrNull(path, collectionIndex, faceName);
+        return font != null;
+    }
+
+    internal static OfficeTrueTypeFont? LoadOrNull(string? path, int? collectionIndex = null, string? faceName = null) {
         if (collectionIndex.HasValue && collectionIndex.Value < 0) return null;
         if (string.IsNullOrWhiteSpace(path)) return null;
         try {
@@ -209,7 +240,7 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
                 if (FontCache.TryGetValue(cacheKey, out var cached)) return cached;
             }
 
-            var font = File.Exists(fullPath) ? TryLoad(File.ReadAllBytes(fullPath), collectionIndex, faceName) : null;
+            var font = File.Exists(fullPath) ? LoadOrNull(File.ReadAllBytes(fullPath), collectionIndex, faceName) : null;
             if (font != null) font.SourcePath = fullPath;
             lock (FontCacheLock) {
                 if (FontCache.Count >= MaxFontCacheEntries) FontCache.Clear();
@@ -230,10 +261,20 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
     /// <param name="data">Complete TrueType font or collection data, including OpenType fonts that use TrueType <c>glyf</c> outlines.</param>
     /// <param name="collectionIndex">Zero-based collection face index, or <see langword="null"/> to search the collection for the first suitable face.</param>
     /// <param name="faceName">Preferred family, full, or PostScript face name; <see langword="null"/> accepts any suitable face.</param>
-    /// <returns>The matching font, or <see langword="null"/> when the data is malformed, unsupported, or contains no matching face.</returns>
+    /// <param name="font">The matching font.</param>
+    /// <returns><see langword="false"/> when the data is malformed, unsupported, or contains no matching face.</returns>
 #pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
-    public static OfficeTrueTypeFont? TryLoad(byte[] data, int? collectionIndex = null, string? faceName = null) {
+    public static bool TryLoad(byte[] data,
+#if NETCOREAPP3_0_OR_GREATER
+            [System.Diagnostics.CodeAnalysis.NotNullWhen(true)]
+#endif
+            out OfficeTrueTypeFont? font, int? collectionIndex = null, string? faceName = null) {
 #pragma warning restore RS0026
+        font = LoadOrNull(data, collectionIndex, faceName);
+        return font != null;
+    }
+
+    internal static OfficeTrueTypeFont? LoadOrNull(byte[] data, int? collectionIndex = null, string? faceName = null) {
         if (collectionIndex.HasValue && collectionIndex.Value < 0) return null;
         try {
             if (data.Length < 12) return null;
@@ -244,13 +285,13 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
                 if (data.Length < 12 + fontCount * 4) return null;
                 if (collectionIndex.HasValue) {
                     if (collectionIndex.Value >= fontCount) return null;
-                    var indexedFont = TryLoad(data, CheckedOffset(data, ReadUInt32(data, 12 + collectionIndex.Value * 4)), collectionIndex.Value);
+                    var indexedFont = LoadOrNull(data, CheckedOffset(data, ReadUInt32(data, 12 + collectionIndex.Value * 4)), collectionIndex.Value);
                     return indexedFont != null && indexedFont.MatchesName(faceName) ? indexedFont : null;
                 }
 
                 for (var i = 0; i < fontCount; i++) {
                     var directoryOffset = CheckedOffset(data, ReadUInt32(data, 12 + i * 4));
-                    var font = TryLoad(data, directoryOffset, (int)i);
+                    var font = LoadOrNull(data, directoryOffset, (int)i);
                     if (font != null && font.HasGlyphs("OfficeIMO 0123456789") && font.MatchesName(faceName)) return font;
                 }
 
@@ -258,7 +299,7 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
             }
 
             if (collectionIndex.HasValue && collectionIndex.Value > 0) return null;
-            var standalone = TryLoad(data, 0, null);
+            var standalone = LoadOrNull(data, 0, null);
             return standalone != null && standalone.MatchesName(faceName) ? standalone : null;
         } catch (InvalidDataException) {
             return null;
@@ -269,14 +310,14 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         }
     }
 
-    internal static OfficeTrueTypeFont? TryLoad(
+    internal static OfficeTrueTypeFont? LoadOrNull(
         byte[] data,
         OfficeFontVariationModel variationModel,
         out string? error) {
         ArgumentNullException.ThrowIfNull(variationModel);
         error = null;
         try {
-            return TryLoad(data, 0, null, variationModel);
+            return LoadOrNull(data, 0, null, variationModel);
         } catch (Exception exception) when (exception is InvalidDataException
                                             || exception is NotSupportedException
                                             || exception is OverflowException
@@ -287,11 +328,11 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         }
     }
 
-    private static OfficeTrueTypeFont? TryLoad(byte[] data, int directoryOffset, int? collectionIndex) {
-        return TryLoad(data, directoryOffset, collectionIndex, null);
+    private static OfficeTrueTypeFont? LoadOrNull(byte[] data, int directoryOffset, int? collectionIndex) {
+        return LoadOrNull(data, directoryOffset, collectionIndex, null);
     }
 
-    private static OfficeTrueTypeFont? TryLoad(
+    private static OfficeTrueTypeFont? LoadOrNull(
         byte[] data,
         int directoryOffset,
         int? collectionIndex,
@@ -433,12 +474,12 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
     /// <summary>
     /// Reads flattened fill contours for the supplied text at a top-left baseline box.
     /// </summary>
-    public List<List<OfficePoint>> GetTextContours(string text, double x, double y, double fontSize) {
+    public IReadOnlyList<IReadOnlyList<OfficePoint>> GetTextContours(string text, double x, double y, double fontSize) {
         return GetTextContoursBounded(text, x, y, fontSize, int.MaxValue, CancellationToken.None);
     }
 
     /// <inheritdoc />
-    public List<List<OfficePoint>> GetTextContoursBounded(
+    public IReadOnlyList<IReadOnlyList<OfficePoint>> GetTextContoursBounded(
         string text,
         double x,
         double y,
@@ -1295,7 +1336,7 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
 
     private static FontFamilyResolution ResolveFontFamily(string? fontFamily) {
         if (string.IsNullOrEmpty(fontFamily)) {
-            OfficeTrueTypeFont? defaultFont = TryLoadDefault();
+            OfficeTrueTypeFont? defaultFont = LoadDefaultOrNull();
             return new FontFamilyResolution(defaultFont, defaultFont?.SourcePath);
         }
 

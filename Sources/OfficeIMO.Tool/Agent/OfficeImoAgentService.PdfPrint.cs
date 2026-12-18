@@ -46,7 +46,7 @@ internal sealed partial class OfficeImoAgentService {
                 _ => throw new AgentUsageException("paper must be A4, Letter, Legal, or A3.")
             },
             Orientation = orientation.ToLowerInvariant() switch {
-                "auto" => PrintOrientation.Automatic, "portrait" => PrintOrientation.Portrait, "landscape" => PrintOrientation.Landscape,
+                "auto" => PrintOrientation.Auto, "portrait" => PrintOrientation.Portrait, "landscape" => PrintOrientation.Landscape,
                 _ => throw new AgentUsageException("orientation must be auto, portrait, or landscape.")
             },
             ScaleMode = scale.ToLowerInvariant() switch {

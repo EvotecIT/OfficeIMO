@@ -18,7 +18,7 @@ namespace OfficeIMO.Tests {
             using var package = new MemoryStream();
 
             using (var document = ExcelDocument.Create(package, new ExcelCreateOptions {
-                PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose
+                PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose
             })) {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("Id");

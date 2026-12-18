@@ -12,29 +12,29 @@ public sealed partial class EngineContractTests {
     public async Task InvalidUsageCannotProduceKnownTotals(bool providerThrows) {
         var executor = new Executor((_, _) => providerThrows
             ? throw new InvalidDataException("Invalid executor payload")
-            : Task.FromResult(new OfficeAiExecutionResponse(Empty, InputTokens: -1, OutputTokens: 2)));
-        var result = await new OfficeAiEngine(executor).RunAsync(Document("source"), Request());
-        Assert.Equal(OfficeAiResultStatus.InvalidResponse, result.Status);
+            : Task.FromResult(new OfficeAIExecutionResponse(Empty, InputTokens: -1, OutputTokens: 2)));
+        var result = await new OfficeAIEngine(executor).RunAsync(Document("source"), Request());
+        Assert.Equal(OfficeAIResultStatus.InvalidResponse, result.Status);
         Assert.Null(result.InputTokens);
         Assert.Null(result.OutputTokens);
     }
 
     [Theory]
-    [InlineData(OfficeAiOperation.Ask)]
-    [InlineData(OfficeAiOperation.ExtractFields)]
-    [InlineData(OfficeAiOperation.Parse)]
-    public async Task GenerationSchemaRequiresNonblankContentAndEvidence(OfficeAiOperation operation) {
+    [InlineData(OfficeAIOperation.Ask)]
+    [InlineData(OfficeAIOperation.ExtractFields)]
+    [InlineData(OfficeAIOperation.Parse)]
+    public async Task GenerationSchemaRequiresNonblankContentAndEvidence(OfficeAIOperation operation) {
         var executor = new Executor(Empty);
-        await new OfficeAiEngine(executor).RunAsync(Document("source"), Request() with {
-            Operation = operation, Fields = operation == OfficeAiOperation.ExtractFields
-                ? new[] { new OfficeAiFieldDefinition("value") } : Array.Empty<OfficeAiFieldDefinition>()
+        await new OfficeAIEngine(executor).RunAsync(Document("source"), Request() with {
+            Operation = operation, Fields = operation == OfficeAIOperation.ExtractFields
+                ? new[] { new OfficeAIFieldDefinition("value") } : Array.Empty<OfficeAIFieldDefinition>()
         });
         using var schema = JsonDocument.Parse(Assert.Single(executor.Requests).OutputSchema);
         var properties = schema.RootElement.GetProperty("properties");
-        var requiredText = operation == OfficeAiOperation.ExtractFields
+        var requiredText = operation == OfficeAIOperation.ExtractFields
             ? schema.RootElement.GetProperty("$defs").GetProperty("fieldValue").GetProperty("anyOf")[0].GetProperty("properties")
-            : properties.GetProperty(operation == OfficeAiOperation.Parse ? "blocks" : "claims").GetProperty("items").GetProperty("properties");
-        var stringSchemas = new[] { requiredText.GetProperty(operation == OfficeAiOperation.ExtractFields ? "rawValue" : "text"),
+            : properties.GetProperty(operation == OfficeAIOperation.Parse ? "blocks" : "claims").GetProperty("items").GetProperty("properties");
+        var stringSchemas = new[] { requiredText.GetProperty(operation == OfficeAIOperation.ExtractFields ? "rawValue" : "text"),
             requiredText.GetProperty("evidence").GetProperty("items").GetProperty("properties").GetProperty("id"),
             requiredText.GetProperty("evidence").GetProperty("items").GetProperty("properties").GetProperty("quote") };
         foreach (var textSchema in stringSchemas) {
@@ -45,7 +45,7 @@ public sealed partial class EngineContractTests {
             Assert.Matches(pattern, " source ");
             Assert.DoesNotMatch(pattern, "source\0text");
         }
-        if (operation == OfficeAiOperation.Parse) {
+        if (operation == OfficeAIOperation.Parse) {
             var cell = schema.RootElement.GetProperty("$defs").GetProperty("text");
             Assert.False(cell.TryGetProperty("minLength", out _));
             Assert.Matches(cell.GetProperty("pattern").GetString()!, "");
@@ -58,23 +58,23 @@ public sealed partial class EngineContractTests {
     [InlineData("Validating")]
     public async Task ProgressResourceFailureIsNotSwallowed(string stage) {
         var executor = new Executor(Empty);
-        await Assert.ThrowsAsync<OutOfMemoryException>(() => new OfficeAiEngine(executor).RunAsync(Document("source"), Request(),
+        await Assert.ThrowsAsync<OutOfMemoryException>(() => new OfficeAIEngine(executor).RunAsync(Document("source"), Request(),
             progress: new FatalProgress(stage)));
     }
 
-    private sealed class FatalProgress(string stage) : IProgress<OfficeAiProgress> {
-        public void Report(OfficeAiProgress value) { if (value.Stage == stage) throw new OutOfMemoryException("fixture resource failure"); }
+    private sealed class FatalProgress(string stage) : IProgress<OfficeAIProgress> {
+        public void Report(OfficeAIProgress value) { if (value.Stage == stage) throw new OutOfMemoryException("fixture resource failure"); }
     }
 
     [Fact]
     public async Task NumericCitationSelectsTheCompleteOccurrenceAndRecordsItsOffset() {
         const string source = "1234 ... 234";
-        var result = await new OfficeAiEngine(new Executor(Field("234", "e1"))).RunAsync(Document(source), Request() with {
-            Operation = OfficeAiOperation.ExtractFields,
-            Fields = new[] { new OfficeAiFieldDefinition("amount", OfficeAiFieldType.Integer) }
+        var result = await new OfficeAIEngine(new Executor(Field("234", "e1"))).RunAsync(Document(source), Request() with {
+            Operation = OfficeAIOperation.ExtractFields,
+            Fields = new[] { new OfficeAIFieldDefinition("amount", OfficeAIFieldType.Integer) }
         });
         var field = Assert.Single(result.Fields);
-        Assert.Equal(OfficeAiFieldStatus.Present, field.Status);
+        Assert.Equal(OfficeAIFieldStatus.Present, field.Status);
         Assert.Equal("234", field.NormalizedValue);
         Assert.Equal(source.LastIndexOf("234", StringComparison.Ordinal), Assert.Single(field.Citations).QuoteStart);
     }
@@ -84,7 +84,7 @@ public sealed partial class EngineContractTests {
         var failure = new OutOfMemoryException("fixture resource failure");
         var executor = new Executor((_, _) => throw failure);
         Assert.Same(failure, await Assert.ThrowsAsync<OutOfMemoryException>(() =>
-            new OfficeAiEngine(executor).RunAsync(Document(new string('a', 100000)), Request())));
+            new OfficeAIEngine(executor).RunAsync(Document(new string('a', 100000)), Request())));
         Assert.Single(executor.Requests);
     }
 
@@ -96,13 +96,13 @@ public sealed partial class EngineContractTests {
     [InlineData(OfficeDiagnosticSeverity.Information, OfficeDocumentDiagnosticCategory.Adapter, "EMAIL_ATTACHMENT_READER_SUCCEEDED", false)]
     public async Task SourceCoverageDistinguishesInformationFromOmissions(OfficeDiagnosticSeverity severity,
         OfficeDocumentDiagnosticCategory category, string code, bool incomplete) {
-        var document = OfficeAiDocument.FromReadResult(new byte[] { 1 }, new OfficeDocumentReadResult {
+        var document = OfficeAIDocument.FromReadResult(new byte[] { 1 }, new OfficeDocumentReadResult {
             Blocks = new[] { new OfficeDocumentBlock { Text = "Total 42" } },
             Diagnostics = new[] { new OfficeDocumentDiagnostic { Severity = severity, Category = category, Code = code } }
         });
-        var result = await new OfficeAiEngine(new Executor(Claim("e1", "Total 42"))).RunAsync(document, Request());
+        var result = await new OfficeAIEngine(new Executor(Claim("e1", "Total 42"))).RunAsync(document, Request());
         Assert.Equal(incomplete, document.HasSourceDiagnostics);
-        Assert.Equal(incomplete ? OfficeAiResultStatus.Partial : OfficeAiResultStatus.Completed, result.Status);
+        Assert.Equal(incomplete ? OfficeAIResultStatus.Partial : OfficeAIResultStatus.Completed, result.Status);
     }
 
     [Theory]
@@ -116,12 +116,12 @@ public sealed partial class EngineContractTests {
             fields = Array.Empty<object>(), blocks = Array.Empty<object>(), tables = Array.Empty<object>()
         });
         var executor = new Executor(response);
-        var result = await new OfficeAiEngine(executor).RunAsync(Document("source"), Request() with { Limits = new() { MaxResponseCharacters = 500000 } });
+        var result = await new OfficeAIEngine(executor).RunAsync(Document("source"), Request() with { Limits = new() { MaxResponseCharacters = 500000 } });
         using var schema = JsonDocument.Parse(Assert.Single(executor.Requests).OutputSchema);
         var textSchema = schema.RootElement.GetProperty("properties").GetProperty("claims").GetProperty("items").GetProperty("properties").GetProperty("text");
         int maximum = textSchema.GetProperty("maxLength").GetInt32();
         Assert.Equal(valid, text.EnumerateRunes().Count() <= maximum);
-        Assert.Equal(valid ? OfficeAiResultStatus.Completed : OfficeAiResultStatus.InvalidResponse, result.Status);
+        Assert.Equal(valid ? OfficeAIResultStatus.Completed : OfficeAIResultStatus.InvalidResponse, result.Status);
     }
 
     [Theory]
@@ -130,15 +130,15 @@ public sealed partial class EngineContractTests {
     [InlineData("Completed")]
     public async Task ThrowingProgressObserversCannotReplaceAValidOperation(string failingStage) {
         var executor = new Executor(Claim("e1", "Total 42"));
-        var result = await new OfficeAiEngine(executor).RunAsync(Document("Total 42"), Request(), new ThrowingProgress(failingStage));
-        Assert.Equal(OfficeAiResultStatus.Completed, result.Status);
+        var result = await new OfficeAIEngine(executor).RunAsync(Document("Total 42"), Request(), new ThrowingProgress(failingStage));
+        Assert.Equal(OfficeAIResultStatus.Completed, result.Status);
         Assert.Single(result.Claims);
         Assert.DoesNotContain("provider-execution-failed", result.Diagnostics);
         Assert.Single(executor.Requests);
     }
 
-    private sealed class ThrowingProgress(string stage) : IProgress<OfficeAiProgress> {
-        public void Report(OfficeAiProgress value) {
+    private sealed class ThrowingProgress(string stage) : IProgress<OfficeAIProgress> {
+        public void Report(OfficeAIProgress value) {
             if (value.Stage == stage) throw new InvalidOperationException("Observer failed");
         }
     }
@@ -146,23 +146,23 @@ public sealed partial class EngineContractTests {
     private const string Empty = "{\"claims\":[],\"fields\":[],\"blocks\":[],\"tables\":[]}";
 
     [Theory]
-    [InlineData(OfficeAiOperation.Ask, "claims")]
-    [InlineData(OfficeAiOperation.Explain, "claims")]
-    [InlineData(OfficeAiOperation.Summarize, "claims")]
-    [InlineData(OfficeAiOperation.ExtractFields, "fields")]
-    [InlineData(OfficeAiOperation.Parse, "blocks,tables")]
-    public async Task GenerationSchemaExcludesResultsFromOtherOperations(OfficeAiOperation operation, string enabledNames) {
+    [InlineData(OfficeAIOperation.Ask, "claims")]
+    [InlineData(OfficeAIOperation.Explain, "claims")]
+    [InlineData(OfficeAIOperation.Summarize, "claims")]
+    [InlineData(OfficeAIOperation.ExtractFields, "fields")]
+    [InlineData(OfficeAIOperation.Parse, "blocks,tables")]
+    public async Task GenerationSchemaExcludesResultsFromOtherOperations(OfficeAIOperation operation, string enabledNames) {
         var executor = new Executor(Empty);
-        await new OfficeAiEngine(executor).RunAsync(Document("Total 42"), Request() with {
+        await new OfficeAIEngine(executor).RunAsync(Document("Total 42"), Request() with {
             Operation = operation,
             Limits = new() { MaxResultItems = 2 },
-            Fields = operation == OfficeAiOperation.ExtractFields ? new[] { new OfficeAiFieldDefinition("total") } : Array.Empty<OfficeAiFieldDefinition>()
+            Fields = operation == OfficeAIOperation.ExtractFields ? new[] { new OfficeAIFieldDefinition("total") } : Array.Empty<OfficeAIFieldDefinition>()
         });
         using JsonDocument schema = JsonDocument.Parse(Assert.Single(executor.Requests).OutputSchema);
         string[] enabled = enabledNames.Split(',');
         foreach (string name in new[] { "claims", "fields", "blocks", "tables" }) {
             JsonElement array = schema.RootElement.GetProperty("properties").GetProperty(name);
-            if (name == "fields" && operation == OfficeAiOperation.ExtractFields) {
+            if (name == "fields" && operation == OfficeAIOperation.ExtractFields) {
                 Assert.Equal("object", array.GetProperty("type").GetString());
                 Assert.False(array.GetProperty("additionalProperties").GetBoolean());
                 Assert.Equal("field1", Assert.Single(array.GetProperty("required").EnumerateArray()).GetString());
@@ -177,7 +177,7 @@ public sealed partial class EngineContractTests {
     [Fact]
     public async Task RemoteEvidenceRequiresConsentBeforeExecution() {
         var executor = new Executor(Empty, local: false);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => new OfficeAiEngine(executor).RunAsync(Document("Total 42"), Request()));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => new OfficeAIEngine(executor).RunAsync(Document("Total 42"), Request()));
         Assert.Empty(executor.Requests);
     }
 
@@ -188,8 +188,8 @@ public sealed partial class EngineContractTests {
     [InlineData("e1", null, false)]
     public async Task CitationMustIdentifyExactCapturedEvidence(string id, string? quote, bool valid) {
         var executor = new Executor(Claim(id, quote));
-        OfficeAiResult result = await new OfficeAiEngine(executor).RunAsync(Document("Total 42"), Request());
-        Assert.Equal(valid ? OfficeAiResultStatus.Completed : OfficeAiResultStatus.InvalidResponse, result.Status);
+        OfficeAIResult result = await new OfficeAIEngine(executor).RunAsync(Document("Total 42"), Request());
+        Assert.Equal(valid ? OfficeAIResultStatus.Completed : OfficeAIResultStatus.InvalidResponse, result.Status);
         if (valid) {
             Assert.True(Assert.Single(Assert.Single(result.Claims).Citations).QuoteMatched);
             Assert.Contains("semantic-support-not-assessed", result.Diagnostics);
@@ -201,13 +201,13 @@ public sealed partial class EngineContractTests {
 
     [Fact]
     public async Task TruncatedAndDuplicatePropertyResponsesAreRejected() {
-        foreach (OfficeAiExecutionResponse response in new[] {
-            new OfficeAiExecutionResponse(Claim("e1", "Total 42"), IsComplete: false),
-            new OfficeAiExecutionResponse(Empty.Replace("\"claims\":", "\"claims\":[],\"claims\":"))
+        foreach (OfficeAIExecutionResponse response in new[] {
+            new OfficeAIExecutionResponse(Claim("e1", "Total 42"), IsComplete: false),
+            new OfficeAIExecutionResponse(Empty.Replace("\"claims\":", "\"claims\":[],\"claims\":"))
         }) {
             var executor = new Executor(response);
-            OfficeAiResult result = await new OfficeAiEngine(executor).RunAsync(Document("Total 42"), Request());
-            Assert.Equal(OfficeAiResultStatus.InvalidResponse, result.Status);
+            OfficeAIResult result = await new OfficeAIEngine(executor).RunAsync(Document("Total 42"), Request());
+            Assert.Equal(OfficeAIResultStatus.InvalidResponse, result.Status);
             Assert.Contains("invalid-provider-response", result.Diagnostics);
         }
     }
@@ -218,24 +218,24 @@ public sealed partial class EngineContractTests {
     [InlineData("12,34,567.89", "hi-IN", "1234567.89")]
     public async Task FieldNormalizationUsesExplicitCulture(string raw, string culture, string expected) {
         var executor = new Executor(Field(raw, "e1"));
-        OfficeAiResult result = await new OfficeAiEngine(executor).RunAsync(Document(raw), Request() with {
-            Operation = OfficeAiOperation.ExtractFields, Culture = culture,
-            Fields = new[] { new OfficeAiFieldDefinition("amount", OfficeAiFieldType.Decimal) }
+        OfficeAIResult result = await new OfficeAIEngine(executor).RunAsync(Document(raw), Request() with {
+            Operation = OfficeAIOperation.ExtractFields, Culture = culture,
+            Fields = new[] { new OfficeAIFieldDefinition("amount", OfficeAIFieldType.Decimal) }
         });
-        OfficeAiField field = Assert.Single(result.Fields);
-        Assert.Equal(OfficeAiFieldStatus.Present, field.Status);
+        OfficeAIField field = Assert.Single(result.Fields);
+        Assert.Equal(OfficeAIFieldStatus.Present, field.Status);
         Assert.Equal(expected, field.NormalizedValue);
     }
 
     [Fact]
     public async Task PageScopeAndSourceSnapshotRemainStableAfterReaderMutation() {
-        var block = new OfficeDocumentBlock { Text = "Total 42", Location = new() { Page = 1 } };
-        var source = new OfficeDocumentReadResult { Blocks = new[] { block, new OfficeDocumentBlock { Text = "Private page two", Location = new() { Page = 2 } } } };
-        OfficeAiDocument document = OfficeAiDocument.FromReadResult(new byte[] { 1 }, source);
+        var block = new OfficeDocumentBlock { Text = "Total 42", Location = new() { PageNumber = 1 } };
+        var source = new OfficeDocumentReadResult { Blocks = new[] { block, new OfficeDocumentBlock { Text = "Private page two", Location = new() { PageNumber = 2 } } } };
+        OfficeAIDocument document = OfficeAIDocument.FromReadResult(new byte[] { 1 }, source);
         block.Text = "changed";
         var executor = new Executor(Claim("e1", "Total 42"));
-        OfficeAiResult result = await new OfficeAiEngine(executor).RunAsync(document, Request() with { Pages = new[] { 1 } });
-        Assert.Equal(OfficeAiResultStatus.Completed, result.Status);
+        OfficeAIResult result = await new OfficeAIEngine(executor).RunAsync(document, Request() with { Pages = new[] { 1 } });
+        Assert.Equal(OfficeAIResultStatus.Completed, result.Status);
         string input = Assert.Single(executor.Requests).InputJson;
         Assert.Contains("Total 42", input);
         Assert.DoesNotContain("Private page two", input);
@@ -246,8 +246,8 @@ public sealed partial class EngineContractTests {
     [Fact]
     public async Task BudgetOmissionsRetainValidatedPartialCoverage() {
         var executor = new Executor(Empty);
-        OfficeAiResult result = await new OfficeAiEngine(executor).RunAsync(Document(new string('x', 60_000)), Request() with { Limits = new() { MaxRequests = 1 } });
-        Assert.Equal(OfficeAiResultStatus.Partial, result.Status);
+        OfficeAIResult result = await new OfficeAIEngine(executor).RunAsync(Document(new string('x', 60_000)), Request() with { Limits = new() { MaxRequests = 1 } });
+        Assert.Equal(OfficeAIResultStatus.Partial, result.Status);
         Assert.Equal(new[] { "e1" }, result.OmittedEvidenceIds);
         Assert.Empty(result.ProcessedEvidenceIds);
         Assert.Single(executor.Requests);
@@ -257,16 +257,16 @@ public sealed partial class EngineContractTests {
     [Fact]
     public async Task CancellationDoesNotOverlapAnUncooperativeExecutor() {
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var release = new TaskCompletionSource<OfficeAiExecutionResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource<OfficeAIExecutionResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
         var executor = new Executor((_, _) => { started.TrySetResult(); return release.Task; });
-        var engine = new OfficeAiEngine(executor);
+        var engine = new OfficeAIEngine(executor);
         using var firstCancellation = new CancellationTokenSource();
-        Task<OfficeAiResult> first = engine.RunAsync(Document("hello"), Request(), cancellationToken: firstCancellation.Token);
+        Task<OfficeAIResult> first = engine.RunAsync(Document("hello"), Request(), cancellationToken: firstCancellation.Token);
         await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
         firstCancellation.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => first);
         using var secondCancellation = new CancellationTokenSource();
-        Task<OfficeAiResult> second = engine.RunAsync(Document("hello"), Request(), cancellationToken: secondCancellation.Token);
+        Task<OfficeAIResult> second = engine.RunAsync(Document("hello"), Request(), cancellationToken: secondCancellation.Token);
         secondCancellation.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => second);
         Assert.Single(executor.Requests);
@@ -276,59 +276,59 @@ public sealed partial class EngineContractTests {
     [Fact]
     public async Task ProviderExceptionsDoNotLeakCredentialsOrSource() {
         var executor = new Executor((_, _) => throw new InvalidOperationException("secret-token private-document"));
-        OfficeAiResult result = await new OfficeAiEngine(executor).RunAsync(Document("hello"), Request());
-        Assert.Equal(OfficeAiResultStatus.InvalidResponse, result.Status);
+        OfficeAIResult result = await new OfficeAIEngine(executor).RunAsync(Document("hello"), Request());
+        Assert.Equal(OfficeAIResultStatus.InvalidResponse, result.Status);
         Assert.DoesNotContain("secret-token", JsonSerializer.Serialize(result));
         Assert.Contains("provider-execution-failed", result.Diagnostics);
     }
 
     [Theory]
-    [InlineData("Refund: -1 234,50 PLN.", "1 234,50", "pl-PL", OfficeAiFieldType.Decimal)]
-    [InlineData("Refund: - 42 PLN.", "42", "pl-PL", OfficeAiFieldType.Integer)]
-    [InlineData("Total: 142.", "42", "en-US", OfficeAiFieldType.Integer)]
-    [InlineData("Total: \U0001D7D942.", "42", "en-US", OfficeAiFieldType.Integer)]
-    [InlineData("Total: 42\U0001D7D9.", "42", "en-US", OfficeAiFieldType.Integer)]
-    [InlineData("Total: 42.\U0001D7D9.", "42", "en-US", OfficeAiFieldType.Integer)]
-    [InlineData("Total: \U0001D7D9,42.", "42", "en-US", OfficeAiFieldType.Integer)]
-    [InlineData("Total: 42e\U0001D7D9.", "42", "en-US", OfficeAiFieldType.Integer)]
-    [InlineData("Total: \U0001D7D9e42.", "42", "en-US", OfficeAiFieldType.Integer)]
-    [InlineData("Total: 42.50 USD.", "42", "en-US", OfficeAiFieldType.Integer)]
-    [InlineData("Total: 1,234.50 USD.", "234.50", "en-US", OfficeAiFieldType.Decimal)]
-    [InlineData("Total: 1 234,50 PLN.", "234,50", "pl-PL", OfficeAiFieldType.Decimal)]
-    [InlineData("Total: .50 USD.", "50", "en-US", OfficeAiFieldType.Decimal)]
-    [InlineData("Total: 42- USD.", "42", "en-US", OfficeAiFieldType.Integer)]
-    [InlineData("Total: 42e3 USD.", "42", "en-US", OfficeAiFieldType.Integer)]
-    [InlineData("Total: 42E\u22123 USD.", "42", "en-US", OfficeAiFieldType.Integer)]
-    [InlineData("Total: 42e\u22123 USD.", "42", "en-US", OfficeAiFieldType.Decimal)]
-    [InlineData("Total: 42E\u061c-3.", "42", "ar-EG", OfficeAiFieldType.Integer)]
-    [InlineData("Total: 42E\u061c+3.", "42", "ar-EG", OfficeAiFieldType.Integer)]
-    [InlineData("Total: 42e3 USD.", "3", "en-US", OfficeAiFieldType.Integer)]
-    [InlineData("Total: 42e-3 USD.", "-3", "en-US", OfficeAiFieldType.Decimal)]
-    [InlineData("Refund: -$42.00", "42.00", "en-US", OfficeAiFieldType.Decimal)]
-    [InlineData("Refund: -usd 42.00", "42.00", "en-US", OfficeAiFieldType.Decimal)]
-    [InlineData("Refund: 42.00 uSd-", "42.00", "en-US", OfficeAiFieldType.Decimal)]
-    [InlineData("Refund: -ZŁ 42,00", "42,00", "pl-PL", OfficeAiFieldType.Decimal)]
-    [InlineData("Refund: -R$42,00", "42,00", "pt-BR", OfficeAiFieldType.Decimal)]
-    [InlineData("Refund: 42,00R$-", "42,00", "pt-BR", OfficeAiFieldType.Decimal)]
-    [InlineData("Refund: -R$42.00", "42.00", "en-US", OfficeAiFieldType.Decimal)]
-    [InlineData("Refund: -US$42.00", "42.00", "en-US", OfficeAiFieldType.Decimal)]
-    [InlineData("Refund: 42.00 $-", "42.00", "en-US", OfficeAiFieldType.Decimal)]
-    [InlineData("Refund: ($42.00)", "42.00", "en-US", OfficeAiFieldType.Decimal)]
-    [InlineData("Total: ,50 PLN.", "50", "pl-PL", OfficeAiFieldType.Decimal)]
-    [InlineData("Refund: -PLN 42,00", "42,00", "pl-PL", OfficeAiFieldType.Decimal)]
-    [InlineData("Refund: 42,00 zł-", "42,00", "pl-PL", OfficeAiFieldType.Decimal)]
-    public async Task NumericSubstringCannotBecomeAnAcceptedAmount(string source, string raw, string culture, OfficeAiFieldType type) {
+    [InlineData("Refund: -1 234,50 PLN.", "1 234,50", "pl-PL", OfficeAIFieldType.Decimal)]
+    [InlineData("Refund: - 42 PLN.", "42", "pl-PL", OfficeAIFieldType.Integer)]
+    [InlineData("Total: 142.", "42", "en-US", OfficeAIFieldType.Integer)]
+    [InlineData("Total: \U0001D7D942.", "42", "en-US", OfficeAIFieldType.Integer)]
+    [InlineData("Total: 42\U0001D7D9.", "42", "en-US", OfficeAIFieldType.Integer)]
+    [InlineData("Total: 42.\U0001D7D9.", "42", "en-US", OfficeAIFieldType.Integer)]
+    [InlineData("Total: \U0001D7D9,42.", "42", "en-US", OfficeAIFieldType.Integer)]
+    [InlineData("Total: 42e\U0001D7D9.", "42", "en-US", OfficeAIFieldType.Integer)]
+    [InlineData("Total: \U0001D7D9e42.", "42", "en-US", OfficeAIFieldType.Integer)]
+    [InlineData("Total: 42.50 USD.", "42", "en-US", OfficeAIFieldType.Integer)]
+    [InlineData("Total: 1,234.50 USD.", "234.50", "en-US", OfficeAIFieldType.Decimal)]
+    [InlineData("Total: 1 234,50 PLN.", "234,50", "pl-PL", OfficeAIFieldType.Decimal)]
+    [InlineData("Total: .50 USD.", "50", "en-US", OfficeAIFieldType.Decimal)]
+    [InlineData("Total: 42- USD.", "42", "en-US", OfficeAIFieldType.Integer)]
+    [InlineData("Total: 42e3 USD.", "42", "en-US", OfficeAIFieldType.Integer)]
+    [InlineData("Total: 42E\u22123 USD.", "42", "en-US", OfficeAIFieldType.Integer)]
+    [InlineData("Total: 42e\u22123 USD.", "42", "en-US", OfficeAIFieldType.Decimal)]
+    [InlineData("Total: 42E\u061c-3.", "42", "ar-EG", OfficeAIFieldType.Integer)]
+    [InlineData("Total: 42E\u061c+3.", "42", "ar-EG", OfficeAIFieldType.Integer)]
+    [InlineData("Total: 42e3 USD.", "3", "en-US", OfficeAIFieldType.Integer)]
+    [InlineData("Total: 42e-3 USD.", "-3", "en-US", OfficeAIFieldType.Decimal)]
+    [InlineData("Refund: -$42.00", "42.00", "en-US", OfficeAIFieldType.Decimal)]
+    [InlineData("Refund: -usd 42.00", "42.00", "en-US", OfficeAIFieldType.Decimal)]
+    [InlineData("Refund: 42.00 uSd-", "42.00", "en-US", OfficeAIFieldType.Decimal)]
+    [InlineData("Refund: -ZŁ 42,00", "42,00", "pl-PL", OfficeAIFieldType.Decimal)]
+    [InlineData("Refund: -R$42,00", "42,00", "pt-BR", OfficeAIFieldType.Decimal)]
+    [InlineData("Refund: 42,00R$-", "42,00", "pt-BR", OfficeAIFieldType.Decimal)]
+    [InlineData("Refund: -R$42.00", "42.00", "en-US", OfficeAIFieldType.Decimal)]
+    [InlineData("Refund: -US$42.00", "42.00", "en-US", OfficeAIFieldType.Decimal)]
+    [InlineData("Refund: 42.00 $-", "42.00", "en-US", OfficeAIFieldType.Decimal)]
+    [InlineData("Refund: ($42.00)", "42.00", "en-US", OfficeAIFieldType.Decimal)]
+    [InlineData("Total: ,50 PLN.", "50", "pl-PL", OfficeAIFieldType.Decimal)]
+    [InlineData("Refund: -PLN 42,00", "42,00", "pl-PL", OfficeAIFieldType.Decimal)]
+    [InlineData("Refund: 42,00 zł-", "42,00", "pl-PL", OfficeAIFieldType.Decimal)]
+    public async Task NumericSubstringCannotBecomeAnAcceptedAmount(string source, string raw, string culture, OfficeAIFieldType type) {
         foreach (string quote in new[] { raw, source }) {
             string response = JsonSerializer.Serialize(new {
                 claims = Array.Empty<object>(),
                 fields = new { field1 = new { status = "present", rawValue = raw, evidence = new[] { new { id = "e1", quote } } } },
                 blocks = Array.Empty<object>(), tables = Array.Empty<object>()
             });
-            var result = await new OfficeAiEngine(new Executor(response)).RunAsync(Document(source), Request() with {
-                Operation = OfficeAiOperation.ExtractFields, Culture = culture,
-                Fields = new[] { new OfficeAiFieldDefinition("amount", type) }
+            var result = await new OfficeAIEngine(new Executor(response)).RunAsync(Document(source), Request() with {
+                Operation = OfficeAIOperation.ExtractFields, Culture = culture,
+                Fields = new[] { new OfficeAIFieldDefinition("amount", type) }
             });
-            Assert.Equal(OfficeAiFieldStatus.Invalid, Assert.Single(result.Fields).Status);
+            Assert.Equal(OfficeAIFieldStatus.Invalid, Assert.Single(result.Fields).Status);
             Assert.Null(Assert.Single(result.Fields).NormalizedValue);
         }
     }
@@ -348,15 +348,15 @@ public sealed partial class EngineContractTests {
     [InlineData("Quantity: 42\u202f2025 model", "42", "en-US", "42")]
     [InlineData("Quantity: 2025 42 units", "42", "en-US", "42")]
     public async Task CompleteNumericEvidencePreservesSignsUnitsAndSentencePunctuation(string source, string raw, string culture, string expected) {
-        var result = await new OfficeAiEngine(new Executor(Field(raw, "e1"))).RunAsync(Document(source), Request() with {
-            Operation = OfficeAiOperation.ExtractFields, Culture = culture,
-            Fields = new[] { new OfficeAiFieldDefinition("amount", OfficeAiFieldType.Decimal) }
+        var result = await new OfficeAIEngine(new Executor(Field(raw, "e1"))).RunAsync(Document(source), Request() with {
+            Operation = OfficeAIOperation.ExtractFields, Culture = culture,
+            Fields = new[] { new OfficeAIFieldDefinition("amount", OfficeAIFieldType.Decimal) }
         });
-        Assert.Equal(OfficeAiFieldStatus.Present, Assert.Single(result.Fields).Status);
+        Assert.Equal(OfficeAIFieldStatus.Present, Assert.Single(result.Fields).Status);
         Assert.Equal(expected, Assert.Single(result.Fields).NormalizedValue);
     }
 
-    private static OfficeAiRequest Request() => new() { Instruction = "What is the total?" };
+    private static OfficeAIRequest Request() => new() { Instruction = "What is the total?" };
     [Theory]
     [InlineData("1,234", "en-US", "1234")]
     [InlineData("-1,234", "en-US", "-1234")]
@@ -368,44 +368,44 @@ public sealed partial class EngineContractTests {
     [InlineData("1,234.0", "en-US", null)]
     [InlineData("9,223,372,036,854,775,808", "en-US", null)]
     public async Task IntegerFieldsValidateLocaleGroupingAndIntegralRange(string raw, string culture, string? expected) {
-        var result = await new OfficeAiEngine(new Executor(Field(raw, "e1"))).RunAsync(Document(raw), Request() with {
-            Operation = OfficeAiOperation.ExtractFields, Culture = culture,
-            Fields = new[] { new OfficeAiFieldDefinition("amount", OfficeAiFieldType.Integer) }
+        var result = await new OfficeAIEngine(new Executor(Field(raw, "e1"))).RunAsync(Document(raw), Request() with {
+            Operation = OfficeAIOperation.ExtractFields, Culture = culture,
+            Fields = new[] { new OfficeAIFieldDefinition("amount", OfficeAIFieldType.Integer) }
         });
         var field = Assert.Single(result.Fields);
-        Assert.Equal(expected is null ? OfficeAiFieldStatus.Invalid : OfficeAiFieldStatus.Present, field.Status);
+        Assert.Equal(expected is null ? OfficeAIFieldStatus.Invalid : OfficeAIFieldStatus.Present, field.Status);
         Assert.Equal(expected, field.NormalizedValue);
     }
     [Theory]
     [InlineData("1,23")]
     [InlineData("1,,234")]
     public async Task MalformedLocaleGroupingDoesNotSilentlyChangeTheAmount(string raw) {
-        OfficeAiResult result = await new OfficeAiEngine(new Executor(Field(raw, "e1"))).RunAsync(Document(raw), Request() with {
-            Operation = OfficeAiOperation.ExtractFields, Culture = "en-US", Fields = new[] { new OfficeAiFieldDefinition("amount", OfficeAiFieldType.Decimal) }
+        OfficeAIResult result = await new OfficeAIEngine(new Executor(Field(raw, "e1"))).RunAsync(Document(raw), Request() with {
+            Operation = OfficeAIOperation.ExtractFields, Culture = "en-US", Fields = new[] { new OfficeAIFieldDefinition("amount", OfficeAIFieldType.Decimal) }
         });
-        OfficeAiField field = Assert.Single(result.Fields);
-        Assert.Equal(OfficeAiFieldStatus.Invalid, field.Status);
+        OfficeAIField field = Assert.Single(result.Fields);
+        Assert.Equal(OfficeAIFieldStatus.Invalid, field.Status);
         Assert.Null(field.NormalizedValue);
-        Assert.Equal(OfficeAiResultStatus.Partial, result.Status);
+        Assert.Equal(OfficeAIResultStatus.Partial, result.Status);
     }
     [Fact]
     public async Task ConflictingValuesAcrossBatchesAreNotFlattenedIntoOneAnswer() {
         var reader = new OfficeDocumentReadResult { Blocks = new[] {
-            new OfficeDocumentBlock { Text = "42 " + new string('a', 30_000), Location = new() { Page = 1 } },
-            new OfficeDocumentBlock { Text = "45 " + new string('b', 30_000), Location = new() { Page = 2 } }
+            new OfficeDocumentBlock { Text = "42 " + new string('a', 30_000), Location = new() { PageNumber = 1 } },
+            new OfficeDocumentBlock { Text = "45 " + new string('b', 30_000), Location = new() { PageNumber = 2 } }
         } };
-        OfficeAiDocument document = OfficeAiDocument.FromReadResult(new byte[] { 1 }, reader);
+        OfficeAIDocument document = OfficeAIDocument.FromReadResult(new byte[] { 1 }, reader);
         var executor = new Executor((input, _) => {
             using var json = JsonDocument.Parse(input.InputJson);
             string id = json.RootElement.GetProperty("evidence")[0].GetProperty("id").GetString()!;
-            return Task.FromResult(new OfficeAiExecutionResponse(Field(id == "e1" ? "42" : "45", id)));
+            return Task.FromResult(new OfficeAIExecutionResponse(Field(id == "e1" ? "42" : "45", id)));
         });
-        OfficeAiResult result = await new OfficeAiEngine(executor).RunAsync(document, Request() with {
-            Operation = OfficeAiOperation.ExtractFields, Fields = new[] { new OfficeAiFieldDefinition("total", OfficeAiFieldType.Decimal) }
+        OfficeAIResult result = await new OfficeAIEngine(executor).RunAsync(document, Request() with {
+            Operation = OfficeAIOperation.ExtractFields, Fields = new[] { new OfficeAIFieldDefinition("total", OfficeAIFieldType.Decimal) }
         });
-        OfficeAiField field = Assert.Single(result.Fields);
+        OfficeAIField field = Assert.Single(result.Fields);
         Assert.Equal(2, executor.Requests.Count);
-        Assert.Equal(OfficeAiFieldStatus.Conflicting, field.Status);
+        Assert.Equal(OfficeAIFieldStatus.Conflicting, field.Status);
         Assert.Null(field.NormalizedValue);
         Assert.Null(field.RawValue);
         Assert.Equal(2, field.Citations.Count);
@@ -414,26 +414,26 @@ public sealed partial class EngineContractTests {
     [Fact]
     public async Task ImageParseReopensThroughReaderAndKeepsProposalWarning() {
         byte[] bytes = { 1, 2, 3 };
-        var image = new OfficeAiImage("image-page-1", 1, "image/png", bytes, 20, 20);
+        var image = new OfficeAIImage("image-page-1", 1, "image/png", bytes, 20, 20);
         bytes[0] = 9;
         byte[] copy = image.ToBytes(); copy[1] = 9;
-        OfficeAiDocument document = OfficeAiDocument.FromReadResult(new byte[] { 4 }, new(), new[] { image });
+        OfficeAIDocument document = OfficeAIDocument.FromReadResult(new byte[] { 4 }, new(), new[] { image });
         const string parsed = """
             {"claims":[],"fields":[],"blocks":[{"kind":"heading","text":"Stock","evidence":[{"id":"image-page-1","quote":null}]}],
              "tables":[{"title":"Stock","columns":["Item","Count"],"rows":[["Pencil","12"]],"evidence":[{"id":"image-page-1","quote":null}]}]}
             """;
         var executor = new Executor(parsed, images: true);
-        OfficeAiResult result = await new OfficeAiEngine(executor).RunAsync(document, Request() with { Operation = OfficeAiOperation.Parse, IncludeImages = true });
+        OfficeAIResult result = await new OfficeAIEngine(executor).RunAsync(document, Request() with { Operation = OfficeAIOperation.Parse, IncludeImages = true });
         Assert.Equal(new byte[] { 1, 2, 3 }, Assert.Single(Assert.Single(executor.Requests).Images).ToBytes());
-        Assert.Equal(OfficeAiResultStatus.Completed, result.Status);
+        Assert.Equal(OfficeAIResultStatus.Completed, result.Status);
         Assert.False(Assert.Single(Assert.Single(result.Tables).Citations).QuoteMatched);
-        OfficeDocumentReadResult reopened = OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(OfficeAiArtifacts.CreateProposedReadResult(document, result)));
+        OfficeDocumentReadResult reopened = OfficeDocumentReadResult.Parse(OfficeDocumentReadResultJson.ToJson(OfficeAIArtifacts.CreateProposedReadResult(document, result)));
         Assert.Equal(new[] { "Pencil", "12" }, Assert.Single(Assert.Single(reopened.Tables).Rows));
         Assert.Equal(1, Assert.Single(result.Tables).Table.TotalRowCount);
         Assert.Equal(1, Assert.Single(reopened.Tables).TotalRowCount);
         Assert.Equal("ai-proposed-requires-review", Assert.Single(reopened.Diagnostics).Code);
         Assert.Equal(document.SourceHash, reopened.Source.SourceHash);
-        Assert.Equal(1, Assert.Single(reopened.Blocks).Location.Page);
+        Assert.Equal(1, Assert.Single(reopened.Blocks).Location.PageNumber);
     }
 
     [Fact]
@@ -441,19 +441,19 @@ public sealed partial class EngineContractTests {
         const string parsed = """
             {"claims":[],"fields":[],"blocks":[],"tables":[{"title":"","columns":["A","B"],"rows":[["only one"]],"evidence":[{"id":"e1","quote":"table"}]}]}
             """;
-        OfficeAiResult result = await new OfficeAiEngine(new Executor(parsed)).RunAsync(Document("table"), Request() with { Operation = OfficeAiOperation.Parse });
-        Assert.Equal(OfficeAiResultStatus.InvalidResponse, result.Status);
+        OfficeAIResult result = await new OfficeAIEngine(new Executor(parsed)).RunAsync(Document("table"), Request() with { Operation = OfficeAIOperation.Parse });
+        Assert.Equal(OfficeAIResultStatus.InvalidResponse, result.Status);
         Assert.Empty(result.Tables);
     }
 
     [Fact]
     public async Task UnknownPageIsRejectedAndEmptyPageIsReported() {
-        OfficeAiDocument document = OfficeAiDocument.FromReadResult(new byte[] { 1 }, new OfficeDocumentReadResult { Pages = new[] { new OfficeDocumentPage { Number = 1 } } });
+        OfficeAIDocument document = OfficeAIDocument.FromReadResult(new byte[] { 1 }, new OfficeDocumentReadResult { Pages = new[] { new OfficeDocumentPage { Number = 1 } } });
         var executor = new Executor(Empty);
-        var engine = new OfficeAiEngine(executor);
+        var engine = new OfficeAIEngine(executor);
         await Assert.ThrowsAsync<ArgumentException>(() => engine.RunAsync(document, Request() with { Pages = new[] { 2 } }));
-        OfficeAiResult result = await engine.RunAsync(document, Request());
-        Assert.Equal(OfficeAiResultStatus.Partial, result.Status);
+        OfficeAIResult result = await engine.RunAsync(document, Request());
+        Assert.Equal(OfficeAIResultStatus.Partial, result.Status);
         Assert.Equal(new[] { 1 }, result.EmptyPages);
         Assert.Empty(executor.Requests);
     }
@@ -461,40 +461,40 @@ public sealed partial class EngineContractTests {
     [Fact]
     public void NestedPageLocationAndGeometryAreCapturedDefensively() {
         var region = new OfficeDocumentRegion { X = 5, Y = 10, Width = 20, Height = 30 };
-        OfficeAiDocument document = OfficeAiDocument.FromReadResult(new byte[] { 1 }, new OfficeDocumentReadResult {
+        OfficeAIDocument document = OfficeAIDocument.FromReadResult(new byte[] { 1 }, new OfficeDocumentReadResult {
             Pages = new[] { new OfficeDocumentPage { Number = 3, Blocks = new[] { new OfficeDocumentBlock { Text = "nested", Region = region } } } }
         });
         region.Width = 99;
-        OfficeAiEvidence item = Assert.Single(document.Evidence);
-        Assert.Equal(3, item.Page);
+        OfficeAIEvidence item = Assert.Single(document.Evidence);
+        Assert.Equal(3, item.PageNumber);
         Assert.Equal(20, item.Region!.Width);
     }
 
     [Fact]
     public async Task SmallerOperationBudgetRejectsPreviouslyCapturedLargerSource() {
-        await Assert.ThrowsAsync<ArgumentException>(() => new OfficeAiEngine(new Executor(Empty)).RunAsync(Document("more than one byte"),
-            Request() with { Limits = new OfficeAiLimits { MaxInputBytes = 1 } }));
+        await Assert.ThrowsAsync<ArgumentException>(() => new OfficeAIEngine(new Executor(Empty)).RunAsync(Document("more than one byte"),
+            Request() with { Limits = new OfficeAILimits { MaxInputBytes = 1 } }));
     }
     [Fact]
     public async Task ArtifactsRejectDifferentEvidenceFromIdenticalSourceBytes() {
         byte[] bytes = Encoding.UTF8.GetBytes("Total 42. Other 99.");
-        var first = OfficeAiDocument.FromReadResult(bytes, new OfficeDocumentReadResult { Blocks = new[] { new OfficeDocumentBlock { Text = "Total 42" } } });
-        var second = OfficeAiDocument.FromReadResult(bytes, new OfficeDocumentReadResult { Blocks = new[] { new OfficeDocumentBlock { Text = "Other 99" } } });
-        var result = await new OfficeAiEngine(new Executor(Claim("e1", "Total 42"))).RunAsync(first, Request());
+        var first = OfficeAIDocument.FromReadResult(bytes, new OfficeDocumentReadResult { Blocks = new[] { new OfficeDocumentBlock { Text = "Total 42" } } });
+        var second = OfficeAIDocument.FromReadResult(bytes, new OfficeDocumentReadResult { Blocks = new[] { new OfficeDocumentBlock { Text = "Other 99" } } });
+        var result = await new OfficeAIEngine(new Executor(Claim("e1", "Total 42"))).RunAsync(first, Request());
         Assert.Equal(first.SourceHash, second.SourceHash);
-        Assert.Throws<ArgumentException>(() => OfficeAiArtifacts.SerializeReport(second, result));
-        Assert.Throws<ArgumentException>(() => OfficeAiArtifacts.CreateProposedReadResult(second, result with { Operation = OfficeAiOperation.Parse }));
+        Assert.Throws<ArgumentException>(() => OfficeAIArtifacts.SerializeReport(second, result));
+        Assert.Throws<ArgumentException>(() => OfficeAIArtifacts.CreateProposedReadResult(second, result with { Operation = OfficeAIOperation.Parse }));
     }
 
     [Fact]
     public void SnapshotFingerprintIncludesImagesAndIsStableForEquivalentEvidence() {
         byte[] bytes = new byte[] { 1 };
         var read = new OfficeDocumentReadResult();
-        OfficeAiDocument Capture(byte pixel) => OfficeAiDocument.FromReadResult(bytes, read,
-            new[] { new OfficeAiImage("page", 1, "image/png", new byte[] { pixel }, 1, 1) });
+        OfficeAIDocument Capture(byte pixel) => OfficeAIDocument.FromReadResult(bytes, read,
+            new[] { new OfficeAIImage("page", 1, "image/png", new byte[] { pixel }, 1, 1) });
         Assert.Equal(Capture(1).SnapshotHash, Capture(1).SnapshotHash);
         Assert.NotEqual(Capture(1).SnapshotHash, Capture(2).SnapshotHash);
-        var noImages = OfficeAiDocument.FromReadResult(bytes, read);
+        var noImages = OfficeAIDocument.FromReadResult(bytes, read);
         Assert.NotEqual(Capture(1).SnapshotHash, noImages.SnapshotHash);
     }
 
@@ -511,7 +511,7 @@ public sealed partial class EngineContractTests {
             read.Tables = new[] { table };
             table.TotalRowCount = 2;
         }
-        Assert.True(OfficeAiDocument.FromReadResult(new byte[] { 1 }, read).HasSourceDiagnostics);
+        Assert.True(OfficeAIDocument.FromReadResult(new byte[] { 1 }, read).HasSourceDiagnostics);
     }
 
     [Fact]
@@ -520,7 +520,7 @@ public sealed partial class EngineContractTests {
             Columns = new[] { "Item" }, Rows = new[] { new[] { "first" }, new[] { "second" } }, TotalRowCount = 2,
             Diagnostics = new ReaderTableDiagnostics { SourceRowCount = 3 }
         };
-        var document = OfficeAiDocument.FromReadResult(new byte[] { 1 }, new OfficeDocumentReadResult { Tables = new[] { table } });
+        var document = OfficeAIDocument.FromReadResult(new byte[] { 1 }, new OfficeDocumentReadResult { Tables = new[] { table } });
         Assert.False(document.HasSourceDiagnostics);
         Assert.Single(document.Evidence, item => item.Kind == "table");
         Assert.Equal(2, document.Evidence.Count(item => item.Kind == "table-row"));
@@ -534,16 +534,16 @@ public sealed partial class EngineContractTests {
         var source = new OfficeDocumentReadResult();
         if (pageOwned) source.Pages = new[] { new OfficeDocumentPage { Number = 1, Tables = new[] { table } } };
         else source.Tables = new[] { table };
-        var document = OfficeAiDocument.FromReadResult(new byte[] { 1 }, source);
+        var document = OfficeAIDocument.FromReadResult(new byte[] { 1 }, source);
         Assert.True(document.HasSourceDiagnostics);
         const string missing = """
             {"claims":[],"fields":{"field1":{"status":"missing","rawValue":null,"evidence":[]}},"blocks":[],"tables":[]}
             """;
-        var result = await new OfficeAiEngine(new Executor(missing)).RunAsync(document, Request() with {
-            Operation = OfficeAiOperation.ExtractFields, Fields = new[] { new OfficeAiFieldDefinition("value") }
+        var result = await new OfficeAIEngine(new Executor(missing)).RunAsync(document, Request() with {
+            Operation = OfficeAIOperation.ExtractFields, Fields = new[] { new OfficeAIFieldDefinition("value") }
         });
-        Assert.Equal(OfficeAiResultStatus.Partial, result.Status);
-        Assert.Equal(OfficeAiFieldStatus.NotEvaluated, Assert.Single(result.Fields).Status);
+        Assert.Equal(OfficeAIResultStatus.Partial, result.Status);
+        Assert.Equal(OfficeAIFieldStatus.NotEvaluated, Assert.Single(result.Fields).Status);
     }
 
     [Theory]
@@ -552,9 +552,9 @@ public sealed partial class EngineContractTests {
     [InlineData("q")]
     public async Task InvalidDateFormatIsRejectedBeforeInference(string format) {
         var executor = new Executor(Empty);
-        await Assert.ThrowsAsync<ArgumentException>(() => new OfficeAiEngine(executor).RunAsync(Document("2030-04-03"), Request() with {
-            Operation = OfficeAiOperation.ExtractFields,
-            Fields = new[] { new OfficeAiFieldDefinition("date", OfficeAiFieldType.Date, format) }
+        await Assert.ThrowsAsync<ArgumentException>(() => new OfficeAIEngine(executor).RunAsync(Document("2030-04-03"), Request() with {
+            Operation = OfficeAIOperation.ExtractFields,
+            Fields = new[] { new OfficeAIFieldDefinition("date", OfficeAIFieldType.Date, format) }
         }));
         Assert.Empty(executor.Requests);
     }
@@ -563,11 +563,11 @@ public sealed partial class EngineContractTests {
     [InlineData("en-US", "MM/dd/yyyy", "04/03/2030")]
     [InlineData("pl-PL", "dd MMMM yyyy", "03 kwietnia 2030")]
     public async Task ValidCultureSpecificDateFormatStillNormalizes(string culture, string format, string raw) {
-        var result = await new OfficeAiEngine(new Executor(Field(raw, "e1"))).RunAsync(Document(raw), Request() with {
-            Operation = OfficeAiOperation.ExtractFields, Culture = culture,
-            Fields = new[] { new OfficeAiFieldDefinition("date", OfficeAiFieldType.Date, format) }
+        var result = await new OfficeAIEngine(new Executor(Field(raw, "e1"))).RunAsync(Document(raw), Request() with {
+            Operation = OfficeAIOperation.ExtractFields, Culture = culture,
+            Fields = new[] { new OfficeAIFieldDefinition("date", OfficeAIFieldType.Date, format) }
         });
-        Assert.Equal(OfficeAiResultStatus.Completed, result.Status);
+        Assert.Equal(OfficeAIResultStatus.Completed, result.Status);
         Assert.Equal("2030-04-03", Assert.Single(result.Fields).NormalizedValue);
     }
 
@@ -587,8 +587,8 @@ public sealed partial class EngineContractTests {
         string response = JsonSerializer.Serialize(new { claims = Array.Empty<object>(), fields = Array.Empty<object>(),
             blocks = Array.Empty<object>(), tables = new[] { new { title = "", columns, rows = values, evidence = new[] { new { id = "e1", quote = "table" } } } } });
         var executor = new Executor(response);
-        var result = await new OfficeAiEngine(executor).RunAsync(Document("table"), Request() with {
-            Operation = OfficeAiOperation.Parse, Limits = new() { MaxResultItems = 3, MaxTableCells = 3, MaxTableColumns = 3 }
+        var result = await new OfficeAIEngine(executor).RunAsync(Document("table"), Request() with {
+            Operation = OfficeAIOperation.Parse, Limits = new() { MaxResultItems = 3, MaxTableCells = 3, MaxTableColumns = 3 }
         });
         var sent = Assert.Single(executor.Requests);
         using var schema = JsonDocument.Parse(sent.OutputSchema);
@@ -606,13 +606,13 @@ public sealed partial class EngineContractTests {
                 && values.All(row => CountFits(Resolve(rows.GetProperty("items")), row.Length));
         });
         Assert.Equal(accepted, schemaAcceptsShape);
-        Assert.Equal(accepted ? OfficeAiResultStatus.Completed : OfficeAiResultStatus.InvalidResponse, result.Status);
+        Assert.Equal(accepted ? OfficeAIResultStatus.Completed : OfficeAIResultStatus.InvalidResponse, result.Status);
         using var input = JsonDocument.Parse(sent.InputJson);
         Assert.Equal(3, input.RootElement.GetProperty("resultLimits").GetProperty("maxTableCells").GetInt32());
     }
 
-    private static OfficeAiDocument Document(string text) => OfficeAiDocument.FromReadResult(Encoding.UTF8.GetBytes(text),
-        new OfficeDocumentReadResult { Blocks = new[] { new OfficeDocumentBlock { Text = text, Kind = "paragraph", Location = new() { Page = 1 } } } });
+    private static OfficeAIDocument Document(string text) => OfficeAIDocument.FromReadResult(Encoding.UTF8.GetBytes(text),
+        new OfficeDocumentReadResult { Blocks = new[] { new OfficeDocumentBlock { Text = text, Kind = "paragraph", Location = new() { PageNumber = 1 } } } });
     private static string Claim(string id, string? quote) => JsonSerializer.Serialize(new {
         claims = new[] { new { text = "The total is 42.", evidence = new[] { new { id, quote } } } },
         fields = Array.Empty<object>(), blocks = Array.Empty<object>(), tables = Array.Empty<object>()
@@ -621,16 +621,16 @@ public sealed partial class EngineContractTests {
         claims = Array.Empty<object>(), fields = new Dictionary<string, object> { ["field1"] = new { status = "present", rawValue, evidence = new[] { new { id, quote = rawValue } } } },
         blocks = Array.Empty<object>(), tables = Array.Empty<object>()
     });
-    private sealed class Executor : IOfficeAiExecutor {
-        private readonly Func<OfficeAiExecutionRequest, CancellationToken, Task<OfficeAiExecutionResponse>> _run;
-        public Executor(string json, bool local = true, bool images = false) : this(new OfficeAiExecutionResponse(json), local, images) { }
-        public Executor(OfficeAiExecutionResponse response, bool local = true, bool images = false) : this((_, _) => Task.FromResult(response), local, images) { }
-        public Executor(Func<OfficeAiExecutionRequest, CancellationToken, Task<OfficeAiExecutionResponse>> run, bool local = true, bool images = false) {
+    private sealed class Executor : IOfficeAIExecutor {
+        private readonly Func<OfficeAIExecutionRequest, CancellationToken, Task<OfficeAIExecutionResponse>> _run;
+        public Executor(string json, bool local = true, bool images = false) : this(new OfficeAIExecutionResponse(json), local, images) { }
+        public Executor(OfficeAIExecutionResponse response, bool local = true, bool images = false) : this((_, _) => Task.FromResult(response), local, images) { }
+        public Executor(Func<OfficeAIExecutionRequest, CancellationToken, Task<OfficeAIExecutionResponse>> run, bool local = true, bool images = false) {
             _run = run; Profile = new() { Id = "contract", Provider = "fixture", Model = "fixture", IsLocal = local, SupportsImages = images };
         }
-        public OfficeAiExecutionProfile Profile { get; }
-        public List<OfficeAiExecutionRequest> Requests { get; } = new();
-        public Task<OfficeAiExecutionResponse> ExecuteAsync(OfficeAiExecutionRequest request, CancellationToken cancellationToken = default) {
+        public OfficeAIExecutionProfile Profile { get; }
+        public List<OfficeAIExecutionRequest> Requests { get; } = new();
+        public Task<OfficeAIExecutionResponse> ExecuteAsync(OfficeAIExecutionRequest request, CancellationToken cancellationToken = default) {
             Requests.Add(request); return _run(request, cancellationToken);
         }
     }

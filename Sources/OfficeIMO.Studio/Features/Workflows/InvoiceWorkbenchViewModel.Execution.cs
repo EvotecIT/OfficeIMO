@@ -49,7 +49,7 @@ public sealed partial class InvoiceWorkbenchViewModel {
             job?.Complete(result.Status, result.OutputPath, result.Summary, result.Recovery);
             if (!_disposed) ShowReport(result, request.ValidationRelease.HasValue);
         } catch (OperationCanceledException) when (cancellation.IsCancellationRequested) {
-            Status = T("Cancelled", "Invoice operation cancelled."); job?.Complete(OfficeWorkflowStatus.Cancelled, null, Status);
+            Status = T("Cancelled", "Invoice operation cancelled."); job?.Complete(OfficeWorkflowStatus.Canceled, null, Status);
         } catch (Exception error) {
             Status = error.Message; job?.Complete(OfficeWorkflowStatus.Failed, null, Status);
         } finally {

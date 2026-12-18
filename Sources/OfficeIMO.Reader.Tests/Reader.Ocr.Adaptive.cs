@@ -80,9 +80,9 @@ public sealed class AdaptiveOcrTests {
             if (loss == "spans") {
                 result.Spans = Words("A B C", 1, 1, 1).Spans;
             } else if (loss == "diagnostics") {
-                result.Diagnostics = Enumerable.Range(0, 129).Select(_ => new OcrDiagnostic { Severity = OcrDiagnosticSeverity.Info }).ToArray();
+                result.Diagnostics = Enumerable.Range(0, 129).Select(_ => new OcrDiagnostic { Severity = OfficeDiagnosticSeverity.Information }).ToArray();
             } else {
-                result.Diagnostics = new[] { new OcrDiagnostic { Severity = OcrDiagnosticSeverity.Info,
+                result.Diagnostics = new[] { new OcrDiagnostic { Severity = OfficeDiagnosticSeverity.Information,
                     Attributes = Enumerable.Range(0, 513).ToDictionary(i => i.ToString(), _ => "value") } };
             }
             return result;
@@ -241,7 +241,7 @@ public sealed class AdaptiveOcrTests {
         Assert.Throws<ArgumentOutOfRangeException>(() => new OcrReviewPolicy(double.NaN));
         Assert.Throws<ArgumentOutOfRangeException>(() => new OcrReviewPolicy(maximumUncertainWordFraction: 2));
         var evidence = Words("A", 1);
-        evidence.Diagnostics = new[] { new OcrDiagnostic { Severity = OcrDiagnosticSeverity.Warning } };
+        evidence.Diagnostics = new[] { new OcrDiagnostic { Severity = OfficeDiagnosticSeverity.Warning } };
         Assert.False(new OcrReviewPolicy().Assess(evidence).MeetsThresholds);
     }
 

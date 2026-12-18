@@ -57,7 +57,7 @@ public sealed partial class AdaptiveOcrEngine {
         result.Result.Diagnostics = new[] { new OcrDiagnostic {
             Source = Id, Code = result.Review.Status == OcrReviewStatus.Unassessed ? "adaptive-ocr-unassessed"
                 : result.ReviewRecommended ? "adaptive-ocr-review-recommended" : "adaptive-ocr-thresholds-met",
-            Severity = result.ReviewRecommended ? OcrDiagnosticSeverity.Warning : OcrDiagnosticSeverity.Info,
+            Severity = result.ReviewRecommended ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Information,
             Message = result.Review.Status == OcrReviewStatus.Unassessed
                 ? "Confidence checks passed without a completed comparison; this does not establish text correctness or approval."
                 : result.ReviewRecommended ? "Adaptive OCR evidence recommends human review." :

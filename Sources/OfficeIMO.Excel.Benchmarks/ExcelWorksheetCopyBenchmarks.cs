@@ -27,7 +27,7 @@ public class ExcelWorksheetCopyBenchmarks {
 
     private byte[] CopyWorksheet(ExcelWorksheetCopyMode copyMode) {
         using var sourceStream = new MemoryStream(_sourceWorkbookBytes, writable: false);
-        using var sourceDocument = ExcelDocument.Load(sourceStream, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+        using var sourceDocument = ExcelDocument.Load(sourceStream, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
         using var targetStream = new MemoryStream();
         using (var targetDocument = ExcelDocument.Create(targetStream)) {
             targetDocument.ImportSheet(

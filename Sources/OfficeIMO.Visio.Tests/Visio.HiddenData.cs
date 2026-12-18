@@ -21,12 +21,12 @@ public class VisioHiddenDataTests {
 
             VisioDocument document = VisioDocument.Load(new MemoryStream(imported.ToBytes()));
             OfficeHiddenDataReport report = document.RemoveHiddenData(new OfficeHiddenDataOptions {
-                Kinds = OfficeHiddenDataKind.Default & ~OfficeHiddenDataKind.Comments
+                Kinds = OfficeHiddenDataKinds.Default & ~OfficeHiddenDataKinds.Comments
             });
-            Assert.Equal(OfficeHiddenDataOutcome.Removed, Assert.Single(report.GetFindings(OfficeHiddenDataKind.DocumentProperties)).Outcome);
-            Assert.Equal(OfficeHiddenDataOutcome.Anonymized, Assert.Single(report.GetFindings(OfficeHiddenDataKind.PersonalIdentities)).Outcome);
-            Assert.Equal(OfficeHiddenDataOutcome.Removed, Assert.Single(report.GetFindings(OfficeHiddenDataKind.ImageMetadata)).Outcome);
-            Assert.Equal(OfficeHiddenDataOutcome.Retained, Assert.Single(report.GetFindings(OfficeHiddenDataKind.Provenance)).Outcome);
+            Assert.Equal(OfficeHiddenDataOutcome.Removed, Assert.Single(report.GetFindings(OfficeHiddenDataKinds.DocumentProperties)).Outcome);
+            Assert.Equal(OfficeHiddenDataOutcome.Anonymized, Assert.Single(report.GetFindings(OfficeHiddenDataKinds.PersonalIdentities)).Outcome);
+            Assert.Equal(OfficeHiddenDataOutcome.Removed, Assert.Single(report.GetFindings(OfficeHiddenDataKinds.ImageMetadata)).Outcome);
+            Assert.Equal(OfficeHiddenDataOutcome.Retained, Assert.Single(report.GetFindings(OfficeHiddenDataKinds.Provenance)).Outcome);
             document.Save(filePath);
 
             Assert.Empty(VisioValidator.Validate(filePath));
@@ -35,17 +35,17 @@ public class VisioHiddenDataTests {
             Assert.All(scrubbed.Pages[0].Comments, comment => Assert.Equal("Author", comment.AuthorName));
             byte[] image = scrubbed.Pages[0].Shapes[0].ForeignResources.Single().Bytes;
             Assert.DoesNotContain(OfficeImageMetadata.Read(image).ExifValues, value => value.Tag.Directory == OfficeExifDirectory.Gps);
-            OfficeHiddenDataFinding declaration = Assert.Single(scrubbed.InspectHiddenData().GetFindings(OfficeHiddenDataKind.Provenance));
+            OfficeHiddenDataFinding declaration = Assert.Single(scrubbed.InspectHiddenData().GetFindings(OfficeHiddenDataKinds.Provenance));
             Assert.Equal(OfficeProvenanceDigitalSourceKind.TrainedAlgorithmicMedia, declaration.Provenance!.DigitalSourceKind);
 
             OfficeHiddenDataReport provenance = scrubbed.RemoveHiddenData(new OfficeHiddenDataOptions {
-                Kinds = OfficeHiddenDataKind.Default | OfficeHiddenDataKind.Provenance
+                Kinds = OfficeHiddenDataKinds.Default | OfficeHiddenDataKinds.Provenance
             });
-            Assert.Equal(OfficeHiddenDataOutcome.Removed, Assert.Single(provenance.GetFindings(OfficeHiddenDataKind.Provenance)).Outcome);
+            Assert.Equal(OfficeHiddenDataOutcome.Removed, Assert.Single(provenance.GetFindings(OfficeHiddenDataKinds.Provenance)).Outcome);
             Assert.Empty(scrubbed.Pages[0].Comments);
             scrubbed.Save(filePath);
             Assert.Empty(VisioValidator.Validate(filePath));
-            Assert.Empty(VisioDocument.Load(filePath).InspectHiddenData().GetFindings(OfficeHiddenDataKind.Provenance));
+            Assert.Empty(VisioDocument.Load(filePath).InspectHiddenData().GetFindings(OfficeHiddenDataKinds.Provenance));
         } finally {
             File.Delete(filePath);
         }

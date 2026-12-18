@@ -2,16 +2,16 @@ using System.Globalization;
 
 namespace OfficeIMO.AI;
 
-public sealed partial class OfficeAiEngine {
-    private static bool TryValidateValueEvidence(string raw, IReadOnlyList<OfficeAiCitation> citations, Batch batch,
-        OfficeAiDocument document, Func<string, int, int, bool> isComplete, CancellationToken cancellationToken,
-        out IReadOnlyList<OfficeAiCitation> locatedCitations) {
+public sealed partial class OfficeAIEngine {
+    private static bool TryValidateValueEvidence(string raw, IReadOnlyList<OfficeAICitation> citations, Batch batch,
+        OfficeAIDocument document, Func<string, int, int, bool> isComplete, CancellationToken cancellationToken,
+        out IReadOnlyList<OfficeAICitation> locatedCitations) {
         bool supported = false;
-        var located = new List<OfficeAiCitation>(citations.Count);
-        foreach (OfficeAiCitation citation in citations) {
+        var located = new List<OfficeAICitation>(citations.Count);
+        foreach (OfficeAICitation citation in citations) {
             cancellationToken.ThrowIfCancellationRequested();
             if (batch.Images.ContainsKey(citation.EvidenceId)) { supported = true; located.Add(citation); continue; }
-            OfficeAiCitation? complete = FindCompleteValueCitation(raw, citation, batch, document, isComplete, cancellationToken);
+            OfficeAICitation? complete = FindCompleteValueCitation(raw, citation, batch, document, isComplete, cancellationToken);
             supported |= complete is not null;
             located.Add(complete ?? citation);
         }
@@ -19,11 +19,11 @@ public sealed partial class OfficeAiEngine {
         return supported;
     }
 
-    private static OfficeAiCitation? FindCompleteValueCitation(string raw, OfficeAiCitation citation, Batch batch,
-        OfficeAiDocument document, Func<string, int, int, bool> isComplete, CancellationToken cancellationToken) {
+    private static OfficeAICitation? FindCompleteValueCitation(string raw, OfficeAICitation citation, Batch batch,
+        OfficeAIDocument document, Func<string, int, int, bool> isComplete, CancellationToken cancellationToken) {
         if (citation.Quote is not { } quote) return null;
         string value = raw.Trim();
-        OfficeAiEvidence? original = document.Evidence.FirstOrDefault(item => item.Id == citation.EvidenceId);
+        OfficeAIEvidence? original = document.Evidence.FirstOrDefault(item => item.Id == citation.EvidenceId);
         if (original is null || value.Length == 0) return null;
         foreach (var item in batch.Evidence) {
             cancellationToken.ThrowIfCancellationRequested();

@@ -143,7 +143,7 @@ public sealed partial class ConversionJobViewModel : ObservableObject {
     internal void Apply(OfficeWorkflowResult result) {
         State = result.Status switch {
             OfficeWorkflowStatus.Completed => ConversionJobState.Completed,
-            OfficeWorkflowStatus.Cancelled => ConversionJobState.Cancelled,
+            OfficeWorkflowStatus.Canceled => ConversionJobState.Cancelled,
             OfficeWorkflowStatus.Unconfirmed => ConversionJobState.Unconfirmed,
             _ => ConversionJobState.Failed
         };
@@ -152,11 +152,11 @@ public sealed partial class ConversionJobViewModel : ObservableObject {
         Diagnostics = result.Diagnostics;
         ConversionEvidence = result.ConversionEvidence;
         OnPropertyChanged(nameof(SourceFingerprint));
-        ProgressFraction = result.Status == OfficeWorkflowStatus.Cancelled ? ProgressFraction : 1D;
+        ProgressFraction = result.Status == OfficeWorkflowStatus.Canceled ? ProgressFraction : 1D;
         Status = result.Status switch {
             OfficeWorkflowStatus.Completed when HasWarnings || HasLoss => T("CompletedWithWarnings", "Completed with warnings"),
             OfficeWorkflowStatus.Completed => T("Completed", "Completed"),
-            OfficeWorkflowStatus.Cancelled => T("Cancelled", "Cancelled"),
+            OfficeWorkflowStatus.Canceled => T("Cancelled", "Cancelled"),
             OfficeWorkflowStatus.Unconfirmed => T("Unconfirmed", "Check output"),
             _ => T("Failed", "Failed")
         };

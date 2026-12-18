@@ -4,7 +4,7 @@ using OfficeIMO.Markdown;
 namespace OfficeIMO.OneNote.Markdown;
 
 /// <summary>One loss or compatibility diagnostic produced by semantic OneNote-to-Markdown projection.</summary>
-public sealed class OneNoteMarkdownDiagnostic {
+public sealed class OneNoteMarkdownDiagnostic : IOfficeDiagnostic {
     internal OneNoteMarkdownDiagnostic(string code, OfficeDiagnosticSeverity severity, string source, string message,
         OfficeConversionLossKind? lossKind = null) {
         Code = code;

@@ -17,7 +17,7 @@ internal static partial class PowerPointObjectExport {
                 theme = theme.WithPalette(palette).WithSurfaces(theme.Surfaces.With(accent1Tint: surfaces.Accent1Tint));
             }
             return PowerPointDocument.Create(new PowerPointCreateOptions {
-                PersistenceMode = DocumentPersistenceMode.Explicit, Theme = theme
+                PersistenceMode = OfficeDocumentPersistenceMode.Explicit, Theme = theme
             });
         }
 
@@ -25,7 +25,7 @@ internal static partial class PowerPointObjectExport {
         if (!extension.Equals(".pptx", StringComparison.OrdinalIgnoreCase) && !extension.Equals(".potx", StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("Choose a .pptx or .potx PowerPoint theme template.", nameof(input));
         var document = PowerPointDocument.Create(new PowerPointCreateOptions {
-            PersistenceMode = DocumentPersistenceMode.Explicit, Template = input.TemplatePath
+            PersistenceMode = OfficeDocumentPersistenceMode.Explicit, Template = input.TemplatePath
         });
         try {
             if (accent.HasValue) {

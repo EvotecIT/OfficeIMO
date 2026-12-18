@@ -12,7 +12,7 @@ internal sealed class LegacyWordModel {
     internal Dictionary<string, string> Metadata { get; } = new(System.StringComparer.OrdinalIgnoreCase);
     internal List<OfficeCompatibilityFinding> Findings { get; } = new();
     internal LegacyImportQuality Quality { get; set; } = LegacyImportQuality.Salvage;
-    internal LegacyInertContentKind InertContent { get; set; }
+    internal LegacyInertContentKinds InertContent { get; set; }
 }
 
 internal sealed class LegacyWordParagraph : LegacyWordBlock {

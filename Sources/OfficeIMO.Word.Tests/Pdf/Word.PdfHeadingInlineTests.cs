@@ -31,7 +31,7 @@ public partial class Word {
         PdfLogicalLinkAnnotation link = Assert.Single(logical.GetLinksByUri(uri));
         Assert.Equal(expectedContents, link.Contents);
         var spans = PdfReadDocument.Open(File.ReadAllBytes(output)).Pages.SelectMany(page => page.GetTextSpans());
-        Assert.Contains(spans, span => span.Text.Contains("ItalicMarker") && span.IsItalic);
+        Assert.Contains(spans, span => span.Text.Contains("ItalicMarker") && span.Italic);
         Assert.Contains(logical.Headings, item => item.Text.Contains("ItalicMarker"));
     }
 

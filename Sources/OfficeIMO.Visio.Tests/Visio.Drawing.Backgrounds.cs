@@ -35,7 +35,7 @@ public sealed class VisioBackgroundCompositionTests {
             Assert.Equal(3, document.ToDrawingsResult().Value.Count);
             var pdf = PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf(new VisioPdfExportOptions { Mode = VisioPdfProjectionMode.DiagramPages }).ToBytes()));
             Assert.Equal(3, pdf.Pages.Count);
-            Assert.Equal((288D, 216D), pdf.Pages[2].GetPageSize());
+            Assert.Equal(new OfficePageSize(OfficeLength.Points(288D), OfficeLength.Points(216D)), pdf.Pages[2].GetPageSize());
             Assert.Contains("Base label", pdf.Pages[2].ExtractText());
             Assert.Contains("Overlay label", pdf.Pages[2].ExtractText());
             Assert.Equal(before, document.ToVdx().Value);

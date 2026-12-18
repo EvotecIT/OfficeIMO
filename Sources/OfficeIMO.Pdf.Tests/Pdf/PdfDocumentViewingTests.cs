@@ -114,8 +114,10 @@ public sealed class PdfDocumentViewingTests {
     }
 
     private sealed class CallerFontProgramProvider : global::OfficeIMO.Drawing.IOfficeFontProgramProvider {
-        public global::OfficeIMO.Drawing.OfficeFontProgramLoadResult? TryLoad(global::OfficeIMO.Drawing.OfficeFontProgramLoadRequest request) =>
-            new(new CallerFontProgram(), request.Bytes.Length);
+        public bool TryLoad(global::OfficeIMO.Drawing.OfficeFontProgramLoadRequest request, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out global::OfficeIMO.Drawing.OfficeFontProgramLoadResult? result) {
+            result = new(new CallerFontProgram(), request.Bytes.Length);
+            return true;
+        }
     }
 
     private sealed class CallerFontProgram : global::OfficeIMO.Drawing.IOfficeFontProgram {
@@ -132,10 +134,10 @@ public sealed class PdfDocumentViewingTests {
         public double Measure(string text, double fontSize) => throw Reached();
         public IReadOnlyList<double> MeasureTextElements(IReadOnlyList<string> elements, double fontSize) => throw Reached();
         public double LineHeight(double fontSize) => throw Reached();
-        public List<List<global::OfficeIMO.Drawing.OfficePoint>> GetTextContours(string text, double x, double y, double fontSize) => throw Reached();
+        public IReadOnlyList<IReadOnlyList<global::OfficeIMO.Drawing.OfficePoint>> GetTextContours(string text, double x, double y, double fontSize) => throw Reached();
         public bool TryGetGlyphMetrics(int scalar, out int glyphId, out int advanceWidth) => throw Reached();
         public double MeasureShapedText(string text, global::OfficeIMO.Drawing.OfficeTextShapingResult result, double fontSize) => throw Reached();
-        public List<List<global::OfficeIMO.Drawing.OfficePoint>> GetShapedTextContours(string text, global::OfficeIMO.Drawing.OfficeTextShapingResult result,
+        public IReadOnlyList<IReadOnlyList<global::OfficeIMO.Drawing.OfficePoint>> GetShapedTextContours(string text, global::OfficeIMO.Drawing.OfficeTextShapingResult result,
             double x, double y, double fontSize) => throw Reached();
     }
 

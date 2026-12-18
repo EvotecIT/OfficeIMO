@@ -17,9 +17,9 @@ internal readonly struct PdfLogicalInlineSegment {
     internal PdfLogicalLinkAnnotation? Link { get; }
     internal PdfSelectionQuad? Quad { get; }
 
-    internal bool IsBold => Run?.IsBold == true;
+    internal bool IsBold => Run?.Bold == true;
 
-    internal bool IsItalic => Run?.IsItalic == true;
+    internal bool IsItalic => Run?.Italic == true;
 }
 
 /// <summary>
@@ -394,8 +394,8 @@ internal static class PdfLogicalInlineText {
     internal static bool SameStyle(PdfLogicalTextRun? left, PdfLogicalTextRun? right) {
         if (ReferenceEquals(left, right)) return true;
         if (left is null || right is null) return false;
-        return left.IsBold == right.IsBold &&
-            left.IsItalic == right.IsItalic &&
+        return left.Bold == right.Bold &&
+            left.Italic == right.Italic &&
             Math.Abs(left.FontSize - right.FontSize) < 0.1D &&
             string.Equals(left.BaseFont, right.BaseFont, StringComparison.Ordinal) &&
             Nullable.Equals(left.Color, right.Color);

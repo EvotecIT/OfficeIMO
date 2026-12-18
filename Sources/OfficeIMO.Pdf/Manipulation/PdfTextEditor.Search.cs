@@ -29,7 +29,7 @@ internal static partial class PdfTextEditor {
             int pageNumber = pages[pageIndex];
             PdfReadPage page = document.Pages[pageNumber - 1];
             (double originX, double originY) = page.GetPageBoundaryOrigin();
-            double pageHeight = page.GetPageSize().Height;
+            double pageHeight = page.GetPageSizeInPoints().Height;
             PdfTextSpan[] spans = (hiddenOptionalContentOnly ? (IReadOnlyList<PdfTextSpan>)GetHiddenLayerGlyphSpans(page, cancellationToken)
                     : includeUnsafeSpans ? page.GetGlyphTextSpans(cancellationToken: cancellationToken) : page.GetTextSpans(cancellationToken))
                 .Where(span => includeUnsafeSpans
@@ -55,7 +55,7 @@ internal static partial class PdfTextEditor {
                 List<TextLayoutEngine.TextLine> layoutLines = TextLayoutEngine.BuildLines(spans, layoutOptions, ChargeTableWork, null)
                     .Where(static line => !string.IsNullOrWhiteSpace(line.Text)).ToList();
                 List<List<TextLayoutEngine.TextLine>> bands = TextLayoutEngine.BandLines(layoutLines, layoutOptions, ChargeTableWork, null);
-                var tables = TableDetector.DetectTablesFromBands(bands, page.GetPageSize().Height, ChargeTableWork);
+                var tables = TableDetector.DetectTablesFromBands(bands, page.GetPageSizeInPoints().Height, ChargeTableWork);
                 if (tables.Count > 0) flows = SplitTableSearchFlows(ref lines, spans, tables,
                     limits.MaxTextSearchFlowComparisons, ref flowComparisons, ChargeTableWork);
             }

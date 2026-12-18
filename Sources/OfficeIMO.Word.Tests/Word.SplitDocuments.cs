@@ -189,7 +189,7 @@ namespace OfficeIMO.Tests {
 
             using var stream = new MemoryStream(package, writable: false);
             using WordDocument source = WordDocument.Load(stream, new WordLoadOptions {
-                AccessMode = DocumentAccessMode.ReadOnly,
+                AccessMode = OfficeDocumentAccessMode.ReadOnly,
                 Password = encrypted ? password : null
             });
             IReadOnlyList<WordDocument> sections = source.SplitBySection();

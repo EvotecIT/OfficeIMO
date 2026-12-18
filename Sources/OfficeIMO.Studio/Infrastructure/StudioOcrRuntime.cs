@@ -32,7 +32,7 @@ internal sealed class StudioOcrRuntime(StudioPreferencesService preferences) {
         }, cancellationToken);
     }
 
-    internal async Task<IOcrEngine> CreateEngineAsync(TesseractOcrLanguage languages, bool provision, CancellationToken token) =>
+    internal async Task<IOcrEngine> CreateEngineAsync(TesseractOcrLanguages languages, bool provision, CancellationToken token) =>
         (await CreateSessionAsync(new() { Languages = languages, ProvisionMissingLanguageData = provision }, token)
             .ConfigureAwait(false)).Engine;
 }

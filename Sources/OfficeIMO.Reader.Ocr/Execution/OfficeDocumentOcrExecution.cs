@@ -201,7 +201,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
                 SourceName = documentPath,
                 CandidateId = job.Candidate.Id,
                 CandidateKind = job.Candidate.Kind,
-                PageNumber = job.Candidate.Location?.Page,
+                PageNumber = job.Candidate.Location?.PageNumber,
                 PixelWidth = job.Asset.Width,
                 PixelHeight = job.Asset.Height,
                 Region = ToOcrRegion(job.Candidate.Region),

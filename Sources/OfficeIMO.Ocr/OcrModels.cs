@@ -202,31 +202,21 @@ public sealed class OcrTextSpan {
     public OcrCoordinateUnit CoordinateUnit { get; set; } = OcrCoordinateUnit.Pixels;
 }
 
-/// <summary>Severity of one provider diagnostic.</summary>
-public enum OcrDiagnosticSeverity {
-    /// <summary>Informational provider evidence.</summary>
-    Info = 0,
-    /// <summary>Recoverable condition that may reduce recognition quality.</summary>
-    Warning = 1,
-    /// <summary>Recognition error or invalid provider output.</summary>
-    Error = 2
-}
-
 /// <summary>Engine-neutral provider diagnostic.</summary>
-public sealed class OcrDiagnostic {
+public sealed class OcrDiagnostic : IOfficeDiagnostic {
     /// <summary>Diagnostic severity.</summary>
-    public OcrDiagnosticSeverity Severity { get; set; }
+    public OfficeDiagnosticSeverity Severity { get; init; }
     /// <summary>Stable machine-readable diagnostic code.</summary>
-    public string Code { get; set; } = string.Empty;
+    public string Code { get; init; } = string.Empty;
     /// <summary>Human-readable diagnostic message.</summary>
-    public string Message { get; set; } = string.Empty;
+    public string Message { get; init; } = string.Empty;
     /// <summary>Provider or component that emitted the diagnostic.</summary>
-    public string? Source { get; set; }
+    public string? Source { get; init; }
     /// <summary>Whether recognition may continue after the condition.</summary>
-    public bool IsRecoverable { get; set; } = true;
+    public bool IsRecoverable { get; init; } = true;
     /// <summary>Number of attributes omitted by the runner's retention limit.</summary>
     public int OmittedAttributeCount { get; internal set; }
     /// <summary>Bounded scalar diagnostic attributes.</summary>
-    public IReadOnlyDictionary<string, string> Attributes { get; set; } =
+    public IReadOnlyDictionary<string, string> Attributes { get; init; } =
         new Dictionary<string, string>(StringComparer.Ordinal);
 }

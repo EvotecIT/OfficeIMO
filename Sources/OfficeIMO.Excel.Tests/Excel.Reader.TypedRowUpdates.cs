@@ -10,7 +10,7 @@ public partial class Excel {
         foreach (int lastRow in new[] { 5, 5000 })
             foreach (bool utf16 in new[] { false, true })
                 foreach (string path in new[] { "Default", "Converter", "Dom" })
-                    foreach (string api in new[] { "Stream", "Automatic", "Sequential", "Parallel", "DataReader" })
+                    foreach (string api in new[] { "Stream", "Auto", "Sequential", "Parallel", "DataReader" })
                         yield return new object[] { lastRow, utf16, path, api };
     }
 
@@ -100,7 +100,7 @@ public partial class Excel {
 
     public static IEnumerable<object[]> TypedFinalRowValueCases() {
         foreach (bool dom in new[] { false, true })
-            foreach (string api in new[] { "Stream", "Automatic", "Sequential", "Parallel" })
+            foreach (string api in new[] { "Stream", "Auto", "Sequential", "Parallel" })
                 yield return new object[] { dom, api };
     }
 

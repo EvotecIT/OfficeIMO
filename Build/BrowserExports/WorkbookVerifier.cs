@@ -14,7 +14,7 @@ internal static class WorkbookVerifier {
         var errors = new OpenXmlValidator().Validate(sdk).Take(8).ToArray();
         Require(errors.Length == 0, Path.GetFileName(path) + ": " + string.Join("; ", errors.Select(e => e.Description)));
         // Exercise both the editable model and the public streaming reader.
-        using var document = ExcelDocument.Load(path, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+        using var document = ExcelDocument.Load(path, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
         string file = Path.GetFileNameWithoutExtension(path);
         if (file.StartsWith("rich-", StringComparison.Ordinal)) {
             var names = sdk.WorkbookPart!.Workbook!.Sheets!.Elements<Sheet>().Select(s => s.Name!.Value).ToArray();

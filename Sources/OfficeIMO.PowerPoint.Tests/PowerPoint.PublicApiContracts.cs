@@ -67,7 +67,7 @@ namespace OfficeIMO.Tests {
                 }
 
                 using PowerPointDocument reopened = PowerPointDocument.Load(path,
-                    new PowerPointLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+                    new PowerPointLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
                 Assert.Contains(reopened.Slides.SelectMany(slide => slide.TextBoxes),
                     textBox => textBox.Text == "Edited after composition");
                 Assert.Empty(reopened.ValidateWithSchema());
@@ -80,14 +80,14 @@ namespace OfficeIMO.Tests {
         public void StreamOptionsMakePersistenceAndReadOnlyIntentExplicit() {
             using var stream = new MemoryStream();
             using (PowerPointDocument presentation = PowerPointDocument.Create(stream,
-                       new PowerPointCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
+                       new PowerPointCreateOptions { PersistenceMode = OfficeIMO.OfficeDocumentPersistenceMode.SaveOnDispose })) {
                 Assert.Empty(presentation.Slides);
                 presentation.AddSlide().AddTitle("Stream lifecycle");
                 Assert.Single(presentation.Slides);
             }
 
             using PowerPointDocument reopened = PowerPointDocument.Load(stream,
-                new PowerPointLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+                new PowerPointLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
             Assert.Equal("Stream lifecycle", reopened.Slides[0].TextBoxes.First().Text);
         }
 

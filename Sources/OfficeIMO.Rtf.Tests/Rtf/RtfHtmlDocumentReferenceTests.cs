@@ -8,9 +8,9 @@ public class RtfHtmlDocumentReferenceTests {
     [Fact]
     public void RtfDocument_ToHtml_RoundTrips_File_Table_And_Xml_Namespaces() {
         RtfDocument document = RtfDocument.Create();
-        RtfFileReference local = document.AddFileReference(@"C:\Private\Resume\Edu\File2.docx", RtfFileSource.Ntfs);
+        RtfFileReference local = document.AddFileReference(@"C:\Private\Resume\Edu\File2.docx", RtfFileSources.Ntfs);
         local.RelativePathStart = 18;
-        RtfFileReference network = document.AddFileReference(@"\\Server\Share\Linked.docx", RtfFileSource.Ntfs | RtfFileSource.Network);
+        RtfFileReference network = document.AddFileReference(@"\\Server\Share\Linked.docx", RtfFileSources.Ntfs | RtfFileSources.Network);
         network.OperatingSystemNumber = 42;
         document.AddXmlNamespace(2, "urn:contoso:custom");
         document.AddXmlNamespace(1, "http://schemas.example.test/word");
@@ -33,14 +33,14 @@ public class RtfHtmlDocumentReferenceTests {
                 Assert.Equal(@"C:\Private\Resume\Edu\File2.docx", file.Path);
                 Assert.Equal(18, file.RelativePathStart);
                 Assert.Null(file.OperatingSystemNumber);
-                Assert.Equal(RtfFileSource.Ntfs, file.Sources);
+                Assert.Equal(RtfFileSources.Ntfs, file.Sources);
             },
             file => {
                 Assert.Equal(1, file.Id);
                 Assert.Equal(@"\\Server\Share\Linked.docx", file.Path);
                 Assert.Null(file.RelativePathStart);
                 Assert.Equal(42, file.OperatingSystemNumber);
-                Assert.Equal(RtfFileSource.Ntfs | RtfFileSource.Network, file.Sources);
+                Assert.Equal(RtfFileSources.Ntfs | RtfFileSources.Network, file.Sources);
             });
 
         Assert.Collection(roundTrip.XmlNamespaces,

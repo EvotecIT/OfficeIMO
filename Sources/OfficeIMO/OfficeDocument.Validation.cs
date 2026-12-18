@@ -195,11 +195,11 @@ public static partial class OfficeDocument {
     /// <summary>Opens a Word, Excel or PowerPoint file read-only with explicit persistence, or returns null for other formats.</summary>
     private static IDisposable? LoadOfficeModelReadOnly(string path, string extension, string? password, CancellationToken cancellationToken) => extension switch {
         ".docx" or ".docm" or ".dotx" or ".dotm" or ".doc" or ".dot" => WordDocument.Load(path,
-            new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly, PersistenceMode = DocumentPersistenceMode.Explicit, Password = password }),
+            new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly, PersistenceMode = OfficeDocumentPersistenceMode.Explicit, Password = password }),
         ".xlsx" or ".xlsm" or ".xltx" or ".xltm" or ".xls" or ".xlt" or ".xlsb" => ExcelDocument.Load(path,
-            new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly, PersistenceMode = DocumentPersistenceMode.Explicit, Password = password }, cancellationToken),
+            new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly, PersistenceMode = OfficeDocumentPersistenceMode.Explicit, Password = password }, cancellationToken),
         ".pptx" or ".pptm" or ".potx" or ".potm" or ".ppsx" or ".ppsm" or ".ppt" or ".pps" or ".pot" => PowerPointDocument.Load(path,
-            new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly, PersistenceMode = DocumentPersistenceMode.Explicit, Password = password }, cancellationToken),
+            new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly, PersistenceMode = OfficeDocumentPersistenceMode.Explicit, Password = password }, cancellationToken),
         _ => null
     };
 }

@@ -173,7 +173,7 @@ public partial class Excel {
     public void StrictSaveToTheAssociatedFileStaysStrictWhenDisposeSavesIt() {
         string path = Path.Combine(Path.GetTempPath(), "officeimo-strict-" + Guid.NewGuid().ToString("N") + ".xlsx");
         try {
-            using (var document = ExcelDocument.Create(path, new ExcelCreateOptions { PersistenceMode = DocumentPersistenceMode.SaveOnDispose })) {
+            using (var document = ExcelDocument.Create(path, new ExcelCreateOptions { PersistenceMode = OfficeDocumentPersistenceMode.SaveOnDispose })) {
                 document.AddSheet("Data").Cell(1, 1).Value("First");
                 document.Save(path, new ExcelSaveOptions { StrictOpenXml = true });
                 document["Data"].Cell(2, 1).Value("Second");

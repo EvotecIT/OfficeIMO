@@ -5,6 +5,8 @@ namespace OfficeIMO.Epub;
 /// This is not a conformance, rendering-fidelity, or resource-retention guarantee.
 /// </summary>
 public sealed class EpubReadSummary {
+    internal EpubReadSummary() { }
+
     /// <summary>Whether chapters were selected from a declared OPF spine.</summary>
     public bool IsSpineBased { get; internal set; }
 

@@ -6,11 +6,11 @@ namespace OfficeIMO.Epub;
 public sealed partial class EpubDocument {
     /// <summary>Validates META-INF/signatures.xml and signed EPUB entry digests through an explicit provider.</summary>
     public static OfficeXmlPackageSignatureValidationReport ValidateSignatures(
-        string filePath,
+        string path,
         IOfficeSecurityProvider securityProvider,
         OfficeXmlPackageSignatureOptions? options = null) =>
         OfficeXmlPackageSignatureService.Validate(
-            filePath, OfficeXmlPackageSignatureFormat.Epub, securityProvider, options);
+            path, OfficeXmlPackageSignatureFormat.Epub, securityProvider, options);
 
     /// <summary>
     /// Creates, validates, and atomically commits an EPUB XML package signature.
@@ -18,11 +18,11 @@ public sealed partial class EpubDocument {
     /// every other failure is reported in the result and leaves the file unchanged.
     /// </summary>
     public static OfficeXmlPackageSigningResult SignPackage(
-        string filePath,
+        string path,
         IOfficeSecurityProvider securityProvider,
         X509Certificate2 signingCertificate,
         OfficeXmlPackageSignatureOptions? options = null) =>
         OfficeXmlPackageSignatureService.Sign(
-            filePath, OfficeXmlPackageSignatureFormat.Epub,
+            path, OfficeXmlPackageSignatureFormat.Epub,
             securityProvider, signingCertificate, options);
 }

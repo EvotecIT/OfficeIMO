@@ -32,21 +32,21 @@ public sealed partial class OfficeWorkflowRunner {
     };
 
     private static WordLoadOptions CreateWordLoadOptions(OfficeOperationLimits limits) => new() {
-        AccessMode = DocumentAccessMode.ReadOnly,
+        AccessMode = OfficeDocumentAccessMode.ReadOnly,
         MaxInputBytes = limits.MaxInputBytes,
         PackageSecurity = CreateOpenXmlPackageSecurity(limits),
         PackageOptions = CreateOpenXmlLoadSettings(limits)
     };
 
     private static ExcelLoadOptions CreateExcelLoadOptions(OfficeOperationLimits limits) => new() {
-        AccessMode = DocumentAccessMode.ReadOnly,
+        AccessMode = OfficeDocumentAccessMode.ReadOnly,
         MaxInputBytes = limits.MaxInputBytes,
         PackageSecurity = CreateOpenXmlPackageSecurity(limits),
         PackageOptions = CreateOpenXmlLoadSettings(limits)
     };
 
     private static PowerPointLoadOptions CreatePowerPointLoadOptions(OfficeOperationLimits limits) => new() {
-        AccessMode = DocumentAccessMode.ReadOnly,
+        AccessMode = OfficeDocumentAccessMode.ReadOnly,
         MaxInputBytes = limits.MaxInputBytes,
         PackageSecurity = CreateOpenXmlPackageSecurity(limits),
         PackageOptions = CreateOpenXmlLoadSettings(limits)

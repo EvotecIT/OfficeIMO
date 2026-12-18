@@ -6,7 +6,7 @@ internal static partial class PdfTrueTypeUnicodeCmap {
     private const uint OpenTypeCffFlavor = 0x4F54544FU;
 
     private static bool IsLoadable(byte[] program, bool cff) =>
-        cff ? OfficeOpenTypeCffFont.TryLoad(program, null, out _) != null : OfficeTrueTypeFont.TryLoad(program) != null;
+        cff ? OfficeOpenTypeCffFont.TryLoad(program, null, out _) != null : OfficeTrueTypeFont.LoadOrNull(program) != null;
 
     /// <summary>
     /// Wraps a bare CFF program in a minimal OpenType ('OTTO') container whose Unicode cmap selects the glyph each

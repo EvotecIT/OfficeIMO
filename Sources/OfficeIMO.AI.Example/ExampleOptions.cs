@@ -8,16 +8,16 @@ internal sealed class ExampleOptions {
         PropertyNameCaseInsensitive = true, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         Converters = { new JsonStringEnumConverter() }, MaxDepth = 12
     };
-    public static OfficeAiRequest InvoiceRequest => new() {
-        Operation = OfficeAiOperation.ExtractFields, Instruction = "Extract the invoice number, total and due date. Use exact source values.",
-        Fields = new[] { new OfficeAiFieldDefinition("invoiceNumber"), new OfficeAiFieldDefinition("total", OfficeAiFieldType.Decimal),
-            new OfficeAiFieldDefinition("dueDate", OfficeAiFieldType.Date, "yyyy-MM-dd") }
+    public static OfficeAIRequest InvoiceRequest => new() {
+        Operation = OfficeAIOperation.ExtractFields, Instruction = "Extract the invoice number, total and due date. Use exact source values.",
+        Fields = new[] { new OfficeAIFieldDefinition("invoiceNumber"), new OfficeAIFieldDefinition("total", OfficeAIFieldType.Decimal),
+            new OfficeAIFieldDefinition("dueDate", OfficeAIFieldType.Date, "yyyy-MM-dd") }
     };
     public const string Usage = """
         OfficeIMO.AI headless example (.NET 10)
         Without --source or --request, processes the built-in synthetic invoice.
         --source PATH         PDF, plain text, PNG, JPEG or WebP input
-        --request PATH        OfficeAiRequest JSON with operation, instruction, fields, pages and limits
+        --request PATH        OfficeAIRequest JSON with operation, instruction, fields, pages and limits
         --output DIRECTORY    Write report.json plus proposed Reader JSON, CSV and XLSX where applicable; files must not exist
         --allow-remote        Authorize sending the selected source evidence to the configured hosted model
         --images              Include page images; requires --model-supports-images

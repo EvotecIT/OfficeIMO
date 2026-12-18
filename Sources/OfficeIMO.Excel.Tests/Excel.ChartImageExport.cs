@@ -13,7 +13,7 @@ namespace OfficeIMO.Tests;
 public sealed class ExcelChartImageExportTests {
     [Fact]
     public void RangeSvgDrawsChartTextAsPathsWhenRequested() {
-        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault();
+        OfficeTrueTypeFont? font = OfficeTrueTypeFont.LoadDefaultOrNull();
         string? fontPath = font?.SourcePath;
         if (font == null || string.IsNullOrWhiteSpace(fontPath)) return;
         using var book = ExcelDocument.Create();

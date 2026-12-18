@@ -27,7 +27,7 @@ public sealed class NewOfficeHiddenDataOptionsCommand : PSCmdlet {
     /// <summary>Categories to remove, combined. Defaults to Default; All selects every category.</summary>
     [Parameter(Position = 0)]
     [ValidateNotNullOrEmpty]
-    public OfficeHiddenDataKind[] Kind { get; set; } = new[] { OfficeHiddenDataKind.Default };
+    public OfficeHiddenDataKinds[] Kind { get; set; } = new[] { OfficeHiddenDataKinds.Default };
 
     /// <summary>Keep, accept or reject tracked changes. Defaults to Keep, which reports them and leaves them in place.</summary>
     [Parameter]
@@ -45,9 +45,9 @@ public sealed class NewOfficeHiddenDataOptionsCommand : PSCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        OfficeHiddenDataKind kinds = OfficeHiddenDataKind.None;
-        foreach (OfficeHiddenDataKind kind in Kind) kinds |= kind;
-        if (kinds == OfficeHiddenDataKind.None) {
+        OfficeHiddenDataKinds kinds = OfficeHiddenDataKinds.None;
+        foreach (OfficeHiddenDataKinds kind in Kind) kinds |= kind;
+        if (kinds == OfficeHiddenDataKinds.None) {
             ThrowTerminatingError(new ErrorRecord(new PSArgumentException("Select at least one hidden-data category."),
                 "hidden-data-kind-required", ErrorCategory.InvalidArgument, Kind));
         }

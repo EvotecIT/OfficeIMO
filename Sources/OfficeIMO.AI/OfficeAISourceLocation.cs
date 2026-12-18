@@ -4,13 +4,14 @@ using System.Text.Json.Serialization;
 namespace OfficeIMO.AI;
 
 /// <summary>Immutable source coordinates supplied by Reader and bound to the evidence snapshot.</summary>
-public sealed record OfficeAiSourceLocation {
+public sealed record OfficeAISourceLocation {
     /// <summary>File or virtual container path.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Path { get; init; }
     /// <summary>One-based source page, when known.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public int? Page { get; init; }
+    [System.Text.Json.Serialization.JsonPropertyName("page")]
+    public int? PageNumber { get; init; }
     /// <summary>One-based presentation slide, when known.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Slide { get; init; }
@@ -36,8 +37,8 @@ public sealed record OfficeAiSourceLocation {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? EndLine { get; init; }
 
-    internal static OfficeAiSourceLocation FromReader(ReaderLocation? source, string? path, int? rowIndex) => new() {
-        Path = source?.Path ?? path, Page = source?.Page, Slide = source?.Slide, Sheet = source?.Sheet,
+    internal static OfficeAISourceLocation FromReader(ReaderLocation? source, string? path, int? rowIndex) => new() {
+        Path = source?.Path ?? path, PageNumber = source?.PageNumber, Slide = source?.Slide, Sheet = source?.Sheet,
         A1Range = source?.A1Range, TableIndex = source?.TableIndex, TableRowNumber = rowIndex,
         SourceBlockIndex = source?.SourceBlockIndex, StartLine = source?.StartLine, EndLine = source?.EndLine
     };

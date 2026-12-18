@@ -152,7 +152,7 @@ public sealed class ReaderPdfManagedInspectionEvidenceTests {
         var options = new ReaderOptions { Projection = ReaderProjection.TextAndMetadata, Inspection = new ReaderInspectionOptions() };
         OfficeDocumentReadResult result = reader.ReadDocument(BuildMixedPdf(), "mixed.pdf", options);
         Assert.Null(result.Markdown); Assert.Empty(result.Assets); Assert.Empty(result.OcrCandidates);
-        Assert.Contains(result.Chunks, chunk => chunk.Location.Page == 2 && chunk.Warnings?.Count > 0);
+        Assert.Contains(result.Chunks, chunk => chunk.Location.PageNumber == 2 && chunk.Warnings?.Count > 0);
         Assert.Contains(result.Metadata, entry => entry.Category == "pdf.page-outcome" && entry.Value == "UnmappableText");
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "pdf-page-unmappable-text");
         options.Inspection = new ReaderInspectionOptions { MaxRecords = 1 };
@@ -168,11 +168,11 @@ public sealed class ReaderPdfManagedInspectionEvidenceTests {
         OfficeDocumentReadResult result = reader.ReadDocument(bytes, "mixed.pdf", options);
         Assert.Single(result.Pages);
         Assert.Contains("Readable native text", result.Markdown);
-        Assert.Contains(result.Chunks, chunk => chunk.Location.Page == 2 && chunk.Warnings?.Count > 0);
-        Assert.Contains(result.Metadata, entry => entry.Category == "pdf.page-outcome" && entry.Location?.Page == 2 && entry.Value == "UnmappableText");
-        Assert.Contains(result.Metadata, entry => entry.Category == "pdf.source.link" && entry.Location?.Page == 2 && entry.Value == "https://example.test/failed-page");
-        Assert.Contains(result.Metadata, entry => entry.Category == "pdf.text-decoding" && entry.Location?.Page == 1 && entry.Attributes["source"] == "FontEncoding");
-        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "pdf-page-unmappable-text" && diagnostic.Location?.Page == 2);
+        Assert.Contains(result.Chunks, chunk => chunk.Location.PageNumber == 2 && chunk.Warnings?.Count > 0);
+        Assert.Contains(result.Metadata, entry => entry.Category == "pdf.page-outcome" && entry.Location?.PageNumber == 2 && entry.Value == "UnmappableText");
+        Assert.Contains(result.Metadata, entry => entry.Category == "pdf.source.link" && entry.Location?.PageNumber == 2 && entry.Value == "https://example.test/failed-page");
+        Assert.Contains(result.Metadata, entry => entry.Category == "pdf.text-decoding" && entry.Location?.PageNumber == 1 && entry.Attributes["source"] == "FontEncoding");
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "pdf-page-unmappable-text" && diagnostic.Location?.PageNumber == 2);
         string json = OfficeDocumentReadResultJson.ToJson(result);
         using JsonDocument parsed = JsonDocument.Parse(json);
         Assert.Equal(OfficeDocumentReadResultSchema.CurrentVersion, result.SchemaVersion);
@@ -180,7 +180,7 @@ public sealed class ReaderPdfManagedInspectionEvidenceTests {
         OfficeDocumentReadResult roundTrip = OfficeDocumentReadResult.Parse(json);
         Assert.Contains(roundTrip.Metadata, entry => entry.Category == "pdf.page-outcome" && entry.Value == "UnmappableText");
         OfficeDocumentReadResult fallback = reader.ReadDocument(BuildMixedPdf(fallbackFont: true), "fallback.pdf", options);
-        Assert.Contains(fallback.Diagnostics, diagnostic => diagnostic.Code == "pdf-text-decoding-fallback" && diagnostic.Location?.Page == 1);
+        Assert.Contains(fallback.Diagnostics, diagnostic => diagnostic.Code == "pdf-text-decoding-fallback" && diagnostic.Location?.PageNumber == 1);
     }
 
     [Fact]

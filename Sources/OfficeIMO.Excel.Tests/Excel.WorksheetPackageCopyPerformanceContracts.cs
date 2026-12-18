@@ -34,7 +34,7 @@ namespace OfficeIMO.Tests {
                 workbookPart.SharedStringTablePart.SharedStringTable.Save();
             }
 
-            using (var sourceDocument = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+            using (var sourceDocument = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             using (var targetDocument = ExcelDocument.Create(targetPath)) {
                 ExcelSheet copied = targetDocument.ImportSheet(sourceDocument.GetSheet("Source"),
                     "Imported",
@@ -68,7 +68,7 @@ namespace OfficeIMO.Tests {
                 Assert.NotNull(runs[0].RunProperties?.GetFirstChild<Bold>());
             }
 
-            using (var targetDocument = ExcelDocument.Load(targetPath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+            using (var targetDocument = ExcelDocument.Load(targetPath, new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
                 using var reader = targetDocument.CreateReader();
                 object?[,] values = reader.GetSheet("Imported").ReadRange("A1:B2");
                 Assert.Equal("Region", values[0, 0]);
@@ -128,7 +128,7 @@ namespace OfficeIMO.Tests {
 
             using var targetStream = new MemoryStream();
             using (var sourceDocument = ExcelDocument.Load(new MemoryStream(sourceStream.ToArray()),
-                       new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
+                       new ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly }))
             using (var targetDocument = ExcelDocument.Create(targetStream)) {
                 targetDocument.AddSheet("Existing").Cell(1, 1).Value("Existing");
                 targetDocument.ImportSheet(sourceDocument.GetSheet("Source"), "Imported", ExcelSheetNameValidationMode.Sanitize,

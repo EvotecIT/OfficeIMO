@@ -39,8 +39,8 @@ namespace OfficeIMO.Word {
             if (string.IsNullOrEmpty(targetPath)) throw new ArgumentNullException(nameof(targetPath));
             if (outputPath != null) ValidateOutputPath(sourcePath, targetPath, outputPath);
 
-            using WordDocument source = WordDocument.Load(sourcePath, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
-            using WordDocument target = WordDocument.Load(targetPath, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            using WordDocument source = WordDocument.Load(sourcePath, new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
+            using WordDocument target = WordDocument.Load(targetPath, new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
             return CompareCore(source, target, sourcePath, targetPath, outputPath, options);
         }
 

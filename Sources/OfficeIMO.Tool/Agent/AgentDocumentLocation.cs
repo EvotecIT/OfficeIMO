@@ -24,7 +24,7 @@ internal sealed class AgentDocumentLocation {
         IReadOnlyList<OfficeDocumentPageLocation>? pages = null) {
         if (location == null) return null;
         string? path = !string.Equals(location.Path, document.Source.Path, StringComparison.Ordinal) ? location.Path : null;
-        int? page = location.Page;
+        int? page = location.PageNumber;
         OfficeDocumentRegion? region = null;
         if (pages is { Count: 1 }) {
             OfficeDocumentPageLocation sourcePage = pages[0];

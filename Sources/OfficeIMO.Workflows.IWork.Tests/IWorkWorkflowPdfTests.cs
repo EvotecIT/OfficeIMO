@@ -247,7 +247,7 @@ public sealed partial class IWorkWorkflowTests {
                 cancellation.Cancel();
             }), cancellation.Token);
         Assert.True(reachedPublication);
-        Assert.Equal(OfficeWorkflowStatus.Cancelled, result.Status);
+        Assert.Equal(OfficeWorkflowStatus.Canceled, result.Status);
         Assert.Contains(result.Diagnostics, item => item.Code == "conversion-output-reopened");
         Assert.Equal("keep existing", File.ReadAllText(files.Output));
         Assert.Empty(Directory.GetFiles(files.Root, "*.tmp"));

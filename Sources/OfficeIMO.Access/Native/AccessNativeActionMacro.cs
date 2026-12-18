@@ -94,7 +94,7 @@ namespace OfficeIMO.Access {
                     data.AddRange(Text.GetBytes(value + "\0"));
                 }
                 if (action is AccessGoToPageAction page) {
-                    Argument(0, page.Page.ToString(CultureInfo.InvariantCulture));
+                    Argument(0, page.PageNumber.ToString(CultureInfo.InvariantCulture));
                     if (page.RightTwips is int right) Argument(1, right.ToString(CultureInfo.InvariantCulture));
                     if (page.DownTwips is int down) Argument(2, down.ToString(CultureInfo.InvariantCulture));
                 } else if (action is AccessHourglassAction cursor) {

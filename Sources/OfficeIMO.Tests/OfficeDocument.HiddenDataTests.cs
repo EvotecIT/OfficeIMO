@@ -8,11 +8,11 @@ namespace OfficeIMO.Tests;
 
 public sealed class OfficeDocumentHiddenDataTests {
     [Theory]
-    [InlineData("shared.docx", OfficeHiddenDataKind.DocumentProperties)]
-    [InlineData("shared.xlsx", OfficeHiddenDataKind.DocumentProperties)]
-    [InlineData("shared.pptx", OfficeHiddenDataKind.DocumentProperties)]
-    [InlineData("shared.jpg", OfficeHiddenDataKind.ImageMetadata)]
-    public void FileRemovalRoutesToTheFormatOwnerAndLeavesTheInputUnchanged(string name, OfficeHiddenDataKind expected) {
+    [InlineData("shared.docx", OfficeHiddenDataKinds.DocumentProperties)]
+    [InlineData("shared.xlsx", OfficeHiddenDataKinds.DocumentProperties)]
+    [InlineData("shared.pptx", OfficeHiddenDataKinds.DocumentProperties)]
+    [InlineData("shared.jpg", OfficeHiddenDataKinds.ImageMetadata)]
+    public void FileRemovalRoutesToTheFormatOwnerAndLeavesTheInputUnchanged(string name, OfficeHiddenDataKinds expected) {
         string root = Directory.CreateTempSubdirectory("officeimo-hidden-data-").FullName;
         try {
             string input = Path.Combine(root, name);
@@ -58,10 +58,10 @@ public sealed class OfficeDocumentHiddenDataTests {
     }
 
     [Theory]
-    [InlineData("shared.docx", OfficeHiddenDataKind.DocumentProperties)]
-    [InlineData("shared.pdf", OfficeHiddenDataKind.DocumentProperties)]
-    [InlineData("shared.png", OfficeHiddenDataKind.ImageMetadata)]
-    public void BytesInspectionRoutesToTheFormatOwner(string name, OfficeHiddenDataKind expected) {
+    [InlineData("shared.docx", OfficeHiddenDataKinds.DocumentProperties)]
+    [InlineData("shared.pdf", OfficeHiddenDataKinds.DocumentProperties)]
+    [InlineData("shared.png", OfficeHiddenDataKinds.ImageMetadata)]
+    public void BytesInspectionRoutesToTheFormatOwner(string name, OfficeHiddenDataKinds expected) {
         byte[] data = CreateBytes(name);
 
         OfficeHiddenDataReport report = OfficeDocument.InspectHiddenData(data, name);

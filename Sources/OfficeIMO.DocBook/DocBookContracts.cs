@@ -288,7 +288,7 @@ public sealed class DocBookConversionOptions : OfficeOutputOptions {
 }
 
 /// <summary>Stable validation or conversion diagnostic.</summary>
-public sealed class DocBookDiagnostic {
+public sealed class DocBookDiagnostic : IOfficeDiagnostic {
     /// <summary>Machine-readable code.</summary>
     public string Code { get; }
     /// <summary>Severity.</summary>

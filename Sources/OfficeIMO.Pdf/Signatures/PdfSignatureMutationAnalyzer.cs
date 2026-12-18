@@ -10,7 +10,7 @@ internal static class PdfSignatureMutationAnalyzer {
         IEnumerable<string>? fieldNames = null,
         PdfLoadOptions? readOptions = null,
         PdfLoadOptions? afterReadOptions = null,
-        PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Automatic,
+        PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Auto,
         CancellationToken cancellationToken = default) {
         Guard.NotNull(before, nameof(before));
         Guard.NotNull(after, nameof(after));

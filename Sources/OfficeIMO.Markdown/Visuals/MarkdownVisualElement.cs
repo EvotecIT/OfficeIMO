@@ -94,7 +94,19 @@ public static class MarkdownVisualElementContract {
     /// <summary>
     /// Decodes a payload string when the descriptor uses the standard JSON/base64 contract.
     /// </summary>
-    public static string? TryDecodePayload(MarkdownVisualElement? element) {
+    /// <param name="element">The descriptor to decode.</param>
+    /// <param name="payload">The decoded payload text.</param>
+    /// <returns><see langword="false"/> when the descriptor is missing, uses another contract, or its payload is invalid or too large.</returns>
+    public static bool TryDecodePayload(MarkdownVisualElement? element,
+#if NETCOREAPP3_0_OR_GREATER
+            [System.Diagnostics.CodeAnalysis.NotNullWhen(true)]
+#endif
+            out string? payload) {
+        payload = DecodePayloadOrNull(element);
+        return payload != null;
+    }
+
+    private static string? DecodePayloadOrNull(MarkdownVisualElement? element) {
         if (element == null) {
             return null;
         }
@@ -234,7 +246,12 @@ public sealed class MarkdownVisualElement {
     /// <summary>
     /// Decodes the payload content when the descriptor uses the standard JSON/base64 contract.
     /// </summary>
-    public string? TryDecodePayload() {
-        return MarkdownVisualElementContract.TryDecodePayload(this);
-    }
+    /// <param name="payload">The decoded payload text.</param>
+    /// <returns><see langword="false"/> when the descriptor uses another contract or its payload is invalid or too large.</returns>
+    public bool TryDecodePayload(
+#if NETCOREAPP3_0_OR_GREATER
+            [System.Diagnostics.CodeAnalysis.NotNullWhen(true)]
+#endif
+            out string? payload) =>
+        MarkdownVisualElementContract.TryDecodePayload(this, out payload);
 }

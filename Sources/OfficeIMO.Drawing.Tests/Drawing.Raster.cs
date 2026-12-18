@@ -2474,7 +2474,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void OfficeRasterCanvas_PreservesGlyphCounters() {
-            if (OfficeTrueTypeFont.TryLoadDefault() == null) {
+            if (OfficeTrueTypeFont.LoadDefaultOrNull() == null) {
                 return;
             }
 
@@ -2507,7 +2507,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void OfficeRasterCanvas_DrawTextTrimsAtTextElementBoundaries() {
-            OfficeTrueTypeFont font = OfficeTrueTypeFont.TryLoad(
+            OfficeTrueTypeFont font = OfficeTrueTypeFont.LoadOrNull(
                 ManagedTextShapingTestAssets.CreateFont('A', 'e', 0x0301, '.', 'B', 'C'))!;
             string eAcute = "e\u0301";
             string smile = char.ConvertFromUtf32(0x1F600);

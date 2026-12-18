@@ -3,6 +3,9 @@ namespace OfficeIMO.Reporting;
 /// <summary>The outputs a report can be saved as.</summary>
 [Flags]
 public enum ReportOutputs {
+    /// <summary>No output is selected.</summary>
+    None = 0,
+
     /// <summary>PDF pages.</summary>
     Pdf = 1,
 

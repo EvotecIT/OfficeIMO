@@ -968,7 +968,7 @@ public partial class Excel {
         Assert.Throws<OperationCanceledException>(() => ExcelDocument.Load(
             GetDataReaderXlsbFixture("basic-values-formula.xlsb"),
             new ExcelLoadOptions {
-                AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly,
+                AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly,
             }, cancellation.Token));
     }
 

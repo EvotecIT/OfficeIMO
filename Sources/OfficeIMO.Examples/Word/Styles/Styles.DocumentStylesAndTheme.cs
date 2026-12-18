@@ -56,7 +56,7 @@ internal static class Styles {
             template.Save();
         }
 
-        using (WordDocument template = WordDocument.Load(templatePath, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly }))
+        using (WordDocument template = WordDocument.Load(templatePath, new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly }))
         using (WordDocument report = WordDocument.Create(reportPath)) {
             report.Theme.Import(template);
             WordStyleImportReport imported = report.Styles.Import(template, WordStyleConflictMode.Overwrite);

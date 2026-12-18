@@ -167,7 +167,7 @@ namespace OfficeIMO.Tests {
             using var input = new MemoryStream();
             source.Save(input);
             input.Position = 0;
-            using var document = WordDocument.Load(input, new WordLoadOptions { PersistenceMode = DocumentPersistenceMode.Explicit });
+            using var document = WordDocument.Load(input, new WordLoadOptions { PersistenceMode = OfficeDocumentPersistenceMode.Explicit });
 
             Table HeaderTable() => WordPartXml.Headers(document).SelectMany(header => header.Descendants<Table>()).Single();
             Assert.Null(HeaderTable().Descendants<TableCell>().Single().TableCellProperties);
@@ -189,7 +189,7 @@ namespace OfficeIMO.Tests {
             using var output = new MemoryStream();
             document.Save(output);
             output.Position = 0;
-            using var reopened = WordDocument.Load(output, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            using var reopened = WordDocument.Load(output, new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
             var reopenedResult = reopened.Find("TOKEN");
             Assert.Equal(3, reopenedResult.MatchCount);
             Assert.Equal(new[] { "TOKEN filled later header", "TOKEN filled header table" },
@@ -215,7 +215,7 @@ namespace OfficeIMO.Tests {
             using var input = new MemoryStream();
             source.Save(input);
             input.Position = 0;
-            using var document = WordDocument.Load(input, new WordLoadOptions { PersistenceMode = DocumentPersistenceMode.Explicit });
+            using var document = WordDocument.Load(input, new WordLoadOptions { PersistenceMode = OfficeDocumentPersistenceMode.Explicit });
 
             string originalTable = WordPartXml.Footnotes(document)!.Descendants<Table>().Single().OuterXml;
             Assert.Equal(0, document.Find("missing").MatchCount);
@@ -232,7 +232,7 @@ namespace OfficeIMO.Tests {
             using var output = new MemoryStream();
             document.Save(output);
             output.Position = 0;
-            using var reopened = WordDocument.Load(output, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            using var reopened = WordDocument.Load(output, new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
             Assert.Equal(new[] { "filled alpha", "filled table", "beta filled", "filled endnote" },
                 reopened.Find("filled").Paragraphs.Select(paragraph => paragraph.Text));
             var reopenedFootnotes = WordPartXml.Footnotes(reopened)!;

@@ -56,7 +56,7 @@ public static partial class OfficeWorkflow {
                             new OfficeDiagnostic(OfficeDiagnosticCodes.ConversionOutputReopened, OfficeDiagnosticSeverity.Information,
                                 "The conversion output was reopened by its native format owner.", format: Id)
                         }));
-                if (result.Status == OfficeWorkflowStatus.Cancelled) throw new OperationCanceledException(cancellationToken);
+                if (result.Status == OfficeWorkflowStatus.Canceled) throw new OperationCanceledException(cancellationToken);
                 if (!result.Succeeded) {
                     string code = result.FailureKind switch {
                         OfficeWorkflowFailureKind.ValidationFailed => OfficeDiagnosticCodes.ConversionRequestInvalid,

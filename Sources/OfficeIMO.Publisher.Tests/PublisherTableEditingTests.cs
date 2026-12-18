@@ -50,7 +50,7 @@ public sealed class PublisherTableEditingTests {
         PdfReadPage pdfPage = pdf.Pages[document.Pages.ToList().FindIndex(page => page.Id == current.PageId)];
         PublisherTableCell editedCell = current.Cells[0];
         double left = current.XPoints + editedCell.XPoints, right = left + editedCell.WidthPoints;
-        double top = pdfPage.GetPageSize().Height - current.YPoints - editedCell.YPoints, bottom = top - editedCell.HeightPoints;
+        double top = pdfPage.GetPageSize().Height.ToPoints() - current.YPoints - editedCell.YPoints, bottom = top - editedCell.HeightPoints;
         // Whole-page reading order interleaves neighboring cells with wrapped
         // lines. Verify the complete visible phrase inside its actual cell.
         string cellPdfText = NormalizeWhitespace(string.Join(" ", pdfPage.GetTextSpans()

@@ -229,7 +229,7 @@ namespace OfficeIMO.Tests {
             OfficeConversionDiagnostic finding = Assert.Single(blocked.Result.Report.NativeDiagnostics,
                 diagnostic => diagnostic.Code == "excel-vba-project-removed");
             Assert.Equal(OfficeCompatibilityState.Blocked, finding.CompatibilityState);
-            Assert.True(finding.CompatibilityImpact.HasFlag(OfficeCompatibilityImpact.Security));
+            Assert.True(finding.CompatibilityImpact.HasFlag(OfficeCompatibilityImpacts.Security));
             Assert.False(File.Exists(blockedPath));
 
             ExcelDocumentConversionResult allowed = ExcelDocument.Convert(sourcePath, allowedPath,
@@ -735,7 +735,7 @@ namespace OfficeIMO.Tests {
                     Assert.Contains(analysis.Compatibility.Findings,
                         finding => finding.State == OfficeCompatibilityState.Blocked
                             && finding.RepresentsLoss
-                            && (finding.Impact & OfficeCompatibilityImpact.Security) != 0);
+                            && (finding.Impact & OfficeCompatibilityImpacts.Security) != 0);
                     ExcelDocumentConversionException blocked = Assert.Throws<ExcelDocumentConversionException>(() =>
                         ExcelDocument.Convert(sourcePath, destinationPath, options));
                     Assert.Equal(OfficeConversionFailureReason.DataLossBlocked, blocked.Reason);
@@ -762,8 +762,8 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(analysis.Compatibility.Findings,
                     finding => finding.State == OfficeCompatibilityState.Blocked
                         && finding.RepresentsLoss
-                        && (finding.Impact & OfficeCompatibilityImpact.Behavioral) != 0
-                        && (finding.Impact & OfficeCompatibilityImpact.Security) != 0);
+                        && (finding.Impact & OfficeCompatibilityImpacts.Behavioral) != 0
+                        && (finding.Impact & OfficeCompatibilityImpacts.Security) != 0);
                 ExcelDocumentConversionException blocked = Assert.Throws<ExcelDocumentConversionException>(() =>
                     ExcelDocument.Convert(sourcePath, destinationPath));
                 Assert.Equal(OfficeConversionFailureReason.DataLossBlocked, blocked.Reason);

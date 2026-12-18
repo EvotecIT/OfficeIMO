@@ -219,7 +219,7 @@ public sealed partial class HtmlRenderingTests {
             Assert.True(rendered.Fonts.TryResolveFaceForText(run.Text, run.Font.FamilyName, out OfficeFontFace? face,
                 run.FontDescriptor, run.Font.Size));
             byte[] expected = run.Font.FamilyName == "Emoji Demo" ? emojiFont : hebrewFont;
-            Assert.Equal(OfficeTrueTypeFont.TryLoad(expected)!.Fingerprint, face!.Program.Fingerprint);
+            Assert.Equal(OfficeTrueTypeFont.LoadOrNull(expected)!.Fingerprint, face!.Program.Fingerprint);
         });
         rendered.ThrowIfLoss();
     }
@@ -511,7 +511,7 @@ public sealed partial class HtmlRenderingTests {
 
     [Fact]
     public void HtmlPdf_DirectRenderer_EmbedsAnActiveWebFontFaceWhenAPlatformTtfIsAvailable() {
-        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault();
+        OfficeTrueTypeFont? font = OfficeTrueTypeFont.LoadDefaultOrNull();
         string? fontPath = font?.SourcePath;
         if (font == null
             || string.IsNullOrWhiteSpace(fontPath)
@@ -539,7 +539,7 @@ public sealed partial class HtmlRenderingTests {
 
     [Fact]
     public void HtmlPdf_DirectRenderer_EmbedsWebFontUsedByPathClippedSvgText() {
-        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault();
+        OfficeTrueTypeFont? font = OfficeTrueTypeFont.LoadDefaultOrNull();
         string? fontPath = font?.SourcePath;
         if (font == null
             || string.IsNullOrWhiteSpace(fontPath)
@@ -701,7 +701,7 @@ public sealed partial class HtmlRenderingTests {
 
     [Fact]
     public void HtmlPdf_DirectRenderer_EmbedsWebFontUsedByRepeatedSvgBackgroundText() {
-        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault();
+        OfficeTrueTypeFont? font = OfficeTrueTypeFont.LoadDefaultOrNull();
         string? fontPath = font?.SourcePath;
         if (font == null
             || string.IsNullOrWhiteSpace(fontPath)
@@ -757,7 +757,7 @@ public sealed partial class HtmlRenderingTests {
 
     [Fact]
     public void HtmlPdf_DirectRenderer_EmbedsWebFontsWithoutConsumingStandardFontSlots() {
-        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault();
+        OfficeTrueTypeFont? font = OfficeTrueTypeFont.LoadDefaultOrNull();
         string? fontPath = font?.SourcePath;
         if (font == null
             || string.IsNullOrWhiteSpace(fontPath)
@@ -789,7 +789,7 @@ public sealed partial class HtmlRenderingTests {
 
     [Fact]
     public void HtmlPdf_DirectRenderer_EmbedsMoreThanThreeActiveWebFontFamilies() {
-        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault();
+        OfficeTrueTypeFont? font = OfficeTrueTypeFont.LoadDefaultOrNull();
         string? fontPath = font?.SourcePath;
         if (font == null ||
             string.IsNullOrWhiteSpace(fontPath) ||
@@ -832,7 +832,7 @@ public sealed partial class HtmlRenderingTests {
 
     [Fact]
     public void HtmlPdf_DirectRenderer_FallsBackWhenCallerFontsConsumeNamedFamilyBudget() {
-        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault();
+        OfficeTrueTypeFont? font = OfficeTrueTypeFont.LoadDefaultOrNull();
         string? fontPath = font?.SourcePath;
         if (font == null ||
             string.IsNullOrWhiteSpace(fontPath) ||

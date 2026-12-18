@@ -13,7 +13,7 @@ public enum LegacyImportQuality {
 
 /// <summary>Identifies active or externally resolved source content that an importer kept inert.</summary>
 [Flags]
-public enum LegacyInertContentKind {
+public enum LegacyInertContentKinds {
     /// <summary>No active or externally resolved content was discovered.</summary>
     None = 0,
     /// <summary>Source macro content was discovered but never executed or projected as executable code.</summary>
@@ -86,7 +86,7 @@ public sealed class LegacyImportReport : OfficeConversionReport {
         string sourceFormatId,
         LegacyImportQuality quality,
         IEnumerable<OfficeCompatibilityFinding>? findings = null,
-        LegacyInertContentKind inertContent = LegacyInertContentKind.None,
+        LegacyInertContentKinds inertContent = LegacyInertContentKinds.None,
         int recoveredItemCount = 0) {
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceFormatId);
         ArgumentOutOfRangeException.ThrowIfNegative(recoveredItemCount);
@@ -108,7 +108,7 @@ public sealed class LegacyImportReport : OfficeConversionReport {
                 "OfficeIMO.LegacyImport",
                 OfficeConversionLossKind.Approximation));
         }
-        if (InertContent != LegacyInertContentKind.None) {
+        if (InertContent != LegacyInertContentKinds.None) {
             fidelityDiagnostics.Add(new global::OfficeIMO.OfficeDiagnostic(
                 "LEGACY_INERT_CONTENT",
                 global::OfficeIMO.OfficeDiagnosticSeverity.Warning,
@@ -127,7 +127,7 @@ public sealed class LegacyImportReport : OfficeConversionReport {
     public LegacyImportQuality Quality { get; }
 
     /// <summary>Gets source content that was deliberately kept inert.</summary>
-    public LegacyInertContentKind InertContent { get; }
+    public LegacyInertContentKinds InertContent { get; }
 
     /// <summary>Gets the number of recovered blocks or cells.</summary>
     public int RecoveredItemCount { get; }
@@ -143,7 +143,7 @@ public sealed class LegacyImportReport : OfficeConversionReport {
     public override bool HasLoss => FidelityDiagnostics.Any(static diagnostic => diagnostic.LossKind != OfficeConversionLossKind.None);
 
     /// <summary>Gets whether the source contained active or externally resolved content that remained inert.</summary>
-    public bool HasInertContent => InertContent != LegacyInertContentKind.None;
+    public bool HasInertContent => InertContent != LegacyInertContentKinds.None;
 
     /// <summary>Throws when the import did not produce a structured, inert-content-free, lossless reconstruction.</summary>
     protected override OfficeConversionException CreateLossException() => new OfficeConversionException("Legacy import used salvage recovery, kept active content inert, or contains a lossy or blocked source mapping.", this);

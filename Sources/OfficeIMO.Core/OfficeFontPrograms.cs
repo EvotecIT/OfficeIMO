@@ -49,7 +49,7 @@ public interface IOfficeFontProgram {
     double LineSpacingRatio { get; }
 
     /// <summary>Returns filled contours for the supplied text.</summary>
-    List<List<OfficePoint>> GetTextContours(string text, double x, double y, double fontSize);
+    IReadOnlyList<IReadOnlyList<OfficePoint>> GetTextContours(string text, double x, double y, double fontSize);
 
     /// <summary>Maps one Unicode scalar to a glyph and design-unit advance.</summary>
     bool TryGetGlyphMetrics(int scalar, out int glyphId, out int advanceWidth);
@@ -58,7 +58,7 @@ public interface IOfficeFontProgram {
     double MeasureShapedText(string text, OfficeTextShapingResult result, double fontSize);
 
     /// <summary>Returns filled contours for a validated externally shaped run.</summary>
-    List<List<OfficePoint>> GetShapedTextContours(
+    IReadOnlyList<IReadOnlyList<OfficePoint>> GetShapedTextContours(
         string text,
         OfficeTextShapingResult result,
         double x,
@@ -73,7 +73,7 @@ public interface IOfficeFontProgram {
 /// </summary>
 public interface IOfficeBoundedFontProgram : IOfficeFontProgram {
     /// <summary>Returns contours while enforcing the maximum total point count.</summary>
-    List<List<OfficePoint>> GetTextContoursBounded(
+    IReadOnlyList<IReadOnlyList<OfficePoint>> GetTextContoursBounded(
         string text,
         double x,
         double y,
@@ -82,7 +82,7 @@ public interface IOfficeBoundedFontProgram : IOfficeFontProgram {
         CancellationToken cancellationToken);
 
     /// <summary>Returns externally shaped contours while enforcing the maximum total point count.</summary>
-    List<List<OfficePoint>> GetShapedTextContoursBounded(
+    IReadOnlyList<IReadOnlyList<OfficePoint>> GetShapedTextContoursBounded(
         string text,
         OfficeTextShapingResult result,
         double x,
@@ -94,7 +94,7 @@ public interface IOfficeBoundedFontProgram : IOfficeFontProgram {
 
 /// <summary>Internal seam for sharing one CFF interpreter budget across renderer-owned runs.</summary>
 internal interface IOfficeCffBoundedFontProgram : IOfficeBoundedFontProgram {
-    List<List<OfficePoint>> GetTextContoursBounded(
+    IReadOnlyList<IReadOnlyList<OfficePoint>> GetTextContoursBounded(
         string text,
         double x,
         double y,
@@ -103,7 +103,7 @@ internal interface IOfficeCffBoundedFontProgram : IOfficeBoundedFontProgram {
         CancellationToken cancellationToken,
         OfficeCffOperationBudget operationBudget);
 
-    List<List<OfficePoint>> GetShapedTextContoursBounded(
+    IReadOnlyList<IReadOnlyList<OfficePoint>> GetShapedTextContoursBounded(
         string text,
         OfficeTextShapingResult result,
         double x,
@@ -223,8 +223,12 @@ public sealed class OfficeFontProgramLoadResult {
 /// </summary>
 public interface IOfficeFontProgramProvider {
     /// <summary>
-    /// Attempts to load a bounded font program. Return <see langword="null"/> when the provider does
+    /// Attempts to load a bounded font program. Return <see langword="false"/> when the provider does
     /// not support the supplied container or face.
     /// </summary>
-    OfficeFontProgramLoadResult? TryLoad(OfficeFontProgramLoadRequest request);
+    bool TryLoad(OfficeFontProgramLoadRequest request,
+#if NETCOREAPP3_0_OR_GREATER
+            [System.Diagnostics.CodeAnalysis.NotNullWhen(true)]
+#endif
+            out OfficeFontProgramLoadResult? result);
 }

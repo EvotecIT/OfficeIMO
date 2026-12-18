@@ -474,7 +474,7 @@ public partial class Word {
             authored.Save();
         }
 
-        using (WordDocument source = WordDocument.Load(path, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
+        using (WordDocument source = WordDocument.Load(path, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
             byte[] pdf = source.ToPdf(new WordPdfExportOptions {
                 DateTimeFields = WordDateTimeFieldMode.Refresh,
                 CurrentDateTime = new DateTime(2026, 9, 29)

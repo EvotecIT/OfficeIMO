@@ -179,7 +179,7 @@ public partial class Excel {
     [Fact]
     public void ReadOnlyWorksheetWithoutPageBreaksAllowsNoOpRemovalAndClear() {
         string path = Path.Combine(AppContext.BaseDirectory, "Documents", "BasicExcel.xlsx");
-        using var document = ExcelDocument.Load(path, new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        using var document = ExcelDocument.Load(path, new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         ExcelSheet sheet = document.Sheets[1];
         Assert.False(sheet.RemoveManualRowPageBreak(4));
         Assert.False(sheet.RemoveManualColumnPageBreak(4));
@@ -214,9 +214,9 @@ public partial class Excel {
         using var document = ExcelDocument.Create();
         var first = document.AddSheet("First");
         document.AddSheet("Second");
-        ExcelIgnoredErrorRegionInfo region = first.AddIgnoredErrorRegion(new[] { "a1:b4" }, ExcelIgnoredErrorKind.NumberStoredAsText);
+        ExcelIgnoredErrorRegionInfo region = first.AddIgnoredErrorRegion(new[] { "a1:b4" }, ExcelIgnoredErrorKinds.NumberStoredAsText);
         Assert.Equal(new[] { "A1:B4" }, region.Ranges);
-        Assert.Equal(ExcelIgnoredErrorKind.NumberStoredAsText, region.Errors);
+        Assert.Equal(ExcelIgnoredErrorKinds.NumberStoredAsText, region.Errors);
         Assert.Equal(region.Ranges, Assert.Single(first.GetIgnoredErrorRegions()).Ranges);
         var toc = document.AddTableOfContents(styled: false);
         var links = document.AddBackLinksToToc(toc.Name);

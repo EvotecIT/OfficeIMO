@@ -169,7 +169,7 @@ public partial class PowerPoint {
             captured = p.Model;
             p.Slide(s => s.Title("Partial"));
             throw new FormatException("compose failed");
-        }, new PowerPointCreateOptions { PersistenceMode = DocumentPersistenceMode.SaveOnDispose }));
+        }, new PowerPointCreateOptions { PersistenceMode = OfficeDocumentPersistenceMode.SaveOnDispose }));
 
         Assert.Throws<ObjectDisposedException>(() => captured!.Save());
         Assert.False(File.Exists(filePath));

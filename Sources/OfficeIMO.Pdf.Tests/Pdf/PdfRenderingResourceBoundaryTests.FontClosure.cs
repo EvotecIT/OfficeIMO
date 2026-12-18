@@ -16,7 +16,7 @@ public sealed partial class PdfRenderingResourceBoundaryTests {
         int[] scalars = Enumerable.Range(0, count).Select(index => 32 + 2 * index).ToArray();
         PdfTrueTypeFontProgram program = PdfTrueTypeFontProgram.Parse(ManagedTextShapingTestAssets.CreateFont(scalars));
         program.RecordGlyphUsage(1, scalars[0]);
-        OfficeTrueTypeFont? subset = OfficeTrueTypeFont.TryLoad(program.BuildSubsetFontFile());
+        OfficeTrueTypeFont? subset = OfficeTrueTypeFont.LoadOrNull(program.BuildSubsetFontFile());
         Assert.NotNull(subset);
         foreach (int scalar in scalars) {
             Assert.True(subset!.TryGetGlyphMetrics(scalar, out int glyph, out _), $"Missing U+{scalar:X4}");

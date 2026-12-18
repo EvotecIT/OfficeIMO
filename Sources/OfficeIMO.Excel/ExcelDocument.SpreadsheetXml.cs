@@ -42,8 +42,8 @@ public partial class ExcelDocument {
         !string.IsNullOrEmpty(path) && string.Equals(Path.GetExtension(path), ".xml", StringComparison.OrdinalIgnoreCase);
 
     private static ExcelDocument LoadSpreadsheetXml(byte[] bytes, ExcelLoadOptions options, string? filePath) {
-        bool readOnly = options.AccessMode == DocumentAccessMode.ReadOnly;
-        if (!readOnly && options.PersistenceMode == DocumentPersistenceMode.SaveOnDispose) {
+        bool readOnly = options.AccessMode == OfficeDocumentAccessMode.ReadOnly;
+        if (!readOnly && options.PersistenceMode == OfficeDocumentPersistenceMode.SaveOnDispose) {
             throw new NotSupportedException("SaveOnDispose is not supported for XML Spreadsheet 2003 workbooks. Use an explicit Save operation.");
         }
         if (bytes.LongLength > options.MaxLegacyInputBytes) {

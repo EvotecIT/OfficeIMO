@@ -84,7 +84,7 @@ namespace OfficeIMO.Tests {
             }
             Assert.Null(ReadSavedProtection(bytes));
 
-            using WordDocument readOnly = WordDocument.Load(new MemoryStream(bytes), new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+            using WordDocument readOnly = WordDocument.Load(new MemoryStream(bytes), new WordLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
             Assert.Throws<IOException>(() => readOnly.Settings.Protect(new WordProtectionOptions { Password = "ReadOnlyProtection" }));
         }
 

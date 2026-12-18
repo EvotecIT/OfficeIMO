@@ -3,7 +3,7 @@ using System.Text;
 namespace OfficeIMO.Excel {
     /// <summary>Observable lifecycle states for a formula cell.</summary>
     [Flags]
-    public enum ExcelFormulaState {
+    public enum ExcelFormulaStates {
         /// <summary>No formula state.</summary>
         None = 0,
 
@@ -660,12 +660,12 @@ namespace OfficeIMO.Excel {
             Dependencies = dependencies ?? System.Array.Empty<string>();
             DependencyIssues = dependencyIssues ?? System.Array.Empty<string>();
             Array = array;
-            ExcelFormulaState state = ExcelFormulaState.Authored;
-            if (cachedValue != null) state |= ExcelFormulaState.Cached;
-            if (isDirty) state |= ExcelFormulaState.Dirty;
-            if (!isSupportedByOfficeIMO) state |= ExcelFormulaState.Unsupported;
-            if (isSupportedByOfficeIMO && cachedValue != null && !isDirty) state |= ExcelFormulaState.Evaluated;
-            if (cachedValue == null || isDirty || !isSupportedByOfficeIMO) state |= ExcelFormulaState.Deferred;
+            ExcelFormulaStates state = ExcelFormulaStates.Authored;
+            if (cachedValue != null) state |= ExcelFormulaStates.Cached;
+            if (isDirty) state |= ExcelFormulaStates.Dirty;
+            if (!isSupportedByOfficeIMO) state |= ExcelFormulaStates.Unsupported;
+            if (isSupportedByOfficeIMO && cachedValue != null && !isDirty) state |= ExcelFormulaStates.Evaluated;
+            if (cachedValue == null || isDirty || !isSupportedByOfficeIMO) state |= ExcelFormulaStates.Deferred;
             State = state;
         }
 
@@ -703,7 +703,7 @@ namespace OfficeIMO.Excel {
         public bool HasDependencyIssues => DependencyIssues.Count > 0;
 
         /// <summary>Explicit authored/cache/evaluation lifecycle state flags.</summary>
-        public ExcelFormulaState State { get; }
+        public ExcelFormulaStates State { get; }
 
         /// <summary>Array or dynamic-array metadata, when the cell owns an array formula.</summary>
         public ExcelFormulaArrayInfo? Array { get; }

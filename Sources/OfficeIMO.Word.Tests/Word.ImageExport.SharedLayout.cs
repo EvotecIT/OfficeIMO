@@ -51,7 +51,7 @@ public sealed class WordSharedPageLayoutTests {
         string text = string.Join("", snapshots.SelectMany(page => page.TextSpans).Select(span => span.Text));
         Assert.Contains("END_OF_LONG_PARAGRAPH", text);
         Assert.Contains("END_OF_TABLE_CELL", text);
-        Assert.Contains(snapshots[0].TextSpans, span => span.FontSize > 18D && span.IsBold);
+        Assert.Contains(snapshots[0].TextSpans, span => span.FontSize > 18D && span.Bold);
         if (format == OfficeImageExportFormat.Svg)
             Assert.Contains("#FF0000", System.Text.Encoding.UTF8.GetString(actual.SelectMany(page => page.Bytes).ToArray()), StringComparison.OrdinalIgnoreCase);
     }

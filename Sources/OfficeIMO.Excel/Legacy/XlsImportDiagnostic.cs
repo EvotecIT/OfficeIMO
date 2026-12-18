@@ -3,7 +3,7 @@ namespace OfficeIMO.Excel.Legacy {
     /// <summary>
     /// Describes an import issue, unsupported feature, or compatibility note discovered in a legacy XLS file.
     /// </summary>
-    public sealed class XlsImportDiagnostic {
+    public sealed class XlsImportDiagnostic : IOfficeDiagnostic {
         /// <summary>
         /// Creates a diagnostic for a legacy XLS import issue or feature note.
         /// </summary>

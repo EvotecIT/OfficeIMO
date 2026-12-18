@@ -23,7 +23,7 @@ public sealed partial class DocumentAssistantTests {
             connections.ProviderIndex = 3; connections.Model = "fixture"; connections.IsConnected = true;
             byte[] bytes = PdfDocument.Create(document => document.Page(page => page.Content(content => content.Paragraph("A source sentence.")))).ToBytes();
             using var model = new DocumentAssistantViewModel(connections, _ => new(bytes, "source.pdf", null, () => true),
-                _ => { }, services.Localizer, (profile, _, _) => Task.FromResult<IOfficeAiExecutor>(new FixtureExecutor(profile, request => Task.FromResult(Answer(request))))) {
+                _ => { }, services.Localizer, (profile, _, _) => Task.FromResult<IOfficeAIExecutor>(new FixtureExecutor(profile, request => Task.FromResult(Answer(request))))) {
                 CopyAnswer = _ => Task.CompletedTask, ExportAnswer = (_, _, _) => Task.FromResult(true)
             };
             await model.PrepareEvidenceCommand.ExecuteAsync(null);

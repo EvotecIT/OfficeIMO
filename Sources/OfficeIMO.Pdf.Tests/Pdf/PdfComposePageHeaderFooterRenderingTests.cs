@@ -680,23 +680,23 @@ namespace OfficeIMO.Tests.Pdf {
 
             PdfTextSpan firstHeader = Assert.Single(first, span => span.Text == "FirstStyled");
             PdfTextSpan firstFooter = Assert.Single(first, span => span.Text == "FirstFooter");
-            Assert.True(firstHeader.IsBold);
-            Assert.True(firstFooter.IsBold);
+            Assert.True(firstHeader.Bold);
+            Assert.True(firstFooter.Bold);
             Assert.InRange(firstHeader.FontSize, 16.5D, 17.5D);
             Assert.InRange(firstFooter.FontSize, 15.5D, 16.5D);
             Assert.Contains(first, span => span.Text == "1" || span.Text == "-1");
 
             PdfTextSpan evenHeader = Assert.Single(even, span => span.Text == "EvenStyled");
             PdfTextSpan evenFooter = Assert.Single(even, span => span.Text == "EvenFooter");
-            Assert.True(evenHeader.IsItalic);
-            Assert.True(evenFooter.IsItalic);
+            Assert.True(evenHeader.Italic);
+            Assert.True(evenFooter.Italic);
             Assert.InRange(evenHeader.FontSize, 14.5D, 15.5D);
             Assert.Contains(even, span => span.Text == "2" || span.Text == "-2");
 
             PdfTextSpan oddHeader = Assert.Single(odd, span => span.Text == "OddStyled");
             PdfTextSpan oddFooter = Assert.Single(odd, span => span.Text == "OddFooter");
-            Assert.True(oddHeader.IsBold);
-            Assert.True(oddFooter.IsBold);
+            Assert.True(oddHeader.Bold);
+            Assert.True(oddFooter.Bold);
             Assert.InRange(oddHeader.FontSize, 13.5D, 14.5D);
             Assert.DoesNotContain(odd, span => span.Text.Contains("FirstStyled", StringComparison.Ordinal) || span.Text.Contains("EvenStyled", StringComparison.Ordinal));
         }

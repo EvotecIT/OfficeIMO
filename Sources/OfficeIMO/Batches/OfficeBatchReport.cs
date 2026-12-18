@@ -5,7 +5,7 @@ public enum OfficeBatchItemStatus {
     /// <summary>Conversion and publication completed.</summary>
     Completed,
     /// <summary>Caller cancellation prevented completion.</summary>
-    Cancelled,
+    Canceled,
     /// <summary>Conversion or publication failed.</summary>
     Failed,
     /// <summary>A provider write began but its final contents could not be verified.</summary>
@@ -13,7 +13,7 @@ public enum OfficeBatchItemStatus {
 }
 
 /// <summary>Complete bounded counts, independent of retained item observations.</summary>
-public sealed record OfficeBatchSummary(long Selected, long Completed, long Reused, long Failed, bool Cancelled, long Skipped = 0) {
+public sealed record OfficeBatchSummary(long Selected, long Completed, long Reused, long Failed, bool Canceled, long Skipped = 0) {
     /// <summary>Terminal discovery or execution-budget failure; completed artifacts remain available.</summary>
     public string? FailureSummary { get; init; }
 }

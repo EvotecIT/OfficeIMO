@@ -70,15 +70,15 @@ public sealed class ReaderPublisherInMemoryTests {
         Assert.Equal(OfficeDocumentPageProvenance.Native, result.GetPageProvenance());
         for (int index = 0; index < document.Pages.Count; index++) {
             Assert.Equal(index + 1, result.Pages[index].Number);
-            Assert.Equal(index + 1, result.Pages[index].Location.Page);
+            Assert.Equal(index + 1, result.Pages[index].Location.PageNumber);
             Assert.Equal(document.Pages[index].Width.ToPoints(), result.Pages[index].Width);
             Assert.Equal(document.Pages[index].Height.ToPoints(), result.Pages[index].Height);
             Assert.Equal(path, result.Pages[index].Location.Path);
         }
         // A complete linked story spans physical frames; semantic paragraphs
         // retain logical anchors instead of claiming one frame's page citation.
-        Assert.All(blocks, block => { Assert.Equal(path, block.Location.Path); Assert.Null(block.Location.Page); });
-        Assert.All(chunks, chunk => { Assert.Equal(path, chunk.Location.Path); Assert.Null(chunk.Location.Page); });
+        Assert.All(blocks, block => { Assert.Equal(path, block.Location.Path); Assert.Null(block.Location.PageNumber); });
+        Assert.All(chunks, chunk => { Assert.Equal(path, chunk.Location.Path); Assert.Null(chunk.Location.PageNumber); });
         Assert.Equal(original.Source.SourceId, result.Source.SourceId);
         Assert.Null(result.Source.SourceHash);
         Assert.Null(result.Source.Length);

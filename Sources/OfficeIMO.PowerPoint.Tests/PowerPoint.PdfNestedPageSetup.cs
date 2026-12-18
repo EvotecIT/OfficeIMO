@@ -17,7 +17,7 @@ public sealed class PowerPointPdfNestedPageSetupTests {
             PageLayout = PowerPointPdfPageLayout.NotesPages, PdfOptions = pdfOptions
         }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
 
-        (double width, double height) = PdfReadDocument.Open(bytes).Pages[0].GetPageSize();
+        (double width, double height) = PdfReadDocument.Open(bytes).Pages[0].GetPageSizeInPoints();
         Assert.Equal(OfficePageSizes.A4.Width.ToPoints(), width, 1);
         Assert.Equal(OfficePageSizes.A4.Height.ToPoints(), height, 1);
     }

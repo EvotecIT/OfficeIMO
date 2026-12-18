@@ -127,7 +127,7 @@ internal static partial class OfficeDocumentModelTraversal {
         Coordinate(location?.Path), Coordinate(location?.Sheet), Coordinate(location?.A1Range),
         Coordinate(location?.HeadingPath), Coordinate(location?.HierarchyHeadingPath), Coordinate(location?.HeadingSlug),
         Coordinate(location?.SourceBlockKind), Coordinate(location?.BlockAnchor),
-        location?.Page?.ToString(CultureInfo.InvariantCulture), location?.Slide?.ToString(CultureInfo.InvariantCulture),
+        location?.PageNumber?.ToString(CultureInfo.InvariantCulture), location?.Slide?.ToString(CultureInfo.InvariantCulture),
         location?.BlockIndex?.ToString(CultureInfo.InvariantCulture), location?.SourceBlockIndex?.ToString(CultureInfo.InvariantCulture),
         location?.StartLine?.ToString(CultureInfo.InvariantCulture), location?.EndLine?.ToString(CultureInfo.InvariantCulture),
         location?.NormalizedStartLine?.ToString(CultureInfo.InvariantCulture), location?.NormalizedEndLine?.ToString(CultureInfo.InvariantCulture),

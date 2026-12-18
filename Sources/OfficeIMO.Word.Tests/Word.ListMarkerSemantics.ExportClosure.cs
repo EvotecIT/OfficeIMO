@@ -128,7 +128,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         PdfTextSpan nestedMarker = nestedMarkers[0];
         PdfTextSpan laterMarker = laterMarkers[0];
         Assert.InRange(nestedMarker.FontSize, 17.5D, 18.5D);
-        Assert.True(nestedMarker.IsBold);
+        Assert.True(nestedMarker.Bold);
         Assert.Equal(OfficeColor.FromRgb(255, 0, 0), nestedMarker.Color);
         Assert.InRange(laterMarker.FontSize, 9.5D, 10.5D);
         Assert.Equal(OfficeColor.FromRgb(0, 0, 255), laterMarker.Color);
@@ -211,7 +211,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         PdfTextSpan marker = Assert.Single(spans, span => span.Text == "*");
         PdfTextSpan content = Assert.Single(spans, span => span.Text.Contains("HeaderStyledMarker", StringComparison.Ordinal));
         Assert.InRange(marker.FontSize, 17.5D, 18.5D);
-        Assert.True(marker.IsBold);
+        Assert.True(marker.Bold);
         Assert.Equal(OfficeColor.FromRgb(255, 0, 0), marker.Color);
         Assert.InRange(content.FontSize, 8.5D, 9.5D);
     }
@@ -310,7 +310,7 @@ public sealed partial class WordListMarkerSemanticsTests {
             new PdfLoadOptions { IncludeArtifactText = true }).Pages[0].GetTextSpans().ToArray();
         PdfTextSpan marker = Assert.Single(spans, span => span.Text == "*");
         Assert.InRange(marker.FontSize, 17.5D, 18.5D);
-        Assert.True(marker.IsBold);
+        Assert.True(marker.Bold);
         Assert.Equal(OfficeColor.FromRgb(255, 0, 0), marker.Color);
         // The header is a pagination artifact and the box paints in its own frame.
         string text = PdfReadDocument.Open(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }),

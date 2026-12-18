@@ -168,7 +168,7 @@ namespace OfficeIMO.Tests.Pdf {
             Assert.Contains(plan.Matches, match => match.Kind == PdfRedactionMatchKind.ImagePlacement);
 
             PdfRedactionSharingResult result = source.Redactions.ApplyForSharing(plan,
-                new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKind.DocumentProperties });
+                new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKinds.DocumentProperties });
 
             Assert.True(result.Redaction.IsVerified, result.Redaction.Summary);
             Assert.Empty(result.Redaction.ResidualMatches);

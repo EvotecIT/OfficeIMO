@@ -36,14 +36,14 @@ public sealed partial class OfficeProvenanceWorkflowTests {
     private sealed class NullResultVerifier : IOfficeProvenanceVerifier {
         public string Name => "null-verifier";
         public OfficeProvenanceVerificationResult Verify(
-            string filePath,
+            string path,
             OfficeProvenanceVerificationOptions? options = null, CancellationToken cancellationToken = default) => null!;
     }
 
     private sealed class InconsistentResultVerifier : IOfficeProvenanceVerifier {
         public string Name => "expected-verifier";
         public OfficeProvenanceVerificationResult Verify(
-            string filePath,
+            string path,
             OfficeProvenanceVerificationOptions? options = null, CancellationToken cancellationToken = default) =>
             new(OfficeProvenanceVerificationStatus.Valid, "different-verifier", []);
     }
@@ -51,13 +51,13 @@ public sealed partial class OfficeProvenanceWorkflowTests {
     private sealed class NullResultDetector : IOfficeProvenanceSignalDetector {
         public string Name => "null-detector";
         public OfficeProvenanceSignalKind SignalKind => OfficeProvenanceSignalKind.DeterministicArtifact;
-        public OfficeProvenanceSignalResult Detect(string filePath, CancellationToken cancellationToken = default) => null!;
+        public OfficeProvenanceSignalResult Detect(string path, CancellationToken cancellationToken = default) => null!;
     }
 
     private sealed class InconsistentResultDetector : IOfficeProvenanceSignalDetector {
         public string Name => "expected-detector";
         public OfficeProvenanceSignalKind SignalKind => OfficeProvenanceSignalKind.DeterministicArtifact;
-        public OfficeProvenanceSignalResult Detect(string filePath, CancellationToken cancellationToken = default) =>
+        public OfficeProvenanceSignalResult Detect(string path, CancellationToken cancellationToken = default) =>
             new("different-detector", SignalKind, OfficeProvenanceSignalStatus.NotDetected);
     }
 }

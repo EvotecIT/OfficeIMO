@@ -185,7 +185,7 @@ public sealed class PowerPointEmbeddedPayloadTests {
         const int payloadLength = 2 * 1024 * 1024;
         byte[] package = CreateFixture(payloadLength, incompressible: true);
         using var source = new CountingInput(package);
-        using var presentation = PowerPointDocument.Load(source, new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
+        using var presentation = PowerPointDocument.Load(source, new PowerPointLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         using var bounded = presentation.InspectEmbeddedPayloads(new OfficeEmbeddedPayloadInspectionOptions {
             MaxPayloadBytes = payloadLength, MaxTotalPayloadBytes = payloadLength, MaxReadBytes = 64
         });

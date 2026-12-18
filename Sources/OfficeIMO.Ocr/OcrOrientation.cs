@@ -11,9 +11,9 @@ public enum OcrOperation {
 /// <summary>Provider evidence for a corrective image rotation; consumers decide whether to apply it.</summary>
 public sealed class OcrOrientationResult {
     /// <summary>Clockwise correction to make text upright. Must be zero, 90, 180, or 270 degrees.</summary>
-    public int ClockwiseRotationDegrees { get; set; }
+    public int ClockwiseRotationDegrees { get; init; }
     /// <summary>Provider-normalized evidence from zero through one. Calibration remains provider-specific.</summary>
-    public double Confidence { get; set; }
+    public double Confidence { get; init; }
     /// <summary>Optional script name reported by the provider; it does not establish a document language.</summary>
-    public string? Script { get; set; }
+    public string? Script { get; init; }
 }

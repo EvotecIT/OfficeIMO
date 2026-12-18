@@ -38,7 +38,7 @@ public partial class DrawingTests {
 
         byte[] data = CreateMinimalTrueTypeFont(cmap);
         var reader = Assert.IsType<OfficeOpenTypeReader>(OfficeOpenTypeReader.TryCreate(data));
-        var font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(data));
+        var font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(data));
         foreach (int index in new[] { 0, segmentCount / 2, segmentCount - 2 }) {
             char scalar = (char)(32 + index * 2);
             Assert.Equal(1, reader.MapGlyph(scalar));

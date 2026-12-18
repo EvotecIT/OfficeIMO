@@ -18,7 +18,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
 
         internal ColorGlyphSource(byte[] data, IReadOnlyDictionary<int, int> cmap) {
             if (!HasAnyTable(data, "COLR", "CBDT", "sbix", "SVG ")) return;
-            Program = OfficeTrueTypeFont.TryLoad(data);
+            Program = OfficeTrueTypeFont.LoadOrNull(data);
             if (Program == null) return;
             BlankGlyphs = new HashSet<int>();
             foreach (KeyValuePair<int, int> mapping in cmap) {

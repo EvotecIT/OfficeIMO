@@ -71,8 +71,8 @@ internal static partial class PdfWriter {
             }
             var shaped = new OfficeTextShapingResult(new[] { new OfficeShapedGlyph(glyphId, "x", 0) });
             double ascent = ((IOfficeFontBaselineMetrics)font).BaselineOffset(size);
-            List<List<OfficePoint>> contours = font.GetShapedTextContoursBounded("x", shaped, 0D, -ascent, size,
-                DiagnosticGlyphCachePointLimit, cancellationToken);
+            List<List<OfficePoint>> contours = OfficeFontContours.Mutable(font.GetShapedTextContoursBounded("x", shaped, 0D, -ascent, size,
+                DiagnosticGlyphCachePointLimit, cancellationToken));
             int points = 0;
             foreach (List<OfficePoint> contour in contours) points += contour.Count;
             var cached = (contours, MeasureDiagnosticPaintBounds(contours));

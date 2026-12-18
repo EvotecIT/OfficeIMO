@@ -19,7 +19,7 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
         try {
             prepared = await PrepareRedactionAsync(executionRequest, progress, cancellationToken).ConfigureAwait(false);
         } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
-            return FailedRedactionResult(executionRequest, OfficeWorkflowStatus.Cancelled, "Redaction workflow cancelled.", "Cancelled", OfficeDiagnosticSeverity.Information);
+            return FailedRedactionResult(executionRequest, OfficeWorkflowStatus.Canceled, "Redaction workflow cancelled.", "Cancelled", OfficeDiagnosticSeverity.Information);
         } catch (Exception exception) when (exception is not OutOfMemoryException and not StackOverflowException) {
             return FailedRedactionResult(executionRequest, OfficeWorkflowStatus.Failed, "Redaction workflow failed.", "RedactionWorkflowFailed", OfficeDiagnosticSeverity.Error, exception);
         }
@@ -30,7 +30,7 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
             Report(progress, executionRequest.Id, "complete", prepared.Result.Summary, 1D);
             return prepared.Result;
         } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
-            return FailedRedactionResult(executionRequest, OfficeWorkflowStatus.Cancelled, "Redaction workflow cancelled before publication.", "Cancelled", OfficeDiagnosticSeverity.Information);
+            return FailedRedactionResult(executionRequest, OfficeWorkflowStatus.Canceled, "Redaction workflow cancelled before publication.", "Cancelled", OfficeDiagnosticSeverity.Information);
         } catch (RedactionBackupCleanupException exception) {
             return MarkPublishedWithCleanupFailure(prepared.Result, exception);
         } catch (Exception exception) when (exception is not OutOfMemoryException and not StackOverflowException) {
@@ -80,7 +80,7 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
             } catch (RedactionBackupCleanupException) {
                 return new PdfRedactionBatchResult(OfficeWorkflowStatus.Failed, Array.Empty<PdfRedactionWorkflowResult>(), true, "The empty batch manifest was published, but prior-destination rollback data could not be removed. Host cleanup is required.");
             } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
-                return new PdfRedactionBatchResult(OfficeWorkflowStatus.Cancelled, Array.Empty<PdfRedactionWorkflowResult>(), false, "The empty batch was cancelled and no manifest was published.");
+                return new PdfRedactionBatchResult(OfficeWorkflowStatus.Canceled, Array.Empty<PdfRedactionWorkflowResult>(), false, "The empty batch was cancelled and no manifest was published.");
             } catch (Exception exception) when (exception is not OutOfMemoryException and not StackOverflowException) {
                 return new PdfRedactionBatchResult(OfficeWorkflowStatus.Failed, Array.Empty<PdfRedactionWorkflowResult>(), false, "The empty batch manifest could not be published: " + exception.GetType().Name + ".");
             }
@@ -120,9 +120,9 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
         if (errors.Any(static error => error is not null)) {
             PdfRedactionWorkflowResult[] results = batch.Select((request, index) => prepared[index]?.Result ??
                 (errors[index] is OperationCanceledException && cancellationToken.IsCancellationRequested
-                    ? FailedRedactionResult(request, OfficeWorkflowStatus.Cancelled, "Redaction batch cancelled before publication.", "Cancelled", OfficeDiagnosticSeverity.Information)
+                    ? FailedRedactionResult(request, OfficeWorkflowStatus.Canceled, "Redaction batch cancelled before publication.", "Cancelled", OfficeDiagnosticSeverity.Information)
                     : FailedRedactionResult(request, OfficeWorkflowStatus.Failed, "Redaction batch preparation failed.", "RedactionWorkflowFailed", OfficeDiagnosticSeverity.Error, errors[index]))).ToArray();
-            OfficeWorkflowStatus status = cancellationToken.IsCancellationRequested ? OfficeWorkflowStatus.Cancelled : OfficeWorkflowStatus.Failed;
+            OfficeWorkflowStatus status = cancellationToken.IsCancellationRequested ? OfficeWorkflowStatus.Canceled : OfficeWorkflowStatus.Failed;
             for (int index = 0; index < results.Length; index++) {
                 if (prepared[index] is not null) results[index] = MarkNotPublished(prepared[index]!.Result, status, "No artifact was published because the atomic batch did not complete.");
             }
@@ -155,7 +155,7 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
         } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
             manifestReservation?.Dispose();
             DisposeReservations(reservations);
-            return new PdfRedactionBatchResult(OfficeWorkflowStatus.Cancelled, completedPreparations.Select(static item => MarkNotPublished(item.Result, OfficeWorkflowStatus.Cancelled, "The atomic batch was cancelled; no artifact was published.")).ToArray(), false, "The batch was cancelled and publication was rolled back.");
+            return new PdfRedactionBatchResult(OfficeWorkflowStatus.Canceled, completedPreparations.Select(static item => MarkNotPublished(item.Result, OfficeWorkflowStatus.Canceled, "The atomic batch was cancelled; no artifact was published.")).ToArray(), false, "The batch was cancelled and publication was rolled back.");
         } catch (Exception exception) when (exception is not OutOfMemoryException and not StackOverflowException) {
             manifestReservation?.Dispose();
             DisposeReservations(reservations);
@@ -720,7 +720,7 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
     private static PdfRedactionWorkflowResult MarkNotPublished(PdfRedactionWorkflowResult result, OfficeWorkflowStatus status, string summary, Exception? exception = null) {
         var diagnostics = result.Diagnostics.Concat(new[] {
             WorkflowDiagnostics.Create("RedactionBatchNotPublished", SafeFailureMessage(exception, summary),
-                status == OfficeWorkflowStatus.Cancelled ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Error,
+                status == OfficeWorkflowStatus.Canceled ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Error,
                 "redaction",
                 exception is null ? null : new Dictionary<string, string> { ["exceptionType"] = exception.GetType().Name })
         }).ToArray();

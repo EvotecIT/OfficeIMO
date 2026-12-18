@@ -110,7 +110,7 @@ public sealed class ExcelWorksheetTableInspectionTests {
         using var bytes = new MemoryStream();
         source.Save(bytes);
         using var opened = reopen ? ExcelDocument.Load(new MemoryStream(bytes.ToArray()),
-            new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly }) : null;
+            new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly }) : null;
         var workbook = opened ?? source;
         Assert.Equal(2, workbook.GetTables().Count);
         var table = Assert.Single(workbook.Sheets[0].GetTables());

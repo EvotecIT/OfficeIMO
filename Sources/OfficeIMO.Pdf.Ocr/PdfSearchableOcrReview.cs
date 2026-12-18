@@ -23,10 +23,11 @@ public sealed class PdfSearchableOcrReview {
     public PdfOcrMergeResult Ocr { get; }
 
     /// <summary>Returns the reviewed page size in the same visual points used by word geometry.</summary>
-    public (double Width, double Height) GetPageSize(int pageNumber) {
+    public OfficePageSize GetPageSize(int pageNumber) {
         var page = Ocr.NativeDocument.Pages.SingleOrDefault(page => page.PageNumber == pageNumber)
             ?? throw new ArgumentOutOfRangeException(nameof(pageNumber), "Choose a page included in this review.");
-        return page.GetVisualPageSize();
+        (double width, double height) = page.GetVisualPageSize();
+        return new OfficePageSize(OfficeLength.Points(width), OfficeLength.Points(height));
     }
 
     /// <summary>Renders one reviewed page from the captured source, using the recognition pixel budget.</summary>

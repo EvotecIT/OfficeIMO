@@ -69,7 +69,7 @@ internal sealed partial class PublisherReadProjection {
                 Tables = _pageTables.TryGetValue(page.Id, out var tables) ? tables.ToArray() : Array.Empty<ReaderTable>(),
                 Blocks = _pageTableBlocks.TryGetValue(page.Id, out var blocks) ? blocks.ToArray() : Array.Empty<OfficeDocumentBlock>(),
                 Location = new ReaderLocation {
-                    Path = _path, Page = index + 1,
+                    Path = _path, PageNumber = index + 1,
                     SourceBlockKind = page.HasNativeOrigin ? "publisher-page" : "publisher-authored-page"
                 }
             }).ToArray()
@@ -88,7 +88,7 @@ internal sealed partial class PublisherReadProjection {
             // placements retain their own object anchors and structured grids.
             ReaderLocation location = Location("publisher-story-table", anchor, 0);
             location.LogicalOrder = _blocks.Count;
-            location.Page = tables[0].Location!.Page;
+            location.PageNumber = tables[0].Location!.PageNumber;
             tableBlock = new OfficeDocumentBlock { Id = anchor + "-table", Kind = "table", Text = story.Text, Location = location };
             _blocks.Add(tableBlock);
             tables[0].Location!.BlockAnchor = location.BlockAnchor;
@@ -97,9 +97,9 @@ internal sealed partial class PublisherReadProjection {
             }
             // Shared-story chunks must not supply another occurrence's page
             // when table traversal fills an unset native citation.
-            chunkPage = tables.All(table => table.Location!.Page == location.Page) ? location.Page : null;
-            if (location.Page.HasValue) {
-                uint pageId = _source.Pages[location.Page.Value - 1].Id;
+            chunkPage = tables.All(table => table.Location!.PageNumber == location.PageNumber) ? location.PageNumber : null;
+            if (location.PageNumber.HasValue) {
+                uint pageId = _source.Pages[location.PageNumber.Value - 1].Id;
                 if (!_pageTableBlocks.TryGetValue(pageId, out var blocks)) _pageTableBlocks.Add(pageId, blocks = new());
                 blocks.Add(tableBlock);
             }
@@ -119,7 +119,7 @@ internal sealed partial class PublisherReadProjection {
             string? marker = paragraph.Label?.Run.Text;
             ReaderLocation blockLocation = Location("publisher-story-paragraph", anchor, index);
             blockLocation.LogicalOrder = tableBlock?.Location.LogicalOrder ?? _blocks.Count;
-            blockLocation.Page = tableBlock?.Location.Page;
+            blockLocation.PageNumber = tableBlock?.Location.PageNumber;
             if (marker == null) lists.Break();
             if (tableBlock == null) {
                 Item();
@@ -147,7 +147,7 @@ internal sealed partial class PublisherReadProjection {
                 };
                 chunk.Location.BlockIndex = _chunks.Count;
                 chunk.Location.LogicalOrder = blockLocation.LogicalOrder;
-                chunk.Location.Page = chunkPage;
+                chunk.Location.PageNumber = chunkPage;
                 if (tables != null && index == 0 && part == 0) chunk.Tables = tables.ToArray();
                 ReaderReadScope.Current?.Budget?.AddChunk(chunk);
                 _chunks.Add(chunk);
@@ -166,7 +166,7 @@ internal sealed partial class PublisherReadProjection {
             };
             chunk.Location.BlockIndex = _chunks.Count;
             chunk.Location.LogicalOrder = tableBlock!.Location.LogicalOrder;
-            chunk.Location.Page = chunkPage;
+            chunk.Location.PageNumber = chunkPage;
             ReaderReadScope.Current?.Budget?.AddChunk(chunk);
             _chunks.Add(chunk);
         }

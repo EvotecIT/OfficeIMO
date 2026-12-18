@@ -76,7 +76,7 @@ public sealed class OfficeInvoiceStorageWorkflowTests {
         int opens = 0;
         var input = new OfficeWorkflowStreamInput("invoice.xml", _ => { opens++; return Task.FromResult<Stream>(new MemoryStream(Xml())); });
         var cancelled = await new OfficeWorkflowRunner().RunInvoiceAsync(new() { InputPath = "content://invoice/input", InputStream = input }, cancellationToken: new(true));
-        Assert.Equal(OfficeWorkflowStatus.Cancelled, cancelled.Status); Assert.Null(cancelled.Workflow);
+        Assert.Equal(OfficeWorkflowStatus.Canceled, cancelled.Status); Assert.Null(cancelled.Workflow);
         var invalid = await new OfficeWorkflowRunner().RunInvoiceAsync(new() {
             InputPath = "content://invoice/input", InputStream = input, Operation = OfficeInvoiceWorkflowOperation.EditSource,
             SourceEdits = new(number: "EDITED"), OutputPath = Path.Combine(Path.GetTempPath(), "wrong.pdf")

@@ -3328,8 +3328,8 @@ public partial class DrawingTests {
 
     [Fact]
     public void OfficeTrueTypeFontRejectsInvalidData() {
-        Assert.Null(OfficeTrueTypeFont.TryLoad(Array.Empty<byte>()));
-        Assert.Null(OfficeTrueTypeFont.TryLoad(new byte[] { 1, 2, 3, 4, 5 }));
+        Assert.Null(OfficeTrueTypeFont.LoadOrNull(Array.Empty<byte>()));
+        Assert.Null(OfficeTrueTypeFont.LoadOrNull(new byte[] { 1, 2, 3, 4, 5 }));
     }
 
     [Fact]
@@ -3340,13 +3340,13 @@ public partial class DrawingTests {
             0x00, 0x00, 0x01, 0x01
         };
 
-        Assert.Null(OfficeTrueTypeFont.TryLoad(collection));
+        Assert.Null(OfficeTrueTypeFont.LoadOrNull(collection));
     }
 
     [Fact]
     public void OfficeTrueTypeFontTreatsMalformedFormat12CmapAsMissingGlyphs() {
         byte[] fontData = CreateMinimalTrueTypeFont(CreateTruncatedFormat12Cmap());
-        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoad(fontData);
+        OfficeTrueTypeFont? font = OfficeTrueTypeFont.LoadOrNull(fontData);
 
         Assert.NotNull(font);
         Assert.Equal(500D, font!.Measure("A", 1000D));
@@ -3358,7 +3358,7 @@ public partial class DrawingTests {
             CreateCrossTableFormat12Cmap(),
             CreateFormat12Group(0x0041, glyphId: 1));
         OfficeOpenTypeReader reader = Assert.IsType<OfficeOpenTypeReader>(OfficeOpenTypeReader.TryCreate(fontData));
-        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(fontData));
+        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(fontData));
 
         Assert.Equal(0, reader.MapGlyph('A'));
         Assert.False(font.HasGlyphs("A"));
@@ -3379,7 +3379,7 @@ public partial class DrawingTests {
             (secondStart, secondEnd, 1));
         byte[] fontData = CreateMinimalTrueTypeFont(cmap);
         OfficeOpenTypeReader reader = Assert.IsType<OfficeOpenTypeReader>(OfficeOpenTypeReader.TryCreate(fontData));
-        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(fontData));
+        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(fontData));
 
         Assert.Equal(0, reader.MapGlyph('A'));
         Assert.False(font.HasGlyphs("A"));
@@ -3392,7 +3392,7 @@ public partial class DrawingTests {
         WriteUInt16(cmap, 6, 0);
         byte[] fontData = CreateMinimalTrueTypeFont(cmap);
         OfficeOpenTypeReader reader = Assert.IsType<OfficeOpenTypeReader>(OfficeOpenTypeReader.TryCreate(fontData));
-        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(fontData));
+        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(fontData));
 
         Assert.Equal(0, reader.MapGlyph('A'));
         Assert.False(font.HasGlyphs("A"));
@@ -3404,7 +3404,7 @@ public partial class DrawingTests {
     public void OpenTypeReadersRejectFormat4GlyphIdsOutsideMaxp(bool useRangeOffset) {
         byte[] fontData = CreateMinimalTrueTypeFont(CreateFormat4Cmap(glyphId: 2, useRangeOffset));
         OfficeOpenTypeReader reader = Assert.IsType<OfficeOpenTypeReader>(OfficeOpenTypeReader.TryCreate(fontData));
-        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(fontData));
+        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(fontData));
 
         Assert.Equal(0, reader.MapGlyph('A'));
         Assert.False(font.HasGlyphs("A"));
@@ -3426,7 +3426,7 @@ public partial class DrawingTests {
         WriteUInt16(cmap, 34, terminalStart);
         byte[] fontData = CreateMinimalTrueTypeFont(cmap);
         OfficeOpenTypeReader reader = Assert.IsType<OfficeOpenTypeReader>(OfficeOpenTypeReader.TryCreate(fontData));
-        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.TryLoad(fontData));
+        OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(fontData));
 
         Assert.Equal(0, reader.MapGlyph('A'));
         Assert.False(font.HasGlyphs("A"));
@@ -3435,7 +3435,7 @@ public partial class DrawingTests {
     [Fact]
     public void OfficeTrueTypeFontMapsNonBmpScalarsThroughFormat12Cmap() {
         byte[] fontData = CreateMinimalTrueTypeFont(CreateFormat12Cmap(0x1F600));
-        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoad(fontData);
+        OfficeTrueTypeFont? font = OfficeTrueTypeFont.LoadOrNull(fontData);
 
         Assert.NotNull(font);
         Assert.Equal(500D, font!.Measure(char.ConvertFromUtf32(0x1F600), 1000D));
@@ -3443,7 +3443,7 @@ public partial class DrawingTests {
 
     [Fact]
     public void OfficeTrueTypeFontReadsDefaultFontOutlinesWhenAvailable() {
-        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault();
+        OfficeTrueTypeFont? font = OfficeTrueTypeFont.LoadDefaultOrNull();
         string? path = font?.SourcePath;
         if (font == null) {
             return;
@@ -3453,14 +3453,14 @@ public partial class DrawingTests {
         Assert.True(font.Measure("OfficeIMO", 18) > 0);
         Assert.True(font.LineHeight(18) > 0);
 
-        List<List<OfficePoint>> contours = font.GetTextContours("OfficeIMO", 0, 0, 18);
+        IReadOnlyList<IReadOnlyList<OfficePoint>> contours = font.GetTextContours("OfficeIMO", 0, 0, 18);
         Assert.NotEmpty(contours);
         Assert.Contains(contours, contour => contour.Count >= 3);
     }
 
     [Fact]
     public void OfficeTrueTypeFontResolvesCssFontFamilyFallbackWhenAvailable() {
-        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadFontFamily("\"Definitely Missing\", sans-serif");
+        OfficeTrueTypeFont? font = OfficeTrueTypeFont.LoadFontFamilyOrNull("\"Definitely Missing\", sans-serif");
         string? path = font?.SourcePath;
         if (font == null) {
             return;

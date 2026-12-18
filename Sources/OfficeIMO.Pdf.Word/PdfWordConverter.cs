@@ -665,7 +665,7 @@ namespace OfficeIMO.Pdf.Word {
             WordParagraph value = paragraph.AddText(match.Groups["value"].Value);
             foreach (WordParagraph run in new[] { label, value }) {
                 if (fontSize > 0D) run.FontSize = OfficeLength.Points(ScaleEditableFontSize(fontSize, typographyScale));
-                if (firstRun?.IsBold == true) run.Bold();
+                if (firstRun?.Bold == true) run.Bold();
                 string? family = PdfCore.PdfFontFamilyNames.ToFamilyName(firstRun?.BaseFont);
                 if (!string.IsNullOrWhiteSpace(family)) run.FontFamily(family!);
             }
@@ -711,8 +711,8 @@ namespace OfficeIMO.Pdf.Word {
             for (int runIndex = 0; runIndex < runs.Count; runIndex++) {
                 PdfCore.PdfLogicalTextRun source = runs[runIndex];
                 WordParagraph run = paragraph.AddText(source.Text);
-                if (source.IsBold) run.Bold();
-                if (source.IsItalic) run.Italic();
+                if (source.Bold) run.Bold();
+                if (source.Italic) run.Italic();
                 double fontSize = source.FontSize > 0D ? source.FontSize : fallbackFontSize;
                 if (fontSize > 0D) {
                     run.FontSize = global::OfficeIMO.OfficeLength.Points(ScaleEditableFontSize(fontSize, typographyScale));
