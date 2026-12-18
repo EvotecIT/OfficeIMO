@@ -238,7 +238,7 @@ internal sealed class MarkdownIntelligenceXLegacyToolHeadingTransform : IMarkdow
 
         var list = new UnorderedListBlock();
         for (var i = 0; i < retainedItems.Count; i++) {
-            list.Items.Add(retainedItems[i]);
+            list.ItemList.Add(retainedItems[i]);
         }
 
         target.Add(list);

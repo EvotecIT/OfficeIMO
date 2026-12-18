@@ -10,8 +10,18 @@ public sealed class DefinitionListDefinition : MarkdownObject {
     private readonly List<MarkdownSourceSpan> _blankLineSourceSpans = new List<MarkdownSourceSpan>();
     private readonly List<MarkdownSourceSpan> _continuationIndentSourceSpans = new List<MarkdownSourceSpan>();
 
-    /// <summary>Structured child blocks that belong to this definition body.</summary>
-    public IList<IMarkdownBlock> ChildBlocks => _blocks;
+    /// <summary>Structured child blocks that belong to this definition body. Use <see cref="AddChildBlock"/> and <see cref="RemoveChildBlock"/> to change them.</summary>
+    public IReadOnlyList<IMarkdownBlock> ChildBlocks => _blocks;
+    internal List<IMarkdownBlock> ChildBlockList => _blocks;
+
+    /// <summary>Adds a block to the definition body, or inserts it at <paramref name="index"/>.</summary>
+    /// <returns>The added block.</returns>
+    public IMarkdownBlock AddChildBlock(IMarkdownBlock block, int? index = null) =>
+        _blocks.AddChild(block, index, nameof(block));
+
+    /// <summary>Removes a block from the definition body.</summary>
+    /// <returns><c>true</c> when the block was part of the definition.</returns>
+    public bool RemoveChildBlock(IMarkdownBlock block) => _blocks.Remove(block);
     /// <summary>Source spans for blank separator lines that belong to this definition body.</summary>
     public IReadOnlyList<MarkdownSourceSpan> BlankLineSourceSpans {
         get {

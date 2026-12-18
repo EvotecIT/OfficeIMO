@@ -608,7 +608,7 @@ public sealed class MarkdownNativeTableCell {
         ColumnIndex = columnIndex;
         Text = ExtractText(sourceCell, RawText);
         Markdown = sourceCell?.Markdown ?? RawText;
-        Blocks = sourceCell != null ? sourceCell.ChildBlocks.AsReadOnlyList() : Array.Empty<IMarkdownBlock>();
+        Blocks = sourceCell != null ? sourceCell.ChildBlocks : Array.Empty<IMarkdownBlock>();
         Children = children ?? Array.Empty<MarkdownNativeBlock>();
         Alignment = alignment;
         InlineRuns = MarkdownNativeInlineProjection.FromTableCellDirectContent(syntaxNode);

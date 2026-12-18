@@ -14,8 +14,9 @@ public sealed class ListItem : MarkdownObject, IChildMarkdownBlockContainer, ISy
 
     /// <summary>Inlines representing item content.</summary>
     public InlineSequence Content => _leadParagraphBlock.Inlines;
-    /// <summary>Additional paragraphs inside the list item (multi-paragraph list items).</summary>
-    public IList<InlineSequence> AdditionalParagraphs => Rare.AdditionalParagraphs ??= new List<InlineSequence>();
+    /// <summary>Additional paragraphs inside the list item (multi-paragraph list items). Use <see cref="AddAdditionalParagraph"/> and <see cref="RemoveAdditionalParagraph"/> to change them.</summary>
+    public IReadOnlyList<InlineSequence> AdditionalParagraphs => (IReadOnlyList<InlineSequence>?)_rare?.AdditionalParagraphs ?? Array.Empty<InlineSequence>();
+    internal List<InlineSequence> AdditionalParagraphList => Rare.AdditionalParagraphs ??= new List<InlineSequence>();
     /// <summary>
     /// MarkdownParagraph blocks owned by this list item.
     /// This exposes list-item paragraph content as blocks for AST-style consumers.
@@ -26,8 +27,29 @@ public sealed class ListItem : MarkdownObject, IChildMarkdownBlockContainer, ISy
             return _rare!.ParagraphBlocks!;
         }
     }
-    /// <summary>Nested block content inside the list item (e.g., nested ordered/unordered lists, code blocks).</summary>
-    public IList<IMarkdownBlock> NestedBlocks => _nestedBlocks ??= new List<IMarkdownBlock>();
+    /// <summary>Nested block content inside the list item (e.g., nested ordered/unordered lists, code blocks). Use <see cref="AddNestedBlock"/> and <see cref="RemoveNestedBlock"/> to change them.</summary>
+    public IReadOnlyList<IMarkdownBlock> NestedBlocks => NestedBlocksOrEmpty;
+    internal List<IMarkdownBlock> NestedBlockList => _nestedBlocks ??= new List<IMarkdownBlock>();
+
+    /// <summary>Adds a paragraph after the item's content, or inserts it at <paramref name="index"/> among the additional paragraphs.</summary>
+    /// <returns>The added paragraph.</returns>
+    public InlineSequence AddAdditionalParagraph(InlineSequence paragraph, int? index = null) =>
+        AdditionalParagraphList.AddChild(paragraph, index, nameof(paragraph));
+
+    /// <summary>Removes an additional paragraph.</summary>
+    /// <returns><c>true</c> when the paragraph was part of the item.</returns>
+    public bool RemoveAdditionalParagraph(InlineSequence paragraph) =>
+        _rare?.AdditionalParagraphs?.Remove(paragraph) == true;
+
+    /// <summary>Adds a nested block (a nested list, code block, quote...) to the item, or inserts it at <paramref name="index"/>.</summary>
+    /// <returns>The added block.</returns>
+    public IMarkdownBlock AddNestedBlock(IMarkdownBlock block, int? index = null) =>
+        NestedBlockList.AddChild(block, index, nameof(block));
+
+    /// <summary>Removes a nested block.</summary>
+    /// <returns><c>true</c> when the block was part of the item.</returns>
+    public bool RemoveNestedBlock(IMarkdownBlock block) =>
+        _nestedBlocks?.Remove(block) == true;
     /// <summary>Ordered AST-style view of all list-item child blocks, including lead paragraphs.</summary>
     public IReadOnlyList<IMarkdownBlock> ChildBlocks {
         get {
@@ -257,11 +279,11 @@ public sealed class ListItem : MarkdownObject, IChildMarkdownBlockContainer, ISy
 
         for (int i = 0; i < trailingBlocks.Count; i++) {
             if (trailingBlocks[i] is not IParagraphMarkdownBlock paragraph) {
-                AdditionalParagraphs.Clear();
+                AdditionalParagraphList.Clear();
                 return false;
             }
 
-            AdditionalParagraphs.Add(paragraph.ParagraphInlines);
+            AdditionalParagraphList.Add(paragraph.ParagraphInlines);
         }
 
         return true;
@@ -298,8 +320,8 @@ public sealed class ListItem : MarkdownObject, IChildMarkdownBlockContainer, ISy
         }
 
         Content.ReplaceItems(Array.Empty<IMarkdownInline>());
-        AdditionalParagraphs.Clear();
-        NestedBlocks.Clear();
+        AdditionalParagraphList.Clear();
+        NestedBlockList.Clear();
 
         if (incoming == null || incoming.Count == 0) {
             return;
@@ -310,11 +332,11 @@ public sealed class ListItem : MarkdownObject, IChildMarkdownBlockContainer, ISy
         }
 
         for (int i = 0; i < additionalParagraphs.Count; i++) {
-            AdditionalParagraphs.Add(additionalParagraphs[i]);
+            AdditionalParagraphList.Add(additionalParagraphs[i]);
         }
 
         for (int i = 0; i < childBlocks.Count; i++) {
-            NestedBlocks.Add(childBlocks[i]);
+            NestedBlockList.Add(childBlocks[i]);
         }
     }
 

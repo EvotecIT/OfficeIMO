@@ -73,7 +73,7 @@ public sealed class TocMarkerBlock : MarkdownBlock, IMarkdownBlock, ISyntaxMarkd
         };
 
         for (int i = 0; i < entries.Count; i++) {
-            toc.Entries.Add(entries[i]);
+            toc.EntryList.Add(entries[i]);
         }
 
         string listHtml = ((IMarkdownBlock)toc).RenderHtml();

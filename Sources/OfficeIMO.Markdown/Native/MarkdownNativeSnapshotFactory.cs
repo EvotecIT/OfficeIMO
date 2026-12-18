@@ -190,12 +190,12 @@ internal static class MarkdownNativeSnapshotFactory {
                     ("plainAlt", image.PlainAlt),
                     ("title", image.Title),
                     ("caption", image.Caption),
-                    ("linkUrl", image.LinkUrl));
+                    ("linkUrl", image.Hyperlink));
                 snapshot.FieldSourceSpans = FieldSpans(
                     ("alt", image.AltSourceSpan),
                     ("source", image.SourceSourceSpan),
                     ("title", image.TitleSourceSpan),
-                    ("linkUrl", image.LinkUrlSourceSpan),
+                    ("linkUrl", image.HyperlinkSourceSpan),
                     ("linkTitle", image.LinkTitleSourceSpan));
                 break;
             case MarkdownNativeFrontMatterBlock frontMatter:

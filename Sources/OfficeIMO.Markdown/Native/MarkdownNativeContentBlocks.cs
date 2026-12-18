@@ -109,7 +109,7 @@ public sealed class MarkdownNativeListItem {
         Inlines = item.Content;
         InlineRuns = MarkdownNativeInlineProjection.FromListItemLeadContent(syntaxNode, item);
         Paragraphs = CreateParagraphs(item, syntaxNode);
-        AdditionalParagraphs = item.AdditionalParagraphs.AsReadOnlyList();
+        AdditionalParagraphs = item.AdditionalParagraphs;
         IsTask = item.IsTask;
         Checked = item.Checked;
         MarkerSourceSpan = item.MarkerSourceSpan;
@@ -297,7 +297,7 @@ public sealed class MarkdownNativeImageBlock : MarkdownNativeBlock {
         Width = image.Width;
         Height = image.Height;
         Caption = image.Caption;
-        LinkUrl = image.LinkUrl;
+        Hyperlink = image.Hyperlink;
         LinkTitle = image.LinkTitle;
         LinkTarget = image.LinkTarget;
         LinkRel = image.LinkRel;
@@ -306,7 +306,7 @@ public sealed class MarkdownNativeImageBlock : MarkdownNativeBlock {
         AltSourceSpan = GetChildSpan(syntaxNode, MarkdownSyntaxKind.ImageAlt) ?? image.AltSourceSpan;
         SourceSourceSpan = GetChildSpan(syntaxNode, MarkdownSyntaxKind.ImageSource) ?? image.PathSourceSpan;
         TitleSourceSpan = GetChildSpan(syntaxNode, MarkdownSyntaxKind.ImageTitle) ?? image.TitleSourceSpan;
-        LinkUrlSourceSpan = GetChildSpan(syntaxNode, MarkdownSyntaxKind.ImageLinkTarget) ?? image.LinkUrlSourceSpan;
+        HyperlinkSourceSpan = GetChildSpan(syntaxNode, MarkdownSyntaxKind.ImageLinkTarget) ?? image.HyperlinkSourceSpan;
         LinkTitleSourceSpan = GetChildSpan(syntaxNode, MarkdownSyntaxKind.ImageLinkTitle) ?? image.LinkTitleSourceSpan;
     }
 
@@ -335,7 +335,7 @@ public sealed class MarkdownNativeImageBlock : MarkdownNativeBlock {
     public string? Caption { get; }
 
     /// <summary>Optional link target wrapping the image.</summary>
-    public string? LinkUrl { get; }
+    public string? Hyperlink { get; }
 
     /// <summary>Optional link title.</summary>
     public string? LinkTitle { get; }
@@ -362,7 +362,7 @@ public sealed class MarkdownNativeImageBlock : MarkdownNativeBlock {
     public MarkdownSourceSpan? TitleSourceSpan { get; }
 
     /// <summary>Source span for the wrapping link target token when parsed from markdown.</summary>
-    public MarkdownSourceSpan? LinkUrlSourceSpan { get; }
+    public MarkdownSourceSpan? HyperlinkSourceSpan { get; }
 
     /// <summary>Source span for the wrapping link title token when parsed from markdown.</summary>
     public MarkdownSourceSpan? LinkTitleSourceSpan { get; }

@@ -86,7 +86,7 @@ public sealed partial class OfficeMarkupCSharpEmitter {
         }
 
         for (var index = startIndex; index < blocks.Count; index++) {
-            slide.Blocks.Add(blocks[index]);
+            slide.BlockList.Add(blocks[index]);
         }
 
         return slide;

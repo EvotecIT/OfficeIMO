@@ -4,13 +4,22 @@ namespace OfficeIMO.Markdown;
 /// Unordered list supporting plain items and task (checklist) items.
 /// </summary>
 public sealed class UnorderedListBlock : MarkdownBlock, IMarkdownListBlock, ISyntaxMarkdownBlock, IHtmlAppendableMarkdownBlock {
-    /// <summary>List items.</summary>
-    public IList<ListItem> Items { get; } = new List<ListItem>(4);
+    /// <summary>List items. Use <see cref="AddItem"/> and <see cref="RemoveItem"/> to change them.</summary>
+    public IReadOnlyList<ListItem> Items => ItemList;
+    internal List<ListItem> ItemList { get; } = new List<ListItem>(4);
+
+    /// <summary>Adds an item to the end of the list, or inserts it at <paramref name="index"/>.</summary>
+    /// <returns>The added item.</returns>
+    public ListItem AddItem(ListItem item, int? index = null) => ItemList.AddChild(item, index);
+
+    /// <summary>Removes an item from the list.</summary>
+    /// <returns><c>true</c> when the item was part of the list.</returns>
+    public bool RemoveItem(ListItem item) => ItemList.Remove(item);
     /// <inheritdoc />
     string IMarkdownBlock.RenderMarkdown() =>
         MarkdownListRendering.RenderMarkdown(
             Attributes,
-            Items.AsReadOnlyList(),
+            Items,
             (item, _) => {
                 char marker = GetRenderMarker(item);
                 return item.IsTask
@@ -22,12 +31,12 @@ public sealed class UnorderedListBlock : MarkdownBlock, IMarkdownListBlock, ISyn
         RenderHtml(renderItemAttributes: false);
 
     internal string RenderHtml(bool renderItemAttributes) =>
-        MarkdownListRendering.RenderHtml("ul", Items.AsReadOnlyList(), Attributes, string.Empty, renderItemAttributes);
+        MarkdownListRendering.RenderHtml("ul", Items, Attributes, string.Empty, renderItemAttributes);
 
     void IHtmlAppendableMarkdownBlock.AppendHtml(StringBuilder builder) =>
-        MarkdownListRendering.AppendHtml(builder, "ul", Items.AsReadOnlyList(), Attributes, string.Empty, renderItemAttributes: false);
+        MarkdownListRendering.AppendHtml(builder, "ul", Items, Attributes, string.Empty, renderItemAttributes: false);
 
-    IReadOnlyList<ListItem> IMarkdownListBlock.ListItems => Items.AsReadOnlyList();
+    IReadOnlyList<ListItem> IMarkdownListBlock.ListItems => Items;
     MarkdownSyntaxKind IMarkdownListBlock.ListSyntaxKind => MarkdownSyntaxKind.UnorderedList;
     string? IMarkdownListBlock.ListLiteral => null;
     MarkdownSyntaxNode ISyntaxMarkdownBlock.BuildSyntaxNode(MarkdownSourceSpan? span) =>

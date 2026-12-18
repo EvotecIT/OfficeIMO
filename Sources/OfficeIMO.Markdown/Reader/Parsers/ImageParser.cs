@@ -43,8 +43,8 @@ internal static partial class MarkdownReader {
                 return true;
             }
             string? resolvedLink = null;
-            if (!string.IsNullOrWhiteSpace(img.LinkUrl)) {
-                string originalLink = img.LinkUrl!;
+            if (!string.IsNullOrWhiteSpace(img.Hyperlink)) {
+                string originalLink = img.Hyperlink!;
                 resolvedLink = ResolveUrl(originalLink, options);
                 if (string.IsNullOrWhiteSpace(resolvedLink)) {
                     return false;
@@ -52,7 +52,7 @@ internal static partial class MarkdownReader {
             }
 
             if (!string.Equals(resolvedPath, img.Path, StringComparison.Ordinal)
-                || !string.Equals(resolvedLink, img.LinkUrl, StringComparison.Ordinal)) {
+                || !string.Equals(resolvedLink, img.Hyperlink, StringComparison.Ordinal)) {
                 var originalImage = img;
                 var pictureSources = img.PictureSources
                     .Select(source => new ImagePictureSource(source.Path, source.Media, source.Type, source.Sizes, source.SrcSet))
@@ -69,7 +69,7 @@ internal static partial class MarkdownReader {
                     MarkdownGenericAttributeSourceSpans.GetSourceText(originalImage),
                     MarkdownGenericAttributeSourceSpans.GetSourceSpan(originalImage));
                 foreach (var pictureSource in pictureSources) {
-                    img.PictureSources.Add(pictureSource);
+                    img.PictureSourceList.Add(pictureSource);
                 }
             }
             int j = i + 1;

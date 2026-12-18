@@ -71,7 +71,7 @@ public sealed class MarkdownColonListBoundaryTransform : IMarkdownDocumentTransf
 
         var list = new UnorderedListBlock();
         foreach (var item in MarkdownInlineTransformHelpers.ExpandCompactStrongLabelListItems(tail, level: 0, forceLoose: false)) {
-            list.Items.Add(item);
+            list.ItemList.Add(item);
         }
 
         if (list.Items.Count == 0) {

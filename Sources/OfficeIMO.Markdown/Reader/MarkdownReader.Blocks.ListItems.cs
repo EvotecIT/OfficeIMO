@@ -55,7 +55,7 @@ internal static partial class MarkdownReader {
             // Nested fenced code block
             int tmp = k;
             if (TryParseNestedFencedCodeBlock(lines, ref tmp, continuationIndent, options, state, out var code) && code != null) {
-                item.NestedBlocks.Add(code);
+                item.NestedBlockList.Add(code);
                 AddListItemChildSyntaxNode(item, code, lines, continuationIndent, k, tmp, state);
                 if (sawBlankLine) item.ForceLoose = true;
                 index = tmp;
@@ -65,7 +65,7 @@ internal static partial class MarkdownReader {
             // Nested indented code block
             tmp = k;
             if (TryParseNestedIndentedCodeBlock(lines, ref tmp, continuationIndent, options, out var indented) && indented != null) {
-                item.NestedBlocks.Add(indented);
+                item.NestedBlockList.Add(indented);
                 AddListItemChildSyntaxNode(item, indented, k, tmp, state);
                 if (sawBlankLine) item.ForceLoose = true;
                 index = tmp;
@@ -75,7 +75,7 @@ internal static partial class MarkdownReader {
             // Nested blockquote
             tmp = k;
             if (TryParseNestedQuoteBlock(lines, ref tmp, itemLevelAbs, continuationIndent, options, state, out var quote) && quote != null) {
-                item.NestedBlocks.Add(quote);
+                item.NestedBlockList.Add(quote);
                 AddListItemChildSyntaxNode(item, quote, lines, continuationIndent, k, tmp, state);
                 if (sawBlankLine) item.ForceLoose = true;
                 index = tmp;
@@ -85,7 +85,7 @@ internal static partial class MarkdownReader {
             // Nested custom container
             tmp = k;
             if (TryParseNestedCustomContainerBlock(lines, ref tmp, continuationIndent, options, state, out var customContainer, out var customContainerSyntaxNode) && customContainer != null) {
-                item.NestedBlocks.Add(customContainer);
+                item.NestedBlockList.Add(customContainer);
                 if (customContainerSyntaxNode != null) {
                     item.SyntaxChildren.Add(customContainerSyntaxNode);
                 } else {
@@ -99,7 +99,7 @@ internal static partial class MarkdownReader {
             // Nested table
             tmp = k;
             if (TryParseNestedTableBlock(lines, ref tmp, continuationIndent, options, state, out var table) && table != null) {
-                item.NestedBlocks.Add(table);
+                item.NestedBlockList.Add(table);
                 AddListItemChildSyntaxNode(item, table, k, tmp, state);
                 if (sawBlankLine) item.ForceLoose = true;
                 index = tmp;
@@ -109,7 +109,7 @@ internal static partial class MarkdownReader {
             // Nested HTML blocks (details / raw HTML) when HtmlBlocks are enabled.
             tmp = k;
             if (TryParseNestedHtmlBlock(lines, ref tmp, continuationIndent, options, state, out var htmlBlock) && htmlBlock != null) {
-                item.NestedBlocks.Add(htmlBlock);
+                item.NestedBlockList.Add(htmlBlock);
                 AddListItemChildSyntaxNode(item, htmlBlock, k, tmp, state);
                 if (sawBlankLine) item.ForceLoose = true;
                 index = tmp;
@@ -127,7 +127,7 @@ internal static partial class MarkdownReader {
                     allowNestedUnordered,
                     out var attributedList,
                     out var attributedListEndIndex)) {
-                item.NestedBlocks.Add(attributedList);
+                item.NestedBlockList.Add(attributedList);
                 AddListItemChildSyntaxNode(item, attributedList, lines, continuationIndent, k, attributedListEndIndex, state);
                 if (sawBlankLine) item.ForceLoose = true;
                 index = attributedListEndIndex;
@@ -141,7 +141,7 @@ internal static partial class MarkdownReader {
                 && IsOrderedListLine(lines[k], options, out int lvlAbsO2, out _, out _, out _)
                 && lvlAbsO2 >= itemLevelAbs + 1) {
                 if (TryParseNestedListBlock(lines, k, continuationIndent, options, state, NestedOrderedListParser, out var orderedList, out var orderedEndIndex, out var orderedSyntaxNode)) {
-                    item.NestedBlocks.Add(orderedList);
+                    item.NestedBlockList.Add(orderedList);
                     if (orderedSyntaxNode != null) {
                         item.SyntaxChildren.Add(orderedSyntaxNode);
                     } else {
@@ -160,7 +160,7 @@ internal static partial class MarkdownReader {
                 && IsUnorderedListLine(lines[k], out int lvlAbsU2)
                 && lvlAbsU2 >= itemLevelAbs + 1) {
                 if (TryParseNestedListBlock(lines, k, continuationIndent, options, state, NestedUnorderedListParser, out var unorderedList, out var unorderedEndIndex, out var unorderedSyntaxNode)) {
-                    item.NestedBlocks.Add(unorderedList);
+                    item.NestedBlockList.Add(unorderedList);
                     if (unorderedSyntaxNode != null) {
                         item.SyntaxChildren.Add(unorderedSyntaxNode);
                     } else {
@@ -175,7 +175,7 @@ internal static partial class MarkdownReader {
             tmp = k;
             if (TryParseTrailingParagraphsForListItem(lines, ref tmp, itemLevelAbs, continuationIndent, options, state, out var trailingParagraphs, out var trailingSyntaxNodes) && trailingParagraphs.Count > 0) {
                 foreach (var paragraph in trailingParagraphs) {
-                    item.NestedBlocks.Add(paragraph);
+                    item.NestedBlockList.Add(paragraph);
                 }
                 for (int p = 0; p < trailingSyntaxNodes.Count; p++) {
                     item.SyntaxChildren.Add(trailingSyntaxNodes[p]);

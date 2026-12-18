@@ -66,7 +66,7 @@ internal static partial class MarkdownReader {
             if (!state.IsListBoundaryProbe && state.CaptureSyntaxTree) {
                 AddListItemLeadSyntaxNodes(first, firstLines, i, options, state, firstSourceLines);
             }
-            ul.Items.Add(first);
+            ul.ItemList.Add(first);
 
             // Allow both same-type and mixed nested lists under the current item.
             ConsumeNestedBlocksForListItem(lines, ref j, level0Abs, firstContinuationIndent, options, state, first, allowNestedOrdered: true, allowNestedUnordered: true);
@@ -154,7 +154,7 @@ internal static partial class MarkdownReader {
                 if (!state.IsListBoundaryProbe && state.CaptureSyntaxTree) {
                     AddListItemLeadSyntaxNodes(li, itemLines, itemStart, options, state, itemSourceLines);
                 }
-                ul.Items.Add(li);
+                ul.ItemList.Add(li);
                 j = next;
 
                 ConsumeNestedBlocksForListItem(lines, ref j, lvlAbs, continuationIndent, options, state, li, allowNestedOrdered: true, allowNestedUnordered: true);

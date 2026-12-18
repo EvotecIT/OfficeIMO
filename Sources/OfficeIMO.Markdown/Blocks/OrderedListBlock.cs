@@ -21,8 +21,17 @@ public enum MarkdownOrderedListMarkerStyle {
 /// </summary>
 [PowerForge.Fluent.Fluent]
 public sealed class OrderedListBlock : MarkdownBlock, IMarkdownListBlock, ISyntaxMarkdownBlock, IHtmlAppendableMarkdownBlock {
-    /// <summary>Items within the ordered list.</summary>
-    public IList<ListItem> Items { get; } = new List<ListItem>(4);
+    /// <summary>Items within the ordered list. Use <see cref="AddItem"/> and <see cref="RemoveItem"/> to change them.</summary>
+    public IReadOnlyList<ListItem> Items => ItemList;
+    internal List<ListItem> ItemList { get; } = new List<ListItem>(4);
+
+    /// <summary>Adds an item to the end of the list, or inserts it at <paramref name="index"/>.</summary>
+    /// <returns>The added item.</returns>
+    public ListItem AddItem(ListItem item, int? index = null) => ItemList.AddChild(item, index);
+
+    /// <summary>Removes an item from the list.</summary>
+    /// <returns><c>true</c> when the item was part of the list.</returns>
+    public bool RemoveItem(ListItem item) => ItemList.Remove(item);
     /// <summary>Starting number (default 1).</summary>
     public int Start { get; set; } = 1;
     /// <summary>Whether top-level item numbering descends from <see cref="Start"/>.</summary>
@@ -36,7 +45,7 @@ public sealed class OrderedListBlock : MarkdownBlock, IMarkdownListBlock, ISynta
     string IMarkdownBlock.RenderMarkdown() =>
         MarkdownListRendering.RenderMarkdown(
             Attributes,
-            Items.AsReadOnlyList(),
+            Items,
             (item, topLevelIndex) => {
                 string markerText = item.MarkerText ?? (item.Level == 0
                     ? FormatMarker(Reversed ? Start - topLevelIndex : Start + topLevelIndex, MarkerStyle, MarkerDelimiter)
@@ -54,7 +63,7 @@ public sealed class OrderedListBlock : MarkdownBlock, IMarkdownListBlock, ISynta
     internal string RenderHtml(bool renderItemAttributes) =>
         MarkdownListRendering.RenderHtml(
             "ol",
-            Items.AsReadOnlyList(),
+            Items,
             Attributes,
             RenderOrderedListAttributes(),
             renderItemAttributes);
@@ -63,12 +72,12 @@ public sealed class OrderedListBlock : MarkdownBlock, IMarkdownListBlock, ISynta
         MarkdownListRendering.AppendHtml(
             builder,
             "ol",
-            Items.AsReadOnlyList(),
+            Items,
             Attributes,
             RenderOrderedListAttributes(),
             renderItemAttributes: false);
 
-    IReadOnlyList<ListItem> IMarkdownListBlock.ListItems => Items.AsReadOnlyList();
+    IReadOnlyList<ListItem> IMarkdownListBlock.ListItems => Items;
     MarkdownSyntaxKind IMarkdownListBlock.ListSyntaxKind => MarkdownSyntaxKind.OrderedList;
     string? IMarkdownListBlock.ListLiteral => Start.ToString(System.Globalization.CultureInfo.InvariantCulture);
     MarkdownSyntaxNode ISyntaxMarkdownBlock.BuildSyntaxNode(MarkdownSourceSpan? span) =>

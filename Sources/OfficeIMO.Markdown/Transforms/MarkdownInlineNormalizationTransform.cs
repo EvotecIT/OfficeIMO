@@ -86,21 +86,21 @@ public sealed class MarkdownInlineNormalizationTransform : IMarkdownDocumentTran
             case CalloutBlock callout:
                 return NormalizeCallout(callout);
             case QuoteBlock quote:
-                NormalizeMutableBlockList(quote.ChildBlocks);
+                NormalizeMutableBlockList(quote.ChildBlockList);
                 quote.ClearSyntaxCache();
                 return quote;
             case DetailsBlock details:
                 if (details.Summary != null) {
                     NormalizeBlock(details.Summary);
                 }
-                NormalizeMutableBlockList(details.ChildBlocks);
+                NormalizeMutableBlockList(details.ChildBlockList);
                 details.ClearSyntaxCache();
                 return details;
             case OrderedListBlock ordered:
-                NormalizeListItems(ordered.Items);
+                NormalizeListItems(ordered.ItemList);
                 return ordered;
             case UnorderedListBlock unordered:
-                NormalizeListItems(unordered.Items);
+                NormalizeListItems(unordered.ItemList);
                 return unordered;
             case DefinitionListBlock definitions:
                 NormalizeDefinitionList(definitions);
@@ -141,7 +141,7 @@ public sealed class MarkdownInlineNormalizationTransform : IMarkdownDocumentTran
                 MarkdownReader.NormalizeInlineSequenceInPlace(item.AdditionalParagraphs[paragraphIndex], Options);
             }
 
-            NormalizeMutableBlockList(item.NestedBlocks);
+            NormalizeMutableBlockList(item.NestedBlockList);
         }
     }
 
@@ -158,7 +158,7 @@ public sealed class MarkdownInlineNormalizationTransform : IMarkdownDocumentTran
             }
 
             for (int definitionIndex = 0; definitionIndex < group.Definitions.Count; definitionIndex++) {
-                NormalizeMutableBlockList(group.Definitions[definitionIndex].ChildBlocks);
+                NormalizeMutableBlockList(group.Definitions[definitionIndex].ChildBlockList);
                 changed = true;
             }
         }
@@ -207,7 +207,7 @@ public sealed class MarkdownInlineNormalizationTransform : IMarkdownDocumentTran
                 continue;
             }
 
-            NormalizeMutableBlockList(cell.ChildBlocks);
+            NormalizeMutableBlockList(cell.ChildBlockList);
         }
     }
 

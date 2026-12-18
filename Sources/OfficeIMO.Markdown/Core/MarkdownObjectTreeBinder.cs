@@ -440,7 +440,7 @@ internal static class MarkdownObjectTreeBinder {
                 return true;
 
             case TableCell cell:
-                CollectChildren(parent, leadingChild: null, cell.ChildBlocks.AsReadOnlyList(), output);
+                CollectChildren(parent, leadingChild: null, cell.ChildBlocks, output);
                 return true;
 
             // Implements only IChildMarkdownBlockContainer among the child-bearing interfaces.
