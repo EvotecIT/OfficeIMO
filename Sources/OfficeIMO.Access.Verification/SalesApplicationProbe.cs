@@ -80,7 +80,7 @@ internal static class SalesApplicationProbe {
             loaded.SetVbaProject(project);
         }
 
-        var original = loaded.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+        var original = loaded.ApplicationStreams.ToDictionary(s => s.Path, s => s.Payload.ToBytes());
         using (loaded.BeginUpdate()) {
             ApplyChanges();
             // Report_Close is absent. Reject the binding and dispose the entire edit.
@@ -92,14 +92,14 @@ internal static class SalesApplicationProbe {
         if (loaded.Macros["ReviewOrder"].Definition?.Actions.First() is not AccessMessageBoxAction prompt ||
             prompt.Message != "Check the order details." ||
             loaded.IsModified || original.Count != loaded.ApplicationStreams.Count ||
-            loaded.ApplicationStreams.Any(s => !original[s.Path].SequenceEqual(s.Payload.GetBytes())) ||
+            loaded.ApplicationStreams.Any(s => !original[s.Path].SequenceEqual(s.Payload.ToBytes())) ||
             loaded.Forms["CustomerEditor"].Definition?.Caption != "Customer" ||
             loaded.Reports["SalesCover"].Definition?.Caption != "Sales overview" ||
             loaded.Forms["OrderEditor"].Definition!.Children.Single(c => c.Name == "Detail").Children
                 .Single(c => c.Name == "Review").EventBindings.Single().Kind != AccessEventKind.Click ||
             !loaded.GetVbaProject().GetModule("SalesConstants").Source.Contains("VersionNumber As Long = 1") ||
             origin == SalesOrigin.NewModel && loaded.Format == AccessFileFormat.Accdb && !loaded.Resources.Single().Data!
-                .EnumerateAttachments().Single().GetBytes().SequenceEqual(Logo(false)))
+                .EnumerateAttachments().Single().ToBytes().SequenceEqual(Logo(false)))
             throw new InvalidDataException("Sales application rollback left a partial change.");
 
         using (var edit = loaded.BeginUpdate()) {
@@ -164,7 +164,7 @@ internal static class SalesApplicationProbe {
             throw new InvalidDataException($"Changed profile or stream inventory in {file}.");
         foreach (var stream in expected.ApplicationStreams) {
             if (!streams.TryGetValue(stream.Path, out var saved) ||
-                !stream.Payload.GetBytes().SequenceEqual(saved.Payload.GetBytes()))
+                !stream.Payload.ToBytes().SequenceEqual(saved.Payload.ToBytes()))
                 throw new InvalidDataException($"Changed application stream {stream.Path} in {file}.");
         }
         Console.WriteLine($"{file}: {streams.Count} application streams matched.");
@@ -504,7 +504,7 @@ internal static class SalesApplicationProbe {
             if (app.Resources.Count != (desktopSave ? 2 : 1)) throw new InvalidDataException("Unexpected resource inventory.");
             var logo = app.Resources.Single(r => r.Name == "SalesLogo");
             if (logo.Name != "SalesLogo" || logo.NativeId != 1 ||
-                !logo.Data!.EnumerateAttachments().Single().GetBytes().SequenceEqual(Logo(reviewEvent == AccessEventKind.DoubleClick)))
+                !logo.Data!.EnumerateAttachments().Single().ToBytes().SequenceEqual(Logo(reviewEvent == AccessEventKind.DoubleClick)))
                 throw new InvalidDataException($"Changed sales logo in {path}.");
         } else if (app.Resources.Count != 0) throw new InvalidDataException("Unexpected shared resource.");
         if (app.Forms["CustomerEditor"].DefaultView != AccessFormView.Single ||

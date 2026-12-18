@@ -47,7 +47,7 @@ if (args.Length == 3 && args[0] == "corpus") {
         if (!File.ReadAllBytes(file).SequenceEqual(unchanged.ToArray())) throw new InvalidDataException("Unchanged fixture differs: " + file);
         var build = document.AllTasks.FirstOrDefault(t => t.Name == "Build");
         if (build != null) { build.Name = "Build revised"; build.Notes = "OfficeIMO edit: café / Łódź / 日本語"; }
-        else document.Title = "OfficeIMO empty edit";
+        else document.Properties.Title = "OfficeIMO empty edit";
         document.Save(Path.Combine(args[2], Path.GetFileName(file)));
         Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new { fixture = Path.GetFileName(file),
             tasks = document.AllTasks.Count(), calendars = document.Calendars.Count, assignments = document.Assignments.Count,
@@ -82,8 +82,8 @@ using (var imported = ProjectDocument.Load(input)) {
 }
 using (var authored = ProjectDocument.Create(Path.Combine(output, "authored.xml"))) {
     authored.Name = "OfficeIMO authored";
-    authored.Title = "OfficeIMO authored";
-    authored.Author = "OfficeIMO";
+    authored.Properties.Title = "OfficeIMO authored";
+    authored.Properties.Author = "OfficeIMO";
     authored.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
     authored.Settings.CurrencyCode = "PLN";
     authored.Settings.CurrencyDigits = 2;

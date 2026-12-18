@@ -152,7 +152,7 @@ internal static class MhtmlComparisonValidation {
             NormalizeHtml(document.Html),
             CountElements(document.Html),
             document.Resources.Select(resource => {
-                byte[] content = resource.Content;
+                byte[] content = resource.Bytes;
                 return new MhtmlResourceObservation(
                     resource.ContentType,
                     resource.ContentId ?? string.Empty,

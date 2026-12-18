@@ -15,7 +15,7 @@ namespace OfficeIMO.Access.Verification {
                 byte[] original = File.ReadAllBytes(source), copy = File.ReadAllBytes(target);
                 if (!original.SequenceEqual(copy)) throw new InvalidDataException("No-op native output differs from its source snapshot.");
                 records.Add(new { file = Path.GetFileName(file), source = file, sha256 = Convert.ToHexString(SHA256.HashData(copy)).ToLowerInvariant(),
-                    applicationStreams = document.ApplicationStreams.Select(x => new { x.Path, length = x.Payload.Length, sha256 = Convert.ToHexString(SHA256.HashData(x.Payload.GetBytes())).ToLowerInvariant() }).ToArray(),
+                    applicationStreams = document.ApplicationStreams.Select(x => new { x.Path, length = x.Payload.Length, sha256 = Convert.ToHexString(SHA256.HashData(x.Payload.ToBytes())).ToLowerInvariant() }).ToArray(),
                     vbaModules = document.VbaProject.ModuleNames, forms = document.Forms.Select(x => x.Name).ToArray(), reports = document.Reports.Select(x => x.Name).ToArray(), macros = document.Macros.Select(x => x.Name).ToArray(), dataMacros = document.DataMacros.Select(x => x.Event).ToArray() });
             }
             File.WriteAllText(Path.Combine(root, "preservation.json"), JsonSerializer.Serialize(records, new JsonSerializerOptions { WriteIndented = true }));

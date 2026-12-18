@@ -271,10 +271,15 @@ namespace OfficeIMO.Excel {
 
         private static void SetConditionalFormattingColor(OfficeXmlNode color, OfficeColor value, OfficeTheme? theme) {
             ExcelStyleColor native = ExcelStyleColor.From(value, theme);
-            if (string.Equals(color.Attribute(native.Attribute), native.Value, StringComparison.OrdinalIgnoreCase)) return;
-            foreach (string attr in new[] { "auto", "indexed", "theme", "tint", "rgb" }) color.SetAttribute(attr, null);
+            // An unchanged RGB value reads back without its tint, so a matching RGB keeps the stored tint. Theme slots
+            // read back as null, so a theme color here was set explicitly and replaces any tint on the same slot.
+            if (string.Equals(color.Attribute(native.Attribute), native.Value, StringComparison.OrdinalIgnoreCase)
+                && (native.Attribute == "rgb" || color.Attribute("tint") == null)) return;
+            foreach (string attr in ConditionalColorAttributes) color.SetAttribute(attr, null);
             color.SetAttribute(native.Attribute, native.Value);
         }
+
+        private static readonly string[] ConditionalColorAttributes = { "auto", "indexed", "theme", "tint", "rgb" };
 
         private static readonly string[] Office2010DataBarColors = { "fillColor", "borderColor", "negativeFillColor", "negativeBorderColor", "axisColor" };
 

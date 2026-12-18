@@ -8,7 +8,7 @@ namespace OfficeIMO.Access.Verification {
                 string input = Path.Combine(fixtures, "Designer", name); byte[] original = File.ReadAllBytes(input);
                 using AccessDocument document = AccessDocument.Load(input);
                 var unchanged = document.ApplicationStreams.Where(x => !x.Path.StartsWith("VBA/") && x.Path != "Forms/0/PropData" && x.Path != "Reports/0/PropData")
-                    .ToDictionary(x => x.Path, x => x.Payload.GetBytes());
+                    .ToDictionary(x => x.Path, x => x.Payload.ToBytes());
                 document.Forms["BoundForm1"].CodeBehind("Option Explicit\r\nPrivate Sub Form_Open(Cancel As Integer)\r\n 'Synthetic marker 61\r\nEnd Sub\r\n");
                 document.Reports["BoundReport"].CodeBehind("Option Explicit\r\nPrivate Sub Report_Open(Cancel As Integer)\r\n 'Synthetic marker 62\r\nEnd Sub\r\n");
                 if (name.EndsWith(".accdb", StringComparison.OrdinalIgnoreCase)) {
@@ -25,7 +25,7 @@ namespace OfficeIMO.Access.Verification {
                 }
                 string output = Path.Combine(outputRoot, name); document.Save(output);
                 using AccessDocument saved = AccessDocument.Load(output);
-                foreach (var stream in unchanged) if (!stream.Value.SequenceEqual(saved.ApplicationStreams.Single(x => x.Path == stream.Key).Payload.GetBytes()))
+                foreach (var stream in unchanged) if (!stream.Value.SequenceEqual(saved.ApplicationStreams.Single(x => x.Path == stream.Key).Payload.ToBytes()))
                     throw new InvalidDataException("An unrelated application stream changed: " + stream.Key);
                 if (!original.SequenceEqual(File.ReadAllBytes(input))) throw new InvalidDataException("The input fixture changed.");
                 Expected(output + ".form.expected.txt", saved.GetVbaProject().GetModule("Form_BoundForm1").Source);

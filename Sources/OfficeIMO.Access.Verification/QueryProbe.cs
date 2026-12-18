@@ -307,13 +307,13 @@ namespace OfficeIMO.Access.Verification {
             var retained = update.NativeRecords.Where(r => r.Attribute is not (2 or 6 or 8))
                 .Concat(delete.NativeRecords.Where(r => r.Attribute == 3)).ToArray();
             update.Replace(AccessAction.UpdateWhereEqual(id, "MatchId", name, "RevisedName"));
-            if (predicate.Extra != null && !predicate.NativeBytes.GetBytes().SequenceEqual(
-                update.NativeRecords.Single(r => r.Attribute == 8).NativeBytes.GetBytes()))
+            if (predicate.Extra != null && !predicate.NativeBytes.ToBytes().SequenceEqual(
+                update.NativeRecords.Single(r => r.Attribute == 8).NativeBytes.ToBytes()))
                 throw new InvalidDataException("An assignment-only edit changed the native UPDATE filter.");
             update.Replace(AccessAction.UpdateWhereEqual(id, "MatchId", fields["Price"], "NewPrice"));
-            var assignment = update.NativeRecords.Single(r => r.Attribute == 6).NativeBytes.GetBytes();
+            var assignment = update.NativeRecords.Single(r => r.Attribute == 6).NativeBytes.ToBytes();
             update.Replace(AccessAction.UpdateWhereEqual(name, "MatchName", fields["Price"], "NewPrice"));
-            if (predicate.Extra != null && !assignment.SequenceEqual(update.NativeRecords.Single(r => r.Attribute == 6).NativeBytes.GetBytes()))
+            if (predicate.Extra != null && !assignment.SequenceEqual(update.NativeRecords.Single(r => r.Attribute == 6).NativeBytes.ToBytes()))
                 throw new InvalidDataException("A filter-only edit changed the native UPDATE assignment.");
             delete.Replace(AccessAction.DeleteWhereEqual(id, "RemoveId"));
             document.Save(outputPath);
@@ -323,7 +323,7 @@ namespace OfficeIMO.Access.Verification {
                 throw new InvalidDataException("Unexpected UPDATE predicate or native argument after replacement.");
             foreach (var record in retained) {
                 var query = copy.Queries[record.Attribute == 3 ? "RemoveById" : "ChangeById"];
-                if (!query.NativeRecords.Any(r => r.NativeBytes.GetBytes().SequenceEqual(record.NativeBytes.GetBytes())))
+                if (!query.NativeRecords.Any(r => r.NativeBytes.ToBytes().SequenceEqual(record.NativeBytes.ToBytes())))
                     throw new InvalidDataException("An untouched native action record changed.");
             }
         }
@@ -384,8 +384,8 @@ namespace OfficeIMO.Access.Verification {
             using var reopened = AccessDocument.Load(outputPath);
             if (reopened.Queries[query.Name].Sql != query.Sql ||
                 reopened.ApplicationStreams.Count != document.ApplicationStreams.Count ||
-                document.ApplicationStreams.Any(stream => !stream.Payload.GetBytes().SequenceEqual(
-                    reopened.ApplicationStreams.Single(other => other.Path == stream.Path).Payload.GetBytes())))
+                document.ApplicationStreams.Any(stream => !stream.Payload.ToBytes().SequenceEqual(
+                    reopened.ApplicationStreams.Single(other => other.Path == stream.Path).Payload.ToBytes())))
                 throw new InvalidDataException("Edited query or retained streams differ on reopen.");
         }
 

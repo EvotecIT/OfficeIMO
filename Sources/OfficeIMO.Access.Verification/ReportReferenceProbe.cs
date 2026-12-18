@@ -41,7 +41,7 @@ namespace OfficeIMO.Access.Verification {
 
         private static void VerifyPrintEdits(AccessDocument document, AccessReportPageSettings original, int count) {
             var report = document.Reports.Single();
-            var streams = report.Streams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            var streams = report.Streams.ToDictionary(s => s.Path, s => s.Payload.ToBytes());
             void Change() {
                 report.PageOrientation(OfficePageOrientation.Landscape);
                 report.PaperSize(AccessPaperSize.A3);
@@ -51,7 +51,7 @@ namespace OfficeIMO.Access.Verification {
             }
             using (document.BeginUpdate()) Change();
             if (document.IsModified || !report.ReadPageSettings().PageSize.Equals(original.PageSize) ||
-                report.Streams.Any(s => !streams[s.Path].SequenceEqual(s.Payload.GetBytes())))
+                report.Streams.Any(s => !streams[s.Path].SequenceEqual(s.Payload.ToBytes())))
                 throw new InvalidDataException("Report settings rollback changed the original designer.");
 
             using (var update = document.BeginUpdate()) {
@@ -92,7 +92,7 @@ namespace OfficeIMO.Access.Verification {
 
         private static void VerifyDesktopBounds(AccessDocument document) {
             var report = document.Reports.Single();
-            var original = report.Streams.ToDictionary(s => s.Path, s => s.Payload.GetBytes());
+            var original = report.Streams.ToDictionary(s => s.Path, s => s.Payload.ToBytes());
             // Access omits the zero Top of Product. Moving it adds a record before Width.
             try {
                 report.Controls["Product"].Bounds = Bounds(150, 20, 3500, 380);
@@ -119,7 +119,7 @@ namespace OfficeIMO.Access.Verification {
             saved.Controls["Heading"].Bounds = Bounds(120, 60, 3000, 420);
             saved.Sections[AccessSection.Detail].Height = Twips(420);
             saved.Width = Twips(8400);
-            if (saved.Streams.Count != original.Count || saved.Streams.Any(s => !original[s.Path].SequenceEqual(s.Payload.GetBytes())))
+            if (saved.Streams.Count != original.Count || saved.Streams.Any(s => !original[s.Path].SequenceEqual(s.Payload.ToBytes())))
                 throw new InvalidDataException("Reversing the bounds did not restore the original report streams.");
         }
 

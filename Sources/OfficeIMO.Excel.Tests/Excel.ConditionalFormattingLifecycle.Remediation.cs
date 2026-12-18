@@ -280,6 +280,17 @@ namespace OfficeIMO.Tests {
                 Assert.Equal((uint)5, savedExtensionScale[1].Theme!.Value);
                 Assert.Equal(-0.25D, savedExtensionScale[1].Tint!.Value);
             }
+
+            // A theme slot reads back as null, so assigning the same accent is an explicit choice and drops the tint.
+            standardScaleInfo.ColorScaleColors = new OfficeColor?[] { OfficeColor.Parse("#FF0000"), OfficeColor.Accent1, OfficeColor.Parse("#00FF00") };
+            sheet.UpdateConditionalFormattingRule(standardScaleInfo);
+            using (var saved = SdkPackageSnapshot.Open(document)) {
+                DocumentFormat.OpenXml.Spreadsheet.Color[] savedStandardScale = saved.Worksheet("MixedColors").Worksheet.Descendants<ColorScale>().Single()
+                    .Elements<DocumentFormat.OpenXml.Spreadsheet.Color>().ToArray();
+                Assert.Equal(-0.1D, savedStandardScale[0].Tint!.Value);
+                Assert.Equal((uint)4, savedStandardScale[1].Theme!.Value);
+                Assert.Null(savedStandardScale[1].Tint);
+            }
             Assert.Empty(document.ValidateDocument());
         }
 

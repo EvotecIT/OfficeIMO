@@ -137,7 +137,7 @@ internal static class EventMetadataProbe {
     }
 
     private static Dictionary<string, string> StreamHashes(AccessDocument document) =>
-        document.ApplicationStreams.ToDictionary(s => s.Path, s => Convert.ToHexString(SHA256.HashData(s.Payload.GetBytes())));
+        document.ApplicationStreams.ToDictionary(s => s.Path, s => Convert.ToHexString(SHA256.HashData(s.Payload.ToBytes())));
 
     private static Binding[] Resolve(string[] metadata, params Target[] targets) =>
         (from target in targets

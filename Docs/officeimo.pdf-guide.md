@@ -106,7 +106,7 @@ PdfDocument.Create(pdf => pdf.Page(page => page
             },
             DefaultFont = PdfStandardFont.Helvetica,
             DefaultFontSize = OfficeIMO.OfficeLength.Points(10),
-            Metadata = { Title = "Service report", Author = "OfficeIMO", Subject = "Generated PDF" }
+            Properties = { Title = "Service report", Author = "OfficeIMO", Subject = "Generated PDF" }
         })
     .Save("service-report.pdf");
 ```
@@ -205,7 +205,7 @@ PdfDocument.Create(pdf => pdf.Content(content => content
                 Opacity = 0.12,
                 RotationDegrees = -35
             },
-            Metadata = { Title = "Draft report", Author = "OfficeIMO" }
+            Properties = { Title = "Draft report", Author = "OfficeIMO" }
         })
     .Save("draft.pdf");
 ```
@@ -2283,7 +2283,7 @@ using OfficeIMO.Pdf;
 PdfComplianceArtifact artifact = PdfDocument.Create(pdf => pdf.Content(content => content
         .H1("Archive copy")
         .Paragraph("Retained for seven years.")),
-        new PdfCreateOptions { Metadata = { Title = "Archive copy" } }.PdfA(PdfComplianceProfile.PdfA2B))
+        new PdfCreateOptions { Properties = { Title = "Archive copy" } }.PdfA(PdfComplianceProfile.PdfA2B))
     .CreateComplianceArtifact(PdfComplianceProfile.PdfA2B);
 File.WriteAllBytes("archive.pdf", artifact.ToBytes());
 ```

@@ -27,7 +27,7 @@ internal static class ProvenanceBenchmarkValidation {
         if (!result.WasChanged || result.Changes.Count != 1 || result.After.HasC2paManifest) {
             throw new InvalidOperationException($"{fixture.Format}/{fixture.Scale} did not remove exactly one C2PA carrier.");
         }
-        byte[] output = result.ToArray();
+        byte[] output = result.ToBytes();
         if (output.Length != fixture.ExpectedOutputBytes) {
             throw new InvalidOperationException(
                 $"{fixture.Format}/{fixture.Scale} output was {output.Length} bytes, expected {fixture.ExpectedOutputBytes}.");
