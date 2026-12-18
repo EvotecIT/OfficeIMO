@@ -1,0 +1,25 @@
+#nullable enable
+OfficeIMO.Chm.ChmPdfConverterExtensions
+OfficeIMO.Chm.ChmPdfExportOptions
+OfficeIMO.Chm.ChmPdfExportOptions.ChmPdfExportOptions() -> void
+OfficeIMO.Chm.ChmPdfExportOptions.Clone() -> OfficeIMO.Chm.ChmPdfExportOptions!
+OfficeIMO.Chm.ChmPdfExportOptions.ConversionOptions.get -> OfficeIMO.Chm.ChmConversionOptions!
+OfficeIMO.Chm.ChmPdfExportOptions.ConversionOptions.set -> void
+OfficeIMO.Chm.ChmPdfExportOptions.HtmlPdfOptions.get -> OfficeIMO.Html.Pdf.HtmlPdfExportOptions!
+OfficeIMO.Chm.ChmPdfExportOptions.HtmlPdfOptions.set -> void
+OfficeIMO.Chm.ChmPdfExportOptionsFluent
+static OfficeIMO.Chm.ChmPdfConverterExtensions.SaveAsPdf(this OfficeIMO.Chm.ChmDocument! document, System.IO.Stream! stream, OfficeIMO.Chm.ChmPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Chm.ChmPdfConverterExtensions.SaveAsPdf(this OfficeIMO.Chm.ChmDocument! document, string! path, OfficeIMO.Chm.ChmPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Chm.ChmPdfConverterExtensions.SaveAsPdfAsync(this OfficeIMO.Chm.ChmDocument! document, System.IO.Stream! stream, OfficeIMO.Chm.ChmPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Chm.ChmPdfConverterExtensions.SaveAsPdfAsync(this OfficeIMO.Chm.ChmDocument! document, string! path, OfficeIMO.Chm.ChmPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Chm.ChmPdfConverterExtensions.ToPdf(this OfficeIMO.Chm.ChmDocument! document, OfficeIMO.Chm.ChmPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+static OfficeIMO.Chm.ChmPdfConverterExtensions.ToPdfAsync(this OfficeIMO.Chm.ChmDocument! document, OfficeIMO.Chm.ChmPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Pdf.PdfDocument!>!>!
+static OfficeIMO.Chm.ChmPdfExportOptionsFluent.Configure(this OfficeIMO.Chm.ChmPdfExportOptions! chmPdfExportOptions, System.Action<OfficeIMO.Chm.ChmPdfExportOptions!>! configure) -> OfficeIMO.Chm.ChmPdfExportOptions!
+static OfficeIMO.Chm.ChmPdfExportOptionsFluent.ConversionOptions(this OfficeIMO.Chm.ChmPdfExportOptions! chmPdfExportOptions, OfficeIMO.Chm.ChmConversionOptions! value) -> OfficeIMO.Chm.ChmPdfExportOptions!
+static OfficeIMO.Chm.ChmPdfExportOptionsFluent.ConversionOptions(this OfficeIMO.Chm.ChmPdfExportOptions! chmPdfExportOptions, System.Action<OfficeIMO.Chm.ChmConversionOptions!>! configure) -> OfficeIMO.Chm.ChmPdfExportOptions!
+static OfficeIMO.Chm.ChmPdfExportOptionsFluent.FileConflict(this OfficeIMO.Chm.ChmPdfExportOptions! chmPdfExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Chm.ChmPdfExportOptions!
+static OfficeIMO.Chm.ChmPdfExportOptionsFluent.HtmlPdfOptions(this OfficeIMO.Chm.ChmPdfExportOptions! chmPdfExportOptions, OfficeIMO.Html.Pdf.HtmlPdfExportOptions! value) -> OfficeIMO.Chm.ChmPdfExportOptions!
+static OfficeIMO.Chm.ChmPdfExportOptionsFluent.HtmlPdfOptions(this OfficeIMO.Chm.ChmPdfExportOptions! chmPdfExportOptions, System.Action<OfficeIMO.Html.Pdf.HtmlPdfExportOptions!>! configure) -> OfficeIMO.Chm.ChmPdfExportOptions!
+static OfficeIMO.Chm.ChmPdfExportOptionsFluent.LossPolicy(this OfficeIMO.Chm.ChmPdfExportOptions! chmPdfExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Chm.ChmPdfExportOptions!
+static OfficeIMO.Chm.ChmPdfExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Chm.ChmPdfExportOptions! chmPdfExportOptions, long value) -> OfficeIMO.Chm.ChmPdfExportOptions!
+static OfficeIMO.Chm.ChmPdfExportOptionsFluent.Progress(this OfficeIMO.Chm.ChmPdfExportOptions! chmPdfExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Chm.ChmPdfExportOptions!

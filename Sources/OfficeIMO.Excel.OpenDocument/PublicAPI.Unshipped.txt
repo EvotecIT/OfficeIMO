@@ -1,0 +1,83 @@
+#nullable enable
+OfficeIMO.Excel.OpenDocument.ExcelOdsConverterExtensions
+OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions
+OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions.Clone() -> OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions!
+OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions.ExcelOdsExportOptions() -> void
+OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions.IncludeBasicStyles.get -> bool
+OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions.IncludeBasicStyles.set -> void
+OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions.MaxCells.get -> long
+OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions.MaxCells.set -> void
+OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions.MaxColumns.get -> int
+OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions.MaxColumns.set -> void
+OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions.MaxRows.get -> int
+OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions.MaxRows.set -> void
+OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptionsFluent
+OfficeIMO.Excel.OpenDocument.OdsDataFormats
+OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions
+OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions.Clone() -> OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions!
+OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions.IncludeBasicStyles.get -> bool
+OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions.IncludeBasicStyles.set -> void
+OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions.MaxCells.get -> long
+OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions.MaxCells.set -> void
+OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions.MaxColumns.get -> int
+OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions.MaxColumns.set -> void
+OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions.MaxRowLayoutRows.get -> int
+OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions.MaxRowLayoutRows.set -> void
+OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions.MaxRows.get -> int
+OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions.MaxRows.set -> void
+OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions.OdsExcelExportOptions() -> void
+OfficeIMO.Excel.OpenDocument.OdsExcelExportOptionsFluent
+OfficeIMO.Excel.OpenDocument.OdsImageExportExtensions
+OfficeIMO.Excel.OpenDocument.OdsImageExportOptions
+OfficeIMO.Excel.OpenDocument.OdsImageExportOptions.Clone() -> OfficeIMO.Excel.OpenDocument.OdsImageExportOptions!
+OfficeIMO.Excel.OpenDocument.OdsImageExportOptions.ExcelImageOptions.get -> OfficeIMO.Excel.ExcelImageExportOptions!
+OfficeIMO.Excel.OpenDocument.OdsImageExportOptions.ExcelImageOptions.set -> void
+OfficeIMO.Excel.OpenDocument.OdsImageExportOptions.OdsExcelOptions.get -> OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions!
+OfficeIMO.Excel.OpenDocument.OdsImageExportOptions.OdsExcelOptions.set -> void
+OfficeIMO.Excel.OpenDocument.OdsImageExportOptions.OdsImageExportOptions() -> void
+OfficeIMO.Excel.OpenDocument.OdsImageExportOptionsFluent
+static OfficeIMO.Excel.OpenDocument.ExcelOdsConverterExtensions.SaveAsExcel(this OfficeIMO.OpenDocument.OdsDocument! source, System.IO.Stream! stream, OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Excel.OpenDocument.ExcelOdsConverterExtensions.SaveAsExcel(this OfficeIMO.OpenDocument.OdsDocument! source, string! path, OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Excel.OpenDocument.ExcelOdsConverterExtensions.SaveAsExcelAsync(this OfficeIMO.OpenDocument.OdsDocument! source, System.IO.Stream! stream, OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Excel.OpenDocument.ExcelOdsConverterExtensions.SaveAsExcelAsync(this OfficeIMO.OpenDocument.OdsDocument! source, string! path, OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Excel.OpenDocument.ExcelOdsConverterExtensions.SaveAsOds(this OfficeIMO.Excel.ExcelDocument! source, System.IO.Stream! stream, OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Excel.OpenDocument.ExcelOdsConverterExtensions.SaveAsOds(this OfficeIMO.Excel.ExcelDocument! source, string! path, OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Excel.OpenDocument.ExcelOdsConverterExtensions.SaveAsOdsAsync(this OfficeIMO.Excel.ExcelDocument! source, System.IO.Stream! stream, OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Excel.OpenDocument.ExcelOdsConverterExtensions.SaveAsOdsAsync(this OfficeIMO.Excel.ExcelDocument! source, string! path, OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Excel.OpenDocument.ExcelOdsConverterExtensions.ToExcel(this OfficeIMO.OpenDocument.OdsDocument! source, OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.ExcelDocument!
+static OfficeIMO.Excel.OpenDocument.ExcelOdsConverterExtensions.ToExcelAsync(this OfficeIMO.OpenDocument.OdsDocument! source, OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Excel.ExcelDocument!>!>!
+static OfficeIMO.Excel.OpenDocument.ExcelOdsConverterExtensions.ToOds(this OfficeIMO.Excel.ExcelDocument! source, OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OpenDocument.OdsDocument!
+static OfficeIMO.Excel.OpenDocument.ExcelOdsConverterExtensions.ToOdsAsync(this OfficeIMO.Excel.ExcelDocument! source, OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.OpenDocument.OdsDocument!>!>!
+static OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptionsFluent.Configure(this OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions! excelOdsExportOptions, System.Action<OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions!>! configure) -> OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions!
+static OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptionsFluent.FileConflict(this OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions! excelOdsExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions!
+static OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptionsFluent.IncludeBasicStyles(this OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions! excelOdsExportOptions, bool value = true) -> OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions!
+static OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptionsFluent.LossPolicy(this OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions! excelOdsExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions!
+static OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptionsFluent.MaxCells(this OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions! excelOdsExportOptions, long value) -> OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions!
+static OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptionsFluent.MaxColumns(this OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions! excelOdsExportOptions, int value) -> OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions!
+static OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions! excelOdsExportOptions, long value) -> OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions!
+static OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptionsFluent.MaxRows(this OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions! excelOdsExportOptions, int value) -> OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions!
+static OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptionsFluent.Progress(this OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions! excelOdsExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions!
+static OfficeIMO.Excel.OpenDocument.OdsDataFormats.Provider.get -> OfficeIMO.Data.OfficeTableFormat!
+static OfficeIMO.Excel.OpenDocument.OdsExcelExportOptionsFluent.Configure(this OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions! odsExcelExportOptions, System.Action<OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions!>! configure) -> OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions!
+static OfficeIMO.Excel.OpenDocument.OdsExcelExportOptionsFluent.FileConflict(this OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions! odsExcelExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions!
+static OfficeIMO.Excel.OpenDocument.OdsExcelExportOptionsFluent.IncludeBasicStyles(this OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions! odsExcelExportOptions, bool value = true) -> OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions!
+static OfficeIMO.Excel.OpenDocument.OdsExcelExportOptionsFluent.LossPolicy(this OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions! odsExcelExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions!
+static OfficeIMO.Excel.OpenDocument.OdsExcelExportOptionsFluent.MaxCells(this OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions! odsExcelExportOptions, long value) -> OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions!
+static OfficeIMO.Excel.OpenDocument.OdsExcelExportOptionsFluent.MaxColumns(this OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions! odsExcelExportOptions, int value) -> OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions!
+static OfficeIMO.Excel.OpenDocument.OdsExcelExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions! odsExcelExportOptions, long value) -> OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions!
+static OfficeIMO.Excel.OpenDocument.OdsExcelExportOptionsFluent.MaxRowLayoutRows(this OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions! odsExcelExportOptions, int value) -> OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions!
+static OfficeIMO.Excel.OpenDocument.OdsExcelExportOptionsFluent.MaxRows(this OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions! odsExcelExportOptions, int value) -> OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions!
+static OfficeIMO.Excel.OpenDocument.OdsExcelExportOptionsFluent.Progress(this OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions! odsExcelExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions!
+static OfficeIMO.Excel.OpenDocument.OdsImageExportExtensions.SaveAsImages(this OfficeIMO.OpenDocument.OdsDocument! document, string! folderPath, OfficeIMO.Excel.OpenDocument.OdsImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Excel.OpenDocument.OdsImageExportExtensions.SaveAsImagesAsync(this OfficeIMO.OpenDocument.OdsDocument! document, string! folderPath, OfficeIMO.Excel.OpenDocument.OdsImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Excel.OpenDocument.OdsImageExportExtensions.ToImages(this OfficeIMO.OpenDocument.OdsDocument! document, OfficeIMO.Excel.OpenDocument.OdsImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeImageExportResult!>!
+static OfficeIMO.Excel.OpenDocument.OdsImageExportExtensions.ToImagesAsync(this OfficeIMO.OpenDocument.OdsDocument! document, OfficeIMO.Excel.OpenDocument.OdsImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeImageExportResult!>!>!>!
+static OfficeIMO.Excel.OpenDocument.OdsImageExportOptionsFluent.Configure(this OfficeIMO.Excel.OpenDocument.OdsImageExportOptions! odsImageExportOptions, System.Action<OfficeIMO.Excel.OpenDocument.OdsImageExportOptions!>! configure) -> OfficeIMO.Excel.OpenDocument.OdsImageExportOptions!
+static OfficeIMO.Excel.OpenDocument.OdsImageExportOptionsFluent.ExcelImageOptions(this OfficeIMO.Excel.OpenDocument.OdsImageExportOptions! odsImageExportOptions, OfficeIMO.Excel.ExcelImageExportOptions! value) -> OfficeIMO.Excel.OpenDocument.OdsImageExportOptions!
+static OfficeIMO.Excel.OpenDocument.OdsImageExportOptionsFluent.ExcelImageOptions(this OfficeIMO.Excel.OpenDocument.OdsImageExportOptions! odsImageExportOptions, System.Action<OfficeIMO.Excel.ExcelImageExportOptions!>! configure) -> OfficeIMO.Excel.OpenDocument.OdsImageExportOptions!
+static OfficeIMO.Excel.OpenDocument.OdsImageExportOptionsFluent.FileConflict(this OfficeIMO.Excel.OpenDocument.OdsImageExportOptions! odsImageExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Excel.OpenDocument.OdsImageExportOptions!
+static OfficeIMO.Excel.OpenDocument.OdsImageExportOptionsFluent.LossPolicy(this OfficeIMO.Excel.OpenDocument.OdsImageExportOptions! odsImageExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Excel.OpenDocument.OdsImageExportOptions!
+static OfficeIMO.Excel.OpenDocument.OdsImageExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Excel.OpenDocument.OdsImageExportOptions! odsImageExportOptions, long value) -> OfficeIMO.Excel.OpenDocument.OdsImageExportOptions!
+static OfficeIMO.Excel.OpenDocument.OdsImageExportOptionsFluent.OdsExcelOptions(this OfficeIMO.Excel.OpenDocument.OdsImageExportOptions! odsImageExportOptions, OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions! value) -> OfficeIMO.Excel.OpenDocument.OdsImageExportOptions!
+static OfficeIMO.Excel.OpenDocument.OdsImageExportOptionsFluent.OdsExcelOptions(this OfficeIMO.Excel.OpenDocument.OdsImageExportOptions! odsImageExportOptions, System.Action<OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions!>! configure) -> OfficeIMO.Excel.OpenDocument.OdsImageExportOptions!
+static OfficeIMO.Excel.OpenDocument.OdsImageExportOptionsFluent.Progress(this OfficeIMO.Excel.OpenDocument.OdsImageExportOptions! odsImageExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Excel.OpenDocument.OdsImageExportOptions!

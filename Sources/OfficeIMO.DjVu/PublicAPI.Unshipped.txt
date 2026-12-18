@@ -1,0 +1,216 @@
+#nullable enable
+OfficeIMO.DjVu.DjVuBookmark
+OfficeIMO.DjVu.DjVuBookmark.Children.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.DjVu.DjVuBookmark!>!
+OfficeIMO.DjVu.DjVuBookmark.PageNumber.get -> int?
+OfficeIMO.DjVu.DjVuBookmark.Target.get -> string!
+OfficeIMO.DjVu.DjVuBookmark.Title.get -> string!
+OfficeIMO.DjVu.DjVuDocument
+OfficeIMO.DjVu.DjVuDocument.BookmarkDiagnostic.get -> string?
+OfficeIMO.DjVu.DjVuDocument.Bookmarks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.DjVu.DjVuBookmark!>!
+OfficeIMO.DjVu.DjVuDocument.Dispose() -> void
+OfficeIMO.DjVu.DjVuDocument.Pages.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.DjVu.DjVuPage!>!
+OfficeIMO.DjVu.DjVuDocument.SourceLengthBytes.get -> long
+OfficeIMO.DjVu.DjVuDocument.SourceSha256.get -> string!
+OfficeIMO.DjVu.DjVuDocumentImageConversionExtensions
+OfficeIMO.DjVu.DjVuImageExportOptions
+OfficeIMO.DjVu.DjVuImageExportOptions.Clone() -> OfficeIMO.DjVu.DjVuImageExportOptions!
+OfficeIMO.DjVu.DjVuImageExportOptions.DjVuImageExportOptions() -> void
+OfficeIMO.DjVu.DjVuImageExportOptions.Gamma.get -> double
+OfficeIMO.DjVu.DjVuImageExportOptions.Gamma.set -> void
+OfficeIMO.DjVu.DjVuImageExportOptions.MaxMaskPaintSamples.get -> long
+OfficeIMO.DjVu.DjVuImageExportOptions.MaxMaskPaintSamples.set -> void
+OfficeIMO.DjVu.DjVuImageExportOptions.MaxWorkingBytes.get -> long
+OfficeIMO.DjVu.DjVuImageExportOptions.MaxWorkingBytes.set -> void
+OfficeIMO.DjVu.DjVuImageExportOptions.Region.get -> OfficeIMO.DjVu.DjVuRectangle?
+OfficeIMO.DjVu.DjVuImageExportOptions.Region.set -> void
+OfficeIMO.DjVu.DjVuImageExportOptions.Resampling.get -> OfficeIMO.Drawing.OfficeRasterResamplingMode
+OfficeIMO.DjVu.DjVuImageExportOptions.Resampling.set -> void
+OfficeIMO.DjVu.DjVuImageExportOptions.Rotation.get -> OfficeIMO.DjVu.DjVuImageRotation
+OfficeIMO.DjVu.DjVuImageExportOptions.Rotation.set -> void
+OfficeIMO.DjVu.DjVuImageExportOptionsFluent
+OfficeIMO.DjVu.DjVuImageRotation
+OfficeIMO.DjVu.DjVuImageRotation.Declared = 0 -> OfficeIMO.DjVu.DjVuImageRotation
+OfficeIMO.DjVu.DjVuImageRotation.None = 1 -> OfficeIMO.DjVu.DjVuImageRotation
+OfficeIMO.DjVu.DjVuLoadOptions
+OfficeIMO.DjVu.DjVuLoadOptions.Clone() -> OfficeIMO.DjVu.DjVuLoadOptions!
+OfficeIMO.DjVu.DjVuLoadOptions.ComponentResolver.get -> System.Func<string!, System.Threading.CancellationToken, byte[]!>?
+OfficeIMO.DjVu.DjVuLoadOptions.ComponentResolver.set -> void
+OfficeIMO.DjVu.DjVuLoadOptions.DjVuLoadOptions() -> void
+OfficeIMO.DjVu.DjVuLoadOptions.MaxBookmarkCharacters.get -> int
+OfficeIMO.DjVu.DjVuLoadOptions.MaxBookmarkCharacters.set -> void
+OfficeIMO.DjVu.DjVuLoadOptions.MaxBookmarkDepth.get -> int
+OfficeIMO.DjVu.DjVuLoadOptions.MaxBookmarkDepth.set -> void
+OfficeIMO.DjVu.DjVuLoadOptions.MaxBookmarks.get -> int
+OfficeIMO.DjVu.DjVuLoadOptions.MaxBookmarks.set -> void
+OfficeIMO.DjVu.DjVuLoadOptions.MaxBzzBlockBytes.get -> int
+OfficeIMO.DjVu.DjVuLoadOptions.MaxBzzBlockBytes.set -> void
+OfficeIMO.DjVu.DjVuLoadOptions.MaxChunks.get -> int
+OfficeIMO.DjVu.DjVuLoadOptions.MaxChunks.set -> void
+OfficeIMO.DjVu.DjVuLoadOptions.MaxCodecBytes.get -> long
+OfficeIMO.DjVu.DjVuLoadOptions.MaxCodecBytes.set -> void
+OfficeIMO.DjVu.DjVuLoadOptions.MaxComponents.get -> int
+OfficeIMO.DjVu.DjVuLoadOptions.MaxComponents.set -> void
+OfficeIMO.DjVu.DjVuLoadOptions.MaxDepth.get -> int
+OfficeIMO.DjVu.DjVuLoadOptions.MaxDepth.set -> void
+OfficeIMO.DjVu.DjVuLoadOptions.MaxExpandedBytes.get -> long
+OfficeIMO.DjVu.DjVuLoadOptions.MaxExpandedBytes.set -> void
+OfficeIMO.DjVu.DjVuLoadOptions.MaxInputBytes.get -> long
+OfficeIMO.DjVu.DjVuLoadOptions.MaxInputBytes.set -> void
+OfficeIMO.DjVu.DjVuLoadOptions.MaxIw44CoefficientSamples.get -> long
+OfficeIMO.DjVu.DjVuLoadOptions.MaxIw44CoefficientSamples.set -> void
+OfficeIMO.DjVu.DjVuLoadOptions.MaxIw44Slices.get -> int
+OfficeIMO.DjVu.DjVuLoadOptions.MaxIw44Slices.set -> void
+OfficeIMO.DjVu.DjVuLoadOptions.MaxJb2CommentBytes.get -> long
+OfficeIMO.DjVu.DjVuLoadOptions.MaxJb2CommentBytes.set -> void
+OfficeIMO.DjVu.DjVuLoadOptions.MaxJb2DecodedSamples.get -> long
+OfficeIMO.DjVu.DjVuLoadOptions.MaxJb2DecodedSamples.set -> void
+OfficeIMO.DjVu.DjVuLoadOptions.MaxPagePixels.get -> long
+OfficeIMO.DjVu.DjVuLoadOptions.MaxPagePixels.set -> void
+OfficeIMO.DjVu.DjVuLoadOptions.MaxPages.get -> int
+OfficeIMO.DjVu.DjVuLoadOptions.MaxPages.set -> void
+OfficeIMO.DjVu.DjVuLoadOptions.MaxSymbolPlacements.get -> int
+OfficeIMO.DjVu.DjVuLoadOptions.MaxSymbolPlacements.set -> void
+OfficeIMO.DjVu.DjVuLoadOptions.MaxSymbols.get -> int
+OfficeIMO.DjVu.DjVuLoadOptions.MaxSymbols.set -> void
+OfficeIMO.DjVu.DjVuLoadOptions.MaxTextCharacters.get -> int
+OfficeIMO.DjVu.DjVuLoadOptions.MaxTextCharacters.set -> void
+OfficeIMO.DjVu.DjVuLoadOptions.MaxTextZoneDepth.get -> int
+OfficeIMO.DjVu.DjVuLoadOptions.MaxTextZoneDepth.set -> void
+OfficeIMO.DjVu.DjVuLoadOptions.MaxTextZones.get -> int
+OfficeIMO.DjVu.DjVuLoadOptions.MaxTextZones.set -> void
+OfficeIMO.DjVu.DjVuLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
+OfficeIMO.DjVu.DjVuLoadOptions.OnReport.set -> void
+OfficeIMO.DjVu.DjVuLoadOptionsFluent
+OfficeIMO.DjVu.DjVuPage
+OfficeIMO.DjVu.DjVuPage.DisplayHeight.get -> int
+OfficeIMO.DjVu.DjVuPage.DisplayWidth.get -> int
+OfficeIMO.DjVu.DjVuPage.Dpi.get -> int
+OfficeIMO.DjVu.DjVuPage.Gamma.get -> double
+OfficeIMO.DjVu.DjVuPage.GetDisplayBounds(OfficeIMO.DjVu.DjVuRectangle sourceBounds) -> OfficeIMO.DjVu.DjVuRectangle
+OfficeIMO.DjVu.DjVuPage.GetText(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.DjVu.DjVuTextResult!
+OfficeIMO.DjVu.DjVuPage.Height.get -> int
+OfficeIMO.DjVu.DjVuPage.Id.get -> string!
+OfficeIMO.DjVu.DjVuPage.Number.get -> int
+OfficeIMO.DjVu.DjVuPage.Render(OfficeIMO.DjVu.DjVuRenderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.DjVu.DjVuRenderResult!
+OfficeIMO.DjVu.DjVuPage.Rotation.get -> int
+OfficeIMO.DjVu.DjVuPage.Title.get -> string!
+OfficeIMO.DjVu.DjVuPage.ToImage(OfficeIMO.DjVu.DjVuImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeImageExportResult!
+OfficeIMO.DjVu.DjVuPage.Width.get -> int
+OfficeIMO.DjVu.DjVuRectangle
+OfficeIMO.DjVu.DjVuRectangle.DjVuRectangle() -> void
+OfficeIMO.DjVu.DjVuRectangle.DjVuRectangle(int x, int y, int width, int height) -> void
+OfficeIMO.DjVu.DjVuRectangle.Height.get -> int
+OfficeIMO.DjVu.DjVuRectangle.Width.get -> int
+OfficeIMO.DjVu.DjVuRectangle.X.get -> int
+OfficeIMO.DjVu.DjVuRectangle.Y.get -> int
+OfficeIMO.DjVu.DjVuRenderOptions
+OfficeIMO.DjVu.DjVuRenderOptions.BackgroundColor.get -> OfficeIMO.OfficeColor
+OfficeIMO.DjVu.DjVuRenderOptions.BackgroundColor.set -> void
+OfficeIMO.DjVu.DjVuRenderOptions.Clone() -> OfficeIMO.DjVu.DjVuRenderOptions!
+OfficeIMO.DjVu.DjVuRenderOptions.DjVuRenderOptions() -> void
+OfficeIMO.DjVu.DjVuRenderOptions.Dpi.get -> int?
+OfficeIMO.DjVu.DjVuRenderOptions.Dpi.set -> void
+OfficeIMO.DjVu.DjVuRenderOptions.Gamma.get -> double
+OfficeIMO.DjVu.DjVuRenderOptions.Gamma.set -> void
+OfficeIMO.DjVu.DjVuRenderOptions.MaxMaskPaintSamples.get -> long
+OfficeIMO.DjVu.DjVuRenderOptions.MaxMaskPaintSamples.set -> void
+OfficeIMO.DjVu.DjVuRenderOptions.MaxPixels.get -> long
+OfficeIMO.DjVu.DjVuRenderOptions.MaxPixels.set -> void
+OfficeIMO.DjVu.DjVuRenderOptions.MaxWorkingBytes.get -> long
+OfficeIMO.DjVu.DjVuRenderOptions.MaxWorkingBytes.set -> void
+OfficeIMO.DjVu.DjVuRenderOptions.Region.get -> OfficeIMO.DjVu.DjVuRectangle?
+OfficeIMO.DjVu.DjVuRenderOptions.Region.set -> void
+OfficeIMO.DjVu.DjVuRenderOptions.RenderTimeout.get -> System.TimeSpan
+OfficeIMO.DjVu.DjVuRenderOptions.RenderTimeout.set -> void
+OfficeIMO.DjVu.DjVuRenderOptions.Resampling.get -> OfficeIMO.Drawing.OfficeRasterResamplingMode
+OfficeIMO.DjVu.DjVuRenderOptions.Resampling.set -> void
+OfficeIMO.DjVu.DjVuRenderOptions.Rotation.get -> OfficeIMO.DjVu.DjVuImageRotation
+OfficeIMO.DjVu.DjVuRenderOptions.Rotation.set -> void
+OfficeIMO.DjVu.DjVuRenderOptionsFluent
+OfficeIMO.DjVu.DjVuRenderResult
+OfficeIMO.DjVu.DjVuRenderResult.Dpi.get -> int
+OfficeIMO.DjVu.DjVuRenderResult.Image.get -> OfficeIMO.Drawing.OfficeRasterImage!
+OfficeIMO.DjVu.DjVuRenderResult.Rotation.get -> int
+OfficeIMO.DjVu.DjVuRenderResult.SourceRegion.get -> OfficeIMO.DjVu.DjVuRectangle
+OfficeIMO.DjVu.DjVuTextResult
+OfficeIMO.DjVu.DjVuTextResult.Diagnostic.get -> string?
+OfficeIMO.DjVu.DjVuTextResult.Status.get -> OfficeIMO.DjVu.DjVuTextStatus
+OfficeIMO.DjVu.DjVuTextResult.Text.get -> string!
+OfficeIMO.DjVu.DjVuTextResult.Zones.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.DjVu.DjVuTextZone!>!
+OfficeIMO.DjVu.DjVuTextStatus
+OfficeIMO.DjVu.DjVuTextStatus.Absent = 0 -> OfficeIMO.DjVu.DjVuTextStatus
+OfficeIMO.DjVu.DjVuTextStatus.Corrupt = 3 -> OfficeIMO.DjVu.DjVuTextStatus
+OfficeIMO.DjVu.DjVuTextStatus.Empty = 1 -> OfficeIMO.DjVu.DjVuTextStatus
+OfficeIMO.DjVu.DjVuTextStatus.Present = 2 -> OfficeIMO.DjVu.DjVuTextStatus
+OfficeIMO.DjVu.DjVuTextZone
+OfficeIMO.DjVu.DjVuTextZone.Bounds.get -> OfficeIMO.DjVu.DjVuRectangle
+OfficeIMO.DjVu.DjVuTextZone.ByteLength.get -> int
+OfficeIMO.DjVu.DjVuTextZone.ByteOffset.get -> int
+OfficeIMO.DjVu.DjVuTextZone.CharacterLength.get -> int
+OfficeIMO.DjVu.DjVuTextZone.CharacterOffset.get -> int
+OfficeIMO.DjVu.DjVuTextZone.Children.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.DjVu.DjVuTextZone!>!
+OfficeIMO.DjVu.DjVuTextZone.Kind.get -> OfficeIMO.DjVu.DjVuTextZoneKind
+OfficeIMO.DjVu.DjVuTextZoneKind
+OfficeIMO.DjVu.DjVuTextZoneKind.Character = 7 -> OfficeIMO.DjVu.DjVuTextZoneKind
+OfficeIMO.DjVu.DjVuTextZoneKind.Column = 2 -> OfficeIMO.DjVu.DjVuTextZoneKind
+OfficeIMO.DjVu.DjVuTextZoneKind.Line = 5 -> OfficeIMO.DjVu.DjVuTextZoneKind
+OfficeIMO.DjVu.DjVuTextZoneKind.Page = 1 -> OfficeIMO.DjVu.DjVuTextZoneKind
+OfficeIMO.DjVu.DjVuTextZoneKind.Paragraph = 4 -> OfficeIMO.DjVu.DjVuTextZoneKind
+OfficeIMO.DjVu.DjVuTextZoneKind.Region = 3 -> OfficeIMO.DjVu.DjVuTextZoneKind
+OfficeIMO.DjVu.DjVuTextZoneKind.Word = 6 -> OfficeIMO.DjVu.DjVuTextZoneKind
+const OfficeIMO.DjVu.DjVuImageExportOptions.DefaultGamma = 2.2 -> double
+override OfficeIMO.DjVu.DjVuRenderResult.HasLoss.get -> bool
+static OfficeIMO.DjVu.DjVuDocument.Load(System.IO.Stream! stream, OfficeIMO.DjVu.DjVuLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.DjVu.DjVuDocument!
+static OfficeIMO.DjVu.DjVuDocument.Load(System.ReadOnlyMemory<byte> bytes, OfficeIMO.DjVu.DjVuLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.DjVu.DjVuDocument!
+static OfficeIMO.DjVu.DjVuDocument.Load(string! path, OfficeIMO.DjVu.DjVuLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.DjVu.DjVuDocument!
+static OfficeIMO.DjVu.DjVuDocument.LoadAsync(System.IO.Stream! stream, OfficeIMO.DjVu.DjVuLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.DjVu.DjVuDocument!>!
+static OfficeIMO.DjVu.DjVuDocument.LoadAsync(string! path, OfficeIMO.DjVu.DjVuLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.DjVu.DjVuDocument!>!
+static OfficeIMO.DjVu.DjVuDocumentImageConversionExtensions.SaveAsImages(this OfficeIMO.DjVu.DjVuDocument! document, string! folderPath, OfficeIMO.DjVu.DjVuImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.DjVu.DjVuDocumentImageConversionExtensions.SaveAsImagesAsync(this OfficeIMO.DjVu.DjVuDocument! document, string! folderPath, OfficeIMO.DjVu.DjVuImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.DjVu.DjVuDocumentImageConversionExtensions.ToImages(this OfficeIMO.DjVu.DjVuDocument! document, OfficeIMO.DjVu.DjVuImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeImageExportResult!>!
+static OfficeIMO.DjVu.DjVuDocumentImageConversionExtensions.ToImagesAsync(this OfficeIMO.DjVu.DjVuDocument! document, OfficeIMO.DjVu.DjVuImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeImageExportResult!>!>!>!
+static OfficeIMO.DjVu.DjVuImageExportOptions.DefaultMaxMaskPaintSamples.get -> long
+static OfficeIMO.DjVu.DjVuImageExportOptions.DefaultMaxWorkingBytes.get -> long
+static OfficeIMO.DjVu.DjVuImageExportOptionsFluent.Configure(this OfficeIMO.DjVu.DjVuImageExportOptions! djVuImageExportOptions, System.Action<OfficeIMO.DjVu.DjVuImageExportOptions!>! configure) -> OfficeIMO.DjVu.DjVuImageExportOptions!
+static OfficeIMO.DjVu.DjVuImageExportOptionsFluent.FileConflict(this OfficeIMO.DjVu.DjVuImageExportOptions! djVuImageExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.DjVu.DjVuImageExportOptions!
+static OfficeIMO.DjVu.DjVuImageExportOptionsFluent.Gamma(this OfficeIMO.DjVu.DjVuImageExportOptions! djVuImageExportOptions, double value) -> OfficeIMO.DjVu.DjVuImageExportOptions!
+static OfficeIMO.DjVu.DjVuImageExportOptionsFluent.LossPolicy(this OfficeIMO.DjVu.DjVuImageExportOptions! djVuImageExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.DjVu.DjVuImageExportOptions!
+static OfficeIMO.DjVu.DjVuImageExportOptionsFluent.MaxMaskPaintSamples(this OfficeIMO.DjVu.DjVuImageExportOptions! djVuImageExportOptions, long value) -> OfficeIMO.DjVu.DjVuImageExportOptions!
+static OfficeIMO.DjVu.DjVuImageExportOptionsFluent.MaxOutputBytes(this OfficeIMO.DjVu.DjVuImageExportOptions! djVuImageExportOptions, long value) -> OfficeIMO.DjVu.DjVuImageExportOptions!
+static OfficeIMO.DjVu.DjVuImageExportOptionsFluent.MaxWorkingBytes(this OfficeIMO.DjVu.DjVuImageExportOptions! djVuImageExportOptions, long value) -> OfficeIMO.DjVu.DjVuImageExportOptions!
+static OfficeIMO.DjVu.DjVuImageExportOptionsFluent.Progress(this OfficeIMO.DjVu.DjVuImageExportOptions! djVuImageExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.DjVu.DjVuImageExportOptions!
+static OfficeIMO.DjVu.DjVuImageExportOptionsFluent.Region(this OfficeIMO.DjVu.DjVuImageExportOptions! djVuImageExportOptions, OfficeIMO.DjVu.DjVuRectangle? value) -> OfficeIMO.DjVu.DjVuImageExportOptions!
+static OfficeIMO.DjVu.DjVuImageExportOptionsFluent.Resampling(this OfficeIMO.DjVu.DjVuImageExportOptions! djVuImageExportOptions, OfficeIMO.Drawing.OfficeRasterResamplingMode value) -> OfficeIMO.DjVu.DjVuImageExportOptions!
+static OfficeIMO.DjVu.DjVuImageExportOptionsFluent.Rotation(this OfficeIMO.DjVu.DjVuImageExportOptions! djVuImageExportOptions, OfficeIMO.DjVu.DjVuImageRotation value) -> OfficeIMO.DjVu.DjVuImageExportOptions!
+static OfficeIMO.DjVu.DjVuLoadOptionsFluent.Configure(this OfficeIMO.DjVu.DjVuLoadOptions! djVuLoadOptions, System.Action<OfficeIMO.DjVu.DjVuLoadOptions!>! configure) -> OfficeIMO.DjVu.DjVuLoadOptions!
+static OfficeIMO.DjVu.DjVuLoadOptionsFluent.MaxBookmarkCharacters(this OfficeIMO.DjVu.DjVuLoadOptions! djVuLoadOptions, int value) -> OfficeIMO.DjVu.DjVuLoadOptions!
+static OfficeIMO.DjVu.DjVuLoadOptionsFluent.MaxBookmarkDepth(this OfficeIMO.DjVu.DjVuLoadOptions! djVuLoadOptions, int value) -> OfficeIMO.DjVu.DjVuLoadOptions!
+static OfficeIMO.DjVu.DjVuLoadOptionsFluent.MaxBookmarks(this OfficeIMO.DjVu.DjVuLoadOptions! djVuLoadOptions, int value) -> OfficeIMO.DjVu.DjVuLoadOptions!
+static OfficeIMO.DjVu.DjVuLoadOptionsFluent.MaxBzzBlockBytes(this OfficeIMO.DjVu.DjVuLoadOptions! djVuLoadOptions, int value) -> OfficeIMO.DjVu.DjVuLoadOptions!
+static OfficeIMO.DjVu.DjVuLoadOptionsFluent.MaxChunks(this OfficeIMO.DjVu.DjVuLoadOptions! djVuLoadOptions, int value) -> OfficeIMO.DjVu.DjVuLoadOptions!
+static OfficeIMO.DjVu.DjVuLoadOptionsFluent.MaxCodecBytes(this OfficeIMO.DjVu.DjVuLoadOptions! djVuLoadOptions, long value) -> OfficeIMO.DjVu.DjVuLoadOptions!
+static OfficeIMO.DjVu.DjVuLoadOptionsFluent.MaxComponents(this OfficeIMO.DjVu.DjVuLoadOptions! djVuLoadOptions, int value) -> OfficeIMO.DjVu.DjVuLoadOptions!
+static OfficeIMO.DjVu.DjVuLoadOptionsFluent.MaxDepth(this OfficeIMO.DjVu.DjVuLoadOptions! djVuLoadOptions, int value) -> OfficeIMO.DjVu.DjVuLoadOptions!
+static OfficeIMO.DjVu.DjVuLoadOptionsFluent.MaxExpandedBytes(this OfficeIMO.DjVu.DjVuLoadOptions! djVuLoadOptions, long value) -> OfficeIMO.DjVu.DjVuLoadOptions!
+static OfficeIMO.DjVu.DjVuLoadOptionsFluent.MaxInputBytes(this OfficeIMO.DjVu.DjVuLoadOptions! djVuLoadOptions, long value) -> OfficeIMO.DjVu.DjVuLoadOptions!
+static OfficeIMO.DjVu.DjVuLoadOptionsFluent.MaxIw44CoefficientSamples(this OfficeIMO.DjVu.DjVuLoadOptions! djVuLoadOptions, long value) -> OfficeIMO.DjVu.DjVuLoadOptions!
+static OfficeIMO.DjVu.DjVuLoadOptionsFluent.MaxIw44Slices(this OfficeIMO.DjVu.DjVuLoadOptions! djVuLoadOptions, int value) -> OfficeIMO.DjVu.DjVuLoadOptions!
+static OfficeIMO.DjVu.DjVuLoadOptionsFluent.MaxJb2CommentBytes(this OfficeIMO.DjVu.DjVuLoadOptions! djVuLoadOptions, long value) -> OfficeIMO.DjVu.DjVuLoadOptions!
+static OfficeIMO.DjVu.DjVuLoadOptionsFluent.MaxJb2DecodedSamples(this OfficeIMO.DjVu.DjVuLoadOptions! djVuLoadOptions, long value) -> OfficeIMO.DjVu.DjVuLoadOptions!
+static OfficeIMO.DjVu.DjVuLoadOptionsFluent.MaxPagePixels(this OfficeIMO.DjVu.DjVuLoadOptions! djVuLoadOptions, long value) -> OfficeIMO.DjVu.DjVuLoadOptions!
+static OfficeIMO.DjVu.DjVuLoadOptionsFluent.MaxPages(this OfficeIMO.DjVu.DjVuLoadOptions! djVuLoadOptions, int value) -> OfficeIMO.DjVu.DjVuLoadOptions!
+static OfficeIMO.DjVu.DjVuLoadOptionsFluent.MaxSymbolPlacements(this OfficeIMO.DjVu.DjVuLoadOptions! djVuLoadOptions, int value) -> OfficeIMO.DjVu.DjVuLoadOptions!
+static OfficeIMO.DjVu.DjVuLoadOptionsFluent.MaxSymbols(this OfficeIMO.DjVu.DjVuLoadOptions! djVuLoadOptions, int value) -> OfficeIMO.DjVu.DjVuLoadOptions!
+static OfficeIMO.DjVu.DjVuLoadOptionsFluent.MaxTextCharacters(this OfficeIMO.DjVu.DjVuLoadOptions! djVuLoadOptions, int value) -> OfficeIMO.DjVu.DjVuLoadOptions!
+static OfficeIMO.DjVu.DjVuLoadOptionsFluent.MaxTextZoneDepth(this OfficeIMO.DjVu.DjVuLoadOptions! djVuLoadOptions, int value) -> OfficeIMO.DjVu.DjVuLoadOptions!
+static OfficeIMO.DjVu.DjVuLoadOptionsFluent.MaxTextZones(this OfficeIMO.DjVu.DjVuLoadOptions! djVuLoadOptions, int value) -> OfficeIMO.DjVu.DjVuLoadOptions!
+static OfficeIMO.DjVu.DjVuRenderOptionsFluent.BackgroundColor(this OfficeIMO.DjVu.DjVuRenderOptions! djVuRenderOptions, OfficeIMO.OfficeColor value) -> OfficeIMO.DjVu.DjVuRenderOptions!
+static OfficeIMO.DjVu.DjVuRenderOptionsFluent.Dpi(this OfficeIMO.DjVu.DjVuRenderOptions! djVuRenderOptions, int? value) -> OfficeIMO.DjVu.DjVuRenderOptions!
+static OfficeIMO.DjVu.DjVuRenderOptionsFluent.Gamma(this OfficeIMO.DjVu.DjVuRenderOptions! djVuRenderOptions, double value) -> OfficeIMO.DjVu.DjVuRenderOptions!
+static OfficeIMO.DjVu.DjVuRenderOptionsFluent.MaxMaskPaintSamples(this OfficeIMO.DjVu.DjVuRenderOptions! djVuRenderOptions, long value) -> OfficeIMO.DjVu.DjVuRenderOptions!
+static OfficeIMO.DjVu.DjVuRenderOptionsFluent.MaxPixels(this OfficeIMO.DjVu.DjVuRenderOptions! djVuRenderOptions, long value) -> OfficeIMO.DjVu.DjVuRenderOptions!
+static OfficeIMO.DjVu.DjVuRenderOptionsFluent.MaxWorkingBytes(this OfficeIMO.DjVu.DjVuRenderOptions! djVuRenderOptions, long value) -> OfficeIMO.DjVu.DjVuRenderOptions!
+static OfficeIMO.DjVu.DjVuRenderOptionsFluent.Region(this OfficeIMO.DjVu.DjVuRenderOptions! djVuRenderOptions, OfficeIMO.DjVu.DjVuRectangle? value) -> OfficeIMO.DjVu.DjVuRenderOptions!
+static OfficeIMO.DjVu.DjVuRenderOptionsFluent.RenderTimeout(this OfficeIMO.DjVu.DjVuRenderOptions! djVuRenderOptions, System.TimeSpan value) -> OfficeIMO.DjVu.DjVuRenderOptions!
+static OfficeIMO.DjVu.DjVuRenderOptionsFluent.Resampling(this OfficeIMO.DjVu.DjVuRenderOptions! djVuRenderOptions, OfficeIMO.Drawing.OfficeRasterResamplingMode value) -> OfficeIMO.DjVu.DjVuRenderOptions!
+static OfficeIMO.DjVu.DjVuRenderOptionsFluent.Rotation(this OfficeIMO.DjVu.DjVuRenderOptions! djVuRenderOptions, OfficeIMO.DjVu.DjVuImageRotation value) -> OfficeIMO.DjVu.DjVuRenderOptions!

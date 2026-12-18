@@ -49,7 +49,7 @@ Unreleased changes are checked against the API map folder of the next version, r
 
 ## What CI checks
 
-Every package records its public API in `Sources/<project>/PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt`. The release-notes workflow compares them with the base branch, so it knows when a pull request changed the API:
+Every library package records its public API in `Sources/<project>/PublicAPI.Shipped.txt` (the last release) and `PublicAPI.Unshipped.txt` (what changed since), with framework-only declarations under `PublicAPI/<framework>/`. [`Build/ApiMap/README.md`](../ApiMap/README.md#shipped-public-api-baselines) describes the files. The release-notes workflow compares them with the base branch, so it knows when a pull request changed the API:
 
 - **The API changed:** the pull request must add or edit a file in `unreleased/`.
 - **Shipped API was removed or changed** (a line removed from `PublicAPI.Shipped.txt`, or a `*REMOVED*` line added to `PublicAPI.Unshipped.txt`): one of the pull request's change files must list the upgrade notes under `breaking`.

@@ -111,7 +111,7 @@ namespace OfficeIMO.Tests {
             };
 
             using (var workbookWriter2 = ExcelDocument.CreateWriter(destination2, writeOptions2, leaveOpen: true)) {
-                await workbookWriter2.WriteTable(writeOptions2.SheetName, Rows(), Headers, Write);
+                await workbookWriter2.WriteTableAsync(writeOptions2.SheetName, Rows(), Headers, Write);
             }
 
             if (destination2.CanSeek)
@@ -276,7 +276,7 @@ namespace OfficeIMO.Tests {
                     CreateTable = false
                 };
                 using (var workbookWriter7 = ExcelDocument.CreateWriter(destination7, writeOptions7, leaveOpen: true)) {
-                    await workbookWriter7.WriteTable(writeOptions7.SheetName, Rows(), new[] { "A" }, (row, _) => row.Write(1));
+                    await workbookWriter7.WriteTableAsync(writeOptions7.SheetName, Rows(), new[] { "A" }, (row, _) => row.Write(1));
                 }
             });
             Assert.False(enumerated); Assert.True(output.CanWrite);
@@ -389,7 +389,7 @@ namespace OfficeIMO.Tests {
                     CreateTable = false
                 };
                 using (var workbookWriter11 = ExcelDocument.CreateWriter(destination11, writeOptions11, leaveOpen: true)) {
-                    await workbookWriter11.WriteTable(writeOptions11.SheetName, AsyncRows(), new[] { "Id" }, Write, cancellation.Token);
+                    await workbookWriter11.WriteTableAsync(writeOptions11.SheetName, AsyncRows(), new[] { "Id" }, Write, cancellation.Token);
                 }
             });
             else Assert.ThrowsAny<OperationCanceledException>(() => {

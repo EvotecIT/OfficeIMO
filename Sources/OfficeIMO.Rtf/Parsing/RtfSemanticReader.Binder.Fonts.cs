@@ -142,7 +142,7 @@ internal static partial class RtfSemanticReader {
                         ReadFontEmbeddingData(childGroup, data);
                     }
                 } else if (node is RtfBinary binary) {
-                    data.AddRange(binary.Data);
+                    data.AddRange(binary.Bytes);
                 } else if (node is RtfText text) {
                     AppendHexBytes(text.Text, data);
                 }
@@ -176,7 +176,7 @@ internal static partial class RtfSemanticReader {
         private static void ReadFontEmbeddingData(RtfGroup group, List<byte> data) {
             foreach (RtfNode node in group.Children) {
                 if (node is RtfBinary binary) {
-                    data.AddRange(binary.Data);
+                    data.AddRange(binary.Bytes);
                 } else if (node is RtfText text) {
                     AppendHexBytes(text.Text, data);
                 } else if (node is RtfGroup childGroup) {

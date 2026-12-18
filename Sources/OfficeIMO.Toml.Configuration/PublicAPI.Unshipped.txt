@@ -1,0 +1,24 @@
+#nullable enable
+Microsoft.Extensions.Configuration.TomlConfigurationExtensions
+OfficeIMO.Toml.Configuration.TomlConfigurationProvider
+OfficeIMO.Toml.Configuration.TomlConfigurationProvider.TomlConfigurationProvider(OfficeIMO.Toml.Configuration.TomlConfigurationSource! source) -> void
+OfficeIMO.Toml.Configuration.TomlConfigurationSource
+OfficeIMO.Toml.Configuration.TomlConfigurationSource.LoadOptions.get -> OfficeIMO.Toml.TomlLoadOptions?
+OfficeIMO.Toml.Configuration.TomlConfigurationSource.LoadOptions.set -> void
+OfficeIMO.Toml.Configuration.TomlConfigurationSource.TomlConfigurationSource() -> void
+OfficeIMO.Toml.Configuration.TomlStreamConfigurationProvider
+OfficeIMO.Toml.Configuration.TomlStreamConfigurationProvider.TomlStreamConfigurationProvider(OfficeIMO.Toml.Configuration.TomlStreamConfigurationSource! source) -> void
+OfficeIMO.Toml.Configuration.TomlStreamConfigurationSource
+OfficeIMO.Toml.Configuration.TomlStreamConfigurationSource.LoadOptions.get -> OfficeIMO.Toml.TomlLoadOptions?
+OfficeIMO.Toml.Configuration.TomlStreamConfigurationSource.LoadOptions.set -> void
+OfficeIMO.Toml.Configuration.TomlStreamConfigurationSource.TomlStreamConfigurationSource() -> void
+override OfficeIMO.Toml.Configuration.TomlConfigurationProvider.Load(System.IO.Stream! stream) -> void
+override OfficeIMO.Toml.Configuration.TomlConfigurationSource.Build(Microsoft.Extensions.Configuration.IConfigurationBuilder! builder) -> Microsoft.Extensions.Configuration.IConfigurationProvider!
+override OfficeIMO.Toml.Configuration.TomlStreamConfigurationProvider.Load(System.IO.Stream! stream) -> void
+override OfficeIMO.Toml.Configuration.TomlStreamConfigurationSource.Build(Microsoft.Extensions.Configuration.IConfigurationBuilder! builder) -> Microsoft.Extensions.Configuration.IConfigurationProvider!
+static Microsoft.Extensions.Configuration.TomlConfigurationExtensions.AddTomlFile(this Microsoft.Extensions.Configuration.IConfigurationBuilder! builder, Microsoft.Extensions.FileProviders.IFileProvider? provider, string! path, bool optional, bool reloadOnChange) -> Microsoft.Extensions.Configuration.IConfigurationBuilder!
+static Microsoft.Extensions.Configuration.TomlConfigurationExtensions.AddTomlFile(this Microsoft.Extensions.Configuration.IConfigurationBuilder! builder, System.Action<OfficeIMO.Toml.Configuration.TomlConfigurationSource!>? configureSource) -> Microsoft.Extensions.Configuration.IConfigurationBuilder!
+static Microsoft.Extensions.Configuration.TomlConfigurationExtensions.AddTomlFile(this Microsoft.Extensions.Configuration.IConfigurationBuilder! builder, string! path) -> Microsoft.Extensions.Configuration.IConfigurationBuilder!
+static Microsoft.Extensions.Configuration.TomlConfigurationExtensions.AddTomlFile(this Microsoft.Extensions.Configuration.IConfigurationBuilder! builder, string! path, bool optional) -> Microsoft.Extensions.Configuration.IConfigurationBuilder!
+static Microsoft.Extensions.Configuration.TomlConfigurationExtensions.AddTomlFile(this Microsoft.Extensions.Configuration.IConfigurationBuilder! builder, string! path, bool optional, bool reloadOnChange) -> Microsoft.Extensions.Configuration.IConfigurationBuilder!
+static Microsoft.Extensions.Configuration.TomlConfigurationExtensions.AddTomlStream(this Microsoft.Extensions.Configuration.IConfigurationBuilder! builder, System.IO.Stream! stream) -> Microsoft.Extensions.Configuration.IConfigurationBuilder!

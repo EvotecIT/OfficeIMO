@@ -1,0 +1,273 @@
+#nullable enable
+OfficeIMO.Ocr.AdaptiveOcrEngine
+OfficeIMO.Ocr.AdaptiveOcrEngine.AdaptiveOcrEngine(string! id, System.Collections.Generic.IReadOnlyList<OfficeIMO.Ocr.OcrRecognitionAttempt!>! attempts, OfficeIMO.Ocr.OcrReviewPolicy? reviewPolicy = null, System.TimeSpan? timeout = null, int maxSpans = 100000, int maxTextCharacters = 1000000, long maxInputBytes = 26214400) -> void
+OfficeIMO.Ocr.AdaptiveOcrEngine.Capabilities.get -> OfficeIMO.Ocr.OcrEngineCapabilities!
+OfficeIMO.Ocr.AdaptiveOcrEngine.Id.get -> string!
+OfficeIMO.Ocr.AdaptiveOcrEngine.RecognizeAsync(OfficeIMO.Ocr.OcrRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Ocr.OcrResult!>!
+OfficeIMO.Ocr.AdaptiveOcrEngine.RecognizeWithReviewAsync(OfficeIMO.Ocr.OcrRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Ocr.AdaptiveOcrResult!>!
+OfficeIMO.Ocr.AdaptiveOcrResult
+OfficeIMO.Ocr.AdaptiveOcrResult.Attempts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Ocr.OcrAttemptAssessment!>!
+OfficeIMO.Ocr.AdaptiveOcrResult.HasDisagreement.get -> bool
+OfficeIMO.Ocr.AdaptiveOcrResult.Quality.get -> OfficeIMO.Ocr.OcrQualityAssessment!
+OfficeIMO.Ocr.AdaptiveOcrResult.Result.get -> OfficeIMO.Ocr.OcrResult!
+OfficeIMO.Ocr.AdaptiveOcrResult.RetryIncomplete.get -> bool
+OfficeIMO.Ocr.AdaptiveOcrResult.Review.get -> OfficeIMO.Ocr.OcrReviewEvidence!
+OfficeIMO.Ocr.AdaptiveOcrResult.ReviewRecommended.get -> bool
+OfficeIMO.Ocr.AdaptiveOcrResult.SelectedAttempt.get -> int
+OfficeIMO.Ocr.DelegateOcrEngine
+OfficeIMO.Ocr.DelegateOcrEngine.Capabilities.get -> OfficeIMO.Ocr.OcrEngineCapabilities!
+OfficeIMO.Ocr.DelegateOcrEngine.DelegateOcrEngine(string! id, System.Func<OfficeIMO.Ocr.OcrRequest!, System.Threading.CancellationToken, System.Threading.Tasks.Task<OfficeIMO.Ocr.OcrResult!>!>! recognizeAsync, OfficeIMO.Ocr.OcrEngineCapabilities? capabilities = null) -> void
+OfficeIMO.Ocr.DelegateOcrEngine.Id.get -> string!
+OfficeIMO.Ocr.DelegateOcrEngine.RecognizeAsync(OfficeIMO.Ocr.OcrRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Ocr.OcrResult!>!
+OfficeIMO.Ocr.IOcrEngine
+OfficeIMO.Ocr.IOcrEngine.Capabilities.get -> OfficeIMO.Ocr.OcrEngineCapabilities!
+OfficeIMO.Ocr.IOcrEngine.Id.get -> string!
+OfficeIMO.Ocr.IOcrEngine.RecognizeAsync(OfficeIMO.Ocr.OcrRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Ocr.OcrResult!>!
+OfficeIMO.Ocr.IOcrEngineProvider
+OfficeIMO.Ocr.IOcrEngineProvider.Capabilities.get -> OfficeIMO.Ocr.OcrEngineCapabilities!
+OfficeIMO.Ocr.IOcrEngineProvider.Create(System.Collections.Generic.IReadOnlyDictionary<string!, string!>! options) -> OfficeIMO.Ocr.IOcrEngine!
+OfficeIMO.Ocr.IOcrEngineProvider.DisplayName.get -> string!
+OfficeIMO.Ocr.IOcrEngineProvider.Id.get -> string!
+OfficeIMO.Ocr.OcrAttemptAssessment
+OfficeIMO.Ocr.OcrAttemptAssessment.Elapsed.get -> System.TimeSpan
+OfficeIMO.Ocr.OcrAttemptAssessment.Name.get -> string!
+OfficeIMO.Ocr.OcrAttemptAssessment.Outcome.get -> string!
+OfficeIMO.Ocr.OcrAttemptAssessment.Quality.get -> OfficeIMO.Ocr.OcrQualityAssessment?
+OfficeIMO.Ocr.OcrCoordinateUnit
+OfficeIMO.Ocr.OcrCoordinateUnit.Normalized = 2 -> OfficeIMO.Ocr.OcrCoordinateUnit
+OfficeIMO.Ocr.OcrCoordinateUnit.Pixels = 0 -> OfficeIMO.Ocr.OcrCoordinateUnit
+OfficeIMO.Ocr.OcrCoordinateUnit.Points = 1 -> OfficeIMO.Ocr.OcrCoordinateUnit
+OfficeIMO.Ocr.OcrDiagnostic
+OfficeIMO.Ocr.OcrDiagnostic.Attributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+OfficeIMO.Ocr.OcrDiagnostic.Attributes.set -> void
+OfficeIMO.Ocr.OcrDiagnostic.Code.get -> string!
+OfficeIMO.Ocr.OcrDiagnostic.Code.set -> void
+OfficeIMO.Ocr.OcrDiagnostic.IsRecoverable.get -> bool
+OfficeIMO.Ocr.OcrDiagnostic.IsRecoverable.set -> void
+OfficeIMO.Ocr.OcrDiagnostic.Message.get -> string!
+OfficeIMO.Ocr.OcrDiagnostic.Message.set -> void
+OfficeIMO.Ocr.OcrDiagnostic.OcrDiagnostic() -> void
+OfficeIMO.Ocr.OcrDiagnostic.OmittedAttributeCount.get -> int
+OfficeIMO.Ocr.OcrDiagnostic.Severity.get -> OfficeIMO.Ocr.OcrDiagnosticSeverity
+OfficeIMO.Ocr.OcrDiagnostic.Severity.set -> void
+OfficeIMO.Ocr.OcrDiagnostic.Source.get -> string?
+OfficeIMO.Ocr.OcrDiagnostic.Source.set -> void
+OfficeIMO.Ocr.OcrDiagnosticSeverity
+OfficeIMO.Ocr.OcrDiagnosticSeverity.Error = 2 -> OfficeIMO.Ocr.OcrDiagnosticSeverity
+OfficeIMO.Ocr.OcrDiagnosticSeverity.Info = 0 -> OfficeIMO.Ocr.OcrDiagnosticSeverity
+OfficeIMO.Ocr.OcrDiagnosticSeverity.Warning = 1 -> OfficeIMO.Ocr.OcrDiagnosticSeverity
+OfficeIMO.Ocr.OcrEngineCapabilities
+OfficeIMO.Ocr.OcrEngineCapabilities.Clone() -> OfficeIMO.Ocr.OcrEngineCapabilities!
+OfficeIMO.Ocr.OcrEngineCapabilities.OcrEngineCapabilities() -> void
+OfficeIMO.Ocr.OcrEngineCapabilities.SupportedLanguages.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Ocr.OcrEngineCapabilities.SupportedLanguages.set -> void
+OfficeIMO.Ocr.OcrEngineCapabilities.SupportedMediaTypes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Ocr.OcrEngineCapabilities.SupportedMediaTypes.set -> void
+OfficeIMO.Ocr.OcrEngineCapabilities.SupportsCharacterSpans.get -> bool
+OfficeIMO.Ocr.OcrEngineCapabilities.SupportsCharacterSpans.set -> void
+OfficeIMO.Ocr.OcrEngineCapabilities.SupportsConcurrentRequests.get -> bool
+OfficeIMO.Ocr.OcrEngineCapabilities.SupportsConcurrentRequests.set -> void
+OfficeIMO.Ocr.OcrEngineCapabilities.SupportsConfidence.get -> bool
+OfficeIMO.Ocr.OcrEngineCapabilities.SupportsConfidence.set -> void
+OfficeIMO.Ocr.OcrEngineCapabilities.SupportsLineSpans.get -> bool
+OfficeIMO.Ocr.OcrEngineCapabilities.SupportsLineSpans.set -> void
+OfficeIMO.Ocr.OcrEngineCapabilities.SupportsMediaType(string? mediaType) -> bool
+OfficeIMO.Ocr.OcrEngineCapabilities.SupportsOrientationDetection.get -> bool
+OfficeIMO.Ocr.OcrEngineCapabilities.SupportsOrientationDetection.set -> void
+OfficeIMO.Ocr.OcrEngineCapabilities.SupportsWordSpans.get -> bool
+OfficeIMO.Ocr.OcrEngineCapabilities.SupportsWordSpans.set -> void
+OfficeIMO.Ocr.OcrEngineCatalog
+OfficeIMO.Ocr.OcrEngineCatalog.Create(string! id, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? options = null) -> OfficeIMO.Ocr.IOcrEngine!
+OfficeIMO.Ocr.OcrEngineCatalog.Discover() -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Ocr.OcrEngineDescriptor!>!
+OfficeIMO.Ocr.OcrEngineCatalog.OcrEngineCatalog() -> void
+OfficeIMO.Ocr.OcrEngineCatalog.Register(OfficeIMO.Ocr.IOcrEngineProvider! provider) -> OfficeIMO.Ocr.OcrEngineCatalog!
+OfficeIMO.Ocr.OcrEngineDescriptor
+OfficeIMO.Ocr.OcrEngineDescriptor.Capabilities.get -> OfficeIMO.Ocr.OcrEngineCapabilities!
+OfficeIMO.Ocr.OcrEngineDescriptor.DisplayName.get -> string!
+OfficeIMO.Ocr.OcrEngineDescriptor.Id.get -> string!
+OfficeIMO.Ocr.OcrEngineExecution
+OfficeIMO.Ocr.OcrEngineExecution.Capabilities.get -> OfficeIMO.Ocr.OcrEngineCapabilities!
+OfficeIMO.Ocr.OcrEngineExecution.Id.get -> string!
+OfficeIMO.Ocr.OcrEngineExecution.RecognizeAsync(OfficeIMO.Ocr.OcrRequest! request, System.TimeSpan timeout, OfficeIMO.Ocr.OcrResultCaptureLimits! captureLimits, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<OfficeIMO.Ocr.OcrResult!>!
+OfficeIMO.Ocr.OcrEngineExecution.RecognizeAsync(OfficeIMO.Ocr.OcrRequest! request, System.TimeSpan timeout, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Ocr.OcrResult!>!
+OfficeIMO.Ocr.OcrEngineExecution.RecognizeAttachedAsync(OfficeIMO.Ocr.OcrRequest! request, System.TimeSpan timeout, OfficeIMO.Ocr.OcrResultCaptureLimits! captureLimits, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Ocr.OcrResult!>!
+OfficeIMO.Ocr.OcrEngineExecutionException
+OfficeIMO.Ocr.OcrEngineExecutionException.Kind.get -> OfficeIMO.Ocr.OcrEngineFailureKind
+OfficeIMO.Ocr.OcrEngineFailureKind
+OfficeIMO.Ocr.OcrEngineFailureKind.InvalidResult = 1 -> OfficeIMO.Ocr.OcrEngineFailureKind
+OfficeIMO.Ocr.OcrEngineFailureKind.NonRecoverableDiagnostic = 2 -> OfficeIMO.Ocr.OcrEngineFailureKind
+OfficeIMO.Ocr.OcrEngineFailureKind.ProviderFailure = 0 -> OfficeIMO.Ocr.OcrEngineFailureKind
+OfficeIMO.Ocr.OcrEngineRunner
+OfficeIMO.Ocr.OcrEngineTimeoutException
+OfficeIMO.Ocr.OcrEngineTimeoutException.EngineId.get -> string!
+OfficeIMO.Ocr.OcrEngineTimeoutException.ProviderCallStarted.get -> bool
+OfficeIMO.Ocr.OcrEngineTimeoutException.Timeout.get -> System.TimeSpan
+OfficeIMO.Ocr.OcrOperation
+OfficeIMO.Ocr.OcrOperation.DetectOrientation = 1 -> OfficeIMO.Ocr.OcrOperation
+OfficeIMO.Ocr.OcrOperation.RecognizeText = 0 -> OfficeIMO.Ocr.OcrOperation
+OfficeIMO.Ocr.OcrOrientationResult
+OfficeIMO.Ocr.OcrOrientationResult.ClockwiseRotationDegrees.get -> int
+OfficeIMO.Ocr.OcrOrientationResult.ClockwiseRotationDegrees.set -> void
+OfficeIMO.Ocr.OcrOrientationResult.Confidence.get -> double
+OfficeIMO.Ocr.OcrOrientationResult.Confidence.set -> void
+OfficeIMO.Ocr.OcrOrientationResult.OcrOrientationResult() -> void
+OfficeIMO.Ocr.OcrOrientationResult.Script.get -> string?
+OfficeIMO.Ocr.OcrOrientationResult.Script.set -> void
+OfficeIMO.Ocr.OcrQualityAssessment
+OfficeIMO.Ocr.OcrQualityAssessment.HasOmittedSpans.get -> bool
+OfficeIMO.Ocr.OcrQualityAssessment.HasWarningsOrErrors.get -> bool
+OfficeIMO.Ocr.OcrQualityAssessment.LowConfidenceWordCount.get -> int
+OfficeIMO.Ocr.OcrQualityAssessment.MaximumUncertainWordFraction.get -> double
+OfficeIMO.Ocr.OcrQualityAssessment.MeetsThresholds.get -> bool
+OfficeIMO.Ocr.OcrQualityAssessment.MinimumWordConfidence.get -> double
+OfficeIMO.Ocr.OcrQualityAssessment.UncertainWordFraction.get -> double
+OfficeIMO.Ocr.OcrQualityAssessment.UnknownConfidenceWordCount.get -> int
+OfficeIMO.Ocr.OcrQualityAssessment.WordCount.get -> int
+OfficeIMO.Ocr.OcrRecognitionAttempt
+OfficeIMO.Ocr.OcrRecognitionAttempt.Engine.get -> OfficeIMO.Ocr.IOcrEngine!
+OfficeIMO.Ocr.OcrRecognitionAttempt.Name.get -> string!
+OfficeIMO.Ocr.OcrRecognitionAttempt.OcrRecognitionAttempt(string! name, OfficeIMO.Ocr.IOcrEngine! engine) -> void
+OfficeIMO.Ocr.OcrRegion
+OfficeIMO.Ocr.OcrRegion.Height.get -> double
+OfficeIMO.Ocr.OcrRegion.Height.set -> void
+OfficeIMO.Ocr.OcrRegion.OcrRegion() -> void
+OfficeIMO.Ocr.OcrRegion.Width.get -> double
+OfficeIMO.Ocr.OcrRegion.Width.set -> void
+OfficeIMO.Ocr.OcrRegion.X.get -> double
+OfficeIMO.Ocr.OcrRegion.X.set -> void
+OfficeIMO.Ocr.OcrRegion.Y.get -> double
+OfficeIMO.Ocr.OcrRegion.Y.set -> void
+OfficeIMO.Ocr.OcrRegionFluent
+OfficeIMO.Ocr.OcrRequest
+OfficeIMO.Ocr.OcrRequest.CandidateId.get -> string?
+OfficeIMO.Ocr.OcrRequest.CandidateId.set -> void
+OfficeIMO.Ocr.OcrRequest.CandidateKind.get -> string?
+OfficeIMO.Ocr.OcrRequest.CandidateKind.set -> void
+OfficeIMO.Ocr.OcrRequest.FileName.get -> string?
+OfficeIMO.Ocr.OcrRequest.FileName.set -> void
+OfficeIMO.Ocr.OcrRequest.Language.get -> string?
+OfficeIMO.Ocr.OcrRequest.Language.set -> void
+OfficeIMO.Ocr.OcrRequest.MediaType.get -> string!
+OfficeIMO.Ocr.OcrRequest.MediaType.set -> void
+OfficeIMO.Ocr.OcrRequest.OcrRequest() -> void
+OfficeIMO.Ocr.OcrRequest.Operation.get -> OfficeIMO.Ocr.OcrOperation
+OfficeIMO.Ocr.OcrRequest.Operation.set -> void
+OfficeIMO.Ocr.OcrRequest.PageNumber.get -> int?
+OfficeIMO.Ocr.OcrRequest.PageNumber.set -> void
+OfficeIMO.Ocr.OcrRequest.Payload.get -> byte[]!
+OfficeIMO.Ocr.OcrRequest.Payload.set -> void
+OfficeIMO.Ocr.OcrRequest.PixelHeight.get -> int?
+OfficeIMO.Ocr.OcrRequest.PixelHeight.set -> void
+OfficeIMO.Ocr.OcrRequest.PixelWidth.get -> int?
+OfficeIMO.Ocr.OcrRequest.PixelWidth.set -> void
+OfficeIMO.Ocr.OcrRequest.ProviderOptions.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+OfficeIMO.Ocr.OcrRequest.ProviderOptions.set -> void
+OfficeIMO.Ocr.OcrRequest.Region.get -> OfficeIMO.Ocr.OcrRegion?
+OfficeIMO.Ocr.OcrRequest.Region.set -> void
+OfficeIMO.Ocr.OcrRequest.RegionCoordinateUnit.get -> OfficeIMO.Ocr.OcrCoordinateUnit
+OfficeIMO.Ocr.OcrRequest.RegionCoordinateUnit.set -> void
+OfficeIMO.Ocr.OcrRequest.SourceId.get -> string?
+OfficeIMO.Ocr.OcrRequest.SourceId.set -> void
+OfficeIMO.Ocr.OcrRequest.SourceName.get -> string?
+OfficeIMO.Ocr.OcrRequest.SourceName.set -> void
+OfficeIMO.Ocr.OcrRequestFluent
+OfficeIMO.Ocr.OcrResult
+OfficeIMO.Ocr.OcrResult.Confidence.get -> double?
+OfficeIMO.Ocr.OcrResult.Confidence.set -> void
+OfficeIMO.Ocr.OcrResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Ocr.OcrDiagnostic!>!
+OfficeIMO.Ocr.OcrResult.Diagnostics.set -> void
+OfficeIMO.Ocr.OcrResult.Language.get -> string?
+OfficeIMO.Ocr.OcrResult.Language.set -> void
+OfficeIMO.Ocr.OcrResult.Model.get -> string?
+OfficeIMO.Ocr.OcrResult.Model.set -> void
+OfficeIMO.Ocr.OcrResult.OcrResult() -> void
+OfficeIMO.Ocr.OcrResult.OmittedDiagnosticCount.get -> int
+OfficeIMO.Ocr.OcrResult.OmittedSpanCount.get -> int
+OfficeIMO.Ocr.OcrResult.Orientation.get -> OfficeIMO.Ocr.OcrOrientationResult?
+OfficeIMO.Ocr.OcrResult.Orientation.set -> void
+OfficeIMO.Ocr.OcrResult.Provider.get -> string?
+OfficeIMO.Ocr.OcrResult.Provider.set -> void
+OfficeIMO.Ocr.OcrResult.Review.get -> OfficeIMO.Ocr.OcrReviewEvidence?
+OfficeIMO.Ocr.OcrResult.Spans.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Ocr.OcrTextSpan!>!
+OfficeIMO.Ocr.OcrResult.Spans.set -> void
+OfficeIMO.Ocr.OcrResult.Text.get -> string!
+OfficeIMO.Ocr.OcrResult.Text.set -> void
+OfficeIMO.Ocr.OcrResultCaptureLimits
+OfficeIMO.Ocr.OcrResultCaptureLimits.MaxDiagnosticAttributes.get -> int
+OfficeIMO.Ocr.OcrResultCaptureLimits.MaxDiagnostics.get -> int
+OfficeIMO.Ocr.OcrResultCaptureLimits.MaxSpans.get -> int
+OfficeIMO.Ocr.OcrResultCaptureLimits.OcrResultCaptureLimits(int maxSpans = 2147483647, int maxDiagnostics = 2147483647, int maxDiagnosticAttributes = 2147483647) -> void
+OfficeIMO.Ocr.OcrRetryMode
+OfficeIMO.Ocr.OcrRetryMode.CompareAll = 1 -> OfficeIMO.Ocr.OcrRetryMode
+OfficeIMO.Ocr.OcrRetryMode.WhenUncertain = 0 -> OfficeIMO.Ocr.OcrRetryMode
+OfficeIMO.Ocr.OcrReviewEvidence
+OfficeIMO.Ocr.OcrReviewEvidence.ComparisonIncomplete.get -> bool
+OfficeIMO.Ocr.OcrReviewEvidence.CompletedAttempts.get -> int
+OfficeIMO.Ocr.OcrReviewEvidence.HasDisagreement.get -> bool
+OfficeIMO.Ocr.OcrReviewEvidence.Quality.get -> OfficeIMO.Ocr.OcrQualityAssessment!
+OfficeIMO.Ocr.OcrReviewEvidence.Status.get -> OfficeIMO.Ocr.OcrReviewStatus
+OfficeIMO.Ocr.OcrReviewPolicy
+OfficeIMO.Ocr.OcrReviewPolicy.Assess(OfficeIMO.Ocr.OcrResult! result) -> OfficeIMO.Ocr.OcrQualityAssessment!
+OfficeIMO.Ocr.OcrReviewPolicy.MaximumUncertainWordFraction.get -> double
+OfficeIMO.Ocr.OcrReviewPolicy.MinimumRetainedWordRatio.get -> double
+OfficeIMO.Ocr.OcrReviewPolicy.MinimumWordConfidence.get -> double
+OfficeIMO.Ocr.OcrReviewPolicy.MinimumWordCount.get -> int
+OfficeIMO.Ocr.OcrReviewPolicy.OcrReviewPolicy(OfficeIMO.Ocr.OcrRetryMode retryMode, double minimumWordConfidence = 0.8, double maximumUncertainWordFraction = 0.1, int minimumWordCount = 1, double minimumRetainedWordRatio = 0.9) -> void
+OfficeIMO.Ocr.OcrReviewPolicy.OcrReviewPolicy(double minimumWordConfidence = 0.8, double maximumUncertainWordFraction = 0.1, int minimumWordCount = 1, double minimumRetainedWordRatio = 0.9) -> void
+OfficeIMO.Ocr.OcrReviewPolicy.RetryMode.get -> OfficeIMO.Ocr.OcrRetryMode
+OfficeIMO.Ocr.OcrReviewStatus
+OfficeIMO.Ocr.OcrReviewStatus.ChecksPassed = 1 -> OfficeIMO.Ocr.OcrReviewStatus
+OfficeIMO.Ocr.OcrReviewStatus.ReviewRecommended = 2 -> OfficeIMO.Ocr.OcrReviewStatus
+OfficeIMO.Ocr.OcrReviewStatus.Unassessed = 0 -> OfficeIMO.Ocr.OcrReviewStatus
+OfficeIMO.Ocr.OcrTextSpan
+OfficeIMO.Ocr.OcrTextSpan.BlockId.get -> string?
+OfficeIMO.Ocr.OcrTextSpan.BlockId.set -> void
+OfficeIMO.Ocr.OcrTextSpan.Confidence.get -> double?
+OfficeIMO.Ocr.OcrTextSpan.Confidence.set -> void
+OfficeIMO.Ocr.OcrTextSpan.CoordinateUnit.get -> OfficeIMO.Ocr.OcrCoordinateUnit
+OfficeIMO.Ocr.OcrTextSpan.CoordinateUnit.set -> void
+OfficeIMO.Ocr.OcrTextSpan.Language.get -> string?
+OfficeIMO.Ocr.OcrTextSpan.Language.set -> void
+OfficeIMO.Ocr.OcrTextSpan.Level.get -> OfficeIMO.Ocr.OcrTextSpanLevel
+OfficeIMO.Ocr.OcrTextSpan.Level.set -> void
+OfficeIMO.Ocr.OcrTextSpan.LineId.get -> string?
+OfficeIMO.Ocr.OcrTextSpan.LineId.set -> void
+OfficeIMO.Ocr.OcrTextSpan.OcrTextSpan() -> void
+OfficeIMO.Ocr.OcrTextSpan.PageNumber.get -> int?
+OfficeIMO.Ocr.OcrTextSpan.PageNumber.set -> void
+OfficeIMO.Ocr.OcrTextSpan.ParagraphId.get -> string?
+OfficeIMO.Ocr.OcrTextSpan.ParagraphId.set -> void
+OfficeIMO.Ocr.OcrTextSpan.Region.get -> OfficeIMO.Ocr.OcrRegion?
+OfficeIMO.Ocr.OcrTextSpan.Region.set -> void
+OfficeIMO.Ocr.OcrTextSpan.Sequence.get -> int
+OfficeIMO.Ocr.OcrTextSpan.Sequence.set -> void
+OfficeIMO.Ocr.OcrTextSpan.Text.get -> string!
+OfficeIMO.Ocr.OcrTextSpan.Text.set -> void
+OfficeIMO.Ocr.OcrTextSpanLevel
+OfficeIMO.Ocr.OcrTextSpanLevel.Character = 3 -> OfficeIMO.Ocr.OcrTextSpanLevel
+OfficeIMO.Ocr.OcrTextSpanLevel.Line = 1 -> OfficeIMO.Ocr.OcrTextSpanLevel
+OfficeIMO.Ocr.OcrTextSpanLevel.Word = 2 -> OfficeIMO.Ocr.OcrTextSpanLevel
+static OfficeIMO.Ocr.OcrEngineRunner.CreateExecution(OfficeIMO.Ocr.IOcrEngine! engine) -> OfficeIMO.Ocr.OcrEngineExecution!
+static OfficeIMO.Ocr.OcrEngineRunner.GetValidatedEngineId(OfficeIMO.Ocr.IOcrEngine! engine) -> string!
+static OfficeIMO.Ocr.OcrEngineRunner.MaxEngineIdCharacters.get -> int
+static OfficeIMO.Ocr.OcrEngineRunner.RecognizeAsync(OfficeIMO.Ocr.IOcrEngine! engine, OfficeIMO.Ocr.OcrRequest! request, System.TimeSpan timeout, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Ocr.OcrResult!>!
+static OfficeIMO.Ocr.OcrRegionFluent.Height(this OfficeIMO.Ocr.OcrRegion! ocrRegion, double value) -> OfficeIMO.Ocr.OcrRegion!
+static OfficeIMO.Ocr.OcrRegionFluent.Width(this OfficeIMO.Ocr.OcrRegion! ocrRegion, double value) -> OfficeIMO.Ocr.OcrRegion!
+static OfficeIMO.Ocr.OcrRegionFluent.X(this OfficeIMO.Ocr.OcrRegion! ocrRegion, double value) -> OfficeIMO.Ocr.OcrRegion!
+static OfficeIMO.Ocr.OcrRegionFluent.Y(this OfficeIMO.Ocr.OcrRegion! ocrRegion, double value) -> OfficeIMO.Ocr.OcrRegion!
+static OfficeIMO.Ocr.OcrRequestFluent.CandidateId(this OfficeIMO.Ocr.OcrRequest! ocrRequest, string? value) -> OfficeIMO.Ocr.OcrRequest!
+static OfficeIMO.Ocr.OcrRequestFluent.CandidateKind(this OfficeIMO.Ocr.OcrRequest! ocrRequest, string? value) -> OfficeIMO.Ocr.OcrRequest!
+static OfficeIMO.Ocr.OcrRequestFluent.FileName(this OfficeIMO.Ocr.OcrRequest! ocrRequest, string? value) -> OfficeIMO.Ocr.OcrRequest!
+static OfficeIMO.Ocr.OcrRequestFluent.Language(this OfficeIMO.Ocr.OcrRequest! ocrRequest, string? value) -> OfficeIMO.Ocr.OcrRequest!
+static OfficeIMO.Ocr.OcrRequestFluent.MediaType(this OfficeIMO.Ocr.OcrRequest! ocrRequest, string! value) -> OfficeIMO.Ocr.OcrRequest!
+static OfficeIMO.Ocr.OcrRequestFluent.Operation(this OfficeIMO.Ocr.OcrRequest! ocrRequest, OfficeIMO.Ocr.OcrOperation value) -> OfficeIMO.Ocr.OcrRequest!
+static OfficeIMO.Ocr.OcrRequestFluent.PageNumber(this OfficeIMO.Ocr.OcrRequest! ocrRequest, int? value) -> OfficeIMO.Ocr.OcrRequest!
+static OfficeIMO.Ocr.OcrRequestFluent.Payload(this OfficeIMO.Ocr.OcrRequest! ocrRequest, byte[]! value) -> OfficeIMO.Ocr.OcrRequest!
+static OfficeIMO.Ocr.OcrRequestFluent.PixelHeight(this OfficeIMO.Ocr.OcrRequest! ocrRequest, int? value) -> OfficeIMO.Ocr.OcrRequest!
+static OfficeIMO.Ocr.OcrRequestFluent.PixelWidth(this OfficeIMO.Ocr.OcrRequest! ocrRequest, int? value) -> OfficeIMO.Ocr.OcrRequest!
+static OfficeIMO.Ocr.OcrRequestFluent.ProviderOptions(this OfficeIMO.Ocr.OcrRequest! ocrRequest, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! value) -> OfficeIMO.Ocr.OcrRequest!
+static OfficeIMO.Ocr.OcrRequestFluent.Region(this OfficeIMO.Ocr.OcrRequest! ocrRequest, OfficeIMO.Ocr.OcrRegion? value) -> OfficeIMO.Ocr.OcrRequest!
+static OfficeIMO.Ocr.OcrRequestFluent.Region(this OfficeIMO.Ocr.OcrRequest! ocrRequest, System.Action<OfficeIMO.Ocr.OcrRegion!>! configure) -> OfficeIMO.Ocr.OcrRequest!
+static OfficeIMO.Ocr.OcrRequestFluent.RegionCoordinateUnit(this OfficeIMO.Ocr.OcrRequest! ocrRequest, OfficeIMO.Ocr.OcrCoordinateUnit value) -> OfficeIMO.Ocr.OcrRequest!
+static OfficeIMO.Ocr.OcrRequestFluent.SourceId(this OfficeIMO.Ocr.OcrRequest! ocrRequest, string? value) -> OfficeIMO.Ocr.OcrRequest!
+static OfficeIMO.Ocr.OcrRequestFluent.SourceName(this OfficeIMO.Ocr.OcrRequest! ocrRequest, string? value) -> OfficeIMO.Ocr.OcrRequest!

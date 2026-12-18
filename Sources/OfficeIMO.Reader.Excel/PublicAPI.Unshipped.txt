@@ -1,0 +1,45 @@
+#nullable enable
+OfficeIMO.Reader.Excel.ExcelDocumentReaderExtensions
+OfficeIMO.Reader.Excel.OfficeDocumentReaderBuilderExcelExtensions
+OfficeIMO.Reader.Excel.ReaderExcelCellText
+OfficeIMO.Reader.Excel.ReaderExcelCellText.Formatted = 0 -> OfficeIMO.Reader.Excel.ReaderExcelCellText
+OfficeIMO.Reader.Excel.ReaderExcelCellText.Raw = 1 -> OfficeIMO.Reader.Excel.ReaderExcelCellText
+OfficeIMO.Reader.Excel.ReaderExcelOptions
+OfficeIMO.Reader.Excel.ReaderExcelOptions.A1Range.get -> string?
+OfficeIMO.Reader.Excel.ReaderExcelOptions.A1Range.set -> void
+OfficeIMO.Reader.Excel.ReaderExcelOptions.CellText.get -> OfficeIMO.Reader.Excel.ReaderExcelCellText
+OfficeIMO.Reader.Excel.ReaderExcelOptions.CellText.set -> void
+OfficeIMO.Reader.Excel.ReaderExcelOptions.CellTextCulture.get -> System.Globalization.CultureInfo!
+OfficeIMO.Reader.Excel.ReaderExcelOptions.CellTextCulture.set -> void
+OfficeIMO.Reader.Excel.ReaderExcelOptions.ChunkRows.get -> int
+OfficeIMO.Reader.Excel.ReaderExcelOptions.ChunkRows.set -> void
+OfficeIMO.Reader.Excel.ReaderExcelOptions.HasHeaderRow.get -> bool
+OfficeIMO.Reader.Excel.ReaderExcelOptions.HasHeaderRow.set -> void
+OfficeIMO.Reader.Excel.ReaderExcelOptions.LegacyImport.get -> OfficeIMO.Excel.Legacy.SpreadsheetImportOptions?
+OfficeIMO.Reader.Excel.ReaderExcelOptions.LegacyImport.set -> void
+OfficeIMO.Reader.Excel.ReaderExcelOptions.ReadOptions.get -> OfficeIMO.Excel.ExcelReaderOptions?
+OfficeIMO.Reader.Excel.ReaderExcelOptions.ReadOptions.set -> void
+OfficeIMO.Reader.Excel.ReaderExcelOptions.ReaderExcelOptions() -> void
+OfficeIMO.Reader.Excel.ReaderExcelOptions.SheetName.get -> string?
+OfficeIMO.Reader.Excel.ReaderExcelOptions.SheetName.set -> void
+OfficeIMO.Reader.Excel.ReaderExcelOptions.SheetNumber.get -> int?
+OfficeIMO.Reader.Excel.ReaderExcelOptions.SheetNumber.set -> void
+OfficeIMO.Reader.Excel.ReaderExcelOptionsFluent
+const OfficeIMO.Reader.Excel.OfficeDocumentReaderBuilderExcelExtensions.HandlerId = "officeimo.reader.excel" -> string!
+const OfficeIMO.Reader.Excel.OfficeDocumentReaderBuilderExcelExtensions.LegacyHandlerId = "officeimo.reader.excel.legacy" -> string!
+static OfficeIMO.Reader.Excel.ExcelDocumentReaderExtensions.ReadDocument(this OfficeIMO.Excel.ExcelDocument! document, string? sourceName = null, OfficeIMO.Reader.ReaderOptions? options = null, OfficeIMO.Reader.Excel.ReaderExcelOptions? formatOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reader.OfficeDocumentReadResult!
+static OfficeIMO.Reader.Excel.OfficeDocumentReaderBuilderExcelExtensions.AddExcelAndLegacyHandlers(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.Excel.ReaderExcelOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.Excel.OfficeDocumentReaderBuilderExcelExtensions.AddExcelHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.Excel.ReaderExcelOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.Excel.OfficeDocumentReaderBuilderExcelExtensions.AddLegacySpreadsheetHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.Excel.ReaderExcelOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.Excel.ReaderExcelOptionsFluent.A1Range(this OfficeIMO.Reader.Excel.ReaderExcelOptions! readerExcelOptions, string? value) -> OfficeIMO.Reader.Excel.ReaderExcelOptions!
+static OfficeIMO.Reader.Excel.ReaderExcelOptionsFluent.CellText(this OfficeIMO.Reader.Excel.ReaderExcelOptions! readerExcelOptions, OfficeIMO.Reader.Excel.ReaderExcelCellText value) -> OfficeIMO.Reader.Excel.ReaderExcelOptions!
+static OfficeIMO.Reader.Excel.ReaderExcelOptionsFluent.CellTextCulture(this OfficeIMO.Reader.Excel.ReaderExcelOptions! readerExcelOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Reader.Excel.ReaderExcelOptions!
+static OfficeIMO.Reader.Excel.ReaderExcelOptionsFluent.CellTextCulture(this OfficeIMO.Reader.Excel.ReaderExcelOptions! readerExcelOptions, System.Globalization.CultureInfo! value) -> OfficeIMO.Reader.Excel.ReaderExcelOptions!
+static OfficeIMO.Reader.Excel.ReaderExcelOptionsFluent.ChunkRows(this OfficeIMO.Reader.Excel.ReaderExcelOptions! readerExcelOptions, int value) -> OfficeIMO.Reader.Excel.ReaderExcelOptions!
+static OfficeIMO.Reader.Excel.ReaderExcelOptionsFluent.HasHeaderRow(this OfficeIMO.Reader.Excel.ReaderExcelOptions! readerExcelOptions, bool value = true) -> OfficeIMO.Reader.Excel.ReaderExcelOptions!
+static OfficeIMO.Reader.Excel.ReaderExcelOptionsFluent.LegacyImport(this OfficeIMO.Reader.Excel.ReaderExcelOptions! readerExcelOptions, OfficeIMO.Excel.Legacy.SpreadsheetImportOptions? value) -> OfficeIMO.Reader.Excel.ReaderExcelOptions!
+static OfficeIMO.Reader.Excel.ReaderExcelOptionsFluent.LegacyImport(this OfficeIMO.Reader.Excel.ReaderExcelOptions! readerExcelOptions, System.Action<OfficeIMO.Excel.Legacy.SpreadsheetImportOptions!>! configure) -> OfficeIMO.Reader.Excel.ReaderExcelOptions!
+static OfficeIMO.Reader.Excel.ReaderExcelOptionsFluent.ReadOptions(this OfficeIMO.Reader.Excel.ReaderExcelOptions! readerExcelOptions, OfficeIMO.Excel.ExcelReaderOptions? value) -> OfficeIMO.Reader.Excel.ReaderExcelOptions!
+static OfficeIMO.Reader.Excel.ReaderExcelOptionsFluent.ReadOptions(this OfficeIMO.Reader.Excel.ReaderExcelOptions! readerExcelOptions, System.Action<OfficeIMO.Excel.ExcelReaderOptions!>! configure) -> OfficeIMO.Reader.Excel.ReaderExcelOptions!
+static OfficeIMO.Reader.Excel.ReaderExcelOptionsFluent.SheetName(this OfficeIMO.Reader.Excel.ReaderExcelOptions! readerExcelOptions, string? value) -> OfficeIMO.Reader.Excel.ReaderExcelOptions!
+static OfficeIMO.Reader.Excel.ReaderExcelOptionsFluent.SheetNumber(this OfficeIMO.Reader.Excel.ReaderExcelOptions! readerExcelOptions, int? value) -> OfficeIMO.Reader.Excel.ReaderExcelOptions!

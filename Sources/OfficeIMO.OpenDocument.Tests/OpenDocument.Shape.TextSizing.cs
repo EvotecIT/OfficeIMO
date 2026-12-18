@@ -129,7 +129,7 @@ public sealed class OpenDocumentShapeTextSizingTests {
             string rendered = string.Concat(XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(result.Value))
                 .Descendants(XNamespace.Get("http://www.w3.org/2000/svg") + "text").Select(e => e.Value));
             Assert.Equal(OdfTextFittingTestFonts.Body, rendered);
-            Assert.Equal(OdfTextFittingTestFonts.Create(wide), Assert.Single(result.Value.Fonts.Faces).Data);
+            Assert.Equal(OdfTextFittingTestFonts.Create(wide), Assert.Single(result.Value.Fonts.Faces).Bytes);
         }
         Assert.True(heights[1] > heights[0]);
     }

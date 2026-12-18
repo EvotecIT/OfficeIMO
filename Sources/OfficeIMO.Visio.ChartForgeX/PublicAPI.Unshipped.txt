@@ -1,0 +1,131 @@
+#nullable enable
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookLink
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookLink.Description.get -> string?
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookLink.Description.set -> void
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookLink.OfficeVisioVisualBookLink(int sourcePageNumber, string! sourceEntityId, int targetPageNumber, string! targetEntityId, string? relationshipId = null) -> void
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookLink.RelationshipId.get -> string?
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookLink.ReturnDescription.get -> string?
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookLink.ReturnDescription.set -> void
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookLink.SourceEntityId.get -> string!
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookLink.SourcePageNumber.get -> int
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookLink.TargetEntityId.get -> string!
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookLink.TargetPageNumber.get -> int
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookLinkFluent
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookNavigationResult
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookNavigationResult.Hyperlink.get -> OfficeIMO.Visio.VisioHyperlink!
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookNavigationResult.IsReturnLink.get -> bool
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookNavigationResult.RelationshipIds.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookNavigationResult.SourceEntityId.get -> string!
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookNavigationResult.SourcePageNumber.get -> int
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookNavigationResult.TargetEntityId.get -> string!
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookNavigationResult.TargetPageNumber.get -> int
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions.IncludeNavigationShapeData.get -> bool
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions.IncludeNavigationShapeData.set -> void
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions.IncludeReturnLinks.get -> bool
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions.IncludeReturnLinks.set -> void
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions.Links.get -> System.Collections.Generic.IList<OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookLink!>!
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions.Links.set -> void
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions.MaxNavigationLinksPerEntity.get -> int
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions.MaxNavigationLinksPerEntity.set -> void
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions.MaxRelationshipIdCharactersPerNavigation.get -> int
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions.MaxRelationshipIdCharactersPerNavigation.set -> void
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions.MaxRelationshipIdsPerNavigation.get -> int
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions.MaxRelationshipIdsPerNavigation.set -> void
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions.MaxRequestedLinks.get -> int
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions.MaxRequestedLinks.set -> void
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions.OfficeVisioVisualBookOptions() -> void
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions.PageOptions.get -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions?
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions.PageOptions.set -> void
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptionsFluent
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookResult
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookResult.CoalescedNavigationCount.get -> int
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookResult.Document.get -> OfficeIMO.Visio.VisioDocument!
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookResult.Navigations.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookNavigationResult!>!
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookResult.OmittedNavigationCount.get -> int
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookResult.Pages.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualConversionResult!>!
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookResult.RequestedNavigationCount.get -> int
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualConversionExtensions
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualConversionReport
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualConversionReport.AllProjectedObjectsEditable.get -> bool
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualConversionReport.AnnotationCount.get -> int
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualConversionReport.ArtifactKind.get -> ChartForgeX.VisualArtifacts.VisualArtifactKind
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualConversionReport.EdgeCount.get -> int
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualConversionReport.GroupCount.get -> int
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualConversionReport.NodeCount.get -> int
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualConversionReport.Projection.get -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualProjectionKind
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualConversionReport.SemanticFamily.get -> ChartForgeX.VisualArtifacts.VisualArtifactInterchangeFamily
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualConversionResult
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualConversionResult.Document.get -> OfficeIMO.Visio.VisioDocument!
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualConversionResult.Envelope.get -> ChartForgeX.VisualArtifacts.VisualArtifactInterchangeEnvelope!
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualConversionResult.Page.get -> OfficeIMO.Visio.VisioPage!
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualConversionResult.Report.get -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualConversionReport!
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualLayoutMode
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualLayoutMode.Auto = 0 -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualLayoutMode
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualLayoutMode.Preserve = 1 -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualLayoutMode
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualLayoutMode.Reflow = 2 -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualLayoutMode
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions.Clone() -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions!
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions.Dpi.get -> double
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions.Dpi.set -> void
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions.IncludeGroups.get -> bool
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions.IncludeGroups.set -> void
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions.IncludeHyperlinks.get -> bool
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions.IncludeHyperlinks.set -> void
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions.IncludeShapeData.get -> bool
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions.IncludeShapeData.set -> void
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions.IncludeTitle.get -> bool
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions.IncludeTitle.set -> void
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions.LayoutMode.get -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualLayoutMode
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions.LayoutMode.set -> void
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions.NativeTheme.get -> OfficeIMO.Visio.VisioStyleTheme?
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions.NativeTheme.set -> void
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions.OfficeVisioVisualOptions() -> void
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions.PageName.get -> string!
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions.PageName.set -> void
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions.RenderOptions.get -> ChartForgeX.VisualArtifacts.VisualArtifactRenderOptions?
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions.RenderOptions.set -> void
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions.UseNativeShapeGroups.get -> bool
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions.UseNativeShapeGroups.set -> void
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions.UseNaturalPageSize.get -> bool
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions.UseNaturalPageSize.set -> void
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptionsFluent
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualProjectionKind
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualProjectionKind.FlowGraph = 1 -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualProjectionKind
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualProjectionKind.Graph = 0 -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualProjectionKind
+OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualProjectionKind.Sequence = 2 -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualProjectionKind
+override OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualConversionReport.HasLoss.get -> bool
+static OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookLinkFluent.Description(this OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookLink! officeVisioVisualBookLink, string? value) -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookLink!
+static OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookLinkFluent.ReturnDescription(this OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookLink! officeVisioVisualBookLink, string? value) -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookLink!
+static OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptionsFluent.IncludeNavigationShapeData(this OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions! officeVisioVisualBookOptions, bool value = true) -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions!
+static OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptionsFluent.IncludeReturnLinks(this OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions! officeVisioVisualBookOptions, bool value = true) -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions!
+static OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptionsFluent.Link(this OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions! officeVisioVisualBookOptions, OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookLink! item) -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions!
+static OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptionsFluent.Links(this OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions! officeVisioVisualBookOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookLink!>! items) -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions!
+static OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptionsFluent.MaxNavigationLinksPerEntity(this OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions! officeVisioVisualBookOptions, int value) -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions!
+static OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptionsFluent.MaxRelationshipIdCharactersPerNavigation(this OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions! officeVisioVisualBookOptions, int value) -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions!
+static OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptionsFluent.MaxRelationshipIdsPerNavigation(this OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions! officeVisioVisualBookOptions, int value) -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions!
+static OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptionsFluent.MaxRequestedLinks(this OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions! officeVisioVisualBookOptions, int value) -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions!
+static OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptionsFluent.PageOptions(this OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions! officeVisioVisualBookOptions, OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions? value) -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions!
+static OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptionsFluent.PageOptions(this OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions! officeVisioVisualBookOptions, System.Action<OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions!>! configure) -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions!
+static OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualConversionExtensions.ToVisio(this ChartForgeX.VisualArtifacts.VisualArtifact! artifact, OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualConversionResult!
+static OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualConversionExtensions.ToVisio(this ChartForgeX.VisualArtifacts.VisualArtifactInterchangeEnvelope! envelope, OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualConversionResult!
+static OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualConversionExtensions.ToVisio(this byte[]! interchangeJson, OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualConversionResult!
+static OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualConversionExtensions.ToVisioBook(this System.Collections.Generic.IEnumerable<ChartForgeX.VisualArtifacts.VisualArtifactInterchangeEnvelope!>! envelopes, OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualBookResult!
+static OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptionsFluent.Configure(this OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions! officeVisioVisualOptions, System.Action<OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions!>! configure) -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions!
+static OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptionsFluent.Dpi(this OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions! officeVisioVisualOptions, double value) -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions!
+static OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptionsFluent.FileConflict(this OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions! officeVisioVisualOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions!
+static OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptionsFluent.IncludeGroups(this OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions! officeVisioVisualOptions, bool value = true) -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions!
+static OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptionsFluent.IncludeHyperlinks(this OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions! officeVisioVisualOptions, bool value = true) -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions!
+static OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptionsFluent.IncludeShapeData(this OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions! officeVisioVisualOptions, bool value = true) -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions!
+static OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptionsFluent.IncludeTitle(this OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions! officeVisioVisualOptions, bool value = true) -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions!
+static OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptionsFluent.LayoutMode(this OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions! officeVisioVisualOptions, OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualLayoutMode value) -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions!
+static OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptionsFluent.LossPolicy(this OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions! officeVisioVisualOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions!
+static OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptionsFluent.MaxOutputBytes(this OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions! officeVisioVisualOptions, long value) -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions!
+static OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptionsFluent.NativeTheme(this OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions! officeVisioVisualOptions, OfficeIMO.Visio.VisioStyleTheme? value) -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions!
+static OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptionsFluent.NativeTheme(this OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions! officeVisioVisualOptions, System.Action<OfficeIMO.Visio.VisioStyleTheme!>! configure) -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions!
+static OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptionsFluent.PageName(this OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions! officeVisioVisualOptions, string! value) -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions!
+static OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptionsFluent.Progress(this OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions! officeVisioVisualOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions!
+static OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptionsFluent.RenderOptions(this OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions! officeVisioVisualOptions, ChartForgeX.VisualArtifacts.VisualArtifactRenderOptions? value) -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions!
+static OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptionsFluent.RenderOptions(this OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions! officeVisioVisualOptions, System.Action<ChartForgeX.VisualArtifacts.VisualArtifactRenderOptions!>! configure) -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions!
+static OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptionsFluent.UseNativeShapeGroups(this OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions! officeVisioVisualOptions, bool value = true) -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions!
+static OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptionsFluent.UseNaturalPageSize(this OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions! officeVisioVisualOptions, bool value = true) -> OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualOptions!

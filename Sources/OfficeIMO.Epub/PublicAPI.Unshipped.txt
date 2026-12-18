@@ -1,0 +1,845 @@
+#nullable enable
+OfficeIMO.Epub.EpubAccessibilityMetadata
+OfficeIMO.Epub.EpubAccessibilityMetadata.AccessModes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Epub.EpubAccessibilityMetadata.AccessModes.set -> void
+OfficeIMO.Epub.EpubAccessibilityMetadata.EpubAccessibilityMetadata() -> void
+OfficeIMO.Epub.EpubAccessibilityMetadata.Features.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Epub.EpubAccessibilityMetadata.Features.set -> void
+OfficeIMO.Epub.EpubAccessibilityMetadata.Hazards.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Epub.EpubAccessibilityMetadata.Hazards.set -> void
+OfficeIMO.Epub.EpubAccessibilityMetadata.SufficientAccessModes.get -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string!>!>!
+OfficeIMO.Epub.EpubAccessibilityMetadata.SufficientAccessModes.set -> void
+OfficeIMO.Epub.EpubAccessibilityMetadata.Summary.get -> string?
+OfficeIMO.Epub.EpubAccessibilityMetadata.Summary.set -> void
+OfficeIMO.Epub.EpubAccessibilityMetadataFluent
+OfficeIMO.Epub.EpubChapter
+OfficeIMO.Epub.EpubChapter.BaseHref.get -> string?
+OfficeIMO.Epub.EpubChapter.Encryption.get -> OfficeIMO.Epub.EpubEncryptionInfo?
+OfficeIMO.Epub.EpubChapter.EpubChapter() -> void
+OfficeIMO.Epub.EpubChapter.HasStructuredContent.get -> bool
+OfficeIMO.Epub.EpubChapter.Html.get -> string?
+OfficeIMO.Epub.EpubChapter.IsFixedLayout.get -> bool
+OfficeIMO.Epub.EpubChapter.IsLinear.get -> bool?
+OfficeIMO.Epub.EpubChapter.ManifestId.get -> string?
+OfficeIMO.Epub.EpubChapter.MediaType.get -> string?
+OfficeIMO.Epub.EpubChapter.Order.get -> int
+OfficeIMO.Epub.EpubChapter.Path.get -> string!
+OfficeIMO.Epub.EpubChapter.RenditionLayout.get -> OfficeIMO.Epub.EpubRenditionLayout?
+OfficeIMO.Epub.EpubChapter.SpineIndex.get -> int?
+OfficeIMO.Epub.EpubChapter.Text.get -> string!
+OfficeIMO.Epub.EpubChapter.Title.get -> string?
+OfficeIMO.Epub.EpubChapterMergeOptions
+OfficeIMO.Epub.EpubChapterMergeOptions.EpubChapterMergeOptions() -> void
+OfficeIMO.Epub.EpubChapterMergeOptions.PreserveBodyScopes.get -> bool
+OfficeIMO.Epub.EpubChapterMergeOptions.PreserveBodyScopes.set -> void
+OfficeIMO.Epub.EpubChapterMergeOptions.PreserveDocumentMatter.get -> bool
+OfficeIMO.Epub.EpubChapterMergeOptions.PreserveDocumentMatter.set -> void
+OfficeIMO.Epub.EpubChapterMergeOptions.PreserveSecondChapterLanguageAndDirection.get -> bool
+OfficeIMO.Epub.EpubChapterMergeOptions.PreserveSecondChapterLanguageAndDirection.set -> void
+OfficeIMO.Epub.EpubChapterMergeOptions.RetargetPackageRefinements.get -> bool
+OfficeIMO.Epub.EpubChapterMergeOptions.RetargetPackageRefinements.set -> void
+OfficeIMO.Epub.EpubChapterMergeOptions.RewriteChapterSelectors.get -> bool
+OfficeIMO.Epub.EpubChapterMergeOptions.RewriteChapterSelectors.set -> void
+OfficeIMO.Epub.EpubChapterMergeOptions.SecondChapterIdMap.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+OfficeIMO.Epub.EpubChapterMergeOptions.SecondChapterIdMap.set -> void
+OfficeIMO.Epub.EpubChapterMergeOptions.StylePolicy.get -> OfficeIMO.Epub.EpubChapterMergeStylePolicy
+OfficeIMO.Epub.EpubChapterMergeOptions.StylePolicy.set -> void
+OfficeIMO.Epub.EpubChapterMergeOptionsFluent
+OfficeIMO.Epub.EpubChapterMergeStylePolicy
+OfficeIMO.Epub.EpubChapterMergeStylePolicy.AppendSecondStyles = 1 -> OfficeIMO.Epub.EpubChapterMergeStylePolicy
+OfficeIMO.Epub.EpubChapterMergeStylePolicy.RequireEquivalent = 0 -> OfficeIMO.Epub.EpubChapterMergeStylePolicy
+OfficeIMO.Epub.EpubCollectionKind
+OfficeIMO.Epub.EpubCollectionKind.Series = 0 -> OfficeIMO.Epub.EpubCollectionKind
+OfficeIMO.Epub.EpubCollectionKind.Set = 1 -> OfficeIMO.Epub.EpubCollectionKind
+OfficeIMO.Epub.EpubCollectionMetadata
+OfficeIMO.Epub.EpubCollectionMetadata.EpubCollectionMetadata() -> void
+OfficeIMO.Epub.EpubCollectionMetadata.FileAs.get -> string?
+OfficeIMO.Epub.EpubCollectionMetadata.FileAs.set -> void
+OfficeIMO.Epub.EpubCollectionMetadata.Kind.get -> OfficeIMO.Epub.EpubCollectionKind
+OfficeIMO.Epub.EpubCollectionMetadata.Kind.set -> void
+OfficeIMO.Epub.EpubCollectionMetadata.Language.get -> string?
+OfficeIMO.Epub.EpubCollectionMetadata.Language.set -> void
+OfficeIMO.Epub.EpubCollectionMetadata.Name.get -> string!
+OfficeIMO.Epub.EpubCollectionMetadata.Name.set -> void
+OfficeIMO.Epub.EpubCollectionMetadata.Position.get -> System.Collections.Generic.IReadOnlyList<uint>!
+OfficeIMO.Epub.EpubCollectionMetadata.Position.set -> void
+OfficeIMO.Epub.EpubCollectionMetadataFluent
+OfficeIMO.Epub.EpubContentEdit
+OfficeIMO.Epub.EpubContentEdit.ElementId.get -> string!
+OfficeIMO.Epub.EpubContentEdit.EpubContentEdit(string! manifestId, string! elementId, System.Xml.Linq.XElement! expected, System.Xml.Linq.XElement? replacement) -> void
+OfficeIMO.Epub.EpubContentEdit.Expected.get -> System.Xml.Linq.XElement!
+OfficeIMO.Epub.EpubContentEdit.ManifestId.get -> string!
+OfficeIMO.Epub.EpubContentEdit.Replacement.get -> System.Xml.Linq.XElement?
+OfficeIMO.Epub.EpubContributorMetadata
+OfficeIMO.Epub.EpubContributorMetadata.EpubContributorMetadata() -> void
+OfficeIMO.Epub.EpubContributorMetadata.FileAs.get -> string?
+OfficeIMO.Epub.EpubContributorMetadata.FileAs.set -> void
+OfficeIMO.Epub.EpubContributorMetadata.Language.get -> string?
+OfficeIMO.Epub.EpubContributorMetadata.Language.set -> void
+OfficeIMO.Epub.EpubContributorMetadata.MarcRoles.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Epub.EpubContributorMetadata.MarcRoles.set -> void
+OfficeIMO.Epub.EpubContributorMetadata.Name.get -> string!
+OfficeIMO.Epub.EpubContributorMetadata.Name.set -> void
+OfficeIMO.Epub.EpubContributorMetadataFluent
+OfficeIMO.Epub.EpubConversionOptions
+OfficeIMO.Epub.EpubConversionOptions.Clone() -> OfficeIMO.Epub.EpubConversionOptions!
+OfficeIMO.Epub.EpubConversionOptions.EpubConversionOptions() -> void
+OfficeIMO.Epub.EpubConversionOptionsFluent
+OfficeIMO.Epub.EpubDiagnostic
+OfficeIMO.Epub.EpubDiagnostic.Code.get -> string!
+OfficeIMO.Epub.EpubDiagnostic.EpubDiagnostic() -> void
+OfficeIMO.Epub.EpubDiagnostic.Message.get -> string!
+OfficeIMO.Epub.EpubDiagnostic.Path.get -> string?
+OfficeIMO.Epub.EpubDiagnostic.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
+OfficeIMO.Epub.EpubDocument
+OfficeIMO.Epub.EpubDocument.Chapters.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Epub.EpubChapter!>!
+OfficeIMO.Epub.EpubDocument.Creator.get -> string?
+OfficeIMO.Epub.EpubDocument.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Epub.EpubDiagnostic!>!
+OfficeIMO.Epub.EpubDocument.Dispose() -> void
+OfficeIMO.Epub.EpubDocument.Encryption.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Epub.EpubEncryptionInfo!>!
+OfficeIMO.Epub.EpubDocument.HasEncryptedResources.get -> bool
+OfficeIMO.Epub.EpubDocument.HasSignatures.get -> bool
+OfficeIMO.Epub.EpubDocument.Identifier.get -> string?
+OfficeIMO.Epub.EpubDocument.IsFixedLayout.get -> bool
+OfficeIMO.Epub.EpubDocument.Landmarks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Epub.EpubNavigationItem!>!
+OfficeIMO.Epub.EpubDocument.Language.get -> string?
+OfficeIMO.Epub.EpubDocument.Metadata.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Epub.EpubMetadataEntry!>!
+OfficeIMO.Epub.EpubDocument.OpfPath.get -> string?
+OfficeIMO.Epub.EpubDocument.PackageVersion.get -> string?
+OfficeIMO.Epub.EpubDocument.PageList.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Epub.EpubNavigationItem!>!
+OfficeIMO.Epub.EpubDocument.ReadSummary.get -> OfficeIMO.Epub.EpubReadSummary!
+OfficeIMO.Epub.EpubDocument.RenditionLayout.get -> OfficeIMO.Epub.EpubRenditionLayout?
+OfficeIMO.Epub.EpubDocument.RequiresDecryption.get -> bool
+OfficeIMO.Epub.EpubDocument.Resources.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Epub.EpubResource!>!
+OfficeIMO.Epub.EpubDocument.Rootfiles.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Epub.EpubRootfile!>!
+OfficeIMO.Epub.EpubDocument.Signatures.get -> OfficeIMO.Epub.EpubSignatureInfo!
+OfficeIMO.Epub.EpubDocument.TableOfContents.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Epub.EpubNavigationItem!>!
+OfficeIMO.Epub.EpubDocument.Title.get -> string?
+OfficeIMO.Epub.EpubDocument.UniqueIdentifierId.get -> string?
+OfficeIMO.Epub.EpubDocument.Warnings.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Epub.EpubDocumentMatter
+OfficeIMO.Epub.EpubDocumentMatter.BackMatter = 2 -> OfficeIMO.Epub.EpubDocumentMatter
+OfficeIMO.Epub.EpubDocumentMatter.BodyMatter = 1 -> OfficeIMO.Epub.EpubDocumentMatter
+OfficeIMO.Epub.EpubDocumentMatter.FrontMatter = 0 -> OfficeIMO.Epub.EpubDocumentMatter
+OfficeIMO.Epub.EpubEditionChangeKind
+OfficeIMO.Epub.EpubEditionChangeKind.Added = 1 -> OfficeIMO.Epub.EpubEditionChangeKind
+OfficeIMO.Epub.EpubEditionChangeKind.Binary = 128 -> OfficeIMO.Epub.EpubEditionChangeKind
+OfficeIMO.Epub.EpubEditionChangeKind.Declaration = 8 -> OfficeIMO.Epub.EpubEditionChangeKind
+OfficeIMO.Epub.EpubEditionChangeKind.Location = 4 -> OfficeIMO.Epub.EpubEditionChangeKind
+OfficeIMO.Epub.EpubEditionChangeKind.None = 0 -> OfficeIMO.Epub.EpubEditionChangeKind
+OfficeIMO.Epub.EpubEditionChangeKind.Removed = 2 -> OfficeIMO.Epub.EpubEditionChangeKind
+OfficeIMO.Epub.EpubEditionChangeKind.Serialization = 64 -> OfficeIMO.Epub.EpubEditionChangeKind
+OfficeIMO.Epub.EpubEditionChangeKind.Text = 32 -> OfficeIMO.Epub.EpubEditionChangeKind
+OfficeIMO.Epub.EpubEditionChangeKind.Xml = 16 -> OfficeIMO.Epub.EpubEditionChangeKind
+OfficeIMO.Epub.EpubEditionComparison
+OfficeIMO.Epub.EpubEditionComparison.HasChanges.get -> bool
+OfficeIMO.Epub.EpubEditionComparison.MetadataChanged.get -> bool
+OfficeIMO.Epub.EpubEditionComparison.PackageStructureChanged.get -> bool
+OfficeIMO.Epub.EpubEditionComparison.ReadingOrderChanged.get -> bool
+OfficeIMO.Epub.EpubEditionComparison.Resources.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Epub.EpubEditionResourceChange!>!
+OfficeIMO.Epub.EpubEditionComparison.TextChanges.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Epub.EpubEditionTextChange!>!
+OfficeIMO.Epub.EpubEditionResourceChange
+OfficeIMO.Epub.EpubEditionResourceChange.CurrentPath.get -> string?
+OfficeIMO.Epub.EpubEditionResourceChange.Kind.get -> OfficeIMO.Epub.EpubEditionChangeKind
+OfficeIMO.Epub.EpubEditionResourceChange.ManifestId.get -> string?
+OfficeIMO.Epub.EpubEditionResourceChange.PreviousPath.get -> string?
+OfficeIMO.Epub.EpubEditionTextChange
+OfficeIMO.Epub.EpubEditionTextChange.CurrentText.get -> string?
+OfficeIMO.Epub.EpubEditionTextChange.IsTruncated.get -> bool
+OfficeIMO.Epub.EpubEditionTextChange.Locator.get -> string!
+OfficeIMO.Epub.EpubEditionTextChange.ManifestId.get -> string!
+OfficeIMO.Epub.EpubEditionTextChange.PreviousText.get -> string?
+OfficeIMO.Epub.EpubEncryptionInfo
+OfficeIMO.Epub.EpubEncryptionInfo.Algorithm.get -> string?
+OfficeIMO.Epub.EpubEncryptionInfo.EpubEncryptionInfo() -> void
+OfficeIMO.Epub.EpubEncryptionInfo.IsFontObfuscation.get -> bool
+OfficeIMO.Epub.EpubEncryptionInfo.Kind.get -> OfficeIMO.Epub.EpubEncryptionKind
+OfficeIMO.Epub.EpubEncryptionInfo.Path.get -> string!
+OfficeIMO.Epub.EpubEncryptionInfo.RequiresDecryption.get -> bool
+OfficeIMO.Epub.EpubEncryptionKind
+OfficeIMO.Epub.EpubEncryptionKind.AdobeFontObfuscation = 2 -> OfficeIMO.Epub.EpubEncryptionKind
+OfficeIMO.Epub.EpubEncryptionKind.Encryption = 3 -> OfficeIMO.Epub.EpubEncryptionKind
+OfficeIMO.Epub.EpubEncryptionKind.IdpfFontObfuscation = 1 -> OfficeIMO.Epub.EpubEncryptionKind
+OfficeIMO.Epub.EpubEncryptionKind.Unknown = 0 -> OfficeIMO.Epub.EpubEncryptionKind
+OfficeIMO.Epub.EpubFixedLayoutPage
+OfficeIMO.Epub.EpubFixedLayoutPage.EpubFixedLayoutPage(int width, int height) -> void
+OfficeIMO.Epub.EpubFixedLayoutPage.Height.get -> int
+OfficeIMO.Epub.EpubFixedLayoutPage.Orientation.get -> OfficeIMO.Epub.EpubPageOrientation
+OfficeIMO.Epub.EpubFixedLayoutPage.Orientation.set -> void
+OfficeIMO.Epub.EpubFixedLayoutPage.Regions.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Epub.EpubFixedLayoutRegion!>!
+OfficeIMO.Epub.EpubFixedLayoutPage.Regions.set -> void
+OfficeIMO.Epub.EpubFixedLayoutPage.Side.get -> OfficeIMO.Epub.EpubPageSide
+OfficeIMO.Epub.EpubFixedLayoutPage.Side.set -> void
+OfficeIMO.Epub.EpubFixedLayoutPage.Spread.get -> OfficeIMO.Epub.EpubPageSpread
+OfficeIMO.Epub.EpubFixedLayoutPage.Spread.set -> void
+OfficeIMO.Epub.EpubFixedLayoutPage.Width.get -> int
+OfficeIMO.Epub.EpubFixedLayoutPageFluent
+OfficeIMO.Epub.EpubFixedLayoutRegion
+OfficeIMO.Epub.EpubFixedLayoutRegion.ElementId.get -> string!
+OfficeIMO.Epub.EpubFixedLayoutRegion.EpubFixedLayoutRegion(string! elementId, decimal left, decimal top, decimal width, decimal height) -> void
+OfficeIMO.Epub.EpubFixedLayoutRegion.Height.get -> decimal
+OfficeIMO.Epub.EpubFixedLayoutRegion.Left.get -> decimal
+OfficeIMO.Epub.EpubFixedLayoutRegion.Top.get -> decimal
+OfficeIMO.Epub.EpubFixedLayoutRegion.Width.get -> decimal
+OfficeIMO.Epub.EpubIdentifierKind
+OfficeIMO.Epub.EpubIdentifierKind.Doi = 3 -> OfficeIMO.Epub.EpubIdentifierKind
+OfficeIMO.Epub.EpubIdentifierKind.Isbn10 = 1 -> OfficeIMO.Epub.EpubIdentifierKind
+OfficeIMO.Epub.EpubIdentifierKind.Isbn13 = 2 -> OfficeIMO.Epub.EpubIdentifierKind
+OfficeIMO.Epub.EpubIdentifierKind.Unspecified = 0 -> OfficeIMO.Epub.EpubIdentifierKind
+OfficeIMO.Epub.EpubIdentifierMetadata
+OfficeIMO.Epub.EpubIdentifierMetadata.EpubIdentifierMetadata() -> void
+OfficeIMO.Epub.EpubIdentifierMetadata.Kind.get -> OfficeIMO.Epub.EpubIdentifierKind
+OfficeIMO.Epub.EpubIdentifierMetadata.Kind.set -> void
+OfficeIMO.Epub.EpubIdentifierMetadata.Value.get -> string!
+OfficeIMO.Epub.EpubIdentifierMetadata.Value.set -> void
+OfficeIMO.Epub.EpubIdentifierMetadataFluent
+OfficeIMO.Epub.EpubIndexLocator
+OfficeIMO.Epub.EpubIndexLocator.EpubIndexLocator() -> void
+OfficeIMO.Epub.EpubIndexLocator.FragmentId.get -> string?
+OfficeIMO.Epub.EpubIndexLocator.FragmentId.set -> void
+OfficeIMO.Epub.EpubIndexLocator.Label.get -> string!
+OfficeIMO.Epub.EpubIndexLocator.Label.set -> void
+OfficeIMO.Epub.EpubIndexLocator.ManifestId.get -> string!
+OfficeIMO.Epub.EpubIndexLocator.ManifestId.set -> void
+OfficeIMO.Epub.EpubIndexLocatorFluent
+OfficeIMO.Epub.EpubLoadOptions
+OfficeIMO.Epub.EpubLoadOptions.DeterministicOrder.get -> bool
+OfficeIMO.Epub.EpubLoadOptions.DeterministicOrder.set -> void
+OfficeIMO.Epub.EpubLoadOptions.EpubLoadOptions() -> void
+OfficeIMO.Epub.EpubLoadOptions.FallbackToHtmlScan.get -> bool
+OfficeIMO.Epub.EpubLoadOptions.FallbackToHtmlScan.set -> void
+OfficeIMO.Epub.EpubLoadOptions.IncludeNonLinearSpineItems.get -> bool
+OfficeIMO.Epub.EpubLoadOptions.IncludeNonLinearSpineItems.set -> void
+OfficeIMO.Epub.EpubLoadOptions.IncludeRawHtml.get -> bool
+OfficeIMO.Epub.EpubLoadOptions.IncludeRawHtml.set -> void
+OfficeIMO.Epub.EpubLoadOptions.IncludeResourceData.get -> bool
+OfficeIMO.Epub.EpubLoadOptions.IncludeResourceData.set -> void
+OfficeIMO.Epub.EpubLoadOptions.MaxArchiveEntries.get -> int
+OfficeIMO.Epub.EpubLoadOptions.MaxArchiveEntries.set -> void
+OfficeIMO.Epub.EpubLoadOptions.MaxChapterBytes.get -> long?
+OfficeIMO.Epub.EpubLoadOptions.MaxChapterBytes.set -> void
+OfficeIMO.Epub.EpubLoadOptions.MaxChapters.get -> int
+OfficeIMO.Epub.EpubLoadOptions.MaxChapters.set -> void
+OfficeIMO.Epub.EpubLoadOptions.MaxInputBytes.get -> long
+OfficeIMO.Epub.EpubLoadOptions.MaxInputBytes.set -> void
+OfficeIMO.Epub.EpubLoadOptions.MaxMetadataItems.get -> int
+OfficeIMO.Epub.EpubLoadOptions.MaxMetadataItems.set -> void
+OfficeIMO.Epub.EpubLoadOptions.MaxNavigationDepth.get -> int
+OfficeIMO.Epub.EpubLoadOptions.MaxNavigationDepth.set -> void
+OfficeIMO.Epub.EpubLoadOptions.MaxNavigationItems.get -> int
+OfficeIMO.Epub.EpubLoadOptions.MaxNavigationItems.set -> void
+OfficeIMO.Epub.EpubLoadOptions.MaxPackageMetadataBytes.get -> long
+OfficeIMO.Epub.EpubLoadOptions.MaxPackageMetadataBytes.set -> void
+OfficeIMO.Epub.EpubLoadOptions.MaxResourceBytes.get -> long
+OfficeIMO.Epub.EpubLoadOptions.MaxResourceBytes.set -> void
+OfficeIMO.Epub.EpubLoadOptions.MaxResources.get -> int
+OfficeIMO.Epub.EpubLoadOptions.MaxResources.set -> void
+OfficeIMO.Epub.EpubLoadOptions.MaxTotalRawHtmlBytes.get -> long
+OfficeIMO.Epub.EpubLoadOptions.MaxTotalRawHtmlBytes.set -> void
+OfficeIMO.Epub.EpubLoadOptions.MaxTotalResourceBytes.get -> long
+OfficeIMO.Epub.EpubLoadOptions.MaxTotalResourceBytes.set -> void
+OfficeIMO.Epub.EpubLoadOptions.MaxTotalTextCharacters.get -> long
+OfficeIMO.Epub.EpubLoadOptions.MaxTotalTextCharacters.set -> void
+OfficeIMO.Epub.EpubLoadOptions.MaxTotalUncompressedBytes.get -> long
+OfficeIMO.Epub.EpubLoadOptions.MaxTotalUncompressedBytes.set -> void
+OfficeIMO.Epub.EpubLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
+OfficeIMO.Epub.EpubLoadOptions.OnReport.set -> void
+OfficeIMO.Epub.EpubLoadOptions.PreferSpineOrder.get -> bool
+OfficeIMO.Epub.EpubLoadOptions.PreferSpineOrder.set -> void
+OfficeIMO.Epub.EpubLoadOptionsFluent
+OfficeIMO.Epub.EpubManifestItem
+OfficeIMO.Epub.EpubManifestItem.FallbackId.get -> string?
+OfficeIMO.Epub.EpubManifestItem.FallbackId.set -> void
+OfficeIMO.Epub.EpubManifestItem.Href.get -> string!
+OfficeIMO.Epub.EpubManifestItem.Id.get -> string!
+OfficeIMO.Epub.EpubManifestItem.MediaOverlayId.get -> string?
+OfficeIMO.Epub.EpubManifestItem.MediaOverlayId.set -> void
+OfficeIMO.Epub.EpubManifestItem.MediaType.get -> string!
+OfficeIMO.Epub.EpubManifestItem.MediaType.set -> void
+OfficeIMO.Epub.EpubManifestItem.Properties.get -> string?
+OfficeIMO.Epub.EpubManifestItem.Properties.set -> void
+OfficeIMO.Epub.EpubManifestItem.Reference.get -> OfficeIMO.Epub.EpubReference!
+OfficeIMO.Epub.EpubManifestItemFluent
+OfficeIMO.Epub.EpubManuscriptOptions
+OfficeIMO.Epub.EpubManuscriptOptions.ChapterHeadingLevel.get -> int
+OfficeIMO.Epub.EpubManuscriptOptions.ChapterHeadingLevel.set -> void
+OfficeIMO.Epub.EpubManuscriptOptions.Clone() -> OfficeIMO.Epub.EpubManuscriptOptions!
+OfficeIMO.Epub.EpubManuscriptOptions.Creator.get -> string?
+OfficeIMO.Epub.EpubManuscriptOptions.Creator.set -> void
+OfficeIMO.Epub.EpubManuscriptOptions.EpubManuscriptOptions() -> void
+OfficeIMO.Epub.EpubManuscriptOptions.Identifier.get -> string?
+OfficeIMO.Epub.EpubManuscriptOptions.Identifier.set -> void
+OfficeIMO.Epub.EpubManuscriptOptions.IncludeDefaultStyles.get -> bool
+OfficeIMO.Epub.EpubManuscriptOptions.IncludeDefaultStyles.set -> void
+OfficeIMO.Epub.EpubManuscriptOptions.Language.get -> string?
+OfficeIMO.Epub.EpubManuscriptOptions.Language.set -> void
+OfficeIMO.Epub.EpubManuscriptOptions.MaxResourceBytes.get -> long
+OfficeIMO.Epub.EpubManuscriptOptions.MaxResourceBytes.set -> void
+OfficeIMO.Epub.EpubManuscriptOptions.MaxResourceCount.get -> int
+OfficeIMO.Epub.EpubManuscriptOptions.MaxResourceCount.set -> void
+OfficeIMO.Epub.EpubManuscriptOptions.MaxTotalResourceBytes.get -> long
+OfficeIMO.Epub.EpubManuscriptOptions.MaxTotalResourceBytes.set -> void
+OfficeIMO.Epub.EpubManuscriptOptions.ResourceResolver.get -> OfficeIMO.Html.HtmlRenderResourceResolver?
+OfficeIMO.Epub.EpubManuscriptOptions.ResourceResolver.set -> void
+OfficeIMO.Epub.EpubManuscriptOptions.RetentionLimits.get -> OfficeIMO.Epub.EpubPublicationLoadOptions!
+OfficeIMO.Epub.EpubManuscriptOptions.RetentionLimits.set -> void
+OfficeIMO.Epub.EpubManuscriptOptions.Title.get -> string?
+OfficeIMO.Epub.EpubManuscriptOptions.Title.set -> void
+OfficeIMO.Epub.EpubManuscriptOptions.TypographyProfile.get -> OfficeIMO.Epub.EpubTypographyProfile
+OfficeIMO.Epub.EpubManuscriptOptions.TypographyProfile.set -> void
+OfficeIMO.Epub.EpubManuscriptOptionsFluent
+OfficeIMO.Epub.EpubManuscriptReport
+OfficeIMO.Epub.EpubManuscriptReport.Succeeded.get -> bool
+OfficeIMO.Epub.EpubMediaOverlay
+OfficeIMO.Epub.EpubMediaOverlay.AudioDurations.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.TimeSpan>!
+OfficeIMO.Epub.EpubMediaOverlay.AudioDurations.set -> void
+OfficeIMO.Epub.EpubMediaOverlay.Cues.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Epub.EpubMediaOverlayCue!>!
+OfficeIMO.Epub.EpubMediaOverlay.Cues.set -> void
+OfficeIMO.Epub.EpubMediaOverlay.EpubMediaOverlay() -> void
+OfficeIMO.Epub.EpubMediaOverlay.Nodes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Epub.EpubMediaOverlayNode!>!
+OfficeIMO.Epub.EpubMediaOverlay.Nodes.set -> void
+OfficeIMO.Epub.EpubMediaOverlayCue
+OfficeIMO.Epub.EpubMediaOverlayCue.AudioManifestId.get -> string!
+OfficeIMO.Epub.EpubMediaOverlayCue.ClipBegin.get -> System.TimeSpan
+OfficeIMO.Epub.EpubMediaOverlayCue.ClipEnd.get -> System.TimeSpan
+OfficeIMO.Epub.EpubMediaOverlayCue.EpubMediaOverlayCue(string! elementId, string! audioManifestId, System.TimeSpan clipBegin, System.TimeSpan clipEnd) -> void
+OfficeIMO.Epub.EpubMediaOverlayFluent
+OfficeIMO.Epub.EpubMediaOverlayNode
+OfficeIMO.Epub.EpubMediaOverlayNode.ElementId.get -> string!
+OfficeIMO.Epub.EpubMediaOverlayNode.Semantic.get -> OfficeIMO.Epub.EpubMediaOverlaySemantic?
+OfficeIMO.Epub.EpubMediaOverlayNode.Semantic.set -> void
+OfficeIMO.Epub.EpubMediaOverlayNodeFluent
+OfficeIMO.Epub.EpubMediaOverlaySemantic
+OfficeIMO.Epub.EpubMediaOverlaySemantic.Aside = 9 -> OfficeIMO.Epub.EpubMediaOverlaySemantic
+OfficeIMO.Epub.EpubMediaOverlaySemantic.Endnote = 1 -> OfficeIMO.Epub.EpubMediaOverlaySemantic
+OfficeIMO.Epub.EpubMediaOverlaySemantic.Figure = 8 -> OfficeIMO.Epub.EpubMediaOverlaySemantic
+OfficeIMO.Epub.EpubMediaOverlaySemantic.Footnote = 0 -> OfficeIMO.Epub.EpubMediaOverlaySemantic
+OfficeIMO.Epub.EpubMediaOverlaySemantic.List = 6 -> OfficeIMO.Epub.EpubMediaOverlaySemantic
+OfficeIMO.Epub.EpubMediaOverlaySemantic.ListItem = 7 -> OfficeIMO.Epub.EpubMediaOverlaySemantic
+OfficeIMO.Epub.EpubMediaOverlaySemantic.PageBreak = 2 -> OfficeIMO.Epub.EpubMediaOverlaySemantic
+OfficeIMO.Epub.EpubMediaOverlaySemantic.Table = 3 -> OfficeIMO.Epub.EpubMediaOverlaySemantic
+OfficeIMO.Epub.EpubMediaOverlaySemantic.TableCell = 5 -> OfficeIMO.Epub.EpubMediaOverlaySemantic
+OfficeIMO.Epub.EpubMediaOverlaySemantic.TableRow = 4 -> OfficeIMO.Epub.EpubMediaOverlaySemantic
+OfficeIMO.Epub.EpubMediaOverlaySequence
+OfficeIMO.Epub.EpubMediaOverlaySequence.Children.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Epub.EpubMediaOverlayNode!>!
+OfficeIMO.Epub.EpubMediaOverlaySequence.EpubMediaOverlaySequence(string! elementId, System.Collections.Generic.IReadOnlyList<OfficeIMO.Epub.EpubMediaOverlayNode!>! children) -> void
+OfficeIMO.Epub.EpubMetadataEntry
+OfficeIMO.Epub.EpubMetadataEntry.EpubMetadataEntry() -> void
+OfficeIMO.Epub.EpubMetadataEntry.Event.get -> string?
+OfficeIMO.Epub.EpubMetadataEntry.FileAs.get -> string?
+OfficeIMO.Epub.EpubMetadataEntry.Href.get -> string?
+OfficeIMO.Epub.EpubMetadataEntry.Id.get -> string?
+OfficeIMO.Epub.EpubMetadataEntry.Kind.get -> OfficeIMO.Epub.EpubMetadataKind
+OfficeIMO.Epub.EpubMetadataEntry.Language.get -> string?
+OfficeIMO.Epub.EpubMetadataEntry.LegacyName.get -> string?
+OfficeIMO.Epub.EpubMetadataEntry.MediaType.get -> string?
+OfficeIMO.Epub.EpubMetadataEntry.Name.get -> string!
+OfficeIMO.Epub.EpubMetadataEntry.NamespaceUri.get -> string!
+OfficeIMO.Epub.EpubMetadataEntry.Property.get -> string?
+OfficeIMO.Epub.EpubMetadataEntry.Refines.get -> string?
+OfficeIMO.Epub.EpubMetadataEntry.Rel.get -> string?
+OfficeIMO.Epub.EpubMetadataEntry.Role.get -> string?
+OfficeIMO.Epub.EpubMetadataEntry.Scheme.get -> string?
+OfficeIMO.Epub.EpubMetadataEntry.Value.get -> string!
+OfficeIMO.Epub.EpubMetadataKind
+OfficeIMO.Epub.EpubMetadataKind.DublinCore = 0 -> OfficeIMO.Epub.EpubMetadataKind
+OfficeIMO.Epub.EpubMetadataKind.Link = 2 -> OfficeIMO.Epub.EpubMetadataKind
+OfficeIMO.Epub.EpubMetadataKind.Meta = 1 -> OfficeIMO.Epub.EpubMetadataKind
+OfficeIMO.Epub.EpubMetadataKind.Other = 3 -> OfficeIMO.Epub.EpubMetadataKind
+OfficeIMO.Epub.EpubNavigationEntry
+OfficeIMO.Epub.EpubNavigationEntry.Children.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Epub.EpubNavigationEntry!>!
+OfficeIMO.Epub.EpubNavigationEntry.EpubNavigationEntry(string! label, string! target, System.Collections.Generic.IEnumerable<OfficeIMO.Epub.EpubNavigationEntry!>? children = null, string? semanticType = null) -> void
+OfficeIMO.Epub.EpubNavigationEntry.Label.get -> string!
+OfficeIMO.Epub.EpubNavigationEntry.SemanticType.get -> string?
+OfficeIMO.Epub.EpubNavigationEntry.Target.get -> string!
+OfficeIMO.Epub.EpubNavigationItem
+OfficeIMO.Epub.EpubNavigationItem.Children.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Epub.EpubNavigationItem!>!
+OfficeIMO.Epub.EpubNavigationItem.EpubNavigationItem() -> void
+OfficeIMO.Epub.EpubNavigationItem.Fragment.get -> string?
+OfficeIMO.Epub.EpubNavigationItem.Href.get -> string?
+OfficeIMO.Epub.EpubNavigationItem.IsRemote.get -> bool
+OfficeIMO.Epub.EpubNavigationItem.Label.get -> string!
+OfficeIMO.Epub.EpubNavigationItem.PlayOrder.get -> int?
+OfficeIMO.Epub.EpubNavigationItem.SemanticType.get -> string?
+OfficeIMO.Epub.EpubNavigationItem.Source.get -> OfficeIMO.Epub.EpubNavigationSource
+OfficeIMO.Epub.EpubNavigationItem.Target.get -> string?
+OfficeIMO.Epub.EpubNavigationSource
+OfficeIMO.Epub.EpubNavigationSource.Epub2Guide = 3 -> OfficeIMO.Epub.EpubNavigationSource
+OfficeIMO.Epub.EpubNavigationSource.Epub3Navigation = 1 -> OfficeIMO.Epub.EpubNavigationSource
+OfficeIMO.Epub.EpubNavigationSource.Ncx = 2 -> OfficeIMO.Epub.EpubNavigationSource
+OfficeIMO.Epub.EpubNavigationSource.Unknown = 0 -> OfficeIMO.Epub.EpubNavigationSource
+OfficeIMO.Epub.EpubNoteKind
+OfficeIMO.Epub.EpubNoteKind.Endnote = 1 -> OfficeIMO.Epub.EpubNoteKind
+OfficeIMO.Epub.EpubNoteKind.Footnote = 0 -> OfficeIMO.Epub.EpubNoteKind
+OfficeIMO.Epub.EpubNoteOptions
+OfficeIMO.Epub.EpubNoteOptions.BacklinkText.get -> string!
+OfficeIMO.Epub.EpubNoteOptions.BacklinkText.set -> void
+OfficeIMO.Epub.EpubNoteOptions.BodyXhtml.get -> string!
+OfficeIMO.Epub.EpubNoteOptions.BodyXhtml.set -> void
+OfficeIMO.Epub.EpubNoteOptions.ContainerId.get -> string!
+OfficeIMO.Epub.EpubNoteOptions.ContainerId.set -> void
+OfficeIMO.Epub.EpubNoteOptions.EpubNoteOptions() -> void
+OfficeIMO.Epub.EpubNoteOptions.Kind.get -> OfficeIMO.Epub.EpubNoteKind
+OfficeIMO.Epub.EpubNoteOptions.Kind.set -> void
+OfficeIMO.Epub.EpubNoteOptions.NoteId.get -> string!
+OfficeIMO.Epub.EpubNoteOptions.NoteId.set -> void
+OfficeIMO.Epub.EpubNoteOptions.NotesManifestId.get -> string!
+OfficeIMO.Epub.EpubNoteOptions.NotesManifestId.set -> void
+OfficeIMO.Epub.EpubNoteOptions.ReferenceId.get -> string!
+OfficeIMO.Epub.EpubNoteOptions.ReferenceId.set -> void
+OfficeIMO.Epub.EpubNoteOptions.SourceManifestId.get -> string!
+OfficeIMO.Epub.EpubNoteOptions.SourceManifestId.set -> void
+OfficeIMO.Epub.EpubNoteOptionsFluent
+OfficeIMO.Epub.EpubPageOrientation
+OfficeIMO.Epub.EpubPageOrientation.Auto = 0 -> OfficeIMO.Epub.EpubPageOrientation
+OfficeIMO.Epub.EpubPageOrientation.Landscape = 1 -> OfficeIMO.Epub.EpubPageOrientation
+OfficeIMO.Epub.EpubPageOrientation.Portrait = 2 -> OfficeIMO.Epub.EpubPageOrientation
+OfficeIMO.Epub.EpubPageSide
+OfficeIMO.Epub.EpubPageSide.Auto = 0 -> OfficeIMO.Epub.EpubPageSide
+OfficeIMO.Epub.EpubPageSide.Center = 3 -> OfficeIMO.Epub.EpubPageSide
+OfficeIMO.Epub.EpubPageSide.Left = 1 -> OfficeIMO.Epub.EpubPageSide
+OfficeIMO.Epub.EpubPageSide.Right = 2 -> OfficeIMO.Epub.EpubPageSide
+OfficeIMO.Epub.EpubPageSpread
+OfficeIMO.Epub.EpubPageSpread.Auto = 0 -> OfficeIMO.Epub.EpubPageSpread
+OfficeIMO.Epub.EpubPageSpread.Both = 3 -> OfficeIMO.Epub.EpubPageSpread
+OfficeIMO.Epub.EpubPageSpread.Landscape = 2 -> OfficeIMO.Epub.EpubPageSpread
+OfficeIMO.Epub.EpubPageSpread.None = 1 -> OfficeIMO.Epub.EpubPageSpread
+OfficeIMO.Epub.EpubPreflightCheck
+OfficeIMO.Epub.EpubPreflightCheck.Code.get -> string!
+OfficeIMO.Epub.EpubPreflightCheck.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Epub.EpubDiagnostic!>!
+OfficeIMO.Epub.EpubPreflightCheck.IsAdvisory.get -> bool
+OfficeIMO.Epub.EpubPreflightCheck.SourceUrl.get -> string?
+OfficeIMO.Epub.EpubPreflightCheck.Status.get -> OfficeIMO.Epub.EpubPreflightStatus
+OfficeIMO.Epub.EpubPreflightReport
+OfficeIMO.Epub.EpubPreflightReport.Checks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Epub.EpubPreflightCheck!>!
+OfficeIMO.Epub.EpubPreflightReport.HasErrors.get -> bool
+OfficeIMO.Epub.EpubPreflightReport.HasUncheckedItems.get -> bool
+OfficeIMO.Epub.EpubPreflightStatus
+OfficeIMO.Epub.EpubPreflightStatus.Failed = 1 -> OfficeIMO.Epub.EpubPreflightStatus
+OfficeIMO.Epub.EpubPreflightStatus.NotChecked = 2 -> OfficeIMO.Epub.EpubPreflightStatus
+OfficeIMO.Epub.EpubPreflightStatus.Passed = 0 -> OfficeIMO.Epub.EpubPreflightStatus
+OfficeIMO.Epub.EpubPublication
+OfficeIMO.Epub.EpubPublication.AddBibliographyEntry(string! manifestId, string! listId, string! entryId, string! entryXhtml, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Epub.EpubPublication.AddChapter(string! id, string! containerPath, string! title, string! xhtmlBody, System.Collections.Generic.IEnumerable<string!>? stylesheets = null, bool linear = true) -> OfficeIMO.Epub.EpubManifestItem!
+OfficeIMO.Epub.EpubPublication.AddCollection(string! id, OfficeIMO.Epub.EpubCollectionMetadata! collection) -> void
+OfficeIMO.Epub.EpubPublication.AddContributor(string! id, OfficeIMO.Epub.EpubContributorMetadata! contributor) -> void
+OfficeIMO.Epub.EpubPublication.AddCreator(string! id, OfficeIMO.Epub.EpubContributorMetadata! creator) -> void
+OfficeIMO.Epub.EpubPublication.AddDublinCoreMetadata(string! name, string! value, string? id = null, string? language = null) -> void
+OfficeIMO.Epub.EpubPublication.AddGlossaryEntry(string! manifestId, string! listId, string! termId, string! term, string! definitionXhtml, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Epub.EpubPublication.AddIdentifier(string! id, OfficeIMO.Epub.EpubIdentifierMetadata! identifier) -> void
+OfficeIMO.Epub.EpubPublication.AddIndexEntry(string! manifestId, string! listId, string! entryId, string! term, System.Collections.Generic.IReadOnlyList<OfficeIMO.Epub.EpubIndexLocator!>! locators, string? subentriesId = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Epub.EpubPublication.AddMediaOverlay(string! contentManifestId, string! overlayId, string! containerPath, OfficeIMO.Epub.EpubMediaOverlay! overlay, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Epub.EpubManifestItem!
+OfficeIMO.Epub.EpubPublication.AddMetadataProperty(string! property, string! value, string? refines = null) -> void
+OfficeIMO.Epub.EpubPublication.AddNote(OfficeIMO.Epub.EpubNoteOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Epub.EpubPublication.AddPrintPageMarker(string! manifestId, string! markerId, string! pageLabel, string! pageListTitle = "Pages", System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Epub.EpubPublication.AddResource(string! id, string! containerPath, string! mediaType, byte[]! data, string? properties = null) -> OfficeIMO.Epub.EpubManifestItem!
+OfficeIMO.Epub.EpubPublication.AddSpineItem(string! manifestId, bool linear = true, string? properties = null) -> OfficeIMO.Epub.EpubSpineItem!
+OfficeIMO.Epub.EpubPublication.AddStylesheet(string! id, string! containerPath, string! css) -> OfficeIMO.Epub.EpubManifestItem!
+OfficeIMO.Epub.EpubPublication.AddSubject(string! id, OfficeIMO.Epub.EpubSubjectMetadata! subject) -> void
+OfficeIMO.Epub.EpubPublication.AddTitle(string! id, OfficeIMO.Epub.EpubTitleMetadata! title) -> void
+OfficeIMO.Epub.EpubPublication.ApplyContentEdits(System.Collections.Generic.IEnumerable<OfficeIMO.Epub.EpubContentEdit!>! edits, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Epub.EpubPublication.CompareTo(OfficeIMO.Epub.EpubPublication! revised, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Epub.EpubEditionComparison!
+OfficeIMO.Epub.EpubPublication.Creator.get -> string?
+OfficeIMO.Epub.EpubPublication.Creator.set -> void
+OfficeIMO.Epub.EpubPublication.DeclareVocabularyPrefix(string! prefix, string! vocabularyUri) -> void
+OfficeIMO.Epub.EpubPublication.Dispose() -> void
+OfficeIMO.Epub.EpubPublication.EntryPaths.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Epub.EpubPublication.FilePath.get -> string?
+OfficeIMO.Epub.EpubPublication.FilePath.set -> void
+OfficeIMO.Epub.EpubPublication.GetContentXml(string! manifestId) -> System.Xml.Linq.XDocument!
+OfficeIMO.Epub.EpubPublication.GetPackageXml() -> System.Xml.Linq.XDocument!
+OfficeIMO.Epub.EpubPublication.GetResourceBytes(string! manifestId) -> byte[]!
+OfficeIMO.Epub.EpubPublication.Identifier.get -> string!
+OfficeIMO.Epub.EpubPublication.Identifier.set -> void
+OfficeIMO.Epub.EpubPublication.InspectHiddenData() -> OfficeIMO.OfficeHiddenDataReport!
+OfficeIMO.Epub.EpubPublication.Language.get -> string!
+OfficeIMO.Epub.EpubPublication.Language.set -> void
+OfficeIMO.Epub.EpubPublication.LinkBibliographyEntry(string! sourceManifestId, string! referenceId, string! bibliographyManifestId, string! entryId, string? backlinkText = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Epub.EpubPublication.LinkGlossaryTerm(string! sourceManifestId, string! referenceId, string! glossaryManifestId, string! termId, string? backlinkText = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Epub.EpubPublication.Manifest.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Epub.EpubManifestItem!>!
+OfficeIMO.Epub.EpubPublication.MergeChapters(string! firstManifestId, string! secondManifestId, string! boundaryId, OfficeIMO.Epub.EpubChapterMergeOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Epub.EpubPublication.MergeChapters(string! firstManifestId, string! secondManifestId, string! boundaryId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Epub.EpubPublication.MoveSpineItem(int fromIndex, int toIndex) -> void
+OfficeIMO.Epub.EpubPublication.PackagePath.get -> string!
+OfficeIMO.Epub.EpubPublication.PackageVersion.get -> string!
+OfficeIMO.Epub.EpubPublication.PageProgressionDirection.get -> string?
+OfficeIMO.Epub.EpubPublication.PageProgressionDirection.set -> void
+OfficeIMO.Epub.EpubPublication.Preflight(OfficeIMO.Epub.EpubSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Epub.EpubPreflightReport!
+OfficeIMO.Epub.EpubPublication.Read(OfficeIMO.Epub.EpubLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Epub.EpubDocument!
+OfficeIMO.Epub.EpubPublication.RemoveHiddenData(OfficeIMO.OfficeHiddenDataOptions? options = null) -> OfficeIMO.OfficeHiddenDataReport!
+OfficeIMO.Epub.EpubPublication.RemoveResource(string! manifestId) -> void
+OfficeIMO.Epub.EpubPublication.RemoveSpineItem(int index) -> void
+OfficeIMO.Epub.EpubPublication.RenameResource(string! manifestId, string! containerPath, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Epub.EpubPublication.ReplaceMediaOverlay(string! overlayManifestId, OfficeIMO.Epub.EpubMediaOverlay! overlay, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Epub.EpubPublication.Save(OfficeIMO.Epub.EpubSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Epub.EpubSaveReport!
+OfficeIMO.Epub.EpubPublication.Save(System.IO.Stream! stream, OfficeIMO.Epub.EpubSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Epub.EpubSaveReport!
+OfficeIMO.Epub.EpubPublication.Save(string! path, OfficeIMO.Epub.EpubSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Epub.EpubSaveReport!
+OfficeIMO.Epub.EpubPublication.SaveAsync(OfficeIMO.Epub.EpubSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Epub.EpubSaveReport!>!
+OfficeIMO.Epub.EpubPublication.SaveAsync(System.IO.Stream! stream, OfficeIMO.Epub.EpubSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Epub.EpubSaveReport!>!
+OfficeIMO.Epub.EpubPublication.SaveAsync(string! path, OfficeIMO.Epub.EpubSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Epub.EpubSaveReport!>!
+OfficeIMO.Epub.EpubPublication.SetContentXml(System.Collections.Generic.IReadOnlyDictionary<string!, System.Xml.Linq.XDocument!>! documents, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Epub.EpubPublication.SetContentXml(string! manifestId, System.Xml.Linq.XDocument! content) -> void
+OfficeIMO.Epub.EpubPublication.SetDocumentMatter(string! manifestId, OfficeIMO.Epub.EpubDocumentMatter matter, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Epub.EpubPublication.SetFixedLayoutPage(string! manifestId, OfficeIMO.Epub.EpubFixedLayoutPage! page, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Epub.EpubPublication.SetMetadataProperty(string! property, string! value, string? refines = null) -> void
+OfficeIMO.Epub.EpubPublication.Spine.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Epub.EpubSpineItem!>!
+OfficeIMO.Epub.EpubPublication.SplitChapter(string! manifestId, string! boundaryId, string! newManifestId, string! newContainerPath, string! title, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Epub.EpubManifestItem!
+OfficeIMO.Epub.EpubPublication.Title.get -> string!
+OfficeIMO.Epub.EpubPublication.Title.set -> void
+OfficeIMO.Epub.EpubPublication.ToBytes(OfficeIMO.Epub.EpubSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+OfficeIMO.Epub.EpubPublication.UpdateResource(string! manifestId, byte[]! data) -> void
+OfficeIMO.Epub.EpubPublicationCreateOptions
+OfficeIMO.Epub.EpubPublicationCreateOptions.EpubPublicationCreateOptions() -> void
+OfficeIMO.Epub.EpubPublicationCreateOptions.Identifier.get -> string?
+OfficeIMO.Epub.EpubPublicationCreateOptions.Identifier.set -> void
+OfficeIMO.Epub.EpubPublicationCreateOptions.Language.get -> string!
+OfficeIMO.Epub.EpubPublicationCreateOptions.Language.set -> void
+OfficeIMO.Epub.EpubPublicationCreateOptions.Limits.get -> OfficeIMO.Epub.EpubPublicationLoadOptions!
+OfficeIMO.Epub.EpubPublicationCreateOptions.Limits.set -> void
+OfficeIMO.Epub.EpubPublicationCreateOptions.Title.get -> string!
+OfficeIMO.Epub.EpubPublicationCreateOptions.Title.set -> void
+OfficeIMO.Epub.EpubPublicationCreateOptions.Version.get -> OfficeIMO.Epub.EpubVersion
+OfficeIMO.Epub.EpubPublicationCreateOptions.Version.set -> void
+OfficeIMO.Epub.EpubPublicationCreateOptionsFluent
+OfficeIMO.Epub.EpubPublicationDetails
+OfficeIMO.Epub.EpubPublicationDetails.Description.get -> string?
+OfficeIMO.Epub.EpubPublicationDetails.Description.set -> void
+OfficeIMO.Epub.EpubPublicationDetails.EpubPublicationDetails() -> void
+OfficeIMO.Epub.EpubPublicationDetails.PublicationDate.get -> System.DateTime?
+OfficeIMO.Epub.EpubPublicationDetails.PublicationDate.set -> void
+OfficeIMO.Epub.EpubPublicationDetails.Publisher.get -> string?
+OfficeIMO.Epub.EpubPublicationDetails.Publisher.set -> void
+OfficeIMO.Epub.EpubPublicationDetails.Rights.get -> string?
+OfficeIMO.Epub.EpubPublicationDetails.Rights.set -> void
+OfficeIMO.Epub.EpubPublicationDetailsFluent
+OfficeIMO.Epub.EpubPublicationFluent
+OfficeIMO.Epub.EpubPublicationLoadOptions
+OfficeIMO.Epub.EpubPublicationLoadOptions.EpubPublicationLoadOptions() -> void
+OfficeIMO.Epub.EpubPublicationLoadOptions.MaxEntries.get -> int
+OfficeIMO.Epub.EpubPublicationLoadOptions.MaxEntries.set -> void
+OfficeIMO.Epub.EpubPublicationLoadOptions.MaxEntryBytes.get -> long
+OfficeIMO.Epub.EpubPublicationLoadOptions.MaxEntryBytes.set -> void
+OfficeIMO.Epub.EpubPublicationLoadOptions.MaxExpandedBytes.get -> long
+OfficeIMO.Epub.EpubPublicationLoadOptions.MaxExpandedBytes.set -> void
+OfficeIMO.Epub.EpubPublicationLoadOptions.MaxInputBytes.get -> long
+OfficeIMO.Epub.EpubPublicationLoadOptions.MaxInputBytes.set -> void
+OfficeIMO.Epub.EpubPublicationLoadOptions.MaxMetadataBytes.get -> long
+OfficeIMO.Epub.EpubPublicationLoadOptions.MaxMetadataBytes.set -> void
+OfficeIMO.Epub.EpubPublicationLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
+OfficeIMO.Epub.EpubPublicationLoadOptions.OnReport.set -> void
+OfficeIMO.Epub.EpubPublicationLoadOptionsFluent
+OfficeIMO.Epub.EpubReadSummary
+OfficeIMO.Epub.EpubReadSummary.EpubReadSummary() -> void
+OfficeIMO.Epub.EpubReadSummary.ExtractedChapterCount.get -> int
+OfficeIMO.Epub.EpubReadSummary.IsComplete.get -> bool
+OfficeIMO.Epub.EpubReadSummary.IsSpineBased.get -> bool
+OfficeIMO.Epub.EpubReadSummary.RequestedChapterCount.get -> int
+OfficeIMO.Epub.EpubReadSummary.SkippedChapterCount.get -> int
+OfficeIMO.Epub.EpubReadSummary.UsedFallbackScan.get -> bool
+OfficeIMO.Epub.EpubReaderProfile
+OfficeIMO.Epub.EpubReaderProfile.EInkCompact = 3 -> OfficeIMO.Epub.EpubReaderProfile
+OfficeIMO.Epub.EpubReaderProfile.EInkLarge = 4 -> OfficeIMO.Epub.EpubReaderProfile
+OfficeIMO.Epub.EpubReaderProfile.Kobo = 1 -> OfficeIMO.Epub.EpubReaderProfile
+OfficeIMO.Epub.EpubReaderProfile.SendToKindle = 2 -> OfficeIMO.Epub.EpubReaderProfile
+OfficeIMO.Epub.EpubReaderProfile.Standard = 0 -> OfficeIMO.Epub.EpubReaderProfile
+OfficeIMO.Epub.EpubReference
+OfficeIMO.Epub.EpubReference.ContainerPath.get -> string?
+OfficeIMO.Epub.EpubReference.ContainerUrlPath.get -> string?
+OfficeIMO.Epub.EpubReference.Error.get -> OfficeIMO.Epub.EpubReferenceError
+OfficeIMO.Epub.EpubReference.ExternalUri.get -> string?
+OfficeIMO.Epub.EpubReference.Fragment.get -> string?
+OfficeIMO.Epub.EpubReference.IsConforming.get -> bool
+OfficeIMO.Epub.EpubReference.IsContainerRootRelative.get -> bool
+OfficeIMO.Epub.EpubReference.IsValid.get -> bool
+OfficeIMO.Epub.EpubReference.Kind.get -> OfficeIMO.Epub.EpubReferenceKind
+OfficeIMO.Epub.EpubReference.Original.get -> string!
+OfficeIMO.Epub.EpubReference.Query.get -> string?
+OfficeIMO.Epub.EpubReference.ResolvedValue.get -> string?
+OfficeIMO.Epub.EpubReference.Target.get -> string?
+OfficeIMO.Epub.EpubReferenceError
+OfficeIMO.Epub.EpubReferenceError.ControlCharacter = 3 -> OfficeIMO.Epub.EpubReferenceError
+OfficeIMO.Epub.EpubReferenceError.Empty = 1 -> OfficeIMO.Epub.EpubReferenceError
+OfficeIMO.Epub.EpubReferenceError.EscapesContainer = 6 -> OfficeIMO.Epub.EpubReferenceError
+OfficeIMO.Epub.EpubReferenceError.FileUrl = 4 -> OfficeIMO.Epub.EpubReferenceError
+OfficeIMO.Epub.EpubReferenceError.InvalidBasePath = 2 -> OfficeIMO.Epub.EpubReferenceError
+OfficeIMO.Epub.EpubReferenceError.InvalidPath = 5 -> OfficeIMO.Epub.EpubReferenceError
+OfficeIMO.Epub.EpubReferenceError.None = 0 -> OfficeIMO.Epub.EpubReferenceError
+OfficeIMO.Epub.EpubReferenceKind
+OfficeIMO.Epub.EpubReferenceKind.Container = 1 -> OfficeIMO.Epub.EpubReferenceKind
+OfficeIMO.Epub.EpubReferenceKind.Data = 3 -> OfficeIMO.Epub.EpubReferenceKind
+OfficeIMO.Epub.EpubReferenceKind.External = 2 -> OfficeIMO.Epub.EpubReferenceKind
+OfficeIMO.Epub.EpubReferenceKind.Invalid = 0 -> OfficeIMO.Epub.EpubReferenceKind
+OfficeIMO.Epub.EpubRenditionLayout
+OfficeIMO.Epub.EpubRenditionLayout.PrePaginated = 1 -> OfficeIMO.Epub.EpubRenditionLayout
+OfficeIMO.Epub.EpubRenditionLayout.Reflowable = 0 -> OfficeIMO.Epub.EpubRenditionLayout
+OfficeIMO.Epub.EpubResource
+OfficeIMO.Epub.EpubResource.Bytes.get -> byte[]?
+OfficeIMO.Epub.EpubResource.Encryption.get -> OfficeIMO.Epub.EpubEncryptionInfo?
+OfficeIMO.Epub.EpubResource.EpubResource() -> void
+OfficeIMO.Epub.EpubResource.Href.get -> string?
+OfficeIMO.Epub.EpubResource.Id.get -> string!
+OfficeIMO.Epub.EpubResource.IsRemote.get -> bool
+OfficeIMO.Epub.EpubResource.LengthBytes.get -> long
+OfficeIMO.Epub.EpubResource.MediaType.get -> string?
+OfficeIMO.Epub.EpubResource.Path.get -> string!
+OfficeIMO.Epub.EpubResource.Properties.get -> string?
+OfficeIMO.Epub.EpubResource.RemoteUri.get -> string?
+OfficeIMO.Epub.EpubResource.WasDeobfuscated.get -> bool
+OfficeIMO.Epub.EpubRootfile
+OfficeIMO.Epub.EpubRootfile.EpubRootfile() -> void
+OfficeIMO.Epub.EpubRootfile.FullPath.get -> string!
+OfficeIMO.Epub.EpubRootfile.IsAvailable.get -> bool
+OfficeIMO.Epub.EpubRootfile.IsSelected.get -> bool
+OfficeIMO.Epub.EpubRootfile.MediaType.get -> string?
+OfficeIMO.Epub.EpubSaveOptions
+OfficeIMO.Epub.EpubSaveOptions.Clone() -> OfficeIMO.Epub.EpubSaveOptions!
+OfficeIMO.Epub.EpubSaveOptions.CompressEntries.get -> bool
+OfficeIMO.Epub.EpubSaveOptions.CompressEntries.set -> void
+OfficeIMO.Epub.EpubSaveOptions.EpubSaveOptions() -> void
+OfficeIMO.Epub.EpubSaveOptions.GrayscaleImages.get -> bool
+OfficeIMO.Epub.EpubSaveOptions.GrayscaleImages.set -> void
+OfficeIMO.Epub.EpubSaveOptions.MaxEntries.get -> int
+OfficeIMO.Epub.EpubSaveOptions.MaxEntries.set -> void
+OfficeIMO.Epub.EpubSaveOptions.MaxExpandedBytes.get -> long
+OfficeIMO.Epub.EpubSaveOptions.MaxExpandedBytes.set -> void
+OfficeIMO.Epub.EpubSaveOptions.ModifiedAt.get -> System.DateTimeOffset?
+OfficeIMO.Epub.EpubSaveOptions.ModifiedAt.set -> void
+OfficeIMO.Epub.EpubSaveOptions.ObfuscateFonts.get -> bool
+OfficeIMO.Epub.EpubSaveOptions.ObfuscateFonts.set -> void
+OfficeIMO.Epub.EpubSaveOptions.ReaderProfile.get -> OfficeIMO.Epub.EpubReaderProfile
+OfficeIMO.Epub.EpubSaveOptions.ReaderProfile.set -> void
+OfficeIMO.Epub.EpubSaveOptions.RemoveInvalidatedSignatures.get -> bool
+OfficeIMO.Epub.EpubSaveOptions.RemoveInvalidatedSignatures.set -> void
+OfficeIMO.Epub.EpubSaveOptionsFluent
+OfficeIMO.Epub.EpubSaveReport
+OfficeIMO.Epub.EpubSaveReport.MergedEntries.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+OfficeIMO.Epub.EpubSaveReport.PreservedEntries.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Epub.EpubSaveReport.ReaderPreflight.get -> OfficeIMO.Epub.EpubPreflightReport?
+OfficeIMO.Epub.EpubSaveReport.ReaderProfile.get -> OfficeIMO.Epub.EpubReaderProfile
+OfficeIMO.Epub.EpubSaveReport.RegeneratedEntries.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Epub.EpubSaveReport.RemovedEntries.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Epub.EpubSaveReport.RenamedEntries.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+OfficeIMO.Epub.EpubSaveReport.UsedOriginalPackage.get -> bool
+OfficeIMO.Epub.EpubSignatureInfo
+OfficeIMO.Epub.EpubSignatureInfo.IsPresent.get -> bool
+OfficeIMO.Epub.EpubSignatureInfo.IsWellFormed.get -> bool
+OfficeIMO.Epub.EpubSignatureInfo.XmlSignatureCount.get -> int
+OfficeIMO.Epub.EpubSpineItem
+OfficeIMO.Epub.EpubSpineItem.IsLinear.get -> bool
+OfficeIMO.Epub.EpubSpineItem.IsLinear.set -> void
+OfficeIMO.Epub.EpubSpineItem.ManifestId.get -> string!
+OfficeIMO.Epub.EpubSpineItem.Properties.get -> string?
+OfficeIMO.Epub.EpubSpineItem.Properties.set -> void
+OfficeIMO.Epub.EpubSpineItemFluent
+OfficeIMO.Epub.EpubSubjectMetadata
+OfficeIMO.Epub.EpubSubjectMetadata.Authority.get -> string?
+OfficeIMO.Epub.EpubSubjectMetadata.Authority.set -> void
+OfficeIMO.Epub.EpubSubjectMetadata.Code.get -> string?
+OfficeIMO.Epub.EpubSubjectMetadata.Code.set -> void
+OfficeIMO.Epub.EpubSubjectMetadata.EpubSubjectMetadata() -> void
+OfficeIMO.Epub.EpubSubjectMetadata.Language.get -> string?
+OfficeIMO.Epub.EpubSubjectMetadata.Language.set -> void
+OfficeIMO.Epub.EpubSubjectMetadata.Text.get -> string!
+OfficeIMO.Epub.EpubSubjectMetadata.Text.set -> void
+OfficeIMO.Epub.EpubSubjectMetadataFluent
+OfficeIMO.Epub.EpubTitleKind
+OfficeIMO.Epub.EpubTitleKind.Collection = 3 -> OfficeIMO.Epub.EpubTitleKind
+OfficeIMO.Epub.EpubTitleKind.Edition = 4 -> OfficeIMO.Epub.EpubTitleKind
+OfficeIMO.Epub.EpubTitleKind.Expanded = 5 -> OfficeIMO.Epub.EpubTitleKind
+OfficeIMO.Epub.EpubTitleKind.Main = 0 -> OfficeIMO.Epub.EpubTitleKind
+OfficeIMO.Epub.EpubTitleKind.Short = 2 -> OfficeIMO.Epub.EpubTitleKind
+OfficeIMO.Epub.EpubTitleKind.Subtitle = 1 -> OfficeIMO.Epub.EpubTitleKind
+OfficeIMO.Epub.EpubTitleMetadata
+OfficeIMO.Epub.EpubTitleMetadata.DisplaySequence.get -> uint?
+OfficeIMO.Epub.EpubTitleMetadata.DisplaySequence.set -> void
+OfficeIMO.Epub.EpubTitleMetadata.EpubTitleMetadata() -> void
+OfficeIMO.Epub.EpubTitleMetadata.FileAs.get -> string?
+OfficeIMO.Epub.EpubTitleMetadata.FileAs.set -> void
+OfficeIMO.Epub.EpubTitleMetadata.Kind.get -> OfficeIMO.Epub.EpubTitleKind
+OfficeIMO.Epub.EpubTitleMetadata.Kind.set -> void
+OfficeIMO.Epub.EpubTitleMetadata.Language.get -> string?
+OfficeIMO.Epub.EpubTitleMetadata.Language.set -> void
+OfficeIMO.Epub.EpubTitleMetadata.Text.get -> string!
+OfficeIMO.Epub.EpubTitleMetadata.Text.set -> void
+OfficeIMO.Epub.EpubTitleMetadataFluent
+OfficeIMO.Epub.EpubTypography
+OfficeIMO.Epub.EpubTypographyProfile
+OfficeIMO.Epub.EpubTypographyProfile.Basic = 0 -> OfficeIMO.Epub.EpubTypographyProfile
+OfficeIMO.Epub.EpubTypographyProfile.Prose = 1 -> OfficeIMO.Epub.EpubTypographyProfile
+OfficeIMO.Epub.EpubTypographyProfile.Technical = 2 -> OfficeIMO.Epub.EpubTypographyProfile
+OfficeIMO.Epub.EpubVersion
+OfficeIMO.Epub.EpubVersion.Epub2 = 0 -> OfficeIMO.Epub.EpubVersion
+OfficeIMO.Epub.EpubVersion.Epub3 = 1 -> OfficeIMO.Epub.EpubVersion
+OfficeIMO.Epub.HtmlEpubConverterExtensions
+override OfficeIMO.Epub.EpubManuscriptReport.HasLoss.get -> bool
+override OfficeIMO.Epub.EpubReference.ToString() -> string!
+override OfficeIMO.Epub.EpubSaveReport.HasLoss.get -> bool
+static OfficeIMO.Epub.EpubAccessibilityMetadataFluent.AccessModes(this OfficeIMO.Epub.EpubAccessibilityMetadata! epubAccessibilityMetadata, System.Collections.Generic.IReadOnlyList<string!>! value) -> OfficeIMO.Epub.EpubAccessibilityMetadata!
+static OfficeIMO.Epub.EpubAccessibilityMetadataFluent.Features(this OfficeIMO.Epub.EpubAccessibilityMetadata! epubAccessibilityMetadata, System.Collections.Generic.IReadOnlyList<string!>! value) -> OfficeIMO.Epub.EpubAccessibilityMetadata!
+static OfficeIMO.Epub.EpubAccessibilityMetadataFluent.Hazards(this OfficeIMO.Epub.EpubAccessibilityMetadata! epubAccessibilityMetadata, System.Collections.Generic.IReadOnlyList<string!>! value) -> OfficeIMO.Epub.EpubAccessibilityMetadata!
+static OfficeIMO.Epub.EpubAccessibilityMetadataFluent.SufficientAccessModes(this OfficeIMO.Epub.EpubAccessibilityMetadata! epubAccessibilityMetadata, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string!>!>! value) -> OfficeIMO.Epub.EpubAccessibilityMetadata!
+static OfficeIMO.Epub.EpubAccessibilityMetadataFluent.Summary(this OfficeIMO.Epub.EpubAccessibilityMetadata! epubAccessibilityMetadata, string? value) -> OfficeIMO.Epub.EpubAccessibilityMetadata!
+static OfficeIMO.Epub.EpubChapterMergeOptionsFluent.PreserveBodyScopes(this OfficeIMO.Epub.EpubChapterMergeOptions! epubChapterMergeOptions, bool value = true) -> OfficeIMO.Epub.EpubChapterMergeOptions!
+static OfficeIMO.Epub.EpubChapterMergeOptionsFluent.PreserveDocumentMatter(this OfficeIMO.Epub.EpubChapterMergeOptions! epubChapterMergeOptions, bool value = true) -> OfficeIMO.Epub.EpubChapterMergeOptions!
+static OfficeIMO.Epub.EpubChapterMergeOptionsFluent.PreserveSecondChapterLanguageAndDirection(this OfficeIMO.Epub.EpubChapterMergeOptions! epubChapterMergeOptions, bool value = true) -> OfficeIMO.Epub.EpubChapterMergeOptions!
+static OfficeIMO.Epub.EpubChapterMergeOptionsFluent.RetargetPackageRefinements(this OfficeIMO.Epub.EpubChapterMergeOptions! epubChapterMergeOptions, bool value = true) -> OfficeIMO.Epub.EpubChapterMergeOptions!
+static OfficeIMO.Epub.EpubChapterMergeOptionsFluent.RewriteChapterSelectors(this OfficeIMO.Epub.EpubChapterMergeOptions! epubChapterMergeOptions, bool value = true) -> OfficeIMO.Epub.EpubChapterMergeOptions!
+static OfficeIMO.Epub.EpubChapterMergeOptionsFluent.SecondChapterIdMap(this OfficeIMO.Epub.EpubChapterMergeOptions! epubChapterMergeOptions, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! value) -> OfficeIMO.Epub.EpubChapterMergeOptions!
+static OfficeIMO.Epub.EpubChapterMergeOptionsFluent.StylePolicy(this OfficeIMO.Epub.EpubChapterMergeOptions! epubChapterMergeOptions, OfficeIMO.Epub.EpubChapterMergeStylePolicy value) -> OfficeIMO.Epub.EpubChapterMergeOptions!
+static OfficeIMO.Epub.EpubCollectionMetadataFluent.FileAs(this OfficeIMO.Epub.EpubCollectionMetadata! epubCollectionMetadata, string? value) -> OfficeIMO.Epub.EpubCollectionMetadata!
+static OfficeIMO.Epub.EpubCollectionMetadataFluent.Kind(this OfficeIMO.Epub.EpubCollectionMetadata! epubCollectionMetadata, OfficeIMO.Epub.EpubCollectionKind value) -> OfficeIMO.Epub.EpubCollectionMetadata!
+static OfficeIMO.Epub.EpubCollectionMetadataFluent.Language(this OfficeIMO.Epub.EpubCollectionMetadata! epubCollectionMetadata, string? value) -> OfficeIMO.Epub.EpubCollectionMetadata!
+static OfficeIMO.Epub.EpubCollectionMetadataFluent.Name(this OfficeIMO.Epub.EpubCollectionMetadata! epubCollectionMetadata, string! value) -> OfficeIMO.Epub.EpubCollectionMetadata!
+static OfficeIMO.Epub.EpubCollectionMetadataFluent.Position(this OfficeIMO.Epub.EpubCollectionMetadata! epubCollectionMetadata, System.Collections.Generic.IReadOnlyList<uint>! value) -> OfficeIMO.Epub.EpubCollectionMetadata!
+static OfficeIMO.Epub.EpubContributorMetadataFluent.FileAs(this OfficeIMO.Epub.EpubContributorMetadata! epubContributorMetadata, string? value) -> OfficeIMO.Epub.EpubContributorMetadata!
+static OfficeIMO.Epub.EpubContributorMetadataFluent.Language(this OfficeIMO.Epub.EpubContributorMetadata! epubContributorMetadata, string? value) -> OfficeIMO.Epub.EpubContributorMetadata!
+static OfficeIMO.Epub.EpubContributorMetadataFluent.MarcRoles(this OfficeIMO.Epub.EpubContributorMetadata! epubContributorMetadata, System.Collections.Generic.IReadOnlyList<string!>! value) -> OfficeIMO.Epub.EpubContributorMetadata!
+static OfficeIMO.Epub.EpubContributorMetadataFluent.Name(this OfficeIMO.Epub.EpubContributorMetadata! epubContributorMetadata, string! value) -> OfficeIMO.Epub.EpubContributorMetadata!
+static OfficeIMO.Epub.EpubConversionOptionsFluent.Configure(this OfficeIMO.Epub.EpubConversionOptions! epubConversionOptions, System.Action<OfficeIMO.Epub.EpubConversionOptions!>! configure) -> OfficeIMO.Epub.EpubConversionOptions!
+static OfficeIMO.Epub.EpubConversionOptionsFluent.FileConflict(this OfficeIMO.Epub.EpubConversionOptions! epubConversionOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Epub.EpubConversionOptions!
+static OfficeIMO.Epub.EpubConversionOptionsFluent.LossPolicy(this OfficeIMO.Epub.EpubConversionOptions! epubConversionOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Epub.EpubConversionOptions!
+static OfficeIMO.Epub.EpubConversionOptionsFluent.MaxOutputBytes(this OfficeIMO.Epub.EpubConversionOptions! epubConversionOptions, long value) -> OfficeIMO.Epub.EpubConversionOptions!
+static OfficeIMO.Epub.EpubConversionOptionsFluent.Progress(this OfficeIMO.Epub.EpubConversionOptions! epubConversionOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Epub.EpubConversionOptions!
+static OfficeIMO.Epub.EpubDocument.InspectContentSafety(byte[]! packageBytes, OfficeIMO.ContentSafety.OfficeContentSafetyOptions? options = null, OfficeIMO.Epub.EpubLoadOptions? readOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.ContentSafety.OfficeContentSafetyReport!
+static OfficeIMO.Epub.EpubDocument.InspectContentSafety(string! filePath, OfficeIMO.ContentSafety.OfficeContentSafetyOptions? options = null, OfficeIMO.Epub.EpubLoadOptions? readOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.ContentSafety.OfficeContentSafetyReport!
+static OfficeIMO.Epub.EpubDocument.Load(System.IO.Stream! stream, OfficeIMO.Epub.EpubLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Epub.EpubDocument!
+static OfficeIMO.Epub.EpubDocument.Load(string! path, OfficeIMO.Epub.EpubLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Epub.EpubDocument!
+static OfficeIMO.Epub.EpubDocument.LoadAsync(System.IO.Stream! stream, OfficeIMO.Epub.EpubLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Epub.EpubDocument!>!
+static OfficeIMO.Epub.EpubDocument.LoadAsync(string! path, OfficeIMO.Epub.EpubLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Epub.EpubDocument!>!
+static OfficeIMO.Epub.EpubDocument.RemoveProvenance(byte[]! packageBytes, string! fileName = "publication.epub", OfficeIMO.Provenance.OfficeProvenanceRemovalOptions? options = null) -> OfficeIMO.Provenance.OfficeProvenanceRemovalResult!
+static OfficeIMO.Epub.EpubDocument.RemoveProvenance(string! inputPath, string! outputPath, OfficeIMO.Provenance.OfficeProvenanceRemovalOptions? options = null) -> OfficeIMO.Provenance.OfficeProvenanceRemovalResult!
+static OfficeIMO.Epub.EpubDocument.RemoveSelectedContent(byte[]! packageBytes, OfficeIMO.ContentSafety.OfficeContentCleanupSelection! selection, OfficeIMO.ContentSafety.OfficeContentCleanupOptions? options = null, OfficeIMO.Epub.EpubLoadOptions? readOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.ContentSafety.OfficeContentCleanupResult!
+static OfficeIMO.Epub.EpubDocument.RemoveSelectedContent(string! inputPath, string! outputPath, OfficeIMO.ContentSafety.OfficeContentCleanupSelection! selection, OfficeIMO.ContentSafety.OfficeContentCleanupOptions? options = null, OfficeIMO.Epub.EpubLoadOptions? readOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.ContentSafety.OfficeContentCleanupResult!
+static OfficeIMO.Epub.EpubDocument.SignPackage(string! filePath, OfficeIMO.Security.IOfficeSecurityProvider! securityProvider, System.Security.Cryptography.X509Certificates.X509Certificate2! signingCertificate, OfficeIMO.Security.OfficeXmlPackageSignatureOptions? options = null) -> OfficeIMO.Security.OfficeXmlPackageSigningResult!
+static OfficeIMO.Epub.EpubDocument.ValidateSignatures(string! filePath, OfficeIMO.Security.IOfficeSecurityProvider! securityProvider, OfficeIMO.Security.OfficeXmlPackageSignatureOptions? options = null) -> OfficeIMO.Security.OfficeXmlPackageSignatureValidationReport!
+static OfficeIMO.Epub.EpubFixedLayoutPageFluent.Orientation(this OfficeIMO.Epub.EpubFixedLayoutPage! epubFixedLayoutPage, OfficeIMO.Epub.EpubPageOrientation value) -> OfficeIMO.Epub.EpubFixedLayoutPage!
+static OfficeIMO.Epub.EpubFixedLayoutPageFluent.Regions(this OfficeIMO.Epub.EpubFixedLayoutPage! epubFixedLayoutPage, System.Collections.Generic.IReadOnlyList<OfficeIMO.Epub.EpubFixedLayoutRegion!>! value) -> OfficeIMO.Epub.EpubFixedLayoutPage!
+static OfficeIMO.Epub.EpubFixedLayoutPageFluent.Side(this OfficeIMO.Epub.EpubFixedLayoutPage! epubFixedLayoutPage, OfficeIMO.Epub.EpubPageSide value) -> OfficeIMO.Epub.EpubFixedLayoutPage!
+static OfficeIMO.Epub.EpubFixedLayoutPageFluent.Spread(this OfficeIMO.Epub.EpubFixedLayoutPage! epubFixedLayoutPage, OfficeIMO.Epub.EpubPageSpread value) -> OfficeIMO.Epub.EpubFixedLayoutPage!
+static OfficeIMO.Epub.EpubIdentifierMetadataFluent.Kind(this OfficeIMO.Epub.EpubIdentifierMetadata! epubIdentifierMetadata, OfficeIMO.Epub.EpubIdentifierKind value) -> OfficeIMO.Epub.EpubIdentifierMetadata!
+static OfficeIMO.Epub.EpubIdentifierMetadataFluent.Value(this OfficeIMO.Epub.EpubIdentifierMetadata! epubIdentifierMetadata, string! value) -> OfficeIMO.Epub.EpubIdentifierMetadata!
+static OfficeIMO.Epub.EpubIndexLocatorFluent.FragmentId(this OfficeIMO.Epub.EpubIndexLocator! epubIndexLocator, string? value) -> OfficeIMO.Epub.EpubIndexLocator!
+static OfficeIMO.Epub.EpubIndexLocatorFluent.Label(this OfficeIMO.Epub.EpubIndexLocator! epubIndexLocator, string! value) -> OfficeIMO.Epub.EpubIndexLocator!
+static OfficeIMO.Epub.EpubIndexLocatorFluent.ManifestId(this OfficeIMO.Epub.EpubIndexLocator! epubIndexLocator, string! value) -> OfficeIMO.Epub.EpubIndexLocator!
+static OfficeIMO.Epub.EpubLoadOptionsFluent.Configure(this OfficeIMO.Epub.EpubLoadOptions! epubLoadOptions, System.Action<OfficeIMO.Epub.EpubLoadOptions!>! configure) -> OfficeIMO.Epub.EpubLoadOptions!
+static OfficeIMO.Epub.EpubLoadOptionsFluent.DeterministicOrder(this OfficeIMO.Epub.EpubLoadOptions! epubLoadOptions, bool value = true) -> OfficeIMO.Epub.EpubLoadOptions!
+static OfficeIMO.Epub.EpubLoadOptionsFluent.FallbackToHtmlScan(this OfficeIMO.Epub.EpubLoadOptions! epubLoadOptions, bool value = true) -> OfficeIMO.Epub.EpubLoadOptions!
+static OfficeIMO.Epub.EpubLoadOptionsFluent.IncludeNonLinearSpineItems(this OfficeIMO.Epub.EpubLoadOptions! epubLoadOptions, bool value = true) -> OfficeIMO.Epub.EpubLoadOptions!
+static OfficeIMO.Epub.EpubLoadOptionsFluent.IncludeRawHtml(this OfficeIMO.Epub.EpubLoadOptions! epubLoadOptions, bool value = true) -> OfficeIMO.Epub.EpubLoadOptions!
+static OfficeIMO.Epub.EpubLoadOptionsFluent.IncludeResourceData(this OfficeIMO.Epub.EpubLoadOptions! epubLoadOptions, bool value = true) -> OfficeIMO.Epub.EpubLoadOptions!
+static OfficeIMO.Epub.EpubLoadOptionsFluent.MaxArchiveEntries(this OfficeIMO.Epub.EpubLoadOptions! epubLoadOptions, int value) -> OfficeIMO.Epub.EpubLoadOptions!
+static OfficeIMO.Epub.EpubLoadOptionsFluent.MaxChapterBytes(this OfficeIMO.Epub.EpubLoadOptions! epubLoadOptions, long? value) -> OfficeIMO.Epub.EpubLoadOptions!
+static OfficeIMO.Epub.EpubLoadOptionsFluent.MaxChapters(this OfficeIMO.Epub.EpubLoadOptions! epubLoadOptions, int value) -> OfficeIMO.Epub.EpubLoadOptions!
+static OfficeIMO.Epub.EpubLoadOptionsFluent.MaxInputBytes(this OfficeIMO.Epub.EpubLoadOptions! epubLoadOptions, long value) -> OfficeIMO.Epub.EpubLoadOptions!
+static OfficeIMO.Epub.EpubLoadOptionsFluent.MaxMetadataItems(this OfficeIMO.Epub.EpubLoadOptions! epubLoadOptions, int value) -> OfficeIMO.Epub.EpubLoadOptions!
+static OfficeIMO.Epub.EpubLoadOptionsFluent.MaxNavigationDepth(this OfficeIMO.Epub.EpubLoadOptions! epubLoadOptions, int value) -> OfficeIMO.Epub.EpubLoadOptions!
+static OfficeIMO.Epub.EpubLoadOptionsFluent.MaxNavigationItems(this OfficeIMO.Epub.EpubLoadOptions! epubLoadOptions, int value) -> OfficeIMO.Epub.EpubLoadOptions!
+static OfficeIMO.Epub.EpubLoadOptionsFluent.MaxPackageMetadataBytes(this OfficeIMO.Epub.EpubLoadOptions! epubLoadOptions, long value) -> OfficeIMO.Epub.EpubLoadOptions!
+static OfficeIMO.Epub.EpubLoadOptionsFluent.MaxResourceBytes(this OfficeIMO.Epub.EpubLoadOptions! epubLoadOptions, long value) -> OfficeIMO.Epub.EpubLoadOptions!
+static OfficeIMO.Epub.EpubLoadOptionsFluent.MaxResources(this OfficeIMO.Epub.EpubLoadOptions! epubLoadOptions, int value) -> OfficeIMO.Epub.EpubLoadOptions!
+static OfficeIMO.Epub.EpubLoadOptionsFluent.MaxTotalRawHtmlBytes(this OfficeIMO.Epub.EpubLoadOptions! epubLoadOptions, long value) -> OfficeIMO.Epub.EpubLoadOptions!
+static OfficeIMO.Epub.EpubLoadOptionsFluent.MaxTotalResourceBytes(this OfficeIMO.Epub.EpubLoadOptions! epubLoadOptions, long value) -> OfficeIMO.Epub.EpubLoadOptions!
+static OfficeIMO.Epub.EpubLoadOptionsFluent.MaxTotalTextCharacters(this OfficeIMO.Epub.EpubLoadOptions! epubLoadOptions, long value) -> OfficeIMO.Epub.EpubLoadOptions!
+static OfficeIMO.Epub.EpubLoadOptionsFluent.MaxTotalUncompressedBytes(this OfficeIMO.Epub.EpubLoadOptions! epubLoadOptions, long value) -> OfficeIMO.Epub.EpubLoadOptions!
+static OfficeIMO.Epub.EpubLoadOptionsFluent.PreferSpineOrder(this OfficeIMO.Epub.EpubLoadOptions! epubLoadOptions, bool value = true) -> OfficeIMO.Epub.EpubLoadOptions!
+static OfficeIMO.Epub.EpubManifestItemFluent.FallbackId(this OfficeIMO.Epub.EpubManifestItem! epubManifestItem, string? value) -> OfficeIMO.Epub.EpubManifestItem!
+static OfficeIMO.Epub.EpubManifestItemFluent.MediaOverlayId(this OfficeIMO.Epub.EpubManifestItem! epubManifestItem, string? value) -> OfficeIMO.Epub.EpubManifestItem!
+static OfficeIMO.Epub.EpubManifestItemFluent.MediaType(this OfficeIMO.Epub.EpubManifestItem! epubManifestItem, string! value) -> OfficeIMO.Epub.EpubManifestItem!
+static OfficeIMO.Epub.EpubManifestItemFluent.Properties(this OfficeIMO.Epub.EpubManifestItem! epubManifestItem, string? value) -> OfficeIMO.Epub.EpubManifestItem!
+static OfficeIMO.Epub.EpubManuscriptOptionsFluent.ChapterHeadingLevel(this OfficeIMO.Epub.EpubManuscriptOptions! epubManuscriptOptions, int value) -> OfficeIMO.Epub.EpubManuscriptOptions!
+static OfficeIMO.Epub.EpubManuscriptOptionsFluent.Configure(this OfficeIMO.Epub.EpubManuscriptOptions! epubManuscriptOptions, System.Action<OfficeIMO.Epub.EpubManuscriptOptions!>! configure) -> OfficeIMO.Epub.EpubManuscriptOptions!
+static OfficeIMO.Epub.EpubManuscriptOptionsFluent.Creator(this OfficeIMO.Epub.EpubManuscriptOptions! epubManuscriptOptions, string? value) -> OfficeIMO.Epub.EpubManuscriptOptions!
+static OfficeIMO.Epub.EpubManuscriptOptionsFluent.FileConflict(this OfficeIMO.Epub.EpubManuscriptOptions! epubManuscriptOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Epub.EpubManuscriptOptions!
+static OfficeIMO.Epub.EpubManuscriptOptionsFluent.Identifier(this OfficeIMO.Epub.EpubManuscriptOptions! epubManuscriptOptions, string? value) -> OfficeIMO.Epub.EpubManuscriptOptions!
+static OfficeIMO.Epub.EpubManuscriptOptionsFluent.IncludeDefaultStyles(this OfficeIMO.Epub.EpubManuscriptOptions! epubManuscriptOptions, bool value = true) -> OfficeIMO.Epub.EpubManuscriptOptions!
+static OfficeIMO.Epub.EpubManuscriptOptionsFluent.Language(this OfficeIMO.Epub.EpubManuscriptOptions! epubManuscriptOptions, string? value) -> OfficeIMO.Epub.EpubManuscriptOptions!
+static OfficeIMO.Epub.EpubManuscriptOptionsFluent.LossPolicy(this OfficeIMO.Epub.EpubManuscriptOptions! epubManuscriptOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Epub.EpubManuscriptOptions!
+static OfficeIMO.Epub.EpubManuscriptOptionsFluent.MaxOutputBytes(this OfficeIMO.Epub.EpubManuscriptOptions! epubManuscriptOptions, long value) -> OfficeIMO.Epub.EpubManuscriptOptions!
+static OfficeIMO.Epub.EpubManuscriptOptionsFluent.MaxResourceBytes(this OfficeIMO.Epub.EpubManuscriptOptions! epubManuscriptOptions, long value) -> OfficeIMO.Epub.EpubManuscriptOptions!
+static OfficeIMO.Epub.EpubManuscriptOptionsFluent.MaxResourceCount(this OfficeIMO.Epub.EpubManuscriptOptions! epubManuscriptOptions, int value) -> OfficeIMO.Epub.EpubManuscriptOptions!
+static OfficeIMO.Epub.EpubManuscriptOptionsFluent.MaxTotalResourceBytes(this OfficeIMO.Epub.EpubManuscriptOptions! epubManuscriptOptions, long value) -> OfficeIMO.Epub.EpubManuscriptOptions!
+static OfficeIMO.Epub.EpubManuscriptOptionsFluent.Progress(this OfficeIMO.Epub.EpubManuscriptOptions! epubManuscriptOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Epub.EpubManuscriptOptions!
+static OfficeIMO.Epub.EpubManuscriptOptionsFluent.RetentionLimits(this OfficeIMO.Epub.EpubManuscriptOptions! epubManuscriptOptions, OfficeIMO.Epub.EpubPublicationLoadOptions! value) -> OfficeIMO.Epub.EpubManuscriptOptions!
+static OfficeIMO.Epub.EpubManuscriptOptionsFluent.RetentionLimits(this OfficeIMO.Epub.EpubManuscriptOptions! epubManuscriptOptions, System.Action<OfficeIMO.Epub.EpubPublicationLoadOptions!>! configure) -> OfficeIMO.Epub.EpubManuscriptOptions!
+static OfficeIMO.Epub.EpubManuscriptOptionsFluent.Title(this OfficeIMO.Epub.EpubManuscriptOptions! epubManuscriptOptions, string? value) -> OfficeIMO.Epub.EpubManuscriptOptions!
+static OfficeIMO.Epub.EpubManuscriptOptionsFluent.TypographyProfile(this OfficeIMO.Epub.EpubManuscriptOptions! epubManuscriptOptions, OfficeIMO.Epub.EpubTypographyProfile value) -> OfficeIMO.Epub.EpubManuscriptOptions!
+static OfficeIMO.Epub.EpubMediaOverlayFluent.AudioDurations(this OfficeIMO.Epub.EpubMediaOverlay! epubMediaOverlay, System.Collections.Generic.IReadOnlyDictionary<string!, System.TimeSpan>! value) -> OfficeIMO.Epub.EpubMediaOverlay!
+static OfficeIMO.Epub.EpubMediaOverlayFluent.Cues(this OfficeIMO.Epub.EpubMediaOverlay! epubMediaOverlay, System.Collections.Generic.IReadOnlyList<OfficeIMO.Epub.EpubMediaOverlayCue!>! value) -> OfficeIMO.Epub.EpubMediaOverlay!
+static OfficeIMO.Epub.EpubMediaOverlayFluent.Nodes(this OfficeIMO.Epub.EpubMediaOverlay! epubMediaOverlay, System.Collections.Generic.IReadOnlyList<OfficeIMO.Epub.EpubMediaOverlayNode!>! value) -> OfficeIMO.Epub.EpubMediaOverlay!
+static OfficeIMO.Epub.EpubMediaOverlayNodeFluent.Semantic<TSelf>(this TSelf! epubMediaOverlayNode, OfficeIMO.Epub.EpubMediaOverlaySemantic? value) -> TSelf!
+static OfficeIMO.Epub.EpubNoteOptionsFluent.BacklinkText(this OfficeIMO.Epub.EpubNoteOptions! epubNoteOptions, string! value) -> OfficeIMO.Epub.EpubNoteOptions!
+static OfficeIMO.Epub.EpubNoteOptionsFluent.BodyXhtml(this OfficeIMO.Epub.EpubNoteOptions! epubNoteOptions, string! value) -> OfficeIMO.Epub.EpubNoteOptions!
+static OfficeIMO.Epub.EpubNoteOptionsFluent.ContainerId(this OfficeIMO.Epub.EpubNoteOptions! epubNoteOptions, string! value) -> OfficeIMO.Epub.EpubNoteOptions!
+static OfficeIMO.Epub.EpubNoteOptionsFluent.Kind(this OfficeIMO.Epub.EpubNoteOptions! epubNoteOptions, OfficeIMO.Epub.EpubNoteKind value) -> OfficeIMO.Epub.EpubNoteOptions!
+static OfficeIMO.Epub.EpubNoteOptionsFluent.NoteId(this OfficeIMO.Epub.EpubNoteOptions! epubNoteOptions, string! value) -> OfficeIMO.Epub.EpubNoteOptions!
+static OfficeIMO.Epub.EpubNoteOptionsFluent.NotesManifestId(this OfficeIMO.Epub.EpubNoteOptions! epubNoteOptions, string! value) -> OfficeIMO.Epub.EpubNoteOptions!
+static OfficeIMO.Epub.EpubNoteOptionsFluent.ReferenceId(this OfficeIMO.Epub.EpubNoteOptions! epubNoteOptions, string! value) -> OfficeIMO.Epub.EpubNoteOptions!
+static OfficeIMO.Epub.EpubNoteOptionsFluent.SourceManifestId(this OfficeIMO.Epub.EpubNoteOptions! epubNoteOptions, string! value) -> OfficeIMO.Epub.EpubNoteOptions!
+static OfficeIMO.Epub.EpubPublication.Create(OfficeIMO.Epub.EpubPublicationCreateOptions? options = null) -> OfficeIMO.Epub.EpubPublication!
+static OfficeIMO.Epub.EpubPublication.Load(System.IO.Stream! stream, OfficeIMO.Epub.EpubPublicationLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Epub.EpubPublication!
+static OfficeIMO.Epub.EpubPublication.Load(string! path, OfficeIMO.Epub.EpubPublicationLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Epub.EpubPublication!
+static OfficeIMO.Epub.EpubPublication.LoadAsync(System.IO.Stream! stream, OfficeIMO.Epub.EpubPublicationLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Epub.EpubPublication!>!
+static OfficeIMO.Epub.EpubPublication.LoadAsync(string! path, OfficeIMO.Epub.EpubPublicationLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Epub.EpubPublication!>!
+static OfficeIMO.Epub.EpubPublicationCreateOptionsFluent.Identifier(this OfficeIMO.Epub.EpubPublicationCreateOptions! epubPublicationCreateOptions, string? value) -> OfficeIMO.Epub.EpubPublicationCreateOptions!
+static OfficeIMO.Epub.EpubPublicationCreateOptionsFluent.Language(this OfficeIMO.Epub.EpubPublicationCreateOptions! epubPublicationCreateOptions, string! value) -> OfficeIMO.Epub.EpubPublicationCreateOptions!
+static OfficeIMO.Epub.EpubPublicationCreateOptionsFluent.Limits(this OfficeIMO.Epub.EpubPublicationCreateOptions! epubPublicationCreateOptions, OfficeIMO.Epub.EpubPublicationLoadOptions! value) -> OfficeIMO.Epub.EpubPublicationCreateOptions!
+static OfficeIMO.Epub.EpubPublicationCreateOptionsFluent.Limits(this OfficeIMO.Epub.EpubPublicationCreateOptions! epubPublicationCreateOptions, System.Action<OfficeIMO.Epub.EpubPublicationLoadOptions!>! configure) -> OfficeIMO.Epub.EpubPublicationCreateOptions!
+static OfficeIMO.Epub.EpubPublicationCreateOptionsFluent.Title(this OfficeIMO.Epub.EpubPublicationCreateOptions! epubPublicationCreateOptions, string! value) -> OfficeIMO.Epub.EpubPublicationCreateOptions!
+static OfficeIMO.Epub.EpubPublicationCreateOptionsFluent.Version(this OfficeIMO.Epub.EpubPublicationCreateOptions! epubPublicationCreateOptions, OfficeIMO.Epub.EpubVersion value) -> OfficeIMO.Epub.EpubPublicationCreateOptions!
+static OfficeIMO.Epub.EpubPublicationDetailsFluent.Description(this OfficeIMO.Epub.EpubPublicationDetails! epubPublicationDetails, string? value) -> OfficeIMO.Epub.EpubPublicationDetails!
+static OfficeIMO.Epub.EpubPublicationDetailsFluent.PublicationDate(this OfficeIMO.Epub.EpubPublicationDetails! epubPublicationDetails, System.DateTime? value) -> OfficeIMO.Epub.EpubPublicationDetails!
+static OfficeIMO.Epub.EpubPublicationDetailsFluent.Publisher(this OfficeIMO.Epub.EpubPublicationDetails! epubPublicationDetails, string? value) -> OfficeIMO.Epub.EpubPublicationDetails!
+static OfficeIMO.Epub.EpubPublicationDetailsFluent.Rights(this OfficeIMO.Epub.EpubPublicationDetails! epubPublicationDetails, string? value) -> OfficeIMO.Epub.EpubPublicationDetails!
+static OfficeIMO.Epub.EpubPublicationFluent.AccessibilityMetadata(this OfficeIMO.Epub.EpubPublication! epubPublication, OfficeIMO.Epub.EpubAccessibilityMetadata! metadata) -> OfficeIMO.Epub.EpubPublication!
+static OfficeIMO.Epub.EpubPublicationFluent.CoverImage(this OfficeIMO.Epub.EpubPublication! epubPublication, string! manifestId) -> OfficeIMO.Epub.EpubPublication!
+static OfficeIMO.Epub.EpubPublicationFluent.Creator(this OfficeIMO.Epub.EpubPublication! epubPublication, string? value) -> OfficeIMO.Epub.EpubPublication!
+static OfficeIMO.Epub.EpubPublicationFluent.FilePath(this OfficeIMO.Epub.EpubPublication! epubPublication, string? value) -> OfficeIMO.Epub.EpubPublication!
+static OfficeIMO.Epub.EpubPublicationFluent.Identifier(this OfficeIMO.Epub.EpubPublication! epubPublication, string! value) -> OfficeIMO.Epub.EpubPublication!
+static OfficeIMO.Epub.EpubPublicationFluent.Language(this OfficeIMO.Epub.EpubPublication! epubPublication, string! value) -> OfficeIMO.Epub.EpubPublication!
+static OfficeIMO.Epub.EpubPublicationFluent.Navigation(this OfficeIMO.Epub.EpubPublication! epubPublication, System.Collections.Generic.IEnumerable<OfficeIMO.Epub.EpubNavigationEntry!>! tableOfContents, System.Collections.Generic.IEnumerable<OfficeIMO.Epub.EpubNavigationEntry!>? pageList = null, System.Collections.Generic.IEnumerable<OfficeIMO.Epub.EpubNavigationEntry!>? landmarks = null) -> OfficeIMO.Epub.EpubPublication!
+static OfficeIMO.Epub.EpubPublicationFluent.PageProgressionDirection(this OfficeIMO.Epub.EpubPublication! epubPublication, string? value) -> OfficeIMO.Epub.EpubPublication!
+static OfficeIMO.Epub.EpubPublicationFluent.PrimaryTitle(this OfficeIMO.Epub.EpubPublication! epubPublication, string! id, OfficeIMO.Epub.EpubTitleMetadata! title) -> OfficeIMO.Epub.EpubPublication!
+static OfficeIMO.Epub.EpubPublicationFluent.PublicationDetails(this OfficeIMO.Epub.EpubPublication! epubPublication, OfficeIMO.Epub.EpubPublicationDetails! details) -> OfficeIMO.Epub.EpubPublication!
+static OfficeIMO.Epub.EpubPublicationFluent.RenditionLayout(this OfficeIMO.Epub.EpubPublication! epubPublication, OfficeIMO.Epub.EpubRenditionLayout layout) -> OfficeIMO.Epub.EpubPublication!
+static OfficeIMO.Epub.EpubPublicationFluent.Title(this OfficeIMO.Epub.EpubPublication! epubPublication, string! value) -> OfficeIMO.Epub.EpubPublication!
+static OfficeIMO.Epub.EpubPublicationLoadOptionsFluent.Configure(this OfficeIMO.Epub.EpubPublicationLoadOptions! epubPublicationLoadOptions, System.Action<OfficeIMO.Epub.EpubPublicationLoadOptions!>! configure) -> OfficeIMO.Epub.EpubPublicationLoadOptions!
+static OfficeIMO.Epub.EpubPublicationLoadOptionsFluent.MaxEntries(this OfficeIMO.Epub.EpubPublicationLoadOptions! epubPublicationLoadOptions, int value) -> OfficeIMO.Epub.EpubPublicationLoadOptions!
+static OfficeIMO.Epub.EpubPublicationLoadOptionsFluent.MaxEntryBytes(this OfficeIMO.Epub.EpubPublicationLoadOptions! epubPublicationLoadOptions, long value) -> OfficeIMO.Epub.EpubPublicationLoadOptions!
+static OfficeIMO.Epub.EpubPublicationLoadOptionsFluent.MaxExpandedBytes(this OfficeIMO.Epub.EpubPublicationLoadOptions! epubPublicationLoadOptions, long value) -> OfficeIMO.Epub.EpubPublicationLoadOptions!
+static OfficeIMO.Epub.EpubPublicationLoadOptionsFluent.MaxInputBytes(this OfficeIMO.Epub.EpubPublicationLoadOptions! epubPublicationLoadOptions, long value) -> OfficeIMO.Epub.EpubPublicationLoadOptions!
+static OfficeIMO.Epub.EpubPublicationLoadOptionsFluent.MaxMetadataBytes(this OfficeIMO.Epub.EpubPublicationLoadOptions! epubPublicationLoadOptions, long value) -> OfficeIMO.Epub.EpubPublicationLoadOptions!
+static OfficeIMO.Epub.EpubReference.Resolve(string! basePath, string! reference) -> OfficeIMO.Epub.EpubReference!
+static OfficeIMO.Epub.EpubReference.Resolve(string! documentPath, string? baseHref, string! reference) -> OfficeIMO.Epub.EpubReference!
+static OfficeIMO.Epub.EpubSaveOptions.DefaultEpubMaxOutputBytes.get -> long
+static OfficeIMO.Epub.EpubSaveOptions.ValidateReaderOutputPath(string! path, OfficeIMO.Epub.EpubReaderProfile profile, bool grayscaleImages = false) -> void
+static OfficeIMO.Epub.EpubSaveOptionsFluent.CompressEntries(this OfficeIMO.Epub.EpubSaveOptions! epubSaveOptions, bool value = true) -> OfficeIMO.Epub.EpubSaveOptions!
+static OfficeIMO.Epub.EpubSaveOptionsFluent.Configure(this OfficeIMO.Epub.EpubSaveOptions! epubSaveOptions, System.Action<OfficeIMO.Epub.EpubSaveOptions!>! configure) -> OfficeIMO.Epub.EpubSaveOptions!
+static OfficeIMO.Epub.EpubSaveOptionsFluent.FileConflict(this OfficeIMO.Epub.EpubSaveOptions! epubSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Epub.EpubSaveOptions!
+static OfficeIMO.Epub.EpubSaveOptionsFluent.GrayscaleImages(this OfficeIMO.Epub.EpubSaveOptions! epubSaveOptions, bool value = true) -> OfficeIMO.Epub.EpubSaveOptions!
+static OfficeIMO.Epub.EpubSaveOptionsFluent.LossPolicy(this OfficeIMO.Epub.EpubSaveOptions! epubSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Epub.EpubSaveOptions!
+static OfficeIMO.Epub.EpubSaveOptionsFluent.MaxEntries(this OfficeIMO.Epub.EpubSaveOptions! epubSaveOptions, int value) -> OfficeIMO.Epub.EpubSaveOptions!
+static OfficeIMO.Epub.EpubSaveOptionsFluent.MaxExpandedBytes(this OfficeIMO.Epub.EpubSaveOptions! epubSaveOptions, long value) -> OfficeIMO.Epub.EpubSaveOptions!
+static OfficeIMO.Epub.EpubSaveOptionsFluent.MaxOutputBytes(this OfficeIMO.Epub.EpubSaveOptions! epubSaveOptions, long value) -> OfficeIMO.Epub.EpubSaveOptions!
+static OfficeIMO.Epub.EpubSaveOptionsFluent.ModifiedAt(this OfficeIMO.Epub.EpubSaveOptions! epubSaveOptions, System.DateTimeOffset? value) -> OfficeIMO.Epub.EpubSaveOptions!
+static OfficeIMO.Epub.EpubSaveOptionsFluent.ObfuscateFonts(this OfficeIMO.Epub.EpubSaveOptions! epubSaveOptions, bool value = true) -> OfficeIMO.Epub.EpubSaveOptions!
+static OfficeIMO.Epub.EpubSaveOptionsFluent.Progress(this OfficeIMO.Epub.EpubSaveOptions! epubSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Epub.EpubSaveOptions!
+static OfficeIMO.Epub.EpubSaveOptionsFluent.ReaderProfile(this OfficeIMO.Epub.EpubSaveOptions! epubSaveOptions, OfficeIMO.Epub.EpubReaderProfile value) -> OfficeIMO.Epub.EpubSaveOptions!
+static OfficeIMO.Epub.EpubSaveOptionsFluent.RemoveInvalidatedSignatures(this OfficeIMO.Epub.EpubSaveOptions! epubSaveOptions, bool value = true) -> OfficeIMO.Epub.EpubSaveOptions!
+static OfficeIMO.Epub.EpubSpineItemFluent.Linear(this OfficeIMO.Epub.EpubSpineItem! epubSpineItem, bool value = true) -> OfficeIMO.Epub.EpubSpineItem!
+static OfficeIMO.Epub.EpubSpineItemFluent.Properties(this OfficeIMO.Epub.EpubSpineItem! epubSpineItem, string? value) -> OfficeIMO.Epub.EpubSpineItem!
+static OfficeIMO.Epub.EpubSubjectMetadataFluent.Authority(this OfficeIMO.Epub.EpubSubjectMetadata! epubSubjectMetadata, string? value) -> OfficeIMO.Epub.EpubSubjectMetadata!
+static OfficeIMO.Epub.EpubSubjectMetadataFluent.Code(this OfficeIMO.Epub.EpubSubjectMetadata! epubSubjectMetadata, string? value) -> OfficeIMO.Epub.EpubSubjectMetadata!
+static OfficeIMO.Epub.EpubSubjectMetadataFluent.Language(this OfficeIMO.Epub.EpubSubjectMetadata! epubSubjectMetadata, string? value) -> OfficeIMO.Epub.EpubSubjectMetadata!
+static OfficeIMO.Epub.EpubSubjectMetadataFluent.Text(this OfficeIMO.Epub.EpubSubjectMetadata! epubSubjectMetadata, string! value) -> OfficeIMO.Epub.EpubSubjectMetadata!
+static OfficeIMO.Epub.EpubTitleMetadataFluent.DisplaySequence(this OfficeIMO.Epub.EpubTitleMetadata! epubTitleMetadata, uint? value) -> OfficeIMO.Epub.EpubTitleMetadata!
+static OfficeIMO.Epub.EpubTitleMetadataFluent.FileAs(this OfficeIMO.Epub.EpubTitleMetadata! epubTitleMetadata, string? value) -> OfficeIMO.Epub.EpubTitleMetadata!
+static OfficeIMO.Epub.EpubTitleMetadataFluent.Kind(this OfficeIMO.Epub.EpubTitleMetadata! epubTitleMetadata, OfficeIMO.Epub.EpubTitleKind value) -> OfficeIMO.Epub.EpubTitleMetadata!
+static OfficeIMO.Epub.EpubTitleMetadataFluent.Language(this OfficeIMO.Epub.EpubTitleMetadata! epubTitleMetadata, string? value) -> OfficeIMO.Epub.EpubTitleMetadata!
+static OfficeIMO.Epub.EpubTitleMetadataFluent.Text(this OfficeIMO.Epub.EpubTitleMetadata! epubTitleMetadata, string! value) -> OfficeIMO.Epub.EpubTitleMetadata!
+static OfficeIMO.Epub.EpubTypography.CreateStylesheet(OfficeIMO.Epub.EpubTypographyProfile profile = OfficeIMO.Epub.EpubTypographyProfile.Basic) -> string!
+static OfficeIMO.Epub.HtmlEpubConverterExtensions.SaveAsEpub(this OfficeIMO.Html.HtmlConversionDocument! manuscript, System.IO.Stream! stream, OfficeIMO.Epub.EpubManuscriptOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Epub.HtmlEpubConverterExtensions.SaveAsEpub(this OfficeIMO.Html.HtmlConversionDocument! manuscript, string! path, OfficeIMO.Epub.EpubManuscriptOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Epub.HtmlEpubConverterExtensions.SaveAsEpubAsync(this OfficeIMO.Html.HtmlConversionDocument! manuscript, System.IO.Stream! stream, OfficeIMO.Epub.EpubManuscriptOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Epub.HtmlEpubConverterExtensions.SaveAsEpubAsync(this OfficeIMO.Html.HtmlConversionDocument! manuscript, string! path, OfficeIMO.Epub.EpubManuscriptOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Epub.HtmlEpubConverterExtensions.ToEpub(this OfficeIMO.Html.HtmlConversionDocument! manuscript, OfficeIMO.Epub.EpubManuscriptOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Epub.EpubPublication!
+static OfficeIMO.Epub.HtmlEpubConverterExtensions.ToEpubAsync(this OfficeIMO.Html.HtmlConversionDocument! manuscript, OfficeIMO.Epub.EpubManuscriptOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Epub.EpubPublication!, OfficeIMO.Epub.EpubManuscriptReport!>!>!

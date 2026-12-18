@@ -150,7 +150,7 @@ public sealed class DrawingFontSnapshotTemplateTests {
         Assert.Equal(reference.Descriptor, actual.Descriptor);
         Assert.Equal(reference.ContainerFormat, actual.ContainerFormat);
         Assert.Equal(reference.CanEmbedAsStaticPdfFont, actual.CanEmbedAsStaticPdfFont);
-        Assert.Equal(reference.Data, actual.Data);
+        Assert.Equal(reference.Bytes, actual.Bytes);
         Assert.Equal(reference.Program.Fingerprint, actual.Program.Fingerprint);
         Assert.Equal(reference.Program.DisplayName, actual.Program.DisplayName);
         Assert.Equal(reference.Program.CollectionIndex, actual.Program.CollectionIndex);

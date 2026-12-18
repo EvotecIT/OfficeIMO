@@ -1,0 +1,63 @@
+#nullable enable
+OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions
+OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions.Clone() -> OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions!
+OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions.MarkdownRtfExportOptions() -> void
+OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions.MaxListNestingDepth.get -> int
+OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions.MaxListNestingDepth.set -> void
+OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions.MaxTableCells.get -> int
+OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions.MaxTableCells.set -> void
+OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions.Output.get -> OfficeIMO.Rtf.RtfSaveOptions!
+OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions.Output.set -> void
+OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions.PreserveRawHtmlAsText.get -> bool
+OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions.PreserveRawHtmlAsText.set -> void
+OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions.ReaderOptions.get -> OfficeIMO.Markdown.MarkdownLoadOptions!
+OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions.ReaderOptions.set -> void
+OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptionsFluent
+OfficeIMO.Rtf.Markdown.RtfMarkdownConverterExtensions
+OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions
+OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions.Clone() -> OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions!
+OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions.ImageExporter.get -> System.Action<OfficeIMO.Rtf.RtfImage!, int, string!>?
+OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions.ImageExporter.set -> void
+OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions.ImagePathFactory.get -> System.Func<OfficeIMO.Rtf.RtfImage!, int, string!>?
+OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions.ImagePathFactory.set -> void
+OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions.IncludeHiddenText.get -> bool
+OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions.IncludeHiddenText.set -> void
+OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions.Output.get -> OfficeIMO.Markdown.MarkdownSaveOptions!
+OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions.Output.set -> void
+OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions.RtfMarkdownExportOptions() -> void
+OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions.UnsupportedContent.get -> OfficeIMO.OfficeUnsupportedContentMode
+OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions.UnsupportedContent.set -> void
+OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptionsFluent
+static OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptionsFluent.Configure(this OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions! markdownRtfExportOptions, System.Action<OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions!>! configure) -> OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions!
+static OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptionsFluent.FileConflict(this OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions! markdownRtfExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions!
+static OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptionsFluent.LossPolicy(this OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions! markdownRtfExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions!
+static OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptionsFluent.MaxListNestingDepth(this OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions! markdownRtfExportOptions, int value) -> OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions!
+static OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions! markdownRtfExportOptions, long value) -> OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions!
+static OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptionsFluent.MaxTableCells(this OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions! markdownRtfExportOptions, int value) -> OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions!
+static OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptionsFluent.Output(this OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions! markdownRtfExportOptions, OfficeIMO.Rtf.RtfSaveOptions! value) -> OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions!
+static OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptionsFluent.Output(this OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions! markdownRtfExportOptions, System.Action<OfficeIMO.Rtf.RtfSaveOptions!>! configure) -> OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions!
+static OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptionsFluent.PreserveRawHtmlAsText(this OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions! markdownRtfExportOptions, bool value = true) -> OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions!
+static OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptionsFluent.Progress(this OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions! markdownRtfExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions!
+static OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptionsFluent.ReaderOptions(this OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions! markdownRtfExportOptions, OfficeIMO.Markdown.MarkdownLoadOptions! value) -> OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions!
+static OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptionsFluent.ReaderOptions(this OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions! markdownRtfExportOptions, System.Action<OfficeIMO.Markdown.MarkdownLoadOptions!>! configure) -> OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions!
+static OfficeIMO.Rtf.Markdown.RtfMarkdownConverterExtensions.SaveAsMarkdown(this OfficeIMO.Rtf.RtfDocument! document, System.IO.Stream! stream, OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Rtf.Markdown.RtfMarkdownConverterExtensions.SaveAsMarkdown(this OfficeIMO.Rtf.RtfDocument! document, string! path, OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Rtf.Markdown.RtfMarkdownConverterExtensions.SaveAsMarkdownAsync(this OfficeIMO.Rtf.RtfDocument! document, System.IO.Stream! stream, OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Rtf.Markdown.RtfMarkdownConverterExtensions.SaveAsMarkdownAsync(this OfficeIMO.Rtf.RtfDocument! document, string! path, OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Rtf.Markdown.RtfMarkdownConverterExtensions.SaveAsRtf(this OfficeIMO.Markdown.MarkdownDocument! markdown, System.IO.Stream! stream, OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Rtf.Markdown.RtfMarkdownConverterExtensions.SaveAsRtf(this OfficeIMO.Markdown.MarkdownDocument! markdown, string! path, OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Rtf.Markdown.RtfMarkdownConverterExtensions.SaveAsRtfAsync(this OfficeIMO.Markdown.MarkdownDocument! markdown, System.IO.Stream! stream, OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Rtf.Markdown.RtfMarkdownConverterExtensions.SaveAsRtfAsync(this OfficeIMO.Markdown.MarkdownDocument! markdown, string! path, OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Rtf.Markdown.RtfMarkdownConverterExtensions.ToMarkdown(this OfficeIMO.Rtf.RtfDocument! document, OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Markdown.MarkdownDocument!
+static OfficeIMO.Rtf.Markdown.RtfMarkdownConverterExtensions.ToMarkdownAsync(this OfficeIMO.Rtf.RtfDocument! document, OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Markdown.MarkdownDocument!>!>!
+static OfficeIMO.Rtf.Markdown.RtfMarkdownConverterExtensions.ToRtf(this OfficeIMO.Markdown.MarkdownDocument! markdown, OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Rtf.RtfDocument!
+static OfficeIMO.Rtf.Markdown.RtfMarkdownConverterExtensions.ToRtfAsync(this OfficeIMO.Markdown.MarkdownDocument! markdown, OfficeIMO.Rtf.Markdown.MarkdownRtfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Rtf.RtfDocument!>!>!
+static OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptionsFluent.Configure(this OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions! rtfMarkdownExportOptions, System.Action<OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions!>! configure) -> OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions!
+static OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptionsFluent.FileConflict(this OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions! rtfMarkdownExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions!
+static OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptionsFluent.IncludeHiddenText(this OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions! rtfMarkdownExportOptions, bool value = true) -> OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions!
+static OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptionsFluent.LossPolicy(this OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions! rtfMarkdownExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions!
+static OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions! rtfMarkdownExportOptions, long value) -> OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions!
+static OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptionsFluent.Output(this OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions! rtfMarkdownExportOptions, OfficeIMO.Markdown.MarkdownSaveOptions! value) -> OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions!
+static OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptionsFluent.Output(this OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions! rtfMarkdownExportOptions, System.Action<OfficeIMO.Markdown.MarkdownSaveOptions!>! configure) -> OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions!
+static OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptionsFluent.Progress(this OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions! rtfMarkdownExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions!
+static OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptionsFluent.UnsupportedContent(this OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions! rtfMarkdownExportOptions, OfficeIMO.OfficeUnsupportedContentMode value) -> OfficeIMO.Rtf.Markdown.RtfMarkdownExportOptions!

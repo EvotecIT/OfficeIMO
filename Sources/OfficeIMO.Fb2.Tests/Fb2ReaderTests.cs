@@ -61,7 +61,7 @@ public sealed class Fb2ReaderTests {
         Assert.DoesNotContain("example.org", html);
         Assert.Contains("image-1.png", html);
         Assert.Equal(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEUlEQVR4nGP4/64BjhiI4wAA+XEm0Utcx+UAAAAASUVORK5CYII="),
-            Assert.Single(book.Resources, resource => resource.MediaType == "image/png").Data);
+            Assert.Single(book.Resources, resource => resource.MediaType == "image/png").Bytes);
         Assert.Contains(imported.Report.Diagnostics, item => item.Code == "FB2_STYLE_OMITTED");
     }
 
@@ -93,7 +93,7 @@ public sealed class Fb2ReaderTests {
         Assert.Equal("Harbour Signal", book.Title);
         Assert.Equal("Ada Reader", book.Creator);
         Assert.Contains(book.Metadata, item => item.Name == "publisher" && item.Value == "Signal Press");
-        Assert.Contains(book.Resources, item => item.Properties == "cover-image" && item.Data?.Length > 0);
+        Assert.Contains(book.Resources, item => item.Properties == "cover-image" && item.Bytes?.Length > 0);
         var body = book.Chapters.Single(chapter => chapter.Text.Contains("Signal received."));
         Assert.Contains("https://example.org/reference", body.Html);
         Assert.Contains("image-2.png", body.Html);

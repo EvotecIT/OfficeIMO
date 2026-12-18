@@ -85,7 +85,7 @@ public class ExcelGeneratedRowStreamingBenchmarks {
                 };
 
                 using (var workbookWriter2 = ExcelDocument.CreateWriter(destination2, writeOptions2, leaveOpen: true)) {
-                    result = workbookWriter2.WriteTable(writeOptions2.SheetName, GenerateRowsAsync(RowCount), Headers, static (writer, row) => writer.Write(row.Id).Write(row.Amount).Write(row.CreatedOn).Write(row.Active)).GetAwaiter().GetResult();
+                    result = workbookWriter2.WriteTableAsync(writeOptions2.SheetName, GenerateRowsAsync(RowCount), Headers, static (writer, row) => writer.Write(row.Id).Write(row.Amount).Write(row.CreatedOn).Write(row.Active)).GetAwaiter().GetResult();
                 }
 
                 if (destination2.CanSeek)
@@ -169,7 +169,7 @@ public class ExcelGeneratedRowStreamingBenchmarks {
         };
 
         using (var workbookWriter4 = ExcelDocument.CreateWriter(destination4, writeOptions4, leaveOpen: true)) {
-            result = await workbookWriter4.WriteTable(writeOptions4.SheetName, GenerateRowsAsync(RowCount), Headers, static (writer, row) => writer.Write(row.Id).Write(row.Amount).Write(row.CreatedOn).Write(row.Active));
+            result = await workbookWriter4.WriteTableAsync(writeOptions4.SheetName, GenerateRowsAsync(RowCount), Headers, static (writer, row) => writer.Write(row.Id).Write(row.Amount).Write(row.CreatedOn).Write(row.Active));
         }
 
         if (destination4.CanSeek)

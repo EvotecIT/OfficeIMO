@@ -1,0 +1,21 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Archives",
+    "OfficeIMO.Core",
+    "OfficeIMO.Epub",
+    "OfficeIMO.Excel",
+    "OfficeIMO.Markdown",
+    "OfficeIMO.Rtf"
+  ],
+  "description": "`ExcelWorkbookWriter` writes asynchronous rows with `WriteTableAsync`, and the Markdown table of contents defaults are static properties instead of constants. RTF pictures, objects and embedded fonts return their payload with `ToBytes()` and `OpenRead()` and change it with `ReplaceImage` or `ReplaceData`, while archive entries, EPUB resources and font faces expose it as `Bytes`.",
+  "breaking": [
+    "archives/archive-entry-data",
+    "core/font-face-bytes",
+    "excel/excel-writer-table-async",
+    "markdown/toc-default-properties",
+    "other-formats/epub-resource-bytes",
+    "rtf-asciidoc-latex/rtf-payload-bytes"
+  ]
+}

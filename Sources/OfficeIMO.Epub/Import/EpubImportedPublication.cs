@@ -45,7 +45,7 @@ internal static class EpubImportedPublication {
         }
         var images = new Dictionary<string, Lazy<string>>(StringComparer.Ordinal);
         foreach (EpubResource image in book.Resources) {
-            if (image.Data is { Length: > 0 } bytes && image.MediaType is { } mediaType &&
+            if (image.Bytes is { Length: > 0 } bytes && image.MediaType is { } mediaType &&
                 IsRasterMediaType(mediaType) && !images.ContainsKey(image.Path))
                 images.Add(image.Path, new Lazy<string>(() => "data:" + mediaType + ";base64," + Convert.ToBase64String(bytes)));
         }

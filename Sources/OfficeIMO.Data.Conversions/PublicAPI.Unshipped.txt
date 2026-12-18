@@ -1,0 +1,220 @@
+#nullable enable
+OfficeIMO.Data.Conversions.CsvDataConversions
+OfficeIMO.Data.Conversions.DataArrayColumns
+OfficeIMO.Data.Conversions.DataArrayColumns.Indexed = 0 -> OfficeIMO.Data.Conversions.DataArrayColumns
+OfficeIMO.Data.Conversions.DataArrayColumns.Join = 1 -> OfficeIMO.Data.Conversions.DataArrayColumns
+OfficeIMO.Data.Conversions.DataConversion
+OfficeIMO.Data.Conversions.DataConversionOptions
+OfficeIMO.Data.Conversions.DataConversionOptions.ArrayColumns.get -> OfficeIMO.Data.Conversions.DataArrayColumns
+OfficeIMO.Data.Conversions.DataConversionOptions.ArrayColumns.set -> void
+OfficeIMO.Data.Conversions.DataConversionOptions.ArraySeparator.get -> string!
+OfficeIMO.Data.Conversions.DataConversionOptions.ArraySeparator.set -> void
+OfficeIMO.Data.Conversions.DataConversionOptions.Clone() -> OfficeIMO.Data.Conversions.DataConversionOptions!
+OfficeIMO.Data.Conversions.DataConversionOptions.Columns.get -> System.Collections.Generic.IReadOnlyList<string!>?
+OfficeIMO.Data.Conversions.DataConversionOptions.Columns.set -> void
+OfficeIMO.Data.Conversions.DataConversionOptions.CsvReader.get -> OfficeIMO.Csv.CsvLoadOptions?
+OfficeIMO.Data.Conversions.DataConversionOptions.CsvReader.set -> void
+OfficeIMO.Data.Conversions.DataConversionOptions.CsvWriter.get -> OfficeIMO.Csv.CsvSaveOptions?
+OfficeIMO.Data.Conversions.DataConversionOptions.CsvWriter.set -> void
+OfficeIMO.Data.Conversions.DataConversionOptions.DataConversionOptions() -> void
+OfficeIMO.Data.Conversions.DataConversionOptions.Formats.get -> System.Collections.Generic.IList<OfficeIMO.Data.OfficeTableFormat!>!
+OfficeIMO.Data.Conversions.DataConversionOptions.InferTypes.get -> bool?
+OfficeIMO.Data.Conversions.DataConversionOptions.InferTypes.set -> void
+OfficeIMO.Data.Conversions.DataConversionOptions.JsonLines.get -> bool
+OfficeIMO.Data.Conversions.DataConversionOptions.JsonLines.set -> void
+OfficeIMO.Data.Conversions.DataConversionOptions.JsonReader.get -> System.Text.Json.JsonReaderOptions?
+OfficeIMO.Data.Conversions.DataConversionOptions.JsonReader.set -> void
+OfficeIMO.Data.Conversions.DataConversionOptions.JsonWriter.get -> System.Text.Json.JsonWriterOptions?
+OfficeIMO.Data.Conversions.DataConversionOptions.JsonWriter.set -> void
+OfficeIMO.Data.Conversions.DataConversionOptions.MaxColumns.get -> int
+OfficeIMO.Data.Conversions.DataConversionOptions.MaxColumns.set -> void
+OfficeIMO.Data.Conversions.DataConversionOptions.NestedHeaders.get -> bool
+OfficeIMO.Data.Conversions.DataConversionOptions.NestedHeaders.set -> void
+OfficeIMO.Data.Conversions.DataConversionOptions.Range.get -> string?
+OfficeIMO.Data.Conversions.DataConversionOptions.Range.set -> void
+OfficeIMO.Data.Conversions.DataConversionOptions.RootName.get -> string!
+OfficeIMO.Data.Conversions.DataConversionOptions.RootName.set -> void
+OfficeIMO.Data.Conversions.DataConversionOptions.SampleRows.get -> int
+OfficeIMO.Data.Conversions.DataConversionOptions.SampleRows.set -> void
+OfficeIMO.Data.Conversions.DataConversionOptions.Select.get -> string?
+OfficeIMO.Data.Conversions.DataConversionOptions.Select.set -> void
+OfficeIMO.Data.Conversions.DataConversionOptions.Sheet.get -> string?
+OfficeIMO.Data.Conversions.DataConversionOptions.Sheet.set -> void
+OfficeIMO.Data.Conversions.DataConversionOptions.TomlReader.get -> OfficeIMO.Toml.TomlReaderOptions?
+OfficeIMO.Data.Conversions.DataConversionOptions.TomlReader.set -> void
+OfficeIMO.Data.Conversions.DataConversionOptions.TomlWriter.get -> OfficeIMO.Toml.TomlWriterOptions?
+OfficeIMO.Data.Conversions.DataConversionOptions.TomlWriter.set -> void
+OfficeIMO.Data.Conversions.DataConversionOptions.XmlReader.get -> System.Xml.XmlReaderSettings?
+OfficeIMO.Data.Conversions.DataConversionOptions.XmlReader.set -> void
+OfficeIMO.Data.Conversions.DataConversionOptions.XmlWriter.get -> System.Xml.XmlWriterSettings?
+OfficeIMO.Data.Conversions.DataConversionOptions.XmlWriter.set -> void
+OfficeIMO.Data.Conversions.DataConversionOptions.YamlReader.get -> OfficeIMO.Yaml.YamlReaderOptions?
+OfficeIMO.Data.Conversions.DataConversionOptions.YamlReader.set -> void
+OfficeIMO.Data.Conversions.DataConversionOptions.YamlWriter.get -> OfficeIMO.Yaml.YamlWriterOptions?
+OfficeIMO.Data.Conversions.DataConversionOptions.YamlWriter.set -> void
+OfficeIMO.Data.Conversions.DataConversionOptionsFluent
+OfficeIMO.Data.Conversions.DataFormat
+OfficeIMO.Data.Conversions.DataFormat.Csv = 4 -> OfficeIMO.Data.Conversions.DataFormat
+OfficeIMO.Data.Conversions.DataFormat.Json = 0 -> OfficeIMO.Data.Conversions.DataFormat
+OfficeIMO.Data.Conversions.DataFormat.JsonLines = 1 -> OfficeIMO.Data.Conversions.DataFormat
+OfficeIMO.Data.Conversions.DataFormat.Ods = 10 -> OfficeIMO.Data.Conversions.DataFormat
+OfficeIMO.Data.Conversions.DataFormat.Toml = 6 -> OfficeIMO.Data.Conversions.DataFormat
+OfficeIMO.Data.Conversions.DataFormat.Tsv = 5 -> OfficeIMO.Data.Conversions.DataFormat
+OfficeIMO.Data.Conversions.DataFormat.Xls = 9 -> OfficeIMO.Data.Conversions.DataFormat
+OfficeIMO.Data.Conversions.DataFormat.Xlsb = 8 -> OfficeIMO.Data.Conversions.DataFormat
+OfficeIMO.Data.Conversions.DataFormat.Xlsx = 7 -> OfficeIMO.Data.Conversions.DataFormat
+OfficeIMO.Data.Conversions.DataFormat.Xml = 3 -> OfficeIMO.Data.Conversions.DataFormat
+OfficeIMO.Data.Conversions.DataFormat.Yaml = 2 -> OfficeIMO.Data.Conversions.DataFormat
+OfficeIMO.Data.Conversions.JsonDataConversions
+OfficeIMO.Data.Conversions.StructuredDataReader
+OfficeIMO.Data.Conversions.StructuredDataReader.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
+OfficeIMO.Data.Conversions.StructuredDataReader.TableCount.get -> int
+OfficeIMO.Data.Conversions.StructuredDataReader.TableName.get -> string!
+OfficeIMO.Data.Conversions.TomlDataConversions
+OfficeIMO.Data.Conversions.XmlDataConversions
+OfficeIMO.Data.Conversions.YamlDataConversions
+override OfficeIMO.Data.Conversions.StructuredDataReader.Close() -> void
+override OfficeIMO.Data.Conversions.StructuredDataReader.Depth.get -> int
+override OfficeIMO.Data.Conversions.StructuredDataReader.FieldCount.get -> int
+override OfficeIMO.Data.Conversions.StructuredDataReader.GetBoolean(int ordinal) -> bool
+override OfficeIMO.Data.Conversions.StructuredDataReader.GetByte(int ordinal) -> byte
+override OfficeIMO.Data.Conversions.StructuredDataReader.GetBytes(int ordinal, long dataOffset, byte[]? buffer, int bufferOffset, int length) -> long
+override OfficeIMO.Data.Conversions.StructuredDataReader.GetChar(int ordinal) -> char
+override OfficeIMO.Data.Conversions.StructuredDataReader.GetChars(int ordinal, long dataOffset, char[]? buffer, int bufferOffset, int length) -> long
+override OfficeIMO.Data.Conversions.StructuredDataReader.GetDataTypeName(int ordinal) -> string!
+override OfficeIMO.Data.Conversions.StructuredDataReader.GetDateTime(int ordinal) -> System.DateTime
+override OfficeIMO.Data.Conversions.StructuredDataReader.GetDecimal(int ordinal) -> decimal
+override OfficeIMO.Data.Conversions.StructuredDataReader.GetDouble(int ordinal) -> double
+override OfficeIMO.Data.Conversions.StructuredDataReader.GetEnumerator() -> System.Collections.IEnumerator!
+override OfficeIMO.Data.Conversions.StructuredDataReader.GetFieldType(int ordinal) -> System.Type!
+override OfficeIMO.Data.Conversions.StructuredDataReader.GetFloat(int ordinal) -> float
+override OfficeIMO.Data.Conversions.StructuredDataReader.GetGuid(int ordinal) -> System.Guid
+override OfficeIMO.Data.Conversions.StructuredDataReader.GetInt16(int ordinal) -> short
+override OfficeIMO.Data.Conversions.StructuredDataReader.GetInt32(int ordinal) -> int
+override OfficeIMO.Data.Conversions.StructuredDataReader.GetInt64(int ordinal) -> long
+override OfficeIMO.Data.Conversions.StructuredDataReader.GetName(int ordinal) -> string!
+override OfficeIMO.Data.Conversions.StructuredDataReader.GetOrdinal(string! name) -> int
+override OfficeIMO.Data.Conversions.StructuredDataReader.GetSchemaTable() -> System.Data.DataTable!
+override OfficeIMO.Data.Conversions.StructuredDataReader.GetString(int ordinal) -> string!
+override OfficeIMO.Data.Conversions.StructuredDataReader.GetValue(int ordinal) -> object!
+override OfficeIMO.Data.Conversions.StructuredDataReader.GetValues(object![]! values) -> int
+override OfficeIMO.Data.Conversions.StructuredDataReader.HasRows.get -> bool
+override OfficeIMO.Data.Conversions.StructuredDataReader.IsClosed.get -> bool
+override OfficeIMO.Data.Conversions.StructuredDataReader.IsDBNull(int ordinal) -> bool
+override OfficeIMO.Data.Conversions.StructuredDataReader.NextResult() -> bool
+override OfficeIMO.Data.Conversions.StructuredDataReader.Read() -> bool
+override OfficeIMO.Data.Conversions.StructuredDataReader.RecordsAffected.get -> int
+override OfficeIMO.Data.Conversions.StructuredDataReader.this[int ordinal].get -> object!
+override OfficeIMO.Data.Conversions.StructuredDataReader.this[string! name].get -> object!
+static OfficeIMO.Data.Conversions.CsvDataConversions.SaveAsJson(this OfficeIMO.Csv.CsvDocument! document, System.IO.Stream! stream, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.CsvDataConversions.SaveAsJson(this OfficeIMO.Csv.CsvDocument! document, string! path, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.CsvDataConversions.SaveAsToml(this OfficeIMO.Csv.CsvDocument! document, System.IO.Stream! stream, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.CsvDataConversions.SaveAsToml(this OfficeIMO.Csv.CsvDocument! document, string! path, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.CsvDataConversions.SaveAsXml(this OfficeIMO.Csv.CsvDocument! document, System.IO.Stream! stream, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.CsvDataConversions.SaveAsXml(this OfficeIMO.Csv.CsvDocument! document, string! path, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.CsvDataConversions.SaveAsYaml(this OfficeIMO.Csv.CsvDocument! document, System.IO.Stream! stream, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.CsvDataConversions.SaveAsYaml(this OfficeIMO.Csv.CsvDocument! document, string! path, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.CsvDataConversions.ToJson(this OfficeIMO.Csv.CsvDocument! document, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Text.Json.Nodes.JsonNode?
+static OfficeIMO.Data.Conversions.CsvDataConversions.ToToml(this OfficeIMO.Csv.CsvDocument! document, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Toml.TomlDocument!
+static OfficeIMO.Data.Conversions.CsvDataConversions.ToXml(this OfficeIMO.Csv.CsvDocument! document, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Xml.Linq.XDocument!
+static OfficeIMO.Data.Conversions.CsvDataConversions.ToYaml(this OfficeIMO.Csv.CsvDocument! document, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Yaml.YamlDocument!
+static OfficeIMO.Data.Conversions.DataConversion.Convert(System.IO.Stream! input, OfficeIMO.Data.Conversions.DataFormat source, System.IO.Stream! output, OfficeIMO.Data.Conversions.DataFormat target, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.DataConversion.Convert(string! inputPath, string! outputPath, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.DataConversion.ConvertAsync(System.IO.Stream! input, OfficeIMO.Data.Conversions.DataFormat source, System.IO.Stream! output, OfficeIMO.Data.Conversions.DataFormat target, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Data.Conversions.DataConversion.ConvertAsync(string! inputPath, string! outputPath, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Data.Conversions.DataConversion.FormatFromPath(string? path) -> OfficeIMO.Data.Conversions.DataFormat?
+static OfficeIMO.Data.Conversions.DataConversion.IsSupported(OfficeIMO.Data.Conversions.DataFormat format, OfficeIMO.Data.Conversions.DataConversionOptions? options = null) -> bool
+static OfficeIMO.Data.Conversions.DataConversion.OpenSheet(System.IO.Stream! input, OfficeIMO.Data.Conversions.DataFormat format, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, bool hasHeaderRow = true, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Data.Common.DbDataReader!
+static OfficeIMO.Data.Conversions.DataConversion.ReadSheetNames(System.IO.Stream! input, OfficeIMO.Data.Conversions.DataFormat format, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<string!>!
+static OfficeIMO.Data.Conversions.DataConversion.SupportedExtensions(OfficeIMO.Data.Conversions.DataConversionOptions? options = null, bool output = false) -> System.Collections.Generic.IReadOnlyList<string!>!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.ArrayColumns(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, OfficeIMO.Data.Conversions.DataArrayColumns value) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.ArraySeparator(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, string! value) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.Columns(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, System.Collections.Generic.IReadOnlyList<string!>? value) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.Configure(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, System.Action<OfficeIMO.Data.Conversions.DataConversionOptions!>! configure) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.CsvReader(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, OfficeIMO.Csv.CsvLoadOptions? value) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.CsvReader(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, System.Action<OfficeIMO.Csv.CsvLoadOptions!>! configure) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.CsvWriter(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, OfficeIMO.Csv.CsvSaveOptions? value) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.CsvWriter(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, System.Action<OfficeIMO.Csv.CsvSaveOptions!>! configure) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.FileConflict(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.Format(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, OfficeIMO.Data.OfficeTableFormat! item) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.Formats(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Data.OfficeTableFormat!>! items) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.InferTypes(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, bool? value = true) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.JsonLines(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, bool value = true) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.JsonReader(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, System.Text.Json.JsonReaderOptions? value) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.JsonWriter(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, System.Text.Json.JsonWriterOptions? value) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.LossPolicy(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.MaxColumns(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, int value) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.MaxOutputBytes(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, long value) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.NestedHeaders(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, bool value = true) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.Progress(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.Range(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, string? value) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.RootName(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, string! value) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.SampleRows(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, int value) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.Select(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, string? value) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.Sheet(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, string? value) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.TomlReader(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, OfficeIMO.Toml.TomlReaderOptions? value) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.TomlReader(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, System.Action<OfficeIMO.Toml.TomlReaderOptions!>! configure) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.TomlWriter(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, OfficeIMO.Toml.TomlWriterOptions? value) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.TomlWriter(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, System.Action<OfficeIMO.Toml.TomlWriterOptions!>! configure) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.XmlReader(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, System.Action<System.Xml.XmlReaderSettings!>! configure) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.XmlReader(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, System.Xml.XmlReaderSettings? value) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.XmlWriter(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, System.Action<System.Xml.XmlWriterSettings!>! configure) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.XmlWriter(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, System.Xml.XmlWriterSettings? value) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.YamlReader(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, OfficeIMO.Yaml.YamlReaderOptions? value) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.YamlReader(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, System.Action<OfficeIMO.Yaml.YamlReaderOptions!>! configure) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.YamlWriter(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, OfficeIMO.Yaml.YamlWriterOptions? value) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.DataConversionOptionsFluent.YamlWriter(this OfficeIMO.Data.Conversions.DataConversionOptions! dataConversionOptions, System.Action<OfficeIMO.Yaml.YamlWriterOptions!>! configure) -> OfficeIMO.Data.Conversions.DataConversionOptions!
+static OfficeIMO.Data.Conversions.JsonDataConversions.SaveAsCsv(this System.Text.Json.Nodes.JsonNode? node, System.IO.Stream! stream, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.JsonDataConversions.SaveAsCsv(this System.Text.Json.Nodes.JsonNode? node, string! path, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.JsonDataConversions.SaveAsJsonLines(this System.Text.Json.Nodes.JsonNode? node, System.IO.Stream! stream, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.JsonDataConversions.SaveAsJsonLines(this System.Text.Json.Nodes.JsonNode? node, string! path, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.JsonDataConversions.SaveAsToml(this System.Text.Json.Nodes.JsonNode? node, System.IO.Stream! stream, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.JsonDataConversions.SaveAsToml(this System.Text.Json.Nodes.JsonNode? node, string! path, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.JsonDataConversions.SaveAsXml(this System.Text.Json.Nodes.JsonNode? node, System.IO.Stream! stream, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.JsonDataConversions.SaveAsXml(this System.Text.Json.Nodes.JsonNode? node, string! path, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.JsonDataConversions.SaveAsYaml(this System.Text.Json.Nodes.JsonNode? node, System.IO.Stream! stream, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.JsonDataConversions.SaveAsYaml(this System.Text.Json.Nodes.JsonNode? node, string! path, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.JsonDataConversions.ToCsv(this System.Text.Json.Nodes.JsonNode? node, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Csv.CsvDocument!
+static OfficeIMO.Data.Conversions.JsonDataConversions.ToJsonData(this System.Text.Json.Nodes.JsonNode? node) -> OfficeIMO.Json.JsonData!
+static OfficeIMO.Data.Conversions.JsonDataConversions.ToJsonNode(this OfficeIMO.Json.JsonData! data) -> System.Text.Json.Nodes.JsonNode?
+static OfficeIMO.Data.Conversions.JsonDataConversions.ToToml(this System.Text.Json.Nodes.JsonNode? node, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Toml.TomlDocument!
+static OfficeIMO.Data.Conversions.JsonDataConversions.ToXml(this System.Text.Json.Nodes.JsonNode? node, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Xml.Linq.XDocument!
+static OfficeIMO.Data.Conversions.JsonDataConversions.ToYaml(this System.Text.Json.Nodes.JsonNode? node, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Yaml.YamlDocument!
+static OfficeIMO.Data.Conversions.StructuredDataReader.Open(System.IO.Stream! stream, OfficeIMO.Data.Conversions.DataFormat format, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Data.Conversions.StructuredDataReader!
+static OfficeIMO.Data.Conversions.StructuredDataReader.Open(string! path, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Data.Conversions.StructuredDataReader!
+static OfficeIMO.Data.Conversions.TomlDataConversions.SaveAsCsv(this OfficeIMO.Toml.TomlDocument! document, System.IO.Stream! stream, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.TomlDataConversions.SaveAsCsv(this OfficeIMO.Toml.TomlDocument! document, string! path, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.TomlDataConversions.SaveAsJson(this OfficeIMO.Toml.TomlDocument! document, System.IO.Stream! stream, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.TomlDataConversions.SaveAsJson(this OfficeIMO.Toml.TomlDocument! document, string! path, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.TomlDataConversions.SaveAsXml(this OfficeIMO.Toml.TomlDocument! document, System.IO.Stream! stream, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.TomlDataConversions.SaveAsXml(this OfficeIMO.Toml.TomlDocument! document, string! path, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.TomlDataConversions.SaveAsYaml(this OfficeIMO.Toml.TomlDocument! document, System.IO.Stream! stream, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.TomlDataConversions.SaveAsYaml(this OfficeIMO.Toml.TomlDocument! document, string! path, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.TomlDataConversions.ToCsv(this OfficeIMO.Toml.TomlDocument! document, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Csv.CsvDocument!
+static OfficeIMO.Data.Conversions.TomlDataConversions.ToJson(this OfficeIMO.Toml.TomlDocument! document, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Text.Json.Nodes.JsonNode?
+static OfficeIMO.Data.Conversions.TomlDataConversions.ToXml(this OfficeIMO.Toml.TomlDocument! document, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Xml.Linq.XDocument!
+static OfficeIMO.Data.Conversions.TomlDataConversions.ToYaml(this OfficeIMO.Toml.TomlDocument! document, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Yaml.YamlDocument!
+static OfficeIMO.Data.Conversions.XmlDataConversions.SaveAsCsv(this System.Xml.Linq.XDocument! document, System.IO.Stream! stream, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.XmlDataConversions.SaveAsCsv(this System.Xml.Linq.XDocument! document, string! path, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.XmlDataConversions.SaveAsJson(this System.Xml.Linq.XDocument! document, System.IO.Stream! stream, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.XmlDataConversions.SaveAsJson(this System.Xml.Linq.XDocument! document, string! path, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.XmlDataConversions.SaveAsToml(this System.Xml.Linq.XDocument! document, System.IO.Stream! stream, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.XmlDataConversions.SaveAsToml(this System.Xml.Linq.XDocument! document, string! path, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.XmlDataConversions.SaveAsYaml(this System.Xml.Linq.XDocument! document, System.IO.Stream! stream, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.XmlDataConversions.SaveAsYaml(this System.Xml.Linq.XDocument! document, string! path, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.XmlDataConversions.ToCsv(this System.Xml.Linq.XDocument! document, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Csv.CsvDocument!
+static OfficeIMO.Data.Conversions.XmlDataConversions.ToJson(this System.Xml.Linq.XDocument! document, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Text.Json.Nodes.JsonNode?
+static OfficeIMO.Data.Conversions.XmlDataConversions.ToToml(this System.Xml.Linq.XDocument! document, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Toml.TomlDocument!
+static OfficeIMO.Data.Conversions.XmlDataConversions.ToYaml(this System.Xml.Linq.XDocument! document, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Yaml.YamlDocument!
+static OfficeIMO.Data.Conversions.YamlDataConversions.SaveAsCsv(this OfficeIMO.Yaml.YamlDocument! document, System.IO.Stream! stream, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.YamlDataConversions.SaveAsCsv(this OfficeIMO.Yaml.YamlDocument! document, string! path, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.YamlDataConversions.SaveAsJson(this OfficeIMO.Yaml.YamlDocument! document, System.IO.Stream! stream, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.YamlDataConversions.SaveAsJson(this OfficeIMO.Yaml.YamlDocument! document, string! path, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.YamlDataConversions.SaveAsToml(this OfficeIMO.Yaml.YamlDocument! document, System.IO.Stream! stream, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.YamlDataConversions.SaveAsToml(this OfficeIMO.Yaml.YamlDocument! document, string! path, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.YamlDataConversions.SaveAsXml(this OfficeIMO.Yaml.YamlDocument! document, System.IO.Stream! stream, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.YamlDataConversions.SaveAsXml(this OfficeIMO.Yaml.YamlDocument! document, string! path, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Data.Conversions.YamlDataConversions.ToCsv(this OfficeIMO.Yaml.YamlDocument! document, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Csv.CsvDocument!
+static OfficeIMO.Data.Conversions.YamlDataConversions.ToJson(this OfficeIMO.Yaml.YamlDocument! document, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Text.Json.Nodes.JsonNode?
+static OfficeIMO.Data.Conversions.YamlDataConversions.ToToml(this OfficeIMO.Yaml.YamlDocument! document, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Toml.TomlDocument!
+static OfficeIMO.Data.Conversions.YamlDataConversions.ToXml(this OfficeIMO.Yaml.YamlDocument! document, OfficeIMO.Data.Conversions.DataConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Xml.Linq.XDocument!

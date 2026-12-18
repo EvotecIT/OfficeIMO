@@ -1,0 +1,31 @@
+#nullable enable
+OfficeIMO.Jupyter.Html.JupyterHtmlConverterExtensions
+OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions
+OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions.Clone() -> OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions!
+OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions.HtmlOptions.get -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions.HtmlOptions.set -> void
+OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions.IncludeInteractiveCharts.get -> bool
+OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions.IncludeInteractiveCharts.set -> void
+OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions.IncludeInteractiveWidgets.get -> bool
+OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions.IncludeInteractiveWidgets.set -> void
+OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions.JupyterHtmlExportOptions() -> void
+OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions.ProjectionOptions.get -> OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions!
+OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions.ProjectionOptions.set -> void
+OfficeIMO.Jupyter.Html.JupyterHtmlExportOptionsFluent
+static OfficeIMO.Jupyter.Html.JupyterHtmlConverterExtensions.SaveAsHtml(this OfficeIMO.Jupyter.JupyterDocument! notebook, System.IO.Stream! stream, OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Jupyter.Html.JupyterHtmlConverterExtensions.SaveAsHtml(this OfficeIMO.Jupyter.JupyterDocument! notebook, string! path, OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Jupyter.Html.JupyterHtmlConverterExtensions.SaveAsHtmlAsync(this OfficeIMO.Jupyter.JupyterDocument! notebook, System.IO.Stream! stream, OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Jupyter.Html.JupyterHtmlConverterExtensions.SaveAsHtmlAsync(this OfficeIMO.Jupyter.JupyterDocument! notebook, string! path, OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Jupyter.Html.JupyterHtmlConverterExtensions.ToHtml(this OfficeIMO.Jupyter.JupyterDocument! notebook, OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+static OfficeIMO.Jupyter.Html.JupyterHtmlConverterExtensions.ToHtmlAsync(this OfficeIMO.Jupyter.JupyterDocument! notebook, OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<string!>!>!
+static OfficeIMO.Jupyter.Html.JupyterHtmlExportOptionsFluent.Configure(this OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions! jupyterHtmlExportOptions, System.Action<OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions!>! configure) -> OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions!
+static OfficeIMO.Jupyter.Html.JupyterHtmlExportOptionsFluent.FileConflict(this OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions! jupyterHtmlExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions!
+static OfficeIMO.Jupyter.Html.JupyterHtmlExportOptionsFluent.HtmlOptions(this OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions! jupyterHtmlExportOptions, OfficeIMO.Markdown.MarkdownHtmlExportOptions! value) -> OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions!
+static OfficeIMO.Jupyter.Html.JupyterHtmlExportOptionsFluent.HtmlOptions(this OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions! jupyterHtmlExportOptions, System.Action<OfficeIMO.Markdown.MarkdownHtmlExportOptions!>! configure) -> OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions!
+static OfficeIMO.Jupyter.Html.JupyterHtmlExportOptionsFluent.IncludeInteractiveCharts(this OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions! jupyterHtmlExportOptions, bool value = true) -> OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions!
+static OfficeIMO.Jupyter.Html.JupyterHtmlExportOptionsFluent.IncludeInteractiveWidgets(this OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions! jupyterHtmlExportOptions, bool value = true) -> OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions!
+static OfficeIMO.Jupyter.Html.JupyterHtmlExportOptionsFluent.LossPolicy(this OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions! jupyterHtmlExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions!
+static OfficeIMO.Jupyter.Html.JupyterHtmlExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions! jupyterHtmlExportOptions, long value) -> OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions!
+static OfficeIMO.Jupyter.Html.JupyterHtmlExportOptionsFluent.Progress(this OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions! jupyterHtmlExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions!
+static OfficeIMO.Jupyter.Html.JupyterHtmlExportOptionsFluent.ProjectionOptions(this OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions! jupyterHtmlExportOptions, OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions! value) -> OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions!
+static OfficeIMO.Jupyter.Html.JupyterHtmlExportOptionsFluent.ProjectionOptions(this OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions! jupyterHtmlExportOptions, System.Action<OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions!>! configure) -> OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions!

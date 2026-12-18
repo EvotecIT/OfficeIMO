@@ -13,7 +13,7 @@ public sealed class ArchiveZipUnicodePathTests {
 
         using var inspection = ArchiveReader.Open(new MemoryStream(zip));
         Assert.Equal("日本.txt", Assert.Single(inspection.Entries).RawName);
-        Assert.Equal(Payload, Assert.Single(inspection.ReadFiles()).Data.ToArray());
+        Assert.Equal(Payload, Assert.Single(inspection.ReadFiles()).Bytes.ToArray());
         Assert.Equal("日本.txt", Assert.Single(ArchiveFormatReader.ReadZip(zip)).RelativePath);
     }
 

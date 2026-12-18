@@ -339,7 +339,7 @@ internal static partial class EpubReader {
                 LengthBytes = entry.Length,
                 Encryption = resourceEncryption,
                 WasDeobfuscated = data != null && resourceEncryption?.IsFontObfuscation == true,
-                Data = data
+                Bytes = data
             });
         }
         return resources;

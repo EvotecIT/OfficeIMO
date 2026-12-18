@@ -4125,3 +4125,7 @@ static OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptionsFluent.MaxClauses(this
 static OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptionsFluent.MaxPostingsVisited(this OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions! officeTextIndexSearchOptions, long value) -> OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions!
 static OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptionsFluent.MaxPrefixExpansions(this OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions! officeTextIndexSearchOptions, int value) -> OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions!
 static OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptionsFluent.MaxResults(this OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions! officeTextIndexSearchOptions, int value) -> OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions!
+*REMOVED*OfficeIMO.Drawing.OfficeFontFace.Data.get -> byte[]!
+OfficeIMO.Drawing.OfficeFontFace.Bytes.get -> byte[]!
+*REMOVED*OfficeIMO.Drawing.OfficeFontProgramLoadRequest.Data.get -> byte[]!
+OfficeIMO.Drawing.OfficeFontProgramLoadRequest.Bytes.get -> byte[]!

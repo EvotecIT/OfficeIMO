@@ -304,7 +304,7 @@ public sealed class PdfEpubWorkflowTests {
         string src = Assert.IsType<string>((string?)image.Attribute("src"));
         string path = ResolveReference(chapter.Path, src).Path;
         EpubResource resource = Assert.Single(book.Resources, item => item.Path == path && item.MediaType == "image/png");
-        byte[] png = Assert.IsType<byte[]>(resource.Data);
+        byte[] png = Assert.IsType<byte[]>(resource.Bytes);
         Assert.Equal((width, height), (BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(16)),
             BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(20))));
     }

@@ -1,0 +1,11 @@
+#nullable enable
+OfficeIMO.Html.Pdf.Browser.HtmlBrowserPdfCaptureReport
+OfficeIMO.Html.Pdf.Browser.HtmlBrowserPdfCaptureReport.HtmlBrowserPdfCaptureReport(HtmlTinkerX.HtmlBrowserPdfDiagnostics! diagnostics, bool tagged) -> void
+OfficeIMO.Html.Pdf.Browser.HtmlBrowserPdfCaptureReport.NativeDiagnostics.get -> HtmlTinkerX.HtmlBrowserPdfDiagnostics!
+OfficeIMO.Html.Pdf.Browser.HtmlBrowserPdfCaptureReport.Tagged.get -> bool
+OfficeIMO.Html.Pdf.Browser.HtmlBrowserPdfCaptureReport.TextShapingBackend.get -> OfficeIMO.Drawing.OfficeTextShapingBackend
+OfficeIMO.Html.Pdf.Browser.HtmlBrowserPdfOfficeExtensions
+override OfficeIMO.Html.Pdf.Browser.HtmlBrowserPdfCaptureReport.HasLoss.get -> bool
+static OfficeIMO.Html.Pdf.Browser.HtmlBrowserPdfOfficeExtensions.ToPdf(this HtmlTinkerX.HtmlBrowserPdfResult! captureResult, OfficeIMO.Pdf.PdfLoadOptions? readOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+static OfficeIMO.Html.Pdf.Browser.HtmlBrowserPdfOfficeExtensions.ToPdfAsync(this HtmlTinkerX.HtmlBrowserPdfRenderer! renderer, HtmlTinkerX.HtmlBrowserPdfRequest! request, OfficeIMO.Pdf.PdfLoadOptions? readOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Pdf.PdfDocument!, OfficeIMO.Html.Pdf.Browser.HtmlBrowserPdfCaptureReport!>!>!
+static OfficeIMO.Html.Pdf.Browser.HtmlBrowserPdfOfficeExtensions.ToPdfAsync(this HtmlTinkerX.HtmlBrowserPdfResult! captureResult, OfficeIMO.Pdf.PdfLoadOptions? readOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Pdf.PdfDocument!, OfficeIMO.Html.Pdf.Browser.HtmlBrowserPdfCaptureReport!>!>!

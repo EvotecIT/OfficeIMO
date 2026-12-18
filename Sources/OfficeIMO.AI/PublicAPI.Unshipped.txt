@@ -1,0 +1,515 @@
+#nullable enable
+OfficeIMO.AI.IOfficeAiExecutor
+OfficeIMO.AI.IOfficeAiExecutor.ExecuteAsync(OfficeIMO.AI.OfficeAiExecutionRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.AI.OfficeAiExecutionResponse!>!
+OfficeIMO.AI.IOfficeAiExecutor.MeasureRequestCharacters(OfficeIMO.AI.OfficeAiExecutionRequest! request) -> int
+OfficeIMO.AI.IOfficeAiExecutor.Profile.get -> OfficeIMO.AI.OfficeAiExecutionProfile!
+OfficeIMO.AI.OfficeAiArtifacts
+OfficeIMO.AI.OfficeAiBlock
+OfficeIMO.AI.OfficeAiBlock.<Clone>$() -> OfficeIMO.AI.OfficeAiBlock!
+OfficeIMO.AI.OfficeAiBlock.Block.get -> OfficeIMO.Reader.OfficeDocumentBlock!
+OfficeIMO.AI.OfficeAiBlock.Block.init -> void
+OfficeIMO.AI.OfficeAiBlock.Citations.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AI.OfficeAiCitation!>!
+OfficeIMO.AI.OfficeAiBlock.Citations.init -> void
+OfficeIMO.AI.OfficeAiBlock.Deconstruct(out OfficeIMO.Reader.OfficeDocumentBlock! Block, out System.Collections.Generic.IReadOnlyList<OfficeIMO.AI.OfficeAiCitation!>! Citations) -> void
+OfficeIMO.AI.OfficeAiBlock.Equals(OfficeIMO.AI.OfficeAiBlock? other) -> bool
+OfficeIMO.AI.OfficeAiBlock.OfficeAiBlock(OfficeIMO.Reader.OfficeDocumentBlock! Block, System.Collections.Generic.IReadOnlyList<OfficeIMO.AI.OfficeAiCitation!>! Citations) -> void
+OfficeIMO.AI.OfficeAiCitation
+OfficeIMO.AI.OfficeAiCitation.<Clone>$() -> OfficeIMO.AI.OfficeAiCitation!
+OfficeIMO.AI.OfficeAiCitation.Deconstruct(out string! EvidenceId, out int? Page, out string? Quote, out bool QuoteMatched) -> void
+OfficeIMO.AI.OfficeAiCitation.Equals(OfficeIMO.AI.OfficeAiCitation? other) -> bool
+OfficeIMO.AI.OfficeAiCitation.EvidenceId.get -> string!
+OfficeIMO.AI.OfficeAiCitation.EvidenceId.init -> void
+OfficeIMO.AI.OfficeAiCitation.OfficeAiCitation(string! EvidenceId, int? Page, string? Quote, bool QuoteMatched) -> void
+OfficeIMO.AI.OfficeAiCitation.Page.get -> int?
+OfficeIMO.AI.OfficeAiCitation.Page.init -> void
+OfficeIMO.AI.OfficeAiCitation.Quote.get -> string?
+OfficeIMO.AI.OfficeAiCitation.Quote.init -> void
+OfficeIMO.AI.OfficeAiCitation.QuoteMatched.get -> bool
+OfficeIMO.AI.OfficeAiCitation.QuoteMatched.init -> void
+OfficeIMO.AI.OfficeAiCitation.QuoteStart.get -> int?
+OfficeIMO.AI.OfficeAiCitation.QuoteStart.init -> void
+OfficeIMO.AI.OfficeAiCitation.Recognition.get -> OfficeIMO.Reader.OfficeDocumentRecognitionEvidence?
+OfficeIMO.AI.OfficeAiCitation.Recognition.init -> void
+OfficeIMO.AI.OfficeAiCitation.SourceLocation.get -> OfficeIMO.AI.OfficeAiSourceLocation?
+OfficeIMO.AI.OfficeAiCitation.SourceLocation.init -> void
+OfficeIMO.AI.OfficeAiClaim
+OfficeIMO.AI.OfficeAiClaim.<Clone>$() -> OfficeIMO.AI.OfficeAiClaim!
+OfficeIMO.AI.OfficeAiClaim.Citations.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AI.OfficeAiCitation!>!
+OfficeIMO.AI.OfficeAiClaim.Citations.init -> void
+OfficeIMO.AI.OfficeAiClaim.Deconstruct(out string! Text, out System.Collections.Generic.IReadOnlyList<OfficeIMO.AI.OfficeAiCitation!>! Citations) -> void
+OfficeIMO.AI.OfficeAiClaim.Equals(OfficeIMO.AI.OfficeAiClaim? other) -> bool
+OfficeIMO.AI.OfficeAiClaim.OfficeAiClaim(string! Text, System.Collections.Generic.IReadOnlyList<OfficeIMO.AI.OfficeAiCitation!>! Citations) -> void
+OfficeIMO.AI.OfficeAiClaim.Text.get -> string!
+OfficeIMO.AI.OfficeAiClaim.Text.init -> void
+OfficeIMO.AI.OfficeAiDocument
+OfficeIMO.AI.OfficeAiDocument.Evidence.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AI.OfficeAiEvidence!>!
+OfficeIMO.AI.OfficeAiDocument.HasSourceDiagnostics.get -> bool
+OfficeIMO.AI.OfficeAiDocument.Images.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AI.OfficeAiImage!>!
+OfficeIMO.AI.OfficeAiDocument.PageProvenance.get -> string!
+OfficeIMO.AI.OfficeAiDocument.Pages.get -> System.Collections.Generic.IReadOnlyList<int>!
+OfficeIMO.AI.OfficeAiDocument.SnapshotHash.get -> string!
+OfficeIMO.AI.OfficeAiDocument.SourceHash.get -> string!
+OfficeIMO.AI.OfficeAiDocument.SourceLength.get -> long
+OfficeIMO.AI.OfficeAiEngine
+OfficeIMO.AI.OfficeAiEngine.OfficeAiEngine(OfficeIMO.AI.IOfficeAiExecutor! executor) -> void
+OfficeIMO.AI.OfficeAiEngine.RunAsync(OfficeIMO.AI.OfficeAiDocument! document, OfficeIMO.AI.OfficeAiRequest! request, System.IProgress<OfficeIMO.AI.OfficeAiProgress!>? progress = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.AI.OfficeAiResult!>!
+OfficeIMO.AI.OfficeAiEvidence
+OfficeIMO.AI.OfficeAiEvidence.<Clone>$() -> OfficeIMO.AI.OfficeAiEvidence!
+OfficeIMO.AI.OfficeAiEvidence.Deconstruct(out string! Id, out string! Kind, out string! Text, out int? Page, out string? SourceBlockId) -> void
+OfficeIMO.AI.OfficeAiEvidence.Equals(OfficeIMO.AI.OfficeAiEvidence? other) -> bool
+OfficeIMO.AI.OfficeAiEvidence.Id.get -> string!
+OfficeIMO.AI.OfficeAiEvidence.Id.init -> void
+OfficeIMO.AI.OfficeAiEvidence.Kind.get -> string!
+OfficeIMO.AI.OfficeAiEvidence.Kind.init -> void
+OfficeIMO.AI.OfficeAiEvidence.OfficeAiEvidence(string! Id, string! Kind, string! Text, int? Page, string? SourceBlockId) -> void
+OfficeIMO.AI.OfficeAiEvidence.Page.get -> int?
+OfficeIMO.AI.OfficeAiEvidence.Page.init -> void
+OfficeIMO.AI.OfficeAiEvidence.Recognition.get -> OfficeIMO.Reader.OfficeDocumentRecognitionEvidence?
+OfficeIMO.AI.OfficeAiEvidence.Recognition.init -> void
+OfficeIMO.AI.OfficeAiEvidence.Region.get -> OfficeIMO.AI.OfficeAiRegion?
+OfficeIMO.AI.OfficeAiEvidence.Region.init -> void
+OfficeIMO.AI.OfficeAiEvidence.SourceAnchor.get -> string?
+OfficeIMO.AI.OfficeAiEvidence.SourceAnchor.init -> void
+OfficeIMO.AI.OfficeAiEvidence.SourceBlockId.get -> string?
+OfficeIMO.AI.OfficeAiEvidence.SourceBlockId.init -> void
+OfficeIMO.AI.OfficeAiEvidence.SourceLocation.get -> OfficeIMO.AI.OfficeAiSourceLocation?
+OfficeIMO.AI.OfficeAiEvidence.SourceLocation.init -> void
+OfficeIMO.AI.OfficeAiEvidence.Text.get -> string!
+OfficeIMO.AI.OfficeAiEvidence.Text.init -> void
+OfficeIMO.AI.OfficeAiEvidenceRange
+OfficeIMO.AI.OfficeAiEvidenceRange.<Clone>$() -> OfficeIMO.AI.OfficeAiEvidenceRange!
+OfficeIMO.AI.OfficeAiEvidenceRange.Deconstruct(out string! EvidenceId, out int Start, out int Length) -> void
+OfficeIMO.AI.OfficeAiEvidenceRange.Equals(OfficeIMO.AI.OfficeAiEvidenceRange? other) -> bool
+OfficeIMO.AI.OfficeAiEvidenceRange.EvidenceId.get -> string!
+OfficeIMO.AI.OfficeAiEvidenceRange.EvidenceId.init -> void
+OfficeIMO.AI.OfficeAiEvidenceRange.Length.get -> int
+OfficeIMO.AI.OfficeAiEvidenceRange.Length.init -> void
+OfficeIMO.AI.OfficeAiEvidenceRange.OfficeAiEvidenceRange(string! EvidenceId, int Start, int Length) -> void
+OfficeIMO.AI.OfficeAiEvidenceRange.Start.get -> int
+OfficeIMO.AI.OfficeAiEvidenceRange.Start.init -> void
+OfficeIMO.AI.OfficeAiEvidenceReadiness
+OfficeIMO.AI.OfficeAiEvidenceReadiness.<Clone>$() -> OfficeIMO.AI.OfficeAiEvidenceReadiness!
+OfficeIMO.AI.OfficeAiEvidenceReadiness.Equals(OfficeIMO.AI.OfficeAiEvidenceReadiness? other) -> bool
+OfficeIMO.AI.OfficeAiEvidenceReadiness.HasSourceDiagnostics.get -> bool
+OfficeIMO.AI.OfficeAiEvidenceReadiness.HasSourceDiagnostics.init -> void
+OfficeIMO.AI.OfficeAiEvidenceReadiness.HasText.get -> bool
+OfficeIMO.AI.OfficeAiEvidenceReadiness.OfficeAiEvidenceReadiness() -> void
+OfficeIMO.AI.OfficeAiEvidenceReadiness.Pages.get -> System.Collections.Generic.IReadOnlyList<int>!
+OfficeIMO.AI.OfficeAiEvidenceReadiness.Pages.init -> void
+OfficeIMO.AI.OfficeAiEvidenceReadiness.PagesWithoutText.get -> System.Collections.Generic.IReadOnlyList<int>!
+OfficeIMO.AI.OfficeAiEvidenceReadiness.PagesWithoutText.init -> void
+OfficeIMO.AI.OfficeAiEvidenceReadiness.TextCharacters.get -> long
+OfficeIMO.AI.OfficeAiEvidenceReadiness.TextCharacters.init -> void
+OfficeIMO.AI.OfficeAiEvidenceReadiness.TextItems.get -> int
+OfficeIMO.AI.OfficeAiEvidenceReadiness.TextItems.init -> void
+OfficeIMO.AI.OfficeAiExecutionException
+OfficeIMO.AI.OfficeAiExecutionException.DiagnosticCode.get -> string!
+OfficeIMO.AI.OfficeAiExecutionException.Failure.get -> OfficeIMO.AI.OfficeAiExecutionFailure
+OfficeIMO.AI.OfficeAiExecutionException.OfficeAiExecutionException(OfficeIMO.AI.OfficeAiExecutionFailure failure) -> void
+OfficeIMO.AI.OfficeAiExecutionFailure
+OfficeIMO.AI.OfficeAiExecutionFailure.AccessDenied = 2 -> OfficeIMO.AI.OfficeAiExecutionFailure
+OfficeIMO.AI.OfficeAiExecutionFailure.AuthenticationRequired = 1 -> OfficeIMO.AI.OfficeAiExecutionFailure
+OfficeIMO.AI.OfficeAiExecutionFailure.InvalidRequest = 7 -> OfficeIMO.AI.OfficeAiExecutionFailure
+OfficeIMO.AI.OfficeAiExecutionFailure.NotFound = 3 -> OfficeIMO.AI.OfficeAiExecutionFailure
+OfficeIMO.AI.OfficeAiExecutionFailure.RateLimited = 4 -> OfficeIMO.AI.OfficeAiExecutionFailure
+OfficeIMO.AI.OfficeAiExecutionFailure.TimedOut = 6 -> OfficeIMO.AI.OfficeAiExecutionFailure
+OfficeIMO.AI.OfficeAiExecutionFailure.Unavailable = 5 -> OfficeIMO.AI.OfficeAiExecutionFailure
+OfficeIMO.AI.OfficeAiExecutionFailure.Unknown = 0 -> OfficeIMO.AI.OfficeAiExecutionFailure
+OfficeIMO.AI.OfficeAiExecutionProfile
+OfficeIMO.AI.OfficeAiExecutionProfile.<Clone>$() -> OfficeIMO.AI.OfficeAiExecutionProfile!
+OfficeIMO.AI.OfficeAiExecutionProfile.EnforcesJsonSchema.get -> bool
+OfficeIMO.AI.OfficeAiExecutionProfile.EnforcesJsonSchema.init -> void
+OfficeIMO.AI.OfficeAiExecutionProfile.Equals(OfficeIMO.AI.OfficeAiExecutionProfile? other) -> bool
+OfficeIMO.AI.OfficeAiExecutionProfile.Id.get -> string!
+OfficeIMO.AI.OfficeAiExecutionProfile.Id.init -> void
+OfficeIMO.AI.OfficeAiExecutionProfile.IsLocal.get -> bool
+OfficeIMO.AI.OfficeAiExecutionProfile.IsLocal.init -> void
+OfficeIMO.AI.OfficeAiExecutionProfile.MaxImageBytes.get -> int
+OfficeIMO.AI.OfficeAiExecutionProfile.MaxImageBytes.init -> void
+OfficeIMO.AI.OfficeAiExecutionProfile.MaxRequestCharacters.get -> int
+OfficeIMO.AI.OfficeAiExecutionProfile.MaxRequestCharacters.init -> void
+OfficeIMO.AI.OfficeAiExecutionProfile.Model.get -> string!
+OfficeIMO.AI.OfficeAiExecutionProfile.Model.init -> void
+OfficeIMO.AI.OfficeAiExecutionProfile.OfficeAiExecutionProfile() -> void
+OfficeIMO.AI.OfficeAiExecutionProfile.Provider.get -> string!
+OfficeIMO.AI.OfficeAiExecutionProfile.Provider.init -> void
+OfficeIMO.AI.OfficeAiExecutionProfile.SupportsImages.get -> bool
+OfficeIMO.AI.OfficeAiExecutionProfile.SupportsImages.init -> void
+OfficeIMO.AI.OfficeAiExecutionProfile.Validate() -> void
+OfficeIMO.AI.OfficeAiExecutionRequest
+OfficeIMO.AI.OfficeAiExecutionRequest.<Clone>$() -> OfficeIMO.AI.OfficeAiExecutionRequest!
+OfficeIMO.AI.OfficeAiExecutionRequest.Deconstruct(out string! RequestId, out string! Instructions, out string! InputJson, out string! OutputSchema, out System.Collections.Generic.IReadOnlyList<OfficeIMO.AI.OfficeAiImage!>! Images, out int MaxResponseCharacters) -> void
+OfficeIMO.AI.OfficeAiExecutionRequest.Equals(OfficeIMO.AI.OfficeAiExecutionRequest? other) -> bool
+OfficeIMO.AI.OfficeAiExecutionRequest.Images.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AI.OfficeAiImage!>!
+OfficeIMO.AI.OfficeAiExecutionRequest.Images.init -> void
+OfficeIMO.AI.OfficeAiExecutionRequest.InputJson.get -> string!
+OfficeIMO.AI.OfficeAiExecutionRequest.InputJson.init -> void
+OfficeIMO.AI.OfficeAiExecutionRequest.Instructions.get -> string!
+OfficeIMO.AI.OfficeAiExecutionRequest.Instructions.init -> void
+OfficeIMO.AI.OfficeAiExecutionRequest.MaxResponseCharacters.get -> int
+OfficeIMO.AI.OfficeAiExecutionRequest.MaxResponseCharacters.init -> void
+OfficeIMO.AI.OfficeAiExecutionRequest.OfficeAiExecutionRequest(string! RequestId, string! Instructions, string! InputJson, string! OutputSchema, System.Collections.Generic.IReadOnlyList<OfficeIMO.AI.OfficeAiImage!>! Images, int MaxResponseCharacters) -> void
+OfficeIMO.AI.OfficeAiExecutionRequest.OutputSchema.get -> string!
+OfficeIMO.AI.OfficeAiExecutionRequest.OutputSchema.init -> void
+OfficeIMO.AI.OfficeAiExecutionRequest.RequestId.get -> string!
+OfficeIMO.AI.OfficeAiExecutionRequest.RequestId.init -> void
+OfficeIMO.AI.OfficeAiExecutionResponse
+OfficeIMO.AI.OfficeAiExecutionResponse.<Clone>$() -> OfficeIMO.AI.OfficeAiExecutionResponse!
+OfficeIMO.AI.OfficeAiExecutionResponse.Deconstruct(out string! Json, out string? ResponseId, out long? InputTokens, out long? OutputTokens, out bool IsComplete) -> void
+OfficeIMO.AI.OfficeAiExecutionResponse.Equals(OfficeIMO.AI.OfficeAiExecutionResponse? other) -> bool
+OfficeIMO.AI.OfficeAiExecutionResponse.InputTokens.get -> long?
+OfficeIMO.AI.OfficeAiExecutionResponse.InputTokens.init -> void
+OfficeIMO.AI.OfficeAiExecutionResponse.IsComplete.get -> bool
+OfficeIMO.AI.OfficeAiExecutionResponse.IsComplete.init -> void
+OfficeIMO.AI.OfficeAiExecutionResponse.Json.get -> string!
+OfficeIMO.AI.OfficeAiExecutionResponse.Json.init -> void
+OfficeIMO.AI.OfficeAiExecutionResponse.OfficeAiExecutionResponse(string! Json, string? ResponseId = null, long? InputTokens = null, long? OutputTokens = null, bool IsComplete = true) -> void
+OfficeIMO.AI.OfficeAiExecutionResponse.OutputTokens.get -> long?
+OfficeIMO.AI.OfficeAiExecutionResponse.OutputTokens.init -> void
+OfficeIMO.AI.OfficeAiExecutionResponse.ResponseId.get -> string?
+OfficeIMO.AI.OfficeAiExecutionResponse.ResponseId.init -> void
+OfficeIMO.AI.OfficeAiField
+OfficeIMO.AI.OfficeAiField.<Clone>$() -> OfficeIMO.AI.OfficeAiField!
+OfficeIMO.AI.OfficeAiField.Citations.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AI.OfficeAiCitation!>!
+OfficeIMO.AI.OfficeAiField.Citations.init -> void
+OfficeIMO.AI.OfficeAiField.Deconstruct(out string! Name, out OfficeIMO.AI.OfficeAiFieldType Type, out OfficeIMO.AI.OfficeAiFieldStatus Status, out string? RawValue, out string? NormalizedValue, out System.Collections.Generic.IReadOnlyList<OfficeIMO.AI.OfficeAiCitation!>! Citations) -> void
+OfficeIMO.AI.OfficeAiField.Equals(OfficeIMO.AI.OfficeAiField? other) -> bool
+OfficeIMO.AI.OfficeAiField.Name.get -> string!
+OfficeIMO.AI.OfficeAiField.Name.init -> void
+OfficeIMO.AI.OfficeAiField.NormalizedValue.get -> string?
+OfficeIMO.AI.OfficeAiField.NormalizedValue.init -> void
+OfficeIMO.AI.OfficeAiField.OfficeAiField(string! Name, OfficeIMO.AI.OfficeAiFieldType Type, OfficeIMO.AI.OfficeAiFieldStatus Status, string? RawValue, string? NormalizedValue, System.Collections.Generic.IReadOnlyList<OfficeIMO.AI.OfficeAiCitation!>! Citations) -> void
+OfficeIMO.AI.OfficeAiField.RawValue.get -> string?
+OfficeIMO.AI.OfficeAiField.RawValue.init -> void
+OfficeIMO.AI.OfficeAiField.RecognitionReviewRequired.get -> bool
+OfficeIMO.AI.OfficeAiField.Status.get -> OfficeIMO.AI.OfficeAiFieldStatus
+OfficeIMO.AI.OfficeAiField.Status.init -> void
+OfficeIMO.AI.OfficeAiField.TextValueMatched.get -> bool
+OfficeIMO.AI.OfficeAiField.Type.get -> OfficeIMO.AI.OfficeAiFieldType
+OfficeIMO.AI.OfficeAiField.Type.init -> void
+OfficeIMO.AI.OfficeAiFieldDefinition
+OfficeIMO.AI.OfficeAiFieldDefinition.<Clone>$() -> OfficeIMO.AI.OfficeAiFieldDefinition!
+OfficeIMO.AI.OfficeAiFieldDefinition.DateFormat.get -> string?
+OfficeIMO.AI.OfficeAiFieldDefinition.DateFormat.init -> void
+OfficeIMO.AI.OfficeAiFieldDefinition.Deconstruct(out string! Name, out OfficeIMO.AI.OfficeAiFieldType Type, out string? DateFormat) -> void
+OfficeIMO.AI.OfficeAiFieldDefinition.Equals(OfficeIMO.AI.OfficeAiFieldDefinition? other) -> bool
+OfficeIMO.AI.OfficeAiFieldDefinition.Name.get -> string!
+OfficeIMO.AI.OfficeAiFieldDefinition.Name.init -> void
+OfficeIMO.AI.OfficeAiFieldDefinition.OfficeAiFieldDefinition(string! Name, OfficeIMO.AI.OfficeAiFieldType Type = OfficeIMO.AI.OfficeAiFieldType.String, string? DateFormat = null) -> void
+OfficeIMO.AI.OfficeAiFieldDefinition.Type.get -> OfficeIMO.AI.OfficeAiFieldType
+OfficeIMO.AI.OfficeAiFieldDefinition.Type.init -> void
+OfficeIMO.AI.OfficeAiFieldStatus
+OfficeIMO.AI.OfficeAiFieldStatus.Ambiguous = 2 -> OfficeIMO.AI.OfficeAiFieldStatus
+OfficeIMO.AI.OfficeAiFieldStatus.Conflicting = 3 -> OfficeIMO.AI.OfficeAiFieldStatus
+OfficeIMO.AI.OfficeAiFieldStatus.Invalid = 4 -> OfficeIMO.AI.OfficeAiFieldStatus
+OfficeIMO.AI.OfficeAiFieldStatus.Missing = 1 -> OfficeIMO.AI.OfficeAiFieldStatus
+OfficeIMO.AI.OfficeAiFieldStatus.NotEvaluated = 5 -> OfficeIMO.AI.OfficeAiFieldStatus
+OfficeIMO.AI.OfficeAiFieldStatus.Present = 0 -> OfficeIMO.AI.OfficeAiFieldStatus
+OfficeIMO.AI.OfficeAiFieldType
+OfficeIMO.AI.OfficeAiFieldType.Boolean = 3 -> OfficeIMO.AI.OfficeAiFieldType
+OfficeIMO.AI.OfficeAiFieldType.Date = 4 -> OfficeIMO.AI.OfficeAiFieldType
+OfficeIMO.AI.OfficeAiFieldType.Decimal = 1 -> OfficeIMO.AI.OfficeAiFieldType
+OfficeIMO.AI.OfficeAiFieldType.Integer = 2 -> OfficeIMO.AI.OfficeAiFieldType
+OfficeIMO.AI.OfficeAiFieldType.String = 0 -> OfficeIMO.AI.OfficeAiFieldType
+OfficeIMO.AI.OfficeAiImage
+OfficeIMO.AI.OfficeAiImage.ContentHash.get -> string!
+OfficeIMO.AI.OfficeAiImage.ContentType.get -> string!
+OfficeIMO.AI.OfficeAiImage.Height.get -> int
+OfficeIMO.AI.OfficeAiImage.Id.get -> string!
+OfficeIMO.AI.OfficeAiImage.Length.get -> long
+OfficeIMO.AI.OfficeAiImage.OfficeAiImage(string! id, int page, string! contentType, byte[]! bytes, int width, int height) -> void
+OfficeIMO.AI.OfficeAiImage.Page.get -> int
+OfficeIMO.AI.OfficeAiImage.ToBytes() -> byte[]!
+OfficeIMO.AI.OfficeAiImage.Width.get -> int
+OfficeIMO.AI.OfficeAiLimits
+OfficeIMO.AI.OfficeAiLimits.<Clone>$() -> OfficeIMO.AI.OfficeAiLimits!
+OfficeIMO.AI.OfficeAiLimits.Equals(OfficeIMO.AI.OfficeAiLimits? other) -> bool
+OfficeIMO.AI.OfficeAiLimits.MaxDocumentBlocks.get -> int
+OfficeIMO.AI.OfficeAiLimits.MaxDocumentBlocks.set -> void
+OfficeIMO.AI.OfficeAiLimits.MaxDocumentCharacters.get -> int
+OfficeIMO.AI.OfficeAiLimits.MaxDocumentCharacters.set -> void
+OfficeIMO.AI.OfficeAiLimits.MaxDocumentImages.get -> int
+OfficeIMO.AI.OfficeAiLimits.MaxDocumentImages.set -> void
+OfficeIMO.AI.OfficeAiLimits.MaxEvidenceMetadataCharacters.get -> int
+OfficeIMO.AI.OfficeAiLimits.MaxEvidenceMetadataCharacters.set -> void
+OfficeIMO.AI.OfficeAiLimits.MaxImageBytes.get -> int
+OfficeIMO.AI.OfficeAiLimits.MaxImageBytes.set -> void
+OfficeIMO.AI.OfficeAiLimits.MaxImagePixels.get -> long
+OfficeIMO.AI.OfficeAiLimits.MaxImagePixels.set -> void
+OfficeIMO.AI.OfficeAiLimits.MaxInputBytes.get -> long
+OfficeIMO.AI.OfficeAiLimits.MaxInputBytes.set -> void
+OfficeIMO.AI.OfficeAiLimits.MaxPages.get -> int
+OfficeIMO.AI.OfficeAiLimits.MaxPages.set -> void
+OfficeIMO.AI.OfficeAiLimits.MaxRequestCharacters.get -> int
+OfficeIMO.AI.OfficeAiLimits.MaxRequestCharacters.set -> void
+OfficeIMO.AI.OfficeAiLimits.MaxRequests.get -> int
+OfficeIMO.AI.OfficeAiLimits.MaxRequests.set -> void
+OfficeIMO.AI.OfficeAiLimits.MaxResponseCharacters.get -> int
+OfficeIMO.AI.OfficeAiLimits.MaxResponseCharacters.set -> void
+OfficeIMO.AI.OfficeAiLimits.MaxResultItems.get -> int
+OfficeIMO.AI.OfficeAiLimits.MaxResultItems.set -> void
+OfficeIMO.AI.OfficeAiLimits.MaxSynthesisPasses.get -> int
+OfficeIMO.AI.OfficeAiLimits.MaxSynthesisPasses.set -> void
+OfficeIMO.AI.OfficeAiLimits.MaxTableCells.get -> int
+OfficeIMO.AI.OfficeAiLimits.MaxTableCells.set -> void
+OfficeIMO.AI.OfficeAiLimits.MaxTableColumns.get -> int
+OfficeIMO.AI.OfficeAiLimits.MaxTableColumns.set -> void
+OfficeIMO.AI.OfficeAiLimits.OfficeAiLimits() -> void
+OfficeIMO.AI.OfficeAiLimits.ReservedSynthesisRequests.get -> int
+OfficeIMO.AI.OfficeAiLimits.ReservedSynthesisRequests.set -> void
+OfficeIMO.AI.OfficeAiLimits.Timeout.get -> System.TimeSpan
+OfficeIMO.AI.OfficeAiLimits.Timeout.set -> void
+OfficeIMO.AI.OfficeAiLimitsFluent
+OfficeIMO.AI.OfficeAiOperation
+OfficeIMO.AI.OfficeAiOperation.Ask = 0 -> OfficeIMO.AI.OfficeAiOperation
+OfficeIMO.AI.OfficeAiOperation.Explain = 1 -> OfficeIMO.AI.OfficeAiOperation
+OfficeIMO.AI.OfficeAiOperation.ExtractFields = 3 -> OfficeIMO.AI.OfficeAiOperation
+OfficeIMO.AI.OfficeAiOperation.Parse = 4 -> OfficeIMO.AI.OfficeAiOperation
+OfficeIMO.AI.OfficeAiOperation.Summarize = 2 -> OfficeIMO.AI.OfficeAiOperation
+OfficeIMO.AI.OfficeAiProgress
+OfficeIMO.AI.OfficeAiProgress.<Clone>$() -> OfficeIMO.AI.OfficeAiProgress!
+OfficeIMO.AI.OfficeAiProgress.CompletedBatches.get -> int
+OfficeIMO.AI.OfficeAiProgress.CompletedBatches.init -> void
+OfficeIMO.AI.OfficeAiProgress.Deconstruct(out string! Stage, out int CompletedBatches, out int TotalBatches) -> void
+OfficeIMO.AI.OfficeAiProgress.Equals(OfficeIMO.AI.OfficeAiProgress? other) -> bool
+OfficeIMO.AI.OfficeAiProgress.OfficeAiProgress(string! Stage, int CompletedBatches, int TotalBatches) -> void
+OfficeIMO.AI.OfficeAiProgress.Stage.get -> string!
+OfficeIMO.AI.OfficeAiProgress.Stage.init -> void
+OfficeIMO.AI.OfficeAiProgress.TotalBatches.get -> int
+OfficeIMO.AI.OfficeAiProgress.TotalBatches.init -> void
+OfficeIMO.AI.OfficeAiRegion
+OfficeIMO.AI.OfficeAiRegion.<Clone>$() -> OfficeIMO.AI.OfficeAiRegion!
+OfficeIMO.AI.OfficeAiRegion.Deconstruct(out double X, out double Y, out double Width, out double Height) -> void
+OfficeIMO.AI.OfficeAiRegion.Equals(OfficeIMO.AI.OfficeAiRegion? other) -> bool
+OfficeIMO.AI.OfficeAiRegion.Height.get -> double
+OfficeIMO.AI.OfficeAiRegion.Height.init -> void
+OfficeIMO.AI.OfficeAiRegion.OfficeAiRegion(double X, double Y, double Width, double Height) -> void
+OfficeIMO.AI.OfficeAiRegion.Width.get -> double
+OfficeIMO.AI.OfficeAiRegion.Width.init -> void
+OfficeIMO.AI.OfficeAiRegion.X.get -> double
+OfficeIMO.AI.OfficeAiRegion.X.init -> void
+OfficeIMO.AI.OfficeAiRegion.Y.get -> double
+OfficeIMO.AI.OfficeAiRegion.Y.init -> void
+OfficeIMO.AI.OfficeAiRequest
+OfficeIMO.AI.OfficeAiRequest.<Clone>$() -> OfficeIMO.AI.OfficeAiRequest!
+OfficeIMO.AI.OfficeAiRequest.AllowRemoteProcessing.get -> bool
+OfficeIMO.AI.OfficeAiRequest.AllowRemoteProcessing.init -> void
+OfficeIMO.AI.OfficeAiRequest.ConversationContext.get -> string!
+OfficeIMO.AI.OfficeAiRequest.ConversationContext.init -> void
+OfficeIMO.AI.OfficeAiRequest.Culture.get -> string!
+OfficeIMO.AI.OfficeAiRequest.Culture.init -> void
+OfficeIMO.AI.OfficeAiRequest.Equals(OfficeIMO.AI.OfficeAiRequest? other) -> bool
+OfficeIMO.AI.OfficeAiRequest.EvidenceIds.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.AI.OfficeAiRequest.EvidenceIds.init -> void
+OfficeIMO.AI.OfficeAiRequest.Fields.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AI.OfficeAiFieldDefinition!>!
+OfficeIMO.AI.OfficeAiRequest.Fields.init -> void
+OfficeIMO.AI.OfficeAiRequest.IncludeImages.get -> bool
+OfficeIMO.AI.OfficeAiRequest.IncludeImages.init -> void
+OfficeIMO.AI.OfficeAiRequest.Instruction.get -> string!
+OfficeIMO.AI.OfficeAiRequest.Instruction.init -> void
+OfficeIMO.AI.OfficeAiRequest.Limits.get -> OfficeIMO.AI.OfficeAiLimits!
+OfficeIMO.AI.OfficeAiRequest.Limits.init -> void
+OfficeIMO.AI.OfficeAiRequest.OfficeAiRequest() -> void
+OfficeIMO.AI.OfficeAiRequest.Operation.get -> OfficeIMO.AI.OfficeAiOperation
+OfficeIMO.AI.OfficeAiRequest.Operation.init -> void
+OfficeIMO.AI.OfficeAiRequest.Pages.get -> System.Collections.Generic.IReadOnlyList<int>!
+OfficeIMO.AI.OfficeAiRequest.Pages.init -> void
+OfficeIMO.AI.OfficeAiResult
+OfficeIMO.AI.OfficeAiResult.<Clone>$() -> OfficeIMO.AI.OfficeAiResult!
+OfficeIMO.AI.OfficeAiResult.Blocks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AI.OfficeAiBlock!>!
+OfficeIMO.AI.OfficeAiResult.Blocks.init -> void
+OfficeIMO.AI.OfficeAiResult.Claims.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AI.OfficeAiClaim!>!
+OfficeIMO.AI.OfficeAiResult.Claims.init -> void
+OfficeIMO.AI.OfficeAiResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.AI.OfficeAiResult.Diagnostics.init -> void
+OfficeIMO.AI.OfficeAiResult.EmptyPages.get -> System.Collections.Generic.IReadOnlyList<int>!
+OfficeIMO.AI.OfficeAiResult.EmptyPages.init -> void
+OfficeIMO.AI.OfficeAiResult.Equals(OfficeIMO.AI.OfficeAiResult? other) -> bool
+OfficeIMO.AI.OfficeAiResult.Fields.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AI.OfficeAiField!>!
+OfficeIMO.AI.OfficeAiResult.Fields.init -> void
+OfficeIMO.AI.OfficeAiResult.InputTokens.get -> long?
+OfficeIMO.AI.OfficeAiResult.InputTokens.init -> void
+OfficeIMO.AI.OfficeAiResult.OfficeAiResult() -> void
+OfficeIMO.AI.OfficeAiResult.OmittedEvidenceIds.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.AI.OfficeAiResult.OmittedEvidenceIds.init -> void
+OfficeIMO.AI.OfficeAiResult.Operation.get -> OfficeIMO.AI.OfficeAiOperation
+OfficeIMO.AI.OfficeAiResult.Operation.init -> void
+OfficeIMO.AI.OfficeAiResult.OutputTokens.get -> long?
+OfficeIMO.AI.OfficeAiResult.OutputTokens.init -> void
+OfficeIMO.AI.OfficeAiResult.ProcessedEvidenceIds.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.AI.OfficeAiResult.ProcessedEvidenceIds.init -> void
+OfficeIMO.AI.OfficeAiResult.ProcessedTextRanges.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AI.OfficeAiEvidenceRange!>!
+OfficeIMO.AI.OfficeAiResult.ProcessedTextRanges.init -> void
+OfficeIMO.AI.OfficeAiResult.Profile.get -> OfficeIMO.AI.OfficeAiExecutionProfile!
+OfficeIMO.AI.OfficeAiResult.Profile.init -> void
+OfficeIMO.AI.OfficeAiResult.RequestCount.get -> int
+OfficeIMO.AI.OfficeAiResult.RequestCount.init -> void
+OfficeIMO.AI.OfficeAiResult.RequestId.get -> string!
+OfficeIMO.AI.OfficeAiResult.RequestId.init -> void
+OfficeIMO.AI.OfficeAiResult.RequiresReview.get -> bool
+OfficeIMO.AI.OfficeAiResult.Schema.get -> string!
+OfficeIMO.AI.OfficeAiResult.SnapshotHash.get -> string!
+OfficeIMO.AI.OfficeAiResult.SnapshotHash.init -> void
+OfficeIMO.AI.OfficeAiResult.SourceHash.get -> string!
+OfficeIMO.AI.OfficeAiResult.SourceHash.init -> void
+OfficeIMO.AI.OfficeAiResult.Status.get -> OfficeIMO.AI.OfficeAiResultStatus
+OfficeIMO.AI.OfficeAiResult.Status.init -> void
+OfficeIMO.AI.OfficeAiResult.SynthesisStatus.get -> OfficeIMO.AI.OfficeAiSynthesisStatus
+OfficeIMO.AI.OfficeAiResult.SynthesisStatus.init -> void
+OfficeIMO.AI.OfficeAiResult.Tables.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AI.OfficeAiTable!>!
+OfficeIMO.AI.OfficeAiResult.Tables.init -> void
+OfficeIMO.AI.OfficeAiResultStatus
+OfficeIMO.AI.OfficeAiResultStatus.Completed = 0 -> OfficeIMO.AI.OfficeAiResultStatus
+OfficeIMO.AI.OfficeAiResultStatus.InsufficientEvidence = 2 -> OfficeIMO.AI.OfficeAiResultStatus
+OfficeIMO.AI.OfficeAiResultStatus.InvalidResponse = 3 -> OfficeIMO.AI.OfficeAiResultStatus
+OfficeIMO.AI.OfficeAiResultStatus.Partial = 1 -> OfficeIMO.AI.OfficeAiResultStatus
+OfficeIMO.AI.OfficeAiSourceLocation
+OfficeIMO.AI.OfficeAiSourceLocation.<Clone>$() -> OfficeIMO.AI.OfficeAiSourceLocation!
+OfficeIMO.AI.OfficeAiSourceLocation.A1Range.get -> string?
+OfficeIMO.AI.OfficeAiSourceLocation.A1Range.init -> void
+OfficeIMO.AI.OfficeAiSourceLocation.EndLine.get -> int?
+OfficeIMO.AI.OfficeAiSourceLocation.EndLine.init -> void
+OfficeIMO.AI.OfficeAiSourceLocation.Equals(OfficeIMO.AI.OfficeAiSourceLocation? other) -> bool
+OfficeIMO.AI.OfficeAiSourceLocation.OfficeAiSourceLocation() -> void
+OfficeIMO.AI.OfficeAiSourceLocation.Page.get -> int?
+OfficeIMO.AI.OfficeAiSourceLocation.Page.init -> void
+OfficeIMO.AI.OfficeAiSourceLocation.Path.get -> string?
+OfficeIMO.AI.OfficeAiSourceLocation.Path.init -> void
+OfficeIMO.AI.OfficeAiSourceLocation.Sheet.get -> string?
+OfficeIMO.AI.OfficeAiSourceLocation.Sheet.init -> void
+OfficeIMO.AI.OfficeAiSourceLocation.Slide.get -> int?
+OfficeIMO.AI.OfficeAiSourceLocation.Slide.init -> void
+OfficeIMO.AI.OfficeAiSourceLocation.SourceBlockIndex.get -> int?
+OfficeIMO.AI.OfficeAiSourceLocation.SourceBlockIndex.init -> void
+OfficeIMO.AI.OfficeAiSourceLocation.StartLine.get -> int?
+OfficeIMO.AI.OfficeAiSourceLocation.StartLine.init -> void
+OfficeIMO.AI.OfficeAiSourceLocation.TableIndex.get -> int?
+OfficeIMO.AI.OfficeAiSourceLocation.TableIndex.init -> void
+OfficeIMO.AI.OfficeAiSourceLocation.TableRowNumber.get -> int?
+OfficeIMO.AI.OfficeAiSourceLocation.TableRowNumber.init -> void
+OfficeIMO.AI.OfficeAiSynthesisStatus
+OfficeIMO.AI.OfficeAiSynthesisStatus.Completed = 1 -> OfficeIMO.AI.OfficeAiSynthesisStatus
+OfficeIMO.AI.OfficeAiSynthesisStatus.Incomplete = 2 -> OfficeIMO.AI.OfficeAiSynthesisStatus
+OfficeIMO.AI.OfficeAiSynthesisStatus.NotRequired = 0 -> OfficeIMO.AI.OfficeAiSynthesisStatus
+OfficeIMO.AI.OfficeAiTable
+OfficeIMO.AI.OfficeAiTable.<Clone>$() -> OfficeIMO.AI.OfficeAiTable!
+OfficeIMO.AI.OfficeAiTable.Citations.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AI.OfficeAiCitation!>!
+OfficeIMO.AI.OfficeAiTable.Citations.init -> void
+OfficeIMO.AI.OfficeAiTable.Deconstruct(out OfficeIMO.Reader.ReaderTable! Table, out System.Collections.Generic.IReadOnlyList<OfficeIMO.AI.OfficeAiCitation!>! Citations) -> void
+OfficeIMO.AI.OfficeAiTable.Equals(OfficeIMO.AI.OfficeAiTable? other) -> bool
+OfficeIMO.AI.OfficeAiTable.OfficeAiTable(OfficeIMO.Reader.ReaderTable! Table, System.Collections.Generic.IReadOnlyList<OfficeIMO.AI.OfficeAiCitation!>! Citations) -> void
+OfficeIMO.AI.OfficeAiTable.Table.get -> OfficeIMO.Reader.ReaderTable!
+OfficeIMO.AI.OfficeAiTable.Table.init -> void
+override OfficeIMO.AI.OfficeAiBlock.Equals(object? obj) -> bool
+override OfficeIMO.AI.OfficeAiBlock.GetHashCode() -> int
+override OfficeIMO.AI.OfficeAiBlock.ToString() -> string!
+override OfficeIMO.AI.OfficeAiCitation.Equals(object? obj) -> bool
+override OfficeIMO.AI.OfficeAiCitation.GetHashCode() -> int
+override OfficeIMO.AI.OfficeAiCitation.ToString() -> string!
+override OfficeIMO.AI.OfficeAiClaim.Equals(object? obj) -> bool
+override OfficeIMO.AI.OfficeAiClaim.GetHashCode() -> int
+override OfficeIMO.AI.OfficeAiClaim.ToString() -> string!
+override OfficeIMO.AI.OfficeAiEvidence.Equals(object? obj) -> bool
+override OfficeIMO.AI.OfficeAiEvidence.GetHashCode() -> int
+override OfficeIMO.AI.OfficeAiEvidence.ToString() -> string!
+override OfficeIMO.AI.OfficeAiEvidenceRange.Equals(object? obj) -> bool
+override OfficeIMO.AI.OfficeAiEvidenceRange.GetHashCode() -> int
+override OfficeIMO.AI.OfficeAiEvidenceRange.ToString() -> string!
+override OfficeIMO.AI.OfficeAiEvidenceReadiness.Equals(object? obj) -> bool
+override OfficeIMO.AI.OfficeAiEvidenceReadiness.GetHashCode() -> int
+override OfficeIMO.AI.OfficeAiEvidenceReadiness.ToString() -> string!
+override OfficeIMO.AI.OfficeAiExecutionProfile.Equals(object? obj) -> bool
+override OfficeIMO.AI.OfficeAiExecutionProfile.GetHashCode() -> int
+override OfficeIMO.AI.OfficeAiExecutionProfile.ToString() -> string!
+override OfficeIMO.AI.OfficeAiExecutionRequest.Equals(object? obj) -> bool
+override OfficeIMO.AI.OfficeAiExecutionRequest.GetHashCode() -> int
+override OfficeIMO.AI.OfficeAiExecutionRequest.ToString() -> string!
+override OfficeIMO.AI.OfficeAiExecutionResponse.Equals(object? obj) -> bool
+override OfficeIMO.AI.OfficeAiExecutionResponse.GetHashCode() -> int
+override OfficeIMO.AI.OfficeAiExecutionResponse.ToString() -> string!
+override OfficeIMO.AI.OfficeAiField.Equals(object? obj) -> bool
+override OfficeIMO.AI.OfficeAiField.GetHashCode() -> int
+override OfficeIMO.AI.OfficeAiField.ToString() -> string!
+override OfficeIMO.AI.OfficeAiFieldDefinition.Equals(object? obj) -> bool
+override OfficeIMO.AI.OfficeAiFieldDefinition.GetHashCode() -> int
+override OfficeIMO.AI.OfficeAiFieldDefinition.ToString() -> string!
+override OfficeIMO.AI.OfficeAiLimits.Equals(object? obj) -> bool
+override OfficeIMO.AI.OfficeAiLimits.GetHashCode() -> int
+override OfficeIMO.AI.OfficeAiLimits.ToString() -> string!
+override OfficeIMO.AI.OfficeAiProgress.Equals(object? obj) -> bool
+override OfficeIMO.AI.OfficeAiProgress.GetHashCode() -> int
+override OfficeIMO.AI.OfficeAiProgress.ToString() -> string!
+override OfficeIMO.AI.OfficeAiRegion.Equals(object? obj) -> bool
+override OfficeIMO.AI.OfficeAiRegion.GetHashCode() -> int
+override OfficeIMO.AI.OfficeAiRegion.ToString() -> string!
+override OfficeIMO.AI.OfficeAiRequest.Equals(object? obj) -> bool
+override OfficeIMO.AI.OfficeAiRequest.GetHashCode() -> int
+override OfficeIMO.AI.OfficeAiRequest.ToString() -> string!
+override OfficeIMO.AI.OfficeAiResult.Equals(object? obj) -> bool
+override OfficeIMO.AI.OfficeAiResult.GetHashCode() -> int
+override OfficeIMO.AI.OfficeAiResult.ToString() -> string!
+override OfficeIMO.AI.OfficeAiSourceLocation.Equals(object? obj) -> bool
+override OfficeIMO.AI.OfficeAiSourceLocation.GetHashCode() -> int
+override OfficeIMO.AI.OfficeAiSourceLocation.ToString() -> string!
+override OfficeIMO.AI.OfficeAiTable.Equals(object? obj) -> bool
+override OfficeIMO.AI.OfficeAiTable.GetHashCode() -> int
+override OfficeIMO.AI.OfficeAiTable.ToString() -> string!
+static OfficeIMO.AI.OfficeAiArtifacts.CreateProposedReadResult(OfficeIMO.AI.OfficeAiDocument! document, OfficeIMO.AI.OfficeAiResult! result) -> OfficeIMO.Reader.OfficeDocumentReadResult!
+static OfficeIMO.AI.OfficeAiArtifacts.FormatAnswer(OfficeIMO.AI.OfficeAiDocument! document, OfficeIMO.AI.OfficeAiResult! result, string! question, string! sourceName) -> string!
+static OfficeIMO.AI.OfficeAiArtifacts.SerializeReport(OfficeIMO.AI.OfficeAiDocument! document, OfficeIMO.AI.OfficeAiResult! result) -> string!
+static OfficeIMO.AI.OfficeAiBlock.operator !=(OfficeIMO.AI.OfficeAiBlock? left, OfficeIMO.AI.OfficeAiBlock? right) -> bool
+static OfficeIMO.AI.OfficeAiBlock.operator ==(OfficeIMO.AI.OfficeAiBlock? left, OfficeIMO.AI.OfficeAiBlock? right) -> bool
+static OfficeIMO.AI.OfficeAiCitation.operator !=(OfficeIMO.AI.OfficeAiCitation? left, OfficeIMO.AI.OfficeAiCitation? right) -> bool
+static OfficeIMO.AI.OfficeAiCitation.operator ==(OfficeIMO.AI.OfficeAiCitation? left, OfficeIMO.AI.OfficeAiCitation? right) -> bool
+static OfficeIMO.AI.OfficeAiClaim.operator !=(OfficeIMO.AI.OfficeAiClaim? left, OfficeIMO.AI.OfficeAiClaim? right) -> bool
+static OfficeIMO.AI.OfficeAiClaim.operator ==(OfficeIMO.AI.OfficeAiClaim? left, OfficeIMO.AI.OfficeAiClaim? right) -> bool
+static OfficeIMO.AI.OfficeAiDocument.FromReadResult(byte[]! sourceBytes, OfficeIMO.Reader.OfficeDocumentReadResult! document, System.Collections.Generic.IEnumerable<OfficeIMO.AI.OfficeAiImage!>? images = null, OfficeIMO.AI.OfficeAiLimits? limits = null) -> OfficeIMO.AI.OfficeAiDocument!
+static OfficeIMO.AI.OfficeAiDocument.ReadAsync(OfficeIMO.Reader.OfficeDocumentReader! reader, System.IO.Stream! source, string! sourceName, OfficeIMO.AI.OfficeAiLimits? limits = null, OfficeIMO.Reader.ReaderOptions? readerOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.AI.OfficeAiDocument!>!
+static OfficeIMO.AI.OfficeAiEvidence.operator !=(OfficeIMO.AI.OfficeAiEvidence? left, OfficeIMO.AI.OfficeAiEvidence? right) -> bool
+static OfficeIMO.AI.OfficeAiEvidence.operator ==(OfficeIMO.AI.OfficeAiEvidence? left, OfficeIMO.AI.OfficeAiEvidence? right) -> bool
+static OfficeIMO.AI.OfficeAiEvidenceRange.operator !=(OfficeIMO.AI.OfficeAiEvidenceRange? left, OfficeIMO.AI.OfficeAiEvidenceRange? right) -> bool
+static OfficeIMO.AI.OfficeAiEvidenceRange.operator ==(OfficeIMO.AI.OfficeAiEvidenceRange? left, OfficeIMO.AI.OfficeAiEvidenceRange? right) -> bool
+static OfficeIMO.AI.OfficeAiEvidenceReadiness.Inspect(OfficeIMO.AI.OfficeAiDocument! document, System.Collections.Generic.IEnumerable<int>? pages = null) -> OfficeIMO.AI.OfficeAiEvidenceReadiness!
+static OfficeIMO.AI.OfficeAiEvidenceReadiness.operator !=(OfficeIMO.AI.OfficeAiEvidenceReadiness? left, OfficeIMO.AI.OfficeAiEvidenceReadiness? right) -> bool
+static OfficeIMO.AI.OfficeAiEvidenceReadiness.operator ==(OfficeIMO.AI.OfficeAiEvidenceReadiness? left, OfficeIMO.AI.OfficeAiEvidenceReadiness? right) -> bool
+static OfficeIMO.AI.OfficeAiExecutionProfile.operator !=(OfficeIMO.AI.OfficeAiExecutionProfile? left, OfficeIMO.AI.OfficeAiExecutionProfile? right) -> bool
+static OfficeIMO.AI.OfficeAiExecutionProfile.operator ==(OfficeIMO.AI.OfficeAiExecutionProfile? left, OfficeIMO.AI.OfficeAiExecutionProfile? right) -> bool
+static OfficeIMO.AI.OfficeAiExecutionRequest.operator !=(OfficeIMO.AI.OfficeAiExecutionRequest? left, OfficeIMO.AI.OfficeAiExecutionRequest? right) -> bool
+static OfficeIMO.AI.OfficeAiExecutionRequest.operator ==(OfficeIMO.AI.OfficeAiExecutionRequest? left, OfficeIMO.AI.OfficeAiExecutionRequest? right) -> bool
+static OfficeIMO.AI.OfficeAiExecutionResponse.operator !=(OfficeIMO.AI.OfficeAiExecutionResponse? left, OfficeIMO.AI.OfficeAiExecutionResponse? right) -> bool
+static OfficeIMO.AI.OfficeAiExecutionResponse.operator ==(OfficeIMO.AI.OfficeAiExecutionResponse? left, OfficeIMO.AI.OfficeAiExecutionResponse? right) -> bool
+static OfficeIMO.AI.OfficeAiField.operator !=(OfficeIMO.AI.OfficeAiField? left, OfficeIMO.AI.OfficeAiField? right) -> bool
+static OfficeIMO.AI.OfficeAiField.operator ==(OfficeIMO.AI.OfficeAiField? left, OfficeIMO.AI.OfficeAiField? right) -> bool
+static OfficeIMO.AI.OfficeAiFieldDefinition.operator !=(OfficeIMO.AI.OfficeAiFieldDefinition? left, OfficeIMO.AI.OfficeAiFieldDefinition? right) -> bool
+static OfficeIMO.AI.OfficeAiFieldDefinition.operator ==(OfficeIMO.AI.OfficeAiFieldDefinition? left, OfficeIMO.AI.OfficeAiFieldDefinition? right) -> bool
+static OfficeIMO.AI.OfficeAiLimits.operator !=(OfficeIMO.AI.OfficeAiLimits? left, OfficeIMO.AI.OfficeAiLimits? right) -> bool
+static OfficeIMO.AI.OfficeAiLimits.operator ==(OfficeIMO.AI.OfficeAiLimits? left, OfficeIMO.AI.OfficeAiLimits? right) -> bool
+static OfficeIMO.AI.OfficeAiLimitsFluent.MaxDocumentBlocks(this OfficeIMO.AI.OfficeAiLimits! officeAiLimits, int value) -> OfficeIMO.AI.OfficeAiLimits!
+static OfficeIMO.AI.OfficeAiLimitsFluent.MaxDocumentCharacters(this OfficeIMO.AI.OfficeAiLimits! officeAiLimits, int value) -> OfficeIMO.AI.OfficeAiLimits!
+static OfficeIMO.AI.OfficeAiLimitsFluent.MaxDocumentImages(this OfficeIMO.AI.OfficeAiLimits! officeAiLimits, int value) -> OfficeIMO.AI.OfficeAiLimits!
+static OfficeIMO.AI.OfficeAiLimitsFluent.MaxEvidenceMetadataCharacters(this OfficeIMO.AI.OfficeAiLimits! officeAiLimits, int value) -> OfficeIMO.AI.OfficeAiLimits!
+static OfficeIMO.AI.OfficeAiLimitsFluent.MaxImageBytes(this OfficeIMO.AI.OfficeAiLimits! officeAiLimits, int value) -> OfficeIMO.AI.OfficeAiLimits!
+static OfficeIMO.AI.OfficeAiLimitsFluent.MaxImagePixels(this OfficeIMO.AI.OfficeAiLimits! officeAiLimits, long value) -> OfficeIMO.AI.OfficeAiLimits!
+static OfficeIMO.AI.OfficeAiLimitsFluent.MaxInputBytes(this OfficeIMO.AI.OfficeAiLimits! officeAiLimits, long value) -> OfficeIMO.AI.OfficeAiLimits!
+static OfficeIMO.AI.OfficeAiLimitsFluent.MaxPages(this OfficeIMO.AI.OfficeAiLimits! officeAiLimits, int value) -> OfficeIMO.AI.OfficeAiLimits!
+static OfficeIMO.AI.OfficeAiLimitsFluent.MaxRequestCharacters(this OfficeIMO.AI.OfficeAiLimits! officeAiLimits, int value) -> OfficeIMO.AI.OfficeAiLimits!
+static OfficeIMO.AI.OfficeAiLimitsFluent.MaxRequests(this OfficeIMO.AI.OfficeAiLimits! officeAiLimits, int value) -> OfficeIMO.AI.OfficeAiLimits!
+static OfficeIMO.AI.OfficeAiLimitsFluent.MaxResponseCharacters(this OfficeIMO.AI.OfficeAiLimits! officeAiLimits, int value) -> OfficeIMO.AI.OfficeAiLimits!
+static OfficeIMO.AI.OfficeAiLimitsFluent.MaxResultItems(this OfficeIMO.AI.OfficeAiLimits! officeAiLimits, int value) -> OfficeIMO.AI.OfficeAiLimits!
+static OfficeIMO.AI.OfficeAiLimitsFluent.MaxSynthesisPasses(this OfficeIMO.AI.OfficeAiLimits! officeAiLimits, int value) -> OfficeIMO.AI.OfficeAiLimits!
+static OfficeIMO.AI.OfficeAiLimitsFluent.MaxTableCells(this OfficeIMO.AI.OfficeAiLimits! officeAiLimits, int value) -> OfficeIMO.AI.OfficeAiLimits!
+static OfficeIMO.AI.OfficeAiLimitsFluent.MaxTableColumns(this OfficeIMO.AI.OfficeAiLimits! officeAiLimits, int value) -> OfficeIMO.AI.OfficeAiLimits!
+static OfficeIMO.AI.OfficeAiLimitsFluent.ReservedSynthesisRequests(this OfficeIMO.AI.OfficeAiLimits! officeAiLimits, int value) -> OfficeIMO.AI.OfficeAiLimits!
+static OfficeIMO.AI.OfficeAiLimitsFluent.Timeout(this OfficeIMO.AI.OfficeAiLimits! officeAiLimits, System.TimeSpan value) -> OfficeIMO.AI.OfficeAiLimits!
+static OfficeIMO.AI.OfficeAiProgress.operator !=(OfficeIMO.AI.OfficeAiProgress? left, OfficeIMO.AI.OfficeAiProgress? right) -> bool
+static OfficeIMO.AI.OfficeAiProgress.operator ==(OfficeIMO.AI.OfficeAiProgress? left, OfficeIMO.AI.OfficeAiProgress? right) -> bool
+static OfficeIMO.AI.OfficeAiRegion.operator !=(OfficeIMO.AI.OfficeAiRegion? left, OfficeIMO.AI.OfficeAiRegion? right) -> bool
+static OfficeIMO.AI.OfficeAiRegion.operator ==(OfficeIMO.AI.OfficeAiRegion? left, OfficeIMO.AI.OfficeAiRegion? right) -> bool
+static OfficeIMO.AI.OfficeAiRequest.operator !=(OfficeIMO.AI.OfficeAiRequest? left, OfficeIMO.AI.OfficeAiRequest? right) -> bool
+static OfficeIMO.AI.OfficeAiRequest.operator ==(OfficeIMO.AI.OfficeAiRequest? left, OfficeIMO.AI.OfficeAiRequest? right) -> bool
+static OfficeIMO.AI.OfficeAiResult.operator !=(OfficeIMO.AI.OfficeAiResult? left, OfficeIMO.AI.OfficeAiResult? right) -> bool
+static OfficeIMO.AI.OfficeAiResult.operator ==(OfficeIMO.AI.OfficeAiResult? left, OfficeIMO.AI.OfficeAiResult? right) -> bool
+static OfficeIMO.AI.OfficeAiSourceLocation.operator !=(OfficeIMO.AI.OfficeAiSourceLocation? left, OfficeIMO.AI.OfficeAiSourceLocation? right) -> bool
+static OfficeIMO.AI.OfficeAiSourceLocation.operator ==(OfficeIMO.AI.OfficeAiSourceLocation? left, OfficeIMO.AI.OfficeAiSourceLocation? right) -> bool
+static OfficeIMO.AI.OfficeAiTable.operator !=(OfficeIMO.AI.OfficeAiTable? left, OfficeIMO.AI.OfficeAiTable? right) -> bool
+static OfficeIMO.AI.OfficeAiTable.operator ==(OfficeIMO.AI.OfficeAiTable? left, OfficeIMO.AI.OfficeAiTable? right) -> bool

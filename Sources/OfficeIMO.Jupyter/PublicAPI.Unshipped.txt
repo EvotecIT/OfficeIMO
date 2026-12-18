@@ -1,0 +1,117 @@
+#nullable enable
+OfficeIMO.Jupyter.JupyterCell
+OfficeIMO.Jupyter.JupyterCell.AddOutput(OfficeIMO.Jupyter.JupyterOutput! output) -> void
+OfficeIMO.Jupyter.JupyterCell.Attachments.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>!>!
+OfficeIMO.Jupyter.JupyterCell.ClearOutputs() -> void
+OfficeIMO.Jupyter.JupyterCell.ExecutionCount.get -> int?
+OfficeIMO.Jupyter.JupyterCell.ExecutionCount.set -> void
+OfficeIMO.Jupyter.JupyterCell.Id.get -> string!
+OfficeIMO.Jupyter.JupyterCell.Kind.get -> OfficeIMO.Jupyter.JupyterCellKind
+OfficeIMO.Jupyter.JupyterCell.Language.get -> string?
+OfficeIMO.Jupyter.JupyterCell.Metadata.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>!
+OfficeIMO.Jupyter.JupyterCell.OriginalKind.get -> string!
+OfficeIMO.Jupyter.JupyterCell.Outputs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Jupyter.JupyterOutput!>!
+OfficeIMO.Jupyter.JupyterCell.SetAttachment(string! name, System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>! data) -> void
+OfficeIMO.Jupyter.JupyterCell.SetMetadata(string! name, System.Text.Json.JsonElement value) -> void
+OfficeIMO.Jupyter.JupyterCell.Source.get -> string!
+OfficeIMO.Jupyter.JupyterCell.Source.set -> void
+OfficeIMO.Jupyter.JupyterCellFluent
+OfficeIMO.Jupyter.JupyterCellKind
+OfficeIMO.Jupyter.JupyterCellKind.Code = 2 -> OfficeIMO.Jupyter.JupyterCellKind
+OfficeIMO.Jupyter.JupyterCellKind.Markdown = 1 -> OfficeIMO.Jupyter.JupyterCellKind
+OfficeIMO.Jupyter.JupyterCellKind.Raw = 3 -> OfficeIMO.Jupyter.JupyterCellKind
+OfficeIMO.Jupyter.JupyterCellKind.Unknown = 0 -> OfficeIMO.Jupyter.JupyterCellKind
+OfficeIMO.Jupyter.JupyterDocument
+OfficeIMO.Jupyter.JupyterDocument.AddCodeCell(string! source) -> OfficeIMO.Jupyter.JupyterCell!
+OfficeIMO.Jupyter.JupyterDocument.AddCodeCell(string! source, string! language) -> OfficeIMO.Jupyter.JupyterCell!
+OfficeIMO.Jupyter.JupyterDocument.AddMarkdownCell(string! source) -> OfficeIMO.Jupyter.JupyterCell!
+OfficeIMO.Jupyter.JupyterDocument.AddRawCell(string! source) -> OfficeIMO.Jupyter.JupyterCell!
+OfficeIMO.Jupyter.JupyterDocument.Cells.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Jupyter.JupyterCell!>!
+OfficeIMO.Jupyter.JupyterDocument.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
+OfficeIMO.Jupyter.JupyterDocument.Dispose() -> void
+OfficeIMO.Jupyter.JupyterDocument.FilePath.get -> string?
+OfficeIMO.Jupyter.JupyterDocument.Language.get -> string?
+OfficeIMO.Jupyter.JupyterDocument.Metadata.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>!
+OfficeIMO.Jupyter.JupyterDocument.MoveCell(int fromIndex, int toIndex) -> void
+OfficeIMO.Jupyter.JupyterDocument.NbFormat.get -> int
+OfficeIMO.Jupyter.JupyterDocument.NbFormatMinor.get -> int
+OfficeIMO.Jupyter.JupyterDocument.RemoveCell(int index) -> void
+OfficeIMO.Jupyter.JupyterDocument.Save(OfficeIMO.Jupyter.JupyterSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Jupyter.JupyterDocument.Save(System.IO.Stream! stream, OfficeIMO.Jupyter.JupyterSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Jupyter.JupyterDocument.Save(string! path, OfficeIMO.Jupyter.JupyterSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Jupyter.JupyterDocument.SaveAsync(OfficeIMO.Jupyter.JupyterSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Jupyter.JupyterDocument.SaveAsync(System.IO.Stream! stream, OfficeIMO.Jupyter.JupyterSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Jupyter.JupyterDocument.SaveAsync(string! path, OfficeIMO.Jupyter.JupyterSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Jupyter.JupyterDocument.SetMetadata(string! name, System.Text.Json.JsonElement value) -> void
+OfficeIMO.Jupyter.JupyterDocument.ToBytes(OfficeIMO.Jupyter.JupyterSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+OfficeIMO.Jupyter.JupyterLoadOptions
+OfficeIMO.Jupyter.JupyterLoadOptions.JupyterLoadOptions() -> void
+OfficeIMO.Jupyter.JupyterLoadOptions.MaxCells.get -> int
+OfficeIMO.Jupyter.JupyterLoadOptions.MaxCells.set -> void
+OfficeIMO.Jupyter.JupyterLoadOptions.MaxInputBytes.get -> long
+OfficeIMO.Jupyter.JupyterLoadOptions.MaxInputBytes.set -> void
+OfficeIMO.Jupyter.JupyterLoadOptions.MaxJsonDepth.get -> int
+OfficeIMO.Jupyter.JupyterLoadOptions.MaxJsonDepth.set -> void
+OfficeIMO.Jupyter.JupyterLoadOptions.MaxOutputsPerCell.get -> int
+OfficeIMO.Jupyter.JupyterLoadOptions.MaxOutputsPerCell.set -> void
+OfficeIMO.Jupyter.JupyterLoadOptions.MaxTotalOutputs.get -> int
+OfficeIMO.Jupyter.JupyterLoadOptions.MaxTotalOutputs.set -> void
+OfficeIMO.Jupyter.JupyterLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
+OfficeIMO.Jupyter.JupyterLoadOptions.OnReport.set -> void
+OfficeIMO.Jupyter.JupyterLoadOptions.RequireValidStructure.get -> bool
+OfficeIMO.Jupyter.JupyterLoadOptions.RequireValidStructure.set -> void
+OfficeIMO.Jupyter.JupyterLoadOptionsFluent
+OfficeIMO.Jupyter.JupyterOutput
+OfficeIMO.Jupyter.JupyterOutput.Data.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>!
+OfficeIMO.Jupyter.JupyterOutput.ErrorName.get -> string?
+OfficeIMO.Jupyter.JupyterOutput.ErrorValue.get -> string?
+OfficeIMO.Jupyter.JupyterOutput.ExecutionCount.get -> int?
+OfficeIMO.Jupyter.JupyterOutput.Kind.get -> OfficeIMO.Jupyter.JupyterOutputKind
+OfficeIMO.Jupyter.JupyterOutput.Metadata.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>!
+OfficeIMO.Jupyter.JupyterOutput.Name.get -> string?
+OfficeIMO.Jupyter.JupyterOutput.OriginalKind.get -> string!
+OfficeIMO.Jupyter.JupyterOutput.Text.get -> string!
+OfficeIMO.Jupyter.JupyterOutput.Traceback.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Jupyter.JupyterOutputKind
+OfficeIMO.Jupyter.JupyterOutputKind.DisplayData = 2 -> OfficeIMO.Jupyter.JupyterOutputKind
+OfficeIMO.Jupyter.JupyterOutputKind.Error = 4 -> OfficeIMO.Jupyter.JupyterOutputKind
+OfficeIMO.Jupyter.JupyterOutputKind.ExecuteResult = 3 -> OfficeIMO.Jupyter.JupyterOutputKind
+OfficeIMO.Jupyter.JupyterOutputKind.Stream = 1 -> OfficeIMO.Jupyter.JupyterOutputKind
+OfficeIMO.Jupyter.JupyterOutputKind.Unknown = 0 -> OfficeIMO.Jupyter.JupyterOutputKind
+OfficeIMO.Jupyter.JupyterSaveOptions
+OfficeIMO.Jupyter.JupyterSaveOptions.Clone() -> OfficeIMO.Jupyter.JupyterSaveOptions!
+OfficeIMO.Jupyter.JupyterSaveOptions.Indented.get -> bool
+OfficeIMO.Jupyter.JupyterSaveOptions.Indented.set -> void
+OfficeIMO.Jupyter.JupyterSaveOptions.JupyterSaveOptions() -> void
+OfficeIMO.Jupyter.JupyterSaveOptions.PreserveMalformedSource.get -> bool
+OfficeIMO.Jupyter.JupyterSaveOptions.PreserveMalformedSource.set -> void
+OfficeIMO.Jupyter.JupyterSaveOptionsFluent
+static OfficeIMO.Jupyter.JupyterCellFluent.ExecutionCount(this OfficeIMO.Jupyter.JupyterCell! jupyterCell, int? value) -> OfficeIMO.Jupyter.JupyterCell!
+static OfficeIMO.Jupyter.JupyterCellFluent.Source(this OfficeIMO.Jupyter.JupyterCell! jupyterCell, string! value) -> OfficeIMO.Jupyter.JupyterCell!
+static OfficeIMO.Jupyter.JupyterDocument.Create() -> OfficeIMO.Jupyter.JupyterDocument!
+static OfficeIMO.Jupyter.JupyterDocument.Create(System.IO.Stream! stream) -> OfficeIMO.Jupyter.JupyterDocument!
+static OfficeIMO.Jupyter.JupyterDocument.Create(string! path) -> OfficeIMO.Jupyter.JupyterDocument!
+static OfficeIMO.Jupyter.JupyterDocument.Load(System.IO.Stream! stream, OfficeIMO.Jupyter.JupyterLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Jupyter.JupyterDocument!
+static OfficeIMO.Jupyter.JupyterDocument.Load(System.ReadOnlyMemory<byte> bytes, OfficeIMO.Jupyter.JupyterLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Jupyter.JupyterDocument!
+static OfficeIMO.Jupyter.JupyterDocument.Load(string! path, OfficeIMO.Jupyter.JupyterLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Jupyter.JupyterDocument!
+static OfficeIMO.Jupyter.JupyterDocument.LoadAsync(System.IO.Stream! stream, OfficeIMO.Jupyter.JupyterLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Jupyter.JupyterDocument!>!
+static OfficeIMO.Jupyter.JupyterDocument.LoadAsync(string! path, OfficeIMO.Jupyter.JupyterLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Jupyter.JupyterDocument!>!
+static OfficeIMO.Jupyter.JupyterLoadOptions.UntrustedDefaults.get -> OfficeIMO.Jupyter.JupyterLoadOptions!
+static OfficeIMO.Jupyter.JupyterLoadOptionsFluent.Configure(this OfficeIMO.Jupyter.JupyterLoadOptions! jupyterLoadOptions, System.Action<OfficeIMO.Jupyter.JupyterLoadOptions!>! configure) -> OfficeIMO.Jupyter.JupyterLoadOptions!
+static OfficeIMO.Jupyter.JupyterLoadOptionsFluent.MaxCells(this OfficeIMO.Jupyter.JupyterLoadOptions! jupyterLoadOptions, int value) -> OfficeIMO.Jupyter.JupyterLoadOptions!
+static OfficeIMO.Jupyter.JupyterLoadOptionsFluent.MaxInputBytes(this OfficeIMO.Jupyter.JupyterLoadOptions! jupyterLoadOptions, long value) -> OfficeIMO.Jupyter.JupyterLoadOptions!
+static OfficeIMO.Jupyter.JupyterLoadOptionsFluent.MaxJsonDepth(this OfficeIMO.Jupyter.JupyterLoadOptions! jupyterLoadOptions, int value) -> OfficeIMO.Jupyter.JupyterLoadOptions!
+static OfficeIMO.Jupyter.JupyterLoadOptionsFluent.MaxOutputsPerCell(this OfficeIMO.Jupyter.JupyterLoadOptions! jupyterLoadOptions, int value) -> OfficeIMO.Jupyter.JupyterLoadOptions!
+static OfficeIMO.Jupyter.JupyterLoadOptionsFluent.MaxTotalOutputs(this OfficeIMO.Jupyter.JupyterLoadOptions! jupyterLoadOptions, int value) -> OfficeIMO.Jupyter.JupyterLoadOptions!
+static OfficeIMO.Jupyter.JupyterLoadOptionsFluent.RequireValidStructure(this OfficeIMO.Jupyter.JupyterLoadOptions! jupyterLoadOptions, bool value = true) -> OfficeIMO.Jupyter.JupyterLoadOptions!
+static OfficeIMO.Jupyter.JupyterOutput.CreateDisplayData(System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>! data, System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>? metadata = null) -> OfficeIMO.Jupyter.JupyterOutput!
+static OfficeIMO.Jupyter.JupyterOutput.CreateError(string! errorName, string! errorValue, System.Collections.Generic.IEnumerable<string!>! traceback) -> OfficeIMO.Jupyter.JupyterOutput!
+static OfficeIMO.Jupyter.JupyterOutput.CreateExecuteResult(System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>! data, int? executionCount, System.Collections.Generic.IReadOnlyDictionary<string!, System.Text.Json.JsonElement>? metadata = null) -> OfficeIMO.Jupyter.JupyterOutput!
+static OfficeIMO.Jupyter.JupyterOutput.CreateStream(string! name, string! text) -> OfficeIMO.Jupyter.JupyterOutput!
+static OfficeIMO.Jupyter.JupyterSaveOptionsFluent.Configure(this OfficeIMO.Jupyter.JupyterSaveOptions! jupyterSaveOptions, System.Action<OfficeIMO.Jupyter.JupyterSaveOptions!>! configure) -> OfficeIMO.Jupyter.JupyterSaveOptions!
+static OfficeIMO.Jupyter.JupyterSaveOptionsFluent.FileConflict(this OfficeIMO.Jupyter.JupyterSaveOptions! jupyterSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Jupyter.JupyterSaveOptions!
+static OfficeIMO.Jupyter.JupyterSaveOptionsFluent.Indented(this OfficeIMO.Jupyter.JupyterSaveOptions! jupyterSaveOptions, bool value = true) -> OfficeIMO.Jupyter.JupyterSaveOptions!
+static OfficeIMO.Jupyter.JupyterSaveOptionsFluent.LossPolicy(this OfficeIMO.Jupyter.JupyterSaveOptions! jupyterSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Jupyter.JupyterSaveOptions!
+static OfficeIMO.Jupyter.JupyterSaveOptionsFluent.MaxOutputBytes(this OfficeIMO.Jupyter.JupyterSaveOptions! jupyterSaveOptions, long value) -> OfficeIMO.Jupyter.JupyterSaveOptions!
+static OfficeIMO.Jupyter.JupyterSaveOptionsFluent.PreserveMalformedSource(this OfficeIMO.Jupyter.JupyterSaveOptions! jupyterSaveOptions, bool value = true) -> OfficeIMO.Jupyter.JupyterSaveOptions!
+static OfficeIMO.Jupyter.JupyterSaveOptionsFluent.Progress(this OfficeIMO.Jupyter.JupyterSaveOptions! jupyterSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Jupyter.JupyterSaveOptions!

@@ -1,0 +1,135 @@
+#nullable enable
+OfficeIMO.Chm.ChmConversionOptions
+OfficeIMO.Chm.ChmConversionOptions.ChmConversionOptions() -> void
+OfficeIMO.Chm.ChmConversionOptions.Clone() -> OfficeIMO.Chm.ChmConversionOptions!
+OfficeIMO.Chm.ChmConversionOptions.EmbedImages.get -> bool
+OfficeIMO.Chm.ChmConversionOptions.EmbedImages.set -> void
+OfficeIMO.Chm.ChmConversionOptions.MaxEmbeddedImageBytes.get -> int
+OfficeIMO.Chm.ChmConversionOptions.MaxEmbeddedImageBytes.set -> void
+OfficeIMO.Chm.ChmConversionOptions.MaxHtmlNodes.get -> int
+OfficeIMO.Chm.ChmConversionOptions.MaxHtmlNodes.set -> void
+OfficeIMO.Chm.ChmConversionOptions.MaxTopics.get -> int
+OfficeIMO.Chm.ChmConversionOptions.MaxTopics.set -> void
+OfficeIMO.Chm.ChmConversionOptions.MaxTotalEmbeddedImageBytes.get -> long
+OfficeIMO.Chm.ChmConversionOptions.MaxTotalEmbeddedImageBytes.set -> void
+OfficeIMO.Chm.ChmConversionOptions.MaxTotalHtmlCharacters.get -> int
+OfficeIMO.Chm.ChmConversionOptions.MaxTotalHtmlCharacters.set -> void
+OfficeIMO.Chm.ChmConversionOptions.TopicPaths.get -> System.Collections.Generic.IReadOnlyList<string!>?
+OfficeIMO.Chm.ChmConversionOptions.TopicPaths.set -> void
+OfficeIMO.Chm.ChmConversionOptionsFluent
+OfficeIMO.Chm.ChmConversionReport
+OfficeIMO.Chm.ChmConversionReport.TopicPaths.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Chm.ChmDiagnostic
+OfficeIMO.Chm.ChmDiagnostic.Code.get -> string!
+OfficeIMO.Chm.ChmDiagnostic.Message.get -> string!
+OfficeIMO.Chm.ChmDiagnostic.Path.get -> string?
+OfficeIMO.Chm.ChmDocument
+OfficeIMO.Chm.ChmDocument.Compiler.get -> string?
+OfficeIMO.Chm.ChmDocument.ConfigureRenderOptions(OfficeIMO.Html.HtmlRenderOptions! options, string! topicPath) -> void
+OfficeIMO.Chm.ChmDocument.CreateResourceResolver() -> OfficeIMO.Html.HtmlRenderResourceResolver!
+OfficeIMO.Chm.ChmDocument.DefaultTopic.get -> string?
+OfficeIMO.Chm.ChmDocument.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Chm.ChmDiagnostic!>!
+OfficeIMO.Chm.ChmDocument.Dispose() -> void
+OfficeIMO.Chm.ChmDocument.Entries.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Chm.ChmEntry!>!
+OfficeIMO.Chm.ChmDocument.FindEntry(string! reference, string! sourcePath = "/") -> OfficeIMO.Chm.ChmEntry?
+OfficeIMO.Chm.ChmDocument.GetTopicUri(string! path) -> System.Uri!
+OfficeIMO.Chm.ChmDocument.Index.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Chm.ChmNavigationItem!>!
+OfficeIMO.Chm.ChmDocument.LocaleId.get -> uint
+OfficeIMO.Chm.ChmDocument.Resources.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Chm.ChmEntry!>!
+OfficeIMO.Chm.ChmDocument.TableOfContents.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Chm.ChmNavigationItem!>!
+OfficeIMO.Chm.ChmDocument.Title.get -> string?
+OfficeIMO.Chm.ChmDocument.ToHtmlConversionDocument(OfficeIMO.Chm.ChmConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Html.HtmlConversionDocument!
+OfficeIMO.Chm.ChmDocument.Topics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Chm.ChmTopic!>!
+OfficeIMO.Chm.ChmDocument.Version.get -> uint
+OfficeIMO.Chm.ChmEntry
+OfficeIMO.Chm.ChmEntry.GetBytes() -> byte[]!
+OfficeIMO.Chm.ChmEntry.IsDirectory.get -> bool
+OfficeIMO.Chm.ChmEntry.IsSystem.get -> bool
+OfficeIMO.Chm.ChmEntry.Length.get -> int
+OfficeIMO.Chm.ChmEntry.Name.get -> string!
+OfficeIMO.Chm.ChmEntry.OpenRead() -> System.IO.Stream!
+OfficeIMO.Chm.ChmEntry.Path.get -> string!
+OfficeIMO.Chm.ChmEntry.Section.get -> int
+OfficeIMO.Chm.ChmLink
+OfficeIMO.Chm.ChmLink.IsExternal.get -> bool
+OfficeIMO.Chm.ChmLink.Target.get -> string!
+OfficeIMO.Chm.ChmLink.Title.get -> string?
+OfficeIMO.Chm.ChmLoadOptions
+OfficeIMO.Chm.ChmLoadOptions.ChmLoadOptions() -> void
+OfficeIMO.Chm.ChmLoadOptions.Clone() -> OfficeIMO.Chm.ChmLoadOptions!
+OfficeIMO.Chm.ChmLoadOptions.EncodingProvider.get -> OfficeIMO.Html.Dom.IHtmlEncodingProvider!
+OfficeIMO.Chm.ChmLoadOptions.EncodingProvider.set -> void
+OfficeIMO.Chm.ChmLoadOptions.MaxEntries.get -> int
+OfficeIMO.Chm.ChmLoadOptions.MaxEntries.set -> void
+OfficeIMO.Chm.ChmLoadOptions.MaxEntryBytes.get -> int
+OfficeIMO.Chm.ChmLoadOptions.MaxEntryBytes.set -> void
+OfficeIMO.Chm.ChmLoadOptions.MaxExpandedBytes.get -> long
+OfficeIMO.Chm.ChmLoadOptions.MaxExpandedBytes.set -> void
+OfficeIMO.Chm.ChmLoadOptions.MaxHtmlDepth.get -> int
+OfficeIMO.Chm.ChmLoadOptions.MaxHtmlDepth.set -> void
+OfficeIMO.Chm.ChmLoadOptions.MaxHtmlNodes.get -> int
+OfficeIMO.Chm.ChmLoadOptions.MaxHtmlNodes.set -> void
+OfficeIMO.Chm.ChmLoadOptions.MaxInputBytes.get -> long
+OfficeIMO.Chm.ChmLoadOptions.MaxInputBytes.set -> void
+OfficeIMO.Chm.ChmLoadOptions.MaxNavigationCharacters.get -> long
+OfficeIMO.Chm.ChmLoadOptions.MaxNavigationCharacters.set -> void
+OfficeIMO.Chm.ChmLoadOptions.MaxNavigationDepth.get -> int
+OfficeIMO.Chm.ChmLoadOptions.MaxNavigationDepth.set -> void
+OfficeIMO.Chm.ChmLoadOptions.MaxNavigationItems.get -> int
+OfficeIMO.Chm.ChmLoadOptions.MaxNavigationItems.set -> void
+OfficeIMO.Chm.ChmLoadOptions.MaxNavigationReferences.get -> int
+OfficeIMO.Chm.ChmLoadOptions.MaxNavigationReferences.set -> void
+OfficeIMO.Chm.ChmLoadOptions.MaxPathLength.get -> int
+OfficeIMO.Chm.ChmLoadOptions.MaxPathLength.set -> void
+OfficeIMO.Chm.ChmLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
+OfficeIMO.Chm.ChmLoadOptions.OnReport.set -> void
+OfficeIMO.Chm.ChmLoadOptions.ParserProvider.get -> OfficeIMO.Html.Dom.IHtmlParserProvider!
+OfficeIMO.Chm.ChmLoadOptions.ParserProvider.set -> void
+OfficeIMO.Chm.ChmLoadOptions.TextEncoding.get -> System.Text.Encoding?
+OfficeIMO.Chm.ChmLoadOptions.TextEncoding.set -> void
+OfficeIMO.Chm.ChmLoadOptionsFluent
+OfficeIMO.Chm.ChmNavigationItem
+OfficeIMO.Chm.ChmNavigationItem.Children.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Chm.ChmNavigationItem!>!
+OfficeIMO.Chm.ChmNavigationItem.Links.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Chm.ChmLink!>!
+OfficeIMO.Chm.ChmNavigationItem.Name.get -> string!
+OfficeIMO.Chm.ChmNavigationItem.SeeAlso.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Chm.ChmTopic
+OfficeIMO.Chm.ChmTopic.Entry.get -> OfficeIMO.Chm.ChmEntry!
+OfficeIMO.Chm.ChmTopic.Path.get -> string!
+OfficeIMO.Chm.ChmTopic.ReadHtml(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+OfficeIMO.Chm.ChmTopic.Title.get -> string!
+OfficeIMO.Chm.ChmTopic.ToHtmlConversionDocument(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Html.HtmlConversionDocument!
+override OfficeIMO.Chm.ChmConversionReport.HasLoss.get -> bool
+static OfficeIMO.Chm.ChmConversionOptionsFluent.Configure(this OfficeIMO.Chm.ChmConversionOptions! chmConversionOptions, System.Action<OfficeIMO.Chm.ChmConversionOptions!>! configure) -> OfficeIMO.Chm.ChmConversionOptions!
+static OfficeIMO.Chm.ChmConversionOptionsFluent.EmbedImages(this OfficeIMO.Chm.ChmConversionOptions! chmConversionOptions, bool value = true) -> OfficeIMO.Chm.ChmConversionOptions!
+static OfficeIMO.Chm.ChmConversionOptionsFluent.FileConflict(this OfficeIMO.Chm.ChmConversionOptions! chmConversionOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Chm.ChmConversionOptions!
+static OfficeIMO.Chm.ChmConversionOptionsFluent.LossPolicy(this OfficeIMO.Chm.ChmConversionOptions! chmConversionOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Chm.ChmConversionOptions!
+static OfficeIMO.Chm.ChmConversionOptionsFluent.MaxEmbeddedImageBytes(this OfficeIMO.Chm.ChmConversionOptions! chmConversionOptions, int value) -> OfficeIMO.Chm.ChmConversionOptions!
+static OfficeIMO.Chm.ChmConversionOptionsFluent.MaxHtmlNodes(this OfficeIMO.Chm.ChmConversionOptions! chmConversionOptions, int value) -> OfficeIMO.Chm.ChmConversionOptions!
+static OfficeIMO.Chm.ChmConversionOptionsFluent.MaxOutputBytes(this OfficeIMO.Chm.ChmConversionOptions! chmConversionOptions, long value) -> OfficeIMO.Chm.ChmConversionOptions!
+static OfficeIMO.Chm.ChmConversionOptionsFluent.MaxTopics(this OfficeIMO.Chm.ChmConversionOptions! chmConversionOptions, int value) -> OfficeIMO.Chm.ChmConversionOptions!
+static OfficeIMO.Chm.ChmConversionOptionsFluent.MaxTotalEmbeddedImageBytes(this OfficeIMO.Chm.ChmConversionOptions! chmConversionOptions, long value) -> OfficeIMO.Chm.ChmConversionOptions!
+static OfficeIMO.Chm.ChmConversionOptionsFluent.MaxTotalHtmlCharacters(this OfficeIMO.Chm.ChmConversionOptions! chmConversionOptions, int value) -> OfficeIMO.Chm.ChmConversionOptions!
+static OfficeIMO.Chm.ChmConversionOptionsFluent.Progress(this OfficeIMO.Chm.ChmConversionOptions! chmConversionOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Chm.ChmConversionOptions!
+static OfficeIMO.Chm.ChmConversionOptionsFluent.TopicPaths(this OfficeIMO.Chm.ChmConversionOptions! chmConversionOptions, System.Collections.Generic.IReadOnlyList<string!>? value) -> OfficeIMO.Chm.ChmConversionOptions!
+static OfficeIMO.Chm.ChmDocument.GetMediaType(string! path) -> string!
+static OfficeIMO.Chm.ChmDocument.Load(System.IO.Stream! stream, OfficeIMO.Chm.ChmLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Chm.ChmDocument!
+static OfficeIMO.Chm.ChmDocument.Load(System.ReadOnlyMemory<byte> bytes, OfficeIMO.Chm.ChmLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Chm.ChmDocument!
+static OfficeIMO.Chm.ChmDocument.Load(string! path, OfficeIMO.Chm.ChmLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Chm.ChmDocument!
+static OfficeIMO.Chm.ChmDocument.LoadAsync(System.IO.Stream! stream, OfficeIMO.Chm.ChmLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Chm.ChmDocument!>!
+static OfficeIMO.Chm.ChmDocument.LoadAsync(string! path, OfficeIMO.Chm.ChmLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Chm.ChmDocument!>!
+static OfficeIMO.Chm.ChmLoadOptionsFluent.Configure(this OfficeIMO.Chm.ChmLoadOptions! chmLoadOptions, System.Action<OfficeIMO.Chm.ChmLoadOptions!>! configure) -> OfficeIMO.Chm.ChmLoadOptions!
+static OfficeIMO.Chm.ChmLoadOptionsFluent.EncodingProvider(this OfficeIMO.Chm.ChmLoadOptions! chmLoadOptions, OfficeIMO.Html.Dom.IHtmlEncodingProvider! value) -> OfficeIMO.Chm.ChmLoadOptions!
+static OfficeIMO.Chm.ChmLoadOptionsFluent.MaxEntries(this OfficeIMO.Chm.ChmLoadOptions! chmLoadOptions, int value) -> OfficeIMO.Chm.ChmLoadOptions!
+static OfficeIMO.Chm.ChmLoadOptionsFluent.MaxEntryBytes(this OfficeIMO.Chm.ChmLoadOptions! chmLoadOptions, int value) -> OfficeIMO.Chm.ChmLoadOptions!
+static OfficeIMO.Chm.ChmLoadOptionsFluent.MaxExpandedBytes(this OfficeIMO.Chm.ChmLoadOptions! chmLoadOptions, long value) -> OfficeIMO.Chm.ChmLoadOptions!
+static OfficeIMO.Chm.ChmLoadOptionsFluent.MaxHtmlDepth(this OfficeIMO.Chm.ChmLoadOptions! chmLoadOptions, int value) -> OfficeIMO.Chm.ChmLoadOptions!
+static OfficeIMO.Chm.ChmLoadOptionsFluent.MaxHtmlNodes(this OfficeIMO.Chm.ChmLoadOptions! chmLoadOptions, int value) -> OfficeIMO.Chm.ChmLoadOptions!
+static OfficeIMO.Chm.ChmLoadOptionsFluent.MaxInputBytes(this OfficeIMO.Chm.ChmLoadOptions! chmLoadOptions, long value) -> OfficeIMO.Chm.ChmLoadOptions!
+static OfficeIMO.Chm.ChmLoadOptionsFluent.MaxNavigationCharacters(this OfficeIMO.Chm.ChmLoadOptions! chmLoadOptions, long value) -> OfficeIMO.Chm.ChmLoadOptions!
+static OfficeIMO.Chm.ChmLoadOptionsFluent.MaxNavigationDepth(this OfficeIMO.Chm.ChmLoadOptions! chmLoadOptions, int value) -> OfficeIMO.Chm.ChmLoadOptions!
+static OfficeIMO.Chm.ChmLoadOptionsFluent.MaxNavigationItems(this OfficeIMO.Chm.ChmLoadOptions! chmLoadOptions, int value) -> OfficeIMO.Chm.ChmLoadOptions!
+static OfficeIMO.Chm.ChmLoadOptionsFluent.MaxNavigationReferences(this OfficeIMO.Chm.ChmLoadOptions! chmLoadOptions, int value) -> OfficeIMO.Chm.ChmLoadOptions!
+static OfficeIMO.Chm.ChmLoadOptionsFluent.MaxPathLength(this OfficeIMO.Chm.ChmLoadOptions! chmLoadOptions, int value) -> OfficeIMO.Chm.ChmLoadOptions!
+static OfficeIMO.Chm.ChmLoadOptionsFluent.ParserProvider(this OfficeIMO.Chm.ChmLoadOptions! chmLoadOptions, OfficeIMO.Html.Dom.IHtmlParserProvider! value) -> OfficeIMO.Chm.ChmLoadOptions!
+static OfficeIMO.Chm.ChmLoadOptionsFluent.TextEncoding(this OfficeIMO.Chm.ChmLoadOptions! chmLoadOptions, System.Text.Encoding? value) -> OfficeIMO.Chm.ChmLoadOptions!

@@ -1,0 +1,104 @@
+#nullable enable
+OfficeIMO.ChartForgeX.OfficeVisualConversionExtensions
+OfficeIMO.ChartForgeX.OfficeVisualConversionOptions
+OfficeIMO.ChartForgeX.OfficeVisualConversionOptions.Clone() -> OfficeIMO.ChartForgeX.OfficeVisualConversionOptions!
+OfficeIMO.ChartForgeX.OfficeVisualConversionOptions.Dpi.get -> double
+OfficeIMO.ChartForgeX.OfficeVisualConversionOptions.Dpi.set -> void
+OfficeIMO.ChartForgeX.OfficeVisualConversionOptions.Fit.get -> OfficeIMO.OfficeImageFit
+OfficeIMO.ChartForgeX.OfficeVisualConversionOptions.Fit.set -> void
+OfficeIMO.ChartForgeX.OfficeVisualConversionOptions.Fonts.get -> OfficeIMO.Drawing.OfficeFontFaceCollection!
+OfficeIMO.ChartForgeX.OfficeVisualConversionOptions.Fonts.set -> void
+OfficeIMO.ChartForgeX.OfficeVisualConversionOptions.Height.get -> OfficeIMO.OfficeLength?
+OfficeIMO.ChartForgeX.OfficeVisualConversionOptions.Height.set -> void
+OfficeIMO.ChartForgeX.OfficeVisualConversionOptions.MaxSvgElements.get -> int
+OfficeIMO.ChartForgeX.OfficeVisualConversionOptions.MaxSvgElements.set -> void
+OfficeIMO.ChartForgeX.OfficeVisualConversionOptions.MaxSvgViewportDimension.get -> double
+OfficeIMO.ChartForgeX.OfficeVisualConversionOptions.MaxSvgViewportDimension.set -> void
+OfficeIMO.ChartForgeX.OfficeVisualConversionOptions.MaxSvgViewportPixels.get -> double
+OfficeIMO.ChartForgeX.OfficeVisualConversionOptions.MaxSvgViewportPixels.set -> void
+OfficeIMO.ChartForgeX.OfficeVisualConversionOptions.OfficeVisualConversionOptions() -> void
+OfficeIMO.ChartForgeX.OfficeVisualConversionOptions.RenderOptions.get -> ChartForgeX.VisualArtifacts.VisualArtifactRenderOptions?
+OfficeIMO.ChartForgeX.OfficeVisualConversionOptions.RenderOptions.set -> void
+OfficeIMO.ChartForgeX.OfficeVisualConversionOptions.SvgPolicy.get -> OfficeIMO.ChartForgeX.OfficeVisualSvgPolicy
+OfficeIMO.ChartForgeX.OfficeVisualConversionOptions.SvgPolicy.set -> void
+OfficeIMO.ChartForgeX.OfficeVisualConversionOptions.Width.get -> OfficeIMO.OfficeLength?
+OfficeIMO.ChartForgeX.OfficeVisualConversionOptions.Width.set -> void
+OfficeIMO.ChartForgeX.OfficeVisualConversionOptionsFluent
+OfficeIMO.ChartForgeX.OfficeVisualConversionReport
+OfficeIMO.ChartForgeX.OfficeVisualConversionReport.IsVector.get -> bool
+OfficeIMO.ChartForgeX.OfficeVisualConversionReport.UnsupportedSvgFeatureCount.get -> int
+OfficeIMO.ChartForgeX.OfficeVisualConversionReport.UsedRasterFallback.get -> bool
+OfficeIMO.ChartForgeX.OfficeVisualConversionResult
+OfficeIMO.ChartForgeX.OfficeVisualConversionResult.AltText.get -> string!
+OfficeIMO.ChartForgeX.OfficeVisualConversionResult.AltTextTitle.get -> string!
+OfficeIMO.ChartForgeX.OfficeVisualConversionResult.Artifact.get -> ChartForgeX.VisualArtifacts.VisualArtifact?
+OfficeIMO.ChartForgeX.OfficeVisualConversionResult.Decorative.get -> bool
+OfficeIMO.ChartForgeX.OfficeVisualConversionResult.Drawing.get -> OfficeIMO.Drawing.OfficeDrawing!
+OfficeIMO.ChartForgeX.OfficeVisualConversionResult.Height.get -> OfficeIMO.OfficeLength
+OfficeIMO.ChartForgeX.OfficeVisualConversionResult.Id.get -> string!
+OfficeIMO.ChartForgeX.OfficeVisualConversionResult.PlacementBytes.get -> byte[]!
+OfficeIMO.ChartForgeX.OfficeVisualConversionResult.PlacementContentType.get -> string!
+OfficeIMO.ChartForgeX.OfficeVisualConversionResult.PlacementFileExtension.get -> string!
+OfficeIMO.ChartForgeX.OfficeVisualConversionResult.PlacementFormat.get -> OfficeIMO.OfficeImageFormat
+OfficeIMO.ChartForgeX.OfficeVisualConversionResult.Regions.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.ChartForgeX.OfficeVisualRegion!>!
+OfficeIMO.ChartForgeX.OfficeVisualConversionResult.Report.get -> OfficeIMO.ChartForgeX.OfficeVisualConversionReport!
+OfficeIMO.ChartForgeX.OfficeVisualConversionResult.SvgBytes.get -> byte[]!
+OfficeIMO.ChartForgeX.OfficeVisualConversionResult.SvgPolicy.get -> OfficeIMO.ChartForgeX.OfficeVisualSvgPolicy
+OfficeIMO.ChartForgeX.OfficeVisualConversionResult.Title.get -> string!
+OfficeIMO.ChartForgeX.OfficeVisualConversionResult.Width.get -> OfficeIMO.OfficeLength
+OfficeIMO.ChartForgeX.OfficeVisualConversionResult.WithSize(OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength? height = null, OfficeIMO.OfficeImageFit fit = OfficeIMO.OfficeImageFit.Contain) -> OfficeIMO.ChartForgeX.OfficeVisualConversionResult!
+OfficeIMO.ChartForgeX.OfficeVisualDocumentStyle
+OfficeIMO.ChartForgeX.OfficeVisualDocumentStyle.CaptionSize.get -> OfficeIMO.OfficeLength
+OfficeIMO.ChartForgeX.OfficeVisualDocumentStyle.CreateContext(OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, ChartForgeX.ThemeMode themeMode = ChartForgeX.ThemeMode.Light, ChartForgeX.Rendering.VisualFrame? frame = null, ChartForgeX.Themes.VisualTheme? theme = null) -> ChartForgeX.Rendering.VisualRenderContext!
+OfficeIMO.ChartForgeX.OfficeVisualDocumentStyle.FontFamily.get -> string!
+OfficeIMO.ChartForgeX.OfficeVisualDocumentStyle.HeadingSize.get -> OfficeIMO.OfficeLength
+OfficeIMO.ChartForgeX.OfficeVisualDocumentStyle.LabelSize.get -> OfficeIMO.OfficeLength
+OfficeIMO.ChartForgeX.OfficeVisualDocumentStyle.OfficeVisualDocumentStyle(string! fontFamily = "Arial", OfficeIMO.OfficeLength? headingSize = null, OfficeIMO.OfficeLength? captionSize = null, OfficeIMO.OfficeLength? labelSize = null, OfficeIMO.OfficeLength? subtitleSize = null) -> void
+OfficeIMO.ChartForgeX.OfficeVisualDocumentStyle.SubtitleSize.get -> OfficeIMO.OfficeLength
+OfficeIMO.ChartForgeX.OfficeVisualRegion
+OfficeIMO.ChartForgeX.OfficeVisualRegion.AltText.get -> string?
+OfficeIMO.ChartForgeX.OfficeVisualRegion.Height.get -> OfficeIMO.OfficeLength?
+OfficeIMO.ChartForgeX.OfficeVisualRegion.Href.get -> string?
+OfficeIMO.ChartForgeX.OfficeVisualRegion.Id.get -> string!
+OfficeIMO.ChartForgeX.OfficeVisualRegion.Kind.get -> string!
+OfficeIMO.ChartForgeX.OfficeVisualRegion.Label.get -> string!
+OfficeIMO.ChartForgeX.OfficeVisualRegion.Left.get -> OfficeIMO.OfficeLength?
+OfficeIMO.ChartForgeX.OfficeVisualRegion.Metadata.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+OfficeIMO.ChartForgeX.OfficeVisualRegion.Top.get -> OfficeIMO.OfficeLength?
+OfficeIMO.ChartForgeX.OfficeVisualRegion.Width.get -> OfficeIMO.OfficeLength?
+OfficeIMO.ChartForgeX.OfficeVisualSource
+OfficeIMO.ChartForgeX.OfficeVisualSource.AltText.get -> string!
+OfficeIMO.ChartForgeX.OfficeVisualSource.AltText.set -> void
+OfficeIMO.ChartForgeX.OfficeVisualSource.Decorative.get -> bool
+OfficeIMO.ChartForgeX.OfficeVisualSource.Decorative.set -> void
+OfficeIMO.ChartForgeX.OfficeVisualSource.Id.get -> string!
+OfficeIMO.ChartForgeX.OfficeVisualSource.Id.set -> void
+OfficeIMO.ChartForgeX.OfficeVisualSource.OfficeVisualSource(byte[]! svgBytes) -> void
+OfficeIMO.ChartForgeX.OfficeVisualSource.OfficeVisualSource(string! svg) -> void
+OfficeIMO.ChartForgeX.OfficeVisualSource.SvgBytes.get -> byte[]!
+OfficeIMO.ChartForgeX.OfficeVisualSource.Title.get -> string!
+OfficeIMO.ChartForgeX.OfficeVisualSource.Title.set -> void
+OfficeIMO.ChartForgeX.OfficeVisualSvgPolicy
+OfficeIMO.ChartForgeX.OfficeVisualSvgPolicy.PreserveVector = 0 -> OfficeIMO.ChartForgeX.OfficeVisualSvgPolicy
+OfficeIMO.ChartForgeX.OfficeVisualSvgPolicy.RasterizeWhenNeeded = 1 -> OfficeIMO.ChartForgeX.OfficeVisualSvgPolicy
+override OfficeIMO.ChartForgeX.OfficeVisualConversionReport.HasLoss.get -> bool
+static OfficeIMO.ChartForgeX.OfficeVisualConversionExtensions.ToOfficeVisual(this ChartForgeX.VisualArtifacts.VisualArtifact! artifact, OfficeIMO.ChartForgeX.OfficeVisualConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.ChartForgeX.OfficeVisualConversionResult!
+static OfficeIMO.ChartForgeX.OfficeVisualConversionExtensions.ToOfficeVisual(this OfficeIMO.ChartForgeX.OfficeVisualSource! source, OfficeIMO.ChartForgeX.OfficeVisualConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.ChartForgeX.OfficeVisualConversionResult!
+static OfficeIMO.ChartForgeX.OfficeVisualConversionOptionsFluent.Configure(this OfficeIMO.ChartForgeX.OfficeVisualConversionOptions! officeVisualConversionOptions, System.Action<OfficeIMO.ChartForgeX.OfficeVisualConversionOptions!>! configure) -> OfficeIMO.ChartForgeX.OfficeVisualConversionOptions!
+static OfficeIMO.ChartForgeX.OfficeVisualConversionOptionsFluent.Dpi(this OfficeIMO.ChartForgeX.OfficeVisualConversionOptions! officeVisualConversionOptions, double value) -> OfficeIMO.ChartForgeX.OfficeVisualConversionOptions!
+static OfficeIMO.ChartForgeX.OfficeVisualConversionOptionsFluent.FileConflict(this OfficeIMO.ChartForgeX.OfficeVisualConversionOptions! officeVisualConversionOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.ChartForgeX.OfficeVisualConversionOptions!
+static OfficeIMO.ChartForgeX.OfficeVisualConversionOptionsFluent.Fit(this OfficeIMO.ChartForgeX.OfficeVisualConversionOptions! officeVisualConversionOptions, OfficeIMO.OfficeImageFit value) -> OfficeIMO.ChartForgeX.OfficeVisualConversionOptions!
+static OfficeIMO.ChartForgeX.OfficeVisualConversionOptionsFluent.Fonts(this OfficeIMO.ChartForgeX.OfficeVisualConversionOptions! officeVisualConversionOptions, OfficeIMO.Drawing.OfficeFontFaceCollection! value) -> OfficeIMO.ChartForgeX.OfficeVisualConversionOptions!
+static OfficeIMO.ChartForgeX.OfficeVisualConversionOptionsFluent.Fonts(this OfficeIMO.ChartForgeX.OfficeVisualConversionOptions! officeVisualConversionOptions, System.Action<OfficeIMO.Drawing.OfficeFontFaceCollection!>! configure) -> OfficeIMO.ChartForgeX.OfficeVisualConversionOptions!
+static OfficeIMO.ChartForgeX.OfficeVisualConversionOptionsFluent.Height(this OfficeIMO.ChartForgeX.OfficeVisualConversionOptions! officeVisualConversionOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.ChartForgeX.OfficeVisualConversionOptions!
+static OfficeIMO.ChartForgeX.OfficeVisualConversionOptionsFluent.LossPolicy(this OfficeIMO.ChartForgeX.OfficeVisualConversionOptions! officeVisualConversionOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.ChartForgeX.OfficeVisualConversionOptions!
+static OfficeIMO.ChartForgeX.OfficeVisualConversionOptionsFluent.MaxOutputBytes(this OfficeIMO.ChartForgeX.OfficeVisualConversionOptions! officeVisualConversionOptions, long value) -> OfficeIMO.ChartForgeX.OfficeVisualConversionOptions!
+static OfficeIMO.ChartForgeX.OfficeVisualConversionOptionsFluent.MaxSvgElements(this OfficeIMO.ChartForgeX.OfficeVisualConversionOptions! officeVisualConversionOptions, int value) -> OfficeIMO.ChartForgeX.OfficeVisualConversionOptions!
+static OfficeIMO.ChartForgeX.OfficeVisualConversionOptionsFluent.MaxSvgViewportDimension(this OfficeIMO.ChartForgeX.OfficeVisualConversionOptions! officeVisualConversionOptions, double value) -> OfficeIMO.ChartForgeX.OfficeVisualConversionOptions!
+static OfficeIMO.ChartForgeX.OfficeVisualConversionOptionsFluent.MaxSvgViewportPixels(this OfficeIMO.ChartForgeX.OfficeVisualConversionOptions! officeVisualConversionOptions, double value) -> OfficeIMO.ChartForgeX.OfficeVisualConversionOptions!
+static OfficeIMO.ChartForgeX.OfficeVisualConversionOptionsFluent.Progress(this OfficeIMO.ChartForgeX.OfficeVisualConversionOptions! officeVisualConversionOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.ChartForgeX.OfficeVisualConversionOptions!
+static OfficeIMO.ChartForgeX.OfficeVisualConversionOptionsFluent.RenderOptions(this OfficeIMO.ChartForgeX.OfficeVisualConversionOptions! officeVisualConversionOptions, ChartForgeX.VisualArtifacts.VisualArtifactRenderOptions? value) -> OfficeIMO.ChartForgeX.OfficeVisualConversionOptions!
+static OfficeIMO.ChartForgeX.OfficeVisualConversionOptionsFluent.RenderOptions(this OfficeIMO.ChartForgeX.OfficeVisualConversionOptions! officeVisualConversionOptions, System.Action<ChartForgeX.VisualArtifacts.VisualArtifactRenderOptions!>! configure) -> OfficeIMO.ChartForgeX.OfficeVisualConversionOptions!
+static OfficeIMO.ChartForgeX.OfficeVisualConversionOptionsFluent.SvgPolicy(this OfficeIMO.ChartForgeX.OfficeVisualConversionOptions! officeVisualConversionOptions, OfficeIMO.ChartForgeX.OfficeVisualSvgPolicy value) -> OfficeIMO.ChartForgeX.OfficeVisualConversionOptions!
+static OfficeIMO.ChartForgeX.OfficeVisualConversionOptionsFluent.Width(this OfficeIMO.ChartForgeX.OfficeVisualConversionOptions! officeVisualConversionOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.ChartForgeX.OfficeVisualConversionOptions!
+static OfficeIMO.ChartForgeX.OfficeVisualDocumentStyle.Default.get -> OfficeIMO.ChartForgeX.OfficeVisualDocumentStyle!

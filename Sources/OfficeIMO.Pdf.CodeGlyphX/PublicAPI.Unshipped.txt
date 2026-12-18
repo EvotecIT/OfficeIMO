@@ -1,0 +1,6 @@
+#nullable enable
+OfficeIMO.Pdf.CodeGlyphX.PdfBarcodeExtensions
+static OfficeIMO.Pdf.CodeGlyphX.PdfBarcodeExtensions.Barcode(this OfficeIMO.Pdf.PdfContentBuilder! content, CodeGlyphX.SymbolFormat format, string! payload, System.Action<OfficeIMO.CodeGlyphX.OfficeBarcodeOptions!>? configure = null, OfficeIMO.OfficeAlignment? alignment = null) -> OfficeIMO.Pdf.PdfContentBuilder!
+static OfficeIMO.Pdf.CodeGlyphX.PdfBarcodeExtensions.Barcode(this OfficeIMO.Pdf.PdfPageCanvas! canvas, CodeGlyphX.SymbolFormat format, string! payload, OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, System.Action<OfficeIMO.CodeGlyphX.OfficeBarcodeOptions!>? configure = null) -> OfficeIMO.Pdf.PdfPageCanvas!
+static OfficeIMO.Pdf.CodeGlyphX.PdfBarcodeExtensions.QrCode(this OfficeIMO.Pdf.PdfContentBuilder! content, string! payload, System.Action<OfficeIMO.CodeGlyphX.OfficeBarcodeOptions!>? configure = null, OfficeIMO.OfficeAlignment? alignment = null) -> OfficeIMO.Pdf.PdfContentBuilder!
+static OfficeIMO.Pdf.CodeGlyphX.PdfBarcodeExtensions.QrCode(this OfficeIMO.Pdf.PdfPageCanvas! canvas, string! payload, OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, System.Action<OfficeIMO.CodeGlyphX.OfficeBarcodeOptions!>? configure = null) -> OfficeIMO.Pdf.PdfPageCanvas!

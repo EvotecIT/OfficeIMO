@@ -17,7 +17,7 @@ verified: 2026-11-14
 
 ## Write a large export
 
-`CreateWriter` returns an `ExcelWorkbookWriter`. `WriteTable` accepts `IEnumerable<T>`, `IAsyncEnumerable<T>`, a `DataTable`, or an `IDataReader`. The file is published when the writer is disposed.
+`CreateWriter` returns an `ExcelWorkbookWriter`. `WriteTable` accepts `IEnumerable<T>`, a `DataTable`, or an `IDataReader`, and `WriteTableAsync` accepts `IAsyncEnumerable<T>`. The file is published when the writer is disposed.
 
 ### C#
 

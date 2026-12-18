@@ -8,7 +8,7 @@ namespace OfficeIMO.Archives.Tests {
             byte[] bytes = Zip(("same.txt", "inside"), ("../same.txt", "outside"));
             using var inspection = ArchiveReader.Open(new MemoryStream(bytes));
 
-            Assert.Equal("inside", Encoding.UTF8.GetString(Assert.Single(inspection.ReadFiles(entry => entry.Path == "same.txt")).Data.ToArray()));
+            Assert.Equal("inside", Encoding.UTF8.GetString(Assert.Single(inspection.ReadFiles(entry => entry.Path == "same.txt")).Bytes.ToArray()));
             Assert.Throws<OfficeInvalidFileException>(() => inspection.ReadFiles());
         }
 

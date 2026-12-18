@@ -1,0 +1,6 @@
+#nullable enable
+OfficeIMO.Excel.CodeGlyphX.ExcelBarcodeExtensions
+static OfficeIMO.Excel.CodeGlyphX.ExcelBarcodeExtensions.AddBarcode(this OfficeIMO.Excel.ExcelSheet! sheet, int row, int column, CodeGlyphX.SymbolFormat format, string! payload, System.Action<OfficeIMO.CodeGlyphX.OfficeBarcodeOptions!>? configure = null) -> OfficeIMO.Excel.ExcelImage!
+static OfficeIMO.Excel.CodeGlyphX.ExcelBarcodeExtensions.AddBarcode(this OfficeIMO.Excel.ExcelSheet! sheet, string! cell, CodeGlyphX.SymbolFormat format, string! payload, System.Action<OfficeIMO.CodeGlyphX.OfficeBarcodeOptions!>? configure = null) -> OfficeIMO.Excel.ExcelImage!
+static OfficeIMO.Excel.CodeGlyphX.ExcelBarcodeExtensions.AddQrCode(this OfficeIMO.Excel.ExcelSheet! sheet, int row, int column, string! payload, System.Action<OfficeIMO.CodeGlyphX.OfficeBarcodeOptions!>? configure = null) -> OfficeIMO.Excel.ExcelImage!
+static OfficeIMO.Excel.CodeGlyphX.ExcelBarcodeExtensions.AddQrCode(this OfficeIMO.Excel.ExcelSheet! sheet, string! cell, string! payload, System.Action<OfficeIMO.CodeGlyphX.OfficeBarcodeOptions!>? configure = null) -> OfficeIMO.Excel.ExcelImage!

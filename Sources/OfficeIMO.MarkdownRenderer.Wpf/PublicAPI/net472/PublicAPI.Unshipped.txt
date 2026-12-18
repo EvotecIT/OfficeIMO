@@ -1,0 +1,33 @@
+#nullable enable
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownView
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownView.BaseHref.get -> string!
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownView.BaseHref.set -> void
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownView.BodyHtml.get -> string!
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownView.BodyHtml.set -> void
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownView.ConfigureRendererOptions.get -> System.Action<OfficeIMO.MarkdownRenderer.MarkdownRendererOptions!>?
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownView.ConfigureRendererOptions.set -> void
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownView.Dispose() -> void
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownView.DocumentTitle.get -> string!
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownView.DocumentTitle.set -> void
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownView.ErrorOccurred -> System.EventHandler<OfficeIMO.MarkdownRenderer.Wpf.MarkdownViewErrorEventArgs!>?
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownView.InitializeComponent() -> void
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownView.Markdown.get -> string!
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownView.Markdown.set -> void
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownView.MarkdownView() -> void
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownView.NavigationRequested -> System.EventHandler<OfficeIMO.MarkdownRenderer.Wpf.MarkdownViewNavigationEventArgs!>?
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownView.OpenLinksExternally.get -> bool
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownView.OpenLinksExternally.set -> void
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownView.Preset.get -> OfficeIMO.MarkdownRenderer.Wpf.MarkdownViewPreset
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownView.Preset.set -> void
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownView.RebuildShellAsync() -> System.Threading.Tasks.Task!
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownView.RefreshAsync() -> System.Threading.Tasks.Task!
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownView.ShellCss.get -> string!
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownView.ShellCss.set -> void
+static readonly OfficeIMO.MarkdownRenderer.Wpf.MarkdownView.BaseHrefProperty -> System.Windows.DependencyProperty!
+static readonly OfficeIMO.MarkdownRenderer.Wpf.MarkdownView.BodyHtmlProperty -> System.Windows.DependencyProperty!
+static readonly OfficeIMO.MarkdownRenderer.Wpf.MarkdownView.DocumentTitleProperty -> System.Windows.DependencyProperty!
+static readonly OfficeIMO.MarkdownRenderer.Wpf.MarkdownView.MarkdownProperty -> System.Windows.DependencyProperty!
+static readonly OfficeIMO.MarkdownRenderer.Wpf.MarkdownView.OpenLinksExternallyProperty -> System.Windows.DependencyProperty!
+static readonly OfficeIMO.MarkdownRenderer.Wpf.MarkdownView.PresetProperty -> System.Windows.DependencyProperty!
+static readonly OfficeIMO.MarkdownRenderer.Wpf.MarkdownView.ShellCssProperty -> System.Windows.DependencyProperty!
+virtual OfficeIMO.MarkdownRenderer.Wpf.MarkdownView.Dispose(bool disposing) -> void

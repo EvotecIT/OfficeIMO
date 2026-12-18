@@ -41,19 +41,24 @@ public sealed class RtfDeferredPayloadPrerequisiteTests {
     [InlineData(false)]
     [InlineData(true)]
     public void NativePicturesAndExplicitObjectsRetainNormalGetterAndSaveBytes(bool deferred) {
-        const string source = @"{\rtf1 text{\pict\pngblip 414243}{\object\objemb{\*\objdata 444546}{\result fallback}}}";
+        const string source = @"{\rtf1 text{\pict\pngblip\picw4\pich3\picwgoal200 414243}{\object\objemb{\*\objdata 444546}{\result fallback}}}";
         RtfDocument result = RtfDocument.Parse(source, new RtfLoadOptions { DeferBinaryPayloads = deferred, ReadEmbeddedObjects = true });
         RtfParagraph paragraph = result.Paragraphs[0];
         RtfImage picture = Assert.Single(paragraph.Inlines.OfType<RtfImage>());
         RtfObject embedded = Assert.Single(paragraph.Inlines.OfType<RtfObject>());
         Assert.Equal(3, picture.Length); Assert.Equal(3, embedded.Length);
-        Assert.Equal(new byte[] { 65, 66, 67 }, picture.Data);
-        Assert.Equal(new byte[] { 68, 69, 70 }, embedded.Data);
+        picture.ToBytes()[0] = 0;
+        using (Stream pictureStream = picture.OpenRead()) Assert.Equal(new byte[] { 65, 66, 67 }, Read(pictureStream));
+        using (Stream objectStream = embedded.OpenRead()) Assert.Equal(new byte[] { 68, 69, 70 }, Read(objectStream));
         Assert.Equal(source, result.ToRtf(new RtfSaveOptions { PreserveSource = true }));
-        picture.Data = new byte[] { 71, 72 };
+        byte[] replacement = { 71, 72 };
+        Assert.Same(picture, picture.ReplaceImage(replacement, picture.Format));
+        replacement[0] = 0;
+        Assert.Null(picture.SourceWidth);
+        Assert.NotNull(picture.DesiredWidth);
         RtfDocument reopened = RtfDocument.Parse(result.ToRtf(), new RtfLoadOptions { ReadEmbeddedObjects = true });
-        Assert.Equal(new byte[] { 71, 72 }, reopened.Paragraphs[0].Inlines.OfType<RtfImage>().Single().Data);
-        Assert.Equal(new byte[] { 68, 69, 70 }, reopened.Paragraphs[0].Inlines.OfType<RtfObject>().Single().Data);
+        Assert.Equal(new byte[] { 71, 72 }, reopened.Paragraphs[0].Inlines.OfType<RtfImage>().Single().ToBytes());
+        Assert.Equal(new byte[] { 68, 69, 70 }, reopened.Paragraphs[0].Inlines.OfType<RtfObject>().Single().ToBytes());
     }
 
     [Fact]
@@ -70,7 +75,7 @@ public sealed class RtfDeferredPayloadPrerequisiteTests {
             Assert.False(info.HasKnownLength); Assert.Equal(-1, info.Length); Assert.Null(info.Sha256);
             Assert.StartsWith("rtf-source:/group/", info.Id); Assert.Equal(string.Empty, info.RelationshipId);
         });
-        result.Paragraphs[0].Inlines.OfType<RtfImage>().Single().Data = new byte[] { 1, 2 };
+        result.Paragraphs[0].Inlines.OfType<RtfImage>().Single().ReplaceImage(new byte[] { 1, 2 }, OfficeImageFormat.Png);
         using Stream picture = inspection.OpenRead(0); using Stream embedded = inspection.OpenRead(1);
         inspection.Dispose();
         Assert.Equal(new byte[] { 65, 66, 67 }, Read(picture)); Assert.Equal(new byte[] { 68, 69, 70 }, Read(embedded));
@@ -89,7 +94,7 @@ public sealed class RtfDeferredPayloadPrerequisiteTests {
         Assert.Equal(Encoding.ASCII.GetBytes("ABC"), Read(selected));
         Assert.Equal(@"{\rtf1 text{\pict\pngblip\bin3 ABC}}", Encoding.ASCII.GetString(result.ToBytes(new RtfSaveOptions { PreserveSource = true })));
         RtfBinary binary = result.SyntaxTree.Root.Children.OfType<RtfGroup>().Single(group => group.Destination == "pict").Children.OfType<RtfBinary>().Single();
-        Assert.Equal(3, binary.Length); Assert.Equal(Encoding.ASCII.GetBytes("ABC"), binary.Data);
+        Assert.Equal(3, binary.Length); Assert.Equal(Encoding.ASCII.GetBytes("ABC"), binary.Bytes);
     }
 
     [Theory]

@@ -1,0 +1,20 @@
+#nullable enable
+OfficeIMO.Reader.Chm.OfficeDocumentReaderBuilderChmExtensions
+OfficeIMO.Reader.Chm.ReaderChmOptions
+OfficeIMO.Reader.Chm.ReaderChmOptions.Clone() -> OfficeIMO.Reader.Chm.ReaderChmOptions!
+OfficeIMO.Reader.Chm.ReaderChmOptions.ConversionOptions.get -> OfficeIMO.Chm.ChmConversionOptions!
+OfficeIMO.Reader.Chm.ReaderChmOptions.ConversionOptions.set -> void
+OfficeIMO.Reader.Chm.ReaderChmOptions.HtmlOptions.get -> OfficeIMO.Reader.Html.ReaderHtmlOptions!
+OfficeIMO.Reader.Chm.ReaderChmOptions.HtmlOptions.set -> void
+OfficeIMO.Reader.Chm.ReaderChmOptions.LoadOptions.get -> OfficeIMO.Chm.ChmLoadOptions!
+OfficeIMO.Reader.Chm.ReaderChmOptions.LoadOptions.set -> void
+OfficeIMO.Reader.Chm.ReaderChmOptions.ReaderChmOptions() -> void
+OfficeIMO.Reader.Chm.ReaderChmOptionsFluent
+const OfficeIMO.Reader.Chm.OfficeDocumentReaderBuilderChmExtensions.HandlerId = "officeimo.reader.chm" -> string!
+static OfficeIMO.Reader.Chm.OfficeDocumentReaderBuilderChmExtensions.AddChmHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.Chm.ReaderChmOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.Chm.ReaderChmOptionsFluent.ConversionOptions(this OfficeIMO.Reader.Chm.ReaderChmOptions! readerChmOptions, OfficeIMO.Chm.ChmConversionOptions! value) -> OfficeIMO.Reader.Chm.ReaderChmOptions!
+static OfficeIMO.Reader.Chm.ReaderChmOptionsFluent.ConversionOptions(this OfficeIMO.Reader.Chm.ReaderChmOptions! readerChmOptions, System.Action<OfficeIMO.Chm.ChmConversionOptions!>! configure) -> OfficeIMO.Reader.Chm.ReaderChmOptions!
+static OfficeIMO.Reader.Chm.ReaderChmOptionsFluent.HtmlOptions(this OfficeIMO.Reader.Chm.ReaderChmOptions! readerChmOptions, OfficeIMO.Reader.Html.ReaderHtmlOptions! value) -> OfficeIMO.Reader.Chm.ReaderChmOptions!
+static OfficeIMO.Reader.Chm.ReaderChmOptionsFluent.HtmlOptions(this OfficeIMO.Reader.Chm.ReaderChmOptions! readerChmOptions, System.Action<OfficeIMO.Reader.Html.ReaderHtmlOptions!>! configure) -> OfficeIMO.Reader.Chm.ReaderChmOptions!
+static OfficeIMO.Reader.Chm.ReaderChmOptionsFluent.LoadOptions(this OfficeIMO.Reader.Chm.ReaderChmOptions! readerChmOptions, OfficeIMO.Chm.ChmLoadOptions! value) -> OfficeIMO.Reader.Chm.ReaderChmOptions!
+static OfficeIMO.Reader.Chm.ReaderChmOptionsFluent.LoadOptions(this OfficeIMO.Reader.Chm.ReaderChmOptions! readerChmOptions, System.Action<OfficeIMO.Chm.ChmLoadOptions!>! configure) -> OfficeIMO.Reader.Chm.ReaderChmOptions!

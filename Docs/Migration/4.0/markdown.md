@@ -395,3 +395,7 @@ Use `visitor.VisitMany(nodes)` for a collection. Rename overrides and base calls
 ## Choose which Markdown metadata to emit
 
 Use `MarkdownMetadataRenderingMode.Preserve` or `.Omit` for both `MarkdownSaveOptions.FrontMatterRendering` and `AbbreviationDefinitionRendering`. The settings remain independent and default to preserving both. Invalid values now fail validation even when the document lacks the corresponding metadata.
+
+## Table of contents defaults are static properties
+
+`MarkdownTocOptions.DefaultMinLevel`, `DefaultMaxLevel`, `DefaultTitleLevel` and `DefaultSidebarWidthPx` are static read-only properties instead of constants. The values are the same. Code that needs a compile-time constant, such as an attribute argument or a default parameter value, has to use its own constant.

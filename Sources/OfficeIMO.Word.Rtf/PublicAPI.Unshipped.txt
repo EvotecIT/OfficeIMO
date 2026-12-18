@@ -1,0 +1,51 @@
+#nullable enable
+OfficeIMO.Word.Rtf.RtfWordExportOptions
+OfficeIMO.Word.Rtf.RtfWordExportOptions.Clone() -> OfficeIMO.Word.Rtf.RtfWordExportOptions!
+OfficeIMO.Word.Rtf.RtfWordExportOptions.RtfWordExportOptions() -> void
+OfficeIMO.Word.Rtf.RtfWordExportOptions.SourcePath.get -> string?
+OfficeIMO.Word.Rtf.RtfWordExportOptions.SourcePath.set -> void
+OfficeIMO.Word.Rtf.RtfWordExportOptionsFluent
+OfficeIMO.Word.Rtf.RtfWordWorkflowResult<T>
+OfficeIMO.Word.Rtf.RtfWordWorkflowResult<T>.Document.get -> OfficeIMO.Rtf.RtfDocument!
+OfficeIMO.Word.Rtf.RtfWordWorkflowResult<T>.Report.get -> OfficeIMO.Rtf.RtfConversionReport!
+OfficeIMO.Word.Rtf.RtfWordWorkflowResult<T>.RtfWordWorkflowResult(OfficeIMO.Rtf.RtfDocument! document, T workflowResult, OfficeIMO.Rtf.RtfConversionReport! report) -> void
+OfficeIMO.Word.Rtf.RtfWordWorkflowResult<T>.ThrowIfLoss() -> void
+OfficeIMO.Word.Rtf.RtfWordWorkflowResult<T>.WorkflowResult.get -> T
+OfficeIMO.Word.Rtf.WordRtfConverterExtensions
+OfficeIMO.Word.Rtf.WordRtfExportOptions
+OfficeIMO.Word.Rtf.WordRtfExportOptions.Clone() -> OfficeIMO.Word.Rtf.WordRtfExportOptions!
+OfficeIMO.Word.Rtf.WordRtfExportOptions.Output.get -> OfficeIMO.Rtf.RtfSaveOptions!
+OfficeIMO.Word.Rtf.WordRtfExportOptions.Output.set -> void
+OfficeIMO.Word.Rtf.WordRtfExportOptions.WordRtfExportOptions() -> void
+OfficeIMO.Word.Rtf.WordRtfExportOptionsFluent
+OfficeIMO.Word.Rtf.WordRtfWorkflowExtensions
+static OfficeIMO.Word.Rtf.RtfWordExportOptionsFluent.Configure(this OfficeIMO.Word.Rtf.RtfWordExportOptions! rtfWordExportOptions, System.Action<OfficeIMO.Word.Rtf.RtfWordExportOptions!>! configure) -> OfficeIMO.Word.Rtf.RtfWordExportOptions!
+static OfficeIMO.Word.Rtf.RtfWordExportOptionsFluent.FileConflict(this OfficeIMO.Word.Rtf.RtfWordExportOptions! rtfWordExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Word.Rtf.RtfWordExportOptions!
+static OfficeIMO.Word.Rtf.RtfWordExportOptionsFluent.LossPolicy(this OfficeIMO.Word.Rtf.RtfWordExportOptions! rtfWordExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Word.Rtf.RtfWordExportOptions!
+static OfficeIMO.Word.Rtf.RtfWordExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Word.Rtf.RtfWordExportOptions! rtfWordExportOptions, long value) -> OfficeIMO.Word.Rtf.RtfWordExportOptions!
+static OfficeIMO.Word.Rtf.RtfWordExportOptionsFluent.Progress(this OfficeIMO.Word.Rtf.RtfWordExportOptions! rtfWordExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Word.Rtf.RtfWordExportOptions!
+static OfficeIMO.Word.Rtf.RtfWordExportOptionsFluent.SourcePath(this OfficeIMO.Word.Rtf.RtfWordExportOptions! rtfWordExportOptions, string? value) -> OfficeIMO.Word.Rtf.RtfWordExportOptions!
+static OfficeIMO.Word.Rtf.WordRtfConverterExtensions.SaveAsRtf(this OfficeIMO.Word.WordDocument! document, System.IO.Stream! stream, OfficeIMO.Word.Rtf.WordRtfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Word.Rtf.WordRtfConverterExtensions.SaveAsRtf(this OfficeIMO.Word.WordDocument! document, string! path, OfficeIMO.Word.Rtf.WordRtfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Word.Rtf.WordRtfConverterExtensions.SaveAsRtfAsync(this OfficeIMO.Word.WordDocument! document, System.IO.Stream! stream, OfficeIMO.Word.Rtf.WordRtfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Word.Rtf.WordRtfConverterExtensions.SaveAsRtfAsync(this OfficeIMO.Word.WordDocument! document, string! path, OfficeIMO.Word.Rtf.WordRtfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Word.Rtf.WordRtfConverterExtensions.SaveAsWord(this OfficeIMO.Rtf.RtfDocument! document, System.IO.Stream! stream, OfficeIMO.Word.Rtf.RtfWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Word.Rtf.WordRtfConverterExtensions.SaveAsWord(this OfficeIMO.Rtf.RtfDocument! document, string! path, OfficeIMO.Word.Rtf.RtfWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Word.Rtf.WordRtfConverterExtensions.SaveAsWordAsync(this OfficeIMO.Rtf.RtfDocument! document, System.IO.Stream! stream, OfficeIMO.Word.Rtf.RtfWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Word.Rtf.WordRtfConverterExtensions.SaveAsWordAsync(this OfficeIMO.Rtf.RtfDocument! document, string! path, OfficeIMO.Word.Rtf.RtfWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Word.Rtf.WordRtfConverterExtensions.ToRtf(this OfficeIMO.Word.WordDocument! document, OfficeIMO.Word.Rtf.WordRtfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Rtf.RtfDocument!
+static OfficeIMO.Word.Rtf.WordRtfConverterExtensions.ToRtfAsync(this OfficeIMO.Word.WordDocument! document, OfficeIMO.Word.Rtf.WordRtfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Rtf.RtfDocument!>!>!
+static OfficeIMO.Word.Rtf.WordRtfConverterExtensions.ToWord(this OfficeIMO.Rtf.RtfDocument! document, OfficeIMO.Word.Rtf.RtfWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.WordDocument!
+static OfficeIMO.Word.Rtf.WordRtfConverterExtensions.ToWordAsync(this OfficeIMO.Rtf.RtfDocument! document, OfficeIMO.Word.Rtf.RtfWordExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Word.WordDocument!>!>!
+static OfficeIMO.Word.Rtf.WordRtfExportOptionsFluent.Configure(this OfficeIMO.Word.Rtf.WordRtfExportOptions! wordRtfExportOptions, System.Action<OfficeIMO.Word.Rtf.WordRtfExportOptions!>! configure) -> OfficeIMO.Word.Rtf.WordRtfExportOptions!
+static OfficeIMO.Word.Rtf.WordRtfExportOptionsFluent.FileConflict(this OfficeIMO.Word.Rtf.WordRtfExportOptions! wordRtfExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Word.Rtf.WordRtfExportOptions!
+static OfficeIMO.Word.Rtf.WordRtfExportOptionsFluent.LossPolicy(this OfficeIMO.Word.Rtf.WordRtfExportOptions! wordRtfExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Word.Rtf.WordRtfExportOptions!
+static OfficeIMO.Word.Rtf.WordRtfExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Word.Rtf.WordRtfExportOptions! wordRtfExportOptions, long value) -> OfficeIMO.Word.Rtf.WordRtfExportOptions!
+static OfficeIMO.Word.Rtf.WordRtfExportOptionsFluent.Output(this OfficeIMO.Word.Rtf.WordRtfExportOptions! wordRtfExportOptions, OfficeIMO.Rtf.RtfSaveOptions! value) -> OfficeIMO.Word.Rtf.WordRtfExportOptions!
+static OfficeIMO.Word.Rtf.WordRtfExportOptionsFluent.Output(this OfficeIMO.Word.Rtf.WordRtfExportOptions! wordRtfExportOptions, System.Action<OfficeIMO.Rtf.RtfSaveOptions!>! configure) -> OfficeIMO.Word.Rtf.WordRtfExportOptions!
+static OfficeIMO.Word.Rtf.WordRtfExportOptionsFluent.Progress(this OfficeIMO.Word.Rtf.WordRtfExportOptions! wordRtfExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Word.Rtf.WordRtfExportOptions!
+static OfficeIMO.Word.Rtf.WordRtfWorkflowExtensions.Compare(this OfficeIMO.Rtf.RtfDocument! source, OfficeIMO.Rtf.RtfDocument! target, OfficeIMO.Word.WordComparisonOptions? options = null) -> OfficeIMO.Word.Rtf.RtfWordWorkflowResult<OfficeIMO.Word.WordComparisonResult!>!
+static OfficeIMO.Word.Rtf.WordRtfWorkflowExtensions.MailMerge(this OfficeIMO.Rtf.RtfDocument! template, System.Collections.Generic.IDictionary<string!, string!>! values, bool removeFields = true) -> OfficeIMO.Word.Rtf.RtfWordWorkflowResult<OfficeIMO.Word.WordMailMergeTemplateInspection!>!
+static OfficeIMO.Word.Rtf.WordRtfWorkflowExtensions.Merge(this OfficeIMO.Rtf.RtfDocument! document, OfficeIMO.Rtf.RtfDocument! source) -> OfficeIMO.Word.Rtf.RtfWordWorkflowResult<int>!
+static OfficeIMO.Word.Rtf.WordRtfWorkflowExtensions.ReplaceAllWithWord(this OfficeIMO.Rtf.RtfDocument! document, string! text, string! replacement, OfficeIMO.OfficeTextSearchOptions? options = null) -> OfficeIMO.Word.Rtf.RtfWordWorkflowResult<int>!
+static OfficeIMO.Word.Rtf.WordRtfWorkflowExtensions.UpdateFields(this OfficeIMO.Rtf.RtfDocument! document, OfficeIMO.Word.WordFieldUpdateOptions? options = null) -> OfficeIMO.Word.Rtf.RtfWordWorkflowResult<OfficeIMO.Word.WordFieldUpdateReport!>!

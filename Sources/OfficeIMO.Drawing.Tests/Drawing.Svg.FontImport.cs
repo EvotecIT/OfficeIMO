@@ -40,7 +40,7 @@ public partial class DrawingSvgFontImportTests {
         Assert.Equal(0, unsupported);
         Assert.True(reopened!.Fonts.TryResolveFaceForText("ABC", textFamily, out OfficeFontFace? imported, descriptor));
         Assert.Equal(descriptor, imported!.Descriptor);
-        Assert.Equal(font, imported.Data);
+        Assert.Equal(font, imported.Bytes);
         Assert.Contains(reopened.Fonts.Faces, face => face.FamilyName == prefix + family && face.UnicodeRanges.Equals(ranges));
 
         // Independent control of import wiring: identical exported geometry, with the embedded

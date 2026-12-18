@@ -62,7 +62,7 @@ public sealed partial class PdfEmbeddedFontFamily {
         lock (SelectedSystemFacesLock) {
             if (SelectedSystemFaces.TryGetValue(face, out selected)) return true;
         }
-        byte[] data = face.Data;
+        byte[] data = face.Bytes;
         string faceName = TryReadTrueTypeNameMetadata(data, out TrueTypeNameMetadata? metadata)
             ? metadata?.FullName ?? string.Empty
             : string.Empty;

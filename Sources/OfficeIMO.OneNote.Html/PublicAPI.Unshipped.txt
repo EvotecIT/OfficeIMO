@@ -1,0 +1,68 @@
+#nullable enable
+OfficeIMO.OneNote.Html.HtmlOneNoteConverterExtensions
+OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions
+OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions.Clone() -> OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions!
+OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions.HtmlOneNoteExportOptions() -> void
+OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions.IncludeImages.get -> bool
+OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions.IncludeImages.set -> void
+OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions.Limits.get -> OfficeIMO.Html.HtmlImportLimits!
+OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions.Limits.set -> void
+OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions.NotebookName.get -> string!
+OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions.NotebookName.set -> void
+OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions.SectionName.get -> string!
+OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions.SectionName.set -> void
+OfficeIMO.OneNote.Html.HtmlOneNoteExportOptionsFluent
+OfficeIMO.OneNote.Html.OneNoteHtmlConverterExtensions
+OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions
+OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions.Clone() -> OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions!
+OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions.HtmlOptions.get -> OfficeIMO.Markdown.MarkdownHtmlExportOptions!
+OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions.HtmlOptions.set -> void
+OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions.IncludeAccessibleText.get -> bool
+OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions.IncludeAccessibleText.set -> void
+OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions.Mode.get -> OfficeIMO.OneNote.OneNoteProjectionMode
+OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions.Mode.set -> void
+OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions.OneNoteHtmlExportOptions() -> void
+OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions.PageRendering.get -> OfficeIMO.OneNote.OneNoteImageExportOptions!
+OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions.PageRendering.set -> void
+OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions.ProjectionOptions.get -> OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions!
+OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions.ProjectionOptions.set -> void
+OfficeIMO.OneNote.Html.OneNoteHtmlExportOptionsFluent
+static OfficeIMO.OneNote.Html.HtmlOneNoteConverterExtensions.ToOneNoteNotebook(this OfficeIMO.Html.HtmlConversionDocument! document, OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OneNote.OneNoteNotebook!
+static OfficeIMO.OneNote.Html.HtmlOneNoteConverterExtensions.ToOneNoteNotebookAsync(this OfficeIMO.Html.HtmlConversionDocument! document, OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.OneNote.OneNoteNotebook!>!>!
+static OfficeIMO.OneNote.Html.HtmlOneNoteConverterExtensions.ToOneNoteSection(this OfficeIMO.Html.HtmlConversionDocument! document, OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OneNote.OneNoteSection!
+static OfficeIMO.OneNote.Html.HtmlOneNoteConverterExtensions.ToOneNoteSectionAsync(this OfficeIMO.Html.HtmlConversionDocument! document, OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.OneNote.OneNoteSection!>!>!
+static OfficeIMO.OneNote.Html.HtmlOneNoteExportOptionsFluent.Configure(this OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions! htmlOneNoteExportOptions, System.Action<OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions!>! configure) -> OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions!
+static OfficeIMO.OneNote.Html.HtmlOneNoteExportOptionsFluent.FileConflict(this OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions! htmlOneNoteExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions!
+static OfficeIMO.OneNote.Html.HtmlOneNoteExportOptionsFluent.IncludeImages(this OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions! htmlOneNoteExportOptions, bool value = true) -> OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions!
+static OfficeIMO.OneNote.Html.HtmlOneNoteExportOptionsFluent.Limits(this OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions! htmlOneNoteExportOptions, OfficeIMO.Html.HtmlImportLimits! value) -> OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions!
+static OfficeIMO.OneNote.Html.HtmlOneNoteExportOptionsFluent.Limits(this OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions! htmlOneNoteExportOptions, System.Action<OfficeIMO.Html.HtmlImportLimits!>! configure) -> OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions!
+static OfficeIMO.OneNote.Html.HtmlOneNoteExportOptionsFluent.LossPolicy(this OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions! htmlOneNoteExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions!
+static OfficeIMO.OneNote.Html.HtmlOneNoteExportOptionsFluent.MaxOutputBytes(this OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions! htmlOneNoteExportOptions, long value) -> OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions!
+static OfficeIMO.OneNote.Html.HtmlOneNoteExportOptionsFluent.NotebookName(this OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions! htmlOneNoteExportOptions, string! value) -> OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions!
+static OfficeIMO.OneNote.Html.HtmlOneNoteExportOptionsFluent.Progress(this OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions! htmlOneNoteExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions!
+static OfficeIMO.OneNote.Html.HtmlOneNoteExportOptionsFluent.SectionName(this OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions! htmlOneNoteExportOptions, string! value) -> OfficeIMO.OneNote.Html.HtmlOneNoteExportOptions!
+static OfficeIMO.OneNote.Html.OneNoteHtmlConverterExtensions.SaveAsHtml(this OfficeIMO.OneNote.OneNoteNotebook! notebook, System.IO.Stream! stream, OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.OneNote.Html.OneNoteHtmlConverterExtensions.SaveAsHtml(this OfficeIMO.OneNote.OneNoteNotebook! notebook, string! path, OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.OneNote.Html.OneNoteHtmlConverterExtensions.SaveAsHtml(this OfficeIMO.OneNote.OneNoteSection! section, System.IO.Stream! stream, OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.OneNote.Html.OneNoteHtmlConverterExtensions.SaveAsHtml(this OfficeIMO.OneNote.OneNoteSection! section, string! path, OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.OneNote.Html.OneNoteHtmlConverterExtensions.SaveAsHtmlAsync(this OfficeIMO.OneNote.OneNoteNotebook! notebook, System.IO.Stream! stream, OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.OneNote.Html.OneNoteHtmlConverterExtensions.SaveAsHtmlAsync(this OfficeIMO.OneNote.OneNoteNotebook! notebook, string! path, OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.OneNote.Html.OneNoteHtmlConverterExtensions.SaveAsHtmlAsync(this OfficeIMO.OneNote.OneNoteSection! section, System.IO.Stream! stream, OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.OneNote.Html.OneNoteHtmlConverterExtensions.SaveAsHtmlAsync(this OfficeIMO.OneNote.OneNoteSection! section, string! path, OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.OneNote.Html.OneNoteHtmlConverterExtensions.ToHtml(this OfficeIMO.OneNote.OneNoteNotebook! notebook, OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+static OfficeIMO.OneNote.Html.OneNoteHtmlConverterExtensions.ToHtml(this OfficeIMO.OneNote.OneNoteSection! section, OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+static OfficeIMO.OneNote.Html.OneNoteHtmlConverterExtensions.ToHtmlAsync(this OfficeIMO.OneNote.OneNoteNotebook! notebook, OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<string!>!>!
+static OfficeIMO.OneNote.Html.OneNoteHtmlConverterExtensions.ToHtmlAsync(this OfficeIMO.OneNote.OneNoteSection! section, OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<string!>!>!
+static OfficeIMO.OneNote.Html.OneNoteHtmlExportOptionsFluent.Configure(this OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions! oneNoteHtmlExportOptions, System.Action<OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions!>! configure) -> OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions!
+static OfficeIMO.OneNote.Html.OneNoteHtmlExportOptionsFluent.FileConflict(this OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions! oneNoteHtmlExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions!
+static OfficeIMO.OneNote.Html.OneNoteHtmlExportOptionsFluent.HtmlOptions(this OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions! oneNoteHtmlExportOptions, OfficeIMO.Markdown.MarkdownHtmlExportOptions! value) -> OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions!
+static OfficeIMO.OneNote.Html.OneNoteHtmlExportOptionsFluent.HtmlOptions(this OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions! oneNoteHtmlExportOptions, System.Action<OfficeIMO.Markdown.MarkdownHtmlExportOptions!>! configure) -> OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions!
+static OfficeIMO.OneNote.Html.OneNoteHtmlExportOptionsFluent.IncludeAccessibleText(this OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions! oneNoteHtmlExportOptions, bool value = true) -> OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions!
+static OfficeIMO.OneNote.Html.OneNoteHtmlExportOptionsFluent.LossPolicy(this OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions! oneNoteHtmlExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions!
+static OfficeIMO.OneNote.Html.OneNoteHtmlExportOptionsFluent.MaxOutputBytes(this OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions! oneNoteHtmlExportOptions, long value) -> OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions!
+static OfficeIMO.OneNote.Html.OneNoteHtmlExportOptionsFluent.Mode(this OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions! oneNoteHtmlExportOptions, OfficeIMO.OneNote.OneNoteProjectionMode value) -> OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions!
+static OfficeIMO.OneNote.Html.OneNoteHtmlExportOptionsFluent.PageRendering(this OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions! oneNoteHtmlExportOptions, OfficeIMO.OneNote.OneNoteImageExportOptions! value) -> OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions!
+static OfficeIMO.OneNote.Html.OneNoteHtmlExportOptionsFluent.PageRendering(this OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions! oneNoteHtmlExportOptions, System.Action<OfficeIMO.OneNote.OneNoteImageExportOptions!>! configure) -> OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions!
+static OfficeIMO.OneNote.Html.OneNoteHtmlExportOptionsFluent.Progress(this OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions! oneNoteHtmlExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions!
+static OfficeIMO.OneNote.Html.OneNoteHtmlExportOptionsFluent.ProjectionOptions(this OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions! oneNoteHtmlExportOptions, OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions! value) -> OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions!
+static OfficeIMO.OneNote.Html.OneNoteHtmlExportOptionsFluent.ProjectionOptions(this OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions! oneNoteHtmlExportOptions, System.Action<OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions!>! configure) -> OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions!

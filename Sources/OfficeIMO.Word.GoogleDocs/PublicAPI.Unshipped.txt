@@ -1,0 +1,656 @@
+#nullable enable
+OfficeIMO.Word.GoogleDocs.GoogleDocsBatch
+OfficeIMO.Word.GoogleDocs.GoogleDocsBatch.GoogleDocsBatch(string! title, OfficeIMO.Word.GoogleDocs.GoogleDocsTranslationPlan! plan, OfficeIMO.GoogleWorkspace.TranslationReport! report, OfficeIMO.Word.WordDocumentInfo! snapshot) -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsBatch.Plan.get -> OfficeIMO.Word.GoogleDocs.GoogleDocsTranslationPlan!
+OfficeIMO.Word.GoogleDocs.GoogleDocsBatch.Report.get -> OfficeIMO.GoogleWorkspace.TranslationReport!
+OfficeIMO.Word.GoogleDocs.GoogleDocsBatch.Requests.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.GoogleDocs.GoogleDocsRequest!>!
+OfficeIMO.Word.GoogleDocs.GoogleDocsBatch.Segments.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.GoogleDocs.GoogleDocsSegment!>!
+OfficeIMO.Word.GoogleDocs.GoogleDocsBatch.Snapshot.get -> OfficeIMO.Word.WordDocumentInfo!
+OfficeIMO.Word.GoogleDocs.GoogleDocsBatch.Title.get -> string!
+OfficeIMO.Word.GoogleDocs.GoogleDocsCommentMode
+OfficeIMO.Word.GoogleDocs.GoogleDocsCommentMode.Skip = 0 -> OfficeIMO.Word.GoogleDocs.GoogleDocsCommentMode
+OfficeIMO.Word.GoogleDocs.GoogleDocsCommentMode.UnanchoredDriveComments = 1 -> OfficeIMO.Word.GoogleDocs.GoogleDocsCommentMode
+OfficeIMO.Word.GoogleDocs.GoogleDocsDiffItem
+OfficeIMO.Word.GoogleDocs.GoogleDocsDiffItem.GoogleDocsDiffItem(OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiffKind kind, string! path, string! message) -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsDiffItem.Kind.get -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceDiffKind
+OfficeIMO.Word.GoogleDocs.GoogleDocsDiffItem.Message.get -> string!
+OfficeIMO.Word.GoogleDocs.GoogleDocsDiffItem.Path.get -> string!
+OfficeIMO.Word.GoogleDocs.GoogleDocsDiffPlan
+OfficeIMO.Word.GoogleDocs.GoogleDocsDiffPlan.CanApply.get -> bool
+OfficeIMO.Word.GoogleDocs.GoogleDocsDiffPlan.HasConflicts.get -> bool
+OfficeIMO.Word.GoogleDocs.GoogleDocsDiffPlan.HasLossyActions.get -> bool
+OfficeIMO.Word.GoogleDocs.GoogleDocsDiffPlan.Items.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.GoogleDocs.GoogleDocsDiffItem!>!
+OfficeIMO.Word.GoogleDocs.GoogleDocsDiffPlan.Remote.get -> OfficeIMO.Word.GoogleDocs.GoogleDocumentReference!
+OfficeIMO.Word.GoogleDocs.GoogleDocsDiffPlan.Report.get -> OfficeIMO.GoogleWorkspace.TranslationReport!
+OfficeIMO.Word.GoogleDocs.GoogleDocsDiffPlanner
+OfficeIMO.Word.GoogleDocs.GoogleDocsExporter
+OfficeIMO.Word.GoogleDocs.GoogleDocsExporter.BuildBatch(OfficeIMO.Word.WordDocument! document, OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions? options = null) -> OfficeIMO.Word.GoogleDocs.GoogleDocsBatch!
+OfficeIMO.Word.GoogleDocs.GoogleDocsExporter.BuildPlan(OfficeIMO.Word.WordDocument! document, OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions? options = null) -> OfficeIMO.Word.GoogleDocs.GoogleDocsTranslationPlan!
+OfficeIMO.Word.GoogleDocs.GoogleDocsExporter.ExportAsync(OfficeIMO.Word.WordDocument! document, OfficeIMO.GoogleWorkspace.GoogleWorkspaceSession! session, OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Word.GoogleDocs.GoogleDocumentReference!>!
+OfficeIMO.Word.GoogleDocs.GoogleDocsExporter.GoogleDocsExporter() -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsFeatureSupport
+OfficeIMO.Word.GoogleDocs.GoogleDocsFeatureSupport.Export.get -> OfficeIMO.Word.GoogleDocs.GoogleDocsFeatureSupportLevel
+OfficeIMO.Word.GoogleDocs.GoogleDocsFeatureSupport.Feature.get -> string!
+OfficeIMO.Word.GoogleDocs.GoogleDocsFeatureSupport.GoogleDocsFeatureSupport(string! feature, OfficeIMO.Word.GoogleDocs.GoogleDocsFeatureSupportLevel export, OfficeIMO.Word.GoogleDocs.GoogleDocsFeatureSupportLevel import, string! notes) -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsFeatureSupport.Import.get -> OfficeIMO.Word.GoogleDocs.GoogleDocsFeatureSupportLevel
+OfficeIMO.Word.GoogleDocs.GoogleDocsFeatureSupport.Notes.get -> string!
+OfficeIMO.Word.GoogleDocs.GoogleDocsFeatureSupportCatalog
+OfficeIMO.Word.GoogleDocs.GoogleDocsFeatureSupportLevel
+OfficeIMO.Word.GoogleDocs.GoogleDocsFeatureSupportLevel.DriveFallback = 3 -> OfficeIMO.Word.GoogleDocs.GoogleDocsFeatureSupportLevel
+OfficeIMO.Word.GoogleDocs.GoogleDocsFeatureSupportLevel.Flattened = 1 -> OfficeIMO.Word.GoogleDocs.GoogleDocsFeatureSupportLevel
+OfficeIMO.Word.GoogleDocs.GoogleDocsFeatureSupportLevel.Native = 0 -> OfficeIMO.Word.GoogleDocs.GoogleDocsFeatureSupportLevel
+OfficeIMO.Word.GoogleDocs.GoogleDocsFeatureSupportLevel.Partial = 2 -> OfficeIMO.Word.GoogleDocs.GoogleDocsFeatureSupportLevel
+OfficeIMO.Word.GoogleDocs.GoogleDocsFeatureSupportLevel.Unsupported = 4 -> OfficeIMO.Word.GoogleDocs.GoogleDocsFeatureSupportLevel
+OfficeIMO.Word.GoogleDocs.GoogleDocsFootnote
+OfficeIMO.Word.GoogleDocs.GoogleDocsFootnote.GoogleDocsFootnote() -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsFootnote.Paragraphs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!>!
+OfficeIMO.Word.GoogleDocs.GoogleDocsFootnote.ReferenceId.get -> long?
+OfficeIMO.Word.GoogleDocs.GoogleDocsFootnote.ReferenceId.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsFootnoteFluent
+OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions
+OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions.GoogleDocsImportOptions() -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions.LoadOptions.get -> OfficeIMO.Word.WordLoadOptions!
+OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions.LoadOptions.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions.MaxInputBytes.get -> long
+OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions.MaxInputBytes.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions.MaxStructuralElements.get -> int
+OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions.MaxStructuralElements.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions.MaxTableCells.get -> int
+OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions.MaxTableCells.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions.MaxTabs.get -> int
+OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions.MaxTabs.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions.MaxTextCharacters.get -> long
+OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions.MaxTextCharacters.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions.Mode.get -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceImportMode
+OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions.Mode.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions.Progress.get -> System.IProgress<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveTransferProgress!>?
+OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions.Progress.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions.Suggestions.get -> OfficeIMO.Word.GoogleDocs.GoogleDocsSuggestionsMode
+OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions.Suggestions.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions.TabId.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions.TabId.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions.TabMode.get -> OfficeIMO.Word.GoogleDocs.GoogleDocsImportTabMode
+OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions.TabMode.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptionsFluent
+OfficeIMO.Word.GoogleDocs.GoogleDocsImportResult
+OfficeIMO.Word.GoogleDocs.GoogleDocsImportResult.Document.get -> OfficeIMO.Word.WordDocument!
+OfficeIMO.Word.GoogleDocs.GoogleDocsImportResult.GoogleDocsImportResult(OfficeIMO.Word.WordDocument! document, OfficeIMO.Word.GoogleDocs.GoogleDocumentReference! source, OfficeIMO.GoogleWorkspace.TranslationReport! report) -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsImportResult.Report.get -> OfficeIMO.GoogleWorkspace.TranslationReport!
+OfficeIMO.Word.GoogleDocs.GoogleDocsImportResult.Source.get -> OfficeIMO.Word.GoogleDocs.GoogleDocumentReference!
+OfficeIMO.Word.GoogleDocs.GoogleDocsImportTabMode
+OfficeIMO.Word.GoogleDocs.GoogleDocsImportTabMode.FirstTab = 0 -> OfficeIMO.Word.GoogleDocs.GoogleDocsImportTabMode
+OfficeIMO.Word.GoogleDocs.GoogleDocsImportTabMode.FlattenWithHeadings = 2 -> OfficeIMO.Word.GoogleDocs.GoogleDocsImportTabMode
+OfficeIMO.Word.GoogleDocs.GoogleDocsImportTabMode.SelectedTab = 1 -> OfficeIMO.Word.GoogleDocs.GoogleDocsImportTabMode
+OfficeIMO.Word.GoogleDocs.GoogleDocsImporter
+OfficeIMO.Word.GoogleDocs.GoogleDocsImporter.GoogleDocsImporter() -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsImporter.ImportAsync(string! documentId, OfficeIMO.GoogleWorkspace.GoogleWorkspaceSession! session, OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Word.GoogleDocs.GoogleDocsImportResult!>!
+OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage
+OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage.Bytes.get -> byte[]?
+OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage.Bytes.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage.ContentType.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage.ContentType.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage.Description.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage.Description.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage.FileName.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage.FileName.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage.FilePath.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage.FilePath.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage.GoogleDocsInlineImage() -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage.Height.get -> double?
+OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage.Height.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage.IsInline.get -> bool
+OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage.IsInline.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage.Title.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage.Title.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage.Width.get -> double?
+OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage.Width.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage.WrapText.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage.WrapText.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImageFluent
+OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImageMode
+OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImageMode.Placeholder = 0 -> OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImageMode
+OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImageMode.TemporaryPublicDriveLease = 1 -> OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImageMode
+OfficeIMO.Word.GoogleDocs.GoogleDocsInsertParagraphRequest
+OfficeIMO.Word.GoogleDocs.GoogleDocsInsertParagraphRequest.GoogleDocsInsertParagraphRequest() -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsInsertParagraphRequest.Paragraph.get -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!
+OfficeIMO.Word.GoogleDocs.GoogleDocsInsertParagraphRequest.Paragraph.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsInsertParagraphRequestFluent
+OfficeIMO.Word.GoogleDocs.GoogleDocsInsertTableRequest
+OfficeIMO.Word.GoogleDocs.GoogleDocsInsertTableRequest.GoogleDocsInsertTableRequest() -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsInsertTableRequest.SectionBreakType.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsInsertTableRequest.SectionBreakType.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsInsertTableRequest.StartsNewSectionBefore.get -> bool
+OfficeIMO.Word.GoogleDocs.GoogleDocsInsertTableRequest.StartsNewSectionBefore.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsInsertTableRequest.Table.get -> OfficeIMO.Word.GoogleDocs.GoogleDocsTable!
+OfficeIMO.Word.GoogleDocs.GoogleDocsInsertTableRequest.Table.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsInsertTableRequestFluent
+OfficeIMO.Word.GoogleDocs.GoogleDocsLink
+OfficeIMO.Word.GoogleDocs.GoogleDocsLink.Anchor.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsLink.Anchor.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsLink.GoogleDocsLink() -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsLink.Uri.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsLink.Uri.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsLinkFluent
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.Alignment.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.Alignment.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.AvoidWidowAndOrphan.get -> bool
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.AvoidWidowAndOrphan.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.BookmarkId.get -> int?
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.BookmarkId.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.BookmarkName.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.BookmarkName.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.BottomBorder.get -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphBorder?
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.BottomBorder.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.GoogleDocsParagraph() -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.IndentEndPoints.get -> double?
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.IndentEndPoints.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.IndentFirstLinePoints.get -> double?
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.IndentFirstLinePoints.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.IndentStartPoints.get -> double?
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.IndentStartPoints.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.IsListItem.get -> bool
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.IsListItem.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.IsOrderedList.get -> bool?
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.IsOrderedList.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.IsRightToLeft.get -> bool
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.IsRightToLeft.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.KeepLinesTogether.get -> bool
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.KeepLinesTogether.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.KeepWithNext.get -> bool
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.KeepWithNext.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.LeftBorder.get -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphBorder?
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.LeftBorder.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.LineSpacingPercent.get -> double?
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.LineSpacingPercent.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.ListLevel.get -> int?
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.ListLevel.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.ListStyleName.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.ListStyleName.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.PageBreakBefore.get -> bool
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.PageBreakBefore.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.RightBorder.get -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphBorder?
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.RightBorder.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.Runs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun!>!
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.SectionBreakType.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.SectionBreakType.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.ShadingFillColorHex.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.ShadingFillColorHex.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.SpaceAbovePoints.get -> double?
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.SpaceAbovePoints.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.SpaceBelowPoints.get -> double?
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.SpaceBelowPoints.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.StartsNewSectionBefore.get -> bool
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.StartsNewSectionBefore.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.StyleId.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.StyleId.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.StyleName.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.StyleName.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.TabStops.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.GoogleDocs.GoogleDocsTabStop!>!
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.Text.get -> string!
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.Text.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.TopBorder.get -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphBorder?
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph.TopBorder.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphBorder
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphBorder.ColorHex.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphBorder.ColorHex.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphBorder.GoogleDocsParagraphBorder() -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphBorder.Size.get -> uint?
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphBorder.Size.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphBorder.Space.get -> uint?
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphBorder.Space.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphBorder.Style.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphBorder.Style.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphBorderFluent
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphFluent
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun.Bold.get -> bool
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun.Bold.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun.CapsStyle.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun.CapsStyle.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun.FontFamily.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun.FontFamily.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun.FontSize.get -> int?
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun.FontSize.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun.Footnote.get -> OfficeIMO.Word.GoogleDocs.GoogleDocsFootnote?
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun.Footnote.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun.ForegroundColorHex.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun.ForegroundColorHex.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun.GoogleDocsParagraphRun() -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun.HighlightColor.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun.HighlightColor.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun.InlineImage.get -> OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage?
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun.InlineImage.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun.Italic.get -> bool
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun.Italic.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun.Link.get -> OfficeIMO.Word.GoogleDocs.GoogleDocsLink?
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun.Link.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun.Strikethrough.get -> bool
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun.Strikethrough.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun.Text.get -> string!
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun.Text.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun.Underline.get -> bool
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun.Underline.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun.VerticalTextAlignment.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun.VerticalTextAlignment.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRunFluent
+OfficeIMO.Word.GoogleDocs.GoogleDocsReplaceOptions
+OfficeIMO.Word.GoogleDocs.GoogleDocsReplaceOptions.ConflictMode.get -> OfficeIMO.Word.GoogleDocs.GoogleDocsRevisionConflictMode
+OfficeIMO.Word.GoogleDocs.GoogleDocsReplaceOptions.ConflictMode.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsReplaceOptions.ExpectedRevisionId.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsReplaceOptions.ExpectedRevisionId.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsReplaceOptions.GoogleDocsReplaceOptions() -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsReplaceOptionsFluent
+OfficeIMO.Word.GoogleDocs.GoogleDocsRequest
+OfficeIMO.Word.GoogleDocs.GoogleDocsRequest.ElementIndex.get -> int
+OfficeIMO.Word.GoogleDocs.GoogleDocsRequest.ElementIndex.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsRequest.GoogleDocsRequest(string! kind) -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsRequest.Kind.get -> string!
+OfficeIMO.Word.GoogleDocs.GoogleDocsRequest.SectionIndex.get -> int
+OfficeIMO.Word.GoogleDocs.GoogleDocsRequest.SectionIndex.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsRequest.SectionStyle.get -> OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle?
+OfficeIMO.Word.GoogleDocs.GoogleDocsRequest.SectionStyle.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsRequestFluent
+OfficeIMO.Word.GoogleDocs.GoogleDocsRevisionConflictMode
+OfficeIMO.Word.GoogleDocs.GoogleDocsRevisionConflictMode.MergeAgainstTargetRevision = 1 -> OfficeIMO.Word.GoogleDocs.GoogleDocsRevisionConflictMode
+OfficeIMO.Word.GoogleDocs.GoogleDocsRevisionConflictMode.OverwriteLatest = 2 -> OfficeIMO.Word.GoogleDocs.GoogleDocsRevisionConflictMode
+OfficeIMO.Word.GoogleDocs.GoogleDocsRevisionConflictMode.RequireRevision = 0 -> OfficeIMO.Word.GoogleDocs.GoogleDocsRevisionConflictMode
+OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions
+OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions.Clone() -> OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions!
+OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions.Comments.get -> OfficeIMO.Word.GoogleDocs.GoogleDocsCommentMode
+OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions.Comments.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions.FidelityPolicy.get -> OfficeIMO.GoogleWorkspace.GoogleWorkspaceFidelityPolicy!
+OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions.FidelityPolicy.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions.GoogleDocsSaveOptions() -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions.InlineImageMode.get -> OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImageMode
+OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions.InlineImageMode.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions.Location.get -> OfficeIMO.GoogleWorkspace.GoogleDriveFileLocation!
+OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions.Location.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions.PageRenderer.get -> System.Func<OfficeIMO.Word.WordDocument!, System.Threading.CancellationToken, System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeImageExportResult!>!>?
+OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions.PageRenderer.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions.Replace.get -> OfficeIMO.Word.GoogleDocs.GoogleDocsReplaceOptions!
+OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions.Replace.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions.Tabs.get -> OfficeIMO.Word.GoogleDocs.GoogleDocsTabOptions!
+OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions.Tabs.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions.Title.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions.Title.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions.UnsupportedFeatures.get -> OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions!
+OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions.UnsupportedFeatures.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptionsFluent
+OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle
+OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle.ColumnCount.get -> int?
+OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle.ColumnCount.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle.ColumnSpacingPoints.get -> double?
+OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle.ColumnSpacingPoints.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle.FooterMarginPoints.get -> double?
+OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle.FooterMarginPoints.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle.GoogleDocsSectionStyle() -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle.HasColumnSeparator.get -> bool
+OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle.HasColumnSeparator.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle.HeaderMarginPoints.get -> double?
+OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle.HeaderMarginPoints.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle.MarginBottomPoints.get -> double?
+OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle.MarginBottomPoints.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle.MarginLeftPoints.get -> double?
+OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle.MarginLeftPoints.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle.MarginRightPoints.get -> double?
+OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle.MarginRightPoints.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle.MarginTopPoints.get -> double?
+OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle.MarginTopPoints.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle.Orientation.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle.Orientation.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle.PageHeightPoints.get -> double?
+OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle.PageHeightPoints.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle.PageNumberStart.get -> int?
+OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle.PageNumberStart.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle.PageWidthPoints.get -> double?
+OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle.PageWidthPoints.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle.UseFirstPageHeaderFooter.get -> bool
+OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle.UseFirstPageHeaderFooter.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyleFluent
+OfficeIMO.Word.GoogleDocs.GoogleDocsSegment
+OfficeIMO.Word.GoogleDocs.GoogleDocsSegment.GoogleDocsSegment() -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsSegment.Kind.get -> string!
+OfficeIMO.Word.GoogleDocs.GoogleDocsSegment.Kind.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsSegment.Paragraphs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!>!
+OfficeIMO.Word.GoogleDocs.GoogleDocsSegment.Requests.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.GoogleDocs.GoogleDocsRequest!>!
+OfficeIMO.Word.GoogleDocs.GoogleDocsSegment.SectionIndex.get -> int
+OfficeIMO.Word.GoogleDocs.GoogleDocsSegment.SectionIndex.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsSegment.TableCount.get -> int
+OfficeIMO.Word.GoogleDocs.GoogleDocsSegment.TableCount.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsSegment.Tables.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.GoogleDocs.GoogleDocsTable!>!
+OfficeIMO.Word.GoogleDocs.GoogleDocsSegment.Variant.get -> string!
+OfficeIMO.Word.GoogleDocs.GoogleDocsSegment.Variant.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsSegmentFluent
+OfficeIMO.Word.GoogleDocs.GoogleDocsSuggestionsMode
+OfficeIMO.Word.GoogleDocs.GoogleDocsSuggestionsMode.Accepted = 1 -> OfficeIMO.Word.GoogleDocs.GoogleDocsSuggestionsMode
+OfficeIMO.Word.GoogleDocs.GoogleDocsSuggestionsMode.Default = 0 -> OfficeIMO.Word.GoogleDocs.GoogleDocsSuggestionsMode
+OfficeIMO.Word.GoogleDocs.GoogleDocsSuggestionsMode.Inline = 2 -> OfficeIMO.Word.GoogleDocs.GoogleDocsSuggestionsMode
+OfficeIMO.Word.GoogleDocs.GoogleDocsSuggestionsMode.Rejected = 3 -> OfficeIMO.Word.GoogleDocs.GoogleDocsSuggestionsMode
+OfficeIMO.Word.GoogleDocs.GoogleDocsSyncCheckpoint
+OfficeIMO.Word.GoogleDocs.GoogleDocsSyncCheckpoint.ContentHashes.get -> System.Collections.Generic.IDictionary<string!, string!>!
+OfficeIMO.Word.GoogleDocs.GoogleDocsSyncCheckpoint.DriveVersion.get -> long?
+OfficeIMO.Word.GoogleDocs.GoogleDocsSyncCheckpoint.DriveVersion.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsSyncCheckpoint.GoogleDocsSyncCheckpoint() -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsSyncCheckpoint.HashFormatVersion.get -> int
+OfficeIMO.Word.GoogleDocs.GoogleDocsSyncCheckpoint.HashFormatVersion.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsSyncCheckpoint.RevisionId.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsSyncCheckpoint.RevisionId.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsTabOptions
+OfficeIMO.Word.GoogleDocs.GoogleDocsTabOptions.GoogleDocsTabOptions() -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsTabOptions.Strategy.get -> OfficeIMO.Word.GoogleDocs.GoogleDocsTabStrategy
+OfficeIMO.Word.GoogleDocs.GoogleDocsTabOptions.Strategy.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsTabOptions.TabId.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsTabOptions.TabId.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsTabOptionsFluent
+OfficeIMO.Word.GoogleDocs.GoogleDocsTabStop
+OfficeIMO.Word.GoogleDocs.GoogleDocsTabStop.Alignment.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsTabStop.Alignment.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsTabStop.GoogleDocsTabStop() -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsTabStop.Leader.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsTabStop.Leader.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsTabStop.OffsetPoints.get -> double
+OfficeIMO.Word.GoogleDocs.GoogleDocsTabStop.OffsetPoints.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsTabStopFluent
+OfficeIMO.Word.GoogleDocs.GoogleDocsTabStrategy
+OfficeIMO.Word.GoogleDocs.GoogleDocsTabStrategy.FirstTab = 0 -> OfficeIMO.Word.GoogleDocs.GoogleDocsTabStrategy
+OfficeIMO.Word.GoogleDocs.GoogleDocsTabStrategy.ReplaceEveryTab = 2 -> OfficeIMO.Word.GoogleDocs.GoogleDocsTabStrategy
+OfficeIMO.Word.GoogleDocs.GoogleDocsTabStrategy.SelectedTab = 1 -> OfficeIMO.Word.GoogleDocs.GoogleDocsTabStrategy
+OfficeIMO.Word.GoogleDocs.GoogleDocsTable
+OfficeIMO.Word.GoogleDocs.GoogleDocsTable.ColumnCount.get -> int
+OfficeIMO.Word.GoogleDocs.GoogleDocsTable.ColumnCount.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsTable.ColumnWidthPoints.get -> System.Collections.Generic.IReadOnlyList<double>!
+OfficeIMO.Word.GoogleDocs.GoogleDocsTable.Description.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsTable.Description.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsTable.GoogleDocsTable() -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsTable.HasHorizontalMerges.get -> bool
+OfficeIMO.Word.GoogleDocs.GoogleDocsTable.HasHorizontalMerges.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsTable.HasVerticalMerges.get -> bool
+OfficeIMO.Word.GoogleDocs.GoogleDocsTable.HasVerticalMerges.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsTable.RepeatHeaderRow.get -> bool
+OfficeIMO.Word.GoogleDocs.GoogleDocsTable.RepeatHeaderRow.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsTable.RowCount.get -> int
+OfficeIMO.Word.GoogleDocs.GoogleDocsTable.RowCount.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsTable.Rows.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.GoogleDocs.GoogleDocsTableRow!>!
+OfficeIMO.Word.GoogleDocs.GoogleDocsTable.StyleName.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsTable.StyleName.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsTable.Title.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsTable.Title.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell.BottomBorder.get -> OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellBorder?
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell.BottomBorder.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell.ColumnIndex.get -> int
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell.ColumnIndex.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell.ColumnSpan.get -> int
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell.ColumnSpan.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell.GoogleDocsTableCell() -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell.HasHorizontalMerge.get -> bool
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell.HasHorizontalMerge.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell.HasVerticalMerge.get -> bool
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell.HasVerticalMerge.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell.LeftBorder.get -> OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellBorder?
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell.LeftBorder.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell.Paragraphs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!>!
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell.RightBorder.get -> OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellBorder?
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell.RightBorder.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell.RowSpan.get -> int
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell.RowSpan.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell.ShadingFillColorHex.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell.ShadingFillColorHex.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell.TopBorder.get -> OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellBorder?
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell.TopBorder.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellBorder
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellBorder.ColorHex.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellBorder.ColorHex.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellBorder.GoogleDocsTableCellBorder() -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellBorder.Size.get -> uint?
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellBorder.Size.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellBorder.Style.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellBorder.Style.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellBorderFluent
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellFluent
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableFluent
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableRow
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableRow.Cells.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell!>!
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableRow.GoogleDocsTableRow() -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableRow.RowIndex.get -> int
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableRow.RowIndex.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsTableRowFluent
+OfficeIMO.Word.GoogleDocs.GoogleDocsTranslationPlan
+OfficeIMO.Word.GoogleDocs.GoogleDocsTranslationPlan.ChartCount.get -> int
+OfficeIMO.Word.GoogleDocs.GoogleDocsTranslationPlan.CheckBoxCount.get -> int
+OfficeIMO.Word.GoogleDocs.GoogleDocsTranslationPlan.ComboBoxCount.get -> int
+OfficeIMO.Word.GoogleDocs.GoogleDocsTranslationPlan.CommentCount.get -> int
+OfficeIMO.Word.GoogleDocs.GoogleDocsTranslationPlan.DatePickerCount.get -> int
+OfficeIMO.Word.GoogleDocs.GoogleDocsTranslationPlan.DropDownListCount.get -> int
+OfficeIMO.Word.GoogleDocs.GoogleDocsTranslationPlan.EmbeddedObjectCount.get -> int
+OfficeIMO.Word.GoogleDocs.GoogleDocsTranslationPlan.EquationCount.get -> int
+OfficeIMO.Word.GoogleDocs.GoogleDocsTranslationPlan.FooterCount.get -> int
+OfficeIMO.Word.GoogleDocs.GoogleDocsTranslationPlan.FootnoteCount.get -> int
+OfficeIMO.Word.GoogleDocs.GoogleDocsTranslationPlan.GoogleDocsTranslationPlan(OfficeIMO.GoogleWorkspace.TranslationReport! report) -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsTranslationPlan.HasFlattenedFeatures.get -> bool
+OfficeIMO.Word.GoogleDocs.GoogleDocsTranslationPlan.HeaderCount.get -> int
+OfficeIMO.Word.GoogleDocs.GoogleDocsTranslationPlan.ImageCount.get -> int
+OfficeIMO.Word.GoogleDocs.GoogleDocsTranslationPlan.ListCount.get -> int
+OfficeIMO.Word.GoogleDocs.GoogleDocsTranslationPlan.NestedTableCount.get -> int
+OfficeIMO.Word.GoogleDocs.GoogleDocsTranslationPlan.ParagraphCount.get -> int
+OfficeIMO.Word.GoogleDocs.GoogleDocsTranslationPlan.Report.get -> OfficeIMO.GoogleWorkspace.TranslationReport!
+OfficeIMO.Word.GoogleDocs.GoogleDocsTranslationPlan.RequiresIndexAwareSections.get -> bool
+OfficeIMO.Word.GoogleDocs.GoogleDocsTranslationPlan.SectionCount.get -> int
+OfficeIMO.Word.GoogleDocs.GoogleDocsTranslationPlan.ShapeCount.get -> int
+OfficeIMO.Word.GoogleDocs.GoogleDocsTranslationPlan.SmartArtCount.get -> int
+OfficeIMO.Word.GoogleDocs.GoogleDocsTranslationPlan.StructuredDocumentTagCount.get -> int
+OfficeIMO.Word.GoogleDocs.GoogleDocsTranslationPlan.TableCount.get -> int
+OfficeIMO.Word.GoogleDocs.GoogleDocsTranslationPlan.TextBoxCount.get -> int
+OfficeIMO.Word.GoogleDocs.GoogleDocsTranslationPlan.WatermarkCount.get -> int
+OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions
+OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions.Charts.get -> OfficeIMO.GoogleWorkspace.UnsupportedFeatureMode
+OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions.Charts.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions.Comments.get -> OfficeIMO.GoogleWorkspace.UnsupportedFeatureMode
+OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions.Comments.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions.ContentControls.get -> OfficeIMO.GoogleWorkspace.UnsupportedFeatureMode
+OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions.ContentControls.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions.EmbeddedObjects.get -> OfficeIMO.GoogleWorkspace.UnsupportedFeatureMode
+OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions.EmbeddedObjects.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions.Equations.get -> OfficeIMO.GoogleWorkspace.UnsupportedFeatureMode
+OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions.Equations.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions.FloatingContent.get -> OfficeIMO.GoogleWorkspace.UnsupportedFeatureMode
+OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions.FloatingContent.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions.GoogleDocsUnsupportedFeatureOptions() -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions.SmartArt.get -> OfficeIMO.GoogleWorkspace.UnsupportedFeatureMode
+OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions.SmartArt.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions.Watermarks.get -> OfficeIMO.GoogleWorkspace.UnsupportedFeatureMode
+OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions.Watermarks.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptionsFluent
+OfficeIMO.Word.GoogleDocs.GoogleDocumentReference
+OfficeIMO.Word.GoogleDocs.GoogleDocumentReference.DocumentId.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocumentReference.DocumentId.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocumentReference.DriveVersion.get -> long?
+OfficeIMO.Word.GoogleDocs.GoogleDocumentReference.DriveVersion.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocumentReference.GoogleDocumentReference() -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocumentReference.ModifiedTime.get -> System.DateTimeOffset?
+OfficeIMO.Word.GoogleDocs.GoogleDocumentReference.ModifiedTime.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocumentReference.Report.get -> OfficeIMO.GoogleWorkspace.TranslationReport!
+OfficeIMO.Word.GoogleDocs.GoogleDocumentReference.Report.set -> void
+OfficeIMO.Word.GoogleDocs.GoogleDocumentReference.RevisionId.get -> string?
+OfficeIMO.Word.GoogleDocs.GoogleDocumentReference.RevisionId.set -> void
+OfficeIMO.Word.GoogleDocs.IGoogleDocsExporter
+OfficeIMO.Word.GoogleDocs.IGoogleDocsExporter.BuildBatch(OfficeIMO.Word.WordDocument! document, OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions? options = null) -> OfficeIMO.Word.GoogleDocs.GoogleDocsBatch!
+OfficeIMO.Word.GoogleDocs.IGoogleDocsExporter.BuildPlan(OfficeIMO.Word.WordDocument! document, OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions? options = null) -> OfficeIMO.Word.GoogleDocs.GoogleDocsTranslationPlan!
+OfficeIMO.Word.GoogleDocs.IGoogleDocsExporter.ExportAsync(OfficeIMO.Word.WordDocument! document, OfficeIMO.GoogleWorkspace.GoogleWorkspaceSession! session, OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Word.GoogleDocs.GoogleDocumentReference!>!
+OfficeIMO.Word.GoogleDocs.IGoogleDocsImporter
+OfficeIMO.Word.GoogleDocs.IGoogleDocsImporter.ImportAsync(string! documentId, OfficeIMO.GoogleWorkspace.GoogleWorkspaceSession! session, OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Word.GoogleDocs.GoogleDocsImportResult!>!
+OfficeIMO.Word.GoogleDocs.WordGoogleDocsExtensions
+static OfficeIMO.Word.GoogleDocs.GoogleDocsDiffPlanner.BuildAsync(OfficeIMO.Word.WordDocument! source, string! documentId, OfficeIMO.GoogleWorkspace.GoogleWorkspaceSession! session, OfficeIMO.Word.GoogleDocs.GoogleDocsSyncCheckpoint? checkpoint = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Word.GoogleDocs.GoogleDocsDiffPlan!>!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsDiffPlanner.CreateCheckpoint(OfficeIMO.Word.WordDocument! document, string? revisionId = null, long? driveVersion = null) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSyncCheckpoint!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsFeatureSupportCatalog.Features.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.GoogleDocs.GoogleDocsFeatureSupport!>!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsFootnoteFluent.ReferenceId(this OfficeIMO.Word.GoogleDocs.GoogleDocsFootnote! googleDocsFootnote, long? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsFootnote!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions.DefaultMaxInputBytes.get -> long
+static OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptionsFluent.LoadOptions(this OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions! googleDocsImportOptions, OfficeIMO.Word.WordLoadOptions! value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptionsFluent.LoadOptions(this OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions! googleDocsImportOptions, System.Action<OfficeIMO.Word.WordLoadOptions!>! configure) -> OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptionsFluent.MaxInputBytes(this OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions! googleDocsImportOptions, long value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptionsFluent.MaxStructuralElements(this OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions! googleDocsImportOptions, int value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptionsFluent.MaxTableCells(this OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions! googleDocsImportOptions, int value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptionsFluent.MaxTabs(this OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions! googleDocsImportOptions, int value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptionsFluent.MaxTextCharacters(this OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions! googleDocsImportOptions, long value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptionsFluent.Mode(this OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions! googleDocsImportOptions, OfficeIMO.GoogleWorkspace.GoogleWorkspaceImportMode value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptionsFluent.Progress(this OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions! googleDocsImportOptions, System.IProgress<OfficeIMO.GoogleWorkspace.Drive.GoogleDriveTransferProgress!>? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptionsFluent.Suggestions(this OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions! googleDocsImportOptions, OfficeIMO.Word.GoogleDocs.GoogleDocsSuggestionsMode value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptionsFluent.TabId(this OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions! googleDocsImportOptions, string? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptionsFluent.TabMode(this OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions! googleDocsImportOptions, OfficeIMO.Word.GoogleDocs.GoogleDocsImportTabMode value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImageFluent.Bytes(this OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage! googleDocsInlineImage, byte[]? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImageFluent.ContentType(this OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage! googleDocsInlineImage, string? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImageFluent.Description(this OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage! googleDocsInlineImage, string? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImageFluent.FileName(this OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage! googleDocsInlineImage, string? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImageFluent.FilePath(this OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage! googleDocsInlineImage, string? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImageFluent.Height(this OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage! googleDocsInlineImage, double? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImageFluent.Inline(this OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage! googleDocsInlineImage, bool value = true) -> OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImageFluent.Title(this OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage! googleDocsInlineImage, string? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImageFluent.Width(this OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage! googleDocsInlineImage, double? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImageFluent.WrapText(this OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage! googleDocsInlineImage, string? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsInsertParagraphRequestFluent.Paragraph(this OfficeIMO.Word.GoogleDocs.GoogleDocsInsertParagraphRequest! googleDocsInsertParagraphRequest, OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph! value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsInsertParagraphRequest!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsInsertParagraphRequestFluent.Paragraph(this OfficeIMO.Word.GoogleDocs.GoogleDocsInsertParagraphRequest! googleDocsInsertParagraphRequest, System.Action<OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!>! configure) -> OfficeIMO.Word.GoogleDocs.GoogleDocsInsertParagraphRequest!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsInsertTableRequestFluent.SectionBreakType(this OfficeIMO.Word.GoogleDocs.GoogleDocsInsertTableRequest! googleDocsInsertTableRequest, string? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsInsertTableRequest!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsInsertTableRequestFluent.StartsNewSectionBefore(this OfficeIMO.Word.GoogleDocs.GoogleDocsInsertTableRequest! googleDocsInsertTableRequest, bool value = true) -> OfficeIMO.Word.GoogleDocs.GoogleDocsInsertTableRequest!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsInsertTableRequestFluent.Table(this OfficeIMO.Word.GoogleDocs.GoogleDocsInsertTableRequest! googleDocsInsertTableRequest, OfficeIMO.Word.GoogleDocs.GoogleDocsTable! value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsInsertTableRequest!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsInsertTableRequestFluent.Table(this OfficeIMO.Word.GoogleDocs.GoogleDocsInsertTableRequest! googleDocsInsertTableRequest, System.Action<OfficeIMO.Word.GoogleDocs.GoogleDocsTable!>! configure) -> OfficeIMO.Word.GoogleDocs.GoogleDocsInsertTableRequest!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsLinkFluent.Anchor(this OfficeIMO.Word.GoogleDocs.GoogleDocsLink! googleDocsLink, string? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsLink!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsLinkFluent.Uri(this OfficeIMO.Word.GoogleDocs.GoogleDocsLink! googleDocsLink, string? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsLink!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphBorderFluent.ColorHex(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphBorder! googleDocsParagraphBorder, string? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphBorder!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphBorderFluent.Size(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphBorder! googleDocsParagraphBorder, uint? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphBorder!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphBorderFluent.Space(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphBorder! googleDocsParagraphBorder, uint? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphBorder!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphBorderFluent.Style(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphBorder! googleDocsParagraphBorder, string? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphBorder!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphFluent.Alignment(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph! googleDocsParagraph, string? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphFluent.AvoidWidowAndOrphan(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph! googleDocsParagraph, bool value = true) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphFluent.BookmarkId(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph! googleDocsParagraph, int? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphFluent.BookmarkName(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph! googleDocsParagraph, string? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphFluent.BottomBorder(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph! googleDocsParagraph, OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphBorder? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphFluent.BottomBorder(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph! googleDocsParagraph, System.Action<OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphBorder!>! configure) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphFluent.IndentEndPoints(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph! googleDocsParagraph, double? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphFluent.IndentFirstLinePoints(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph! googleDocsParagraph, double? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphFluent.IndentStartPoints(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph! googleDocsParagraph, double? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphFluent.KeepLinesTogether(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph! googleDocsParagraph, bool value = true) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphFluent.KeepWithNext(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph! googleDocsParagraph, bool value = true) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphFluent.LeftBorder(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph! googleDocsParagraph, OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphBorder? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphFluent.LeftBorder(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph! googleDocsParagraph, System.Action<OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphBorder!>! configure) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphFluent.LineSpacingPercent(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph! googleDocsParagraph, double? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphFluent.ListItem(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph! googleDocsParagraph, bool value = true) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphFluent.ListLevel(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph! googleDocsParagraph, int? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphFluent.ListStyleName(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph! googleDocsParagraph, string? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphFluent.OrderedList(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph! googleDocsParagraph, bool? value = true) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphFluent.PageBreakBefore(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph! googleDocsParagraph, bool value = true) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphFluent.RightBorder(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph! googleDocsParagraph, OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphBorder? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphFluent.RightBorder(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph! googleDocsParagraph, System.Action<OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphBorder!>! configure) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphFluent.RightToLeft(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph! googleDocsParagraph, bool value = true) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphFluent.SectionBreakType(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph! googleDocsParagraph, string? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphFluent.ShadingFillColorHex(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph! googleDocsParagraph, string? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphFluent.SpaceAbovePoints(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph! googleDocsParagraph, double? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphFluent.SpaceBelowPoints(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph! googleDocsParagraph, double? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphFluent.StartsNewSectionBefore(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph! googleDocsParagraph, bool value = true) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphFluent.StyleId(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph! googleDocsParagraph, string? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphFluent.StyleName(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph! googleDocsParagraph, string? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphFluent.Text(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph! googleDocsParagraph, string! value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphFluent.TopBorder(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph! googleDocsParagraph, OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphBorder? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphFluent.TopBorder(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph! googleDocsParagraph, System.Action<OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphBorder!>! configure) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraph!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRunFluent.Bold(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun! googleDocsParagraphRun, bool value = true) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRunFluent.CapsStyle(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun! googleDocsParagraphRun, string? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRunFluent.FontFamily(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun! googleDocsParagraphRun, string? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRunFluent.FontSize(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun! googleDocsParagraphRun, int? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRunFluent.Footnote(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun! googleDocsParagraphRun, OfficeIMO.Word.GoogleDocs.GoogleDocsFootnote? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRunFluent.Footnote(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun! googleDocsParagraphRun, System.Action<OfficeIMO.Word.GoogleDocs.GoogleDocsFootnote!>! configure) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRunFluent.ForegroundColorHex(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun! googleDocsParagraphRun, string? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRunFluent.HighlightColor(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun! googleDocsParagraphRun, string? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRunFluent.InlineImage(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun! googleDocsParagraphRun, OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRunFluent.InlineImage(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun! googleDocsParagraphRun, System.Action<OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImage!>! configure) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRunFluent.Italic(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun! googleDocsParagraphRun, bool value = true) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRunFluent.Link(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun! googleDocsParagraphRun, OfficeIMO.Word.GoogleDocs.GoogleDocsLink? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRunFluent.Link(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun! googleDocsParagraphRun, System.Action<OfficeIMO.Word.GoogleDocs.GoogleDocsLink!>! configure) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRunFluent.Strikethrough(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun! googleDocsParagraphRun, bool value = true) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRunFluent.Text(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun! googleDocsParagraphRun, string! value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRunFluent.Underline(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun! googleDocsParagraphRun, bool value = true) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRunFluent.VerticalTextAlignment(this OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun! googleDocsParagraphRun, string? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsParagraphRun!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsReplaceOptionsFluent.ConflictMode(this OfficeIMO.Word.GoogleDocs.GoogleDocsReplaceOptions! googleDocsReplaceOptions, OfficeIMO.Word.GoogleDocs.GoogleDocsRevisionConflictMode value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsReplaceOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsReplaceOptionsFluent.ExpectedRevisionId(this OfficeIMO.Word.GoogleDocs.GoogleDocsReplaceOptions! googleDocsReplaceOptions, string? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsReplaceOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsRequestFluent.ElementIndex<TSelf>(this TSelf! googleDocsRequest, int value) -> TSelf!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsRequestFluent.SectionIndex<TSelf>(this TSelf! googleDocsRequest, int value) -> TSelf!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsRequestFluent.SectionStyle<TSelf>(this TSelf! googleDocsRequest, OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle? value) -> TSelf!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsRequestFluent.SectionStyle<TSelf>(this TSelf! googleDocsRequest, System.Action<OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle!>! configure) -> TSelf!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptionsFluent.Comments(this OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions! googleDocsSaveOptions, OfficeIMO.Word.GoogleDocs.GoogleDocsCommentMode value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptionsFluent.Configure(this OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions! googleDocsSaveOptions, System.Action<OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions!>! configure) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptionsFluent.FidelityPolicy(this OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions! googleDocsSaveOptions, OfficeIMO.GoogleWorkspace.GoogleWorkspaceFidelityPolicy! value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptionsFluent.FidelityPolicy(this OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions! googleDocsSaveOptions, System.Action<OfficeIMO.GoogleWorkspace.GoogleWorkspaceFidelityPolicy!>! configure) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptionsFluent.FileConflict(this OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions! googleDocsSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptionsFluent.InlineImageMode(this OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions! googleDocsSaveOptions, OfficeIMO.Word.GoogleDocs.GoogleDocsInlineImageMode value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptionsFluent.Location(this OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions! googleDocsSaveOptions, OfficeIMO.GoogleWorkspace.GoogleDriveFileLocation! value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptionsFluent.Location(this OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions! googleDocsSaveOptions, System.Action<OfficeIMO.GoogleWorkspace.GoogleDriveFileLocation!>! configure) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptionsFluent.LossPolicy(this OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions! googleDocsSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptionsFluent.MaxOutputBytes(this OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions! googleDocsSaveOptions, long value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptionsFluent.Progress(this OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions! googleDocsSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptionsFluent.Replace(this OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions! googleDocsSaveOptions, OfficeIMO.Word.GoogleDocs.GoogleDocsReplaceOptions! value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptionsFluent.Replace(this OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions! googleDocsSaveOptions, System.Action<OfficeIMO.Word.GoogleDocs.GoogleDocsReplaceOptions!>! configure) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptionsFluent.Tabs(this OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions! googleDocsSaveOptions, OfficeIMO.Word.GoogleDocs.GoogleDocsTabOptions! value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptionsFluent.Tabs(this OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions! googleDocsSaveOptions, System.Action<OfficeIMO.Word.GoogleDocs.GoogleDocsTabOptions!>! configure) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptionsFluent.Title(this OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions! googleDocsSaveOptions, string? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptionsFluent.UnsupportedFeatures(this OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions! googleDocsSaveOptions, OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions! value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptionsFluent.UnsupportedFeatures(this OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions! googleDocsSaveOptions, System.Action<OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions!>! configure) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyleFluent.ColumnCount(this OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle! googleDocsSectionStyle, int? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyleFluent.ColumnSpacingPoints(this OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle! googleDocsSectionStyle, double? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyleFluent.FooterMarginPoints(this OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle! googleDocsSectionStyle, double? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyleFluent.HasColumnSeparator(this OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle! googleDocsSectionStyle, bool value = true) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyleFluent.HeaderMarginPoints(this OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle! googleDocsSectionStyle, double? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyleFluent.MarginBottomPoints(this OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle! googleDocsSectionStyle, double? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyleFluent.MarginLeftPoints(this OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle! googleDocsSectionStyle, double? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyleFluent.MarginRightPoints(this OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle! googleDocsSectionStyle, double? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyleFluent.MarginTopPoints(this OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle! googleDocsSectionStyle, double? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyleFluent.Orientation(this OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle! googleDocsSectionStyle, string? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyleFluent.PageHeightPoints(this OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle! googleDocsSectionStyle, double? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyleFluent.PageNumberStart(this OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle! googleDocsSectionStyle, int? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyleFluent.PageWidthPoints(this OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle! googleDocsSectionStyle, double? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyleFluent.UseFirstPageHeaderFooter(this OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle! googleDocsSectionStyle, bool value = true) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSectionStyle!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsSegmentFluent.Kind(this OfficeIMO.Word.GoogleDocs.GoogleDocsSegment! googleDocsSegment, string! value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSegment!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsSegmentFluent.SectionIndex(this OfficeIMO.Word.GoogleDocs.GoogleDocsSegment! googleDocsSegment, int value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSegment!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsSegmentFluent.TableCount(this OfficeIMO.Word.GoogleDocs.GoogleDocsSegment! googleDocsSegment, int value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSegment!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsSegmentFluent.Variant(this OfficeIMO.Word.GoogleDocs.GoogleDocsSegment! googleDocsSegment, string! value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsSegment!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsTabOptionsFluent.Strategy(this OfficeIMO.Word.GoogleDocs.GoogleDocsTabOptions! googleDocsTabOptions, OfficeIMO.Word.GoogleDocs.GoogleDocsTabStrategy value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsTabOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsTabOptionsFluent.TabId(this OfficeIMO.Word.GoogleDocs.GoogleDocsTabOptions! googleDocsTabOptions, string? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsTabOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsTabStopFluent.Alignment(this OfficeIMO.Word.GoogleDocs.GoogleDocsTabStop! googleDocsTabStop, string? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsTabStop!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsTabStopFluent.Leader(this OfficeIMO.Word.GoogleDocs.GoogleDocsTabStop! googleDocsTabStop, string? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsTabStop!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsTabStopFluent.OffsetPoints(this OfficeIMO.Word.GoogleDocs.GoogleDocsTabStop! googleDocsTabStop, double value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsTabStop!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellBorderFluent.ColorHex(this OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellBorder! googleDocsTableCellBorder, string? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellBorder!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellBorderFluent.Size(this OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellBorder! googleDocsTableCellBorder, uint? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellBorder!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellBorderFluent.Style(this OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellBorder! googleDocsTableCellBorder, string? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellBorder!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellFluent.BottomBorder(this OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell! googleDocsTableCell, OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellBorder? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellFluent.BottomBorder(this OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell! googleDocsTableCell, System.Action<OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellBorder!>! configure) -> OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellFluent.ColumnIndex(this OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell! googleDocsTableCell, int value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellFluent.ColumnSpan(this OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell! googleDocsTableCell, int value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellFluent.HasHorizontalMerge(this OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell! googleDocsTableCell, bool value = true) -> OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellFluent.HasVerticalMerge(this OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell! googleDocsTableCell, bool value = true) -> OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellFluent.LeftBorder(this OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell! googleDocsTableCell, OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellBorder? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellFluent.LeftBorder(this OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell! googleDocsTableCell, System.Action<OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellBorder!>! configure) -> OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellFluent.RightBorder(this OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell! googleDocsTableCell, OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellBorder? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellFluent.RightBorder(this OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell! googleDocsTableCell, System.Action<OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellBorder!>! configure) -> OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellFluent.RowSpan(this OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell! googleDocsTableCell, int value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellFluent.ShadingFillColorHex(this OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell! googleDocsTableCell, string? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellFluent.TopBorder(this OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell! googleDocsTableCell, OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellBorder? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellFluent.TopBorder(this OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell! googleDocsTableCell, System.Action<OfficeIMO.Word.GoogleDocs.GoogleDocsTableCellBorder!>! configure) -> OfficeIMO.Word.GoogleDocs.GoogleDocsTableCell!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsTableFluent.ColumnCount(this OfficeIMO.Word.GoogleDocs.GoogleDocsTable! googleDocsTable, int value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsTable!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsTableFluent.Description(this OfficeIMO.Word.GoogleDocs.GoogleDocsTable! googleDocsTable, string? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsTable!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsTableFluent.HasHorizontalMerges(this OfficeIMO.Word.GoogleDocs.GoogleDocsTable! googleDocsTable, bool value = true) -> OfficeIMO.Word.GoogleDocs.GoogleDocsTable!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsTableFluent.HasVerticalMerges(this OfficeIMO.Word.GoogleDocs.GoogleDocsTable! googleDocsTable, bool value = true) -> OfficeIMO.Word.GoogleDocs.GoogleDocsTable!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsTableFluent.RepeatHeaderRow(this OfficeIMO.Word.GoogleDocs.GoogleDocsTable! googleDocsTable, bool value = true) -> OfficeIMO.Word.GoogleDocs.GoogleDocsTable!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsTableFluent.RowCount(this OfficeIMO.Word.GoogleDocs.GoogleDocsTable! googleDocsTable, int value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsTable!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsTableFluent.StyleName(this OfficeIMO.Word.GoogleDocs.GoogleDocsTable! googleDocsTable, string? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsTable!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsTableFluent.Title(this OfficeIMO.Word.GoogleDocs.GoogleDocsTable! googleDocsTable, string? value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsTable!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsTableRowFluent.RowIndex(this OfficeIMO.Word.GoogleDocs.GoogleDocsTableRow! googleDocsTableRow, int value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsTableRow!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptionsFluent.Charts(this OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions! googleDocsUnsupportedFeatureOptions, OfficeIMO.GoogleWorkspace.UnsupportedFeatureMode value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptionsFluent.Comments(this OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions! googleDocsUnsupportedFeatureOptions, OfficeIMO.GoogleWorkspace.UnsupportedFeatureMode value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptionsFluent.ContentControls(this OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions! googleDocsUnsupportedFeatureOptions, OfficeIMO.GoogleWorkspace.UnsupportedFeatureMode value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptionsFluent.EmbeddedObjects(this OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions! googleDocsUnsupportedFeatureOptions, OfficeIMO.GoogleWorkspace.UnsupportedFeatureMode value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptionsFluent.Equations(this OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions! googleDocsUnsupportedFeatureOptions, OfficeIMO.GoogleWorkspace.UnsupportedFeatureMode value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptionsFluent.FloatingContent(this OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions! googleDocsUnsupportedFeatureOptions, OfficeIMO.GoogleWorkspace.UnsupportedFeatureMode value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptionsFluent.SmartArt(this OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions! googleDocsUnsupportedFeatureOptions, OfficeIMO.GoogleWorkspace.UnsupportedFeatureMode value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions!
+static OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptionsFluent.Watermarks(this OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions! googleDocsUnsupportedFeatureOptions, OfficeIMO.GoogleWorkspace.UnsupportedFeatureMode value) -> OfficeIMO.Word.GoogleDocs.GoogleDocsUnsupportedFeatureOptions!
+static OfficeIMO.Word.GoogleDocs.WordGoogleDocsExtensions.BuildGoogleDocsBatch(this OfficeIMO.Word.WordDocument! document, OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions? options = null) -> OfficeIMO.Word.GoogleDocs.GoogleDocsBatch!
+static OfficeIMO.Word.GoogleDocs.WordGoogleDocsExtensions.BuildGoogleDocsPlan(this OfficeIMO.Word.WordDocument! document, OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions? options = null) -> OfficeIMO.Word.GoogleDocs.GoogleDocsTranslationPlan!
+static OfficeIMO.Word.GoogleDocs.WordGoogleDocsExtensions.ExportToGoogleDocsAsync(this OfficeIMO.Word.WordDocument! document, OfficeIMO.GoogleWorkspace.GoogleWorkspaceSession! session, OfficeIMO.Word.GoogleDocs.GoogleDocsSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Word.GoogleDocs.GoogleDocumentReference!>!
+static OfficeIMO.Word.GoogleDocs.WordGoogleDocsExtensions.ImportGoogleDocAsync(this OfficeIMO.GoogleWorkspace.GoogleWorkspaceSession! session, string! documentId, OfficeIMO.Word.GoogleDocs.GoogleDocsImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Word.GoogleDocs.GoogleDocsImportResult!>!

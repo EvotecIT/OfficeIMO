@@ -1,0 +1,16 @@
+#nullable enable
+OfficeIMO.Reader.Publisher.OfficeDocumentReaderBuilderPublisherExtensions
+OfficeIMO.Reader.Publisher.PublisherDocumentReaderExtensions
+OfficeIMO.Reader.Publisher.ReaderPublisherOptions
+OfficeIMO.Reader.Publisher.ReaderPublisherOptions.IncludeAssetPayloads.get -> bool
+OfficeIMO.Reader.Publisher.ReaderPublisherOptions.IncludeAssetPayloads.set -> void
+OfficeIMO.Reader.Publisher.ReaderPublisherOptions.LoadOptions.get -> OfficeIMO.Publisher.PublisherLoadOptions?
+OfficeIMO.Reader.Publisher.ReaderPublisherOptions.LoadOptions.set -> void
+OfficeIMO.Reader.Publisher.ReaderPublisherOptions.ReaderPublisherOptions() -> void
+OfficeIMO.Reader.Publisher.ReaderPublisherOptionsFluent
+const OfficeIMO.Reader.Publisher.OfficeDocumentReaderBuilderPublisherExtensions.HandlerId = "officeimo.reader.publisher" -> string!
+static OfficeIMO.Reader.Publisher.OfficeDocumentReaderBuilderPublisherExtensions.AddPublisherHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.Publisher.ReaderPublisherOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.Publisher.PublisherDocumentReaderExtensions.ReadDocument(this OfficeIMO.Publisher.PublisherDocument! document, string? sourceName = null, OfficeIMO.Reader.ReaderOptions? options = null, OfficeIMO.Reader.Publisher.ReaderPublisherOptions? formatOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reader.OfficeDocumentReadResult!
+static OfficeIMO.Reader.Publisher.ReaderPublisherOptionsFluent.IncludeAssetPayloads(this OfficeIMO.Reader.Publisher.ReaderPublisherOptions! readerPublisherOptions, bool value = true) -> OfficeIMO.Reader.Publisher.ReaderPublisherOptions!
+static OfficeIMO.Reader.Publisher.ReaderPublisherOptionsFluent.LoadOptions(this OfficeIMO.Reader.Publisher.ReaderPublisherOptions! readerPublisherOptions, OfficeIMO.Publisher.PublisherLoadOptions? value) -> OfficeIMO.Reader.Publisher.ReaderPublisherOptions!
+static OfficeIMO.Reader.Publisher.ReaderPublisherOptionsFluent.LoadOptions(this OfficeIMO.Reader.Publisher.ReaderPublisherOptions! readerPublisherOptions, System.Action<OfficeIMO.Publisher.PublisherLoadOptions!>! configure) -> OfficeIMO.Reader.Publisher.ReaderPublisherOptions!

@@ -698,7 +698,7 @@ namespace OfficeIMO.Tests {
             };
 
             using (var workbookWriter19 = ExcelDocument.CreateWriter(destination19, writeOptions19, leaveOpen: true)) {
-                result = await workbookWriter19.WriteTable(writeOptions19.SheetName, StreamRows(), ["Id", "Name", "Created", "Active"], (writer, row) => {
+                result = await workbookWriter19.WriteTableAsync(writeOptions19.SheetName, StreamRows(), ["Id", "Name", "Created", "Active"], (writer, row) => {
                     Assert.True(enumerationActive);
                     writer.Write(row.Id).Write(row.Name).Write(row.Created).Write(row.Active);
                 });
@@ -757,7 +757,7 @@ namespace OfficeIMO.Tests {
                     CreateTable = false
                 };
                 using (var workbookWriter20 = ExcelDocument.CreateWriter(destination20, writeOptions20, leaveOpen: true)) {
-                    await workbookWriter20.WriteTable(writeOptions20.SheetName, StreamRows(), ["Id"], (writer, row) => {
+                    await workbookWriter20.WriteTableAsync(writeOptions20.SheetName, StreamRows(), ["Id"], (writer, row) => {
                         writer.Write(row.Id);
                         cts.Cancel();
                     }, cts.Token);
@@ -794,7 +794,7 @@ namespace OfficeIMO.Tests {
             };
 
             using (var workbookWriter22 = ExcelDocument.CreateWriter(destination22, writeOptions22, leaveOpen: true)) {
-                result = await workbookWriter22.WriteTable(writeOptions22.SheetName, EmptyRows(), ["Id"], static (writer, row) => writer.Write(row.Id));
+                result = await workbookWriter22.WriteTableAsync(writeOptions22.SheetName, EmptyRows(), ["Id"], static (writer, row) => writer.Write(row.Id));
             }
 
             if (destination22.CanSeek)

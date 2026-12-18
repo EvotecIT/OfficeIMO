@@ -1,0 +1,25 @@
+#nullable enable
+OfficeIMO.Latex.Pdf.LatexPdfConverterExtensions
+OfficeIMO.Latex.Pdf.LatexPdfExportOptions
+OfficeIMO.Latex.Pdf.LatexPdfExportOptions.Clone() -> OfficeIMO.Latex.Pdf.LatexPdfExportOptions!
+OfficeIMO.Latex.Pdf.LatexPdfExportOptions.LatexPdfExportOptions() -> void
+OfficeIMO.Latex.Pdf.LatexPdfExportOptions.MarkdownOptions.get -> OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions!
+OfficeIMO.Latex.Pdf.LatexPdfExportOptions.MarkdownOptions.set -> void
+OfficeIMO.Latex.Pdf.LatexPdfExportOptions.ProjectionOptions.get -> OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions!
+OfficeIMO.Latex.Pdf.LatexPdfExportOptions.ProjectionOptions.set -> void
+OfficeIMO.Latex.Pdf.LatexPdfExportOptionsFluent
+static OfficeIMO.Latex.Pdf.LatexPdfConverterExtensions.SaveAsPdf(this OfficeIMO.Latex.LatexDocument! document, System.IO.Stream! stream, OfficeIMO.Latex.Pdf.LatexPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Latex.Pdf.LatexPdfConverterExtensions.SaveAsPdf(this OfficeIMO.Latex.LatexDocument! document, string! path, OfficeIMO.Latex.Pdf.LatexPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Latex.Pdf.LatexPdfConverterExtensions.SaveAsPdfAsync(this OfficeIMO.Latex.LatexDocument! document, System.IO.Stream! stream, OfficeIMO.Latex.Pdf.LatexPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Latex.Pdf.LatexPdfConverterExtensions.SaveAsPdfAsync(this OfficeIMO.Latex.LatexDocument! document, string! path, OfficeIMO.Latex.Pdf.LatexPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Latex.Pdf.LatexPdfConverterExtensions.ToPdf(this OfficeIMO.Latex.LatexDocument! document, OfficeIMO.Latex.Pdf.LatexPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+static OfficeIMO.Latex.Pdf.LatexPdfConverterExtensions.ToPdfAsync(this OfficeIMO.Latex.LatexDocument! document, OfficeIMO.Latex.Pdf.LatexPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Pdf.PdfDocument!>!>!
+static OfficeIMO.Latex.Pdf.LatexPdfExportOptionsFluent.Configure(this OfficeIMO.Latex.Pdf.LatexPdfExportOptions! latexPdfExportOptions, System.Action<OfficeIMO.Latex.Pdf.LatexPdfExportOptions!>! configure) -> OfficeIMO.Latex.Pdf.LatexPdfExportOptions!
+static OfficeIMO.Latex.Pdf.LatexPdfExportOptionsFluent.FileConflict(this OfficeIMO.Latex.Pdf.LatexPdfExportOptions! latexPdfExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Latex.Pdf.LatexPdfExportOptions!
+static OfficeIMO.Latex.Pdf.LatexPdfExportOptionsFluent.LossPolicy(this OfficeIMO.Latex.Pdf.LatexPdfExportOptions! latexPdfExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Latex.Pdf.LatexPdfExportOptions!
+static OfficeIMO.Latex.Pdf.LatexPdfExportOptionsFluent.MarkdownOptions(this OfficeIMO.Latex.Pdf.LatexPdfExportOptions! latexPdfExportOptions, OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions! value) -> OfficeIMO.Latex.Pdf.LatexPdfExportOptions!
+static OfficeIMO.Latex.Pdf.LatexPdfExportOptionsFluent.MarkdownOptions(this OfficeIMO.Latex.Pdf.LatexPdfExportOptions! latexPdfExportOptions, System.Action<OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions!>! configure) -> OfficeIMO.Latex.Pdf.LatexPdfExportOptions!
+static OfficeIMO.Latex.Pdf.LatexPdfExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Latex.Pdf.LatexPdfExportOptions! latexPdfExportOptions, long value) -> OfficeIMO.Latex.Pdf.LatexPdfExportOptions!
+static OfficeIMO.Latex.Pdf.LatexPdfExportOptionsFluent.Progress(this OfficeIMO.Latex.Pdf.LatexPdfExportOptions! latexPdfExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Latex.Pdf.LatexPdfExportOptions!
+static OfficeIMO.Latex.Pdf.LatexPdfExportOptionsFluent.ProjectionOptions(this OfficeIMO.Latex.Pdf.LatexPdfExportOptions! latexPdfExportOptions, OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions! value) -> OfficeIMO.Latex.Pdf.LatexPdfExportOptions!
+static OfficeIMO.Latex.Pdf.LatexPdfExportOptionsFluent.ProjectionOptions(this OfficeIMO.Latex.Pdf.LatexPdfExportOptions! latexPdfExportOptions, System.Action<OfficeIMO.Latex.Markdown.LatexMarkdownExportOptions!>! configure) -> OfficeIMO.Latex.Pdf.LatexPdfExportOptions!

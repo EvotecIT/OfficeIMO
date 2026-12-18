@@ -105,9 +105,9 @@ public sealed class DrawingEffectParagraphOverflowTests {
         var expected = new OfficeDrawing(300, 160).AddDrawing(Caption("AAAA", OfficeAlignment.Center), 140, 40);
         expected.Fonts.Add(Family, effective);
         EqualRaster(OfficeDrawingRasterRenderer.Render(expected), OfficeDrawingRasterRenderer.Render(actual));
-        Assert.Equal(localBytes, Assert.Single(inner.Fonts.Faces).Data);
-        Assert.Equal(localBytes, Assert.Single(Assert.IsType<OfficeDrawingEffectGroup>(actual.Elements[0]).Drawing.Fonts.Faces).Data);
-        Assert.Equal(effective, Assert.Single(actual.Fonts.Faces).Data);
+        Assert.Equal(localBytes, Assert.Single(inner.Fonts.Faces).Bytes);
+        Assert.Equal(localBytes, Assert.Single(Assert.IsType<OfficeDrawingEffectGroup>(actual.Elements[0]).Drawing.Fonts.Faces).Bytes);
+        Assert.Equal(effective, Assert.Single(actual.Fonts.Faces).Bytes);
     }
 
     [Fact]

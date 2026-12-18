@@ -36,7 +36,7 @@ internal sealed class Kf8Resources(EpubDocument book, long outputLimit, Action<s
         if (font && !allowFont) return null;
         if (_embedded.TryGetValue(resource.Path, out string? uri)) return uri;
         token.ThrowIfCancellationRequested();
-        byte[]? data = resource.LengthBytes <= 8 * 1024 * 1024 ? resource.Data : null;
+        byte[]? data = resource.LengthBytes <= 8 * 1024 * 1024 ? resource.Bytes : null;
         if (data != null && font && Kf8FontRecord.MediaType(data) is { } fontMime) {
             mime = fontMime;
             data = Kf8FontRecord.Write(data);
@@ -56,7 +56,7 @@ internal sealed class Kf8Resources(EpubDocument book, long outputLimit, Action<s
 
     internal string? FindStylesheet(EpubReference reference) {
         if (reference.ContainerPath is not { } path || reference.Query != null || reference.Fragment != null ||
-            !_source.TryGetValue(path, out EpubResource? resource) || resource.MediaType != "text/css" || resource.Data is not { } data)
+            !_source.TryGetValue(path, out EpubResource? resource) || resource.MediaType != "text/css" || resource.Bytes is not { } data)
             return null;
         return MobiHeader.TryDecode(Utf8, data, out string css) ? css.TrimStart('\uFEFF') : null;
     }
@@ -74,7 +74,7 @@ internal sealed class Kf8Resources(EpubDocument book, long outputLimit, Action<s
             (item.Properties ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Contains("cover-image"))
             ?? book.Resources.FirstOrDefault(item => item.Id == legacy);
         if (cover == null) return;
-        if (Register(cover, allowFont: false) == null || cover.Data is not { } bytes) {
+        if (Register(cover, allowFont: false) == null || cover.Bytes is not { } bytes) {
             omit("AZW3_COVER_OMITTED", "The EPUB cover is unavailable in a supported raster format.", cover.Path);
             return;
         }

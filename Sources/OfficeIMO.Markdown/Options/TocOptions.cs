@@ -6,13 +6,13 @@ namespace OfficeIMO.Markdown;
 [PowerForge.Fluent.Fluent]
 public sealed class MarkdownTocOptions {
     /// <summary>Default minimum heading level.</summary>
-    public const int DefaultMinLevel = 1;
+    public static int DefaultMinLevel => 1;
     /// <summary>Default maximum heading level.</summary>
-    public const int DefaultMaxLevel = 3;
+    public static int DefaultMaxLevel => 3;
     /// <summary>Default title heading level.</summary>
-    public const int DefaultTitleLevel = 2;
+    public static int DefaultTitleLevel => 2;
     /// <summary>Default sidebar width in pixels.</summary>
-    public const int DefaultSidebarWidthPx = 260;
+    public static int DefaultSidebarWidthPx => 260;
     /// <summary>Minimum heading level to include (default 1).</summary>
     public int MinLevel { get; set; } = DefaultMinLevel;
     /// <summary>Maximum heading level to include (default 3).</summary>

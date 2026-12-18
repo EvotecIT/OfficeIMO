@@ -1,0 +1,167 @@
+#nullable enable
+OfficeIMO.Ocr.Tesseract.TesseractLanguageData
+OfficeIMO.Ocr.Tesseract.TesseractLanguageDataFile
+OfficeIMO.Ocr.Tesseract.TesseractLanguageDataFile.ByteCount.get -> long
+OfficeIMO.Ocr.Tesseract.TesseractLanguageDataFile.Downloaded.get -> bool
+OfficeIMO.Ocr.Tesseract.TesseractLanguageDataFile.Language.get -> string!
+OfficeIMO.Ocr.Tesseract.TesseractLanguageDataFile.Path.get -> string!
+OfficeIMO.Ocr.Tesseract.TesseractLanguageDataFile.Sha256.get -> string!
+OfficeIMO.Ocr.Tesseract.TesseractLanguageDataOptions
+OfficeIMO.Ocr.Tesseract.TesseractLanguageDataOptions.CacheDirectory.get -> string?
+OfficeIMO.Ocr.Tesseract.TesseractLanguageDataOptions.CacheDirectory.set -> void
+OfficeIMO.Ocr.Tesseract.TesseractLanguageDataOptions.HttpClient.get -> System.Net.Http.HttpClient?
+OfficeIMO.Ocr.Tesseract.TesseractLanguageDataOptions.HttpClient.set -> void
+OfficeIMO.Ocr.Tesseract.TesseractLanguageDataOptions.MaxBytesPerLanguage.get -> long
+OfficeIMO.Ocr.Tesseract.TesseractLanguageDataOptions.MaxBytesPerLanguage.set -> void
+OfficeIMO.Ocr.Tesseract.TesseractLanguageDataOptions.TesseractLanguageDataOptions() -> void
+OfficeIMO.Ocr.Tesseract.TesseractLanguageDataOptionsFluent
+OfficeIMO.Ocr.Tesseract.TesseractLanguageDataResult
+OfficeIMO.Ocr.Tesseract.TesseractLanguageDataResult.Directory.get -> string!
+OfficeIMO.Ocr.Tesseract.TesseractLanguageDataResult.Downloaded.get -> bool
+OfficeIMO.Ocr.Tesseract.TesseractLanguageDataResult.Files.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Ocr.Tesseract.TesseractLanguageDataFile!>!
+OfficeIMO.Ocr.Tesseract.TesseractOcr
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngine
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngine.Capabilities.get -> OfficeIMO.Ocr.OcrEngineCapabilities!
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngine.DefaultLanguage.get -> string?
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngine.ExecutablePath.get -> string!
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngine.GetLanguagesAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<string!>!>!
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngine.GetVersionAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngine.Id.get -> string!
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngine.RecognizeAsync(OfficeIMO.Ocr.OcrRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Ocr.OcrResult!>!
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngine.TessdataDirectory.get -> string?
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngine.TesseractOcrEngine(OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions? options = null) -> void
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions.AdditionalArguments.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions.AdditionalArguments.set -> void
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions.Clone() -> OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions!
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions.Dpi.get -> int?
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions.Dpi.set -> void
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions.EngineMode.get -> int?
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions.EngineMode.set -> void
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions.ExecutablePath.get -> string?
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions.ExecutablePath.set -> void
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions.KeepTemporaryFiles.get -> bool
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions.KeepTemporaryFiles.set -> void
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions.Language.get -> string?
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions.Language.set -> void
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions.MaxInputBytes.get -> long
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions.MaxInputBytes.set -> void
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions.MaxOutputBytes.get -> long
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions.MaxOutputBytes.set -> void
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions.MaxProcessOutputCharacters.get -> int
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions.MaxProcessOutputCharacters.set -> void
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions.PageSegmentationMode.get -> int?
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions.PageSegmentationMode.set -> void
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions.TemporaryDirectory.get -> string?
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions.TemporaryDirectory.set -> void
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions.TessdataDirectory.get -> string?
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions.TessdataDirectory.set -> void
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions.TesseractOcrEngineOptions() -> void
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions.Timeout.get -> System.TimeSpan
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions.Timeout.set -> void
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptionsFluent
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngineProvider
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngineProvider.Capabilities.get -> OfficeIMO.Ocr.OcrEngineCapabilities!
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngineProvider.Create(System.Collections.Generic.IReadOnlyDictionary<string!, string!>! options) -> OfficeIMO.Ocr.IOcrEngine!
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngineProvider.DisplayName.get -> string!
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngineProvider.Id.get -> string!
+OfficeIMO.Ocr.Tesseract.TesseractOcrEngineProvider.TesseractOcrEngineProvider() -> void
+OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage
+OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage.Arabic = 4 -> OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage
+OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage.ChineseSimplified = 8 -> OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage
+OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage.ChineseTraditional = 16 -> OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage
+OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage.Czech = 32 -> OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage
+OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage.Danish = 64 -> OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage
+OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage.Dutch = 128 -> OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage
+OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage.English = 1 -> OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage
+OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage.Finnish = 256 -> OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage
+OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage.French = 512 -> OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage
+OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage.German = 1024 -> OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage
+OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage.Greek = 2048 -> OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage
+OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage.Hebrew = 4096 -> OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage
+OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage.Hindi = 8192 -> OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage
+OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage.Hungarian = 16384 -> OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage
+OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage.Italian = 32768 -> OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage
+OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage.Japanese = 65536 -> OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage
+OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage.Korean = 131072 -> OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage
+OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage.Norwegian = 262144 -> OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage
+OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage.Polish = 2 -> OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage
+OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage.Portuguese = 524288 -> OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage
+OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage.Romanian = 1048576 -> OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage
+OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage.Russian = 2097152 -> OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage
+OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage.Slovak = 4194304 -> OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage
+OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage.Spanish = 8388608 -> OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage
+OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage.Swedish = 16777216 -> OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage
+OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage.Turkish = 33554432 -> OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage
+OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage.Ukrainian = 67108864 -> OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage
+OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage.Vietnamese = 134217728 -> OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage
+OfficeIMO.Ocr.Tesseract.TesseractOcrLanguageExtensions
+OfficeIMO.Ocr.Tesseract.TesseractOcrLanguages
+OfficeIMO.Ocr.Tesseract.TesseractOcrRuntimeEvidence
+OfficeIMO.Ocr.Tesseract.TesseractOcrRuntimeEvidence.EngineVersion.get -> string!
+OfficeIMO.Ocr.Tesseract.TesseractOcrRuntimeEvidence.Languages.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Ocr.Tesseract.TesseractOcrRuntimeEvidence.ProvisionedLanguageData.get -> OfficeIMO.Ocr.Tesseract.TesseractLanguageDataResult?
+OfficeIMO.Ocr.Tesseract.TesseractOcrRuntimeEvidence.Runtime.get -> OfficeIMO.Ocr.Tesseract.TesseractRuntimeInfo!
+OfficeIMO.Ocr.Tesseract.TesseractOcrSession
+OfficeIMO.Ocr.Tesseract.TesseractOcrSession.Engine.get -> OfficeIMO.Ocr.IOcrEngine!
+OfficeIMO.Ocr.Tesseract.TesseractOcrSession.RecognizeAsync(byte[]! image, string! mediaType, string? sourceName = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Ocr.OcrResult!>!
+OfficeIMO.Ocr.Tesseract.TesseractOcrSession.Runtime.get -> OfficeIMO.Ocr.Tesseract.TesseractOcrRuntimeEvidence!
+OfficeIMO.Ocr.Tesseract.TesseractOcrSessionOptions
+OfficeIMO.Ocr.Tesseract.TesseractOcrSessionOptions.CustomLanguageExpression.get -> string?
+OfficeIMO.Ocr.Tesseract.TesseractOcrSessionOptions.CustomLanguageExpression.set -> void
+OfficeIMO.Ocr.Tesseract.TesseractOcrSessionOptions.Engine.get -> OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions!
+OfficeIMO.Ocr.Tesseract.TesseractOcrSessionOptions.Engine.set -> void
+OfficeIMO.Ocr.Tesseract.TesseractOcrSessionOptions.LanguageData.get -> OfficeIMO.Ocr.Tesseract.TesseractLanguageDataOptions!
+OfficeIMO.Ocr.Tesseract.TesseractOcrSessionOptions.LanguageData.set -> void
+OfficeIMO.Ocr.Tesseract.TesseractOcrSessionOptions.Languages.get -> OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage
+OfficeIMO.Ocr.Tesseract.TesseractOcrSessionOptions.Languages.set -> void
+OfficeIMO.Ocr.Tesseract.TesseractOcrSessionOptions.ProvisionMissingLanguageData.get -> bool
+OfficeIMO.Ocr.Tesseract.TesseractOcrSessionOptions.ProvisionMissingLanguageData.set -> void
+OfficeIMO.Ocr.Tesseract.TesseractOcrSessionOptions.TesseractOcrSessionOptions() -> void
+OfficeIMO.Ocr.Tesseract.TesseractOcrSessionOptionsFluent
+OfficeIMO.Ocr.Tesseract.TesseractRuntime
+OfficeIMO.Ocr.Tesseract.TesseractRuntimeInfo
+OfficeIMO.Ocr.Tesseract.TesseractRuntimeInfo.ExecutablePath.get -> string!
+OfficeIMO.Ocr.Tesseract.TesseractRuntimeInfo.Source.get -> OfficeIMO.Ocr.Tesseract.TesseractRuntimeSource
+OfficeIMO.Ocr.Tesseract.TesseractRuntimeInfo.TessdataDirectory.get -> string?
+OfficeIMO.Ocr.Tesseract.TesseractRuntimeSource
+OfficeIMO.Ocr.Tesseract.TesseractRuntimeSource.Environment = 1 -> OfficeIMO.Ocr.Tesseract.TesseractRuntimeSource
+OfficeIMO.Ocr.Tesseract.TesseractRuntimeSource.Explicit = 0 -> OfficeIMO.Ocr.Tesseract.TesseractRuntimeSource
+OfficeIMO.Ocr.Tesseract.TesseractRuntimeSource.KnownLocation = 3 -> OfficeIMO.Ocr.Tesseract.TesseractRuntimeSource
+OfficeIMO.Ocr.Tesseract.TesseractRuntimeSource.Path = 2 -> OfficeIMO.Ocr.Tesseract.TesseractRuntimeSource
+static OfficeIMO.Ocr.Tesseract.TesseractLanguageData.EnsureAsync(string! languageExpression = "eng", OfficeIMO.Ocr.Tesseract.TesseractLanguageDataOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Ocr.Tesseract.TesseractLanguageDataResult!>!
+static OfficeIMO.Ocr.Tesseract.TesseractLanguageData.SupportedLanguages.get -> System.Collections.Generic.IReadOnlyList<string!>!
+static OfficeIMO.Ocr.Tesseract.TesseractLanguageData.Version.get -> string!
+static OfficeIMO.Ocr.Tesseract.TesseractLanguageDataOptionsFluent.CacheDirectory(this OfficeIMO.Ocr.Tesseract.TesseractLanguageDataOptions! tesseractLanguageDataOptions, string? value) -> OfficeIMO.Ocr.Tesseract.TesseractLanguageDataOptions!
+static OfficeIMO.Ocr.Tesseract.TesseractLanguageDataOptionsFluent.HttpClient(this OfficeIMO.Ocr.Tesseract.TesseractLanguageDataOptions! tesseractLanguageDataOptions, System.Action<System.Net.Http.HttpClient!>! configure) -> OfficeIMO.Ocr.Tesseract.TesseractLanguageDataOptions!
+static OfficeIMO.Ocr.Tesseract.TesseractLanguageDataOptionsFluent.HttpClient(this OfficeIMO.Ocr.Tesseract.TesseractLanguageDataOptions! tesseractLanguageDataOptions, System.Net.Http.HttpClient? value) -> OfficeIMO.Ocr.Tesseract.TesseractLanguageDataOptions!
+static OfficeIMO.Ocr.Tesseract.TesseractLanguageDataOptionsFluent.MaxBytesPerLanguage(this OfficeIMO.Ocr.Tesseract.TesseractLanguageDataOptions! tesseractLanguageDataOptions, long value) -> OfficeIMO.Ocr.Tesseract.TesseractLanguageDataOptions!
+static OfficeIMO.Ocr.Tesseract.TesseractOcr.CreateSessionAsync(OfficeIMO.Ocr.Tesseract.TesseractOcrSessionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Ocr.Tesseract.TesseractOcrSession!>!
+static OfficeIMO.Ocr.Tesseract.TesseractOcr.RecognizeFileAsync(string! imagePath, OfficeIMO.Ocr.Tesseract.TesseractOcrSessionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Ocr.OcrResult!>!
+static OfficeIMO.Ocr.Tesseract.TesseractOcrEngine.CreateDefault(OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions? options = null) -> OfficeIMO.Ocr.Tesseract.TesseractOcrEngine!
+static OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptionsFluent.AdditionalArguments(this OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions! tesseractOcrEngineOptions, System.Collections.Generic.IReadOnlyList<string!>! value) -> OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions!
+static OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptionsFluent.Dpi(this OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions! tesseractOcrEngineOptions, int? value) -> OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions!
+static OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptionsFluent.EngineMode(this OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions! tesseractOcrEngineOptions, int? value) -> OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions!
+static OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptionsFluent.ExecutablePath(this OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions! tesseractOcrEngineOptions, string? value) -> OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions!
+static OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptionsFluent.KeepTemporaryFiles(this OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions! tesseractOcrEngineOptions, bool value = true) -> OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions!
+static OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptionsFluent.Language(this OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions! tesseractOcrEngineOptions, string? value) -> OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions!
+static OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptionsFluent.MaxInputBytes(this OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions! tesseractOcrEngineOptions, long value) -> OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions!
+static OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptionsFluent.MaxOutputBytes(this OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions! tesseractOcrEngineOptions, long value) -> OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions!
+static OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptionsFluent.MaxProcessOutputCharacters(this OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions! tesseractOcrEngineOptions, int value) -> OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions!
+static OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptionsFluent.PageSegmentationMode(this OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions! tesseractOcrEngineOptions, int? value) -> OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions!
+static OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptionsFluent.TemporaryDirectory(this OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions! tesseractOcrEngineOptions, string? value) -> OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions!
+static OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptionsFluent.TessdataDirectory(this OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions! tesseractOcrEngineOptions, string? value) -> OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions!
+static OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptionsFluent.Timeout(this OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions! tesseractOcrEngineOptions, System.TimeSpan value) -> OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions!
+static OfficeIMO.Ocr.Tesseract.TesseractOcrLanguageExtensions.ToTesseractExpression(this OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage languages) -> string!
+static OfficeIMO.Ocr.Tesseract.TesseractOcrLanguages.Supported.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage>!
+static OfficeIMO.Ocr.Tesseract.TesseractOcrSessionOptionsFluent.CustomLanguageExpression(this OfficeIMO.Ocr.Tesseract.TesseractOcrSessionOptions! tesseractOcrSessionOptions, string? value) -> OfficeIMO.Ocr.Tesseract.TesseractOcrSessionOptions!
+static OfficeIMO.Ocr.Tesseract.TesseractOcrSessionOptionsFluent.Engine(this OfficeIMO.Ocr.Tesseract.TesseractOcrSessionOptions! tesseractOcrSessionOptions, OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions! value) -> OfficeIMO.Ocr.Tesseract.TesseractOcrSessionOptions!
+static OfficeIMO.Ocr.Tesseract.TesseractOcrSessionOptionsFluent.Engine(this OfficeIMO.Ocr.Tesseract.TesseractOcrSessionOptions! tesseractOcrSessionOptions, System.Action<OfficeIMO.Ocr.Tesseract.TesseractOcrEngineOptions!>! configure) -> OfficeIMO.Ocr.Tesseract.TesseractOcrSessionOptions!
+static OfficeIMO.Ocr.Tesseract.TesseractOcrSessionOptionsFluent.LanguageData(this OfficeIMO.Ocr.Tesseract.TesseractOcrSessionOptions! tesseractOcrSessionOptions, OfficeIMO.Ocr.Tesseract.TesseractLanguageDataOptions! value) -> OfficeIMO.Ocr.Tesseract.TesseractOcrSessionOptions!
+static OfficeIMO.Ocr.Tesseract.TesseractOcrSessionOptionsFluent.LanguageData(this OfficeIMO.Ocr.Tesseract.TesseractOcrSessionOptions! tesseractOcrSessionOptions, System.Action<OfficeIMO.Ocr.Tesseract.TesseractLanguageDataOptions!>! configure) -> OfficeIMO.Ocr.Tesseract.TesseractOcrSessionOptions!
+static OfficeIMO.Ocr.Tesseract.TesseractOcrSessionOptionsFluent.Languages(this OfficeIMO.Ocr.Tesseract.TesseractOcrSessionOptions! tesseractOcrSessionOptions, OfficeIMO.Ocr.Tesseract.TesseractOcrLanguage value) -> OfficeIMO.Ocr.Tesseract.TesseractOcrSessionOptions!
+static OfficeIMO.Ocr.Tesseract.TesseractOcrSessionOptionsFluent.ProvisionMissingLanguageData(this OfficeIMO.Ocr.Tesseract.TesseractOcrSessionOptions! tesseractOcrSessionOptions, bool value = true) -> OfficeIMO.Ocr.Tesseract.TesseractOcrSessionOptions!
+static OfficeIMO.Ocr.Tesseract.TesseractRuntime.Discover(string? executablePath = null) -> OfficeIMO.Ocr.Tesseract.TesseractRuntimeInfo!
+static OfficeIMO.Ocr.Tesseract.TesseractRuntime.GetInstallationCommand() -> string!
+static OfficeIMO.Ocr.Tesseract.TesseractRuntime.GetInstallationHint() -> string!
+static OfficeIMO.Ocr.Tesseract.TesseractRuntime.TryDiscover(string? executablePath, out OfficeIMO.Ocr.Tesseract.TesseractRuntimeInfo? runtime) -> bool

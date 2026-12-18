@@ -1,0 +1,22 @@
+#nullable enable
+OfficeIMO.Reader.Xml.OfficeDocumentReaderBuilderXmlExtensions
+OfficeIMO.Reader.Xml.ReaderXmlOptions
+OfficeIMO.Reader.Xml.ReaderXmlOptions.ChunkRows.get -> int
+OfficeIMO.Reader.Xml.ReaderXmlOptions.ChunkRows.set -> void
+OfficeIMO.Reader.Xml.ReaderXmlOptions.IncludeMarkdown.get -> bool
+OfficeIMO.Reader.Xml.ReaderXmlOptions.IncludeMarkdown.set -> void
+OfficeIMO.Reader.Xml.ReaderXmlOptions.MaxDepth.get -> int
+OfficeIMO.Reader.Xml.ReaderXmlOptions.MaxDepth.set -> void
+OfficeIMO.Reader.Xml.ReaderXmlOptions.MaxNodes.get -> int
+OfficeIMO.Reader.Xml.ReaderXmlOptions.MaxNodes.set -> void
+OfficeIMO.Reader.Xml.ReaderXmlOptions.MaxScalarLength.get -> int
+OfficeIMO.Reader.Xml.ReaderXmlOptions.MaxScalarLength.set -> void
+OfficeIMO.Reader.Xml.ReaderXmlOptions.ReaderXmlOptions() -> void
+OfficeIMO.Reader.Xml.ReaderXmlOptionsFluent
+const OfficeIMO.Reader.Xml.OfficeDocumentReaderBuilderXmlExtensions.HandlerId = "officeimo.reader.xml" -> string!
+static OfficeIMO.Reader.Xml.OfficeDocumentReaderBuilderXmlExtensions.AddXmlHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.Xml.ReaderXmlOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.Xml.ReaderXmlOptionsFluent.ChunkRows(this OfficeIMO.Reader.Xml.ReaderXmlOptions! readerXmlOptions, int value) -> OfficeIMO.Reader.Xml.ReaderXmlOptions!
+static OfficeIMO.Reader.Xml.ReaderXmlOptionsFluent.IncludeMarkdown(this OfficeIMO.Reader.Xml.ReaderXmlOptions! readerXmlOptions, bool value = true) -> OfficeIMO.Reader.Xml.ReaderXmlOptions!
+static OfficeIMO.Reader.Xml.ReaderXmlOptionsFluent.MaxDepth(this OfficeIMO.Reader.Xml.ReaderXmlOptions! readerXmlOptions, int value) -> OfficeIMO.Reader.Xml.ReaderXmlOptions!
+static OfficeIMO.Reader.Xml.ReaderXmlOptionsFluent.MaxNodes(this OfficeIMO.Reader.Xml.ReaderXmlOptions! readerXmlOptions, int value) -> OfficeIMO.Reader.Xml.ReaderXmlOptions!
+static OfficeIMO.Reader.Xml.ReaderXmlOptionsFluent.MaxScalarLength(this OfficeIMO.Reader.Xml.ReaderXmlOptions! readerXmlOptions, int value) -> OfficeIMO.Reader.Xml.ReaderXmlOptions!

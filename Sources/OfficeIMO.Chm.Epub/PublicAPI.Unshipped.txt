@@ -1,0 +1,29 @@
+#nullable enable
+OfficeIMO.Chm.ChmEpubConverterExtensions
+OfficeIMO.Chm.ChmEpubExportOptions
+OfficeIMO.Chm.ChmEpubExportOptions.ChmEpubExportOptions() -> void
+OfficeIMO.Chm.ChmEpubExportOptions.Clone() -> OfficeIMO.Chm.ChmEpubExportOptions!
+OfficeIMO.Chm.ChmEpubExportOptions.ConversionOptions.get -> OfficeIMO.Chm.ChmConversionOptions!
+OfficeIMO.Chm.ChmEpubExportOptions.ConversionOptions.set -> void
+OfficeIMO.Chm.ChmEpubExportOptions.EpubOptions.get -> OfficeIMO.Epub.EpubManuscriptOptions!
+OfficeIMO.Chm.ChmEpubExportOptions.EpubOptions.set -> void
+OfficeIMO.Chm.ChmEpubExportOptions.Output.get -> OfficeIMO.Epub.EpubSaveOptions!
+OfficeIMO.Chm.ChmEpubExportOptions.Output.set -> void
+OfficeIMO.Chm.ChmEpubExportOptionsFluent
+static OfficeIMO.Chm.ChmEpubConverterExtensions.SaveAsEpub(this OfficeIMO.Chm.ChmDocument! document, System.IO.Stream! stream, OfficeIMO.Chm.ChmEpubExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Chm.ChmEpubConverterExtensions.SaveAsEpub(this OfficeIMO.Chm.ChmDocument! document, string! path, OfficeIMO.Chm.ChmEpubExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Chm.ChmEpubConverterExtensions.SaveAsEpubAsync(this OfficeIMO.Chm.ChmDocument! document, System.IO.Stream! stream, OfficeIMO.Chm.ChmEpubExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Chm.ChmEpubConverterExtensions.SaveAsEpubAsync(this OfficeIMO.Chm.ChmDocument! document, string! path, OfficeIMO.Chm.ChmEpubExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Chm.ChmEpubConverterExtensions.ToEpub(this OfficeIMO.Chm.ChmDocument! document, OfficeIMO.Chm.ChmEpubExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Epub.EpubPublication!
+static OfficeIMO.Chm.ChmEpubConverterExtensions.ToEpubAsync(this OfficeIMO.Chm.ChmDocument! document, OfficeIMO.Chm.ChmEpubExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Epub.EpubPublication!>!>!
+static OfficeIMO.Chm.ChmEpubExportOptionsFluent.Configure(this OfficeIMO.Chm.ChmEpubExportOptions! chmEpubExportOptions, System.Action<OfficeIMO.Chm.ChmEpubExportOptions!>! configure) -> OfficeIMO.Chm.ChmEpubExportOptions!
+static OfficeIMO.Chm.ChmEpubExportOptionsFluent.ConversionOptions(this OfficeIMO.Chm.ChmEpubExportOptions! chmEpubExportOptions, OfficeIMO.Chm.ChmConversionOptions! value) -> OfficeIMO.Chm.ChmEpubExportOptions!
+static OfficeIMO.Chm.ChmEpubExportOptionsFluent.ConversionOptions(this OfficeIMO.Chm.ChmEpubExportOptions! chmEpubExportOptions, System.Action<OfficeIMO.Chm.ChmConversionOptions!>! configure) -> OfficeIMO.Chm.ChmEpubExportOptions!
+static OfficeIMO.Chm.ChmEpubExportOptionsFluent.EpubOptions(this OfficeIMO.Chm.ChmEpubExportOptions! chmEpubExportOptions, OfficeIMO.Epub.EpubManuscriptOptions! value) -> OfficeIMO.Chm.ChmEpubExportOptions!
+static OfficeIMO.Chm.ChmEpubExportOptionsFluent.EpubOptions(this OfficeIMO.Chm.ChmEpubExportOptions! chmEpubExportOptions, System.Action<OfficeIMO.Epub.EpubManuscriptOptions!>! configure) -> OfficeIMO.Chm.ChmEpubExportOptions!
+static OfficeIMO.Chm.ChmEpubExportOptionsFluent.FileConflict(this OfficeIMO.Chm.ChmEpubExportOptions! chmEpubExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Chm.ChmEpubExportOptions!
+static OfficeIMO.Chm.ChmEpubExportOptionsFluent.LossPolicy(this OfficeIMO.Chm.ChmEpubExportOptions! chmEpubExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Chm.ChmEpubExportOptions!
+static OfficeIMO.Chm.ChmEpubExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Chm.ChmEpubExportOptions! chmEpubExportOptions, long value) -> OfficeIMO.Chm.ChmEpubExportOptions!
+static OfficeIMO.Chm.ChmEpubExportOptionsFluent.Output(this OfficeIMO.Chm.ChmEpubExportOptions! chmEpubExportOptions, OfficeIMO.Epub.EpubSaveOptions! value) -> OfficeIMO.Chm.ChmEpubExportOptions!
+static OfficeIMO.Chm.ChmEpubExportOptionsFluent.Output(this OfficeIMO.Chm.ChmEpubExportOptions! chmEpubExportOptions, System.Action<OfficeIMO.Epub.EpubSaveOptions!>! configure) -> OfficeIMO.Chm.ChmEpubExportOptions!
+static OfficeIMO.Chm.ChmEpubExportOptionsFluent.Progress(this OfficeIMO.Chm.ChmEpubExportOptions! chmEpubExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Chm.ChmEpubExportOptions!

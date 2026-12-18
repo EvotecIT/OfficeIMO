@@ -1,0 +1,93 @@
+#nullable enable
+OfficeIMO.Excel.Csv.CsvExcelExportOptions
+OfficeIMO.Excel.Csv.CsvExcelExportOptions.AutoFit.get -> bool
+OfficeIMO.Excel.Csv.CsvExcelExportOptions.AutoFit.set -> void
+OfficeIMO.Excel.Csv.CsvExcelExportOptions.Clone() -> OfficeIMO.Excel.Csv.CsvExcelExportOptions!
+OfficeIMO.Excel.Csv.CsvExcelExportOptions.CreateTable.get -> bool
+OfficeIMO.Excel.Csv.CsvExcelExportOptions.CreateTable.set -> void
+OfficeIMO.Excel.Csv.CsvExcelExportOptions.CsvExcelExportOptions() -> void
+OfficeIMO.Excel.Csv.CsvExcelExportOptions.CsvLoad.get -> OfficeIMO.Csv.CsvLoadOptions!
+OfficeIMO.Excel.Csv.CsvExcelExportOptions.CsvLoad.set -> void
+OfficeIMO.Excel.Csv.CsvExcelExportOptions.IncludeAutoFilter.get -> bool
+OfficeIMO.Excel.Csv.CsvExcelExportOptions.IncludeAutoFilter.set -> void
+OfficeIMO.Excel.Csv.CsvExcelExportOptions.IncludeHeaderRow.get -> bool
+OfficeIMO.Excel.Csv.CsvExcelExportOptions.IncludeHeaderRow.set -> void
+OfficeIMO.Excel.Csv.CsvExcelExportOptions.SheetName.get -> string!
+OfficeIMO.Excel.Csv.CsvExcelExportOptions.SheetName.set -> void
+OfficeIMO.Excel.Csv.CsvExcelExportOptions.StartColumn.get -> int
+OfficeIMO.Excel.Csv.CsvExcelExportOptions.StartColumn.set -> void
+OfficeIMO.Excel.Csv.CsvExcelExportOptions.StartRow.get -> int
+OfficeIMO.Excel.Csv.CsvExcelExportOptions.StartRow.set -> void
+OfficeIMO.Excel.Csv.CsvExcelExportOptions.TableName.get -> string?
+OfficeIMO.Excel.Csv.CsvExcelExportOptions.TableName.set -> void
+OfficeIMO.Excel.Csv.CsvExcelExportOptions.TableStyle.get -> OfficeIMO.Excel.ExcelTableStyle
+OfficeIMO.Excel.Csv.CsvExcelExportOptions.TableStyle.set -> void
+OfficeIMO.Excel.Csv.CsvExcelExportOptionsFluent
+OfficeIMO.Excel.Csv.ExcelCsvExportOptions
+OfficeIMO.Excel.Csv.ExcelCsvExportOptions.Clone() -> OfficeIMO.Excel.Csv.ExcelCsvExportOptions!
+OfficeIMO.Excel.Csv.ExcelCsvExportOptions.CsvSave.get -> OfficeIMO.Csv.CsvSaveOptions!
+OfficeIMO.Excel.Csv.ExcelCsvExportOptions.CsvSave.set -> void
+OfficeIMO.Excel.Csv.ExcelCsvExportOptions.ExcelCsvExportOptions() -> void
+OfficeIMO.Excel.Csv.ExcelCsvExportOptions.ExcelReader.get -> OfficeIMO.Excel.ExcelReaderOptions!
+OfficeIMO.Excel.Csv.ExcelCsvExportOptions.ExcelReader.set -> void
+OfficeIMO.Excel.Csv.ExcelCsvExportOptions.HasHeaderRow.get -> bool
+OfficeIMO.Excel.Csv.ExcelCsvExportOptions.HasHeaderRow.set -> void
+OfficeIMO.Excel.Csv.ExcelCsvExportOptions.Range.get -> string?
+OfficeIMO.Excel.Csv.ExcelCsvExportOptions.Range.set -> void
+OfficeIMO.Excel.Csv.ExcelCsvExportOptionsFluent
+OfficeIMO.Excel.Csv.ExcelCsvReport
+OfficeIMO.Excel.Csv.ExcelCsvReport.DelimiterText.get -> string!
+OfficeIMO.Excel.Csv.ExcelCsvReport.Range.get -> string!
+OfficeIMO.Excel.Csv.ExcelCsvReport.SheetName.get -> string!
+OfficeIMO.Excel.Csv.ExcelCsvReport.TableName.get -> string?
+OfficeIMO.Excel.Csv.ExcelDocumentCsvExtensions
+OfficeIMO.Excel.Csv.ExcelSheetCsvExtensions
+static OfficeIMO.Excel.Csv.CsvExcelExportOptionsFluent.AutoFit(this OfficeIMO.Excel.Csv.CsvExcelExportOptions! csvExcelExportOptions, bool value = true) -> OfficeIMO.Excel.Csv.CsvExcelExportOptions!
+static OfficeIMO.Excel.Csv.CsvExcelExportOptionsFluent.Configure(this OfficeIMO.Excel.Csv.CsvExcelExportOptions! csvExcelExportOptions, System.Action<OfficeIMO.Excel.Csv.CsvExcelExportOptions!>! configure) -> OfficeIMO.Excel.Csv.CsvExcelExportOptions!
+static OfficeIMO.Excel.Csv.CsvExcelExportOptionsFluent.CreateTable(this OfficeIMO.Excel.Csv.CsvExcelExportOptions! csvExcelExportOptions, bool value = true) -> OfficeIMO.Excel.Csv.CsvExcelExportOptions!
+static OfficeIMO.Excel.Csv.CsvExcelExportOptionsFluent.CsvLoad(this OfficeIMO.Excel.Csv.CsvExcelExportOptions! csvExcelExportOptions, OfficeIMO.Csv.CsvLoadOptions! value) -> OfficeIMO.Excel.Csv.CsvExcelExportOptions!
+static OfficeIMO.Excel.Csv.CsvExcelExportOptionsFluent.CsvLoad(this OfficeIMO.Excel.Csv.CsvExcelExportOptions! csvExcelExportOptions, System.Action<OfficeIMO.Csv.CsvLoadOptions!>! configure) -> OfficeIMO.Excel.Csv.CsvExcelExportOptions!
+static OfficeIMO.Excel.Csv.CsvExcelExportOptionsFluent.FileConflict(this OfficeIMO.Excel.Csv.CsvExcelExportOptions! csvExcelExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Excel.Csv.CsvExcelExportOptions!
+static OfficeIMO.Excel.Csv.CsvExcelExportOptionsFluent.IncludeAutoFilter(this OfficeIMO.Excel.Csv.CsvExcelExportOptions! csvExcelExportOptions, bool value = true) -> OfficeIMO.Excel.Csv.CsvExcelExportOptions!
+static OfficeIMO.Excel.Csv.CsvExcelExportOptionsFluent.IncludeHeaderRow(this OfficeIMO.Excel.Csv.CsvExcelExportOptions! csvExcelExportOptions, bool value = true) -> OfficeIMO.Excel.Csv.CsvExcelExportOptions!
+static OfficeIMO.Excel.Csv.CsvExcelExportOptionsFluent.LossPolicy(this OfficeIMO.Excel.Csv.CsvExcelExportOptions! csvExcelExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Excel.Csv.CsvExcelExportOptions!
+static OfficeIMO.Excel.Csv.CsvExcelExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Excel.Csv.CsvExcelExportOptions! csvExcelExportOptions, long value) -> OfficeIMO.Excel.Csv.CsvExcelExportOptions!
+static OfficeIMO.Excel.Csv.CsvExcelExportOptionsFluent.Progress(this OfficeIMO.Excel.Csv.CsvExcelExportOptions! csvExcelExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Excel.Csv.CsvExcelExportOptions!
+static OfficeIMO.Excel.Csv.CsvExcelExportOptionsFluent.SheetName(this OfficeIMO.Excel.Csv.CsvExcelExportOptions! csvExcelExportOptions, string! value) -> OfficeIMO.Excel.Csv.CsvExcelExportOptions!
+static OfficeIMO.Excel.Csv.CsvExcelExportOptionsFluent.StartColumn(this OfficeIMO.Excel.Csv.CsvExcelExportOptions! csvExcelExportOptions, int value) -> OfficeIMO.Excel.Csv.CsvExcelExportOptions!
+static OfficeIMO.Excel.Csv.CsvExcelExportOptionsFluent.StartRow(this OfficeIMO.Excel.Csv.CsvExcelExportOptions! csvExcelExportOptions, int value) -> OfficeIMO.Excel.Csv.CsvExcelExportOptions!
+static OfficeIMO.Excel.Csv.CsvExcelExportOptionsFluent.TableName(this OfficeIMO.Excel.Csv.CsvExcelExportOptions! csvExcelExportOptions, string? value) -> OfficeIMO.Excel.Csv.CsvExcelExportOptions!
+static OfficeIMO.Excel.Csv.CsvExcelExportOptionsFluent.TableStyle(this OfficeIMO.Excel.Csv.CsvExcelExportOptions! csvExcelExportOptions, OfficeIMO.Excel.ExcelTableStyle value) -> OfficeIMO.Excel.Csv.CsvExcelExportOptions!
+static OfficeIMO.Excel.Csv.ExcelCsvExportOptionsFluent.Configure(this OfficeIMO.Excel.Csv.ExcelCsvExportOptions! excelCsvExportOptions, System.Action<OfficeIMO.Excel.Csv.ExcelCsvExportOptions!>! configure) -> OfficeIMO.Excel.Csv.ExcelCsvExportOptions!
+static OfficeIMO.Excel.Csv.ExcelCsvExportOptionsFluent.CsvSave(this OfficeIMO.Excel.Csv.ExcelCsvExportOptions! excelCsvExportOptions, OfficeIMO.Csv.CsvSaveOptions! value) -> OfficeIMO.Excel.Csv.ExcelCsvExportOptions!
+static OfficeIMO.Excel.Csv.ExcelCsvExportOptionsFluent.CsvSave(this OfficeIMO.Excel.Csv.ExcelCsvExportOptions! excelCsvExportOptions, System.Action<OfficeIMO.Csv.CsvSaveOptions!>! configure) -> OfficeIMO.Excel.Csv.ExcelCsvExportOptions!
+static OfficeIMO.Excel.Csv.ExcelCsvExportOptionsFluent.ExcelReader(this OfficeIMO.Excel.Csv.ExcelCsvExportOptions! excelCsvExportOptions, OfficeIMO.Excel.ExcelReaderOptions! value) -> OfficeIMO.Excel.Csv.ExcelCsvExportOptions!
+static OfficeIMO.Excel.Csv.ExcelCsvExportOptionsFluent.ExcelReader(this OfficeIMO.Excel.Csv.ExcelCsvExportOptions! excelCsvExportOptions, System.Action<OfficeIMO.Excel.ExcelReaderOptions!>! configure) -> OfficeIMO.Excel.Csv.ExcelCsvExportOptions!
+static OfficeIMO.Excel.Csv.ExcelCsvExportOptionsFluent.FileConflict(this OfficeIMO.Excel.Csv.ExcelCsvExportOptions! excelCsvExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Excel.Csv.ExcelCsvExportOptions!
+static OfficeIMO.Excel.Csv.ExcelCsvExportOptionsFluent.HasHeaderRow(this OfficeIMO.Excel.Csv.ExcelCsvExportOptions! excelCsvExportOptions, bool value = true) -> OfficeIMO.Excel.Csv.ExcelCsvExportOptions!
+static OfficeIMO.Excel.Csv.ExcelCsvExportOptionsFluent.LossPolicy(this OfficeIMO.Excel.Csv.ExcelCsvExportOptions! excelCsvExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Excel.Csv.ExcelCsvExportOptions!
+static OfficeIMO.Excel.Csv.ExcelCsvExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Excel.Csv.ExcelCsvExportOptions! excelCsvExportOptions, long value) -> OfficeIMO.Excel.Csv.ExcelCsvExportOptions!
+static OfficeIMO.Excel.Csv.ExcelCsvExportOptionsFluent.Progress(this OfficeIMO.Excel.Csv.ExcelCsvExportOptions! excelCsvExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Excel.Csv.ExcelCsvExportOptions!
+static OfficeIMO.Excel.Csv.ExcelCsvExportOptionsFluent.Range(this OfficeIMO.Excel.Csv.ExcelCsvExportOptions! excelCsvExportOptions, string? value) -> OfficeIMO.Excel.Csv.ExcelCsvExportOptions!
+static OfficeIMO.Excel.Csv.ExcelDocumentCsvExtensions.ImportCsv(this OfficeIMO.Excel.ExcelDocument! document, OfficeIMO.Csv.CsvDocument! csv, OfficeIMO.Excel.Csv.CsvExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Csv.ExcelCsvReport!
+static OfficeIMO.Excel.Csv.ExcelDocumentCsvExtensions.ImportCsv(this OfficeIMO.Excel.ExcelDocument! document, System.IO.Stream! stream, OfficeIMO.Excel.Csv.CsvExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Csv.ExcelCsvReport!
+static OfficeIMO.Excel.Csv.ExcelDocumentCsvExtensions.ImportCsv(this OfficeIMO.Excel.ExcelDocument! document, string! path, OfficeIMO.Excel.Csv.CsvExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Csv.ExcelCsvReport!
+static OfficeIMO.Excel.Csv.ExcelDocumentCsvExtensions.ImportCsvAsync(this OfficeIMO.Excel.ExcelDocument! document, System.IO.Stream! stream, OfficeIMO.Excel.Csv.CsvExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Excel.Csv.ExcelCsvReport!>!
+static OfficeIMO.Excel.Csv.ExcelDocumentCsvExtensions.ImportCsvAsync(this OfficeIMO.Excel.ExcelDocument! document, string! path, OfficeIMO.Excel.Csv.CsvExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Excel.Csv.ExcelCsvReport!>!
+static OfficeIMO.Excel.Csv.ExcelDocumentCsvExtensions.SaveAsExcel(this OfficeIMO.Csv.CsvDocument! csv, System.IO.Stream! stream, OfficeIMO.Excel.Csv.CsvExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Excel.Csv.ExcelDocumentCsvExtensions.SaveAsExcel(this OfficeIMO.Csv.CsvDocument! csv, string! path, OfficeIMO.Excel.Csv.CsvExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Excel.Csv.ExcelDocumentCsvExtensions.SaveAsExcelAsync(this OfficeIMO.Csv.CsvDocument! csv, System.IO.Stream! stream, OfficeIMO.Excel.Csv.CsvExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Excel.Csv.ExcelDocumentCsvExtensions.SaveAsExcelAsync(this OfficeIMO.Csv.CsvDocument! csv, string! path, OfficeIMO.Excel.Csv.CsvExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Excel.Csv.ExcelDocumentCsvExtensions.ToExcel(this OfficeIMO.Csv.CsvDocument! csv, OfficeIMO.Excel.Csv.CsvExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.ExcelDocument!
+static OfficeIMO.Excel.Csv.ExcelDocumentCsvExtensions.ToExcelAsync(this OfficeIMO.Csv.CsvDocument! csv, OfficeIMO.Excel.Csv.CsvExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Excel.ExcelDocument!>!>!
+static OfficeIMO.Excel.Csv.ExcelSheetCsvExtensions.ImportCsv(this OfficeIMO.Excel.ExcelSheet! sheet, OfficeIMO.Csv.CsvDocument! csv, OfficeIMO.Excel.Csv.CsvExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Csv.ExcelCsvReport!
+static OfficeIMO.Excel.Csv.ExcelSheetCsvExtensions.ImportCsv(this OfficeIMO.Excel.ExcelSheet! sheet, System.IO.Stream! stream, OfficeIMO.Excel.Csv.CsvExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Csv.ExcelCsvReport!
+static OfficeIMO.Excel.Csv.ExcelSheetCsvExtensions.ImportCsv(this OfficeIMO.Excel.ExcelSheet! sheet, string! path, OfficeIMO.Excel.Csv.CsvExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Csv.ExcelCsvReport!
+static OfficeIMO.Excel.Csv.ExcelSheetCsvExtensions.ImportCsvAsync(this OfficeIMO.Excel.ExcelSheet! sheet, System.IO.Stream! stream, OfficeIMO.Excel.Csv.CsvExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Excel.Csv.ExcelCsvReport!>!
+static OfficeIMO.Excel.Csv.ExcelSheetCsvExtensions.ImportCsvAsync(this OfficeIMO.Excel.ExcelSheet! sheet, string! path, OfficeIMO.Excel.Csv.CsvExcelExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Excel.Csv.ExcelCsvReport!>!
+static OfficeIMO.Excel.Csv.ExcelSheetCsvExtensions.SaveAsCsv(this OfficeIMO.Excel.ExcelSheet! sheet, System.IO.Stream! stream, OfficeIMO.Excel.Csv.ExcelCsvExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Excel.Csv.ExcelSheetCsvExtensions.SaveAsCsv(this OfficeIMO.Excel.ExcelSheet! sheet, string! path, OfficeIMO.Excel.Csv.ExcelCsvExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Excel.Csv.ExcelSheetCsvExtensions.SaveAsCsvAsync(this OfficeIMO.Excel.ExcelSheet! sheet, System.IO.Stream! stream, OfficeIMO.Excel.Csv.ExcelCsvExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Excel.Csv.ExcelSheetCsvExtensions.SaveAsCsvAsync(this OfficeIMO.Excel.ExcelSheet! sheet, string! path, OfficeIMO.Excel.Csv.ExcelCsvExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Excel.Csv.ExcelSheetCsvExtensions.ToCsv(this OfficeIMO.Excel.ExcelSheet! sheet, OfficeIMO.Excel.Csv.ExcelCsvExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Csv.CsvDocument!
+static OfficeIMO.Excel.Csv.ExcelSheetCsvExtensions.ToCsvAsync(this OfficeIMO.Excel.ExcelSheet! sheet, OfficeIMO.Excel.Csv.ExcelCsvExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Csv.CsvDocument!>!>!

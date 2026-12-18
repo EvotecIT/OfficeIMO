@@ -1,0 +1,18 @@
+#nullable enable
+OfficeIMO.Reader.Image.OfficeDocumentReaderBuilderImageExtensions
+OfficeIMO.Reader.Image.ReaderImageOptions
+OfficeIMO.Reader.Image.ReaderImageOptions.CreateOcrCandidate.get -> bool
+OfficeIMO.Reader.Image.ReaderImageOptions.CreateOcrCandidate.set -> void
+OfficeIMO.Reader.Image.ReaderImageOptions.IncludeAssetPayloads.get -> bool
+OfficeIMO.Reader.Image.ReaderImageOptions.IncludeAssetPayloads.set -> void
+OfficeIMO.Reader.Image.ReaderImageOptions.MetadataInspection.get -> OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions!
+OfficeIMO.Reader.Image.ReaderImageOptions.MetadataInspection.set -> void
+OfficeIMO.Reader.Image.ReaderImageOptions.ReaderImageOptions() -> void
+OfficeIMO.Reader.Image.ReaderImageOptionsFluent
+const OfficeIMO.Reader.Image.OfficeDocumentReaderBuilderImageExtensions.HandlerId = "officeimo.reader.image" -> string!
+static OfficeIMO.Reader.Image.OfficeDocumentReaderBuilderImageExtensions.AddImageHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.Image.ReaderImageOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.Image.OfficeDocumentReaderBuilderImageExtensions.DefaultMaxInputBytes.get -> long
+static OfficeIMO.Reader.Image.ReaderImageOptionsFluent.CreateOcrCandidate(this OfficeIMO.Reader.Image.ReaderImageOptions! readerImageOptions, bool value = true) -> OfficeIMO.Reader.Image.ReaderImageOptions!
+static OfficeIMO.Reader.Image.ReaderImageOptionsFluent.IncludeAssetPayloads(this OfficeIMO.Reader.Image.ReaderImageOptions! readerImageOptions, bool value = true) -> OfficeIMO.Reader.Image.ReaderImageOptions!
+static OfficeIMO.Reader.Image.ReaderImageOptionsFluent.MetadataInspection(this OfficeIMO.Reader.Image.ReaderImageOptions! readerImageOptions, OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions! value) -> OfficeIMO.Reader.Image.ReaderImageOptions!
+static OfficeIMO.Reader.Image.ReaderImageOptionsFluent.MetadataInspection(this OfficeIMO.Reader.Image.ReaderImageOptions! readerImageOptions, System.Action<OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions!>! configure) -> OfficeIMO.Reader.Image.ReaderImageOptions!

@@ -45,7 +45,7 @@ internal static partial class Fb2Reader {
             IReadOnlyList<ArchiveEntryData> entries = archive.ReadFiles(
                 entry => entry.Path.EndsWith(".fb2", StringComparison.OrdinalIgnoreCase), cancellationToken);
             if (entries.Count != 1) throw new InvalidDataException("An FB2.ZIP archive must contain exactly one FictionBook (.fb2) member.");
-            payload = entries[0].Data.ToArray();
+            payload = entries[0].Bytes.ToArray();
         } else {
             payload = OfficeStreamReader.ReadForwardBytes(source, cancellationToken, maxInputBytes);
         }

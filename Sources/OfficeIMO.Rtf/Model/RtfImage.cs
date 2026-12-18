@@ -18,8 +18,25 @@ public sealed partial class RtfImage : IRtfBlock, IRtfInline {
     /// <see cref="OfficeImageFormat.Unknown"/> for a picture type RTF readers may not recognize.</summary>
     public OfficeImageFormat Format { get; set; }
 
-    /// <summary>Raw image bytes.</summary>
-    public byte[] Data {
+    /// <summary>Returns a copy of the encoded image bytes.</summary>
+    public byte[] ToBytes() => (byte[])Data.Clone();
+
+    /// <summary>Opens a read-only stream over the encoded image bytes.</summary>
+    public Stream OpenRead() => new MemoryStream(Data, writable: false);
+
+    /// <summary>Replaces the picture's image in place. The desired size, scale, crop, layout and alternative text stay as they are;
+    /// <see cref="SourceWidth"/> and <see cref="SourceHeight"/> described the old image and are cleared.</summary>
+    /// <param name="imageBytes">The new encoded image. A BMP is stored as the DIB that RTF uses.</param>
+    /// <param name="format">The image format, or null to detect it from the bytes.</param>
+    /// <returns>The same picture.</returns>
+    public RtfImage ReplaceImage(byte[] imageBytes, OfficeImageFormat? format = null) {
+        ArgumentNullException.ThrowIfNull(imageBytes);
+        (Format, Data) = Normalize((byte[])imageBytes.Clone(), format);
+        SourceWidth = SourceHeight = null;
+        return this;
+    }
+
+    internal byte[] Data {
         get { if (_data == null) { _data = _deferredPayload!.ReadBytes(); _deferredPayload = null; } return _data; }
         set { _data = value; _deferredPayload = null; }
     }
@@ -62,7 +79,12 @@ public sealed partial class RtfImage : IRtfBlock, IRtfInline {
     /// <summary>Creates a picture from encoded image bytes, detecting the format unless the options name it.</summary>
     internal static RtfImage Create(byte[] bytes, OfficeLength? width, OfficeLength? height, RtfImageOptions? options) {
         ArgumentNullException.ThrowIfNull(bytes);
-        OfficeImageFormat format = options?.Format ?? Detect(bytes);
+        (OfficeImageFormat format, bytes) = Normalize(bytes, options?.Format);
+        return new RtfImage(format, bytes) { DesiredWidth = width, DesiredHeight = height, AltText = options?.AltText };
+    }
+
+    private static (OfficeImageFormat Format, byte[] Bytes) Normalize(byte[] bytes, OfficeImageFormat? requested) {
+        OfficeImageFormat format = requested ?? Detect(bytes);
         if (format == OfficeImageFormat.Bmp) {
             bytes = ToDib(bytes);
             format = OfficeImageFormat.Dib;
@@ -70,7 +92,7 @@ public sealed partial class RtfImage : IRtfBlock, IRtfInline {
         if (format is not (OfficeImageFormat.Png or OfficeImageFormat.Jpeg or OfficeImageFormat.Dib or OfficeImageFormat.Wmf or OfficeImageFormat.Emf or OfficeImageFormat.Unknown)) {
             throw new NotSupportedException("RTF stores PNG, JPEG, BMP (as DIB), WMF and EMF pictures, not " + format + ".");
         }
-        return new RtfImage(format, bytes) { DesiredWidth = width, DesiredHeight = height, AltText = options?.AltText };
+        return (format, bytes);
     }
 
     internal static byte[] ReadAll(string path) {

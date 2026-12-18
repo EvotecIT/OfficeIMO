@@ -1,0 +1,264 @@
+#nullable enable
+OfficeIMO.Invoicing.Pdf.InvoicePdfApproval
+OfficeIMO.Invoicing.Pdf.InvoicePdfApproval.Date.get -> System.DateTime?
+OfficeIMO.Invoicing.Pdf.InvoicePdfApproval.InvoicePdfApproval(string! label, string! name, string? role = null, System.DateTime? date = null) -> void
+OfficeIMO.Invoicing.Pdf.InvoicePdfApproval.Label.get -> string!
+OfficeIMO.Invoicing.Pdf.InvoicePdfApproval.Name.get -> string!
+OfficeIMO.Invoicing.Pdf.InvoicePdfApproval.Role.get -> string?
+OfficeIMO.Invoicing.Pdf.InvoicePdfCodeDisplay
+OfficeIMO.Invoicing.Pdf.InvoicePdfCodeDisplay.Code = 0 -> OfficeIMO.Invoicing.Pdf.InvoicePdfCodeDisplay
+OfficeIMO.Invoicing.Pdf.InvoicePdfCodeDisplay.CodeAndDescription = 2 -> OfficeIMO.Invoicing.Pdf.InvoicePdfCodeDisplay
+OfficeIMO.Invoicing.Pdf.InvoicePdfCodeDisplay.Description = 1 -> OfficeIMO.Invoicing.Pdf.InvoicePdfCodeDisplay
+OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptions
+OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptions.Clone() -> OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptions!
+OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptions.EmbedInvoiceXml.get -> bool
+OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptions.EmbedInvoiceXml.set -> void
+OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptions.InvoicePdfExportOptions() -> void
+OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptions.PdfOptions.get -> OfficeIMO.Pdf.PdfCreateOptions!
+OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptions.PdfOptions.set -> void
+OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptionsFluent
+OfficeIMO.Invoicing.Pdf.InvoicePdfLanguagePack
+OfficeIMO.Invoicing.Pdf.InvoicePdfLanguagePack.Culture.get -> System.Globalization.CultureInfo!
+OfficeIMO.Invoicing.Pdf.InvoicePdfLanguagePack.GetPaymentDescription(string! code) -> string?
+OfficeIMO.Invoicing.Pdf.InvoicePdfLanguagePack.GetUnitDescription(string! code) -> string?
+OfficeIMO.Invoicing.Pdf.InvoicePdfLanguagePack.WithCodeDescriptions(System.Collections.Generic.IReadOnlyDictionary<string!, string!>? units = null, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? payments = null) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLanguagePack!
+OfficeIMO.Invoicing.Pdf.InvoicePdfLanguagePack.this[OfficeIMO.Invoicing.Pdf.InvoicePdfText text].get -> string!
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.Approvals.get -> System.Collections.Generic.IList<OfficeIMO.Invoicing.Pdf.InvoicePdfApproval!>!
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.Clone() -> OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions!
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.CompactDetails.get -> bool
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.CompactDetails.set -> void
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.DateFormat.get -> string!
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.DateFormat.set -> void
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.FormattingCulture.get -> System.Globalization.CultureInfo!
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.FormattingCulture.set -> void
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.IncludePageIdentity.get -> bool
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.IncludePageIdentity.set -> void
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.InvoicePdfLayoutOptions() -> void
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.LabelSeparator.get -> string!
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.LabelSeparator.set -> void
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.Languages.get -> System.Collections.Generic.IList<OfficeIMO.Invoicing.Pdf.InvoicePdfLanguagePack!>!
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.LineColumns.get -> System.Collections.Generic.IList<OfficeIMO.Invoicing.Pdf.InvoicePdfLineColumn>!
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.LogoAltText.get -> string?
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.LogoAltText.set -> void
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.LogoBytes.get -> byte[]?
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.LogoBytes.set -> void
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.LogoFit.get -> OfficeIMO.OfficeImageFit
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.LogoFit.set -> void
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.LogoHeight.get -> double
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.LogoHeight.set -> void
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.LogoWidth.get -> double
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.LogoWidth.set -> void
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.MaxInvoiceLines.get -> int
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.MaxInvoiceLines.set -> void
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.MaxInvoiceXmlBytes.get -> int
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.MaxInvoiceXmlBytes.set -> void
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.MaxLineTextCharacters.get -> int
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.MaxLineTextCharacters.set -> void
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.PaymentCodeDisplay.get -> OfficeIMO.Invoicing.Pdf.InvoicePdfCodeDisplay
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.PaymentCodeDisplay.set -> void
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.Theme.get -> OfficeIMO.Invoicing.Pdf.InvoicePdfTheme?
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.Theme.set -> void
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.UnitCodeDisplay.get -> OfficeIMO.Invoicing.Pdf.InvoicePdfCodeDisplay
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.UnitCodeDisplay.set -> void
+OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent
+OfficeIMO.Invoicing.Pdf.InvoicePdfLineColumn
+OfficeIMO.Invoicing.Pdf.InvoicePdfLineColumn.AccountingReference = 12 -> OfficeIMO.Invoicing.Pdf.InvoicePdfLineColumn
+OfficeIMO.Invoicing.Pdf.InvoicePdfLineColumn.BuyerItem = 10 -> OfficeIMO.Invoicing.Pdf.InvoicePdfLineColumn
+OfficeIMO.Invoicing.Pdf.InvoicePdfLineColumn.Description = 7 -> OfficeIMO.Invoicing.Pdf.InvoicePdfLineColumn
+OfficeIMO.Invoicing.Pdf.InvoicePdfLineColumn.GrossPrice = 13 -> OfficeIMO.Invoicing.Pdf.InvoicePdfLineColumn
+OfficeIMO.Invoicing.Pdf.InvoicePdfLineColumn.Item = 0 -> OfficeIMO.Invoicing.Pdf.InvoicePdfLineColumn
+OfficeIMO.Invoicing.Pdf.InvoicePdfLineColumn.LineIdentifier = 6 -> OfficeIMO.Invoicing.Pdf.InvoicePdfLineColumn
+OfficeIMO.Invoicing.Pdf.InvoicePdfLineColumn.NetAmount = 4 -> OfficeIMO.Invoicing.Pdf.InvoicePdfLineColumn
+OfficeIMO.Invoicing.Pdf.InvoicePdfLineColumn.NetPrice = 2 -> OfficeIMO.Invoicing.Pdf.InvoicePdfLineColumn
+OfficeIMO.Invoicing.Pdf.InvoicePdfLineColumn.Period = 8 -> OfficeIMO.Invoicing.Pdf.InvoicePdfLineColumn
+OfficeIMO.Invoicing.Pdf.InvoicePdfLineColumn.PriceDiscount = 14 -> OfficeIMO.Invoicing.Pdf.InvoicePdfLineColumn
+OfficeIMO.Invoicing.Pdf.InvoicePdfLineColumn.Quantity = 1 -> OfficeIMO.Invoicing.Pdf.InvoicePdfLineColumn
+OfficeIMO.Invoicing.Pdf.InvoicePdfLineColumn.SellerItem = 9 -> OfficeIMO.Invoicing.Pdf.InvoicePdfLineColumn
+OfficeIMO.Invoicing.Pdf.InvoicePdfLineColumn.StandardItem = 11 -> OfficeIMO.Invoicing.Pdf.InvoicePdfLineColumn
+OfficeIMO.Invoicing.Pdf.InvoicePdfLineColumn.Unit = 5 -> OfficeIMO.Invoicing.Pdf.InvoicePdfLineColumn
+OfficeIMO.Invoicing.Pdf.InvoicePdfLineColumn.Vat = 3 -> OfficeIMO.Invoicing.Pdf.InvoicePdfLineColumn
+OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Account = 71 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.AccountingReference = 36 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Allowance = 19 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Allowances = 21 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.AmountDue = 28 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Approvals = 80 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Base = 48 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.BusinessProcess = 58 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Buyer = 3 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.BuyerItem = 40 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.BuyerReference = 15 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Card = 75 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Charge = 18 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Charges = 22 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Classification = 42 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Contract = 52 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.CorrectedInvoice = 82 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.CreditNote = 1 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Creditor = 73 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Currency = 16 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.DebitedAccount = 74 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Delivery = 64 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Description = 87 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.DespatchAdvice = 54 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.DocumentAdjustments = 17 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.DocumentType = 59 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Due = 14 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.ElectronicAddress = 34 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Ending = 76 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Exemption = 12 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.From = 29 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.GrossPrice = 45 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Identifier = 32 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Invoice = 0 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.InvoicedObject = 57 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Issued = 13 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Item = 4 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.LegalRegistration = 33 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.LineIdentifier = 86 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.LineNetTotal = 20 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Location = 65 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Mandate = 72 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.NetAmount = 8 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.NetPrice = 6 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Notes = 77 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.ObjectIdentifier = 37 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.OrderLine = 35 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Origin = 41 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Page = 88 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.PageOf = 89 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.PartialInvoice = 81 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Payee = 66 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Payment = 68 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.PaymentMeans = 69 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.PaymentReference = 79 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Percentage = 49 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Period = 44 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.PrecedingInvoice = 61 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Prepaid = 26 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.PrepaymentInvoice = 83 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.PriceDiscount = 46 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Project = 53 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.PurchaseOrder = 50 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Quantity = 5 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.ReasonCode = 47 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.ReceivingAdvice = 55 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Reference = 70 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.References = 63 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Rounding = 27 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.SalesOrder = 51 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.SelfBilledInvoice = 84 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Seller = 2 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.SellerItem = 39 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.StandardItem = 38 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.SupportingDocuments = 78 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.TaxPoint = 60 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.TaxRepresentative = 67 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.TaxableAmount = 10 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Tender = 56 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.To = 31 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.TotalExcludingVat = 23 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.TotalIncludingVat = 25 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Unit = 85 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Until = 30 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Vat = 7 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.VatAccountingCurrency = 62 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.VatAmount = 11 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.VatCategory = 9 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.VatTotal = 24 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfText.Version = 43 -> OfficeIMO.Invoicing.Pdf.InvoicePdfText
+OfficeIMO.Invoicing.Pdf.InvoicePdfTheme
+OfficeIMO.Invoicing.Pdf.InvoicePdfTheme.Accent.get -> OfficeIMO.OfficeColor
+OfficeIMO.Invoicing.Pdf.InvoicePdfTheme.Accent.set -> void
+OfficeIMO.Invoicing.Pdf.InvoicePdfTheme.Border.get -> OfficeIMO.OfficeColor
+OfficeIMO.Invoicing.Pdf.InvoicePdfTheme.Border.set -> void
+OfficeIMO.Invoicing.Pdf.InvoicePdfTheme.CornerRadius.get -> double
+OfficeIMO.Invoicing.Pdf.InvoicePdfTheme.CornerRadius.set -> void
+OfficeIMO.Invoicing.Pdf.InvoicePdfTheme.InvoicePdfTheme() -> void
+OfficeIMO.Invoicing.Pdf.InvoicePdfTheme.MutedText.get -> OfficeIMO.OfficeColor
+OfficeIMO.Invoicing.Pdf.InvoicePdfTheme.MutedText.set -> void
+OfficeIMO.Invoicing.Pdf.InvoicePdfTheme.Surface.get -> OfficeIMO.OfficeColor
+OfficeIMO.Invoicing.Pdf.InvoicePdfTheme.Surface.set -> void
+OfficeIMO.Invoicing.Pdf.InvoicePdfTheme.Text.get -> OfficeIMO.OfficeColor
+OfficeIMO.Invoicing.Pdf.InvoicePdfTheme.Text.set -> void
+OfficeIMO.Invoicing.Pdf.InvoicePdfThemeFluent
+OfficeIMO.Invoicing.Pdf.PdfInvoiceDocument
+OfficeIMO.Invoicing.Pdf.PdfInvoiceDocument.Number.get -> string!
+OfficeIMO.Invoicing.Pdf.PdfInvoiceDocument.PayableAmount.get -> decimal
+OfficeIMO.Invoicing.Pdf.PdfInvoiceDocument.Profile.get -> OfficeIMO.Invoicing.InvoiceProfile
+OfficeIMO.Invoicing.Pdf.PdfInvoiceDocument.Release.get -> OfficeIMO.Invoicing.InvoiceSpecificationRelease
+OfficeIMO.Invoicing.Pdf.PdfInvoiceDocument.SaveAsPdf(System.IO.Stream! stream, OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Invoicing.Pdf.PdfInvoiceDocument.SaveAsPdf(string! path, OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Invoicing.Pdf.PdfInvoiceDocument.SaveAsPdfAsync(System.IO.Stream! stream, OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Invoicing.Pdf.PdfInvoiceDocument.SaveAsPdfAsync(string! path, OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Invoicing.Pdf.PdfInvoiceDocument.ToInvoice() -> OfficeIMO.Invoicing.Invoice!
+OfficeIMO.Invoicing.Pdf.PdfInvoiceDocument.ToPdf(OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Invoicing.Pdf.PdfInvoiceDocument.ToPdfAsync(OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Pdf.PdfDocument!>!>!
+OfficeIMO.Invoicing.Pdf.PdfInvoiceDocument.ToXmlBytes() -> byte[]!
+OfficeIMO.Invoicing.Pdf.PdfInvoicePresentation
+OfficeIMO.Invoicing.Pdf.PdfInvoicePresentationComparison
+OfficeIMO.Invoicing.Pdf.PdfInvoicePresentationComparison.Field.get -> OfficeIMO.Invoicing.Pdf.PdfInvoicePresentationField
+OfficeIMO.Invoicing.Pdf.PdfInvoicePresentationComparison.InvoiceValue.get -> string?
+OfficeIMO.Invoicing.Pdf.PdfInvoicePresentationComparison.PdfText.get -> string!
+OfficeIMO.Invoicing.Pdf.PdfInvoicePresentationComparison.Region.get -> OfficeIMO.Pdf.PdfPageRegion!
+OfficeIMO.Invoicing.Pdf.PdfInvoicePresentationComparison.Status.get -> OfficeIMO.Invoicing.Pdf.PdfInvoicePresentationStatus
+OfficeIMO.Invoicing.Pdf.PdfInvoicePresentationField
+OfficeIMO.Invoicing.Pdf.PdfInvoicePresentationField.BuyerName = 4 -> OfficeIMO.Invoicing.Pdf.PdfInvoicePresentationField
+OfficeIMO.Invoicing.Pdf.PdfInvoicePresentationField.Currency = 2 -> OfficeIMO.Invoicing.Pdf.PdfInvoicePresentationField
+OfficeIMO.Invoicing.Pdf.PdfInvoicePresentationField.IssueDate = 1 -> OfficeIMO.Invoicing.Pdf.PdfInvoicePresentationField
+OfficeIMO.Invoicing.Pdf.PdfInvoicePresentationField.Number = 0 -> OfficeIMO.Invoicing.Pdf.PdfInvoicePresentationField
+OfficeIMO.Invoicing.Pdf.PdfInvoicePresentationField.PayableAmount = 6 -> OfficeIMO.Invoicing.Pdf.PdfInvoicePresentationField
+OfficeIMO.Invoicing.Pdf.PdfInvoicePresentationField.SellerName = 3 -> OfficeIMO.Invoicing.Pdf.PdfInvoicePresentationField
+OfficeIMO.Invoicing.Pdf.PdfInvoicePresentationField.TaxInclusiveTotal = 5 -> OfficeIMO.Invoicing.Pdf.PdfInvoicePresentationField
+OfficeIMO.Invoicing.Pdf.PdfInvoicePresentationStatus
+OfficeIMO.Invoicing.Pdf.PdfInvoicePresentationStatus.Match = 0 -> OfficeIMO.Invoicing.Pdf.PdfInvoicePresentationStatus
+OfficeIMO.Invoicing.Pdf.PdfInvoicePresentationStatus.Mismatch = 1 -> OfficeIMO.Invoicing.Pdf.PdfInvoicePresentationStatus
+OfficeIMO.Invoicing.Pdf.PdfInvoicePresentationStatus.Unresolved = 2 -> OfficeIMO.Invoicing.Pdf.PdfInvoicePresentationStatus
+static OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptionsFluent.Configure(this OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptions! invoicePdfExportOptions, System.Action<OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptions!>! configure) -> OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptions!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptionsFluent.EmbedInvoiceXml(this OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptions! invoicePdfExportOptions, bool value = true) -> OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptions!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptionsFluent.FileConflict(this OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptions! invoicePdfExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptions!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptionsFluent.LossPolicy(this OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptions! invoicePdfExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptions!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptions! invoicePdfExportOptions, long value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptions!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptionsFluent.PdfOptions(this OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptions! invoicePdfExportOptions, OfficeIMO.Pdf.PdfCreateOptions! value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptions!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptionsFluent.PdfOptions(this OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptions! invoicePdfExportOptions, System.Action<OfficeIMO.Pdf.PdfCreateOptions!>! configure) -> OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptions!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptionsFluent.Progress(this OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptions! invoicePdfExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfExportOptions!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfLanguagePack.Create(string! cultureName, System.Collections.Generic.IReadOnlyDictionary<OfficeIMO.Invoicing.Pdf.InvoicePdfText, string!>! labels) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLanguagePack!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfLanguagePack.ForCulture(string! cultureName) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLanguagePack!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions.ForCultures(params string![]! cultureNames) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent.Approval(this OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions! invoicePdfLayoutOptions, OfficeIMO.Invoicing.Pdf.InvoicePdfApproval! item) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent.Approvals(this OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions! invoicePdfLayoutOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Invoicing.Pdf.InvoicePdfApproval!>! items) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent.CompactDetails(this OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions! invoicePdfLayoutOptions, bool value = true) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent.DateFormat(this OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions! invoicePdfLayoutOptions, string! value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent.FormattingCulture(this OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions! invoicePdfLayoutOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent.FormattingCulture(this OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions! invoicePdfLayoutOptions, System.Globalization.CultureInfo! value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent.IncludePageIdentity(this OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions! invoicePdfLayoutOptions, bool value = true) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent.LabelSeparator(this OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions! invoicePdfLayoutOptions, string! value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent.Language(this OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions! invoicePdfLayoutOptions, OfficeIMO.Invoicing.Pdf.InvoicePdfLanguagePack! item) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent.Languages(this OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions! invoicePdfLayoutOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Invoicing.Pdf.InvoicePdfLanguagePack!>! items) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent.LineColumn(this OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions! invoicePdfLayoutOptions, OfficeIMO.Invoicing.Pdf.InvoicePdfLineColumn item) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent.LineColumns(this OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions! invoicePdfLayoutOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Invoicing.Pdf.InvoicePdfLineColumn>! items) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent.LogoAltText(this OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions! invoicePdfLayoutOptions, string? value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent.LogoBytes(this OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions! invoicePdfLayoutOptions, byte[]? value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent.LogoFit(this OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions! invoicePdfLayoutOptions, OfficeIMO.OfficeImageFit value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent.LogoHeight(this OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions! invoicePdfLayoutOptions, double value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent.LogoWidth(this OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions! invoicePdfLayoutOptions, double value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent.MaxInvoiceLines(this OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions! invoicePdfLayoutOptions, int value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent.MaxInvoiceXmlBytes(this OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions! invoicePdfLayoutOptions, int value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent.MaxLineTextCharacters(this OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions! invoicePdfLayoutOptions, int value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent.PaymentCodeDisplay(this OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions! invoicePdfLayoutOptions, OfficeIMO.Invoicing.Pdf.InvoicePdfCodeDisplay value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent.Theme(this OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions! invoicePdfLayoutOptions, OfficeIMO.Invoicing.Pdf.InvoicePdfTheme? value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent.Theme(this OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions! invoicePdfLayoutOptions, System.Action<OfficeIMO.Invoicing.Pdf.InvoicePdfTheme!>! configure) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptionsFluent.UnitCodeDisplay(this OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions! invoicePdfLayoutOptions, OfficeIMO.Invoicing.Pdf.InvoicePdfCodeDisplay value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfTheme.Modern(OfficeIMO.OfficeColor accent) -> OfficeIMO.Invoicing.Pdf.InvoicePdfTheme!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfThemeFluent.Accent(this OfficeIMO.Invoicing.Pdf.InvoicePdfTheme! invoicePdfTheme, OfficeIMO.OfficeColor value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfTheme!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfThemeFluent.Border(this OfficeIMO.Invoicing.Pdf.InvoicePdfTheme! invoicePdfTheme, OfficeIMO.OfficeColor value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfTheme!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfThemeFluent.CornerRadius(this OfficeIMO.Invoicing.Pdf.InvoicePdfTheme! invoicePdfTheme, double value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfTheme!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfThemeFluent.MutedText(this OfficeIMO.Invoicing.Pdf.InvoicePdfTheme! invoicePdfTheme, OfficeIMO.OfficeColor value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfTheme!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfThemeFluent.Surface(this OfficeIMO.Invoicing.Pdf.InvoicePdfTheme! invoicePdfTheme, OfficeIMO.OfficeColor value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfTheme!
+static OfficeIMO.Invoicing.Pdf.InvoicePdfThemeFluent.Text(this OfficeIMO.Invoicing.Pdf.InvoicePdfTheme! invoicePdfTheme, OfficeIMO.OfficeColor value) -> OfficeIMO.Invoicing.Pdf.InvoicePdfTheme!
+static OfficeIMO.Invoicing.Pdf.PdfInvoiceDocument.Create(OfficeIMO.Invoicing.Invoice! invoice, OfficeIMO.Invoicing.InvoiceXmlOptions! contract, OfficeIMO.Invoicing.Pdf.InvoicePdfLayoutOptions? layout = null) -> OfficeIMO.Invoicing.Pdf.PdfInvoiceDocument!
+static OfficeIMO.Invoicing.Pdf.PdfInvoiceDocument.DefaultMaxGeneratedOutputBytes.get -> long
+static OfficeIMO.Invoicing.Pdf.PdfInvoiceDocument.DefaultMaxGeneratedPages.get -> int
+static OfficeIMO.Invoicing.Pdf.PdfInvoicePresentation.CompareText(OfficeIMO.Pdf.PdfDocument! document, System.Collections.Generic.IReadOnlyDictionary<OfficeIMO.Invoicing.Pdf.PdfInvoicePresentationField, OfficeIMO.Pdf.PdfPageRegion!>! fields, System.Globalization.CultureInfo! culture) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Invoicing.Pdf.PdfInvoicePresentationComparison!>!

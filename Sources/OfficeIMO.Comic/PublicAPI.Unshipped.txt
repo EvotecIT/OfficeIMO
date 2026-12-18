@@ -1,0 +1,40 @@
+#nullable enable
+OfficeIMO.Comic.ComicCbzExportOptions
+OfficeIMO.Comic.ComicCbzExportOptions.Clone() -> OfficeIMO.Comic.ComicCbzExportOptions!
+OfficeIMO.Comic.ComicCbzExportOptions.ComicCbzExportOptions() -> void
+OfficeIMO.Comic.ComicCbzExportOptionsFluent
+OfficeIMO.Comic.ComicDocument
+OfficeIMO.Comic.ComicDocument.Dispose() -> void
+OfficeIMO.Comic.ComicDocument.Format.get -> string!
+OfficeIMO.Comic.ComicDocument.PageCount.get -> int
+OfficeIMO.Comic.ComicDocument.SaveAsCbz(System.IO.Stream! stream, OfficeIMO.Comic.ComicCbzExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Comic.ComicDocument.SaveAsCbz(string! path, OfficeIMO.Comic.ComicCbzExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Comic.ComicDocument.SaveAsCbzAsync(System.IO.Stream! stream, OfficeIMO.Comic.ComicCbzExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Comic.ComicDocument.SaveAsCbzAsync(string! path, OfficeIMO.Comic.ComicCbzExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Comic.ComicDocument.SourceName.get -> string!
+OfficeIMO.Comic.ComicDocument.ToEpub(OfficeIMO.Epub.EpubConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Epub.EpubPublication!
+OfficeIMO.Comic.ComicLoadOptions
+OfficeIMO.Comic.ComicLoadOptions.ComicLoadOptions() -> void
+OfficeIMO.Comic.ComicLoadOptions.MaxInputBytes.get -> long
+OfficeIMO.Comic.ComicLoadOptions.MaxInputBytes.set -> void
+OfficeIMO.Comic.ComicLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
+OfficeIMO.Comic.ComicLoadOptions.OnReport.set -> void
+OfficeIMO.Comic.ComicLoadOptions.Password.get -> string?
+OfficeIMO.Comic.ComicLoadOptions.Password.set -> void
+OfficeIMO.Comic.ComicLoadOptions.SourceName.get -> string?
+OfficeIMO.Comic.ComicLoadOptions.SourceName.set -> void
+OfficeIMO.Comic.ComicLoadOptionsFluent
+static OfficeIMO.Comic.ComicCbzExportOptionsFluent.Configure(this OfficeIMO.Comic.ComicCbzExportOptions! comicCbzExportOptions, System.Action<OfficeIMO.Comic.ComicCbzExportOptions!>! configure) -> OfficeIMO.Comic.ComicCbzExportOptions!
+static OfficeIMO.Comic.ComicCbzExportOptionsFluent.FileConflict(this OfficeIMO.Comic.ComicCbzExportOptions! comicCbzExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Comic.ComicCbzExportOptions!
+static OfficeIMO.Comic.ComicCbzExportOptionsFluent.LossPolicy(this OfficeIMO.Comic.ComicCbzExportOptions! comicCbzExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Comic.ComicCbzExportOptions!
+static OfficeIMO.Comic.ComicCbzExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Comic.ComicCbzExportOptions! comicCbzExportOptions, long value) -> OfficeIMO.Comic.ComicCbzExportOptions!
+static OfficeIMO.Comic.ComicCbzExportOptionsFluent.Progress(this OfficeIMO.Comic.ComicCbzExportOptions! comicCbzExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Comic.ComicCbzExportOptions!
+static OfficeIMO.Comic.ComicDocument.Load(System.IO.Stream! stream, OfficeIMO.Comic.ComicLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Comic.ComicDocument!
+static OfficeIMO.Comic.ComicDocument.Load(string! path, OfficeIMO.Comic.ComicLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Comic.ComicDocument!
+static OfficeIMO.Comic.ComicDocument.LoadAsync(System.IO.Stream! stream, OfficeIMO.Comic.ComicLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Comic.ComicDocument!>!
+static OfficeIMO.Comic.ComicDocument.LoadAsync(string! path, OfficeIMO.Comic.ComicLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Comic.ComicDocument!>!
+static OfficeIMO.Comic.ComicDocument.LoadRar5Volumes(System.Collections.Generic.IReadOnlyList<System.IO.Stream!>! volumes, OfficeIMO.Comic.ComicLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Comic.ComicDocument!
+static OfficeIMO.Comic.ComicLoadOptionsFluent.Configure(this OfficeIMO.Comic.ComicLoadOptions! comicLoadOptions, System.Action<OfficeIMO.Comic.ComicLoadOptions!>! configure) -> OfficeIMO.Comic.ComicLoadOptions!
+static OfficeIMO.Comic.ComicLoadOptionsFluent.MaxInputBytes(this OfficeIMO.Comic.ComicLoadOptions! comicLoadOptions, long value) -> OfficeIMO.Comic.ComicLoadOptions!
+static OfficeIMO.Comic.ComicLoadOptionsFluent.Password(this OfficeIMO.Comic.ComicLoadOptions! comicLoadOptions, string? value) -> OfficeIMO.Comic.ComicLoadOptions!
+static OfficeIMO.Comic.ComicLoadOptionsFluent.SourceName(this OfficeIMO.Comic.ComicLoadOptions! comicLoadOptions, string? value) -> OfficeIMO.Comic.ComicLoadOptions!

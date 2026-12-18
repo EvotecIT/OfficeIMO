@@ -257,7 +257,7 @@ public sealed class PdfClippedImageImportTests {
         using (RtfDocument rtf = logical.ToRtf()) {
             RtfImage picture = Assert.IsType<RtfImage>(Assert.Single(rtf.Paragraphs.SelectMany(static paragraph => paragraph.Inlines)));
             Assert.Equal(OfficeImageFormat.Png, picture.Format);
-            AssertPixels(picture.Data, width, height, left, right);
+            AssertPixels(picture.ToBytes(), width, height, left, right);
         }
 
         PdfPowerPointConversionResult powerPoint = logical.ConvertToPowerPointWithEvidence(PdfPowerPointExportOptions.CreateEditableContent());

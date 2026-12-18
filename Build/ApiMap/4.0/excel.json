@@ -2083,6 +2083,24 @@
         "ExcelRange.Color"
       ],
       "replacement": "Use `new ExcelRichTextRun(text)`. Set `Color`, `FontFamily` or `FontSize` to null to clear that local setting. Reading `ExcelCellStyleInfo.FontColor` still gives the resolved style color. For rich text, null removes the local underline override and None disables inherited underline. Column spacers use the report theme when no positive row count is supplied."
+    },
+    {
+      "id": "excel-writer-table-async",
+      "title": "Asynchronous rows use `WriteTableAsync`",
+      "action": "rename",
+      "old": [
+        "ExcelWorkbookWriter.WriteTable<T>(string, IAsyncEnumerable<T>, CancellationToken)",
+        "ExcelWorkbookWriter.WriteTable<T>(string, IAsyncEnumerable<T>, IReadOnlyList<string>, Action<ExcelTabularRowWriter, T>, CancellationToken)"
+      ],
+      "new": [
+        "ExcelWorkbookWriter.WriteTableAsync"
+      ],
+      "replacement": "Writing an `IAsyncEnumerable<T>` returns a task, so the method is now `WriteTableAsync`. The arguments are the same. `WriteTable` writes an `IEnumerable<T>`, `DataTable` or `IDataReader` and returns the result directly.",
+      "example": {
+        "language": "csharp",
+        "before": "await writer.WriteTable(\"Events\", GetEventsAsync());",
+        "after": "await writer.WriteTableAsync(\"Events\", GetEventsAsync());"
+      }
     }
   ]
 }

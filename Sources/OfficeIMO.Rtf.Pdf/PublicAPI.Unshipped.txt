@@ -1,0 +1,103 @@
+#nullable enable
+OfficeIMO.Rtf.Pdf.PdfRtfConversionReport
+OfficeIMO.Rtf.Pdf.PdfRtfConversionReport.Warnings.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfConversionWarning!>!
+OfficeIMO.Rtf.Pdf.PdfRtfExportOptions
+OfficeIMO.Rtf.Pdf.PdfRtfExportOptions.Clone() -> OfficeIMO.Rtf.Pdf.PdfRtfExportOptions!
+OfficeIMO.Rtf.Pdf.PdfRtfExportOptions.CreateHeadingStyles.get -> bool
+OfficeIMO.Rtf.Pdf.PdfRtfExportOptions.CreateHeadingStyles.set -> void
+OfficeIMO.Rtf.Pdf.PdfRtfExportOptions.ImportHeadings.get -> bool
+OfficeIMO.Rtf.Pdf.PdfRtfExportOptions.ImportHeadings.set -> void
+OfficeIMO.Rtf.Pdf.PdfRtfExportOptions.ImportLists.get -> bool
+OfficeIMO.Rtf.Pdf.PdfRtfExportOptions.ImportLists.set -> void
+OfficeIMO.Rtf.Pdf.PdfRtfExportOptions.IncludeEmptyPages.get -> bool
+OfficeIMO.Rtf.Pdf.PdfRtfExportOptions.IncludeEmptyPages.set -> void
+OfficeIMO.Rtf.Pdf.PdfRtfExportOptions.IncludeImages.get -> bool
+OfficeIMO.Rtf.Pdf.PdfRtfExportOptions.IncludeImages.set -> void
+OfficeIMO.Rtf.Pdf.PdfRtfExportOptions.IncludeMetadata.get -> bool
+OfficeIMO.Rtf.Pdf.PdfRtfExportOptions.IncludeMetadata.set -> void
+OfficeIMO.Rtf.Pdf.PdfRtfExportOptions.PdfRtfExportOptions() -> void
+OfficeIMO.Rtf.Pdf.PdfRtfExportOptions.PreservePageBreaks.get -> bool
+OfficeIMO.Rtf.Pdf.PdfRtfExportOptions.PreservePageBreaks.set -> void
+OfficeIMO.Rtf.Pdf.PdfRtfExportOptionsFluent
+OfficeIMO.Rtf.Pdf.RtfImageConversionExtensions
+OfficeIMO.Rtf.Pdf.RtfImageExportOptions
+OfficeIMO.Rtf.Pdf.RtfImageExportOptions.Clone() -> OfficeIMO.Rtf.Pdf.RtfImageExportOptions!
+OfficeIMO.Rtf.Pdf.RtfImageExportOptions.LayoutOptions.get -> OfficeIMO.Rtf.Pdf.RtfPdfExportOptions!
+OfficeIMO.Rtf.Pdf.RtfImageExportOptions.LayoutOptions.set -> void
+OfficeIMO.Rtf.Pdf.RtfImageExportOptions.RtfImageExportOptions() -> void
+OfficeIMO.Rtf.Pdf.RtfImageExportOptionsFluent
+OfficeIMO.Rtf.Pdf.RtfPdfContent
+OfficeIMO.Rtf.Pdf.RtfPdfContent.All = OfficeIMO.Rtf.Pdf.RtfPdfContent.Default | OfficeIMO.Rtf.Pdf.RtfPdfContent.HiddenText -> OfficeIMO.Rtf.Pdf.RtfPdfContent
+OfficeIMO.Rtf.Pdf.RtfPdfContent.Default = OfficeIMO.Rtf.Pdf.RtfPdfContent.Images | OfficeIMO.Rtf.Pdf.RtfPdfContent.Tables | OfficeIMO.Rtf.Pdf.RtfPdfContent.HeaderFooters | OfficeIMO.Rtf.Pdf.RtfPdfContent.Notes | OfficeIMO.Rtf.Pdf.RtfPdfContent.Metadata -> OfficeIMO.Rtf.Pdf.RtfPdfContent
+OfficeIMO.Rtf.Pdf.RtfPdfContent.HeaderFooters = 4 -> OfficeIMO.Rtf.Pdf.RtfPdfContent
+OfficeIMO.Rtf.Pdf.RtfPdfContent.HiddenText = 32 -> OfficeIMO.Rtf.Pdf.RtfPdfContent
+OfficeIMO.Rtf.Pdf.RtfPdfContent.Images = 1 -> OfficeIMO.Rtf.Pdf.RtfPdfContent
+OfficeIMO.Rtf.Pdf.RtfPdfContent.Metadata = 16 -> OfficeIMO.Rtf.Pdf.RtfPdfContent
+OfficeIMO.Rtf.Pdf.RtfPdfContent.None = 0 -> OfficeIMO.Rtf.Pdf.RtfPdfContent
+OfficeIMO.Rtf.Pdf.RtfPdfContent.Notes = 8 -> OfficeIMO.Rtf.Pdf.RtfPdfContent
+OfficeIMO.Rtf.Pdf.RtfPdfContent.Tables = 2 -> OfficeIMO.Rtf.Pdf.RtfPdfContent
+OfficeIMO.Rtf.Pdf.RtfPdfConverterExtensions
+OfficeIMO.Rtf.Pdf.RtfPdfExportOptions
+OfficeIMO.Rtf.Pdf.RtfPdfExportOptions.Clone() -> OfficeIMO.Rtf.Pdf.RtfPdfExportOptions!
+OfficeIMO.Rtf.Pdf.RtfPdfExportOptions.Content.get -> OfficeIMO.Rtf.Pdf.RtfPdfContent
+OfficeIMO.Rtf.Pdf.RtfPdfExportOptions.Content.set -> void
+OfficeIMO.Rtf.Pdf.RtfPdfExportOptions.DefaultImageHeight.get -> OfficeIMO.OfficeLength
+OfficeIMO.Rtf.Pdf.RtfPdfExportOptions.DefaultImageHeight.set -> void
+OfficeIMO.Rtf.Pdf.RtfPdfExportOptions.DefaultImageWidth.get -> OfficeIMO.OfficeLength
+OfficeIMO.Rtf.Pdf.RtfPdfExportOptions.DefaultImageWidth.set -> void
+OfficeIMO.Rtf.Pdf.RtfPdfExportOptions.ImageConverter.get -> System.Func<OfficeIMO.Rtf.RtfImage!, byte[]?>?
+OfficeIMO.Rtf.Pdf.RtfPdfExportOptions.ImageConverter.set -> void
+OfficeIMO.Rtf.Pdf.RtfPdfExportOptions.MaxSystemFontFamilies.get -> int
+OfficeIMO.Rtf.Pdf.RtfPdfExportOptions.MaxSystemFontFamilies.set -> void
+OfficeIMO.Rtf.Pdf.RtfPdfExportOptions.PdfOptions.get -> OfficeIMO.Pdf.PdfCreateOptions!
+OfficeIMO.Rtf.Pdf.RtfPdfExportOptions.PdfOptions.set -> void
+OfficeIMO.Rtf.Pdf.RtfPdfExportOptions.RtfPdfExportOptions() -> void
+OfficeIMO.Rtf.Pdf.RtfPdfExportOptionsFluent
+override OfficeIMO.Rtf.Pdf.PdfRtfConversionReport.HasLoss.get -> bool
+static OfficeIMO.Rtf.Pdf.PdfRtfExportOptionsFluent.Configure(this OfficeIMO.Rtf.Pdf.PdfRtfExportOptions! pdfRtfExportOptions, System.Action<OfficeIMO.Rtf.Pdf.PdfRtfExportOptions!>! configure) -> OfficeIMO.Rtf.Pdf.PdfRtfExportOptions!
+static OfficeIMO.Rtf.Pdf.PdfRtfExportOptionsFluent.CreateHeadingStyles(this OfficeIMO.Rtf.Pdf.PdfRtfExportOptions! pdfRtfExportOptions, bool value = true) -> OfficeIMO.Rtf.Pdf.PdfRtfExportOptions!
+static OfficeIMO.Rtf.Pdf.PdfRtfExportOptionsFluent.FileConflict(this OfficeIMO.Rtf.Pdf.PdfRtfExportOptions! pdfRtfExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Rtf.Pdf.PdfRtfExportOptions!
+static OfficeIMO.Rtf.Pdf.PdfRtfExportOptionsFluent.ImportHeadings(this OfficeIMO.Rtf.Pdf.PdfRtfExportOptions! pdfRtfExportOptions, bool value = true) -> OfficeIMO.Rtf.Pdf.PdfRtfExportOptions!
+static OfficeIMO.Rtf.Pdf.PdfRtfExportOptionsFluent.ImportLists(this OfficeIMO.Rtf.Pdf.PdfRtfExportOptions! pdfRtfExportOptions, bool value = true) -> OfficeIMO.Rtf.Pdf.PdfRtfExportOptions!
+static OfficeIMO.Rtf.Pdf.PdfRtfExportOptionsFluent.IncludeEmptyPages(this OfficeIMO.Rtf.Pdf.PdfRtfExportOptions! pdfRtfExportOptions, bool value = true) -> OfficeIMO.Rtf.Pdf.PdfRtfExportOptions!
+static OfficeIMO.Rtf.Pdf.PdfRtfExportOptionsFluent.IncludeImages(this OfficeIMO.Rtf.Pdf.PdfRtfExportOptions! pdfRtfExportOptions, bool value = true) -> OfficeIMO.Rtf.Pdf.PdfRtfExportOptions!
+static OfficeIMO.Rtf.Pdf.PdfRtfExportOptionsFluent.IncludeMetadata(this OfficeIMO.Rtf.Pdf.PdfRtfExportOptions! pdfRtfExportOptions, bool value = true) -> OfficeIMO.Rtf.Pdf.PdfRtfExportOptions!
+static OfficeIMO.Rtf.Pdf.PdfRtfExportOptionsFluent.LossPolicy(this OfficeIMO.Rtf.Pdf.PdfRtfExportOptions! pdfRtfExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Rtf.Pdf.PdfRtfExportOptions!
+static OfficeIMO.Rtf.Pdf.PdfRtfExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Rtf.Pdf.PdfRtfExportOptions! pdfRtfExportOptions, long value) -> OfficeIMO.Rtf.Pdf.PdfRtfExportOptions!
+static OfficeIMO.Rtf.Pdf.PdfRtfExportOptionsFluent.PreservePageBreaks(this OfficeIMO.Rtf.Pdf.PdfRtfExportOptions! pdfRtfExportOptions, bool value = true) -> OfficeIMO.Rtf.Pdf.PdfRtfExportOptions!
+static OfficeIMO.Rtf.Pdf.PdfRtfExportOptionsFluent.Progress(this OfficeIMO.Rtf.Pdf.PdfRtfExportOptions! pdfRtfExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Rtf.Pdf.PdfRtfExportOptions!
+static OfficeIMO.Rtf.Pdf.RtfImageConversionExtensions.SaveAsImages(this OfficeIMO.Rtf.RtfDocument! document, string! folderPath, OfficeIMO.Rtf.Pdf.RtfImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Rtf.Pdf.RtfImageConversionExtensions.SaveAsImagesAsync(this OfficeIMO.Rtf.RtfDocument! document, string! folderPath, OfficeIMO.Rtf.Pdf.RtfImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Rtf.Pdf.RtfImageConversionExtensions.ToImages(this OfficeIMO.Rtf.RtfDocument! document, OfficeIMO.Rtf.Pdf.RtfImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeImageExportResult!>!
+static OfficeIMO.Rtf.Pdf.RtfImageConversionExtensions.ToImagesAsync(this OfficeIMO.Rtf.RtfDocument! document, OfficeIMO.Rtf.Pdf.RtfImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeImageExportResult!>!>!>!
+static OfficeIMO.Rtf.Pdf.RtfImageExportOptionsFluent.Configure(this OfficeIMO.Rtf.Pdf.RtfImageExportOptions! rtfImageExportOptions, System.Action<OfficeIMO.Rtf.Pdf.RtfImageExportOptions!>! configure) -> OfficeIMO.Rtf.Pdf.RtfImageExportOptions!
+static OfficeIMO.Rtf.Pdf.RtfImageExportOptionsFluent.FileConflict(this OfficeIMO.Rtf.Pdf.RtfImageExportOptions! rtfImageExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Rtf.Pdf.RtfImageExportOptions!
+static OfficeIMO.Rtf.Pdf.RtfImageExportOptionsFluent.LayoutOptions(this OfficeIMO.Rtf.Pdf.RtfImageExportOptions! rtfImageExportOptions, OfficeIMO.Rtf.Pdf.RtfPdfExportOptions! value) -> OfficeIMO.Rtf.Pdf.RtfImageExportOptions!
+static OfficeIMO.Rtf.Pdf.RtfImageExportOptionsFluent.LayoutOptions(this OfficeIMO.Rtf.Pdf.RtfImageExportOptions! rtfImageExportOptions, System.Action<OfficeIMO.Rtf.Pdf.RtfPdfExportOptions!>! configure) -> OfficeIMO.Rtf.Pdf.RtfImageExportOptions!
+static OfficeIMO.Rtf.Pdf.RtfImageExportOptionsFluent.LossPolicy(this OfficeIMO.Rtf.Pdf.RtfImageExportOptions! rtfImageExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Rtf.Pdf.RtfImageExportOptions!
+static OfficeIMO.Rtf.Pdf.RtfImageExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Rtf.Pdf.RtfImageExportOptions! rtfImageExportOptions, long value) -> OfficeIMO.Rtf.Pdf.RtfImageExportOptions!
+static OfficeIMO.Rtf.Pdf.RtfImageExportOptionsFluent.Progress(this OfficeIMO.Rtf.Pdf.RtfImageExportOptions! rtfImageExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Rtf.Pdf.RtfImageExportOptions!
+static OfficeIMO.Rtf.Pdf.RtfPdfConverterExtensions.SaveAsPdf(this OfficeIMO.Rtf.RtfDocument! document, System.IO.Stream! stream, OfficeIMO.Rtf.Pdf.RtfPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Rtf.Pdf.RtfPdfConverterExtensions.SaveAsPdf(this OfficeIMO.Rtf.RtfDocument! document, string! path, OfficeIMO.Rtf.Pdf.RtfPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Rtf.Pdf.RtfPdfConverterExtensions.SaveAsPdfAsync(this OfficeIMO.Rtf.RtfDocument! document, System.IO.Stream! stream, OfficeIMO.Rtf.Pdf.RtfPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Rtf.Pdf.RtfPdfConverterExtensions.SaveAsPdfAsync(this OfficeIMO.Rtf.RtfDocument! document, string! path, OfficeIMO.Rtf.Pdf.RtfPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Rtf.Pdf.RtfPdfConverterExtensions.SaveAsRtf(this OfficeIMO.Pdf.PdfDocument! document, System.IO.Stream! stream, OfficeIMO.Rtf.Pdf.PdfRtfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Rtf.Pdf.RtfPdfConverterExtensions.SaveAsRtf(this OfficeIMO.Pdf.PdfDocument! document, string! path, OfficeIMO.Rtf.Pdf.PdfRtfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Rtf.Pdf.RtfPdfConverterExtensions.SaveAsRtfAsync(this OfficeIMO.Pdf.PdfDocument! document, System.IO.Stream! stream, OfficeIMO.Rtf.Pdf.PdfRtfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Rtf.Pdf.RtfPdfConverterExtensions.SaveAsRtfAsync(this OfficeIMO.Pdf.PdfDocument! document, string! path, OfficeIMO.Rtf.Pdf.PdfRtfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Rtf.Pdf.RtfPdfConverterExtensions.ToPdf(this OfficeIMO.Rtf.RtfDocument! document, OfficeIMO.Rtf.Pdf.RtfPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+static OfficeIMO.Rtf.Pdf.RtfPdfConverterExtensions.ToPdfAsync(this OfficeIMO.Rtf.RtfDocument! document, OfficeIMO.Rtf.Pdf.RtfPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Pdf.PdfDocument!>!>!
+static OfficeIMO.Rtf.Pdf.RtfPdfConverterExtensions.ToRtf(this OfficeIMO.Pdf.PdfDocument! document, OfficeIMO.Rtf.Pdf.PdfRtfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Rtf.RtfDocument!
+static OfficeIMO.Rtf.Pdf.RtfPdfConverterExtensions.ToRtfAsync(this OfficeIMO.Pdf.PdfDocument! document, OfficeIMO.Rtf.Pdf.PdfRtfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Rtf.RtfDocument!>!>!
+static OfficeIMO.Rtf.Pdf.RtfPdfExportOptions.DefaultMaxSystemFontFamilies.get -> int
+static OfficeIMO.Rtf.Pdf.RtfPdfExportOptionsFluent.Configure(this OfficeIMO.Rtf.Pdf.RtfPdfExportOptions! rtfPdfExportOptions, System.Action<OfficeIMO.Rtf.Pdf.RtfPdfExportOptions!>! configure) -> OfficeIMO.Rtf.Pdf.RtfPdfExportOptions!
+static OfficeIMO.Rtf.Pdf.RtfPdfExportOptionsFluent.Content(this OfficeIMO.Rtf.Pdf.RtfPdfExportOptions! rtfPdfExportOptions, OfficeIMO.Rtf.Pdf.RtfPdfContent value) -> OfficeIMO.Rtf.Pdf.RtfPdfExportOptions!
+static OfficeIMO.Rtf.Pdf.RtfPdfExportOptionsFluent.DefaultImageHeight(this OfficeIMO.Rtf.Pdf.RtfPdfExportOptions! rtfPdfExportOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Rtf.Pdf.RtfPdfExportOptions!
+static OfficeIMO.Rtf.Pdf.RtfPdfExportOptionsFluent.DefaultImageWidth(this OfficeIMO.Rtf.Pdf.RtfPdfExportOptions! rtfPdfExportOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Rtf.Pdf.RtfPdfExportOptions!
+static OfficeIMO.Rtf.Pdf.RtfPdfExportOptionsFluent.FileConflict(this OfficeIMO.Rtf.Pdf.RtfPdfExportOptions! rtfPdfExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Rtf.Pdf.RtfPdfExportOptions!
+static OfficeIMO.Rtf.Pdf.RtfPdfExportOptionsFluent.LossPolicy(this OfficeIMO.Rtf.Pdf.RtfPdfExportOptions! rtfPdfExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Rtf.Pdf.RtfPdfExportOptions!
+static OfficeIMO.Rtf.Pdf.RtfPdfExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Rtf.Pdf.RtfPdfExportOptions! rtfPdfExportOptions, long value) -> OfficeIMO.Rtf.Pdf.RtfPdfExportOptions!
+static OfficeIMO.Rtf.Pdf.RtfPdfExportOptionsFluent.MaxSystemFontFamilies(this OfficeIMO.Rtf.Pdf.RtfPdfExportOptions! rtfPdfExportOptions, int value) -> OfficeIMO.Rtf.Pdf.RtfPdfExportOptions!
+static OfficeIMO.Rtf.Pdf.RtfPdfExportOptionsFluent.PdfOptions(this OfficeIMO.Rtf.Pdf.RtfPdfExportOptions! rtfPdfExportOptions, OfficeIMO.Pdf.PdfCreateOptions! value) -> OfficeIMO.Rtf.Pdf.RtfPdfExportOptions!
+static OfficeIMO.Rtf.Pdf.RtfPdfExportOptionsFluent.PdfOptions(this OfficeIMO.Rtf.Pdf.RtfPdfExportOptions! rtfPdfExportOptions, System.Action<OfficeIMO.Pdf.PdfCreateOptions!>! configure) -> OfficeIMO.Rtf.Pdf.RtfPdfExportOptions!
+static OfficeIMO.Rtf.Pdf.RtfPdfExportOptionsFluent.Progress(this OfficeIMO.Rtf.Pdf.RtfPdfExportOptions! rtfPdfExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Rtf.Pdf.RtfPdfExportOptions!

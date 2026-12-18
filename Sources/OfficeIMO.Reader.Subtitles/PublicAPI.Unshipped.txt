@@ -1,0 +1,20 @@
+#nullable enable
+OfficeIMO.Reader.Subtitles.OfficeDocumentReaderBuilderSubtitleExtensions
+OfficeIMO.Reader.Subtitles.ReaderSubtitleOptions
+OfficeIMO.Reader.Subtitles.ReaderSubtitleOptions.IncludeTimestampsInMarkdown.get -> bool
+OfficeIMO.Reader.Subtitles.ReaderSubtitleOptions.IncludeTimestampsInMarkdown.set -> void
+OfficeIMO.Reader.Subtitles.ReaderSubtitleOptions.MaxCueCharacters.get -> int
+OfficeIMO.Reader.Subtitles.ReaderSubtitleOptions.MaxCueCharacters.set -> void
+OfficeIMO.Reader.Subtitles.ReaderSubtitleOptions.MaxCues.get -> int
+OfficeIMO.Reader.Subtitles.ReaderSubtitleOptions.MaxCues.set -> void
+OfficeIMO.Reader.Subtitles.ReaderSubtitleOptions.ReaderSubtitleOptions() -> void
+OfficeIMO.Reader.Subtitles.ReaderSubtitleOptions.StripCueMarkup.get -> bool
+OfficeIMO.Reader.Subtitles.ReaderSubtitleOptions.StripCueMarkup.set -> void
+OfficeIMO.Reader.Subtitles.ReaderSubtitleOptionsFluent
+const OfficeIMO.Reader.Subtitles.OfficeDocumentReaderBuilderSubtitleExtensions.HandlerId = "officeimo.reader.subtitles" -> string!
+static OfficeIMO.Reader.Subtitles.OfficeDocumentReaderBuilderSubtitleExtensions.AddSubtitleHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.Subtitles.ReaderSubtitleOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.Subtitles.OfficeDocumentReaderBuilderSubtitleExtensions.DefaultMaxInputBytes.get -> long
+static OfficeIMO.Reader.Subtitles.ReaderSubtitleOptionsFluent.IncludeTimestampsInMarkdown(this OfficeIMO.Reader.Subtitles.ReaderSubtitleOptions! readerSubtitleOptions, bool value = true) -> OfficeIMO.Reader.Subtitles.ReaderSubtitleOptions!
+static OfficeIMO.Reader.Subtitles.ReaderSubtitleOptionsFluent.MaxCueCharacters(this OfficeIMO.Reader.Subtitles.ReaderSubtitleOptions! readerSubtitleOptions, int value) -> OfficeIMO.Reader.Subtitles.ReaderSubtitleOptions!
+static OfficeIMO.Reader.Subtitles.ReaderSubtitleOptionsFluent.MaxCues(this OfficeIMO.Reader.Subtitles.ReaderSubtitleOptions! readerSubtitleOptions, int value) -> OfficeIMO.Reader.Subtitles.ReaderSubtitleOptions!
+static OfficeIMO.Reader.Subtitles.ReaderSubtitleOptionsFluent.StripCueMarkup(this OfficeIMO.Reader.Subtitles.ReaderSubtitleOptions! readerSubtitleOptions, bool value = true) -> OfficeIMO.Reader.Subtitles.ReaderSubtitleOptions!

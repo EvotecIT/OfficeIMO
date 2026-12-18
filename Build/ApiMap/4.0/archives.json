@@ -180,7 +180,15 @@
       "id": "archive-entry-data",
       "title": "Archive entry data",
       "action": "change",
-      "replacement": "`ArchiveEntryData.Data` is `ReadOnlyMemory<byte>` instead of `byte[]`; call `.ToArray()` or `.Span` where an array was used. `RelativePath` → `Entry.Path`."
+      "replacement": "The payload is `ArchiveEntryData.Bytes`, a `ReadOnlyMemory<byte>` instead of a `byte[]` named `Data`; call `.ToArray()` or `.Span` where an array was used. `RelativePath` → `Entry.Path`.",
+      "old": [
+        "ArchiveEntryData.Data",
+        "ArchiveEntryData.RelativePath"
+      ],
+      "new": [
+        "ArchiveEntryData.Bytes",
+        "ArchiveEntryData.Entry"
+      ]
     },
     {
       "id": "archiveformat",

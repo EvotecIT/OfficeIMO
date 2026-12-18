@@ -1,0 +1,21 @@
+#nullable enable
+OfficeIMO.Fb2.Fb2Document
+OfficeIMO.Fb2.Fb2Document.Dispose() -> void
+OfficeIMO.Fb2.Fb2Document.SourceName.get -> string!
+OfficeIMO.Fb2.Fb2Document.ToEpub(OfficeIMO.Epub.EpubConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Epub.EpubPublication!
+OfficeIMO.Fb2.Fb2LoadOptions
+OfficeIMO.Fb2.Fb2LoadOptions.Fb2LoadOptions() -> void
+OfficeIMO.Fb2.Fb2LoadOptions.MaxInputBytes.get -> long
+OfficeIMO.Fb2.Fb2LoadOptions.MaxInputBytes.set -> void
+OfficeIMO.Fb2.Fb2LoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
+OfficeIMO.Fb2.Fb2LoadOptions.OnReport.set -> void
+OfficeIMO.Fb2.Fb2LoadOptions.SourceName.get -> string?
+OfficeIMO.Fb2.Fb2LoadOptions.SourceName.set -> void
+OfficeIMO.Fb2.Fb2LoadOptionsFluent
+static OfficeIMO.Fb2.Fb2Document.Load(System.IO.Stream! stream, OfficeIMO.Fb2.Fb2LoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Fb2.Fb2Document!
+static OfficeIMO.Fb2.Fb2Document.Load(string! path, OfficeIMO.Fb2.Fb2LoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Fb2.Fb2Document!
+static OfficeIMO.Fb2.Fb2Document.LoadAsync(System.IO.Stream! stream, OfficeIMO.Fb2.Fb2LoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Fb2.Fb2Document!>!
+static OfficeIMO.Fb2.Fb2Document.LoadAsync(string! path, OfficeIMO.Fb2.Fb2LoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Fb2.Fb2Document!>!
+static OfficeIMO.Fb2.Fb2LoadOptionsFluent.Configure(this OfficeIMO.Fb2.Fb2LoadOptions! fb2LoadOptions, System.Action<OfficeIMO.Fb2.Fb2LoadOptions!>! configure) -> OfficeIMO.Fb2.Fb2LoadOptions!
+static OfficeIMO.Fb2.Fb2LoadOptionsFluent.MaxInputBytes(this OfficeIMO.Fb2.Fb2LoadOptions! fb2LoadOptions, long value) -> OfficeIMO.Fb2.Fb2LoadOptions!
+static OfficeIMO.Fb2.Fb2LoadOptionsFluent.SourceName(this OfficeIMO.Fb2.Fb2LoadOptions! fb2LoadOptions, string? value) -> OfficeIMO.Fb2.Fb2LoadOptions!

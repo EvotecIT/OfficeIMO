@@ -1,0 +1,146 @@
+#nullable enable
+OfficeIMO.Reader.Email.EmailAddressBookEntryReader
+OfficeIMO.Reader.Email.EmailStoreItemReader
+OfficeIMO.Reader.Email.OfficeDocumentReaderBuilderEmailAddressBookExtensions
+OfficeIMO.Reader.Email.OfficeDocumentReaderBuilderEmailExtensions
+OfficeIMO.Reader.Email.OfficeDocumentReaderBuilderEmailStoreExtensions
+OfficeIMO.Reader.Email.OfficeDocumentReaderBuilderMhtmlExtensions
+OfficeIMO.Reader.Email.OfficeDocumentReaderEmailAddressBookExtensions
+OfficeIMO.Reader.Email.OfficeDocumentReaderEmailStoreExtensions
+OfficeIMO.Reader.Email.ReaderEmailAddressBookEntryResult
+OfficeIMO.Reader.Email.ReaderEmailAddressBookEntryResult.Chunks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderChunk!>!
+OfficeIMO.Reader.Email.ReaderEmailAddressBookEntryResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!
+OfficeIMO.Reader.Email.ReaderEmailAddressBookEntryResult.EntryDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!
+OfficeIMO.Reader.Email.ReaderEmailAddressBookEntryResult.LogicalPath.get -> string!
+OfficeIMO.Reader.Email.ReaderEmailAddressBookEntryResult.Reference.get -> OfficeIMO.Email.AddressBook.OfflineAddressBookEntryReference!
+OfficeIMO.Reader.Email.ReaderEmailAddressBookEntryResult.SessionDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!
+OfficeIMO.Reader.Email.ReaderEmailAddressBookEntryResult.Succeeded.get -> bool
+OfficeIMO.Reader.Email.ReaderEmailAddressBookEntryResult.Summary.get -> OfficeIMO.Email.AddressBook.OfflineAddressBookEntrySummary?
+OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions
+OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions.AddressBookOptions.get -> OfficeIMO.Email.AddressBook.OfflineAddressBookReaderOptions?
+OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions.AddressBookOptions.set -> void
+OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions.AddressListId.get -> string?
+OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions.AddressListId.set -> void
+OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions.ComputeSourceHash.get -> bool
+OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions.ComputeSourceHash.set -> void
+OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions.ContinueOnEntryError.get -> bool
+OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions.ContinueOnEntryError.set -> void
+OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions.IncludeMembershipValues.get -> bool
+OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions.IncludeMembershipValues.set -> void
+OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions.MaxEntries.get -> int
+OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions.MaxEntries.set -> void
+OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions.MaxMultiValueItems.get -> int
+OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions.MaxMultiValueItems.set -> void
+OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions.Query.get -> OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery?
+OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions.Query.set -> void
+OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions.ReaderEmailAddressBookOptions() -> void
+OfficeIMO.Reader.Email.ReaderEmailAddressBookOptionsFluent
+OfficeIMO.Reader.Email.ReaderEmailHandlersOptions
+OfficeIMO.Reader.Email.ReaderEmailHandlersOptions.AddressBooks.get -> OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions?
+OfficeIMO.Reader.Email.ReaderEmailHandlersOptions.AddressBooks.set -> void
+OfficeIMO.Reader.Email.ReaderEmailHandlersOptions.Artifacts.get -> OfficeIMO.Reader.Email.ReaderEmailOptions?
+OfficeIMO.Reader.Email.ReaderEmailHandlersOptions.Artifacts.set -> void
+OfficeIMO.Reader.Email.ReaderEmailHandlersOptions.Mhtml.get -> OfficeIMO.Reader.Html.ReaderHtmlOptions?
+OfficeIMO.Reader.Email.ReaderEmailHandlersOptions.Mhtml.set -> void
+OfficeIMO.Reader.Email.ReaderEmailHandlersOptions.ReaderEmailHandlersOptions() -> void
+OfficeIMO.Reader.Email.ReaderEmailHandlersOptions.Stores.get -> OfficeIMO.Reader.Email.ReaderEmailStoreOptions?
+OfficeIMO.Reader.Email.ReaderEmailHandlersOptions.Stores.set -> void
+OfficeIMO.Reader.Email.ReaderEmailHandlersOptionsFluent
+OfficeIMO.Reader.Email.ReaderEmailOptions
+OfficeIMO.Reader.Email.ReaderEmailOptions.ConcealedTextPolicy.get -> OfficeIMO.Email.EmailConcealedTextPolicy
+OfficeIMO.Reader.Email.ReaderEmailOptions.ConcealedTextPolicy.set -> void
+OfficeIMO.Reader.Email.ReaderEmailOptions.ContentLineOptions.get -> OfficeIMO.Email.ContentLineLoadOptions?
+OfficeIMO.Reader.Email.ReaderEmailOptions.ContentLineOptions.set -> void
+OfficeIMO.Reader.Email.ReaderEmailOptions.IncludeAttachmentContent.get -> bool
+OfficeIMO.Reader.Email.ReaderEmailOptions.IncludeAttachmentContent.set -> void
+OfficeIMO.Reader.Email.ReaderEmailOptions.MailboxOptions.get -> OfficeIMO.Email.EmailMailboxLoadOptions?
+OfficeIMO.Reader.Email.ReaderEmailOptions.MailboxOptions.set -> void
+OfficeIMO.Reader.Email.ReaderEmailOptions.MessageOptions.get -> OfficeIMO.Email.EmailLoadOptions?
+OfficeIMO.Reader.Email.ReaderEmailOptions.MessageOptions.set -> void
+OfficeIMO.Reader.Email.ReaderEmailOptions.ReaderEmailOptions() -> void
+OfficeIMO.Reader.Email.ReaderEmailOptionsFluent
+OfficeIMO.Reader.Email.ReaderEmailStoreItemResult
+OfficeIMO.Reader.Email.ReaderEmailStoreItemResult.Chunks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderChunk!>!
+OfficeIMO.Reader.Email.ReaderEmailStoreItemResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!
+OfficeIMO.Reader.Email.ReaderEmailStoreItemResult.ItemDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!
+OfficeIMO.Reader.Email.ReaderEmailStoreItemResult.LogicalPath.get -> string!
+OfficeIMO.Reader.Email.ReaderEmailStoreItemResult.Reference.get -> OfficeIMO.Email.Store.EmailStoreItemReference!
+OfficeIMO.Reader.Email.ReaderEmailStoreItemResult.StoreDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!
+OfficeIMO.Reader.Email.ReaderEmailStoreItemResult.Succeeded.get -> bool
+OfficeIMO.Reader.Email.ReaderEmailStoreItemResult.Summary.get -> OfficeIMO.Email.Store.EmailStoreItemSummary?
+OfficeIMO.Reader.Email.ReaderEmailStoreOptions
+OfficeIMO.Reader.Email.ReaderEmailStoreOptions.ComputeSourceHash.get -> bool
+OfficeIMO.Reader.Email.ReaderEmailStoreOptions.ComputeSourceHash.set -> void
+OfficeIMO.Reader.Email.ReaderEmailStoreOptions.ConcealedTextPolicy.get -> OfficeIMO.Email.EmailConcealedTextPolicy
+OfficeIMO.Reader.Email.ReaderEmailStoreOptions.ConcealedTextPolicy.set -> void
+OfficeIMO.Reader.Email.ReaderEmailStoreOptions.ContinueOnItemError.get -> bool
+OfficeIMO.Reader.Email.ReaderEmailStoreOptions.ContinueOnItemError.set -> void
+OfficeIMO.Reader.Email.ReaderEmailStoreOptions.ItemReadOptions.get -> OfficeIMO.Email.Store.EmailStoreItemReadOptions?
+OfficeIMO.Reader.Email.ReaderEmailStoreOptions.ItemReadOptions.set -> void
+OfficeIMO.Reader.Email.ReaderEmailStoreOptions.MaxItems.get -> int
+OfficeIMO.Reader.Email.ReaderEmailStoreOptions.MaxItems.set -> void
+OfficeIMO.Reader.Email.ReaderEmailStoreOptions.Query.get -> OfficeIMO.Email.Store.EmailStoreQuery?
+OfficeIMO.Reader.Email.ReaderEmailStoreOptions.Query.set -> void
+OfficeIMO.Reader.Email.ReaderEmailStoreOptions.ReaderEmailStoreOptions() -> void
+OfficeIMO.Reader.Email.ReaderEmailStoreOptions.StoreOptions.get -> OfficeIMO.Email.Store.EmailStoreReaderOptions?
+OfficeIMO.Reader.Email.ReaderEmailStoreOptions.StoreOptions.set -> void
+OfficeIMO.Reader.Email.ReaderEmailStoreOptions.StreamAttachmentContent.get -> bool
+OfficeIMO.Reader.Email.ReaderEmailStoreOptions.StreamAttachmentContent.set -> void
+OfficeIMO.Reader.Email.ReaderEmailStoreOptionsFluent
+const OfficeIMO.Reader.Email.OfficeDocumentReaderBuilderEmailAddressBookExtensions.HandlerId = "officeimo.reader.email.address-book" -> string!
+const OfficeIMO.Reader.Email.OfficeDocumentReaderBuilderEmailExtensions.CalendarHandlerId = "officeimo.reader.calendar" -> string!
+const OfficeIMO.Reader.Email.OfficeDocumentReaderBuilderEmailExtensions.HandlerId = "officeimo.reader.email" -> string!
+const OfficeIMO.Reader.Email.OfficeDocumentReaderBuilderEmailExtensions.MailboxHandlerId = "officeimo.reader.email.mailbox" -> string!
+const OfficeIMO.Reader.Email.OfficeDocumentReaderBuilderEmailExtensions.VCardHandlerId = "officeimo.reader.vcard" -> string!
+const OfficeIMO.Reader.Email.OfficeDocumentReaderBuilderEmailStoreExtensions.HandlerId = "officeimo.reader.email.store" -> string!
+const OfficeIMO.Reader.Email.OfficeDocumentReaderBuilderMhtmlExtensions.HandlerId = "officeimo.reader.mhtml" -> string!
+static OfficeIMO.Reader.Email.EmailAddressBookEntryReader.Read(OfficeIMO.Reader.OfficeDocumentReader! reader, string! path, OfficeIMO.Reader.ReaderOptions? readerOptions = null, OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions? addressBookOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<OfficeIMO.Reader.Email.ReaderEmailAddressBookEntryResult!>!
+static OfficeIMO.Reader.Email.EmailAddressBookEntryReader.Read(System.IO.Stream! stream, string! sourceName, OfficeIMO.Reader.ReaderOptions? readerOptions = null, OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions? addressBookOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<OfficeIMO.Reader.Email.ReaderEmailAddressBookEntryResult!>!
+static OfficeIMO.Reader.Email.EmailAddressBookEntryReader.Read(string! path, OfficeIMO.Reader.ReaderOptions? readerOptions = null, OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions? addressBookOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<OfficeIMO.Reader.Email.ReaderEmailAddressBookEntryResult!>!
+static OfficeIMO.Reader.Email.EmailStoreItemReader.Read(OfficeIMO.Reader.OfficeDocumentReader! reader, string! path, OfficeIMO.Reader.ReaderOptions? readerOptions = null, OfficeIMO.Reader.Email.ReaderEmailStoreOptions? emailStoreOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<OfficeIMO.Reader.Email.ReaderEmailStoreItemResult!>!
+static OfficeIMO.Reader.Email.EmailStoreItemReader.Read(string! path, OfficeIMO.Reader.ReaderOptions? readerOptions = null, OfficeIMO.Reader.Email.ReaderEmailStoreOptions? emailStoreOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<OfficeIMO.Reader.Email.ReaderEmailStoreItemResult!>!
+static OfficeIMO.Reader.Email.EmailStoreItemReader.ReadById(OfficeIMO.Reader.OfficeDocumentReader! reader, string! path, string! itemId, OfficeIMO.Reader.ReaderOptions? readerOptions = null, OfficeIMO.Reader.Email.ReaderEmailStoreOptions? emailStoreOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reader.Email.ReaderEmailStoreItemResult!
+static OfficeIMO.Reader.Email.OfficeDocumentReaderBuilderEmailAddressBookExtensions.AddEmailAddressBookHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.Email.OfficeDocumentReaderBuilderEmailExtensions.AddEmailHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.Email.ReaderEmailOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.Email.OfficeDocumentReaderBuilderEmailExtensions.AddEmailHandlers(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.Email.ReaderEmailHandlersOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.Email.OfficeDocumentReaderBuilderEmailStoreExtensions.AddEmailStoreHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.Email.ReaderEmailStoreOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.Email.OfficeDocumentReaderBuilderMhtmlExtensions.AddMhtmlHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.Html.ReaderHtmlOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.Email.OfficeDocumentReaderBuilderMhtmlExtensions.DefaultMaxInputBytes.get -> long
+static OfficeIMO.Reader.Email.OfficeDocumentReaderEmailAddressBookExtensions.ReadEmailAddressBookEntries(this OfficeIMO.Reader.OfficeDocumentReader! reader, string! path, OfficeIMO.Reader.ReaderOptions? readerOptions = null, OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions? addressBookOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<OfficeIMO.Reader.Email.ReaderEmailAddressBookEntryResult!>!
+static OfficeIMO.Reader.Email.OfficeDocumentReaderEmailStoreExtensions.ReadEmailStoreItem(this OfficeIMO.Reader.OfficeDocumentReader! reader, string! path, string! itemId, OfficeIMO.Reader.ReaderOptions? readerOptions = null, OfficeIMO.Reader.Email.ReaderEmailStoreOptions? emailStoreOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reader.Email.ReaderEmailStoreItemResult!
+static OfficeIMO.Reader.Email.OfficeDocumentReaderEmailStoreExtensions.ReadEmailStoreItems(this OfficeIMO.Reader.OfficeDocumentReader! reader, string! path, OfficeIMO.Reader.ReaderOptions? readerOptions = null, OfficeIMO.Reader.Email.ReaderEmailStoreOptions? emailStoreOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<OfficeIMO.Reader.Email.ReaderEmailStoreItemResult!>!
+static OfficeIMO.Reader.Email.ReaderEmailAddressBookOptionsFluent.AddressBookOptions(this OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions! readerEmailAddressBookOptions, OfficeIMO.Email.AddressBook.OfflineAddressBookReaderOptions? value) -> OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions!
+static OfficeIMO.Reader.Email.ReaderEmailAddressBookOptionsFluent.AddressBookOptions(this OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions! readerEmailAddressBookOptions, System.Action<OfficeIMO.Email.AddressBook.OfflineAddressBookReaderOptions!>! configure) -> OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions!
+static OfficeIMO.Reader.Email.ReaderEmailAddressBookOptionsFluent.AddressListId(this OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions! readerEmailAddressBookOptions, string? value) -> OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions!
+static OfficeIMO.Reader.Email.ReaderEmailAddressBookOptionsFluent.ComputeSourceHash(this OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions! readerEmailAddressBookOptions, bool value = true) -> OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions!
+static OfficeIMO.Reader.Email.ReaderEmailAddressBookOptionsFluent.ContinueOnEntryError(this OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions! readerEmailAddressBookOptions, bool value = true) -> OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions!
+static OfficeIMO.Reader.Email.ReaderEmailAddressBookOptionsFluent.IncludeMembershipValues(this OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions! readerEmailAddressBookOptions, bool value = true) -> OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions!
+static OfficeIMO.Reader.Email.ReaderEmailAddressBookOptionsFluent.MaxEntries(this OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions! readerEmailAddressBookOptions, int value) -> OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions!
+static OfficeIMO.Reader.Email.ReaderEmailAddressBookOptionsFluent.MaxMultiValueItems(this OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions! readerEmailAddressBookOptions, int value) -> OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions!
+static OfficeIMO.Reader.Email.ReaderEmailAddressBookOptionsFluent.Query(this OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions! readerEmailAddressBookOptions, OfficeIMO.Email.AddressBook.OfflineAddressBookSearchQuery? value) -> OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions!
+static OfficeIMO.Reader.Email.ReaderEmailHandlersOptionsFluent.AddressBooks(this OfficeIMO.Reader.Email.ReaderEmailHandlersOptions! readerEmailHandlersOptions, OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions? value) -> OfficeIMO.Reader.Email.ReaderEmailHandlersOptions!
+static OfficeIMO.Reader.Email.ReaderEmailHandlersOptionsFluent.AddressBooks(this OfficeIMO.Reader.Email.ReaderEmailHandlersOptions! readerEmailHandlersOptions, System.Action<OfficeIMO.Reader.Email.ReaderEmailAddressBookOptions!>! configure) -> OfficeIMO.Reader.Email.ReaderEmailHandlersOptions!
+static OfficeIMO.Reader.Email.ReaderEmailHandlersOptionsFluent.Artifacts(this OfficeIMO.Reader.Email.ReaderEmailHandlersOptions! readerEmailHandlersOptions, OfficeIMO.Reader.Email.ReaderEmailOptions? value) -> OfficeIMO.Reader.Email.ReaderEmailHandlersOptions!
+static OfficeIMO.Reader.Email.ReaderEmailHandlersOptionsFluent.Artifacts(this OfficeIMO.Reader.Email.ReaderEmailHandlersOptions! readerEmailHandlersOptions, System.Action<OfficeIMO.Reader.Email.ReaderEmailOptions!>! configure) -> OfficeIMO.Reader.Email.ReaderEmailHandlersOptions!
+static OfficeIMO.Reader.Email.ReaderEmailHandlersOptionsFluent.Mhtml(this OfficeIMO.Reader.Email.ReaderEmailHandlersOptions! readerEmailHandlersOptions, OfficeIMO.Reader.Html.ReaderHtmlOptions? value) -> OfficeIMO.Reader.Email.ReaderEmailHandlersOptions!
+static OfficeIMO.Reader.Email.ReaderEmailHandlersOptionsFluent.Mhtml(this OfficeIMO.Reader.Email.ReaderEmailHandlersOptions! readerEmailHandlersOptions, System.Action<OfficeIMO.Reader.Html.ReaderHtmlOptions!>! configure) -> OfficeIMO.Reader.Email.ReaderEmailHandlersOptions!
+static OfficeIMO.Reader.Email.ReaderEmailHandlersOptionsFluent.Stores(this OfficeIMO.Reader.Email.ReaderEmailHandlersOptions! readerEmailHandlersOptions, OfficeIMO.Reader.Email.ReaderEmailStoreOptions? value) -> OfficeIMO.Reader.Email.ReaderEmailHandlersOptions!
+static OfficeIMO.Reader.Email.ReaderEmailHandlersOptionsFluent.Stores(this OfficeIMO.Reader.Email.ReaderEmailHandlersOptions! readerEmailHandlersOptions, System.Action<OfficeIMO.Reader.Email.ReaderEmailStoreOptions!>! configure) -> OfficeIMO.Reader.Email.ReaderEmailHandlersOptions!
+static OfficeIMO.Reader.Email.ReaderEmailOptionsFluent.ConcealedTextPolicy(this OfficeIMO.Reader.Email.ReaderEmailOptions! readerEmailOptions, OfficeIMO.Email.EmailConcealedTextPolicy value) -> OfficeIMO.Reader.Email.ReaderEmailOptions!
+static OfficeIMO.Reader.Email.ReaderEmailOptionsFluent.ContentLineOptions(this OfficeIMO.Reader.Email.ReaderEmailOptions! readerEmailOptions, OfficeIMO.Email.ContentLineLoadOptions? value) -> OfficeIMO.Reader.Email.ReaderEmailOptions!
+static OfficeIMO.Reader.Email.ReaderEmailOptionsFluent.ContentLineOptions(this OfficeIMO.Reader.Email.ReaderEmailOptions! readerEmailOptions, System.Action<OfficeIMO.Email.ContentLineLoadOptions!>! configure) -> OfficeIMO.Reader.Email.ReaderEmailOptions!
+static OfficeIMO.Reader.Email.ReaderEmailOptionsFluent.IncludeAttachmentContent(this OfficeIMO.Reader.Email.ReaderEmailOptions! readerEmailOptions, bool value = true) -> OfficeIMO.Reader.Email.ReaderEmailOptions!
+static OfficeIMO.Reader.Email.ReaderEmailOptionsFluent.MailboxOptions(this OfficeIMO.Reader.Email.ReaderEmailOptions! readerEmailOptions, OfficeIMO.Email.EmailMailboxLoadOptions? value) -> OfficeIMO.Reader.Email.ReaderEmailOptions!
+static OfficeIMO.Reader.Email.ReaderEmailOptionsFluent.MailboxOptions(this OfficeIMO.Reader.Email.ReaderEmailOptions! readerEmailOptions, System.Action<OfficeIMO.Email.EmailMailboxLoadOptions!>! configure) -> OfficeIMO.Reader.Email.ReaderEmailOptions!
+static OfficeIMO.Reader.Email.ReaderEmailOptionsFluent.MessageOptions(this OfficeIMO.Reader.Email.ReaderEmailOptions! readerEmailOptions, OfficeIMO.Email.EmailLoadOptions? value) -> OfficeIMO.Reader.Email.ReaderEmailOptions!
+static OfficeIMO.Reader.Email.ReaderEmailOptionsFluent.MessageOptions(this OfficeIMO.Reader.Email.ReaderEmailOptions! readerEmailOptions, System.Action<OfficeIMO.Email.EmailLoadOptions!>! configure) -> OfficeIMO.Reader.Email.ReaderEmailOptions!
+static OfficeIMO.Reader.Email.ReaderEmailStoreOptionsFluent.ComputeSourceHash(this OfficeIMO.Reader.Email.ReaderEmailStoreOptions! readerEmailStoreOptions, bool value = true) -> OfficeIMO.Reader.Email.ReaderEmailStoreOptions!
+static OfficeIMO.Reader.Email.ReaderEmailStoreOptionsFluent.ConcealedTextPolicy(this OfficeIMO.Reader.Email.ReaderEmailStoreOptions! readerEmailStoreOptions, OfficeIMO.Email.EmailConcealedTextPolicy value) -> OfficeIMO.Reader.Email.ReaderEmailStoreOptions!
+static OfficeIMO.Reader.Email.ReaderEmailStoreOptionsFluent.ContinueOnItemError(this OfficeIMO.Reader.Email.ReaderEmailStoreOptions! readerEmailStoreOptions, bool value = true) -> OfficeIMO.Reader.Email.ReaderEmailStoreOptions!
+static OfficeIMO.Reader.Email.ReaderEmailStoreOptionsFluent.ItemReadOptions(this OfficeIMO.Reader.Email.ReaderEmailStoreOptions! readerEmailStoreOptions, OfficeIMO.Email.Store.EmailStoreItemReadOptions? value) -> OfficeIMO.Reader.Email.ReaderEmailStoreOptions!
+static OfficeIMO.Reader.Email.ReaderEmailStoreOptionsFluent.ItemReadOptions(this OfficeIMO.Reader.Email.ReaderEmailStoreOptions! readerEmailStoreOptions, System.Action<OfficeIMO.Email.Store.EmailStoreItemReadOptions!>! configure) -> OfficeIMO.Reader.Email.ReaderEmailStoreOptions!
+static OfficeIMO.Reader.Email.ReaderEmailStoreOptionsFluent.MaxItems(this OfficeIMO.Reader.Email.ReaderEmailStoreOptions! readerEmailStoreOptions, int value) -> OfficeIMO.Reader.Email.ReaderEmailStoreOptions!
+static OfficeIMO.Reader.Email.ReaderEmailStoreOptionsFluent.Query(this OfficeIMO.Reader.Email.ReaderEmailStoreOptions! readerEmailStoreOptions, OfficeIMO.Email.Store.EmailStoreQuery? value) -> OfficeIMO.Reader.Email.ReaderEmailStoreOptions!
+static OfficeIMO.Reader.Email.ReaderEmailStoreOptionsFluent.StoreOptions(this OfficeIMO.Reader.Email.ReaderEmailStoreOptions! readerEmailStoreOptions, OfficeIMO.Email.Store.EmailStoreReaderOptions? value) -> OfficeIMO.Reader.Email.ReaderEmailStoreOptions!
+static OfficeIMO.Reader.Email.ReaderEmailStoreOptionsFluent.StoreOptions(this OfficeIMO.Reader.Email.ReaderEmailStoreOptions! readerEmailStoreOptions, System.Action<OfficeIMO.Email.Store.EmailStoreReaderOptions!>! configure) -> OfficeIMO.Reader.Email.ReaderEmailStoreOptions!
+static OfficeIMO.Reader.Email.ReaderEmailStoreOptionsFluent.StreamAttachmentContent(this OfficeIMO.Reader.Email.ReaderEmailStoreOptions! readerEmailStoreOptions, bool value = true) -> OfficeIMO.Reader.Email.ReaderEmailStoreOptions!

@@ -1,0 +1,6 @@
+#nullable enable
+OfficeIMO.Word.CodeGlyphX.WordBarcodeExtensions
+static OfficeIMO.Word.CodeGlyphX.WordBarcodeExtensions.AddBarcode(this OfficeIMO.Word.WordDocument! document, CodeGlyphX.SymbolFormat format, string! payload, System.Action<OfficeIMO.CodeGlyphX.OfficeBarcodeOptions!>? configure = null) -> OfficeIMO.Word.WordImage!
+static OfficeIMO.Word.CodeGlyphX.WordBarcodeExtensions.AddBarcode(this OfficeIMO.Word.WordParagraph! paragraph, CodeGlyphX.SymbolFormat format, string! payload, System.Action<OfficeIMO.CodeGlyphX.OfficeBarcodeOptions!>? configure = null) -> OfficeIMO.Word.WordImage!
+static OfficeIMO.Word.CodeGlyphX.WordBarcodeExtensions.AddQrCode(this OfficeIMO.Word.WordDocument! document, string! payload, System.Action<OfficeIMO.CodeGlyphX.OfficeBarcodeOptions!>? configure = null) -> OfficeIMO.Word.WordImage!
+static OfficeIMO.Word.CodeGlyphX.WordBarcodeExtensions.AddQrCode(this OfficeIMO.Word.WordParagraph! paragraph, string! payload, System.Action<OfficeIMO.CodeGlyphX.OfficeBarcodeOptions!>? configure = null) -> OfficeIMO.Word.WordImage!

@@ -1,0 +1,38 @@
+#nullable enable
+OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions
+OfficeIMO.CodeGlyphX.OfficeBarcodeOptions
+OfficeIMO.CodeGlyphX.OfficeBarcodeOptions.AltText.get -> string?
+OfficeIMO.CodeGlyphX.OfficeBarcodeOptions.AltText.set -> void
+OfficeIMO.CodeGlyphX.OfficeBarcodeOptions.AltTextTitle.get -> string?
+OfficeIMO.CodeGlyphX.OfficeBarcodeOptions.AltTextTitle.set -> void
+OfficeIMO.CodeGlyphX.OfficeBarcodeOptions.BackgroundColor.get -> OfficeIMO.OfficeColor
+OfficeIMO.CodeGlyphX.OfficeBarcodeOptions.BackgroundColor.set -> void
+OfficeIMO.CodeGlyphX.OfficeBarcodeOptions.Color.get -> OfficeIMO.OfficeColor
+OfficeIMO.CodeGlyphX.OfficeBarcodeOptions.Color.set -> void
+OfficeIMO.CodeGlyphX.OfficeBarcodeOptions.Decorative.get -> bool
+OfficeIMO.CodeGlyphX.OfficeBarcodeOptions.Decorative.set -> void
+OfficeIMO.CodeGlyphX.OfficeBarcodeOptions.ErrorCorrection.get -> CodeGlyphX.QrErrorCorrectionLevel?
+OfficeIMO.CodeGlyphX.OfficeBarcodeOptions.ErrorCorrection.set -> void
+OfficeIMO.CodeGlyphX.OfficeBarcodeOptions.Height.get -> OfficeIMO.OfficeLength?
+OfficeIMO.CodeGlyphX.OfficeBarcodeOptions.Height.set -> void
+OfficeIMO.CodeGlyphX.OfficeBarcodeOptions.HumanReadableText.get -> bool?
+OfficeIMO.CodeGlyphX.OfficeBarcodeOptions.HumanReadableText.set -> void
+OfficeIMO.CodeGlyphX.OfficeBarcodeOptions.OfficeBarcodeOptions() -> void
+OfficeIMO.CodeGlyphX.OfficeBarcodeOptions.QuietZone.get -> int?
+OfficeIMO.CodeGlyphX.OfficeBarcodeOptions.QuietZone.set -> void
+OfficeIMO.CodeGlyphX.OfficeBarcodeOptions.Width.get -> OfficeIMO.OfficeLength?
+OfficeIMO.CodeGlyphX.OfficeBarcodeOptions.Width.set -> void
+OfficeIMO.CodeGlyphX.OfficeBarcodeOptionsFluent
+static OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.ToDrawing(this CodeGlyphX.Barcode1D! barcode, CodeGlyphX.Rendering.Svg.BarcodeSvgRenderOptions? renderOptions = null) -> OfficeIMO.Drawing.OfficeDrawing!
+static OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.ToDrawing(this CodeGlyphX.BitMatrix! modules, CodeGlyphX.Rendering.Svg.MatrixSvgRenderOptions? renderOptions = null) -> OfficeIMO.Drawing.OfficeDrawing!
+static OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.ToDrawing(this CodeGlyphX.QrCode! qrCode, CodeGlyphX.Rendering.Svg.QrSvgRenderOptions? renderOptions = null) -> OfficeIMO.Drawing.OfficeDrawing!
+static OfficeIMO.CodeGlyphX.OfficeBarcodeOptionsFluent.AltText(this OfficeIMO.CodeGlyphX.OfficeBarcodeOptions! officeBarcodeOptions, string? value) -> OfficeIMO.CodeGlyphX.OfficeBarcodeOptions!
+static OfficeIMO.CodeGlyphX.OfficeBarcodeOptionsFluent.AltTextTitle(this OfficeIMO.CodeGlyphX.OfficeBarcodeOptions! officeBarcodeOptions, string? value) -> OfficeIMO.CodeGlyphX.OfficeBarcodeOptions!
+static OfficeIMO.CodeGlyphX.OfficeBarcodeOptionsFluent.BackgroundColor(this OfficeIMO.CodeGlyphX.OfficeBarcodeOptions! officeBarcodeOptions, OfficeIMO.OfficeColor value) -> OfficeIMO.CodeGlyphX.OfficeBarcodeOptions!
+static OfficeIMO.CodeGlyphX.OfficeBarcodeOptionsFluent.Color(this OfficeIMO.CodeGlyphX.OfficeBarcodeOptions! officeBarcodeOptions, OfficeIMO.OfficeColor value) -> OfficeIMO.CodeGlyphX.OfficeBarcodeOptions!
+static OfficeIMO.CodeGlyphX.OfficeBarcodeOptionsFluent.Decorative(this OfficeIMO.CodeGlyphX.OfficeBarcodeOptions! officeBarcodeOptions, bool value = true) -> OfficeIMO.CodeGlyphX.OfficeBarcodeOptions!
+static OfficeIMO.CodeGlyphX.OfficeBarcodeOptionsFluent.ErrorCorrection(this OfficeIMO.CodeGlyphX.OfficeBarcodeOptions! officeBarcodeOptions, CodeGlyphX.QrErrorCorrectionLevel? value) -> OfficeIMO.CodeGlyphX.OfficeBarcodeOptions!
+static OfficeIMO.CodeGlyphX.OfficeBarcodeOptionsFluent.Height(this OfficeIMO.CodeGlyphX.OfficeBarcodeOptions! officeBarcodeOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.CodeGlyphX.OfficeBarcodeOptions!
+static OfficeIMO.CodeGlyphX.OfficeBarcodeOptionsFluent.HumanReadableText(this OfficeIMO.CodeGlyphX.OfficeBarcodeOptions! officeBarcodeOptions, bool? value = true) -> OfficeIMO.CodeGlyphX.OfficeBarcodeOptions!
+static OfficeIMO.CodeGlyphX.OfficeBarcodeOptionsFluent.QuietZone(this OfficeIMO.CodeGlyphX.OfficeBarcodeOptions! officeBarcodeOptions, int? value) -> OfficeIMO.CodeGlyphX.OfficeBarcodeOptions!
+static OfficeIMO.CodeGlyphX.OfficeBarcodeOptionsFluent.Width(this OfficeIMO.CodeGlyphX.OfficeBarcodeOptions! officeBarcodeOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.CodeGlyphX.OfficeBarcodeOptions!

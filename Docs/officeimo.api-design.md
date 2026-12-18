@@ -124,6 +124,7 @@ Text and tables share another set:
 ### Images
 
 - A live image returns its payload with `ToBytes()` (a copy) and `OpenRead()`. A read-only snapshot exposes `Bytes`. The media type is `ContentType`, the size `long Length`, and the format `OfficeImageFormat`.
+- Other binary payloads follow the same rule: an editable one, such as an RTF object or embedded font, has `ToBytes()`, `OpenRead()` and `ReplaceData(bytes)`; a read-only one, such as `ArchiveEntryData`, `EpubResource` or `OfficeFontFace`, has `Bytes`. A type that mirrors a record of a file format keeps the record's field names, as `TnefAttribute` does with `Level`, `Tag` and `Data`.
 - Every image, chart and visual type and options carries the accessibility trio: `AltText` (the description), `AltTextTitle` (the accessible title, separate because a chart's `Title` is its visible title) and `bool Decorative`.
 - Crop has one model: `OfficeImageSourceCrop`, edge fractions of the source image, exposed as `Crop { get; set; }`. Its default value means no crop.
 
@@ -151,7 +152,7 @@ byte[] png = logo.ToBytes();
 - `OfficeDiagnostic` has `Code`, `Severity`, `Message`, `Location`, `Format` and `LossKind`. Codes come from one catalog in Core, one code per event, so a flattened 3-D chart is `chart-flattened` in Word, Excel and PowerPoint alike and the format is in `Format`.
 - There is one severity enum, `OfficeDiagnosticSeverity { Information, Warning, Error }`. Format diagnostics use it. Findings that can also be undecided use an outcome enum instead (`PdfProductionFindingOutcome`, `PdfAccessibilityFindingOutcome`), because "needs review" is not a severity.
 - `report.HasLoss`, `report.ThrowIfLoss()` and the `LossPolicy` of the options are the only loss controls.
-- A type named `*Result` carries a value and its diagnostics. A type named `*Report` derives from `OfficeConversionReport`. Read-only snapshots end in `Info`.
+- A type named `*Result` carries a value and its diagnostics. The report of a conversion or save derives from `OfficeConversionReport`. A report that describes a document, such as `PdfAccessibilityReport` or `WordReviewReport`, is also named `*Report` and does not derive from it. Read-only snapshots end in `Info`.
 - `ToJson` has three meanings, one per kind of object: on data documents it returns a `JsonNode` (`YamlDocument.ToJson()`); on reports and catalogs it returns a JSON string; `ToJsonData()` returns Core `OfficeIMO.Json.JsonData`, the shape schema validation reads.
 - PowerShell errors use the diagnostic code as the error ID, so `FullyQualifiedErrorId` starts with the same code the C# report carries; PowerShell appends the implementing cmdlet type after the comma, as it does for every binary cmdlet.
 
@@ -181,6 +182,7 @@ byte[] bytes = doc.ToBytes();
 - `Load` has one overload per source: path, `Stream`, and at most one in-memory overload, `Load(ReadOnlyMemory<byte> bytes, options = null, cancellationToken = default)`; `byte[]` converts to it implicitly. `LoadAsync` covers path and stream. Text formats add `Parse(string text, options = null, cancellationToken = default)`.
 - `Save`, `SaveAsync` and `ToBytes` write the document's own format. Conversions use `To{Target}` and `SaveAs{Target}` (see [Conversion](#conversion)).
 - The cancellation token is always the last argument of the call and never a property of an options object, because options are reused between calls and a token belongs to one.
+- A public method that returns `Task` or `ValueTask` ends in `Async`, so a call that has to be awaited never looks like its synchronous counterpart.
 - Document types have no public constructors; `Create`, `Load` and `Parse` are the entry points.
 - Every document type implements `IDisposable`, doing nothing where there is nothing to release, so `using` works the same for every format.
 - Static inspection is on the document as `Inspect()`, plus `OfficeDocument.Inspect(path)` for any format.
@@ -193,7 +195,7 @@ byte[] bytes = doc.ToBytes();
 - Options types have a parameterless constructor and settable properties. There are no constructor-only or `init`-only options, and no static `Default` instance to share.
 - An options type may group related settings in a nested options object (`HtmlLoadOptions.NormalizationOptions`, `OfficeImageExportOptions.RasterEncoding`). There is no options class whose only job is to wrap another.
 - Every load options type is bounded by default. Where the normal defaults allow more than is safe for files from outside, such as following external content or reading larger inputs, the type also has a static `UntrustedDefaults` with tighter settings.
-- Every export, conversion, render and save options type derives from `OfficeOutputOptions`, which carries `LossPolicy`, `FileConflict`, `Culture`, `Progress`, `MaxOutputBytes` and `OnReport`.
+- Every export, conversion, render and save options type derives from `OfficeOutputOptions`, which carries `LossPolicy`, `FileConflict`, `Culture`, `Progress`, `MaxOutputBytes` and `OnReport`. Two kinds of options write no output of their own, so they carry no output policy: settings for drawing one visual or raster in memory (`OfficeChartRenderOptions`, `OfficeInkRenderOptions`, `OfficeMathRenderOptions`, `DjVuRenderOptions`, `OfficeIccRasterConversionOptions`), and route settings passed inside `OfficeConversionOptions.RouteOptions` (`OfficeReportExportOptions` and other `IOfficeConversionRouteOptions`), where the outer conversion options apply.
 - `OnReport` (`Action<OfficeConversionReport>?`) is declared once on Core `DocumentLoadOptions` and directly on load options that do not derive from it. It is called once per call, also when nothing was lost, and before a refused loss throws. `Save` and `SaveAs{Target}` return the report and do not call it. An options group nested in another reports through the outer call.
 
 ### Limits
@@ -232,7 +234,7 @@ The object model keeps the whole workbook editable until `Save()`. Very large ex
 
 ```csharp
 using var writer = ExcelDocument.CreateWriter("Big.xlsx", theme: OfficeTheme.Modern);
-writer.WriteTable("Events", events);   // IEnumerable<T> or IAsyncEnumerable<T>, bounded memory
+writer.WriteTable("Events", events);   // IEnumerable<T>, bounded memory; WriteTableAsync takes IAsyncEnumerable<T>
 ```
 
 `Export-OfficeExcel` uses the streaming writer whenever it creates the whole file, and the object model when it appends to an existing workbook.
@@ -299,14 +301,14 @@ Package boundaries follow principle 7.
 ### Naming
 
 - Format types start with the format: `WordTable`, `ExcelTable`, `PowerPointTable`, `PdfTable`. Markdown syntax-tree node types (`HeadingBlock`, `ParagraphBlock`) are the exception; the `OfficeIMO.Markdown` namespace already qualifies them.
-- Options end in `Options`, value-plus-diagnostics types in `Result`, conversion reports in `Report`, read-only snapshots in `Info`.
+- Options end in `Options`, value-plus-diagnostics types in `Result`, conversion, inspection and validation reports in `Report`, read-only snapshots in `Info`.
 - `Parse` parameters are named `text`.
 
 ### Visibility
 
 A type or member stays public only when it is part of the documented user API: it appears in a README, guide or example, or it is an options, result or model type of something that does. Cross-package plumbing between OfficeIMO's own assemblies uses `InternalsVisibleTo` or shared source, never public API.
 
-Packages carry `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt` baselines, so new public surface is a deliberate, reviewed change. A breaking change is recorded in `Build/ApiMap/<major.minor>/<area>.json`, which generates the [upgrade guide](Migration/4.0/README.md).
+Every library package carries `PublicAPI.Shipped.txt` and `PublicAPI.Unshipped.txt` baselines, so new public surface is a deliberate, reviewed change. A breaking change is recorded in `Build/ApiMap/<major.minor>/<area>.json`, which generates the [upgrade guide](Migration/4.0/README.md).
 
 ## PowerShell rules
 

@@ -1,0 +1,33 @@
+#nullable enable
+OfficeIMO.Mobi.EpubAzw3ExportOptions
+OfficeIMO.Mobi.EpubAzw3ExportOptions.Clone() -> OfficeIMO.Mobi.EpubAzw3ExportOptions!
+OfficeIMO.Mobi.EpubAzw3ExportOptions.EpubAzw3ExportOptions() -> void
+OfficeIMO.Mobi.EpubAzw3ExportOptionsFluent
+OfficeIMO.Mobi.EpubMobiConverterExtensions
+OfficeIMO.Mobi.MobiDocument
+OfficeIMO.Mobi.MobiDocument.Dispose() -> void
+OfficeIMO.Mobi.MobiDocument.SourceName.get -> string!
+OfficeIMO.Mobi.MobiDocument.ToEpub(OfficeIMO.Epub.EpubConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Epub.EpubPublication!
+OfficeIMO.Mobi.MobiLoadOptions
+OfficeIMO.Mobi.MobiLoadOptions.MaxInputBytes.get -> long
+OfficeIMO.Mobi.MobiLoadOptions.MaxInputBytes.set -> void
+OfficeIMO.Mobi.MobiLoadOptions.MobiLoadOptions() -> void
+OfficeIMO.Mobi.MobiLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
+OfficeIMO.Mobi.MobiLoadOptions.OnReport.set -> void
+OfficeIMO.Mobi.MobiLoadOptions.SourceName.get -> string?
+OfficeIMO.Mobi.MobiLoadOptions.SourceName.set -> void
+OfficeIMO.Mobi.MobiLoadOptionsFluent
+static OfficeIMO.Mobi.EpubAzw3ExportOptionsFluent.Configure(this OfficeIMO.Mobi.EpubAzw3ExportOptions! epubAzw3ExportOptions, System.Action<OfficeIMO.Mobi.EpubAzw3ExportOptions!>! configure) -> OfficeIMO.Mobi.EpubAzw3ExportOptions!
+static OfficeIMO.Mobi.EpubAzw3ExportOptionsFluent.FileConflict(this OfficeIMO.Mobi.EpubAzw3ExportOptions! epubAzw3ExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Mobi.EpubAzw3ExportOptions!
+static OfficeIMO.Mobi.EpubAzw3ExportOptionsFluent.LossPolicy(this OfficeIMO.Mobi.EpubAzw3ExportOptions! epubAzw3ExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Mobi.EpubAzw3ExportOptions!
+static OfficeIMO.Mobi.EpubAzw3ExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Mobi.EpubAzw3ExportOptions! epubAzw3ExportOptions, long value) -> OfficeIMO.Mobi.EpubAzw3ExportOptions!
+static OfficeIMO.Mobi.EpubAzw3ExportOptionsFluent.Progress(this OfficeIMO.Mobi.EpubAzw3ExportOptions! epubAzw3ExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Mobi.EpubAzw3ExportOptions!
+static OfficeIMO.Mobi.EpubMobiConverterExtensions.SaveAsAzw3(this OfficeIMO.Epub.EpubDocument! book, System.IO.Stream! stream, OfficeIMO.Mobi.EpubAzw3ExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Mobi.EpubMobiConverterExtensions.SaveAsAzw3(this OfficeIMO.Epub.EpubDocument! book, string! path, OfficeIMO.Mobi.EpubAzw3ExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Mobi.MobiDocument.Load(System.IO.Stream! stream, OfficeIMO.Mobi.MobiLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Mobi.MobiDocument!
+static OfficeIMO.Mobi.MobiDocument.Load(string! path, OfficeIMO.Mobi.MobiLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Mobi.MobiDocument!
+static OfficeIMO.Mobi.MobiDocument.LoadAsync(System.IO.Stream! stream, OfficeIMO.Mobi.MobiLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Mobi.MobiDocument!>!
+static OfficeIMO.Mobi.MobiDocument.LoadAsync(string! path, OfficeIMO.Mobi.MobiLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Mobi.MobiDocument!>!
+static OfficeIMO.Mobi.MobiLoadOptionsFluent.Configure(this OfficeIMO.Mobi.MobiLoadOptions! mobiLoadOptions, System.Action<OfficeIMO.Mobi.MobiLoadOptions!>! configure) -> OfficeIMO.Mobi.MobiLoadOptions!
+static OfficeIMO.Mobi.MobiLoadOptionsFluent.MaxInputBytes(this OfficeIMO.Mobi.MobiLoadOptions! mobiLoadOptions, long value) -> OfficeIMO.Mobi.MobiLoadOptions!
+static OfficeIMO.Mobi.MobiLoadOptionsFluent.SourceName(this OfficeIMO.Mobi.MobiLoadOptions! mobiLoadOptions, string? value) -> OfficeIMO.Mobi.MobiLoadOptions!

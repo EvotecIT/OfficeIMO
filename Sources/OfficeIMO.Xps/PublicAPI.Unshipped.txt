@@ -1,0 +1,195 @@
+#nullable enable
+OfficeIMO.Xps.XpsCreateOptions
+OfficeIMO.Xps.XpsCreateOptions.Format.get -> OfficeIMO.Xps.XpsFormat
+OfficeIMO.Xps.XpsCreateOptions.Format.set -> void
+OfficeIMO.Xps.XpsCreateOptions.XpsCreateOptions() -> void
+OfficeIMO.Xps.XpsCreateOptionsFluent
+OfficeIMO.Xps.XpsDocument
+OfficeIMO.Xps.XpsDocument.AddDocument() -> OfficeIMO.Xps.XpsFixedDocument!
+OfficeIMO.Xps.XpsDocument.AddFont(byte[]! fontBytes, bool obfuscate = true) -> string!
+OfficeIMO.Xps.XpsDocument.AddPage(OfficeIMO.OfficePageSize? size = null, string! language = "en-US") -> OfficeIMO.Xps.XpsPage!
+OfficeIMO.Xps.XpsDocument.AddResource(string! partName, byte[]! bytes, string! contentType) -> string!
+OfficeIMO.Xps.XpsDocument.Dispose() -> void
+OfficeIMO.Xps.XpsDocument.Documents.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Xps.XpsFixedDocument!>!
+OfficeIMO.Xps.XpsDocument.FilePath.get -> string?
+OfficeIMO.Xps.XpsDocument.Format.get -> OfficeIMO.Xps.XpsFormat
+OfficeIMO.Xps.XpsDocument.GetPartBytes(string! partName) -> byte[]!
+OfficeIMO.Xps.XpsDocument.InsertDocument(int index) -> OfficeIMO.Xps.XpsFixedDocument!
+OfficeIMO.Xps.XpsDocument.InsertDocument(int index, OfficeIMO.Xps.XpsFixedDocument! document) -> void
+OfficeIMO.Xps.XpsDocument.MoveDocument(int sourceIndex, int destinationIndex) -> void
+OfficeIMO.Xps.XpsDocument.Pages.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Xps.XpsPage!>!
+OfficeIMO.Xps.XpsDocument.PartNames.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+OfficeIMO.Xps.XpsDocument.ReadLogicalStructure(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Xps.XpsLogicalStructure!
+OfficeIMO.Xps.XpsDocument.RemoveDocumentAt(int index) -> void
+OfficeIMO.Xps.XpsDocument.ReplaceResource(string! partName, byte[]! bytes) -> void
+OfficeIMO.Xps.XpsDocument.Save(OfficeIMO.Xps.XpsSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Xps.XpsDocument.Save(System.IO.Stream! stream, OfficeIMO.Xps.XpsSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Xps.XpsDocument.Save(string! path, OfficeIMO.Xps.XpsSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Xps.XpsDocument.SaveAsync(OfficeIMO.Xps.XpsSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Xps.XpsDocument.SaveAsync(System.IO.Stream! stream, OfficeIMO.Xps.XpsSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Xps.XpsDocument.SaveAsync(string! path, OfficeIMO.Xps.XpsSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Xps.XpsDocument.StructureNamespace.get -> System.Xml.Linq.XNamespace!
+OfficeIMO.Xps.XpsDocument.ToBytes(OfficeIMO.Xps.XpsSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+OfficeIMO.Xps.XpsDocument.ToOfficeDocumentModel(OfficeIMO.Xps.XpsDocumentModelOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeDocumentModel!
+OfficeIMO.Xps.XpsDocumentImageConversionExtensions
+OfficeIMO.Xps.XpsDocumentModelOptions
+OfficeIMO.Xps.XpsDocumentModelOptions.IncludeSvgPreviewAssets.get -> bool
+OfficeIMO.Xps.XpsDocumentModelOptions.IncludeSvgPreviewAssets.set -> void
+OfficeIMO.Xps.XpsDocumentModelOptions.SourceName.get -> string?
+OfficeIMO.Xps.XpsDocumentModelOptions.SourceName.set -> void
+OfficeIMO.Xps.XpsDocumentModelOptions.XpsDocumentModelOptions() -> void
+OfficeIMO.Xps.XpsDocumentModelOptionsFluent
+OfficeIMO.Xps.XpsFixedDocument
+OfficeIMO.Xps.XpsFixedDocument.AddPage(OfficeIMO.OfficePageSize? size = null, string! language = "en-US") -> OfficeIMO.Xps.XpsPage!
+OfficeIMO.Xps.XpsFixedDocument.GetDocumentStructureMarkup(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Xml.Linq.XElement?
+OfficeIMO.Xps.XpsFixedDocument.GetMarkup() -> System.Xml.Linq.XElement!
+OfficeIMO.Xps.XpsFixedDocument.InsertPage(int index, OfficeIMO.OfficePageSize? size = null, string! language = "en-US") -> OfficeIMO.Xps.XpsPage!
+OfficeIMO.Xps.XpsFixedDocument.InsertPage(int index, OfficeIMO.Xps.XpsPage! page) -> void
+OfficeIMO.Xps.XpsFixedDocument.MovePage(int sourceIndex, int destinationIndex) -> void
+OfficeIMO.Xps.XpsFixedDocument.MovePageTo(int sourceIndex, OfficeIMO.Xps.XpsFixedDocument! destination, int destinationIndex) -> void
+OfficeIMO.Xps.XpsFixedDocument.Pages.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Xps.XpsPage!>!
+OfficeIMO.Xps.XpsFixedDocument.PartName.get -> string!
+OfficeIMO.Xps.XpsFixedDocument.RemovePageAt(int index) -> void
+OfficeIMO.Xps.XpsFixedDocument.ReplaceDocumentStructureMarkup(System.Xml.Linq.XElement! markup) -> void
+OfficeIMO.Xps.XpsFormat
+OfficeIMO.Xps.XpsFormat.OpenXps = 1 -> OfficeIMO.Xps.XpsFormat
+OfficeIMO.Xps.XpsFormat.Xps = 0 -> OfficeIMO.Xps.XpsFormat
+OfficeIMO.Xps.XpsLoadOptions
+OfficeIMO.Xps.XpsLoadOptions.Clone() -> OfficeIMO.Xps.XpsLoadOptions!
+OfficeIMO.Xps.XpsLoadOptions.Limits.get -> OfficeIMO.Xps.XpsReadLimits!
+OfficeIMO.Xps.XpsLoadOptions.Limits.set -> void
+OfficeIMO.Xps.XpsLoadOptions.MaxInputBytes.get -> long
+OfficeIMO.Xps.XpsLoadOptions.MaxInputBytes.set -> void
+OfficeIMO.Xps.XpsLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
+OfficeIMO.Xps.XpsLoadOptions.OnReport.set -> void
+OfficeIMO.Xps.XpsLoadOptions.XpsLoadOptions() -> void
+OfficeIMO.Xps.XpsLoadOptionsFluent
+OfficeIMO.Xps.XpsLogicalStory
+OfficeIMO.Xps.XpsLogicalStory.Blocks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Xps.XpsStructureNode!>!
+OfficeIMO.Xps.XpsLogicalStory.Fragments.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Xps.XpsStoryFragment!>!
+OfficeIMO.Xps.XpsLogicalStory.Name.get -> string?
+OfficeIMO.Xps.XpsLogicalStory.Type.get -> OfficeIMO.Xps.XpsStoryFragmentType
+OfficeIMO.Xps.XpsLogicalStructure
+OfficeIMO.Xps.XpsLogicalStructure.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Xps.XpsLogicalStructure.HasNativeStructure.get -> bool
+OfficeIMO.Xps.XpsLogicalStructure.IsComplete.get -> bool
+OfficeIMO.Xps.XpsLogicalStructure.Pages.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Xps.XpsPageStructure!>!
+OfficeIMO.Xps.XpsLogicalStructure.Stories.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Xps.XpsLogicalStory!>!
+OfficeIMO.Xps.XpsNamedContent
+OfficeIMO.Xps.XpsNamedContent.AccessibilityHelpText.get -> string?
+OfficeIMO.Xps.XpsNamedContent.AccessibilityName.get -> string?
+OfficeIMO.Xps.XpsNamedContent.ElementName.get -> string!
+OfficeIMO.Xps.XpsNamedContent.Name.get -> string!
+OfficeIMO.Xps.XpsNamedContent.PageIndex.get -> int
+OfficeIMO.Xps.XpsNamedContent.PagePartName.get -> string!
+OfficeIMO.Xps.XpsNamedContent.Text.get -> string!
+OfficeIMO.Xps.XpsPage
+OfficeIMO.Xps.XpsPage.AddImage(System.IO.Stream! stream, OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height) -> OfficeIMO.Xps.XpsVisual!
+OfficeIMO.Xps.XpsPage.AddImage(byte[]! bytes, OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height) -> OfficeIMO.Xps.XpsVisual!
+OfficeIMO.Xps.XpsPage.AddImage(string! path, OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height) -> OfficeIMO.Xps.XpsVisual!
+OfficeIMO.Xps.XpsPage.AddPath(string! data, OfficeIMO.OfficeColor? fill = null, OfficeIMO.OfficeColor? stroke = null, OfficeIMO.OfficeLength? strokeThickness = null) -> OfficeIMO.Xps.XpsVisual!
+OfficeIMO.Xps.XpsPage.AddText(string! text, string! fontUri, OfficeIMO.OfficeLength fontSize, OfficeIMO.OfficeLength originX, OfficeIMO.OfficeLength originY, OfficeIMO.OfficeColor? fill = null) -> OfficeIMO.Xps.XpsVisual!
+OfficeIMO.Xps.XpsPage.ExtractText() -> string!
+OfficeIMO.Xps.XpsPage.GetMarkup() -> System.Xml.Linq.XElement!
+OfficeIMO.Xps.XpsPage.GetStoryFragmentsMarkup(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Xml.Linq.XElement?
+OfficeIMO.Xps.XpsPage.Height.get -> OfficeIMO.OfficeLength
+OfficeIMO.Xps.XpsPage.PartName.get -> string!
+OfficeIMO.Xps.XpsPage.ReadContentStructure(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Xps.XpsPageStructure!
+OfficeIMO.Xps.XpsPage.ReplaceMarkup(System.Xml.Linq.XElement! markup) -> void
+OfficeIMO.Xps.XpsPage.ReplaceMarkup(System.Xml.Linq.XElement! markup, System.Xml.Linq.XElement! storyFragments) -> void
+OfficeIMO.Xps.XpsPage.ReplaceStoryFragmentsMarkup(System.Xml.Linq.XElement! markup) -> void
+OfficeIMO.Xps.XpsPage.ToDrawing(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeDrawing!
+OfficeIMO.Xps.XpsPage.ToImage(OfficeIMO.OfficeImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeImageExportResult!
+OfficeIMO.Xps.XpsPage.ToSvg(OfficeIMO.OfficeImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Xps.XpsSvgResult!
+OfficeIMO.Xps.XpsPage.Width.get -> OfficeIMO.OfficeLength
+OfficeIMO.Xps.XpsPageStructure
+OfficeIMO.Xps.XpsPageStructure.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Xps.XpsPageStructure.Fragments.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Xps.XpsStoryFragment!>!
+OfficeIMO.Xps.XpsPageStructure.HasNativeStructure.get -> bool
+OfficeIMO.Xps.XpsPageStructure.IsComplete.get -> bool
+OfficeIMO.Xps.XpsReadLimits
+OfficeIMO.Xps.XpsReadLimits.MaxDepth.get -> int
+OfficeIMO.Xps.XpsReadLimits.MaxDepth.set -> void
+OfficeIMO.Xps.XpsReadLimits.MaxExpandedBytes.get -> long
+OfficeIMO.Xps.XpsReadLimits.MaxExpandedBytes.set -> void
+OfficeIMO.Xps.XpsReadLimits.MaxPages.get -> int
+OfficeIMO.Xps.XpsReadLimits.MaxPages.set -> void
+OfficeIMO.Xps.XpsReadLimits.MaxPartBytes.get -> int
+OfficeIMO.Xps.XpsReadLimits.MaxPartBytes.set -> void
+OfficeIMO.Xps.XpsReadLimits.MaxParts.get -> int
+OfficeIMO.Xps.XpsReadLimits.MaxParts.set -> void
+OfficeIMO.Xps.XpsReadLimits.XpsReadLimits() -> void
+OfficeIMO.Xps.XpsReadLimitsFluent
+OfficeIMO.Xps.XpsSaveOptions
+OfficeIMO.Xps.XpsSaveOptions.Clone() -> OfficeIMO.Xps.XpsSaveOptions!
+OfficeIMO.Xps.XpsSaveOptions.XpsSaveOptions() -> void
+OfficeIMO.Xps.XpsSaveOptionsFluent
+OfficeIMO.Xps.XpsStoryFragment
+OfficeIMO.Xps.XpsStoryFragment.Blocks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Xps.XpsStructureNode!>!
+OfficeIMO.Xps.XpsStoryFragment.BreakAfter.get -> bool
+OfficeIMO.Xps.XpsStoryFragment.BreakBefore.get -> bool
+OfficeIMO.Xps.XpsStoryFragment.FragmentName.get -> string?
+OfficeIMO.Xps.XpsStoryFragment.PageIndex.get -> int
+OfficeIMO.Xps.XpsStoryFragment.PagePartName.get -> string!
+OfficeIMO.Xps.XpsStoryFragment.StoryName.get -> string?
+OfficeIMO.Xps.XpsStoryFragment.Type.get -> OfficeIMO.Xps.XpsStoryFragmentType
+OfficeIMO.Xps.XpsStoryFragmentType
+OfficeIMO.Xps.XpsStoryFragmentType.Content = 0 -> OfficeIMO.Xps.XpsStoryFragmentType
+OfficeIMO.Xps.XpsStoryFragmentType.Footer = 2 -> OfficeIMO.Xps.XpsStoryFragmentType
+OfficeIMO.Xps.XpsStoryFragmentType.Header = 1 -> OfficeIMO.Xps.XpsStoryFragmentType
+OfficeIMO.Xps.XpsStructureKind
+OfficeIMO.Xps.XpsStructureKind.Figure = 9 -> OfficeIMO.Xps.XpsStructureKind
+OfficeIMO.Xps.XpsStructureKind.List = 7 -> OfficeIMO.Xps.XpsStructureKind
+OfficeIMO.Xps.XpsStructureKind.ListItem = 8 -> OfficeIMO.Xps.XpsStructureKind
+OfficeIMO.Xps.XpsStructureKind.NamedElement = 10 -> OfficeIMO.Xps.XpsStructureKind
+OfficeIMO.Xps.XpsStructureKind.Paragraph = 2 -> OfficeIMO.Xps.XpsStructureKind
+OfficeIMO.Xps.XpsStructureKind.Section = 1 -> OfficeIMO.Xps.XpsStructureKind
+OfficeIMO.Xps.XpsStructureKind.Table = 3 -> OfficeIMO.Xps.XpsStructureKind
+OfficeIMO.Xps.XpsStructureKind.TableCell = 6 -> OfficeIMO.Xps.XpsStructureKind
+OfficeIMO.Xps.XpsStructureKind.TableRow = 5 -> OfficeIMO.Xps.XpsStructureKind
+OfficeIMO.Xps.XpsStructureKind.TableRowGroup = 4 -> OfficeIMO.Xps.XpsStructureKind
+OfficeIMO.Xps.XpsStructureKind.Unknown = 0 -> OfficeIMO.Xps.XpsStructureKind
+OfficeIMO.Xps.XpsStructureNode
+OfficeIMO.Xps.XpsStructureNode.Children.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Xps.XpsStructureNode!>!
+OfficeIMO.Xps.XpsStructureNode.ColumnSpan.get -> int
+OfficeIMO.Xps.XpsStructureNode.Content.get -> OfficeIMO.Xps.XpsNamedContent?
+OfficeIMO.Xps.XpsStructureNode.Kind.get -> OfficeIMO.Xps.XpsStructureKind
+OfficeIMO.Xps.XpsStructureNode.Marker.get -> OfficeIMO.Xps.XpsNamedContent?
+OfficeIMO.Xps.XpsStructureNode.NameReference.get -> string?
+OfficeIMO.Xps.XpsStructureNode.RowSpan.get -> int
+OfficeIMO.Xps.XpsStructureNode.Text.get -> string!
+OfficeIMO.Xps.XpsSvgResult
+OfficeIMO.Xps.XpsSvgResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Xps.XpsSvgResult.IsComplete.get -> bool
+OfficeIMO.Xps.XpsSvgResult.Svg.get -> string!
+OfficeIMO.Xps.XpsVisual
+OfficeIMO.Xps.XpsVisual.GetMarkup() -> System.Xml.Linq.XElement!
+OfficeIMO.Xps.XpsVisual.Page.get -> OfficeIMO.Xps.XpsPage!
+OfficeIMO.Xps.XpsVisual.ReplaceMarkup(System.Xml.Linq.XElement! markup) -> void
+static OfficeIMO.Xps.XpsCreateOptionsFluent.Format(this OfficeIMO.Xps.XpsCreateOptions! xpsCreateOptions, OfficeIMO.Xps.XpsFormat value) -> OfficeIMO.Xps.XpsCreateOptions!
+static OfficeIMO.Xps.XpsDocument.Create(OfficeIMO.Xps.XpsCreateOptions? options = null) -> OfficeIMO.Xps.XpsDocument!
+static OfficeIMO.Xps.XpsDocument.Load(System.IO.Stream! stream, OfficeIMO.Xps.XpsLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Xps.XpsDocument!
+static OfficeIMO.Xps.XpsDocument.Load(System.ReadOnlyMemory<byte> bytes, OfficeIMO.Xps.XpsLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Xps.XpsDocument!
+static OfficeIMO.Xps.XpsDocument.Load(string! path, OfficeIMO.Xps.XpsLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Xps.XpsDocument!
+static OfficeIMO.Xps.XpsDocument.LoadAsync(System.IO.Stream! stream, OfficeIMO.Xps.XpsLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Xps.XpsDocument!>!
+static OfficeIMO.Xps.XpsDocument.LoadAsync(string! path, OfficeIMO.Xps.XpsLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Xps.XpsDocument!>!
+static OfficeIMO.Xps.XpsDocumentImageConversionExtensions.SaveAsImages(this OfficeIMO.Xps.XpsDocument! document, string! folderPath, OfficeIMO.OfficeImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Xps.XpsDocumentImageConversionExtensions.SaveAsImagesAsync(this OfficeIMO.Xps.XpsDocument! document, string! folderPath, OfficeIMO.OfficeImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Xps.XpsDocumentImageConversionExtensions.ToImages(this OfficeIMO.Xps.XpsDocument! document, OfficeIMO.OfficeImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeImageExportResult!>!
+static OfficeIMO.Xps.XpsDocumentImageConversionExtensions.ToImagesAsync(this OfficeIMO.Xps.XpsDocument! document, OfficeIMO.OfficeImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeImageExportResult!>!>!>!
+static OfficeIMO.Xps.XpsDocumentModelOptionsFluent.IncludeSvgPreviewAssets(this OfficeIMO.Xps.XpsDocumentModelOptions! xpsDocumentModelOptions, bool value = true) -> OfficeIMO.Xps.XpsDocumentModelOptions!
+static OfficeIMO.Xps.XpsDocumentModelOptionsFluent.SourceName(this OfficeIMO.Xps.XpsDocumentModelOptions! xpsDocumentModelOptions, string? value) -> OfficeIMO.Xps.XpsDocumentModelOptions!
+static OfficeIMO.Xps.XpsLoadOptionsFluent.Configure(this OfficeIMO.Xps.XpsLoadOptions! xpsLoadOptions, System.Action<OfficeIMO.Xps.XpsLoadOptions!>! configure) -> OfficeIMO.Xps.XpsLoadOptions!
+static OfficeIMO.Xps.XpsLoadOptionsFluent.Limits(this OfficeIMO.Xps.XpsLoadOptions! xpsLoadOptions, OfficeIMO.Xps.XpsReadLimits! value) -> OfficeIMO.Xps.XpsLoadOptions!
+static OfficeIMO.Xps.XpsLoadOptionsFluent.Limits(this OfficeIMO.Xps.XpsLoadOptions! xpsLoadOptions, System.Action<OfficeIMO.Xps.XpsReadLimits!>! configure) -> OfficeIMO.Xps.XpsLoadOptions!
+static OfficeIMO.Xps.XpsLoadOptionsFluent.MaxInputBytes(this OfficeIMO.Xps.XpsLoadOptions! xpsLoadOptions, long value) -> OfficeIMO.Xps.XpsLoadOptions!
+static OfficeIMO.Xps.XpsReadLimitsFluent.MaxDepth(this OfficeIMO.Xps.XpsReadLimits! xpsReadLimits, int value) -> OfficeIMO.Xps.XpsReadLimits!
+static OfficeIMO.Xps.XpsReadLimitsFluent.MaxExpandedBytes(this OfficeIMO.Xps.XpsReadLimits! xpsReadLimits, long value) -> OfficeIMO.Xps.XpsReadLimits!
+static OfficeIMO.Xps.XpsReadLimitsFluent.MaxPages(this OfficeIMO.Xps.XpsReadLimits! xpsReadLimits, int value) -> OfficeIMO.Xps.XpsReadLimits!
+static OfficeIMO.Xps.XpsReadLimitsFluent.MaxPartBytes(this OfficeIMO.Xps.XpsReadLimits! xpsReadLimits, int value) -> OfficeIMO.Xps.XpsReadLimits!
+static OfficeIMO.Xps.XpsReadLimitsFluent.MaxParts(this OfficeIMO.Xps.XpsReadLimits! xpsReadLimits, int value) -> OfficeIMO.Xps.XpsReadLimits!
+static OfficeIMO.Xps.XpsSaveOptionsFluent.Configure(this OfficeIMO.Xps.XpsSaveOptions! xpsSaveOptions, System.Action<OfficeIMO.Xps.XpsSaveOptions!>! configure) -> OfficeIMO.Xps.XpsSaveOptions!
+static OfficeIMO.Xps.XpsSaveOptionsFluent.FileConflict(this OfficeIMO.Xps.XpsSaveOptions! xpsSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Xps.XpsSaveOptions!
+static OfficeIMO.Xps.XpsSaveOptionsFluent.LossPolicy(this OfficeIMO.Xps.XpsSaveOptions! xpsSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Xps.XpsSaveOptions!
+static OfficeIMO.Xps.XpsSaveOptionsFluent.MaxOutputBytes(this OfficeIMO.Xps.XpsSaveOptions! xpsSaveOptions, long value) -> OfficeIMO.Xps.XpsSaveOptions!
+static OfficeIMO.Xps.XpsSaveOptionsFluent.Progress(this OfficeIMO.Xps.XpsSaveOptions! xpsSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Xps.XpsSaveOptions!

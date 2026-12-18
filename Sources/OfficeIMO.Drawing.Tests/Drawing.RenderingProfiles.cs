@@ -58,8 +58,8 @@ public sealed class DrawingRenderingProfileTests {
             OfficeRenderingProfileApplyMode.Overlay);
 
         Assert.Equal(2, options.Fonts.Faces.Count);
-        Assert.Equal(callerFace, Assert.Single(options.Fonts.Faces, face => face.FamilyName == "Shared").Data);
-        Assert.Equal(profileAddition, Assert.Single(options.Fonts.Faces, face => face.FamilyName == "Added").Data);
+        Assert.Equal(callerFace, Assert.Single(options.Fonts.Faces, face => face.FamilyName == "Shared").Bytes);
+        Assert.Equal(profileAddition, Assert.Single(options.Fonts.Faces, face => face.FamilyName == "Added").Bytes);
     }
 
     [Fact]
@@ -81,8 +81,8 @@ public sealed class DrawingRenderingProfileTests {
             OfficeRenderingProfileApplyMode.Overlay);
 
         Assert.Equal(2, options.Fonts.Faces.Count);
-        Assert.Equal(profileRangeFace, options.Fonts.Faces[0].Data);
-        Assert.Equal(callerFace, options.Fonts.Faces[1].Data);
+        Assert.Equal(profileRangeFace, options.Fonts.Faces[0].Bytes);
+        Assert.Equal(callerFace, options.Fonts.Faces[1].Bytes);
         OfficeFontFallbackRun run = Assert.Single(
             options.Fonts.PlanFallbackRuns("A", "Shared", OfficeFontStyle.Regular));
         Assert.Equal("Shared", run.FamilyName);

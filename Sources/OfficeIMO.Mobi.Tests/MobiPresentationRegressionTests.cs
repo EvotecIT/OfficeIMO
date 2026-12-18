@@ -86,7 +86,7 @@ public sealed class MobiPresentationRegressionTests {
             string expectedRule = "#" + target + "{stop-color:red;}";
             string embedded = Assert.Single(chapter.Descendants(Xhtml + "style")).Value;
             EpubResource style = Assert.Single(document.Resources, item => item.Id == "flow-2");
-            string linked = Encoding.UTF8.GetString(style.Data!);
+            string linked = Encoding.UTF8.GetString(style.Bytes!);
             Assert.Contains(expectedRule, embedded);
             Assert.Contains(expectedRule, linked);
             Assert.Contains("a[href]{color:blue;", embedded);

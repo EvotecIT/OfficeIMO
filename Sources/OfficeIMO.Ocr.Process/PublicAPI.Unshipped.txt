@@ -1,0 +1,119 @@
+#nullable enable
+OfficeIMO.Ocr.Process.ProcessOcrEngine
+OfficeIMO.Ocr.Process.ProcessOcrEngine.Capabilities.get -> OfficeIMO.Ocr.OcrEngineCapabilities!
+OfficeIMO.Ocr.Process.ProcessOcrEngine.Id.get -> string!
+OfficeIMO.Ocr.Process.ProcessOcrEngine.ProcessOcrEngine(OfficeIMO.Ocr.Process.ProcessOcrEngineOptions! options) -> void
+OfficeIMO.Ocr.Process.ProcessOcrEngine.RecognizeAsync(OfficeIMO.Ocr.OcrRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Ocr.OcrResult!>!
+OfficeIMO.Ocr.Process.ProcessOcrEngineOptions
+OfficeIMO.Ocr.Process.ProcessOcrEngineOptions.Arguments.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Ocr.Process.ProcessOcrEngineOptions.Arguments.set -> void
+OfficeIMO.Ocr.Process.ProcessOcrEngineOptions.Capabilities.get -> OfficeIMO.Ocr.OcrEngineCapabilities!
+OfficeIMO.Ocr.Process.ProcessOcrEngineOptions.Capabilities.set -> void
+OfficeIMO.Ocr.Process.ProcessOcrEngineOptions.EnvironmentVariables.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+OfficeIMO.Ocr.Process.ProcessOcrEngineOptions.EnvironmentVariables.set -> void
+OfficeIMO.Ocr.Process.ProcessOcrEngineOptions.FileName.get -> string!
+OfficeIMO.Ocr.Process.ProcessOcrEngineOptions.FileName.set -> void
+OfficeIMO.Ocr.Process.ProcessOcrEngineOptions.Id.get -> string!
+OfficeIMO.Ocr.Process.ProcessOcrEngineOptions.Id.set -> void
+OfficeIMO.Ocr.Process.ProcessOcrEngineOptions.KeepTemporaryFiles.get -> bool
+OfficeIMO.Ocr.Process.ProcessOcrEngineOptions.KeepTemporaryFiles.set -> void
+OfficeIMO.Ocr.Process.ProcessOcrEngineOptions.MaxInputBytes.get -> long
+OfficeIMO.Ocr.Process.ProcessOcrEngineOptions.MaxInputBytes.set -> void
+OfficeIMO.Ocr.Process.ProcessOcrEngineOptions.MaxOutputBytes.get -> long
+OfficeIMO.Ocr.Process.ProcessOcrEngineOptions.MaxOutputBytes.set -> void
+OfficeIMO.Ocr.Process.ProcessOcrEngineOptions.MaxProcessOutputCharacters.get -> int
+OfficeIMO.Ocr.Process.ProcessOcrEngineOptions.MaxProcessOutputCharacters.set -> void
+OfficeIMO.Ocr.Process.ProcessOcrEngineOptions.ProcessOcrEngineOptions() -> void
+OfficeIMO.Ocr.Process.ProcessOcrEngineOptions.TemporaryDirectory.get -> string?
+OfficeIMO.Ocr.Process.ProcessOcrEngineOptions.TemporaryDirectory.set -> void
+OfficeIMO.Ocr.Process.ProcessOcrEngineOptions.Timeout.get -> System.TimeSpan
+OfficeIMO.Ocr.Process.ProcessOcrEngineOptions.Timeout.set -> void
+OfficeIMO.Ocr.Process.ProcessOcrEngineOptions.WorkingDirectory.get -> string?
+OfficeIMO.Ocr.Process.ProcessOcrEngineOptions.WorkingDirectory.set -> void
+OfficeIMO.Ocr.Process.ProcessOcrEngineOptionsFluent
+OfficeIMO.Ocr.Process.ProcessOcrProtocol
+OfficeIMO.Ocr.Process.ProcessOcrRequest
+OfficeIMO.Ocr.Process.ProcessOcrRequest.CandidateId.get -> string?
+OfficeIMO.Ocr.Process.ProcessOcrRequest.CandidateId.set -> void
+OfficeIMO.Ocr.Process.ProcessOcrRequest.CandidateKind.get -> string?
+OfficeIMO.Ocr.Process.ProcessOcrRequest.CandidateKind.set -> void
+OfficeIMO.Ocr.Process.ProcessOcrRequest.FileName.get -> string?
+OfficeIMO.Ocr.Process.ProcessOcrRequest.FileName.set -> void
+OfficeIMO.Ocr.Process.ProcessOcrRequest.InputPath.get -> string!
+OfficeIMO.Ocr.Process.ProcessOcrRequest.InputPath.set -> void
+OfficeIMO.Ocr.Process.ProcessOcrRequest.Language.get -> string?
+OfficeIMO.Ocr.Process.ProcessOcrRequest.Language.set -> void
+OfficeIMO.Ocr.Process.ProcessOcrRequest.MediaType.get -> string!
+OfficeIMO.Ocr.Process.ProcessOcrRequest.MediaType.set -> void
+OfficeIMO.Ocr.Process.ProcessOcrRequest.Operation.get -> OfficeIMO.Ocr.OcrOperation
+OfficeIMO.Ocr.Process.ProcessOcrRequest.Operation.set -> void
+OfficeIMO.Ocr.Process.ProcessOcrRequest.OutputPath.get -> string!
+OfficeIMO.Ocr.Process.ProcessOcrRequest.OutputPath.set -> void
+OfficeIMO.Ocr.Process.ProcessOcrRequest.PageNumber.get -> int?
+OfficeIMO.Ocr.Process.ProcessOcrRequest.PageNumber.set -> void
+OfficeIMO.Ocr.Process.ProcessOcrRequest.PixelHeight.get -> int?
+OfficeIMO.Ocr.Process.ProcessOcrRequest.PixelHeight.set -> void
+OfficeIMO.Ocr.Process.ProcessOcrRequest.PixelWidth.get -> int?
+OfficeIMO.Ocr.Process.ProcessOcrRequest.PixelWidth.set -> void
+OfficeIMO.Ocr.Process.ProcessOcrRequest.ProcessOcrRequest() -> void
+OfficeIMO.Ocr.Process.ProcessOcrRequest.ProviderOptions.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+OfficeIMO.Ocr.Process.ProcessOcrRequest.ProviderOptions.set -> void
+OfficeIMO.Ocr.Process.ProcessOcrRequest.Region.get -> OfficeIMO.Ocr.OcrRegion?
+OfficeIMO.Ocr.Process.ProcessOcrRequest.Region.set -> void
+OfficeIMO.Ocr.Process.ProcessOcrRequest.RegionCoordinateUnit.get -> OfficeIMO.Ocr.OcrCoordinateUnit
+OfficeIMO.Ocr.Process.ProcessOcrRequest.RegionCoordinateUnit.set -> void
+OfficeIMO.Ocr.Process.ProcessOcrRequest.SchemaId.get -> string!
+OfficeIMO.Ocr.Process.ProcessOcrRequest.SchemaId.set -> void
+OfficeIMO.Ocr.Process.ProcessOcrRequest.SchemaVersion.get -> int
+OfficeIMO.Ocr.Process.ProcessOcrRequest.SchemaVersion.set -> void
+OfficeIMO.Ocr.Process.ProcessOcrRequest.SourceId.get -> string?
+OfficeIMO.Ocr.Process.ProcessOcrRequest.SourceId.set -> void
+OfficeIMO.Ocr.Process.ProcessOcrRequest.SourceName.get -> string?
+OfficeIMO.Ocr.Process.ProcessOcrRequest.SourceName.set -> void
+OfficeIMO.Ocr.Process.ProcessOcrRequestFluent
+OfficeIMO.Ocr.Process.ProcessOcrResponse
+OfficeIMO.Ocr.Process.ProcessOcrResponse.ProcessOcrResponse() -> void
+OfficeIMO.Ocr.Process.ProcessOcrResponse.Result.get -> OfficeIMO.Ocr.OcrResult?
+OfficeIMO.Ocr.Process.ProcessOcrResponse.Result.set -> void
+OfficeIMO.Ocr.Process.ProcessOcrResponse.SchemaId.get -> string!
+OfficeIMO.Ocr.Process.ProcessOcrResponse.SchemaId.set -> void
+OfficeIMO.Ocr.Process.ProcessOcrResponse.SchemaVersion.get -> int
+OfficeIMO.Ocr.Process.ProcessOcrResponse.SchemaVersion.set -> void
+const OfficeIMO.Ocr.Process.ProcessOcrProtocol.RequestSchemaId = "officeimo.ocr.process-request" -> string!
+const OfficeIMO.Ocr.Process.ProcessOcrProtocol.ResponseSchemaId = "officeimo.ocr.process-response" -> string!
+const OfficeIMO.Ocr.Process.ProcessOcrProtocol.Version = 2 -> int
+static OfficeIMO.Ocr.Process.ProcessOcrEngineOptionsFluent.Arguments(this OfficeIMO.Ocr.Process.ProcessOcrEngineOptions! processOcrEngineOptions, System.Collections.Generic.IReadOnlyList<string!>! value) -> OfficeIMO.Ocr.Process.ProcessOcrEngineOptions!
+static OfficeIMO.Ocr.Process.ProcessOcrEngineOptionsFluent.Capabilities(this OfficeIMO.Ocr.Process.ProcessOcrEngineOptions! processOcrEngineOptions, OfficeIMO.Ocr.OcrEngineCapabilities! value) -> OfficeIMO.Ocr.Process.ProcessOcrEngineOptions!
+static OfficeIMO.Ocr.Process.ProcessOcrEngineOptionsFluent.Capabilities(this OfficeIMO.Ocr.Process.ProcessOcrEngineOptions! processOcrEngineOptions, System.Action<OfficeIMO.Ocr.OcrEngineCapabilities!>! configure) -> OfficeIMO.Ocr.Process.ProcessOcrEngineOptions!
+static OfficeIMO.Ocr.Process.ProcessOcrEngineOptionsFluent.EnvironmentVariables(this OfficeIMO.Ocr.Process.ProcessOcrEngineOptions! processOcrEngineOptions, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! value) -> OfficeIMO.Ocr.Process.ProcessOcrEngineOptions!
+static OfficeIMO.Ocr.Process.ProcessOcrEngineOptionsFluent.FileName(this OfficeIMO.Ocr.Process.ProcessOcrEngineOptions! processOcrEngineOptions, string! value) -> OfficeIMO.Ocr.Process.ProcessOcrEngineOptions!
+static OfficeIMO.Ocr.Process.ProcessOcrEngineOptionsFluent.Id(this OfficeIMO.Ocr.Process.ProcessOcrEngineOptions! processOcrEngineOptions, string! value) -> OfficeIMO.Ocr.Process.ProcessOcrEngineOptions!
+static OfficeIMO.Ocr.Process.ProcessOcrEngineOptionsFluent.KeepTemporaryFiles(this OfficeIMO.Ocr.Process.ProcessOcrEngineOptions! processOcrEngineOptions, bool value = true) -> OfficeIMO.Ocr.Process.ProcessOcrEngineOptions!
+static OfficeIMO.Ocr.Process.ProcessOcrEngineOptionsFluent.MaxInputBytes(this OfficeIMO.Ocr.Process.ProcessOcrEngineOptions! processOcrEngineOptions, long value) -> OfficeIMO.Ocr.Process.ProcessOcrEngineOptions!
+static OfficeIMO.Ocr.Process.ProcessOcrEngineOptionsFluent.MaxOutputBytes(this OfficeIMO.Ocr.Process.ProcessOcrEngineOptions! processOcrEngineOptions, long value) -> OfficeIMO.Ocr.Process.ProcessOcrEngineOptions!
+static OfficeIMO.Ocr.Process.ProcessOcrEngineOptionsFluent.MaxProcessOutputCharacters(this OfficeIMO.Ocr.Process.ProcessOcrEngineOptions! processOcrEngineOptions, int value) -> OfficeIMO.Ocr.Process.ProcessOcrEngineOptions!
+static OfficeIMO.Ocr.Process.ProcessOcrEngineOptionsFluent.TemporaryDirectory(this OfficeIMO.Ocr.Process.ProcessOcrEngineOptions! processOcrEngineOptions, string? value) -> OfficeIMO.Ocr.Process.ProcessOcrEngineOptions!
+static OfficeIMO.Ocr.Process.ProcessOcrEngineOptionsFluent.Timeout(this OfficeIMO.Ocr.Process.ProcessOcrEngineOptions! processOcrEngineOptions, System.TimeSpan value) -> OfficeIMO.Ocr.Process.ProcessOcrEngineOptions!
+static OfficeIMO.Ocr.Process.ProcessOcrEngineOptionsFluent.WorkingDirectory(this OfficeIMO.Ocr.Process.ProcessOcrEngineOptions! processOcrEngineOptions, string? value) -> OfficeIMO.Ocr.Process.ProcessOcrEngineOptions!
+static OfficeIMO.Ocr.Process.ProcessOcrProtocol.DeserializeResult(string! json) -> OfficeIMO.Ocr.OcrResult!
+static OfficeIMO.Ocr.Process.ProcessOcrProtocol.SerializeRequest(OfficeIMO.Ocr.Process.ProcessOcrRequest! request, bool indented = false) -> string!
+static OfficeIMO.Ocr.Process.ProcessOcrProtocol.SerializeResult(OfficeIMO.Ocr.OcrResult! result, bool indented = false) -> string!
+static OfficeIMO.Ocr.Process.ProcessOcrRequestFluent.CandidateId(this OfficeIMO.Ocr.Process.ProcessOcrRequest! processOcrRequest, string? value) -> OfficeIMO.Ocr.Process.ProcessOcrRequest!
+static OfficeIMO.Ocr.Process.ProcessOcrRequestFluent.CandidateKind(this OfficeIMO.Ocr.Process.ProcessOcrRequest! processOcrRequest, string? value) -> OfficeIMO.Ocr.Process.ProcessOcrRequest!
+static OfficeIMO.Ocr.Process.ProcessOcrRequestFluent.FileName(this OfficeIMO.Ocr.Process.ProcessOcrRequest! processOcrRequest, string? value) -> OfficeIMO.Ocr.Process.ProcessOcrRequest!
+static OfficeIMO.Ocr.Process.ProcessOcrRequestFluent.InputPath(this OfficeIMO.Ocr.Process.ProcessOcrRequest! processOcrRequest, string! value) -> OfficeIMO.Ocr.Process.ProcessOcrRequest!
+static OfficeIMO.Ocr.Process.ProcessOcrRequestFluent.Language(this OfficeIMO.Ocr.Process.ProcessOcrRequest! processOcrRequest, string? value) -> OfficeIMO.Ocr.Process.ProcessOcrRequest!
+static OfficeIMO.Ocr.Process.ProcessOcrRequestFluent.MediaType(this OfficeIMO.Ocr.Process.ProcessOcrRequest! processOcrRequest, string! value) -> OfficeIMO.Ocr.Process.ProcessOcrRequest!
+static OfficeIMO.Ocr.Process.ProcessOcrRequestFluent.Operation(this OfficeIMO.Ocr.Process.ProcessOcrRequest! processOcrRequest, OfficeIMO.Ocr.OcrOperation value) -> OfficeIMO.Ocr.Process.ProcessOcrRequest!
+static OfficeIMO.Ocr.Process.ProcessOcrRequestFluent.OutputPath(this OfficeIMO.Ocr.Process.ProcessOcrRequest! processOcrRequest, string! value) -> OfficeIMO.Ocr.Process.ProcessOcrRequest!
+static OfficeIMO.Ocr.Process.ProcessOcrRequestFluent.PageNumber(this OfficeIMO.Ocr.Process.ProcessOcrRequest! processOcrRequest, int? value) -> OfficeIMO.Ocr.Process.ProcessOcrRequest!
+static OfficeIMO.Ocr.Process.ProcessOcrRequestFluent.PixelHeight(this OfficeIMO.Ocr.Process.ProcessOcrRequest! processOcrRequest, int? value) -> OfficeIMO.Ocr.Process.ProcessOcrRequest!
+static OfficeIMO.Ocr.Process.ProcessOcrRequestFluent.PixelWidth(this OfficeIMO.Ocr.Process.ProcessOcrRequest! processOcrRequest, int? value) -> OfficeIMO.Ocr.Process.ProcessOcrRequest!
+static OfficeIMO.Ocr.Process.ProcessOcrRequestFluent.ProviderOptions(this OfficeIMO.Ocr.Process.ProcessOcrRequest! processOcrRequest, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! value) -> OfficeIMO.Ocr.Process.ProcessOcrRequest!
+static OfficeIMO.Ocr.Process.ProcessOcrRequestFluent.Region(this OfficeIMO.Ocr.Process.ProcessOcrRequest! processOcrRequest, OfficeIMO.Ocr.OcrRegion? value) -> OfficeIMO.Ocr.Process.ProcessOcrRequest!
+static OfficeIMO.Ocr.Process.ProcessOcrRequestFluent.Region(this OfficeIMO.Ocr.Process.ProcessOcrRequest! processOcrRequest, System.Action<OfficeIMO.Ocr.OcrRegion!>! configure) -> OfficeIMO.Ocr.Process.ProcessOcrRequest!
+static OfficeIMO.Ocr.Process.ProcessOcrRequestFluent.RegionCoordinateUnit(this OfficeIMO.Ocr.Process.ProcessOcrRequest! processOcrRequest, OfficeIMO.Ocr.OcrCoordinateUnit value) -> OfficeIMO.Ocr.Process.ProcessOcrRequest!
+static OfficeIMO.Ocr.Process.ProcessOcrRequestFluent.SchemaId(this OfficeIMO.Ocr.Process.ProcessOcrRequest! processOcrRequest, string! value) -> OfficeIMO.Ocr.Process.ProcessOcrRequest!
+static OfficeIMO.Ocr.Process.ProcessOcrRequestFluent.SchemaVersion(this OfficeIMO.Ocr.Process.ProcessOcrRequest! processOcrRequest, int value) -> OfficeIMO.Ocr.Process.ProcessOcrRequest!
+static OfficeIMO.Ocr.Process.ProcessOcrRequestFluent.SourceId(this OfficeIMO.Ocr.Process.ProcessOcrRequest! processOcrRequest, string? value) -> OfficeIMO.Ocr.Process.ProcessOcrRequest!
+static OfficeIMO.Ocr.Process.ProcessOcrRequestFluent.SourceName(this OfficeIMO.Ocr.Process.ProcessOcrRequest! processOcrRequest, string? value) -> OfficeIMO.Ocr.Process.ProcessOcrRequest!

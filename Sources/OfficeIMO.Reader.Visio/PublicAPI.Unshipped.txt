@@ -1,0 +1,19 @@
+#nullable enable
+OfficeIMO.Reader.Visio.OfficeDocumentReaderBuilderVisioExtensions
+OfficeIMO.Reader.Visio.ReaderVisioOptions
+OfficeIMO.Reader.Visio.ReaderVisioOptions.IncludePngPreviewAssets.get -> bool
+OfficeIMO.Reader.Visio.ReaderVisioOptions.IncludePngPreviewAssets.set -> void
+OfficeIMO.Reader.Visio.ReaderVisioOptions.IncludeSvgPreviewAssets.get -> bool
+OfficeIMO.Reader.Visio.ReaderVisioOptions.IncludeSvgPreviewAssets.set -> void
+OfficeIMO.Reader.Visio.ReaderVisioOptions.PreviewImageOptions.get -> OfficeIMO.Visio.VisioImageExportOptions!
+OfficeIMO.Reader.Visio.ReaderVisioOptions.PreviewImageOptions.set -> void
+OfficeIMO.Reader.Visio.ReaderVisioOptions.ReaderVisioOptions() -> void
+OfficeIMO.Reader.Visio.ReaderVisioOptionsFluent
+OfficeIMO.Reader.Visio.VisioDocumentReaderExtensions
+const OfficeIMO.Reader.Visio.OfficeDocumentReaderBuilderVisioExtensions.HandlerId = "officeimo.reader.visio" -> string!
+static OfficeIMO.Reader.Visio.OfficeDocumentReaderBuilderVisioExtensions.AddVisioHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.Visio.ReaderVisioOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.Visio.ReaderVisioOptionsFluent.IncludePngPreviewAssets(this OfficeIMO.Reader.Visio.ReaderVisioOptions! readerVisioOptions, bool value = true) -> OfficeIMO.Reader.Visio.ReaderVisioOptions!
+static OfficeIMO.Reader.Visio.ReaderVisioOptionsFluent.IncludeSvgPreviewAssets(this OfficeIMO.Reader.Visio.ReaderVisioOptions! readerVisioOptions, bool value = true) -> OfficeIMO.Reader.Visio.ReaderVisioOptions!
+static OfficeIMO.Reader.Visio.ReaderVisioOptionsFluent.PreviewImageOptions(this OfficeIMO.Reader.Visio.ReaderVisioOptions! readerVisioOptions, OfficeIMO.Visio.VisioImageExportOptions! value) -> OfficeIMO.Reader.Visio.ReaderVisioOptions!
+static OfficeIMO.Reader.Visio.ReaderVisioOptionsFluent.PreviewImageOptions(this OfficeIMO.Reader.Visio.ReaderVisioOptions! readerVisioOptions, System.Action<OfficeIMO.Visio.VisioImageExportOptions!>! configure) -> OfficeIMO.Reader.Visio.ReaderVisioOptions!
+static OfficeIMO.Reader.Visio.VisioDocumentReaderExtensions.ReadDocument(this OfficeIMO.Visio.VisioDocument! document, string? sourceName = null, OfficeIMO.Reader.ReaderOptions? options = null, OfficeIMO.Reader.Visio.ReaderVisioOptions? formatOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reader.OfficeDocumentReadResult!

@@ -1299,3 +1299,11 @@ A new options object has no site URI. Set `SiteUri` to an absolute HTTPS URI bef
 ## Save a bibliography in the destination format
 
 A recognized new path selects the output format. For example, `document.Save("refs.json")` writes CSL JSON. Both BibTeX and BibLaTeX use `.bib`. An explicit conflicting format on a new path raises `NotSupportedException` before writing. After saving a conversion, `Save()` and `SaveAsync()` keep the associated format. Stream and byte output still default to the source format.
+
+## EPUB resource payload
+
+Read `resource.Bytes`. It still returns a copy, and is null unless `EpubLoadOptions.IncludeResourceData` is set.
+
+| Before | After |
+| --- | --- |
+| `EpubResource.Data` | `EpubResource.Bytes` |

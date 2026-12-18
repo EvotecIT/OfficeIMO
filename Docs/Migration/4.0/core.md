@@ -914,3 +914,12 @@ Use `OfficeHorizontalAlignment.Left`, `Center` or `Right` for Word and RTF table
 ## Text comparison tokens
 
 Use `OfficeDiffToken` for text comparison. The search analyzer returns `OfficeIMO.TextAnalysis.OfficeTextToken`.
+
+## Font face and font request payloads
+
+Read-only payloads are named `Bytes` in every format. Both properties still return a copy.
+
+| Before | After |
+| --- | --- |
+| `OfficeFontFace.Data` | `OfficeFontFace.Bytes` |
+| `OfficeFontProgramLoadRequest.Data` | `OfficeFontProgramLoadRequest.Bytes` |

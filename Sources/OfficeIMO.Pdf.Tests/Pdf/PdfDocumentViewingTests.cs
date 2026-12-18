@@ -115,7 +115,7 @@ public sealed class PdfDocumentViewingTests {
 
     private sealed class CallerFontProgramProvider : global::OfficeIMO.Drawing.IOfficeFontProgramProvider {
         public global::OfficeIMO.Drawing.OfficeFontProgramLoadResult? TryLoad(global::OfficeIMO.Drawing.OfficeFontProgramLoadRequest request) =>
-            new(new CallerFontProgram(), request.Data.Length);
+            new(new CallerFontProgram(), request.Bytes.Length);
     }
 
     private sealed class CallerFontProgram : global::OfficeIMO.Drawing.IOfficeFontProgram {

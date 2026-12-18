@@ -1,0 +1,1112 @@
+#nullable enable
+OfficeIMO.IWork.IWorkArchiveRecord
+OfficeIMO.IWork.IWorkArchiveRecord.DataReferences.get -> System.Collections.Generic.IReadOnlyList<ulong>!
+OfficeIMO.IWork.IWorkArchiveRecord.EntryPath.get -> string!
+OfficeIMO.IWork.IWorkArchiveRecord.Identifier.get -> ulong
+OfficeIMO.IWork.IWorkArchiveRecord.IsPrimary.get -> bool
+OfficeIMO.IWork.IWorkArchiveRecord.Length.get -> long
+OfficeIMO.IWork.IWorkArchiveRecord.MessageType.get -> uint
+OfficeIMO.IWork.IWorkArchiveRecord.ObjectReferences.get -> System.Collections.Generic.IReadOnlyList<ulong>!
+OfficeIMO.IWork.IWorkArchiveRecord.PayloadIndex.get -> int
+OfficeIMO.IWork.IWorkArchiveRecord.ToBytes() -> byte[]!
+OfficeIMO.IWork.IWorkArchiveRecord.Versions.get -> System.Collections.Generic.IReadOnlyList<uint>!
+OfficeIMO.IWork.IWorkCanvasSize
+OfficeIMO.IWork.IWorkCanvasSize.Height.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkCanvasSize.Width.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkCellComment
+OfficeIMO.IWork.IWorkCellComment.Author.get -> string!
+OfficeIMO.IWork.IWorkCellComment.CreationDateUtc.get -> System.DateTime
+OfficeIMO.IWork.IWorkCellComment.SourceAuthorIdentity.get -> OfficeIMO.IWork.IWorkObjectIdentity!
+OfficeIMO.IWork.IWorkCellComment.SourceIdentity.get -> OfficeIMO.IWork.IWorkObjectIdentity!
+OfficeIMO.IWork.IWorkCellComment.Text.get -> string!
+OfficeIMO.IWork.IWorkCellFidelityIssue
+OfficeIMO.IWork.IWorkCellFidelityIssue.Column.get -> int
+OfficeIMO.IWork.IWorkCellFidelityIssue.CommentOmitted.get -> bool
+OfficeIMO.IWork.IWorkCellFidelityIssue.HasIncompleteRichTextFormatting.get -> bool
+OfficeIMO.IWork.IWorkCellFidelityIssue.HasUnresolvedBorders.get -> bool
+OfficeIMO.IWork.IWorkCellFidelityIssue.HasUnresolvedFill.get -> bool
+OfficeIMO.IWork.IWorkCellFidelityIssue.HasUnresolvedPadding.get -> bool
+OfficeIMO.IWork.IWorkCellFidelityIssue.HasUnresolvedTextStyle.get -> bool
+OfficeIMO.IWork.IWorkCellFidelityIssue.HasUnresolvedVerticalAlignment.get -> bool
+OfficeIMO.IWork.IWorkCellFidelityIssue.NumericValueIsApproximate.get -> bool
+OfficeIMO.IWork.IWorkCellFidelityIssue.Row.get -> int
+OfficeIMO.IWork.IWorkCellFidelityIssue.TableIdentity.get -> OfficeIMO.IWork.IWorkObjectIdentity?
+OfficeIMO.IWork.IWorkCellFidelityIssue.UnsupportedFeatures.get -> OfficeIMO.IWork.IWorkCellUnsupportedFeatures
+OfficeIMO.IWork.IWorkCellFill
+OfficeIMO.IWork.IWorkCellFill.Color.get -> OfficeIMO.OfficeColor?
+OfficeIMO.IWork.IWorkCellFill.IsNone.get -> bool
+OfficeIMO.IWork.IWorkCellKind
+OfficeIMO.IWork.IWorkCellKind.Boolean = 3 -> OfficeIMO.IWork.IWorkCellKind
+OfficeIMO.IWork.IWorkCellKind.DateTime = 4 -> OfficeIMO.IWork.IWorkCellKind
+OfficeIMO.IWork.IWorkCellKind.Duration = 5 -> OfficeIMO.IWork.IWorkCellKind
+OfficeIMO.IWork.IWorkCellKind.Empty = 0 -> OfficeIMO.IWork.IWorkCellKind
+OfficeIMO.IWork.IWorkCellKind.Error = 7 -> OfficeIMO.IWork.IWorkCellKind
+OfficeIMO.IWork.IWorkCellKind.Formula = 6 -> OfficeIMO.IWork.IWorkCellKind
+OfficeIMO.IWork.IWorkCellKind.Number = 2 -> OfficeIMO.IWork.IWorkCellKind
+OfficeIMO.IWork.IWorkCellKind.Text = 1 -> OfficeIMO.IWork.IWorkCellKind
+OfficeIMO.IWork.IWorkCellPadding
+OfficeIMO.IWork.IWorkCellPadding.Bottom.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkCellPadding.Left.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkCellPadding.Right.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkCellPadding.Top.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkCellUnsupportedFeatures
+OfficeIMO.IWork.IWorkCellUnsupportedFeatures.AmbiguousNumberFormat = 128 -> OfficeIMO.IWork.IWorkCellUnsupportedFeatures
+OfficeIMO.IWork.IWorkCellUnsupportedFeatures.AppliedConditionalRule = 2 -> OfficeIMO.IWork.IWorkCellUnsupportedFeatures
+OfficeIMO.IWork.IWorkCellUnsupportedFeatures.BooleanFormat = 64 -> OfficeIMO.IWork.IWorkCellUnsupportedFeatures
+OfficeIMO.IWork.IWorkCellUnsupportedFeatures.Comment = 4 -> OfficeIMO.IWork.IWorkCellUnsupportedFeatures
+OfficeIMO.IWork.IWorkCellUnsupportedFeatures.ConditionalStyle = 1 -> OfficeIMO.IWork.IWorkCellUnsupportedFeatures
+OfficeIMO.IWork.IWorkCellUnsupportedFeatures.DateFormat = 8 -> OfficeIMO.IWork.IWorkCellUnsupportedFeatures
+OfficeIMO.IWork.IWorkCellUnsupportedFeatures.DurationFormat = 16 -> OfficeIMO.IWork.IWorkCellUnsupportedFeatures
+OfficeIMO.IWork.IWorkCellUnsupportedFeatures.None = 0 -> OfficeIMO.IWork.IWorkCellUnsupportedFeatures
+OfficeIMO.IWork.IWorkCellUnsupportedFeatures.NumericFormat = 256 -> OfficeIMO.IWork.IWorkCellUnsupportedFeatures
+OfficeIMO.IWork.IWorkCellUnsupportedFeatures.TextFormat = 32 -> OfficeIMO.IWork.IWorkCellUnsupportedFeatures
+OfficeIMO.IWork.IWorkContainerKind
+OfficeIMO.IWork.IWorkContainerKind.DirectoryBundle = 1 -> OfficeIMO.IWork.IWorkContainerKind
+OfficeIMO.IWork.IWorkContainerKind.ZipPackage = 0 -> OfficeIMO.IWork.IWorkContainerKind
+OfficeIMO.IWork.IWorkContainerKind.ZipPackageWithNestedIndex = 2 -> OfficeIMO.IWork.IWorkContainerKind
+OfficeIMO.IWork.IWorkConversionMode
+OfficeIMO.IWork.IWorkConversionMode.Auto = 0 -> OfficeIMO.IWork.IWorkConversionMode
+OfficeIMO.IWork.IWorkConversionMode.EditableOnly = 1 -> OfficeIMO.IWork.IWorkConversionMode
+OfficeIMO.IWork.IWorkConversionMode.VisualOnly = 2 -> OfficeIMO.IWork.IWorkConversionMode
+OfficeIMO.IWork.IWorkConversionOptions
+OfficeIMO.IWork.IWorkConversionOptions.Clone() -> OfficeIMO.IWork.IWorkConversionOptions!
+OfficeIMO.IWork.IWorkConversionOptions.IWorkConversionOptions() -> void
+OfficeIMO.IWork.IWorkConversionOptions.KeepPartialEditableContent.get -> bool
+OfficeIMO.IWork.IWorkConversionOptions.KeepPartialEditableContent.set -> void
+OfficeIMO.IWork.IWorkConversionOptions.Mode.get -> OfficeIMO.IWork.IWorkConversionMode
+OfficeIMO.IWork.IWorkConversionOptions.Mode.set -> void
+OfficeIMO.IWork.IWorkConversionOptions.NormalizeWorksheetNames.get -> bool
+OfficeIMO.IWork.IWorkConversionOptions.NormalizeWorksheetNames.set -> void
+OfficeIMO.IWork.IWorkConversionOptions.RequireCompleteVisualCoverage.get -> bool
+OfficeIMO.IWork.IWorkConversionOptions.RequireCompleteVisualCoverage.set -> void
+OfficeIMO.IWork.IWorkConversionOptionsFluent
+OfficeIMO.IWork.IWorkConversionReport
+OfficeIMO.IWork.IWorkConversionReport.BuildVersions.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.IWork.IWorkConversionReport.CellFidelityIssues.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkCellFidelityIssue!>!
+OfficeIMO.IWork.IWorkConversionReport.FormulaCells.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkFormulaCellStatus!>!
+OfficeIMO.IWork.IWorkConversionReport.FormulaSummary.get -> OfficeIMO.IWork.IWorkFormulaSummary!
+OfficeIMO.IWork.IWorkConversionReport.HasCompleteVisualCoverage.get -> bool
+OfficeIMO.IWork.IWorkConversionReport.HasErrors.get -> bool
+OfficeIMO.IWork.IWorkConversionReport.IsPartialEditableReconstruction.get -> bool
+OfficeIMO.IWork.IWorkConversionReport.NativeDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkDiagnostic!>!
+OfficeIMO.IWork.IWorkConversionReport.PreservedRecordCount.get -> int
+OfficeIMO.IWork.IWorkConversionReport.PreservedRecords.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkArchiveRecord!>!
+OfficeIMO.IWork.IWorkConversionReport.ProjectionKind.get -> OfficeIMO.IWork.IWorkProjectionKind
+OfficeIMO.IWork.IWorkConversionReport.ReconstructedItemCount.get -> int
+OfficeIMO.IWork.IWorkConversionReport.RequireCompleteEditableReconstruction() -> OfficeIMO.IWork.IWorkConversionReport!
+OfficeIMO.IWork.IWorkConversionReport.RequireCompleteVisualCoverage() -> OfficeIMO.IWork.IWorkConversionReport!
+OfficeIMO.IWork.IWorkConversionReport.RequireEditableReconstruction() -> OfficeIMO.IWork.IWorkConversionReport!
+OfficeIMO.IWork.IWorkConversionReport.RequireNoErrors() -> OfficeIMO.IWork.IWorkConversionReport!
+OfficeIMO.IWork.IWorkConversionReport.SourceCellIssues.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkSourceCellIssue!>!
+OfficeIMO.IWork.IWorkConversionReport.SourceDeclarationIssues.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkSourceDeclarationIssue!>!
+OfficeIMO.IWork.IWorkConversionReport.SourceKind.get -> OfficeIMO.IWork.IWorkDocumentKind
+OfficeIMO.IWork.IWorkConversionReport.SourceReferenceIssues.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkSourceReferenceIssue!>!
+OfficeIMO.IWork.IWorkConversionReport.SourceUnitCounts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkSourceUnitCount!>!
+OfficeIMO.IWork.IWorkConversionReport.SourceUnits.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkSourceUnit!>!
+OfficeIMO.IWork.IWorkConversionReport.TotalRecordCount.get -> int
+OfficeIMO.IWork.IWorkConversionReport.UnassessedRecordCount.get -> int
+OfficeIMO.IWork.IWorkConversionReport.VisualPreview.get -> OfficeIMO.IWork.IWorkPreviewAsset?
+OfficeIMO.IWork.IWorkConversionReport.WorksheetMappings.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.NumbersWorksheetMapping!>!
+OfficeIMO.IWork.IWorkDateTimeFormat
+OfficeIMO.IWork.IWorkDateTimeFormat.SourcePattern.get -> string!
+OfficeIMO.IWork.IWorkDecimalListMarkerStyle
+OfficeIMO.IWork.IWorkDecimalListMarkerStyle.ClosingParenthesis = 2 -> OfficeIMO.IWork.IWorkDecimalListMarkerStyle
+OfficeIMO.IWork.IWorkDecimalListMarkerStyle.Parentheses = 1 -> OfficeIMO.IWork.IWorkDecimalListMarkerStyle
+OfficeIMO.IWork.IWorkDecimalListMarkerStyle.Period = 0 -> OfficeIMO.IWork.IWorkDecimalListMarkerStyle
+OfficeIMO.IWork.IWorkDiagnostic
+OfficeIMO.IWork.IWorkDiagnostic.Code.get -> string!
+OfficeIMO.IWork.IWorkDiagnostic.EntryPath.get -> string?
+OfficeIMO.IWork.IWorkDiagnostic.LossKind.get -> OfficeIMO.OfficeConversionLossKind
+OfficeIMO.IWork.IWorkDiagnostic.Message.get -> string!
+OfficeIMO.IWork.IWorkDiagnostic.RecordIdentifier.get -> ulong?
+OfficeIMO.IWork.IWorkDiagnostic.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
+OfficeIMO.IWork.IWorkDocument
+OfficeIMO.IWork.IWorkDocument.BeginEdit() -> OfficeIMO.IWork.IWorkNativeEditSession!
+OfficeIMO.IWork.IWorkDocument.BuildVersions.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.IWork.IWorkDocument.ComputePackageContentHash() -> string!
+OfficeIMO.IWork.IWorkDocument.ContainerKind.get -> OfficeIMO.IWork.IWorkContainerKind
+OfficeIMO.IWork.IWorkDocument.ContainerLengthBytes.get -> long
+OfficeIMO.IWork.IWorkDocument.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkDiagnostic!>!
+OfficeIMO.IWork.IWorkDocument.Dispose() -> void
+OfficeIMO.IWork.IWorkDocument.Entries.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkPackageEntry!>!
+OfficeIMO.IWork.IWorkDocument.FilePath.get -> string?
+OfficeIMO.IWork.IWorkDocument.Kind.get -> OfficeIMO.IWork.IWorkDocumentKind
+OfficeIMO.IWork.IWorkDocument.PreferredRasterPreview.get -> OfficeIMO.IWork.IWorkPreviewAsset?
+OfficeIMO.IWork.IWorkDocument.Previews.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkPreviewAsset!>!
+OfficeIMO.IWork.IWorkDocument.ReadKeynote(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.IWork.IWorkKeynoteProjection!
+OfficeIMO.IWork.IWorkDocument.ReadNumbers(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.IWork.IWorkNumbersProjection!
+OfficeIMO.IWork.IWorkDocument.ReadPages(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.IWork.IWorkPagesProjection!
+OfficeIMO.IWork.IWorkDocument.Records.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkArchiveRecord!>!
+OfficeIMO.IWork.IWorkDocumentKind
+OfficeIMO.IWork.IWorkDocumentKind.Keynote = 2 -> OfficeIMO.IWork.IWorkDocumentKind
+OfficeIMO.IWork.IWorkDocumentKind.Numbers = 1 -> OfficeIMO.IWork.IWorkDocumentKind
+OfficeIMO.IWork.IWorkDocumentKind.Pages = 0 -> OfficeIMO.IWork.IWorkDocumentKind
+OfficeIMO.IWork.IWorkDurationFormat
+OfficeIMO.IWork.IWorkDurationFormat.LargestUnit.get -> OfficeIMO.IWork.IWorkDurationUnit
+OfficeIMO.IWork.IWorkDurationFormat.SmallestUnit.get -> OfficeIMO.IWork.IWorkDurationUnit
+OfficeIMO.IWork.IWorkDurationFormat.Style.get -> OfficeIMO.IWork.IWorkDurationStyle
+OfficeIMO.IWork.IWorkDurationFormat.UseAutomaticUnits.get -> bool
+OfficeIMO.IWork.IWorkDurationStyle
+OfficeIMO.IWork.IWorkDurationStyle.Abbreviated = 1 -> OfficeIMO.IWork.IWorkDurationStyle
+OfficeIMO.IWork.IWorkDurationUnit
+OfficeIMO.IWork.IWorkDurationUnit.Day = 2 -> OfficeIMO.IWork.IWorkDurationUnit
+OfficeIMO.IWork.IWorkDurationUnit.Hour = 4 -> OfficeIMO.IWork.IWorkDurationUnit
+OfficeIMO.IWork.IWorkDurationUnit.Millisecond = 32 -> OfficeIMO.IWork.IWorkDurationUnit
+OfficeIMO.IWork.IWorkDurationUnit.Minute = 8 -> OfficeIMO.IWork.IWorkDurationUnit
+OfficeIMO.IWork.IWorkDurationUnit.Second = 16 -> OfficeIMO.IWork.IWorkDurationUnit
+OfficeIMO.IWork.IWorkFormulaCacheStatus
+OfficeIMO.IWork.IWorkFormulaCacheStatus.Approximate = 3 -> OfficeIMO.IWork.IWorkFormulaCacheStatus
+OfficeIMO.IWork.IWorkFormulaCacheStatus.Complete = 2 -> OfficeIMO.IWork.IWorkFormulaCacheStatus
+OfficeIMO.IWork.IWorkFormulaCacheStatus.Missing = 0 -> OfficeIMO.IWork.IWorkFormulaCacheStatus
+OfficeIMO.IWork.IWorkFormulaCacheStatus.Partial = 1 -> OfficeIMO.IWork.IWorkFormulaCacheStatus
+OfficeIMO.IWork.IWorkFormulaCacheStatus.Unassessed = 4 -> OfficeIMO.IWork.IWorkFormulaCacheStatus
+OfficeIMO.IWork.IWorkFormulaCellStatus
+OfficeIMO.IWork.IWorkFormulaCellStatus.CacheStatus.get -> OfficeIMO.IWork.IWorkFormulaCacheStatus
+OfficeIMO.IWork.IWorkFormulaCellStatus.CachedValueKind.get -> OfficeIMO.IWork.IWorkCellKind?
+OfficeIMO.IWork.IWorkFormulaCellStatus.Column.get -> int
+OfficeIMO.IWork.IWorkFormulaCellStatus.ExpressionIsAssessed.get -> bool
+OfficeIMO.IWork.IWorkFormulaCellStatus.ExpressionIsComplete.get -> bool
+OfficeIMO.IWork.IWorkFormulaCellStatus.Row.get -> int
+OfficeIMO.IWork.IWorkFormulaCellStatus.TableIdentity.get -> OfficeIMO.IWork.IWorkObjectIdentity?
+OfficeIMO.IWork.IWorkFormulaSummary
+OfficeIMO.IWork.IWorkFormulaSummary.ApproximateCacheCount.get -> int
+OfficeIMO.IWork.IWorkFormulaSummary.CompleteCacheCount.get -> int
+OfficeIMO.IWork.IWorkFormulaSummary.CompleteExpressionCount.get -> int
+OfficeIMO.IWork.IWorkFormulaSummary.IncompleteExpressionCount.get -> int
+OfficeIMO.IWork.IWorkFormulaSummary.MissingCacheCount.get -> int
+OfficeIMO.IWork.IWorkFormulaSummary.PartialCacheCount.get -> int
+OfficeIMO.IWork.IWorkFormulaSummary.TotalCount.get -> int
+OfficeIMO.IWork.IWorkFormulaSummary.UnassessedCacheCount.get -> int
+OfficeIMO.IWork.IWorkFormulaSummary.UnassessedExpressionCount.get -> int
+OfficeIMO.IWork.IWorkFractionAccuracy
+OfficeIMO.IWork.IWorkFractionAccuracy.Eighths = 5 -> OfficeIMO.IWork.IWorkFractionAccuracy
+OfficeIMO.IWork.IWorkFractionAccuracy.Halves = 3 -> OfficeIMO.IWork.IWorkFractionAccuracy
+OfficeIMO.IWork.IWorkFractionAccuracy.Hundredths = 8 -> OfficeIMO.IWork.IWorkFractionAccuracy
+OfficeIMO.IWork.IWorkFractionAccuracy.OneDigitDenominator = 0 -> OfficeIMO.IWork.IWorkFractionAccuracy
+OfficeIMO.IWork.IWorkFractionAccuracy.Quarters = 4 -> OfficeIMO.IWork.IWorkFractionAccuracy
+OfficeIMO.IWork.IWorkFractionAccuracy.Sixteenths = 6 -> OfficeIMO.IWork.IWorkFractionAccuracy
+OfficeIMO.IWork.IWorkFractionAccuracy.Tenths = 7 -> OfficeIMO.IWork.IWorkFractionAccuracy
+OfficeIMO.IWork.IWorkFractionAccuracy.ThreeDigitDenominator = 2 -> OfficeIMO.IWork.IWorkFractionAccuracy
+OfficeIMO.IWork.IWorkFractionAccuracy.TwoDigitDenominator = 1 -> OfficeIMO.IWork.IWorkFractionAccuracy
+OfficeIMO.IWork.IWorkGeometry
+OfficeIMO.IWork.IWorkGeometry.Height.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkGeometry.Left.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkGeometry.Rotation.get -> double
+OfficeIMO.IWork.IWorkGeometry.Top.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkGeometry.Width.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkImageAsset
+OfficeIMO.IWork.IWorkImageAsset.AltText.get -> string?
+OfficeIMO.IWork.IWorkImageAsset.ContentType.get -> string!
+OfficeIMO.IWork.IWorkImageAsset.FileName.get -> string!
+OfficeIMO.IWork.IWorkImageAsset.Geometry.get -> OfficeIMO.IWork.IWorkGeometry?
+OfficeIMO.IWork.IWorkImageAsset.HasMask.get -> bool
+OfficeIMO.IWork.IWorkImageAsset.Hyperlink.get -> string?
+OfficeIMO.IWork.IWorkImageAsset.Length.get -> long
+OfficeIMO.IWork.IWorkImageAsset.PackagePath.get -> string!
+OfficeIMO.IWork.IWorkImageAsset.PixelHeight.get -> int?
+OfficeIMO.IWork.IWorkImageAsset.PixelWidth.get -> int?
+OfficeIMO.IWork.IWorkImageAsset.SourceIdentity.get -> OfficeIMO.IWork.IWorkObjectIdentity?
+OfficeIMO.IWork.IWorkImageAsset.ToBytes() -> byte[]!
+OfficeIMO.IWork.IWorkImageOptions
+OfficeIMO.IWork.IWorkImageOptions.AltText.get -> string?
+OfficeIMO.IWork.IWorkImageOptions.AltText.set -> void
+OfficeIMO.IWork.IWorkImageOptions.IWorkImageOptions() -> void
+OfficeIMO.IWork.IWorkImageOptionsFluent
+OfficeIMO.IWork.IWorkInlineObject
+OfficeIMO.IWork.IWorkInlineObject.Attachment.get -> OfficeIMO.IWork.IWorkObjectIdentity!
+OfficeIMO.IWork.IWorkInlineObject.CharacterOffset.get -> int
+OfficeIMO.IWork.IWorkInlineObject.Drawable.get -> OfficeIMO.IWork.IWorkObjectIdentity!
+OfficeIMO.IWork.IWorkKeynoteCreateOptions
+OfficeIMO.IWork.IWorkKeynoteCreateOptions.Height.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkKeynoteCreateOptions.Height.set -> void
+OfficeIMO.IWork.IWorkKeynoteCreateOptions.IWorkKeynoteCreateOptions() -> void
+OfficeIMO.IWork.IWorkKeynoteCreateOptions.Width.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkKeynoteCreateOptions.Width.set -> void
+OfficeIMO.IWork.IWorkKeynoteCreateOptionsFluent
+OfficeIMO.IWork.IWorkKeynoteDocument
+OfficeIMO.IWork.IWorkKeynoteDocument.AddSlide(OfficeIMO.OfficeColor? backgroundColor = null) -> OfficeIMO.IWork.IWorkKeynoteSlideBuilder!
+OfficeIMO.IWork.IWorkKeynoteDocument.Dispose() -> void
+OfficeIMO.IWork.IWorkKeynoteDocument.FilePath.get -> string?
+OfficeIMO.IWork.IWorkKeynoteDocument.Save(OfficeIMO.IWork.IWorkKeynoteSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.IWork.IWorkKeynoteDocument.Save(System.IO.Stream! stream, OfficeIMO.IWork.IWorkKeynoteSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.IWork.IWorkKeynoteDocument.Save(string! path, OfficeIMO.IWork.IWorkKeynoteSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.IWork.IWorkKeynoteDocument.SaveAsync(OfficeIMO.IWork.IWorkKeynoteSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.IWork.IWorkKeynoteDocument.SaveAsync(System.IO.Stream! stream, OfficeIMO.IWork.IWorkKeynoteSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.IWork.IWorkKeynoteDocument.SaveAsync(string! path, OfficeIMO.IWork.IWorkKeynoteSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.IWork.IWorkKeynoteDocument.SlideSize.get -> OfficeIMO.IWork.IWorkCanvasSize!
+OfficeIMO.IWork.IWorkKeynoteDocument.Slides.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkKeynoteSlideBuilder!>!
+OfficeIMO.IWork.IWorkKeynoteDocument.ToBytes(OfficeIMO.IWork.IWorkKeynoteSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+OfficeIMO.IWork.IWorkKeynoteDrawable
+OfficeIMO.IWork.IWorkKeynoteDrawable.Image.get -> OfficeIMO.IWork.IWorkImageAsset?
+OfficeIMO.IWork.IWorkKeynoteDrawable.IsTitlePlaceholder.get -> bool
+OfficeIMO.IWork.IWorkKeynoteDrawable.Kind.get -> OfficeIMO.IWork.IWorkKeynoteDrawableKind
+OfficeIMO.IWork.IWorkKeynoteDrawable.Table.get -> OfficeIMO.IWork.IWorkTable?
+OfficeIMO.IWork.IWorkKeynoteDrawable.TextBox.get -> OfficeIMO.IWork.IWorkTextBox?
+OfficeIMO.IWork.IWorkKeynoteDrawableKind
+OfficeIMO.IWork.IWorkKeynoteDrawableKind.Image = 1 -> OfficeIMO.IWork.IWorkKeynoteDrawableKind
+OfficeIMO.IWork.IWorkKeynoteDrawableKind.Table = 2 -> OfficeIMO.IWork.IWorkKeynoteDrawableKind
+OfficeIMO.IWork.IWorkKeynoteDrawableKind.TextBox = 0 -> OfficeIMO.IWork.IWorkKeynoteDrawableKind
+OfficeIMO.IWork.IWorkKeynoteImage
+OfficeIMO.IWork.IWorkKeynoteImage.AltText.get -> string?
+OfficeIMO.IWork.IWorkKeynoteImage.ContentType.get -> string!
+OfficeIMO.IWork.IWorkKeynoteImage.Geometry.get -> OfficeIMO.IWork.IWorkGeometry!
+OfficeIMO.IWork.IWorkKeynoteImage.Length.get -> long
+OfficeIMO.IWork.IWorkKeynoteImage.PixelHeight.get -> int
+OfficeIMO.IWork.IWorkKeynoteImage.PixelWidth.get -> int
+OfficeIMO.IWork.IWorkKeynoteImage.ToBytes() -> byte[]!
+OfficeIMO.IWork.IWorkKeynoteProjection
+OfficeIMO.IWork.IWorkKeynoteProjection.CreateConversionReport(OfficeIMO.IWork.IWorkProjectionKind kind, OfficeIMO.IWork.IWorkPreviewAsset? preview = null) -> OfficeIMO.IWork.IWorkConversionReport!
+OfficeIMO.IWork.IWorkKeynoteProjection.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkDiagnostic!>!
+OfficeIMO.IWork.IWorkKeynoteProjection.HasEditableContent.get -> bool
+OfficeIMO.IWork.IWorkKeynoteProjection.HasRecoverableContent.get -> bool
+OfficeIMO.IWork.IWorkKeynoteProjection.SlideSize.get -> OfficeIMO.IWork.IWorkCanvasSize?
+OfficeIMO.IWork.IWorkKeynoteProjection.Slides.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkKeynoteSlide!>!
+OfficeIMO.IWork.IWorkKeynoteProjection.SourceDeclarationIssues.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkSourceDeclarationIssue!>!
+OfficeIMO.IWork.IWorkKeynoteProjection.SourceIdentity.get -> OfficeIMO.IWork.IWorkObjectIdentity?
+OfficeIMO.IWork.IWorkKeynoteProjection.SourceReferenceIssues.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkSourceReferenceIssue!>!
+OfficeIMO.IWork.IWorkKeynoteSaveOptions
+OfficeIMO.IWork.IWorkKeynoteSaveOptions.Clone() -> OfficeIMO.IWork.IWorkKeynoteSaveOptions!
+OfficeIMO.IWork.IWorkKeynoteSaveOptions.IWorkKeynoteSaveOptions() -> void
+OfficeIMO.IWork.IWorkKeynoteSaveOptions.MaxDecodedImageBytes.get -> long
+OfficeIMO.IWork.IWorkKeynoteSaveOptions.MaxDecodedImageBytes.set -> void
+OfficeIMO.IWork.IWorkKeynoteSaveOptions.MaxEncodedImageBytes.get -> long
+OfficeIMO.IWork.IWorkKeynoteSaveOptions.MaxEncodedImageBytes.set -> void
+OfficeIMO.IWork.IWorkKeynoteSaveOptions.MaxImages.get -> int
+OfficeIMO.IWork.IWorkKeynoteSaveOptions.MaxImages.set -> void
+OfficeIMO.IWork.IWorkKeynoteSaveOptions.MaxSlides.get -> int
+OfficeIMO.IWork.IWorkKeynoteSaveOptions.MaxSlides.set -> void
+OfficeIMO.IWork.IWorkKeynoteSaveOptions.MaxTableCells.get -> int
+OfficeIMO.IWork.IWorkKeynoteSaveOptions.MaxTableCells.set -> void
+OfficeIMO.IWork.IWorkKeynoteSaveOptions.MaxTables.get -> int
+OfficeIMO.IWork.IWorkKeynoteSaveOptions.MaxTables.set -> void
+OfficeIMO.IWork.IWorkKeynoteSaveOptions.MaxTextBoxes.get -> int
+OfficeIMO.IWork.IWorkKeynoteSaveOptions.MaxTextBoxes.set -> void
+OfficeIMO.IWork.IWorkKeynoteSaveOptions.MaxTextCharacters.get -> int
+OfficeIMO.IWork.IWorkKeynoteSaveOptions.MaxTextCharacters.set -> void
+OfficeIMO.IWork.IWorkKeynoteSaveOptions.MaxTextRuns.get -> int
+OfficeIMO.IWork.IWorkKeynoteSaveOptions.MaxTextRuns.set -> void
+OfficeIMO.IWork.IWorkKeynoteSaveOptionsFluent
+OfficeIMO.IWork.IWorkKeynoteSlide
+OfficeIMO.IWork.IWorkKeynoteSlide.BackgroundColor.get -> OfficeIMO.OfficeColor?
+OfficeIMO.IWork.IWorkKeynoteSlide.Body.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.IWork.IWorkKeynoteSlide.Drawables.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkKeynoteDrawable!>!
+OfficeIMO.IWork.IWorkKeynoteSlide.HasBackgroundFill.get -> bool
+OfficeIMO.IWork.IWorkKeynoteSlide.Images.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkImageAsset!>!
+OfficeIMO.IWork.IWorkKeynoteSlide.Index.get -> int
+OfficeIMO.IWork.IWorkKeynoteSlide.IsSkipped.get -> bool
+OfficeIMO.IWork.IWorkKeynoteSlide.Name.get -> string!
+OfficeIMO.IWork.IWorkKeynoteSlide.PresenterNoteContent.get -> OfficeIMO.IWork.IWorkTextContent!
+OfficeIMO.IWork.IWorkKeynoteSlide.PresenterNotes.get -> string!
+OfficeIMO.IWork.IWorkKeynoteSlide.SourceIdentity.get -> OfficeIMO.IWork.IWorkObjectIdentity?
+OfficeIMO.IWork.IWorkKeynoteSlide.Tables.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkTable!>!
+OfficeIMO.IWork.IWorkKeynoteSlide.TextBoxes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkTextBox!>!
+OfficeIMO.IWork.IWorkKeynoteSlide.Title.get -> string!
+OfficeIMO.IWork.IWorkKeynoteSlide.TitleBox.get -> OfficeIMO.IWork.IWorkTextBox?
+OfficeIMO.IWork.IWorkKeynoteSlideBuilder
+OfficeIMO.IWork.IWorkKeynoteSlideBuilder.AddImage(System.IO.Stream! stream, OfficeIMO.OfficeRect bounds, OfficeIMO.IWork.IWorkImageOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.IWork.IWorkKeynoteImage!
+OfficeIMO.IWork.IWorkKeynoteSlideBuilder.AddImage(byte[]! data, OfficeIMO.OfficeRect bounds, OfficeIMO.IWork.IWorkImageOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.IWork.IWorkKeynoteImage!
+OfficeIMO.IWork.IWorkKeynoteSlideBuilder.AddImage(string! path, OfficeIMO.OfficeRect bounds, OfficeIMO.IWork.IWorkImageOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.IWork.IWorkKeynoteImage!
+OfficeIMO.IWork.IWorkKeynoteSlideBuilder.AddRichText(System.Collections.Generic.IEnumerable<OfficeIMO.IWork.IWorkTextRunData!>! runs, OfficeIMO.OfficeLength left, OfficeIMO.OfficeLength top, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height) -> OfficeIMO.IWork.IWorkKeynoteTextBox!
+OfficeIMO.IWork.IWorkKeynoteSlideBuilder.AddTable(OfficeIMO.IWork.IWorkTableData! data, OfficeIMO.OfficeLength left, OfficeIMO.OfficeLength top, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, string! name = "Table", string! fontName = "Arial", OfficeIMO.OfficeLength? fontSize = null, OfficeIMO.OfficeColor? color = null) -> OfficeIMO.IWork.IWorkKeynoteTable!
+OfficeIMO.IWork.IWorkKeynoteSlideBuilder.AddText(string! text, OfficeIMO.OfficeLength left, OfficeIMO.OfficeLength top, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, string! fontName = "Arial", OfficeIMO.OfficeLength? fontSize = null, OfficeIMO.OfficeColor? color = null) -> OfficeIMO.IWork.IWorkKeynoteTextBox!
+OfficeIMO.IWork.IWorkKeynoteSlideBuilder.BackgroundColor.get -> OfficeIMO.OfficeColor
+OfficeIMO.IWork.IWorkKeynoteSlideBuilder.Images.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkKeynoteImage!>!
+OfficeIMO.IWork.IWorkKeynoteSlideBuilder.Tables.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkKeynoteTable!>!
+OfficeIMO.IWork.IWorkKeynoteSlideBuilder.TextBoxes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkKeynoteTextBox!>!
+OfficeIMO.IWork.IWorkKeynoteTable
+OfficeIMO.IWork.IWorkKeynoteTable.Cells.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkTableCell!>!
+OfficeIMO.IWork.IWorkKeynoteTable.Color.get -> OfficeIMO.OfficeColor
+OfficeIMO.IWork.IWorkKeynoteTable.ColumnCount.get -> int
+OfficeIMO.IWork.IWorkKeynoteTable.FontName.get -> string!
+OfficeIMO.IWork.IWorkKeynoteTable.FontSize.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkKeynoteTable.Geometry.get -> OfficeIMO.IWork.IWorkGeometry!
+OfficeIMO.IWork.IWorkKeynoteTable.Name.get -> string!
+OfficeIMO.IWork.IWorkKeynoteTable.RowCount.get -> int
+OfficeIMO.IWork.IWorkKeynoteTextBox
+OfficeIMO.IWork.IWorkKeynoteTextBox.Color.get -> OfficeIMO.OfficeColor
+OfficeIMO.IWork.IWorkKeynoteTextBox.FontName.get -> string!
+OfficeIMO.IWork.IWorkKeynoteTextBox.FontSize.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkKeynoteTextBox.Geometry.get -> OfficeIMO.IWork.IWorkGeometry!
+OfficeIMO.IWork.IWorkKeynoteTextBox.Runs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkTextRunData!>!
+OfficeIMO.IWork.IWorkKeynoteTextBox.Text.get -> string!
+OfficeIMO.IWork.IWorkListLayout
+OfficeIMO.IWork.IWorkListLayout.MarkerIndent.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkListLayout.MarkerScale.get -> double
+OfficeIMO.IWork.IWorkListLayout.TextIndentEm.get -> double
+OfficeIMO.IWork.IWorkListMarkerKind
+OfficeIMO.IWork.IWorkListMarkerKind.Image = 1 -> OfficeIMO.IWork.IWorkListMarkerKind
+OfficeIMO.IWork.IWorkListMarkerKind.None = 0 -> OfficeIMO.IWork.IWorkListMarkerKind
+OfficeIMO.IWork.IWorkListMarkerKind.Number = 3 -> OfficeIMO.IWork.IWorkListMarkerKind
+OfficeIMO.IWork.IWorkListMarkerKind.Text = 2 -> OfficeIMO.IWork.IWorkListMarkerKind
+OfficeIMO.IWork.IWorkLoadOptions
+OfficeIMO.IWork.IWorkLoadOptions.Clone() -> OfficeIMO.IWork.IWorkLoadOptions!
+OfficeIMO.IWork.IWorkLoadOptions.ExpectedKind.get -> OfficeIMO.IWork.IWorkDocumentKind?
+OfficeIMO.IWork.IWorkLoadOptions.ExpectedKind.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.IWorkLoadOptions() -> void
+OfficeIMO.IWork.IWorkLoadOptions.MaxArchiveInfoBytes.get -> int
+OfficeIMO.IWork.IWorkLoadOptions.MaxArchiveInfoBytes.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.MaxArchiveReferenceCount.get -> int
+OfficeIMO.IWork.IWorkLoadOptions.MaxArchiveReferenceCount.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.MaxDecodedImageBytes.get -> long
+OfficeIMO.IWork.IWorkLoadOptions.MaxDecodedImageBytes.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.MaxDecompressedIwaBytes.get -> int
+OfficeIMO.IWork.IWorkLoadOptions.MaxDecompressedIwaBytes.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.MaxEntryBytes.get -> long
+OfficeIMO.IWork.IWorkLoadOptions.MaxEntryBytes.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.MaxEntryCount.get -> int
+OfficeIMO.IWork.IWorkLoadOptions.MaxEntryCount.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.MaxFormulaCharacters.get -> int
+OfficeIMO.IWork.IWorkLoadOptions.MaxFormulaCharacters.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.MaxFormulaNodes.get -> int
+OfficeIMO.IWork.IWorkLoadOptions.MaxFormulaNodes.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.MaxFormulaRenderingOperations.get -> long
+OfficeIMO.IWork.IWorkLoadOptions.MaxFormulaRenderingOperations.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.MaxImageMetadataEntries.get -> int
+OfficeIMO.IWork.IWorkLoadOptions.MaxImageMetadataEntries.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.MaxInputBytes.get -> long
+OfficeIMO.IWork.IWorkLoadOptions.MaxInputBytes.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.MaxIwaBytes.get -> int
+OfficeIMO.IWork.IWorkLoadOptions.MaxIwaBytes.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.MaxMaterializedCells.get -> int
+OfficeIMO.IWork.IWorkLoadOptions.MaxMaterializedCells.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.MaxProjectedImageBytes.get -> long
+OfficeIMO.IWork.IWorkLoadOptions.MaxProjectedImageBytes.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.MaxProjectedImages.get -> int
+OfficeIMO.IWork.IWorkLoadOptions.MaxProjectedImages.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.MaxProjectedSheets.get -> int
+OfficeIMO.IWork.IWorkLoadOptions.MaxProjectedSheets.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.MaxProjectedSlides.get -> int
+OfficeIMO.IWork.IWorkLoadOptions.MaxProjectedSlides.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.MaxProjectedTables.get -> int
+OfficeIMO.IWork.IWorkLoadOptions.MaxProjectedTables.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.MaxProjectedTextCharacters.get -> long
+OfficeIMO.IWork.IWorkLoadOptions.MaxProjectedTextCharacters.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.MaxProjectedTextItems.get -> int
+OfficeIMO.IWork.IWorkLoadOptions.MaxProjectedTextItems.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.MaxProtobufDepth.get -> int
+OfficeIMO.IWork.IWorkLoadOptions.MaxProtobufDepth.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.MaxProtobufFieldCount.get -> int
+OfficeIMO.IWork.IWorkLoadOptions.MaxProtobufFieldCount.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.MaxRecordBytes.get -> int
+OfficeIMO.IWork.IWorkLoadOptions.MaxRecordBytes.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.MaxRecordCount.get -> int
+OfficeIMO.IWork.IWorkLoadOptions.MaxRecordCount.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.MaxSnappyChunkBytes.get -> int
+OfficeIMO.IWork.IWorkLoadOptions.MaxSnappyChunkBytes.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.MaxSourceDeclarationIssues.get -> int
+OfficeIMO.IWork.IWorkLoadOptions.MaxSourceDeclarationIssues.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.MaxSourceReferenceIssues.get -> int
+OfficeIMO.IWork.IWorkLoadOptions.MaxSourceReferenceIssues.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.MaxTableBorderEntries.get -> int
+OfficeIMO.IWork.IWorkLoadOptions.MaxTableBorderEntries.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.MaxTableCatalogEntries.get -> int
+OfficeIMO.IWork.IWorkLoadOptions.MaxTableCatalogEntries.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.MaxTableColumns.get -> int
+OfficeIMO.IWork.IWorkLoadOptions.MaxTableColumns.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.MaxTableDimensionEntries.get -> int
+OfficeIMO.IWork.IWorkLoadOptions.MaxTableDimensionEntries.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.MaxTableMergedRanges.get -> int
+OfficeIMO.IWork.IWorkLoadOptions.MaxTableMergedRanges.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.MaxTableRows.get -> int
+OfficeIMO.IWork.IWorkLoadOptions.MaxTableRows.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.MaxTextStyleInheritanceDepth.get -> int
+OfficeIMO.IWork.IWorkLoadOptions.MaxTextStyleInheritanceDepth.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.MaxTotalDecompressedIwaBytes.get -> long
+OfficeIMO.IWork.IWorkLoadOptions.MaxTotalDecompressedIwaBytes.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.MaxTotalEntryBytes.get -> long
+OfficeIMO.IWork.IWorkLoadOptions.MaxTotalEntryBytes.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
+OfficeIMO.IWork.IWorkLoadOptions.OnReport.set -> void
+OfficeIMO.IWork.IWorkLoadOptions.PreserveSourceRecords.get -> bool
+OfficeIMO.IWork.IWorkLoadOptions.PreserveSourceRecords.set -> void
+OfficeIMO.IWork.IWorkLoadOptionsFluent
+OfficeIMO.IWork.IWorkNativeEditSession
+OfficeIMO.IWork.IWorkNativeEditSession.Dispose() -> void
+OfficeIMO.IWork.IWorkNativeEditSession.FilePath.get -> string?
+OfficeIMO.IWork.IWorkNativeEditSession.MoveKeynoteImage(OfficeIMO.IWork.IWorkObjectIdentity! identity, OfficeIMO.OfficeLength left, OfficeIMO.OfficeLength top, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.IWork.IWorkNativeEditSession.ResizeKeynoteImage(OfficeIMO.IWork.IWorkObjectIdentity! identity, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.IWork.IWorkNativeEditSession.Save(OfficeIMO.IWork.IWorkNativeSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.IWork.IWorkNativeSaveReport!
+OfficeIMO.IWork.IWorkNativeEditSession.Save(System.IO.Stream! stream, OfficeIMO.IWork.IWorkNativeSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.IWork.IWorkNativeSaveReport!
+OfficeIMO.IWork.IWorkNativeEditSession.Save(string! path, OfficeIMO.IWork.IWorkNativeSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.IWork.IWorkNativeSaveReport!
+OfficeIMO.IWork.IWorkNativeEditSession.SaveAsync(OfficeIMO.IWork.IWorkNativeSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.IWork.IWorkNativeSaveReport!>!
+OfficeIMO.IWork.IWorkNativeEditSession.SaveAsync(System.IO.Stream! stream, OfficeIMO.IWork.IWorkNativeSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.IWork.IWorkNativeSaveReport!>!
+OfficeIMO.IWork.IWorkNativeEditSession.SaveAsync(string! path, OfficeIMO.IWork.IWorkNativeSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.IWork.IWorkNativeSaveReport!>!
+OfficeIMO.IWork.IWorkNativeEditSession.SetKeynoteTextBoxParagraphText(OfficeIMO.IWork.IWorkObjectIdentity! textBoxIdentity, int paragraph, string! text, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.IWork.IWorkNativeEditSession.SetNumbersCellBoolean(OfficeIMO.IWork.IWorkObjectIdentity! tableIdentity, int row, int column, bool value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.IWork.IWorkNativeEditSession.SetNumbersCellNumber(OfficeIMO.IWork.IWorkObjectIdentity! tableIdentity, int row, int column, double value, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.IWork.IWorkNativeEditSession.SetPagesBodyParagraphText(OfficeIMO.IWork.IWorkObjectIdentity! bodyIdentity, int paragraph, string! text, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.IWork.IWorkNativeEditSession.Source.get -> OfficeIMO.IWork.IWorkDocument!
+OfficeIMO.IWork.IWorkNativeEditSession.ToBytes(OfficeIMO.IWork.IWorkNativeSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+OfficeIMO.IWork.IWorkNativeSaveOptions
+OfficeIMO.IWork.IWorkNativeSaveOptions.Clone() -> OfficeIMO.IWork.IWorkNativeSaveOptions!
+OfficeIMO.IWork.IWorkNativeSaveOptions.IWorkNativeSaveOptions() -> void
+OfficeIMO.IWork.IWorkNativeSaveOptions.MaxEditedArchiveBytes.get -> int
+OfficeIMO.IWork.IWorkNativeSaveOptions.MaxEditedArchiveBytes.set -> void
+OfficeIMO.IWork.IWorkNativeSaveOptions.MaxEditedRecords.get -> int
+OfficeIMO.IWork.IWorkNativeSaveOptions.MaxEditedRecords.set -> void
+OfficeIMO.IWork.IWorkNativeSaveOptionsFluent
+OfficeIMO.IWork.IWorkNativeSaveReport
+OfficeIMO.IWork.IWorkNativeSaveReport.EntryCount.get -> int
+OfficeIMO.IWork.IWorkNativeSaveReport.Kind.get -> OfficeIMO.IWork.IWorkDocumentKind
+OfficeIMO.IWork.IWorkNativeSaveReport.NativeDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkDiagnostic!>!
+OfficeIMO.IWork.IWorkNativeSaveReport.OutputPackageContentHash.get -> string!
+OfficeIMO.IWork.IWorkNativeSaveReport.RecordCount.get -> int
+OfficeIMO.IWork.IWorkNativeSaveReport.SourcePackageContentHash.get -> string!
+OfficeIMO.IWork.IWorkNativeSaveReport.UpdatedEntryPaths.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.IWork.IWorkNativeSaveReport.UpdatedRecords.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkObjectIdentity!>!
+OfficeIMO.IWork.IWorkNegativeNumberStyle
+OfficeIMO.IWork.IWorkNegativeNumberStyle.Minus = 0 -> OfficeIMO.IWork.IWorkNegativeNumberStyle
+OfficeIMO.IWork.IWorkNegativeNumberStyle.Parentheses = 2 -> OfficeIMO.IWork.IWorkNegativeNumberStyle
+OfficeIMO.IWork.IWorkNegativeNumberStyle.Red = 1 -> OfficeIMO.IWork.IWorkNegativeNumberStyle
+OfficeIMO.IWork.IWorkNegativeNumberStyle.RedAndParentheses = 3 -> OfficeIMO.IWork.IWorkNegativeNumberStyle
+OfficeIMO.IWork.IWorkNumberFormat
+OfficeIMO.IWork.IWorkNumberFormat.CurrencyCode.get -> string?
+OfficeIMO.IWork.IWorkNumberFormat.DateTimeFormat.get -> OfficeIMO.IWork.IWorkDateTimeFormat?
+OfficeIMO.IWork.IWorkNumberFormat.DecimalPlaces.get -> int?
+OfficeIMO.IWork.IWorkNumberFormat.DurationFormat.get -> OfficeIMO.IWork.IWorkDurationFormat?
+OfficeIMO.IWork.IWorkNumberFormat.FractionAccuracy.get -> OfficeIMO.IWork.IWorkFractionAccuracy?
+OfficeIMO.IWork.IWorkNumberFormat.Kind.get -> OfficeIMO.IWork.IWorkNumberFormatKind
+OfficeIMO.IWork.IWorkNumberFormat.NegativeStyle.get -> OfficeIMO.IWork.IWorkNegativeNumberStyle
+OfficeIMO.IWork.IWorkNumberFormat.ThousandsSeparator.get -> bool
+OfficeIMO.IWork.IWorkNumberFormat.UseAccountingStyle.get -> bool
+OfficeIMO.IWork.IWorkNumberFormatKind
+OfficeIMO.IWork.IWorkNumberFormatKind.Currency = 2 -> OfficeIMO.IWork.IWorkNumberFormatKind
+OfficeIMO.IWork.IWorkNumberFormatKind.DateTime = 6 -> OfficeIMO.IWork.IWorkNumberFormatKind
+OfficeIMO.IWork.IWorkNumberFormatKind.Duration = 5 -> OfficeIMO.IWork.IWorkNumberFormatKind
+OfficeIMO.IWork.IWorkNumberFormatKind.Fraction = 4 -> OfficeIMO.IWork.IWorkNumberFormatKind
+OfficeIMO.IWork.IWorkNumberFormatKind.Number = 0 -> OfficeIMO.IWork.IWorkNumberFormatKind
+OfficeIMO.IWork.IWorkNumberFormatKind.Percentage = 1 -> OfficeIMO.IWork.IWorkNumberFormatKind
+OfficeIMO.IWork.IWorkNumberFormatKind.Scientific = 3 -> OfficeIMO.IWork.IWorkNumberFormatKind
+OfficeIMO.IWork.IWorkNumberFormatKind.Text = 7 -> OfficeIMO.IWork.IWorkNumberFormatKind
+OfficeIMO.IWork.IWorkNumbersChart
+OfficeIMO.IWork.IWorkNumbersChart.CategoryColumn.get -> int
+OfficeIMO.IWork.IWorkNumbersChart.Geometry.get -> OfficeIMO.IWork.IWorkGeometry!
+OfficeIMO.IWork.IWorkNumbersChart.HasLegend.get -> bool
+OfficeIMO.IWork.IWorkNumbersChart.HeaderRow.get -> int
+OfficeIMO.IWork.IWorkNumbersChart.LastDataRow.get -> int
+OfficeIMO.IWork.IWorkNumbersChart.LastSeriesColumn.get -> int
+OfficeIMO.IWork.IWorkNumbersChart.ShowCategoryLabels.get -> bool
+OfficeIMO.IWork.IWorkNumbersChart.ShowValueLabels.get -> bool
+OfficeIMO.IWork.IWorkNumbersChart.SourceIdentity.get -> OfficeIMO.IWork.IWorkObjectIdentity!
+OfficeIMO.IWork.IWorkNumbersChart.SourceTableIdentity.get -> OfficeIMO.IWork.IWorkObjectIdentity!
+OfficeIMO.IWork.IWorkNumbersChart.Title.get -> string?
+OfficeIMO.IWork.IWorkNumbersDocument
+OfficeIMO.IWork.IWorkNumbersDocument.AddSheet(string! name) -> OfficeIMO.IWork.IWorkNumbersSheetBuilder!
+OfficeIMO.IWork.IWorkNumbersDocument.Dispose() -> void
+OfficeIMO.IWork.IWorkNumbersDocument.FilePath.get -> string?
+OfficeIMO.IWork.IWorkNumbersDocument.Save(OfficeIMO.IWork.IWorkNumbersSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.IWork.IWorkNumbersDocument.Save(System.IO.Stream! stream, OfficeIMO.IWork.IWorkNumbersSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.IWork.IWorkNumbersDocument.Save(string! path, OfficeIMO.IWork.IWorkNumbersSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.IWork.IWorkNumbersDocument.SaveAsync(OfficeIMO.IWork.IWorkNumbersSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.IWork.IWorkNumbersDocument.SaveAsync(System.IO.Stream! stream, OfficeIMO.IWork.IWorkNumbersSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.IWork.IWorkNumbersDocument.SaveAsync(string! path, OfficeIMO.IWork.IWorkNumbersSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.IWork.IWorkNumbersDocument.Sheets.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkNumbersSheetBuilder!>!
+OfficeIMO.IWork.IWorkNumbersDocument.ToBytes(OfficeIMO.IWork.IWorkNumbersSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+OfficeIMO.IWork.IWorkNumbersDrawable
+OfficeIMO.IWork.IWorkNumbersDrawable.Chart.get -> OfficeIMO.IWork.IWorkNumbersChart?
+OfficeIMO.IWork.IWorkNumbersDrawable.Kind.get -> OfficeIMO.IWork.IWorkNumbersDrawableKind
+OfficeIMO.IWork.IWorkNumbersDrawable.SourceIdentity.get -> OfficeIMO.IWork.IWorkObjectIdentity?
+OfficeIMO.IWork.IWorkNumbersDrawable.Table.get -> OfficeIMO.IWork.IWorkTable?
+OfficeIMO.IWork.IWorkNumbersDrawable.TextBox.get -> string?
+OfficeIMO.IWork.IWorkNumbersDrawableKind
+OfficeIMO.IWork.IWorkNumbersDrawableKind.Chart = 2 -> OfficeIMO.IWork.IWorkNumbersDrawableKind
+OfficeIMO.IWork.IWorkNumbersDrawableKind.Table = 0 -> OfficeIMO.IWork.IWorkNumbersDrawableKind
+OfficeIMO.IWork.IWorkNumbersDrawableKind.TextBox = 1 -> OfficeIMO.IWork.IWorkNumbersDrawableKind
+OfficeIMO.IWork.IWorkNumbersProjection
+OfficeIMO.IWork.IWorkNumbersProjection.CreateConversionReport(OfficeIMO.IWork.IWorkProjectionKind kind, OfficeIMO.IWork.IWorkPreviewAsset? preview = null) -> OfficeIMO.IWork.IWorkConversionReport!
+OfficeIMO.IWork.IWorkNumbersProjection.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkDiagnostic!>!
+OfficeIMO.IWork.IWorkNumbersProjection.HasEditableContent.get -> bool
+OfficeIMO.IWork.IWorkNumbersProjection.HasRecoverableContent.get -> bool
+OfficeIMO.IWork.IWorkNumbersProjection.Sheets.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkNumbersSheet!>!
+OfficeIMO.IWork.IWorkNumbersProjection.SourceDeclarationIssues.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkSourceDeclarationIssue!>!
+OfficeIMO.IWork.IWorkNumbersProjection.SourceIdentity.get -> OfficeIMO.IWork.IWorkObjectIdentity?
+OfficeIMO.IWork.IWorkNumbersProjection.SourceReferenceIssues.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkSourceReferenceIssue!>!
+OfficeIMO.IWork.IWorkNumbersSaveOptions
+OfficeIMO.IWork.IWorkNumbersSaveOptions.Clone() -> OfficeIMO.IWork.IWorkNumbersSaveOptions!
+OfficeIMO.IWork.IWorkNumbersSaveOptions.IWorkNumbersSaveOptions() -> void
+OfficeIMO.IWork.IWorkNumbersSaveOptions.MaxSheets.get -> int
+OfficeIMO.IWork.IWorkNumbersSaveOptions.MaxSheets.set -> void
+OfficeIMO.IWork.IWorkNumbersSaveOptions.MaxTableCells.get -> int
+OfficeIMO.IWork.IWorkNumbersSaveOptions.MaxTableCells.set -> void
+OfficeIMO.IWork.IWorkNumbersSaveOptions.MaxTables.get -> int
+OfficeIMO.IWork.IWorkNumbersSaveOptions.MaxTables.set -> void
+OfficeIMO.IWork.IWorkNumbersSaveOptions.MaxTextCharacters.get -> int
+OfficeIMO.IWork.IWorkNumbersSaveOptions.MaxTextCharacters.set -> void
+OfficeIMO.IWork.IWorkNumbersSaveOptionsFluent
+OfficeIMO.IWork.IWorkNumbersSheet
+OfficeIMO.IWork.IWorkNumbersSheet.Charts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkNumbersChart!>!
+OfficeIMO.IWork.IWorkNumbersSheet.Drawables.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkNumbersDrawable!>!
+OfficeIMO.IWork.IWorkNumbersSheet.Name.get -> string!
+OfficeIMO.IWork.IWorkNumbersSheet.SourceIdentity.get -> OfficeIMO.IWork.IWorkObjectIdentity?
+OfficeIMO.IWork.IWorkNumbersSheet.Tables.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkTable!>!
+OfficeIMO.IWork.IWorkNumbersSheet.TextBoxes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.IWork.IWorkNumbersSheetBuilder
+OfficeIMO.IWork.IWorkNumbersSheetBuilder.AddTable(OfficeIMO.IWork.IWorkTableData! data, string! name = "Table 1", OfficeIMO.OfficeLength? left = null, OfficeIMO.OfficeLength? top = null, OfficeIMO.OfficeLength? columnWidth = null, OfficeIMO.OfficeLength? rowHeight = null, string! fontName = "Arial", OfficeIMO.OfficeLength? fontSize = null, OfficeIMO.OfficeColor? color = null) -> OfficeIMO.IWork.IWorkNumbersTable!
+OfficeIMO.IWork.IWorkNumbersSheetBuilder.Name.get -> string!
+OfficeIMO.IWork.IWorkNumbersSheetBuilder.Tables.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkNumbersTable!>!
+OfficeIMO.IWork.IWorkNumbersTable
+OfficeIMO.IWork.IWorkNumbersTable.Cells.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkTableCell!>!
+OfficeIMO.IWork.IWorkNumbersTable.Color.get -> OfficeIMO.OfficeColor
+OfficeIMO.IWork.IWorkNumbersTable.ColumnCount.get -> int
+OfficeIMO.IWork.IWorkNumbersTable.FontName.get -> string!
+OfficeIMO.IWork.IWorkNumbersTable.FontSize.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkNumbersTable.Geometry.get -> OfficeIMO.IWork.IWorkGeometry!
+OfficeIMO.IWork.IWorkNumbersTable.Name.get -> string!
+OfficeIMO.IWork.IWorkNumbersTable.RowCount.get -> int
+OfficeIMO.IWork.IWorkObjectIdentity
+OfficeIMO.IWork.IWorkObjectIdentity.EntryPath.get -> string!
+OfficeIMO.IWork.IWorkObjectIdentity.MessageType.get -> uint
+OfficeIMO.IWork.IWorkObjectIdentity.PayloadIndex.get -> int
+OfficeIMO.IWork.IWorkObjectIdentity.RecordIdentifier.get -> ulong
+OfficeIMO.IWork.IWorkPackageEntry
+OfficeIMO.IWork.IWorkPackageEntry.Length.get -> long
+OfficeIMO.IWork.IWorkPackageEntry.Path.get -> string!
+OfficeIMO.IWork.IWorkPackageEntry.ToBytes() -> byte[]!
+OfficeIMO.IWork.IWorkPageLayout
+OfficeIMO.IWork.IWorkPageLayout.BottomMargin.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkPageLayout.FooterMargin.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkPageLayout.HeaderMargin.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkPageLayout.Height.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkPageLayout.IsLandscape.get -> bool
+OfficeIMO.IWork.IWorkPageLayout.LeftMargin.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkPageLayout.RightMargin.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkPageLayout.TopMargin.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkPageLayout.Width.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkPagesBodyBlock
+OfficeIMO.IWork.IWorkPagesCreateOptions
+OfficeIMO.IWork.IWorkPagesCreateOptions.BottomMargin.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkPagesCreateOptions.BottomMargin.set -> void
+OfficeIMO.IWork.IWorkPagesCreateOptions.Height.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkPagesCreateOptions.Height.set -> void
+OfficeIMO.IWork.IWorkPagesCreateOptions.IWorkPagesCreateOptions() -> void
+OfficeIMO.IWork.IWorkPagesCreateOptions.LeftMargin.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkPagesCreateOptions.LeftMargin.set -> void
+OfficeIMO.IWork.IWorkPagesCreateOptions.RightMargin.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkPagesCreateOptions.RightMargin.set -> void
+OfficeIMO.IWork.IWorkPagesCreateOptions.TopMargin.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkPagesCreateOptions.TopMargin.set -> void
+OfficeIMO.IWork.IWorkPagesCreateOptions.Width.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkPagesCreateOptions.Width.set -> void
+OfficeIMO.IWork.IWorkPagesCreateOptionsFluent
+OfficeIMO.IWork.IWorkPagesDocument
+OfficeIMO.IWork.IWorkPagesDocument.AddImage(System.IO.Stream! stream, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, OfficeIMO.IWork.IWorkImageOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.IWork.IWorkPagesImage!
+OfficeIMO.IWork.IWorkPagesDocument.AddImage(byte[]! data, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, OfficeIMO.IWork.IWorkImageOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.IWork.IWorkPagesImage!
+OfficeIMO.IWork.IWorkPagesDocument.AddImage(string! path, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height, OfficeIMO.IWork.IWorkImageOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.IWork.IWorkPagesImage!
+OfficeIMO.IWork.IWorkPagesDocument.AddParagraph(string! text, OfficeIMO.IWork.IWorkPagesParagraphLayout! layout, string! fontName = "Arial", OfficeIMO.OfficeLength? fontSize = null, OfficeIMO.OfficeColor? color = null) -> OfficeIMO.IWork.IWorkPagesParagraphData!
+OfficeIMO.IWork.IWorkPagesDocument.AddParagraph(string! text, string! fontName = "Arial", OfficeIMO.OfficeLength? fontSize = null, OfficeIMO.OfficeColor? color = null) -> OfficeIMO.IWork.IWorkPagesParagraphData!
+OfficeIMO.IWork.IWorkPagesDocument.AddRichParagraph(System.Collections.Generic.IEnumerable<OfficeIMO.IWork.IWorkTextRunData!>! runs) -> OfficeIMO.IWork.IWorkPagesParagraphData!
+OfficeIMO.IWork.IWorkPagesDocument.AddRichParagraph(System.Collections.Generic.IEnumerable<OfficeIMO.IWork.IWorkTextRunData!>! runs, OfficeIMO.IWork.IWorkPagesParagraphLayout! layout) -> OfficeIMO.IWork.IWorkPagesParagraphData!
+OfficeIMO.IWork.IWorkPagesDocument.AddTable(OfficeIMO.IWork.IWorkTableData! data, string! name = "Table 1", OfficeIMO.OfficeLength? columnWidth = null, OfficeIMO.OfficeLength? rowHeight = null, string! fontName = "Arial", OfficeIMO.OfficeLength? fontSize = null, OfficeIMO.OfficeColor? color = null) -> OfficeIMO.IWork.IWorkPagesTable!
+OfficeIMO.IWork.IWorkPagesDocument.BodyBlocks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkPagesBodyBlock!>!
+OfficeIMO.IWork.IWorkPagesDocument.BottomMargin.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkPagesDocument.ClearFooter() -> void
+OfficeIMO.IWork.IWorkPagesDocument.ClearHeader() -> void
+OfficeIMO.IWork.IWorkPagesDocument.CreateNumberedList(OfficeIMO.IWork.IWorkDecimalListMarkerStyle markerStyle, string! fontName = "Arial", OfficeIMO.OfficeLength? fontSize = null) -> OfficeIMO.IWork.IWorkPagesNumberedList!
+OfficeIMO.IWork.IWorkPagesDocument.CreateNumberedList(string! fontName = "Arial", OfficeIMO.OfficeLength? fontSize = null) -> OfficeIMO.IWork.IWorkPagesNumberedList!
+OfficeIMO.IWork.IWorkPagesDocument.Dispose() -> void
+OfficeIMO.IWork.IWorkPagesDocument.FilePath.get -> string?
+OfficeIMO.IWork.IWorkPagesDocument.Footer.get -> OfficeIMO.IWork.IWorkTextRunData?
+OfficeIMO.IWork.IWorkPagesDocument.FooterDistance.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkPagesDocument.Header.get -> OfficeIMO.IWork.IWorkTextRunData?
+OfficeIMO.IWork.IWorkPagesDocument.HeaderDistance.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkPagesDocument.Images.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkPagesImage!>!
+OfficeIMO.IWork.IWorkPagesDocument.LeftMargin.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkPagesDocument.NumberedLists.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkPagesNumberedList!>!
+OfficeIMO.IWork.IWorkPagesDocument.PageSize.get -> OfficeIMO.IWork.IWorkCanvasSize!
+OfficeIMO.IWork.IWorkPagesDocument.Paragraphs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkPagesParagraphData!>!
+OfficeIMO.IWork.IWorkPagesDocument.RightMargin.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkPagesDocument.Save(OfficeIMO.IWork.IWorkPagesSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.IWork.IWorkPagesDocument.Save(System.IO.Stream! stream, OfficeIMO.IWork.IWorkPagesSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.IWork.IWorkPagesDocument.Save(string! path, OfficeIMO.IWork.IWorkPagesSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.IWork.IWorkPagesDocument.SaveAsync(OfficeIMO.IWork.IWorkPagesSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.IWork.IWorkPagesDocument.SaveAsync(System.IO.Stream! stream, OfficeIMO.IWork.IWorkPagesSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.IWork.IWorkPagesDocument.SaveAsync(string! path, OfficeIMO.IWork.IWorkPagesSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.IWork.IWorkPagesDocument.Tables.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkPagesTable!>!
+OfficeIMO.IWork.IWorkPagesDocument.ToBytes(OfficeIMO.IWork.IWorkPagesSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+OfficeIMO.IWork.IWorkPagesDocument.TopMargin.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkPagesDocumentFluent
+OfficeIMO.IWork.IWorkPagesDrawable
+OfficeIMO.IWork.IWorkPagesDrawable.Image.get -> OfficeIMO.IWork.IWorkImageAsset?
+OfficeIMO.IWork.IWorkPagesDrawable.Kind.get -> OfficeIMO.IWork.IWorkPagesDrawableKind
+OfficeIMO.IWork.IWorkPagesDrawable.PageIndex.get -> int?
+OfficeIMO.IWork.IWorkPagesDrawable.Table.get -> OfficeIMO.IWork.IWorkTable?
+OfficeIMO.IWork.IWorkPagesDrawable.TextBox.get -> OfficeIMO.IWork.IWorkTextBox?
+OfficeIMO.IWork.IWorkPagesDrawableKind
+OfficeIMO.IWork.IWorkPagesDrawableKind.Image = 1 -> OfficeIMO.IWork.IWorkPagesDrawableKind
+OfficeIMO.IWork.IWorkPagesDrawableKind.Table = 2 -> OfficeIMO.IWork.IWorkPagesDrawableKind
+OfficeIMO.IWork.IWorkPagesDrawableKind.TextBox = 0 -> OfficeIMO.IWork.IWorkPagesDrawableKind
+OfficeIMO.IWork.IWorkPagesImage
+OfficeIMO.IWork.IWorkPagesImage.AltText.get -> string?
+OfficeIMO.IWork.IWorkPagesImage.ContentType.get -> string!
+OfficeIMO.IWork.IWorkPagesImage.Geometry.get -> OfficeIMO.IWork.IWorkGeometry!
+OfficeIMO.IWork.IWorkPagesImage.Length.get -> long
+OfficeIMO.IWork.IWorkPagesImage.PixelHeight.get -> int
+OfficeIMO.IWork.IWorkPagesImage.PixelWidth.get -> int
+OfficeIMO.IWork.IWorkPagesImage.ToBytes() -> byte[]!
+OfficeIMO.IWork.IWorkPagesNumberedList
+OfficeIMO.IWork.IWorkPagesNumberedList.AddItem(string! text, int level = 0, int? restartAt = null, OfficeIMO.IWork.IWorkPagesParagraphLayout? layout = null) -> OfficeIMO.IWork.IWorkPagesParagraphData!
+OfficeIMO.IWork.IWorkPagesNumberedList.AddRichItem(System.Collections.Generic.IEnumerable<OfficeIMO.IWork.IWorkTextRunData!>! runs, int level = 0, int? restartAt = null, OfficeIMO.IWork.IWorkPagesParagraphLayout? layout = null) -> OfficeIMO.IWork.IWorkPagesParagraphData!
+OfficeIMO.IWork.IWorkPagesNumberedList.FontName.get -> string!
+OfficeIMO.IWork.IWorkPagesNumberedList.FontSize.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkPagesNumberedList.Items.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkPagesParagraphData!>!
+OfficeIMO.IWork.IWorkPagesNumberedList.MarkerStyle.get -> OfficeIMO.IWork.IWorkDecimalListMarkerStyle
+OfficeIMO.IWork.IWorkPagesParagraphData
+OfficeIMO.IWork.IWorkPagesParagraphData.Layout.get -> OfficeIMO.IWork.IWorkPagesParagraphLayout!
+OfficeIMO.IWork.IWorkPagesParagraphData.ListLevel.get -> int
+OfficeIMO.IWork.IWorkPagesParagraphData.ListNumber.get -> int?
+OfficeIMO.IWork.IWorkPagesParagraphData.ListRestartNumber.get -> int?
+OfficeIMO.IWork.IWorkPagesParagraphData.NumberedList.get -> OfficeIMO.IWork.IWorkPagesNumberedList?
+OfficeIMO.IWork.IWorkPagesParagraphData.Runs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkTextRunData!>!
+OfficeIMO.IWork.IWorkPagesParagraphData.Text.get -> string!
+OfficeIMO.IWork.IWorkPagesParagraphLayout
+OfficeIMO.IWork.IWorkPagesParagraphLayout.IWorkPagesParagraphLayout(float lineSpacingMultiplier = 1, OfficeIMO.OfficeLength? spacingBefore = null, OfficeIMO.OfficeLength? spacingAfter = null, System.Collections.Generic.IEnumerable<OfficeIMO.IWork.IWorkTabStop!>? tabStops = null) -> void
+OfficeIMO.IWork.IWorkPagesParagraphLayout.LineSpacingMultiplier.get -> float
+OfficeIMO.IWork.IWorkPagesParagraphLayout.SpacingAfter.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkPagesParagraphLayout.SpacingBefore.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkPagesParagraphLayout.TabStops.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkTabStop!>!
+OfficeIMO.IWork.IWorkPagesProjection
+OfficeIMO.IWork.IWorkPagesProjection.Body.get -> OfficeIMO.IWork.IWorkTextContent!
+OfficeIMO.IWork.IWorkPagesProjection.CreateConversionReport(OfficeIMO.IWork.IWorkProjectionKind kind, OfficeIMO.IWork.IWorkPreviewAsset? preview = null) -> OfficeIMO.IWork.IWorkConversionReport!
+OfficeIMO.IWork.IWorkPagesProjection.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkDiagnostic!>!
+OfficeIMO.IWork.IWorkPagesProjection.Drawables.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkPagesDrawable!>!
+OfficeIMO.IWork.IWorkPagesProjection.FooterContents.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkTextContent!>!
+OfficeIMO.IWork.IWorkPagesProjection.Footers.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.IWork.IWorkPagesProjection.HasEditableContent.get -> bool
+OfficeIMO.IWork.IWorkPagesProjection.HasRecoverableContent.get -> bool
+OfficeIMO.IWork.IWorkPagesProjection.HeaderContents.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkTextContent!>!
+OfficeIMO.IWork.IWorkPagesProjection.Headers.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.IWork.IWorkPagesProjection.Images.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkImageAsset!>!
+OfficeIMO.IWork.IWorkPagesProjection.PageLayout.get -> OfficeIMO.IWork.IWorkPageLayout?
+OfficeIMO.IWork.IWorkPagesProjection.Paragraphs.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.IWork.IWorkPagesProjection.Sections.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkPagesSection!>!
+OfficeIMO.IWork.IWorkPagesProjection.SourceDeclarationIssues.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkSourceDeclarationIssue!>!
+OfficeIMO.IWork.IWorkPagesProjection.SourceIdentity.get -> OfficeIMO.IWork.IWorkObjectIdentity?
+OfficeIMO.IWork.IWorkPagesProjection.SourceReferenceIssues.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkSourceReferenceIssue!>!
+OfficeIMO.IWork.IWorkPagesProjection.Tables.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkTable!>!
+OfficeIMO.IWork.IWorkPagesProjection.TextBoxContents.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkTextContent!>!
+OfficeIMO.IWork.IWorkPagesProjection.TextBoxObjects.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkTextBox!>!
+OfficeIMO.IWork.IWorkPagesProjection.TextBoxes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.IWork.IWorkPagesSaveOptions
+OfficeIMO.IWork.IWorkPagesSaveOptions.Clone() -> OfficeIMO.IWork.IWorkPagesSaveOptions!
+OfficeIMO.IWork.IWorkPagesSaveOptions.IWorkPagesSaveOptions() -> void
+OfficeIMO.IWork.IWorkPagesSaveOptions.MaxDecodedImageBytes.get -> long
+OfficeIMO.IWork.IWorkPagesSaveOptions.MaxDecodedImageBytes.set -> void
+OfficeIMO.IWork.IWorkPagesSaveOptions.MaxEncodedImageBytes.get -> long
+OfficeIMO.IWork.IWorkPagesSaveOptions.MaxEncodedImageBytes.set -> void
+OfficeIMO.IWork.IWorkPagesSaveOptions.MaxImages.get -> int
+OfficeIMO.IWork.IWorkPagesSaveOptions.MaxImages.set -> void
+OfficeIMO.IWork.IWorkPagesSaveOptions.MaxNumberedLists.get -> int
+OfficeIMO.IWork.IWorkPagesSaveOptions.MaxNumberedLists.set -> void
+OfficeIMO.IWork.IWorkPagesSaveOptions.MaxParagraphs.get -> int
+OfficeIMO.IWork.IWorkPagesSaveOptions.MaxParagraphs.set -> void
+OfficeIMO.IWork.IWorkPagesSaveOptions.MaxTabStops.get -> int
+OfficeIMO.IWork.IWorkPagesSaveOptions.MaxTabStops.set -> void
+OfficeIMO.IWork.IWorkPagesSaveOptions.MaxTableCells.get -> int
+OfficeIMO.IWork.IWorkPagesSaveOptions.MaxTableCells.set -> void
+OfficeIMO.IWork.IWorkPagesSaveOptions.MaxTables.get -> int
+OfficeIMO.IWork.IWorkPagesSaveOptions.MaxTables.set -> void
+OfficeIMO.IWork.IWorkPagesSaveOptions.MaxTextCharacters.get -> int
+OfficeIMO.IWork.IWorkPagesSaveOptions.MaxTextCharacters.set -> void
+OfficeIMO.IWork.IWorkPagesSaveOptions.MaxTextRuns.get -> int
+OfficeIMO.IWork.IWorkPagesSaveOptions.MaxTextRuns.set -> void
+OfficeIMO.IWork.IWorkPagesSaveOptionsFluent
+OfficeIMO.IWork.IWorkPagesSection
+OfficeIMO.IWork.IWorkPagesSection.DefaultPageFooterContents.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkTextContent!>!
+OfficeIMO.IWork.IWorkPagesSection.DefaultPageHeaderContents.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkTextContent!>!
+OfficeIMO.IWork.IWorkPagesSection.DifferentFirstPage.get -> bool
+OfficeIMO.IWork.IWorkPagesSection.DifferentOddAndEvenPages.get -> bool
+OfficeIMO.IWork.IWorkPagesSection.EvenPageFooterContents.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkTextContent!>!
+OfficeIMO.IWork.IWorkPagesSection.EvenPageHeaderContents.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkTextContent!>!
+OfficeIMO.IWork.IWorkPagesSection.FirstPageFooterContents.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkTextContent!>!
+OfficeIMO.IWork.IWorkPagesSection.FirstPageHeaderContents.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkTextContent!>!
+OfficeIMO.IWork.IWorkPagesSection.FooterContents.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkTextContent!>!
+OfficeIMO.IWork.IWorkPagesSection.HasDefaultPageTemplate.get -> bool
+OfficeIMO.IWork.IWorkPagesSection.HasEvenPageTemplate.get -> bool
+OfficeIMO.IWork.IWorkPagesSection.HasFirstPageTemplate.get -> bool
+OfficeIMO.IWork.IWorkPagesSection.HeaderContents.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkTextContent!>!
+OfficeIMO.IWork.IWorkPagesSection.HideFirstPageHeadersAndFooters.get -> bool
+OfficeIMO.IWork.IWorkPagesSection.Index.get -> int
+OfficeIMO.IWork.IWorkPagesSection.SelectedFooterContents.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkTextContent!>!
+OfficeIMO.IWork.IWorkPagesSection.SelectedHeaderContents.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkTextContent!>!
+OfficeIMO.IWork.IWorkPagesTable
+OfficeIMO.IWork.IWorkPagesTable.Cells.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkTableCell!>!
+OfficeIMO.IWork.IWorkPagesTable.Color.get -> OfficeIMO.OfficeColor
+OfficeIMO.IWork.IWorkPagesTable.ColumnCount.get -> int
+OfficeIMO.IWork.IWorkPagesTable.FontName.get -> string!
+OfficeIMO.IWork.IWorkPagesTable.FontSize.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkPagesTable.Geometry.get -> OfficeIMO.IWork.IWorkGeometry!
+OfficeIMO.IWork.IWorkPagesTable.Name.get -> string!
+OfficeIMO.IWork.IWorkPagesTable.RowCount.get -> int
+OfficeIMO.IWork.IWorkParagraphBreakKind
+OfficeIMO.IWork.IWorkParagraphBreakKind.Layout = 3 -> OfficeIMO.IWork.IWorkParagraphBreakKind
+OfficeIMO.IWork.IWorkParagraphBreakKind.None = 0 -> OfficeIMO.IWork.IWorkParagraphBreakKind
+OfficeIMO.IWork.IWorkParagraphBreakKind.Page = 4 -> OfficeIMO.IWork.IWorkParagraphBreakKind
+OfficeIMO.IWork.IWorkParagraphBreakKind.Paragraph = 1 -> OfficeIMO.IWork.IWorkParagraphBreakKind
+OfficeIMO.IWork.IWorkParagraphBreakKind.Section = 2 -> OfficeIMO.IWork.IWorkParagraphBreakKind
+OfficeIMO.IWork.IWorkParagraphStyle
+OfficeIMO.IWork.IWorkParagraphStyle.Alignment.get -> OfficeIMO.OfficeAlignment?
+OfficeIMO.IWork.IWorkParagraphStyle.DecimalTabSymbol.get -> string?
+OfficeIMO.IWork.IWorkParagraphStyle.FirstLineIndent.get -> OfficeIMO.OfficeLength?
+OfficeIMO.IWork.IWorkParagraphStyle.KeepLinesTogether.get -> bool?
+OfficeIMO.IWork.IWorkParagraphStyle.KeepWithNext.get -> bool?
+OfficeIMO.IWork.IWorkParagraphStyle.LeftIndent.get -> OfficeIMO.OfficeLength?
+OfficeIMO.IWork.IWorkParagraphStyle.LineSpacingMultiplier.get -> double?
+OfficeIMO.IWork.IWorkParagraphStyle.Name.get -> string?
+OfficeIMO.IWork.IWorkParagraphStyle.PageBreakBefore.get -> bool?
+OfficeIMO.IWork.IWorkParagraphStyle.RightIndent.get -> OfficeIMO.OfficeLength?
+OfficeIMO.IWork.IWorkParagraphStyle.SpacingAfter.get -> OfficeIMO.OfficeLength?
+OfficeIMO.IWork.IWorkParagraphStyle.SpacingBefore.get -> OfficeIMO.OfficeLength?
+OfficeIMO.IWork.IWorkParagraphStyle.TabStops.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkTabStop!>?
+OfficeIMO.IWork.IWorkParagraphStyle.TextStyle.get -> OfficeIMO.IWork.IWorkTextStyle!
+OfficeIMO.IWork.IWorkPreviewAsset
+OfficeIMO.IWork.IWorkPreviewAsset.ContentType.get -> string!
+OfficeIMO.IWork.IWorkPreviewAsset.Coverage.get -> OfficeIMO.IWork.IWorkVisualCoverage
+OfficeIMO.IWork.IWorkPreviewAsset.Length.get -> long
+OfficeIMO.IWork.IWorkPreviewAsset.Path.get -> string!
+OfficeIMO.IWork.IWorkPreviewAsset.PixelHeight.get -> int?
+OfficeIMO.IWork.IWorkPreviewAsset.PixelWidth.get -> int?
+OfficeIMO.IWork.IWorkPreviewAsset.ToBytes() -> byte[]!
+OfficeIMO.IWork.IWorkProjectionKind
+OfficeIMO.IWork.IWorkProjectionKind.EditableReconstruction = 0 -> OfficeIMO.IWork.IWorkProjectionKind
+OfficeIMO.IWork.IWorkProjectionKind.VisualFallback = 1 -> OfficeIMO.IWork.IWorkProjectionKind
+OfficeIMO.IWork.IWorkSourceCellIssue
+OfficeIMO.IWork.IWorkSourceCellIssue.Column.get -> int
+OfficeIMO.IWork.IWorkSourceCellIssue.Message.get -> string!
+OfficeIMO.IWork.IWorkSourceCellIssue.Row.get -> int
+OfficeIMO.IWork.IWorkSourceCellIssue.TableIdentity.get -> OfficeIMO.IWork.IWorkObjectIdentity?
+OfficeIMO.IWork.IWorkSourceDeclarationIssue
+OfficeIMO.IWork.IWorkSourceDeclarationIssue.DeclaredValueCount.get -> int?
+OfficeIMO.IWork.IWorkSourceDeclarationIssue.FieldPath.get -> string!
+OfficeIMO.IWork.IWorkSourceDeclarationIssue.Kind.get -> OfficeIMO.IWork.IWorkSourceDeclarationIssueKind
+OfficeIMO.IWork.IWorkSourceDeclarationIssue.Owner.get -> OfficeIMO.IWork.IWorkObjectIdentity!
+OfficeIMO.IWork.IWorkSourceDeclarationIssueKind
+OfficeIMO.IWork.IWorkSourceDeclarationIssueKind.InvalidSelectionMetadata = 2 -> OfficeIMO.IWork.IWorkSourceDeclarationIssueKind
+OfficeIMO.IWork.IWorkSourceDeclarationIssueKind.InvalidValue = 3 -> OfficeIMO.IWork.IWorkSourceDeclarationIssueKind
+OfficeIMO.IWork.IWorkSourceDeclarationIssueKind.MalformedMessage = 0 -> OfficeIMO.IWork.IWorkSourceDeclarationIssueKind
+OfficeIMO.IWork.IWorkSourceDeclarationIssueKind.RejectedMessageSet = 1 -> OfficeIMO.IWork.IWorkSourceDeclarationIssueKind
+OfficeIMO.IWork.IWorkSourceDeclarationIssueKind.UnsupportedField = 4 -> OfficeIMO.IWork.IWorkSourceDeclarationIssueKind
+OfficeIMO.IWork.IWorkSourceReferenceIssue
+OfficeIMO.IWork.IWorkSourceReferenceIssue.FieldPath.get -> string!
+OfficeIMO.IWork.IWorkSourceReferenceIssue.Kind.get -> OfficeIMO.IWork.IWorkSourceReferenceIssueKind
+OfficeIMO.IWork.IWorkSourceReferenceIssue.Owner.get -> OfficeIMO.IWork.IWorkObjectIdentity!
+OfficeIMO.IWork.IWorkSourceReferenceIssue.ReferenceIndex.get -> int
+OfficeIMO.IWork.IWorkSourceReferenceIssue.TargetIdentifier.get -> ulong?
+OfficeIMO.IWork.IWorkSourceReferenceIssueKind
+OfficeIMO.IWork.IWorkSourceReferenceIssueKind.MalformedReference = 1 -> OfficeIMO.IWork.IWorkSourceReferenceIssueKind
+OfficeIMO.IWork.IWorkSourceReferenceIssueKind.MissingTarget = 0 -> OfficeIMO.IWork.IWorkSourceReferenceIssueKind
+OfficeIMO.IWork.IWorkSourceReferenceIssueKind.RejectedReferenceSet = 2 -> OfficeIMO.IWork.IWorkSourceReferenceIssueKind
+OfficeIMO.IWork.IWorkSourceReferenceIssueKind.UnexpectedTargetType = 3 -> OfficeIMO.IWork.IWorkSourceReferenceIssueKind
+OfficeIMO.IWork.IWorkSourceUnit
+OfficeIMO.IWork.IWorkSourceUnit.Disposition.get -> OfficeIMO.IWork.IWorkSourceUnitDisposition
+OfficeIMO.IWork.IWorkSourceUnit.Identity.get -> OfficeIMO.IWork.IWorkObjectIdentity!
+OfficeIMO.IWork.IWorkSourceUnit.Kind.get -> OfficeIMO.IWork.IWorkSourceUnitKind
+OfficeIMO.IWork.IWorkSourceUnitCount
+OfficeIMO.IWork.IWorkSourceUnitCount.Kind.get -> OfficeIMO.IWork.IWorkSourceUnitKind
+OfficeIMO.IWork.IWorkSourceUnitCount.OmittedCount.get -> int
+OfficeIMO.IWork.IWorkSourceUnitCount.ReconstructedCount.get -> int
+OfficeIMO.IWork.IWorkSourceUnitCount.TotalCount.get -> int
+OfficeIMO.IWork.IWorkSourceUnitCount.UnassessedCount.get -> int
+OfficeIMO.IWork.IWorkSourceUnitDisposition
+OfficeIMO.IWork.IWorkSourceUnitDisposition.Omitted = 1 -> OfficeIMO.IWork.IWorkSourceUnitDisposition
+OfficeIMO.IWork.IWorkSourceUnitDisposition.Reconstructed = 0 -> OfficeIMO.IWork.IWorkSourceUnitDisposition
+OfficeIMO.IWork.IWorkSourceUnitDisposition.Unassessed = 2 -> OfficeIMO.IWork.IWorkSourceUnitDisposition
+OfficeIMO.IWork.IWorkSourceUnitKind
+OfficeIMO.IWork.IWorkSourceUnitKind.Chart = 7 -> OfficeIMO.IWork.IWorkSourceUnitKind
+OfficeIMO.IWork.IWorkSourceUnitKind.Document = 0 -> OfficeIMO.IWork.IWorkSourceUnitKind
+OfficeIMO.IWork.IWorkSourceUnitKind.Image = 5 -> OfficeIMO.IWork.IWorkSourceUnitKind
+OfficeIMO.IWork.IWorkSourceUnitKind.Sheet = 1 -> OfficeIMO.IWork.IWorkSourceUnitKind
+OfficeIMO.IWork.IWorkSourceUnitKind.Slide = 2 -> OfficeIMO.IWork.IWorkSourceUnitKind
+OfficeIMO.IWork.IWorkSourceUnitKind.Table = 3 -> OfficeIMO.IWork.IWorkSourceUnitKind
+OfficeIMO.IWork.IWorkSourceUnitKind.Text = 4 -> OfficeIMO.IWork.IWorkSourceUnitKind
+OfficeIMO.IWork.IWorkSourceUnitKind.UnsupportedObject = 6 -> OfficeIMO.IWork.IWorkSourceUnitKind
+OfficeIMO.IWork.IWorkTabStop
+OfficeIMO.IWork.IWorkTabStop.Alignment.get -> OfficeIMO.OfficeTabAlignment
+OfficeIMO.IWork.IWorkTabStop.Position.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkTable
+OfficeIMO.IWork.IWorkTable.AltText.get -> string?
+OfficeIMO.IWork.IWorkTable.AutoResizeRows.get -> bool?
+OfficeIMO.IWork.IWorkTable.Cells.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkTableCell!>!
+OfficeIMO.IWork.IWorkTable.ColumnCount.get -> int
+OfficeIMO.IWork.IWorkTable.ColumnWidths.get -> System.Collections.Generic.IReadOnlyDictionary<int, OfficeIMO.OfficeLength>!
+OfficeIMO.IWork.IWorkTable.DefaultColumnWidth.get -> OfficeIMO.OfficeLength?
+OfficeIMO.IWork.IWorkTable.DefaultRowHeight.get -> OfficeIMO.OfficeLength?
+OfficeIMO.IWork.IWorkTable.FillStyles.get -> OfficeIMO.IWork.IWorkTableFillStyles!
+OfficeIMO.IWork.IWorkTable.FooterRowCount.get -> int
+OfficeIMO.IWork.IWorkTable.Geometry.get -> OfficeIMO.IWork.IWorkGeometry?
+OfficeIMO.IWork.IWorkTable.GetBorders(int row, int column) -> OfficeIMO.Drawing.OfficeBorderBox
+OfficeIMO.IWork.IWorkTable.GetCell(int row, int column) -> OfficeIMO.IWork.IWorkTableCell?
+OfficeIMO.IWork.IWorkTable.GetColumnWidth(int column) -> OfficeIMO.OfficeLength?
+OfficeIMO.IWork.IWorkTable.GetFill(int row, int column) -> OfficeIMO.IWork.IWorkCellFill?
+OfficeIMO.IWork.IWorkTable.GetPadding(int row, int column) -> OfficeIMO.IWork.IWorkCellPadding?
+OfficeIMO.IWork.IWorkTable.GetParagraphStyle(int row, int column) -> OfficeIMO.IWork.IWorkParagraphStyle?
+OfficeIMO.IWork.IWorkTable.GetRowHeight(int row) -> OfficeIMO.OfficeLength?
+OfficeIMO.IWork.IWorkTable.GetVerticalAlignment(int row, int column) -> OfficeIMO.OfficeTextVerticalAlignment?
+OfficeIMO.IWork.IWorkTable.HasBorderDeclarations.get -> bool
+OfficeIMO.IWork.IWorkTable.HeaderColumnCount.get -> int
+OfficeIMO.IWork.IWorkTable.HeaderRowCount.get -> int
+OfficeIMO.IWork.IWorkTable.HiddenColumns.get -> System.Collections.Generic.IReadOnlyList<int>!
+OfficeIMO.IWork.IWorkTable.HiddenRows.get -> System.Collections.Generic.IReadOnlyList<int>!
+OfficeIMO.IWork.IWorkTable.MergedRanges.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkTableMergeRange!>!
+OfficeIMO.IWork.IWorkTable.Name.get -> string!
+OfficeIMO.IWork.IWorkTable.RowCount.get -> int
+OfficeIMO.IWork.IWorkTable.RowHeights.get -> System.Collections.Generic.IReadOnlyDictionary<int, OfficeIMO.OfficeLength>!
+OfficeIMO.IWork.IWorkTable.SourceIdentity.get -> OfficeIMO.IWork.IWorkObjectIdentity?
+OfficeIMO.IWork.IWorkTable.TextStyles.get -> OfficeIMO.IWork.IWorkTableTextStyles!
+OfficeIMO.IWork.IWorkTableCell
+OfficeIMO.IWork.IWorkTableCell.Borders.get -> OfficeIMO.Drawing.OfficeBorderBox?
+OfficeIMO.IWork.IWorkTableCell.CachedDisplayText.get -> string!
+OfficeIMO.IWork.IWorkTableCell.CachedValueIsComplete.get -> bool
+OfficeIMO.IWork.IWorkTableCell.Column.get -> int
+OfficeIMO.IWork.IWorkTableCell.Comment.get -> OfficeIMO.IWork.IWorkCellComment?
+OfficeIMO.IWork.IWorkTableCell.DisplayText.get -> string!
+OfficeIMO.IWork.IWorkTableCell.Error.get -> string?
+OfficeIMO.IWork.IWorkTableCell.Fill.get -> OfficeIMO.IWork.IWorkCellFill?
+OfficeIMO.IWork.IWorkTableCell.Formula.get -> string?
+OfficeIMO.IWork.IWorkTableCell.FormulaIsComplete.get -> bool
+OfficeIMO.IWork.IWorkTableCell.HasDecodeError.get -> bool
+OfficeIMO.IWork.IWorkTableCell.Kind.get -> OfficeIMO.IWork.IWorkCellKind
+OfficeIMO.IWork.IWorkTableCell.NumberFormat.get -> OfficeIMO.IWork.IWorkNumberFormat?
+OfficeIMO.IWork.IWorkTableCell.NumericValueIsApproximate.get -> bool
+OfficeIMO.IWork.IWorkTableCell.Padding.get -> OfficeIMO.IWork.IWorkCellPadding?
+OfficeIMO.IWork.IWorkTableCell.ParagraphStyle.get -> OfficeIMO.IWork.IWorkParagraphStyle?
+OfficeIMO.IWork.IWorkTableCell.RichText.get -> OfficeIMO.IWork.IWorkTextContent?
+OfficeIMO.IWork.IWorkTableCell.Row.get -> int
+OfficeIMO.IWork.IWorkTableCell.SourceFormulaIsDeclared.get -> bool
+OfficeIMO.IWork.IWorkTableCell.SourceNumberText.get -> string?
+OfficeIMO.IWork.IWorkTableCell.UnsupportedFeatures.get -> OfficeIMO.IWork.IWorkCellUnsupportedFeatures
+OfficeIMO.IWork.IWorkTableCell.Value.get -> object?
+OfficeIMO.IWork.IWorkTableCell.ValueKind.get -> OfficeIMO.IWork.IWorkCellKind
+OfficeIMO.IWork.IWorkTableCell.VerticalAlignment.get -> OfficeIMO.OfficeTextVerticalAlignment?
+OfficeIMO.IWork.IWorkTableData
+OfficeIMO.IWork.IWorkTableData.ClearCell(int row, int column) -> OfficeIMO.IWork.IWorkTableData!
+OfficeIMO.IWork.IWorkTableData.ColumnCount.get -> int
+OfficeIMO.IWork.IWorkTableData.GetCell(int row, int column) -> OfficeIMO.IWork.IWorkTableCell!
+OfficeIMO.IWork.IWorkTableData.RowCount.get -> int
+OfficeIMO.IWork.IWorkTableData.SetBoolean(int row, int column, bool value) -> OfficeIMO.IWork.IWorkTableData!
+OfficeIMO.IWork.IWorkTableData.SetNumber(int row, int column, double value) -> OfficeIMO.IWork.IWorkTableData!
+OfficeIMO.IWork.IWorkTableData.SetNumber(int row, int column, double value, OfficeIMO.IWork.IWorkNumberFormat! numberFormat) -> OfficeIMO.IWork.IWorkTableData!
+OfficeIMO.IWork.IWorkTableData.SetText(int row, int column, string! text) -> OfficeIMO.IWork.IWorkTableData!
+OfficeIMO.IWork.IWorkTableFillStyles
+OfficeIMO.IWork.IWorkTableFillStyles.BandedBody.get -> OfficeIMO.IWork.IWorkCellFill?
+OfficeIMO.IWork.IWorkTableFillStyles.Body.get -> OfficeIMO.IWork.IWorkCellFill?
+OfficeIMO.IWork.IWorkTableFillStyles.FooterRow.get -> OfficeIMO.IWork.IWorkCellFill?
+OfficeIMO.IWork.IWorkTableFillStyles.HeaderColumn.get -> OfficeIMO.IWork.IWorkCellFill?
+OfficeIMO.IWork.IWorkTableFillStyles.HeaderRow.get -> OfficeIMO.IWork.IWorkCellFill?
+OfficeIMO.IWork.IWorkTableMergeRange
+OfficeIMO.IWork.IWorkTableMergeRange.FirstColumn.get -> int
+OfficeIMO.IWork.IWorkTableMergeRange.FirstRow.get -> int
+OfficeIMO.IWork.IWorkTableMergeRange.LastColumn.get -> int
+OfficeIMO.IWork.IWorkTableMergeRange.LastRow.get -> int
+OfficeIMO.IWork.IWorkTableTextStyles
+OfficeIMO.IWork.IWorkTableTextStyles.Body.get -> OfficeIMO.IWork.IWorkParagraphStyle?
+OfficeIMO.IWork.IWorkTableTextStyles.FooterRow.get -> OfficeIMO.IWork.IWorkParagraphStyle?
+OfficeIMO.IWork.IWorkTableTextStyles.HeaderColumn.get -> OfficeIMO.IWork.IWorkParagraphStyle?
+OfficeIMO.IWork.IWorkTableTextStyles.HeaderRow.get -> OfficeIMO.IWork.IWorkParagraphStyle?
+OfficeIMO.IWork.IWorkTextBox
+OfficeIMO.IWork.IWorkTextBox.AltText.get -> string?
+OfficeIMO.IWork.IWorkTextBox.AutoHeightAnchor.get -> OfficeIMO.IWork.IWorkTextBoxAutoHeightAnchor?
+OfficeIMO.IWork.IWorkTextBox.Content.get -> OfficeIMO.IWork.IWorkTextContent!
+OfficeIMO.IWork.IWorkTextBox.Geometry.get -> OfficeIMO.IWork.IWorkGeometry?
+OfficeIMO.IWork.IWorkTextBox.Hyperlink.get -> string?
+OfficeIMO.IWork.IWorkTextBox.Layout.get -> OfficeIMO.IWork.IWorkTextBoxLayout?
+OfficeIMO.IWork.IWorkTextBox.SourceIdentity.get -> OfficeIMO.IWork.IWorkObjectIdentity?
+OfficeIMO.IWork.IWorkTextBoxAutoHeightAnchor
+OfficeIMO.IWork.IWorkTextBoxAutoHeightAnchor.CenterY.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkTextBoxAutoHeightAnchor.Left.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkTextBoxAutoHeightAnchor.Width.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkTextBoxLayout
+OfficeIMO.IWork.IWorkTextBoxLayout.BottomInset.get -> OfficeIMO.OfficeLength?
+OfficeIMO.IWork.IWorkTextBoxLayout.LeftInset.get -> OfficeIMO.OfficeLength?
+OfficeIMO.IWork.IWorkTextBoxLayout.RightInset.get -> OfficeIMO.OfficeLength?
+OfficeIMO.IWork.IWorkTextBoxLayout.ShrinkToFit.get -> bool?
+OfficeIMO.IWork.IWorkTextBoxLayout.TopInset.get -> OfficeIMO.OfficeLength?
+OfficeIMO.IWork.IWorkTextBoxLayout.VerticalAlignment.get -> OfficeIMO.OfficeTextVerticalAlignment?
+OfficeIMO.IWork.IWorkTextContent
+OfficeIMO.IWork.IWorkTextContent.HasInvalidSourceText.get -> bool
+OfficeIMO.IWork.IWorkTextContent.HasUnresolvedInlineObjects.get -> bool
+OfficeIMO.IWork.IWorkTextContent.IsComplete.get -> bool
+OfficeIMO.IWork.IWorkTextContent.IsFormattingComplete.get -> bool
+OfficeIMO.IWork.IWorkTextContent.IsTextComplete.get -> bool
+OfficeIMO.IWork.IWorkTextContent.Paragraphs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkTextParagraph!>!
+OfficeIMO.IWork.IWorkTextContent.PlainText.get -> string!
+OfficeIMO.IWork.IWorkTextContent.SourceIdentity.get -> OfficeIMO.IWork.IWorkObjectIdentity?
+OfficeIMO.IWork.IWorkTextParagraph
+OfficeIMO.IWork.IWorkTextParagraph.BreakKind.get -> OfficeIMO.IWork.IWorkParagraphBreakKind
+OfficeIMO.IWork.IWorkTextParagraph.ListFontName.get -> string?
+OfficeIMO.IWork.IWorkTextParagraph.ListIdentifier.get -> ulong?
+OfficeIMO.IWork.IWorkTextParagraph.ListLabel.get -> string?
+OfficeIMO.IWork.IWorkTextParagraph.ListLayout.get -> OfficeIMO.IWork.IWorkListLayout?
+OfficeIMO.IWork.IWorkTextParagraph.ListLevel.get -> int
+OfficeIMO.IWork.IWorkTextParagraph.ListMarkerKind.get -> OfficeIMO.IWork.IWorkListMarkerKind
+OfficeIMO.IWork.IWorkTextParagraph.ListNumber.get -> int?
+OfficeIMO.IWork.IWorkTextParagraph.ListStartNumber.get -> int?
+OfficeIMO.IWork.IWorkTextParagraph.Runs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.IWork.IWorkTextRun!>!
+OfficeIMO.IWork.IWorkTextParagraph.Style.get -> OfficeIMO.IWork.IWorkParagraphStyle!
+OfficeIMO.IWork.IWorkTextParagraph.Text.get -> string!
+OfficeIMO.IWork.IWorkTextRun
+OfficeIMO.IWork.IWorkTextRun.Hyperlink.get -> string?
+OfficeIMO.IWork.IWorkTextRun.InlineObject.get -> OfficeIMO.IWork.IWorkInlineObject?
+OfficeIMO.IWork.IWorkTextRun.Style.get -> OfficeIMO.IWork.IWorkTextStyle!
+OfficeIMO.IWork.IWorkTextRun.Text.get -> string!
+OfficeIMO.IWork.IWorkTextRunData
+OfficeIMO.IWork.IWorkTextRunData.Bold.get -> bool
+OfficeIMO.IWork.IWorkTextRunData.Color.get -> OfficeIMO.OfficeColor
+OfficeIMO.IWork.IWorkTextRunData.FontName.get -> string!
+OfficeIMO.IWork.IWorkTextRunData.FontSize.get -> OfficeIMO.OfficeLength
+OfficeIMO.IWork.IWorkTextRunData.IWorkTextRunData(string! text, string! fontName = "Arial", OfficeIMO.OfficeLength? fontSize = null, OfficeIMO.OfficeColor? color = null, bool bold = false, bool italic = false, bool underline = false, bool strikethrough = false) -> void
+OfficeIMO.IWork.IWorkTextRunData.Italic.get -> bool
+OfficeIMO.IWork.IWorkTextRunData.Strikethrough.get -> bool
+OfficeIMO.IWork.IWorkTextRunData.Text.get -> string!
+OfficeIMO.IWork.IWorkTextRunData.Underline.get -> bool
+OfficeIMO.IWork.IWorkTextStyle
+OfficeIMO.IWork.IWorkTextStyle.BackgroundColor.get -> OfficeIMO.OfficeColor?
+OfficeIMO.IWork.IWorkTextStyle.Bold.get -> bool?
+OfficeIMO.IWork.IWorkTextStyle.CharacterSpacing.get -> OfficeIMO.OfficeLength?
+OfficeIMO.IWork.IWorkTextStyle.CharacterTrackingEm.get -> double?
+OfficeIMO.IWork.IWorkTextStyle.Color.get -> OfficeIMO.OfficeColor?
+OfficeIMO.IWork.IWorkTextStyle.FontName.get -> string?
+OfficeIMO.IWork.IWorkTextStyle.FontSize.get -> OfficeIMO.OfficeLength?
+OfficeIMO.IWork.IWorkTextStyle.Italic.get -> bool?
+OfficeIMO.IWork.IWorkTextStyle.Name.get -> string?
+OfficeIMO.IWork.IWorkTextStyle.Strikethrough.get -> bool?
+OfficeIMO.IWork.IWorkTextStyle.Underline.get -> bool?
+OfficeIMO.IWork.IWorkVisualCoverage
+OfficeIMO.IWork.IWorkVisualCoverage.FirstPageOrCompositePreview = 1 -> OfficeIMO.IWork.IWorkVisualCoverage
+OfficeIMO.IWork.IWorkVisualCoverage.FullDocument = 2 -> OfficeIMO.IWork.IWorkVisualCoverage
+OfficeIMO.IWork.IWorkVisualCoverage.Unknown = 0 -> OfficeIMO.IWork.IWorkVisualCoverage
+OfficeIMO.IWork.NumbersWorksheetMapping
+OfficeIMO.IWork.NumbersWorksheetMapping.DestinationName.get -> string!
+OfficeIMO.IWork.NumbersWorksheetMapping.RequestedName.get -> string!
+OfficeIMO.IWork.NumbersWorksheetMapping.SourceSheetIndex.get -> int
+OfficeIMO.IWork.NumbersWorksheetMapping.SourceSheetName.get -> string!
+OfficeIMO.IWork.NumbersWorksheetMapping.SourceTableIndex.get -> int?
+OfficeIMO.IWork.NumbersWorksheetMapping.SourceTableName.get -> string?
+OfficeIMO.IWork.NumbersWorksheetMapping.WasRenamed.get -> bool
+override OfficeIMO.IWork.IWorkConversionReport.HasLoss.get -> bool
+override OfficeIMO.IWork.IWorkDiagnostic.ToString() -> string!
+static OfficeIMO.IWork.IWorkConversionOptionsFluent.Configure(this OfficeIMO.IWork.IWorkConversionOptions! iWorkConversionOptions, System.Action<OfficeIMO.IWork.IWorkConversionOptions!>! configure) -> OfficeIMO.IWork.IWorkConversionOptions!
+static OfficeIMO.IWork.IWorkConversionOptionsFluent.FileConflict(this OfficeIMO.IWork.IWorkConversionOptions! iWorkConversionOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.IWork.IWorkConversionOptions!
+static OfficeIMO.IWork.IWorkConversionOptionsFluent.KeepPartialEditableContent(this OfficeIMO.IWork.IWorkConversionOptions! iWorkConversionOptions, bool value = true) -> OfficeIMO.IWork.IWorkConversionOptions!
+static OfficeIMO.IWork.IWorkConversionOptionsFluent.LossPolicy(this OfficeIMO.IWork.IWorkConversionOptions! iWorkConversionOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.IWork.IWorkConversionOptions!
+static OfficeIMO.IWork.IWorkConversionOptionsFluent.MaxOutputBytes(this OfficeIMO.IWork.IWorkConversionOptions! iWorkConversionOptions, long value) -> OfficeIMO.IWork.IWorkConversionOptions!
+static OfficeIMO.IWork.IWorkConversionOptionsFluent.Mode(this OfficeIMO.IWork.IWorkConversionOptions! iWorkConversionOptions, OfficeIMO.IWork.IWorkConversionMode value) -> OfficeIMO.IWork.IWorkConversionOptions!
+static OfficeIMO.IWork.IWorkConversionOptionsFluent.NormalizeWorksheetNames(this OfficeIMO.IWork.IWorkConversionOptions! iWorkConversionOptions, bool value = true) -> OfficeIMO.IWork.IWorkConversionOptions!
+static OfficeIMO.IWork.IWorkConversionOptionsFluent.Progress(this OfficeIMO.IWork.IWorkConversionOptions! iWorkConversionOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.IWork.IWorkConversionOptions!
+static OfficeIMO.IWork.IWorkConversionOptionsFluent.RequireCompleteVisualCoverage(this OfficeIMO.IWork.IWorkConversionOptions! iWorkConversionOptions, bool value = true) -> OfficeIMO.IWork.IWorkConversionOptions!
+static OfficeIMO.IWork.IWorkDocument.Load(System.IO.Stream! stream, OfficeIMO.IWork.IWorkLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.IWork.IWorkDocument!
+static OfficeIMO.IWork.IWorkDocument.Load(System.ReadOnlyMemory<byte> bytes, OfficeIMO.IWork.IWorkLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.IWork.IWorkDocument!
+static OfficeIMO.IWork.IWorkDocument.Load(string! path, OfficeIMO.IWork.IWorkLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.IWork.IWorkDocument!
+static OfficeIMO.IWork.IWorkDocument.LoadAsync(System.IO.Stream! stream, OfficeIMO.IWork.IWorkLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.IWork.IWorkDocument!>!
+static OfficeIMO.IWork.IWorkDocument.LoadAsync(string! path, OfficeIMO.IWork.IWorkLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.IWork.IWorkDocument!>!
+static OfficeIMO.IWork.IWorkImageOptionsFluent.AltText(this OfficeIMO.IWork.IWorkImageOptions! iWorkImageOptions, string? value) -> OfficeIMO.IWork.IWorkImageOptions!
+static OfficeIMO.IWork.IWorkKeynoteCreateOptionsFluent.Height(this OfficeIMO.IWork.IWorkKeynoteCreateOptions! iWorkKeynoteCreateOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.IWork.IWorkKeynoteCreateOptions!
+static OfficeIMO.IWork.IWorkKeynoteCreateOptionsFluent.Width(this OfficeIMO.IWork.IWorkKeynoteCreateOptions! iWorkKeynoteCreateOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.IWork.IWorkKeynoteCreateOptions!
+static OfficeIMO.IWork.IWorkKeynoteDocument.Create(OfficeIMO.IWork.IWorkKeynoteCreateOptions? options = null) -> OfficeIMO.IWork.IWorkKeynoteDocument!
+static OfficeIMO.IWork.IWorkKeynoteDocument.Create(System.IO.Stream! stream, OfficeIMO.IWork.IWorkKeynoteCreateOptions? options = null) -> OfficeIMO.IWork.IWorkKeynoteDocument!
+static OfficeIMO.IWork.IWorkKeynoteDocument.Create(string! path, OfficeIMO.IWork.IWorkKeynoteCreateOptions? options = null) -> OfficeIMO.IWork.IWorkKeynoteDocument!
+static OfficeIMO.IWork.IWorkKeynoteSaveOptionsFluent.Configure(this OfficeIMO.IWork.IWorkKeynoteSaveOptions! iWorkKeynoteSaveOptions, System.Action<OfficeIMO.IWork.IWorkKeynoteSaveOptions!>! configure) -> OfficeIMO.IWork.IWorkKeynoteSaveOptions!
+static OfficeIMO.IWork.IWorkKeynoteSaveOptionsFluent.FileConflict(this OfficeIMO.IWork.IWorkKeynoteSaveOptions! iWorkKeynoteSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.IWork.IWorkKeynoteSaveOptions!
+static OfficeIMO.IWork.IWorkKeynoteSaveOptionsFluent.LossPolicy(this OfficeIMO.IWork.IWorkKeynoteSaveOptions! iWorkKeynoteSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.IWork.IWorkKeynoteSaveOptions!
+static OfficeIMO.IWork.IWorkKeynoteSaveOptionsFluent.MaxDecodedImageBytes(this OfficeIMO.IWork.IWorkKeynoteSaveOptions! iWorkKeynoteSaveOptions, long value) -> OfficeIMO.IWork.IWorkKeynoteSaveOptions!
+static OfficeIMO.IWork.IWorkKeynoteSaveOptionsFluent.MaxEncodedImageBytes(this OfficeIMO.IWork.IWorkKeynoteSaveOptions! iWorkKeynoteSaveOptions, long value) -> OfficeIMO.IWork.IWorkKeynoteSaveOptions!
+static OfficeIMO.IWork.IWorkKeynoteSaveOptionsFluent.MaxImages(this OfficeIMO.IWork.IWorkKeynoteSaveOptions! iWorkKeynoteSaveOptions, int value) -> OfficeIMO.IWork.IWorkKeynoteSaveOptions!
+static OfficeIMO.IWork.IWorkKeynoteSaveOptionsFluent.MaxOutputBytes(this OfficeIMO.IWork.IWorkKeynoteSaveOptions! iWorkKeynoteSaveOptions, long value) -> OfficeIMO.IWork.IWorkKeynoteSaveOptions!
+static OfficeIMO.IWork.IWorkKeynoteSaveOptionsFluent.MaxSlides(this OfficeIMO.IWork.IWorkKeynoteSaveOptions! iWorkKeynoteSaveOptions, int value) -> OfficeIMO.IWork.IWorkKeynoteSaveOptions!
+static OfficeIMO.IWork.IWorkKeynoteSaveOptionsFluent.MaxTableCells(this OfficeIMO.IWork.IWorkKeynoteSaveOptions! iWorkKeynoteSaveOptions, int value) -> OfficeIMO.IWork.IWorkKeynoteSaveOptions!
+static OfficeIMO.IWork.IWorkKeynoteSaveOptionsFluent.MaxTables(this OfficeIMO.IWork.IWorkKeynoteSaveOptions! iWorkKeynoteSaveOptions, int value) -> OfficeIMO.IWork.IWorkKeynoteSaveOptions!
+static OfficeIMO.IWork.IWorkKeynoteSaveOptionsFluent.MaxTextBoxes(this OfficeIMO.IWork.IWorkKeynoteSaveOptions! iWorkKeynoteSaveOptions, int value) -> OfficeIMO.IWork.IWorkKeynoteSaveOptions!
+static OfficeIMO.IWork.IWorkKeynoteSaveOptionsFluent.MaxTextCharacters(this OfficeIMO.IWork.IWorkKeynoteSaveOptions! iWorkKeynoteSaveOptions, int value) -> OfficeIMO.IWork.IWorkKeynoteSaveOptions!
+static OfficeIMO.IWork.IWorkKeynoteSaveOptionsFluent.MaxTextRuns(this OfficeIMO.IWork.IWorkKeynoteSaveOptions! iWorkKeynoteSaveOptions, int value) -> OfficeIMO.IWork.IWorkKeynoteSaveOptions!
+static OfficeIMO.IWork.IWorkKeynoteSaveOptionsFluent.Progress(this OfficeIMO.IWork.IWorkKeynoteSaveOptions! iWorkKeynoteSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.IWork.IWorkKeynoteSaveOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.Configure(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, System.Action<OfficeIMO.IWork.IWorkLoadOptions!>! configure) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.ExpectedKind(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, OfficeIMO.IWork.IWorkDocumentKind? value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.MaxArchiveInfoBytes(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, int value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.MaxArchiveReferenceCount(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, int value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.MaxDecodedImageBytes(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, long value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.MaxDecompressedIwaBytes(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, int value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.MaxEntryBytes(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, long value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.MaxEntryCount(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, int value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.MaxFormulaCharacters(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, int value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.MaxFormulaNodes(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, int value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.MaxFormulaRenderingOperations(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, long value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.MaxImageMetadataEntries(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, int value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.MaxInputBytes(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, long value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.MaxIwaBytes(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, int value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.MaxMaterializedCells(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, int value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.MaxProjectedImageBytes(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, long value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.MaxProjectedImages(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, int value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.MaxProjectedSheets(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, int value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.MaxProjectedSlides(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, int value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.MaxProjectedTables(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, int value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.MaxProjectedTextCharacters(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, long value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.MaxProjectedTextItems(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, int value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.MaxProtobufDepth(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, int value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.MaxProtobufFieldCount(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, int value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.MaxRecordBytes(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, int value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.MaxRecordCount(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, int value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.MaxSnappyChunkBytes(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, int value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.MaxSourceDeclarationIssues(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, int value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.MaxSourceReferenceIssues(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, int value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.MaxTableBorderEntries(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, int value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.MaxTableCatalogEntries(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, int value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.MaxTableColumns(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, int value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.MaxTableDimensionEntries(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, int value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.MaxTableMergedRanges(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, int value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.MaxTableRows(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, int value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.MaxTextStyleInheritanceDepth(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, int value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.MaxTotalDecompressedIwaBytes(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, long value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.MaxTotalEntryBytes(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, long value) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkLoadOptionsFluent.PreserveSourceRecords(this OfficeIMO.IWork.IWorkLoadOptions! iWorkLoadOptions, bool value = true) -> OfficeIMO.IWork.IWorkLoadOptions!
+static OfficeIMO.IWork.IWorkNativeSaveOptionsFluent.Configure(this OfficeIMO.IWork.IWorkNativeSaveOptions! iWorkNativeSaveOptions, System.Action<OfficeIMO.IWork.IWorkNativeSaveOptions!>! configure) -> OfficeIMO.IWork.IWorkNativeSaveOptions!
+static OfficeIMO.IWork.IWorkNativeSaveOptionsFluent.FileConflict(this OfficeIMO.IWork.IWorkNativeSaveOptions! iWorkNativeSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.IWork.IWorkNativeSaveOptions!
+static OfficeIMO.IWork.IWorkNativeSaveOptionsFluent.LossPolicy(this OfficeIMO.IWork.IWorkNativeSaveOptions! iWorkNativeSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.IWork.IWorkNativeSaveOptions!
+static OfficeIMO.IWork.IWorkNativeSaveOptionsFluent.MaxEditedArchiveBytes(this OfficeIMO.IWork.IWorkNativeSaveOptions! iWorkNativeSaveOptions, int value) -> OfficeIMO.IWork.IWorkNativeSaveOptions!
+static OfficeIMO.IWork.IWorkNativeSaveOptionsFluent.MaxEditedRecords(this OfficeIMO.IWork.IWorkNativeSaveOptions! iWorkNativeSaveOptions, int value) -> OfficeIMO.IWork.IWorkNativeSaveOptions!
+static OfficeIMO.IWork.IWorkNativeSaveOptionsFluent.MaxOutputBytes(this OfficeIMO.IWork.IWorkNativeSaveOptions! iWorkNativeSaveOptions, long value) -> OfficeIMO.IWork.IWorkNativeSaveOptions!
+static OfficeIMO.IWork.IWorkNativeSaveOptionsFluent.Progress(this OfficeIMO.IWork.IWorkNativeSaveOptions! iWorkNativeSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.IWork.IWorkNativeSaveOptions!
+static OfficeIMO.IWork.IWorkNumberFormat.CreateCurrency(string! currencyCode, int decimalPlaces, bool thousandsSeparator = false, OfficeIMO.IWork.IWorkNegativeNumberStyle negativeStyle = OfficeIMO.IWork.IWorkNegativeNumberStyle.Minus) -> OfficeIMO.IWork.IWorkNumberFormat!
+static OfficeIMO.IWork.IWorkNumberFormat.CreateNumber(int decimalPlaces, bool thousandsSeparator = false, OfficeIMO.IWork.IWorkNegativeNumberStyle negativeStyle = OfficeIMO.IWork.IWorkNegativeNumberStyle.Minus) -> OfficeIMO.IWork.IWorkNumberFormat!
+static OfficeIMO.IWork.IWorkNumberFormat.CreatePercentage(int decimalPlaces, bool thousandsSeparator = false, OfficeIMO.IWork.IWorkNegativeNumberStyle negativeStyle = OfficeIMO.IWork.IWorkNegativeNumberStyle.Minus) -> OfficeIMO.IWork.IWorkNumberFormat!
+static OfficeIMO.IWork.IWorkNumberFormat.CreateScientific(int decimalPlaces) -> OfficeIMO.IWork.IWorkNumberFormat!
+static OfficeIMO.IWork.IWorkNumbersDocument.Create() -> OfficeIMO.IWork.IWorkNumbersDocument!
+static OfficeIMO.IWork.IWorkNumbersDocument.Create(System.IO.Stream! stream) -> OfficeIMO.IWork.IWorkNumbersDocument!
+static OfficeIMO.IWork.IWorkNumbersDocument.Create(string! path) -> OfficeIMO.IWork.IWorkNumbersDocument!
+static OfficeIMO.IWork.IWorkNumbersSaveOptionsFluent.Configure(this OfficeIMO.IWork.IWorkNumbersSaveOptions! iWorkNumbersSaveOptions, System.Action<OfficeIMO.IWork.IWorkNumbersSaveOptions!>! configure) -> OfficeIMO.IWork.IWorkNumbersSaveOptions!
+static OfficeIMO.IWork.IWorkNumbersSaveOptionsFluent.FileConflict(this OfficeIMO.IWork.IWorkNumbersSaveOptions! iWorkNumbersSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.IWork.IWorkNumbersSaveOptions!
+static OfficeIMO.IWork.IWorkNumbersSaveOptionsFluent.LossPolicy(this OfficeIMO.IWork.IWorkNumbersSaveOptions! iWorkNumbersSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.IWork.IWorkNumbersSaveOptions!
+static OfficeIMO.IWork.IWorkNumbersSaveOptionsFluent.MaxOutputBytes(this OfficeIMO.IWork.IWorkNumbersSaveOptions! iWorkNumbersSaveOptions, long value) -> OfficeIMO.IWork.IWorkNumbersSaveOptions!
+static OfficeIMO.IWork.IWorkNumbersSaveOptionsFluent.MaxSheets(this OfficeIMO.IWork.IWorkNumbersSaveOptions! iWorkNumbersSaveOptions, int value) -> OfficeIMO.IWork.IWorkNumbersSaveOptions!
+static OfficeIMO.IWork.IWorkNumbersSaveOptionsFluent.MaxTableCells(this OfficeIMO.IWork.IWorkNumbersSaveOptions! iWorkNumbersSaveOptions, int value) -> OfficeIMO.IWork.IWorkNumbersSaveOptions!
+static OfficeIMO.IWork.IWorkNumbersSaveOptionsFluent.MaxTables(this OfficeIMO.IWork.IWorkNumbersSaveOptions! iWorkNumbersSaveOptions, int value) -> OfficeIMO.IWork.IWorkNumbersSaveOptions!
+static OfficeIMO.IWork.IWorkNumbersSaveOptionsFluent.MaxTextCharacters(this OfficeIMO.IWork.IWorkNumbersSaveOptions! iWorkNumbersSaveOptions, int value) -> OfficeIMO.IWork.IWorkNumbersSaveOptions!
+static OfficeIMO.IWork.IWorkNumbersSaveOptionsFluent.Progress(this OfficeIMO.IWork.IWorkNumbersSaveOptions! iWorkNumbersSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.IWork.IWorkNumbersSaveOptions!
+static OfficeIMO.IWork.IWorkPagesCreateOptionsFluent.BottomMargin(this OfficeIMO.IWork.IWorkPagesCreateOptions! iWorkPagesCreateOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.IWork.IWorkPagesCreateOptions!
+static OfficeIMO.IWork.IWorkPagesCreateOptionsFluent.Height(this OfficeIMO.IWork.IWorkPagesCreateOptions! iWorkPagesCreateOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.IWork.IWorkPagesCreateOptions!
+static OfficeIMO.IWork.IWorkPagesCreateOptionsFluent.LeftMargin(this OfficeIMO.IWork.IWorkPagesCreateOptions! iWorkPagesCreateOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.IWork.IWorkPagesCreateOptions!
+static OfficeIMO.IWork.IWorkPagesCreateOptionsFluent.RightMargin(this OfficeIMO.IWork.IWorkPagesCreateOptions! iWorkPagesCreateOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.IWork.IWorkPagesCreateOptions!
+static OfficeIMO.IWork.IWorkPagesCreateOptionsFluent.TopMargin(this OfficeIMO.IWork.IWorkPagesCreateOptions! iWorkPagesCreateOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.IWork.IWorkPagesCreateOptions!
+static OfficeIMO.IWork.IWorkPagesCreateOptionsFluent.Width(this OfficeIMO.IWork.IWorkPagesCreateOptions! iWorkPagesCreateOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.IWork.IWorkPagesCreateOptions!
+static OfficeIMO.IWork.IWorkPagesDocument.Create(OfficeIMO.IWork.IWorkPagesCreateOptions? options = null) -> OfficeIMO.IWork.IWorkPagesDocument!
+static OfficeIMO.IWork.IWorkPagesDocument.Create(System.IO.Stream! stream, OfficeIMO.IWork.IWorkPagesCreateOptions? options = null) -> OfficeIMO.IWork.IWorkPagesDocument!
+static OfficeIMO.IWork.IWorkPagesDocument.Create(string! path, OfficeIMO.IWork.IWorkPagesCreateOptions? options = null) -> OfficeIMO.IWork.IWorkPagesDocument!
+static OfficeIMO.IWork.IWorkPagesDocumentFluent.Footer(this OfficeIMO.IWork.IWorkPagesDocument! iWorkPagesDocument, OfficeIMO.IWork.IWorkTextRunData! run, OfficeIMO.OfficeLength? distance = null) -> OfficeIMO.IWork.IWorkPagesDocument!
+static OfficeIMO.IWork.IWorkPagesDocumentFluent.Footer(this OfficeIMO.IWork.IWorkPagesDocument! iWorkPagesDocument, string! text, string! fontName = "Arial", OfficeIMO.OfficeLength? fontSize = null, OfficeIMO.OfficeColor? color = null, OfficeIMO.OfficeLength? distance = null) -> OfficeIMO.IWork.IWorkPagesDocument!
+static OfficeIMO.IWork.IWorkPagesDocumentFluent.Header(this OfficeIMO.IWork.IWorkPagesDocument! iWorkPagesDocument, OfficeIMO.IWork.IWorkTextRunData! run, OfficeIMO.OfficeLength? distance = null) -> OfficeIMO.IWork.IWorkPagesDocument!
+static OfficeIMO.IWork.IWorkPagesDocumentFluent.Header(this OfficeIMO.IWork.IWorkPagesDocument! iWorkPagesDocument, string! text, string! fontName = "Arial", OfficeIMO.OfficeLength? fontSize = null, OfficeIMO.OfficeColor? color = null, OfficeIMO.OfficeLength? distance = null) -> OfficeIMO.IWork.IWorkPagesDocument!
+static OfficeIMO.IWork.IWorkPagesSaveOptionsFluent.Configure(this OfficeIMO.IWork.IWorkPagesSaveOptions! iWorkPagesSaveOptions, System.Action<OfficeIMO.IWork.IWorkPagesSaveOptions!>! configure) -> OfficeIMO.IWork.IWorkPagesSaveOptions!
+static OfficeIMO.IWork.IWorkPagesSaveOptionsFluent.FileConflict(this OfficeIMO.IWork.IWorkPagesSaveOptions! iWorkPagesSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.IWork.IWorkPagesSaveOptions!
+static OfficeIMO.IWork.IWorkPagesSaveOptionsFluent.LossPolicy(this OfficeIMO.IWork.IWorkPagesSaveOptions! iWorkPagesSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.IWork.IWorkPagesSaveOptions!
+static OfficeIMO.IWork.IWorkPagesSaveOptionsFluent.MaxDecodedImageBytes(this OfficeIMO.IWork.IWorkPagesSaveOptions! iWorkPagesSaveOptions, long value) -> OfficeIMO.IWork.IWorkPagesSaveOptions!
+static OfficeIMO.IWork.IWorkPagesSaveOptionsFluent.MaxEncodedImageBytes(this OfficeIMO.IWork.IWorkPagesSaveOptions! iWorkPagesSaveOptions, long value) -> OfficeIMO.IWork.IWorkPagesSaveOptions!
+static OfficeIMO.IWork.IWorkPagesSaveOptionsFluent.MaxImages(this OfficeIMO.IWork.IWorkPagesSaveOptions! iWorkPagesSaveOptions, int value) -> OfficeIMO.IWork.IWorkPagesSaveOptions!
+static OfficeIMO.IWork.IWorkPagesSaveOptionsFluent.MaxNumberedLists(this OfficeIMO.IWork.IWorkPagesSaveOptions! iWorkPagesSaveOptions, int value) -> OfficeIMO.IWork.IWorkPagesSaveOptions!
+static OfficeIMO.IWork.IWorkPagesSaveOptionsFluent.MaxOutputBytes(this OfficeIMO.IWork.IWorkPagesSaveOptions! iWorkPagesSaveOptions, long value) -> OfficeIMO.IWork.IWorkPagesSaveOptions!
+static OfficeIMO.IWork.IWorkPagesSaveOptionsFluent.MaxParagraphs(this OfficeIMO.IWork.IWorkPagesSaveOptions! iWorkPagesSaveOptions, int value) -> OfficeIMO.IWork.IWorkPagesSaveOptions!
+static OfficeIMO.IWork.IWorkPagesSaveOptionsFluent.MaxTabStops(this OfficeIMO.IWork.IWorkPagesSaveOptions! iWorkPagesSaveOptions, int value) -> OfficeIMO.IWork.IWorkPagesSaveOptions!
+static OfficeIMO.IWork.IWorkPagesSaveOptionsFluent.MaxTableCells(this OfficeIMO.IWork.IWorkPagesSaveOptions! iWorkPagesSaveOptions, int value) -> OfficeIMO.IWork.IWorkPagesSaveOptions!
+static OfficeIMO.IWork.IWorkPagesSaveOptionsFluent.MaxTables(this OfficeIMO.IWork.IWorkPagesSaveOptions! iWorkPagesSaveOptions, int value) -> OfficeIMO.IWork.IWorkPagesSaveOptions!
+static OfficeIMO.IWork.IWorkPagesSaveOptionsFluent.MaxTextCharacters(this OfficeIMO.IWork.IWorkPagesSaveOptions! iWorkPagesSaveOptions, int value) -> OfficeIMO.IWork.IWorkPagesSaveOptions!
+static OfficeIMO.IWork.IWorkPagesSaveOptionsFluent.MaxTextRuns(this OfficeIMO.IWork.IWorkPagesSaveOptions! iWorkPagesSaveOptions, int value) -> OfficeIMO.IWork.IWorkPagesSaveOptions!
+static OfficeIMO.IWork.IWorkPagesSaveOptionsFluent.Progress(this OfficeIMO.IWork.IWorkPagesSaveOptions! iWorkPagesSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.IWork.IWorkPagesSaveOptions!
+static OfficeIMO.IWork.IWorkTabStop.Create(OfficeIMO.OfficeLength position, OfficeIMO.OfficeTabAlignment alignment = OfficeIMO.OfficeTabAlignment.Left) -> OfficeIMO.IWork.IWorkTabStop!
+static OfficeIMO.IWork.IWorkTableData.Create(int rows, int columns) -> OfficeIMO.IWork.IWorkTableData!

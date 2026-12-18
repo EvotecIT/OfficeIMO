@@ -1,0 +1,534 @@
+#nullable enable
+OfficeIMO.Bibliography.BibliographyContributor
+OfficeIMO.Bibliography.BibliographyContributor.BibliographyContributor(OfficeIMO.Bibliography.BibliographyContributorRole role, OfficeIMO.Bibliography.BibliographyName! name) -> void
+OfficeIMO.Bibliography.BibliographyContributor.Name.get -> OfficeIMO.Bibliography.BibliographyName!
+OfficeIMO.Bibliography.BibliographyContributor.Role.get -> OfficeIMO.Bibliography.BibliographyContributorRole
+OfficeIMO.Bibliography.BibliographyContributor.Role.set -> void
+OfficeIMO.Bibliography.BibliographyContributorFluent
+OfficeIMO.Bibliography.BibliographyContributorRole
+OfficeIMO.Bibliography.BibliographyContributorRole.Author = 0 -> OfficeIMO.Bibliography.BibliographyContributorRole
+OfficeIMO.Bibliography.BibliographyContributorRole.Chair = 8 -> OfficeIMO.Bibliography.BibliographyContributorRole
+OfficeIMO.Bibliography.BibliographyContributorRole.CollectionEditor = 6 -> OfficeIMO.Bibliography.BibliographyContributorRole
+OfficeIMO.Bibliography.BibliographyContributorRole.Compiler = 9 -> OfficeIMO.Bibliography.BibliographyContributorRole
+OfficeIMO.Bibliography.BibliographyContributorRole.Composer = 5 -> OfficeIMO.Bibliography.BibliographyContributorRole
+OfficeIMO.Bibliography.BibliographyContributorRole.ContainerAuthor = 10 -> OfficeIMO.Bibliography.BibliographyContributorRole
+OfficeIMO.Bibliography.BibliographyContributorRole.Contributor = 11 -> OfficeIMO.Bibliography.BibliographyContributorRole
+OfficeIMO.Bibliography.BibliographyContributorRole.Curator = 12 -> OfficeIMO.Bibliography.BibliographyContributorRole
+OfficeIMO.Bibliography.BibliographyContributorRole.Director = 13 -> OfficeIMO.Bibliography.BibliographyContributorRole
+OfficeIMO.Bibliography.BibliographyContributorRole.Editor = 1 -> OfficeIMO.Bibliography.BibliographyContributorRole
+OfficeIMO.Bibliography.BibliographyContributorRole.EditorialDirector = 14 -> OfficeIMO.Bibliography.BibliographyContributorRole
+OfficeIMO.Bibliography.BibliographyContributorRole.ExecutiveProducer = 15 -> OfficeIMO.Bibliography.BibliographyContributorRole
+OfficeIMO.Bibliography.BibliographyContributorRole.Guest = 16 -> OfficeIMO.Bibliography.BibliographyContributorRole
+OfficeIMO.Bibliography.BibliographyContributorRole.Host = 17 -> OfficeIMO.Bibliography.BibliographyContributorRole
+OfficeIMO.Bibliography.BibliographyContributorRole.Illustrator = 18 -> OfficeIMO.Bibliography.BibliographyContributorRole
+OfficeIMO.Bibliography.BibliographyContributorRole.Interviewer = 4 -> OfficeIMO.Bibliography.BibliographyContributorRole
+OfficeIMO.Bibliography.BibliographyContributorRole.Narrator = 19 -> OfficeIMO.Bibliography.BibliographyContributorRole
+OfficeIMO.Bibliography.BibliographyContributorRole.Organizer = 20 -> OfficeIMO.Bibliography.BibliographyContributorRole
+OfficeIMO.Bibliography.BibliographyContributorRole.OriginalAuthor = 21 -> OfficeIMO.Bibliography.BibliographyContributorRole
+OfficeIMO.Bibliography.BibliographyContributorRole.Other = 7 -> OfficeIMO.Bibliography.BibliographyContributorRole
+OfficeIMO.Bibliography.BibliographyContributorRole.Performer = 22 -> OfficeIMO.Bibliography.BibliographyContributorRole
+OfficeIMO.Bibliography.BibliographyContributorRole.Producer = 23 -> OfficeIMO.Bibliography.BibliographyContributorRole
+OfficeIMO.Bibliography.BibliographyContributorRole.Recipient = 3 -> OfficeIMO.Bibliography.BibliographyContributorRole
+OfficeIMO.Bibliography.BibliographyContributorRole.ReviewedAuthor = 24 -> OfficeIMO.Bibliography.BibliographyContributorRole
+OfficeIMO.Bibliography.BibliographyContributorRole.ScriptWriter = 25 -> OfficeIMO.Bibliography.BibliographyContributorRole
+OfficeIMO.Bibliography.BibliographyContributorRole.SeriesCreator = 26 -> OfficeIMO.Bibliography.BibliographyContributorRole
+OfficeIMO.Bibliography.BibliographyContributorRole.Translator = 2 -> OfficeIMO.Bibliography.BibliographyContributorRole
+OfficeIMO.Bibliography.BibliographyConversionAction
+OfficeIMO.Bibliography.BibliographyConversionAction.Approximated = 2 -> OfficeIMO.Bibliography.BibliographyConversionAction
+OfficeIMO.Bibliography.BibliographyConversionAction.Mapped = 0 -> OfficeIMO.Bibliography.BibliographyConversionAction
+OfficeIMO.Bibliography.BibliographyConversionAction.Omitted = 3 -> OfficeIMO.Bibliography.BibliographyConversionAction
+OfficeIMO.Bibliography.BibliographyConversionAction.PreservedExtension = 1 -> OfficeIMO.Bibliography.BibliographyConversionAction
+OfficeIMO.Bibliography.BibliographyConversionDiagnostic
+OfficeIMO.Bibliography.BibliographyConversionDiagnostic.Action.get -> OfficeIMO.Bibliography.BibliographyConversionAction
+OfficeIMO.Bibliography.BibliographyConversionDiagnostic.BibliographyConversionDiagnostic(string! code, OfficeIMO.OfficeDiagnosticSeverity severity, string! message, OfficeIMO.Bibliography.BibliographyConversionAction action, string? itemKey = null, string? field = null) -> void
+OfficeIMO.Bibliography.BibliographyConversionDiagnostic.Code.get -> string!
+OfficeIMO.Bibliography.BibliographyConversionDiagnostic.Field.get -> string?
+OfficeIMO.Bibliography.BibliographyConversionDiagnostic.ItemKey.get -> string?
+OfficeIMO.Bibliography.BibliographyConversionDiagnostic.Message.get -> string!
+OfficeIMO.Bibliography.BibliographyConversionDiagnostic.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
+OfficeIMO.Bibliography.BibliographyConversionLossException
+OfficeIMO.Bibliography.BibliographyConversionLossException.Report.get -> OfficeIMO.Bibliography.BibliographyConversionReport!
+OfficeIMO.Bibliography.BibliographyConversionReport
+OfficeIMO.Bibliography.BibliographyConversionReport.Add(OfficeIMO.Bibliography.BibliographyConversionDiagnostic! diagnostic) -> void
+OfficeIMO.Bibliography.BibliographyConversionReport.BibliographyConversionReport() -> void
+OfficeIMO.Bibliography.BibliographyConversionReport.Merge(OfficeIMO.Bibliography.BibliographyConversionReport? report) -> void
+OfficeIMO.Bibliography.BibliographyConversionReport.NativeDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Bibliography.BibliographyConversionDiagnostic!>!
+OfficeIMO.Bibliography.BibliographyCreateOptions
+OfficeIMO.Bibliography.BibliographyCreateOptions.BibliographyCreateOptions() -> void
+OfficeIMO.Bibliography.BibliographyCreateOptions.Format.get -> OfficeIMO.Bibliography.BibliographyFormat
+OfficeIMO.Bibliography.BibliographyCreateOptions.Format.set -> void
+OfficeIMO.Bibliography.BibliographyCreateOptionsFluent
+OfficeIMO.Bibliography.BibliographyDate
+OfficeIMO.Bibliography.BibliographyDate.BibliographyDate() -> void
+OfficeIMO.Bibliography.BibliographyDate.Day.get -> int?
+OfficeIMO.Bibliography.BibliographyDate.Day.set -> void
+OfficeIMO.Bibliography.BibliographyDate.EndDay.get -> int?
+OfficeIMO.Bibliography.BibliographyDate.EndDay.set -> void
+OfficeIMO.Bibliography.BibliographyDate.EndMonth.get -> int?
+OfficeIMO.Bibliography.BibliographyDate.EndMonth.set -> void
+OfficeIMO.Bibliography.BibliographyDate.EndYear.get -> int?
+OfficeIMO.Bibliography.BibliographyDate.EndYear.set -> void
+OfficeIMO.Bibliography.BibliographyDate.Literal.get -> string?
+OfficeIMO.Bibliography.BibliographyDate.Literal.set -> void
+OfficeIMO.Bibliography.BibliographyDate.Month.get -> int?
+OfficeIMO.Bibliography.BibliographyDate.Month.set -> void
+OfficeIMO.Bibliography.BibliographyDate.NativeFields.get -> System.Collections.Generic.IList<OfficeIMO.Bibliography.BibliographyNativeField!>!
+OfficeIMO.Bibliography.BibliographyDate.Role.get -> OfficeIMO.Bibliography.BibliographyDateRole
+OfficeIMO.Bibliography.BibliographyDate.Role.set -> void
+OfficeIMO.Bibliography.BibliographyDate.Year.get -> int?
+OfficeIMO.Bibliography.BibliographyDate.Year.set -> void
+OfficeIMO.Bibliography.BibliographyDateFluent
+OfficeIMO.Bibliography.BibliographyDateRole
+OfficeIMO.Bibliography.BibliographyDateRole.Accessed = 1 -> OfficeIMO.Bibliography.BibliographyDateRole
+OfficeIMO.Bibliography.BibliographyDateRole.Available = 6 -> OfficeIMO.Bibliography.BibliographyDateRole
+OfficeIMO.Bibliography.BibliographyDateRole.Event = 4 -> OfficeIMO.Bibliography.BibliographyDateRole
+OfficeIMO.Bibliography.BibliographyDateRole.Issued = 0 -> OfficeIMO.Bibliography.BibliographyDateRole
+OfficeIMO.Bibliography.BibliographyDateRole.Original = 3 -> OfficeIMO.Bibliography.BibliographyDateRole
+OfficeIMO.Bibliography.BibliographyDateRole.Other = 5 -> OfficeIMO.Bibliography.BibliographyDateRole
+OfficeIMO.Bibliography.BibliographyDateRole.Submitted = 2 -> OfficeIMO.Bibliography.BibliographyDateRole
+OfficeIMO.Bibliography.BibliographyDiagnostic
+OfficeIMO.Bibliography.BibliographyDiagnostic.BibliographyDiagnostic(string! code, OfficeIMO.OfficeDiagnosticSeverity severity, string! message, int offset = -1, int line = -1, int column = -1, string? itemKey = null, string? field = null) -> void
+OfficeIMO.Bibliography.BibliographyDiagnostic.Code.get -> string!
+OfficeIMO.Bibliography.BibliographyDiagnostic.Column.get -> int
+OfficeIMO.Bibliography.BibliographyDiagnostic.Field.get -> string?
+OfficeIMO.Bibliography.BibliographyDiagnostic.ItemKey.get -> string?
+OfficeIMO.Bibliography.BibliographyDiagnostic.Line.get -> int
+OfficeIMO.Bibliography.BibliographyDiagnostic.Message.get -> string!
+OfficeIMO.Bibliography.BibliographyDiagnostic.Offset.get -> int
+OfficeIMO.Bibliography.BibliographyDiagnostic.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
+OfficeIMO.Bibliography.BibliographyDocument
+OfficeIMO.Bibliography.BibliographyDocument.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Bibliography.BibliographyDiagnostic!>!
+OfficeIMO.Bibliography.BibliographyDocument.Dispose() -> void
+OfficeIMO.Bibliography.BibliographyDocument.FilePath.get -> string?
+OfficeIMO.Bibliography.BibliographyDocument.GetOriginalBytes() -> byte[]?
+OfficeIMO.Bibliography.BibliographyDocument.HasErrors.get -> bool
+OfficeIMO.Bibliography.BibliographyDocument.HasOriginalSource.get -> bool
+OfficeIMO.Bibliography.BibliographyDocument.IsModified.get -> bool
+OfficeIMO.Bibliography.BibliographyDocument.Items.get -> System.Collections.Generic.IList<OfficeIMO.Bibliography.BibliographyItem!>!
+OfficeIMO.Bibliography.BibliographyDocument.NativeEntries.get -> System.Collections.Generic.IList<OfficeIMO.Bibliography.BibliographyNativeEntry!>!
+OfficeIMO.Bibliography.BibliographyDocument.OriginalSourceText.get -> string?
+OfficeIMO.Bibliography.BibliographyDocument.ResolveReferences(OfficeIMO.Bibliography.BibliographyReferenceOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Bibliography.BibliographyReferenceResult!
+OfficeIMO.Bibliography.BibliographyDocument.Save(OfficeIMO.Bibliography.BibliographySaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Bibliography.BibliographyConversionReport!
+OfficeIMO.Bibliography.BibliographyDocument.Save(System.IO.Stream! stream, OfficeIMO.Bibliography.BibliographySaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Bibliography.BibliographyConversionReport!
+OfficeIMO.Bibliography.BibliographyDocument.Save(string! path, OfficeIMO.Bibliography.BibliographySaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Bibliography.BibliographyConversionReport!
+OfficeIMO.Bibliography.BibliographyDocument.SaveAsync(OfficeIMO.Bibliography.BibliographySaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Bibliography.BibliographyConversionReport!>!
+OfficeIMO.Bibliography.BibliographyDocument.SaveAsync(System.IO.Stream! stream, OfficeIMO.Bibliography.BibliographySaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Bibliography.BibliographyConversionReport!>!
+OfficeIMO.Bibliography.BibliographyDocument.SaveAsync(string! path, OfficeIMO.Bibliography.BibliographySaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Bibliography.BibliographyConversionReport!>!
+OfficeIMO.Bibliography.BibliographyDocument.SourceFormat.get -> OfficeIMO.Bibliography.BibliographyFormat
+OfficeIMO.Bibliography.BibliographyDocument.ToBytes(OfficeIMO.Bibliography.BibliographySaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+OfficeIMO.Bibliography.BibliographyDocument.ToText(OfficeIMO.Bibliography.BibliographySaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+OfficeIMO.Bibliography.BibliographyFieldProvenance
+OfficeIMO.Bibliography.BibliographyFieldProvenance.Field.get -> string!
+OfficeIMO.Bibliography.BibliographyFieldProvenance.ItemIndex.get -> int
+OfficeIMO.Bibliography.BibliographyFieldProvenance.ItemKey.get -> string!
+OfficeIMO.Bibliography.BibliographyFieldProvenance.ReferencePath.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Bibliography.BibliographyFieldProvenance.Relation.get -> string!
+OfficeIMO.Bibliography.BibliographyFieldProvenance.SourceField.get -> string!
+OfficeIMO.Bibliography.BibliographyFieldProvenance.SourceItemIndex.get -> int
+OfficeIMO.Bibliography.BibliographyFieldProvenance.SourceItemKey.get -> string!
+OfficeIMO.Bibliography.BibliographyFormat
+OfficeIMO.Bibliography.BibliographyFormat.BibLatex = 1 -> OfficeIMO.Bibliography.BibliographyFormat
+OfficeIMO.Bibliography.BibliographyFormat.BibTex = 0 -> OfficeIMO.Bibliography.BibliographyFormat
+OfficeIMO.Bibliography.BibliographyFormat.CslJson = 2 -> OfficeIMO.Bibliography.BibliographyFormat
+OfficeIMO.Bibliography.BibliographyFormat.EndNoteXml = 5 -> OfficeIMO.Bibliography.BibliographyFormat
+OfficeIMO.Bibliography.BibliographyFormat.Nbib = 4 -> OfficeIMO.Bibliography.BibliographyFormat
+OfficeIMO.Bibliography.BibliographyFormat.Ris = 3 -> OfficeIMO.Bibliography.BibliographyFormat
+OfficeIMO.Bibliography.BibliographyIdentifier
+OfficeIMO.Bibliography.BibliographyIdentifier.BibliographyIdentifier(string! scheme, string! value) -> void
+OfficeIMO.Bibliography.BibliographyIdentifier.Scheme.get -> string!
+OfficeIMO.Bibliography.BibliographyIdentifier.Scheme.set -> void
+OfficeIMO.Bibliography.BibliographyIdentifier.Value.get -> string!
+OfficeIMO.Bibliography.BibliographyIdentifier.Value.set -> void
+OfficeIMO.Bibliography.BibliographyIdentifierFluent
+OfficeIMO.Bibliography.BibliographyItem
+OfficeIMO.Bibliography.BibliographyItem.Abstract.get -> string?
+OfficeIMO.Bibliography.BibliographyItem.Abstract.set -> void
+OfficeIMO.Bibliography.BibliographyItem.BibliographyItem() -> void
+OfficeIMO.Bibliography.BibliographyItem.CollectionTitle.get -> string?
+OfficeIMO.Bibliography.BibliographyItem.CollectionTitle.set -> void
+OfficeIMO.Bibliography.BibliographyItem.ContainerTitle.get -> string?
+OfficeIMO.Bibliography.BibliographyItem.ContainerTitle.set -> void
+OfficeIMO.Bibliography.BibliographyItem.Contributors.get -> System.Collections.Generic.IList<OfficeIMO.Bibliography.BibliographyContributor!>!
+OfficeIMO.Bibliography.BibliographyItem.Dates.get -> System.Collections.Generic.IList<OfficeIMO.Bibliography.BibliographyDate!>!
+OfficeIMO.Bibliography.BibliographyItem.Edition.get -> string?
+OfficeIMO.Bibliography.BibliographyItem.Edition.set -> void
+OfficeIMO.Bibliography.BibliographyItem.GetDate(OfficeIMO.Bibliography.BibliographyDateRole role) -> OfficeIMO.Bibliography.BibliographyDate?
+OfficeIMO.Bibliography.BibliographyItem.GetIdentifier(string! scheme) -> string?
+OfficeIMO.Bibliography.BibliographyItem.Identifiers.get -> System.Collections.Generic.IList<OfficeIMO.Bibliography.BibliographyIdentifier!>!
+OfficeIMO.Bibliography.BibliographyItem.Issue.get -> string?
+OfficeIMO.Bibliography.BibliographyItem.Issue.set -> void
+OfficeIMO.Bibliography.BibliographyItem.Key.get -> string!
+OfficeIMO.Bibliography.BibliographyItem.Key.set -> void
+OfficeIMO.Bibliography.BibliographyItem.Keywords.get -> System.Collections.Generic.IList<string!>!
+OfficeIMO.Bibliography.BibliographyItem.Language.get -> string?
+OfficeIMO.Bibliography.BibliographyItem.Language.set -> void
+OfficeIMO.Bibliography.BibliographyItem.NativeFields.get -> System.Collections.Generic.IList<OfficeIMO.Bibliography.BibliographyNativeField!>!
+OfficeIMO.Bibliography.BibliographyItem.NativeType.get -> string?
+OfficeIMO.Bibliography.BibliographyItem.NativeType.set -> void
+OfficeIMO.Bibliography.BibliographyItem.Notes.get -> System.Collections.Generic.IList<string!>!
+OfficeIMO.Bibliography.BibliographyItem.Pages.get -> string?
+OfficeIMO.Bibliography.BibliographyItem.Pages.set -> void
+OfficeIMO.Bibliography.BibliographyItem.Publisher.get -> string?
+OfficeIMO.Bibliography.BibliographyItem.Publisher.set -> void
+OfficeIMO.Bibliography.BibliographyItem.PublisherPlace.get -> string?
+OfficeIMO.Bibliography.BibliographyItem.PublisherPlace.set -> void
+OfficeIMO.Bibliography.BibliographyItem.SetIdentifier(string! scheme, string? value) -> void
+OfficeIMO.Bibliography.BibliographyItem.Title.get -> string?
+OfficeIMO.Bibliography.BibliographyItem.Title.set -> void
+OfficeIMO.Bibliography.BibliographyItem.Type.get -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItem.Type.set -> void
+OfficeIMO.Bibliography.BibliographyItem.Url.get -> string?
+OfficeIMO.Bibliography.BibliographyItem.Url.set -> void
+OfficeIMO.Bibliography.BibliographyItem.Volume.get -> string?
+OfficeIMO.Bibliography.BibliographyItem.Volume.set -> void
+OfficeIMO.Bibliography.BibliographyItemFluent
+OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.Article = 18 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.ArticleJournal = 1 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.ArticleMagazine = 2 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.ArticleNewspaper = 3 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.Bill = 19 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.Book = 4 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.Broadcast = 20 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.Chapter = 5 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.Classic = 21 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.Collection = 22 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.Dataset = 11 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.Document = 17 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.Entry = 23 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.EntryDictionary = 24 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.EntryEncyclopedia = 25 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.Event = 26 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.Figure = 27 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.Graphic = 28 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.Hearing = 29 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.Interview = 30 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.LegalCase = 14 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.Legislation = 31 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.Manuscript = 15 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.Map = 32 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.MotionPicture = 33 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.MusicalScore = 34 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.Pamphlet = 35 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.PaperConference = 6 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.Patent = 13 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.Performance = 36 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.Periodical = 37 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.PersonalCommunication = 16 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.Post = 38 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.PostWeblog = 39 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.Proceedings = 7 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.Regulation = 40 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.Report = 8 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.Review = 41 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.ReviewBook = 42 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.Software = 12 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.Song = 43 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.Speech = 44 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.Standard = 45 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.Thesis = 9 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.Treaty = 46 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.Unknown = 0 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyItemType.WebPage = 10 -> OfficeIMO.Bibliography.BibliographyItemType
+OfficeIMO.Bibliography.BibliographyLoadOptions
+OfficeIMO.Bibliography.BibliographyLoadOptions.BibliographyLoadOptions() -> void
+OfficeIMO.Bibliography.BibliographyLoadOptions.Encoding.get -> System.Text.Encoding?
+OfficeIMO.Bibliography.BibliographyLoadOptions.Encoding.set -> void
+OfficeIMO.Bibliography.BibliographyLoadOptions.Format.get -> OfficeIMO.Bibliography.BibliographyFormat?
+OfficeIMO.Bibliography.BibliographyLoadOptions.Format.set -> void
+OfficeIMO.Bibliography.BibliographyLoadOptions.MaxDiagnosticCount.get -> int
+OfficeIMO.Bibliography.BibliographyLoadOptions.MaxDiagnosticCount.set -> void
+OfficeIMO.Bibliography.BibliographyLoadOptions.MaxInputBytes.get -> long
+OfficeIMO.Bibliography.BibliographyLoadOptions.MaxInputBytes.set -> void
+OfficeIMO.Bibliography.BibliographyLoadOptions.MaxInputCharacters.get -> int
+OfficeIMO.Bibliography.BibliographyLoadOptions.MaxInputCharacters.set -> void
+OfficeIMO.Bibliography.BibliographyLoadOptions.MaxItemCount.get -> int
+OfficeIMO.Bibliography.BibliographyLoadOptions.MaxItemCount.set -> void
+OfficeIMO.Bibliography.BibliographyLoadOptions.MaxNestingDepth.get -> int
+OfficeIMO.Bibliography.BibliographyLoadOptions.MaxNestingDepth.set -> void
+OfficeIMO.Bibliography.BibliographyLoadOptions.MaxValueCount.get -> int
+OfficeIMO.Bibliography.BibliographyLoadOptions.MaxValueCount.set -> void
+OfficeIMO.Bibliography.BibliographyLoadOptions.MaxValueLength.get -> int
+OfficeIMO.Bibliography.BibliographyLoadOptions.MaxValueLength.set -> void
+OfficeIMO.Bibliography.BibliographyLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
+OfficeIMO.Bibliography.BibliographyLoadOptions.OnReport.set -> void
+OfficeIMO.Bibliography.BibliographyLoadOptionsFluent
+OfficeIMO.Bibliography.BibliographyName
+OfficeIMO.Bibliography.BibliographyName.BibliographyName() -> void
+OfficeIMO.Bibliography.BibliographyName.DroppingParticle.get -> string?
+OfficeIMO.Bibliography.BibliographyName.DroppingParticle.set -> void
+OfficeIMO.Bibliography.BibliographyName.Family.get -> string?
+OfficeIMO.Bibliography.BibliographyName.Family.set -> void
+OfficeIMO.Bibliography.BibliographyName.Given.get -> string?
+OfficeIMO.Bibliography.BibliographyName.Given.set -> void
+OfficeIMO.Bibliography.BibliographyName.Literal.get -> string?
+OfficeIMO.Bibliography.BibliographyName.Literal.set -> void
+OfficeIMO.Bibliography.BibliographyName.NativeFields.get -> System.Collections.Generic.IList<OfficeIMO.Bibliography.BibliographyNativeField!>!
+OfficeIMO.Bibliography.BibliographyName.NonDroppingParticle.get -> string?
+OfficeIMO.Bibliography.BibliographyName.NonDroppingParticle.set -> void
+OfficeIMO.Bibliography.BibliographyName.Suffix.get -> string?
+OfficeIMO.Bibliography.BibliographyName.Suffix.set -> void
+OfficeIMO.Bibliography.BibliographyNameFluent
+OfficeIMO.Bibliography.BibliographyNativeEntry
+OfficeIMO.Bibliography.BibliographyNativeEntry.BibliographyNativeEntry(OfficeIMO.Bibliography.BibliographyFormat format, string! kind, string! value, string? name = null) -> void
+OfficeIMO.Bibliography.BibliographyNativeEntry.Format.get -> OfficeIMO.Bibliography.BibliographyFormat
+OfficeIMO.Bibliography.BibliographyNativeEntry.Kind.get -> string!
+OfficeIMO.Bibliography.BibliographyNativeEntry.Name.get -> string?
+OfficeIMO.Bibliography.BibliographyNativeEntry.Value.get -> string!
+OfficeIMO.Bibliography.BibliographyNativeEntry.Value.set -> void
+OfficeIMO.Bibliography.BibliographyNativeEntryFluent
+OfficeIMO.Bibliography.BibliographyNativeField
+OfficeIMO.Bibliography.BibliographyNativeField.BibliographyNativeField(OfficeIMO.Bibliography.BibliographyFormat format, string! name, string! value, string? rawValue = null) -> void
+OfficeIMO.Bibliography.BibliographyNativeField.Format.get -> OfficeIMO.Bibliography.BibliographyFormat
+OfficeIMO.Bibliography.BibliographyNativeField.Name.get -> string!
+OfficeIMO.Bibliography.BibliographyNativeField.RawValue.get -> string?
+OfficeIMO.Bibliography.BibliographyNativeField.Value.get -> string!
+OfficeIMO.Bibliography.BibliographyNativeField.Value.set -> void
+OfficeIMO.Bibliography.BibliographyNativeFieldFluent
+OfficeIMO.Bibliography.BibliographyReferenceOptions
+OfficeIMO.Bibliography.BibliographyReferenceOptions.BibliographyReferenceOptions() -> void
+OfficeIMO.Bibliography.BibliographyReferenceOptions.MaxDepth.get -> int
+OfficeIMO.Bibliography.BibliographyReferenceOptions.MaxDepth.set -> void
+OfficeIMO.Bibliography.BibliographyReferenceOptions.MaxDiagnostics.get -> int
+OfficeIMO.Bibliography.BibliographyReferenceOptions.MaxDiagnostics.set -> void
+OfficeIMO.Bibliography.BibliographyReferenceOptions.MaxExpandedCharacters.get -> long
+OfficeIMO.Bibliography.BibliographyReferenceOptions.MaxExpandedCharacters.set -> void
+OfficeIMO.Bibliography.BibliographyReferenceOptions.MaxItems.get -> int
+OfficeIMO.Bibliography.BibliographyReferenceOptions.MaxItems.set -> void
+OfficeIMO.Bibliography.BibliographyReferenceOptions.MaxReferences.get -> int
+OfficeIMO.Bibliography.BibliographyReferenceOptions.MaxReferences.set -> void
+OfficeIMO.Bibliography.BibliographyReferenceOptions.MaxValues.get -> int
+OfficeIMO.Bibliography.BibliographyReferenceOptions.MaxValues.set -> void
+OfficeIMO.Bibliography.BibliographyReferenceOptions.ResolveCrossref.get -> bool
+OfficeIMO.Bibliography.BibliographyReferenceOptions.ResolveCrossref.set -> void
+OfficeIMO.Bibliography.BibliographyReferenceOptions.ResolveXData.get -> bool
+OfficeIMO.Bibliography.BibliographyReferenceOptions.ResolveXData.set -> void
+OfficeIMO.Bibliography.BibliographyReferenceOptions.XDataOverridesExistingFields.get -> bool
+OfficeIMO.Bibliography.BibliographyReferenceOptions.XDataOverridesExistingFields.set -> void
+OfficeIMO.Bibliography.BibliographyReferenceOptionsFluent
+OfficeIMO.Bibliography.BibliographyReferenceResult
+OfficeIMO.Bibliography.BibliographyReferenceResult.CitationItems.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Bibliography.BibliographyItem!>!
+OfficeIMO.Bibliography.BibliographyReferenceResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Bibliography.BibliographyDiagnostic!>!
+OfficeIMO.Bibliography.BibliographyReferenceResult.Document.get -> OfficeIMO.Bibliography.BibliographyDocument!
+OfficeIMO.Bibliography.BibliographyReferenceResult.HasErrors.get -> bool
+OfficeIMO.Bibliography.BibliographyReferenceResult.IsComplete.get -> bool
+OfficeIMO.Bibliography.BibliographyReferenceResult.Provenance.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Bibliography.BibliographyFieldProvenance!>!
+OfficeIMO.Bibliography.BibliographySaveOptions
+OfficeIMO.Bibliography.BibliographySaveOptions.BibliographySaveOptions() -> void
+OfficeIMO.Bibliography.BibliographySaveOptions.Clone() -> OfficeIMO.Bibliography.BibliographySaveOptions!
+OfficeIMO.Bibliography.BibliographySaveOptions.Encoding.get -> System.Text.Encoding!
+OfficeIMO.Bibliography.BibliographySaveOptions.Encoding.set -> void
+OfficeIMO.Bibliography.BibliographySaveOptions.Format.get -> OfficeIMO.Bibliography.BibliographyFormat?
+OfficeIMO.Bibliography.BibliographySaveOptions.Format.set -> void
+OfficeIMO.Bibliography.BibliographySaveOptions.Mode.get -> OfficeIMO.Bibliography.BibliographyWriterMode
+OfficeIMO.Bibliography.BibliographySaveOptions.Mode.set -> void
+OfficeIMO.Bibliography.BibliographySaveOptions.NewLine.get -> string!
+OfficeIMO.Bibliography.BibliographySaveOptions.NewLine.set -> void
+OfficeIMO.Bibliography.BibliographySaveOptionsFluent
+OfficeIMO.Bibliography.BibliographyWriterMode
+OfficeIMO.Bibliography.BibliographyWriterMode.Canonical = 1 -> OfficeIMO.Bibliography.BibliographyWriterMode
+OfficeIMO.Bibliography.BibliographyWriterMode.Preserve = 0 -> OfficeIMO.Bibliography.BibliographyWriterMode
+OfficeIMO.Bibliography.CslBibliographyLayout
+OfficeIMO.Bibliography.CslBibliographyLayout.EntrySpacing.get -> int
+OfficeIMO.Bibliography.CslBibliographyLayout.HangingIndent.get -> bool
+OfficeIMO.Bibliography.CslBibliographyLayout.LineSpacing.get -> int
+OfficeIMO.Bibliography.CslBibliographyLayout.MaxLeftMarginCharacters.get -> int
+OfficeIMO.Bibliography.CslBibliographyLayout.SecondFieldAlignment.get -> OfficeIMO.Bibliography.CslSecondFieldAlignment
+OfficeIMO.Bibliography.CslCitation
+OfficeIMO.Bibliography.CslCitation.CslCitation(string! id) -> void
+OfficeIMO.Bibliography.CslCitation.Id.get -> string!
+OfficeIMO.Bibliography.CslCitation.Items.get -> System.Collections.Generic.IList<OfficeIMO.Bibliography.CslCitationItem!>!
+OfficeIMO.Bibliography.CslCitation.NoteHasPrecedingText.get -> bool
+OfficeIMO.Bibliography.CslCitation.NoteHasPrecedingText.set -> void
+OfficeIMO.Bibliography.CslCitation.NoteIndex.get -> int
+OfficeIMO.Bibliography.CslCitation.NoteIndex.set -> void
+OfficeIMO.Bibliography.CslCitationFluent
+OfficeIMO.Bibliography.CslCitationItem
+OfficeIMO.Bibliography.CslCitationItem.AuthorOnly.get -> bool
+OfficeIMO.Bibliography.CslCitationItem.AuthorOnly.set -> void
+OfficeIMO.Bibliography.CslCitationItem.CslCitationItem(string! key) -> void
+OfficeIMO.Bibliography.CslCitationItem.Key.get -> string!
+OfficeIMO.Bibliography.CslCitationItem.Locator.get -> string?
+OfficeIMO.Bibliography.CslCitationItem.Locator.set -> void
+OfficeIMO.Bibliography.CslCitationItem.LocatorType.get -> string!
+OfficeIMO.Bibliography.CslCitationItem.LocatorType.set -> void
+OfficeIMO.Bibliography.CslCitationItem.Prefix.get -> string?
+OfficeIMO.Bibliography.CslCitationItem.Prefix.set -> void
+OfficeIMO.Bibliography.CslCitationItem.Suffix.get -> string?
+OfficeIMO.Bibliography.CslCitationItem.Suffix.set -> void
+OfficeIMO.Bibliography.CslCitationItem.SuppressAuthor.get -> bool
+OfficeIMO.Bibliography.CslCitationItem.SuppressAuthor.set -> void
+OfficeIMO.Bibliography.CslCitationItemFluent
+OfficeIMO.Bibliography.CslOutputFormat
+OfficeIMO.Bibliography.CslOutputFormat.Html = 1 -> OfficeIMO.Bibliography.CslOutputFormat
+OfficeIMO.Bibliography.CslOutputFormat.PlainText = 0 -> OfficeIMO.Bibliography.CslOutputFormat
+OfficeIMO.Bibliography.CslProcessor
+OfficeIMO.Bibliography.CslProcessor.CslProcessor(OfficeIMO.Bibliography.BibliographyDocument! document, OfficeIMO.Bibliography.CslStyle! style, OfficeIMO.Bibliography.CslRenderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Bibliography.CslProcessor.DataConversionReport.get -> OfficeIMO.Bibliography.BibliographyConversionReport!
+OfficeIMO.Bibliography.CslProcessor.Render(System.Collections.Generic.IEnumerable<OfficeIMO.Bibliography.CslCitation!>! citations, bool includeUncitedItems = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Bibliography.CslRenderResult!
+OfficeIMO.Bibliography.CslProcessor.RenderBibliography(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Bibliography.CslRenderedEntry!>!
+OfficeIMO.Bibliography.CslRenderOptions
+OfficeIMO.Bibliography.CslRenderOptions.Abbreviations.get -> System.Collections.Generic.IDictionary<string!, System.Collections.Generic.IDictionary<string!, string!>!>!
+OfficeIMO.Bibliography.CslRenderOptions.Clone() -> OfficeIMO.Bibliography.CslRenderOptions!
+OfficeIMO.Bibliography.CslRenderOptions.CslRenderOptions() -> void
+OfficeIMO.Bibliography.CslRenderOptions.LinkBibliographyIdentifiers.get -> bool
+OfficeIMO.Bibliography.CslRenderOptions.LinkBibliographyIdentifiers.set -> void
+OfficeIMO.Bibliography.CslRenderOptions.Locale.get -> string?
+OfficeIMO.Bibliography.CslRenderOptions.Locale.set -> void
+OfficeIMO.Bibliography.CslRenderOptions.Locales.get -> System.Collections.Generic.IDictionary<string!, string!>!
+OfficeIMO.Bibliography.CslRenderOptions.MaxCitationItems.get -> int
+OfficeIMO.Bibliography.CslRenderOptions.MaxCitationItems.set -> void
+OfficeIMO.Bibliography.CslRenderOptions.MaxIntermediateCharacters.get -> int
+OfficeIMO.Bibliography.CslRenderOptions.MaxIntermediateCharacters.set -> void
+OfficeIMO.Bibliography.CslRenderOptions.MaxOutputCharacters.get -> int
+OfficeIMO.Bibliography.CslRenderOptions.MaxOutputCharacters.set -> void
+OfficeIMO.Bibliography.CslRenderOptions.MaxRenderingOperations.get -> int
+OfficeIMO.Bibliography.CslRenderOptions.MaxRenderingOperations.set -> void
+OfficeIMO.Bibliography.CslRenderOptions.OutputFormat.get -> OfficeIMO.Bibliography.CslOutputFormat
+OfficeIMO.Bibliography.CslRenderOptions.OutputFormat.set -> void
+OfficeIMO.Bibliography.CslRenderOptionsFluent
+OfficeIMO.Bibliography.CslRenderResult
+OfficeIMO.Bibliography.CslRenderResult.Bibliography.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Bibliography.CslRenderedEntry!>!
+OfficeIMO.Bibliography.CslRenderResult.BibliographyLayout.get -> OfficeIMO.Bibliography.CslBibliographyLayout?
+OfficeIMO.Bibliography.CslRenderResult.Citations.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Bibliography.CslRenderedEntry!>!
+OfficeIMO.Bibliography.CslRenderedEntry
+OfficeIMO.Bibliography.CslRenderedEntry.Content.get -> string!
+OfficeIMO.Bibliography.CslRenderedEntry.IsEmpty.get -> bool
+OfficeIMO.Bibliography.CslRenderedEntry.Key.get -> string!
+OfficeIMO.Bibliography.CslSecondFieldAlignment
+OfficeIMO.Bibliography.CslSecondFieldAlignment.Flush = 1 -> OfficeIMO.Bibliography.CslSecondFieldAlignment
+OfficeIMO.Bibliography.CslSecondFieldAlignment.Margin = 2 -> OfficeIMO.Bibliography.CslSecondFieldAlignment
+OfficeIMO.Bibliography.CslSecondFieldAlignment.None = 0 -> OfficeIMO.Bibliography.CslSecondFieldAlignment
+OfficeIMO.Bibliography.CslStyle
+OfficeIMO.Bibliography.CslStyle.DefaultLocale.get -> string!
+OfficeIMO.Bibliography.CslStyle.Id.get -> string!
+OfficeIMO.Bibliography.CslStyle.IsNoteStyle.get -> bool
+OfficeIMO.Bibliography.CslStyle.Title.get -> string!
+OfficeIMO.Bibliography.CslStyleLoadOptions
+OfficeIMO.Bibliography.CslStyleLoadOptions.CslStyleLoadOptions() -> void
+OfficeIMO.Bibliography.CslStyleLoadOptions.IndependentStyleResolver.get -> System.Func<string!, string?>?
+OfficeIMO.Bibliography.CslStyleLoadOptions.IndependentStyleResolver.set -> void
+OfficeIMO.Bibliography.CslStyleLoadOptions.MaxCharacters.get -> int
+OfficeIMO.Bibliography.CslStyleLoadOptions.MaxCharacters.set -> void
+OfficeIMO.Bibliography.CslStyleLoadOptions.MaxNestingDepth.get -> int
+OfficeIMO.Bibliography.CslStyleLoadOptions.MaxNestingDepth.set -> void
+OfficeIMO.Bibliography.CslStyleLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
+OfficeIMO.Bibliography.CslStyleLoadOptions.OnReport.set -> void
+OfficeIMO.Bibliography.CslStyleLoadOptionsFluent
+override OfficeIMO.Bibliography.BibliographyConversionReport.HasLoss.get -> bool
+override OfficeIMO.Bibliography.BibliographyDiagnostic.ToString() -> string!
+override OfficeIMO.Bibliography.BibliographyDocument.ToString() -> string!
+override OfficeIMO.Bibliography.BibliographyName.ToString() -> string!
+static OfficeIMO.Bibliography.BibliographyContributorFluent.Name(this OfficeIMO.Bibliography.BibliographyContributor! bibliographyContributor, System.Action<OfficeIMO.Bibliography.BibliographyName!>! configure) -> OfficeIMO.Bibliography.BibliographyContributor!
+static OfficeIMO.Bibliography.BibliographyContributorFluent.Role(this OfficeIMO.Bibliography.BibliographyContributor! bibliographyContributor, OfficeIMO.Bibliography.BibliographyContributorRole value) -> OfficeIMO.Bibliography.BibliographyContributor!
+static OfficeIMO.Bibliography.BibliographyCreateOptionsFluent.Format(this OfficeIMO.Bibliography.BibliographyCreateOptions! bibliographyCreateOptions, OfficeIMO.Bibliography.BibliographyFormat value) -> OfficeIMO.Bibliography.BibliographyCreateOptions!
+static OfficeIMO.Bibliography.BibliographyDateFluent.Day(this OfficeIMO.Bibliography.BibliographyDate! bibliographyDate, int? value) -> OfficeIMO.Bibliography.BibliographyDate!
+static OfficeIMO.Bibliography.BibliographyDateFluent.EndDay(this OfficeIMO.Bibliography.BibliographyDate! bibliographyDate, int? value) -> OfficeIMO.Bibliography.BibliographyDate!
+static OfficeIMO.Bibliography.BibliographyDateFluent.EndMonth(this OfficeIMO.Bibliography.BibliographyDate! bibliographyDate, int? value) -> OfficeIMO.Bibliography.BibliographyDate!
+static OfficeIMO.Bibliography.BibliographyDateFluent.EndYear(this OfficeIMO.Bibliography.BibliographyDate! bibliographyDate, int? value) -> OfficeIMO.Bibliography.BibliographyDate!
+static OfficeIMO.Bibliography.BibliographyDateFluent.Literal(this OfficeIMO.Bibliography.BibliographyDate! bibliographyDate, string? value) -> OfficeIMO.Bibliography.BibliographyDate!
+static OfficeIMO.Bibliography.BibliographyDateFluent.Month(this OfficeIMO.Bibliography.BibliographyDate! bibliographyDate, int? value) -> OfficeIMO.Bibliography.BibliographyDate!
+static OfficeIMO.Bibliography.BibliographyDateFluent.NativeField(this OfficeIMO.Bibliography.BibliographyDate! bibliographyDate, OfficeIMO.Bibliography.BibliographyNativeField! item) -> OfficeIMO.Bibliography.BibliographyDate!
+static OfficeIMO.Bibliography.BibliographyDateFluent.NativeFields(this OfficeIMO.Bibliography.BibliographyDate! bibliographyDate, System.Collections.Generic.IEnumerable<OfficeIMO.Bibliography.BibliographyNativeField!>! items) -> OfficeIMO.Bibliography.BibliographyDate!
+static OfficeIMO.Bibliography.BibliographyDateFluent.Role(this OfficeIMO.Bibliography.BibliographyDate! bibliographyDate, OfficeIMO.Bibliography.BibliographyDateRole value) -> OfficeIMO.Bibliography.BibliographyDate!
+static OfficeIMO.Bibliography.BibliographyDateFluent.Year(this OfficeIMO.Bibliography.BibliographyDate! bibliographyDate, int? value) -> OfficeIMO.Bibliography.BibliographyDate!
+static OfficeIMO.Bibliography.BibliographyDocument.Create(OfficeIMO.Bibliography.BibliographyCreateOptions? options = null) -> OfficeIMO.Bibliography.BibliographyDocument!
+static OfficeIMO.Bibliography.BibliographyDocument.Load(System.IO.Stream! stream, OfficeIMO.Bibliography.BibliographyLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Bibliography.BibliographyDocument!
+static OfficeIMO.Bibliography.BibliographyDocument.Load(string! path, OfficeIMO.Bibliography.BibliographyLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Bibliography.BibliographyDocument!
+static OfficeIMO.Bibliography.BibliographyDocument.LoadAsync(System.IO.Stream! stream, OfficeIMO.Bibliography.BibliographyLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Bibliography.BibliographyDocument!>!
+static OfficeIMO.Bibliography.BibliographyDocument.LoadAsync(string! path, OfficeIMO.Bibliography.BibliographyLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Bibliography.BibliographyDocument!>!
+static OfficeIMO.Bibliography.BibliographyDocument.Parse(string! text, OfficeIMO.Bibliography.BibliographyLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Bibliography.BibliographyDocument!
+static OfficeIMO.Bibliography.BibliographyIdentifierFluent.Scheme(this OfficeIMO.Bibliography.BibliographyIdentifier! bibliographyIdentifier, string! value) -> OfficeIMO.Bibliography.BibliographyIdentifier!
+static OfficeIMO.Bibliography.BibliographyIdentifierFluent.Value(this OfficeIMO.Bibliography.BibliographyIdentifier! bibliographyIdentifier, string! value) -> OfficeIMO.Bibliography.BibliographyIdentifier!
+static OfficeIMO.Bibliography.BibliographyItemFluent.Abstract(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, string? value) -> OfficeIMO.Bibliography.BibliographyItem!
+static OfficeIMO.Bibliography.BibliographyItemFluent.CollectionTitle(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, string? value) -> OfficeIMO.Bibliography.BibliographyItem!
+static OfficeIMO.Bibliography.BibliographyItemFluent.ContainerTitle(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, string? value) -> OfficeIMO.Bibliography.BibliographyItem!
+static OfficeIMO.Bibliography.BibliographyItemFluent.Contributor(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, OfficeIMO.Bibliography.BibliographyContributor! item) -> OfficeIMO.Bibliography.BibliographyItem!
+static OfficeIMO.Bibliography.BibliographyItemFluent.Contributors(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, System.Collections.Generic.IEnumerable<OfficeIMO.Bibliography.BibliographyContributor!>! items) -> OfficeIMO.Bibliography.BibliographyItem!
+static OfficeIMO.Bibliography.BibliographyItemFluent.Date(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, OfficeIMO.Bibliography.BibliographyDate! item) -> OfficeIMO.Bibliography.BibliographyItem!
+static OfficeIMO.Bibliography.BibliographyItemFluent.Date(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, System.Action<OfficeIMO.Bibliography.BibliographyDate!>! configure) -> OfficeIMO.Bibliography.BibliographyItem!
+static OfficeIMO.Bibliography.BibliographyItemFluent.Dates(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, System.Collections.Generic.IEnumerable<OfficeIMO.Bibliography.BibliographyDate!>! items) -> OfficeIMO.Bibliography.BibliographyItem!
+static OfficeIMO.Bibliography.BibliographyItemFluent.Edition(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, string? value) -> OfficeIMO.Bibliography.BibliographyItem!
+static OfficeIMO.Bibliography.BibliographyItemFluent.Identifier(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, OfficeIMO.Bibliography.BibliographyIdentifier! item) -> OfficeIMO.Bibliography.BibliographyItem!
+static OfficeIMO.Bibliography.BibliographyItemFluent.Identifiers(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, System.Collections.Generic.IEnumerable<OfficeIMO.Bibliography.BibliographyIdentifier!>! items) -> OfficeIMO.Bibliography.BibliographyItem!
+static OfficeIMO.Bibliography.BibliographyItemFluent.Issue(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, string? value) -> OfficeIMO.Bibliography.BibliographyItem!
+static OfficeIMO.Bibliography.BibliographyItemFluent.Key(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, string! value) -> OfficeIMO.Bibliography.BibliographyItem!
+static OfficeIMO.Bibliography.BibliographyItemFluent.Keyword(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, string! item) -> OfficeIMO.Bibliography.BibliographyItem!
+static OfficeIMO.Bibliography.BibliographyItemFluent.Keywords(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Bibliography.BibliographyItem!
+static OfficeIMO.Bibliography.BibliographyItemFluent.Language(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, string? value) -> OfficeIMO.Bibliography.BibliographyItem!
+static OfficeIMO.Bibliography.BibliographyItemFluent.NativeField(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, OfficeIMO.Bibliography.BibliographyNativeField! item) -> OfficeIMO.Bibliography.BibliographyItem!
+static OfficeIMO.Bibliography.BibliographyItemFluent.NativeFields(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, System.Collections.Generic.IEnumerable<OfficeIMO.Bibliography.BibliographyNativeField!>! items) -> OfficeIMO.Bibliography.BibliographyItem!
+static OfficeIMO.Bibliography.BibliographyItemFluent.NativeType(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, string? value) -> OfficeIMO.Bibliography.BibliographyItem!
+static OfficeIMO.Bibliography.BibliographyItemFluent.Note(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, string! item) -> OfficeIMO.Bibliography.BibliographyItem!
+static OfficeIMO.Bibliography.BibliographyItemFluent.Notes(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Bibliography.BibliographyItem!
+static OfficeIMO.Bibliography.BibliographyItemFluent.Pages(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, string? value) -> OfficeIMO.Bibliography.BibliographyItem!
+static OfficeIMO.Bibliography.BibliographyItemFluent.Publisher(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, string? value) -> OfficeIMO.Bibliography.BibliographyItem!
+static OfficeIMO.Bibliography.BibliographyItemFluent.PublisherPlace(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, string? value) -> OfficeIMO.Bibliography.BibliographyItem!
+static OfficeIMO.Bibliography.BibliographyItemFluent.Title(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, string? value) -> OfficeIMO.Bibliography.BibliographyItem!
+static OfficeIMO.Bibliography.BibliographyItemFluent.Type(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, OfficeIMO.Bibliography.BibliographyItemType value) -> OfficeIMO.Bibliography.BibliographyItem!
+static OfficeIMO.Bibliography.BibliographyItemFluent.Url(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, string? value) -> OfficeIMO.Bibliography.BibliographyItem!
+static OfficeIMO.Bibliography.BibliographyItemFluent.Volume(this OfficeIMO.Bibliography.BibliographyItem! bibliographyItem, string? value) -> OfficeIMO.Bibliography.BibliographyItem!
+static OfficeIMO.Bibliography.BibliographyLoadOptionsFluent.Configure(this OfficeIMO.Bibliography.BibliographyLoadOptions! bibliographyLoadOptions, System.Action<OfficeIMO.Bibliography.BibliographyLoadOptions!>! configure) -> OfficeIMO.Bibliography.BibliographyLoadOptions!
+static OfficeIMO.Bibliography.BibliographyLoadOptionsFluent.Encoding(this OfficeIMO.Bibliography.BibliographyLoadOptions! bibliographyLoadOptions, System.Text.Encoding? value) -> OfficeIMO.Bibliography.BibliographyLoadOptions!
+static OfficeIMO.Bibliography.BibliographyLoadOptionsFluent.Format(this OfficeIMO.Bibliography.BibliographyLoadOptions! bibliographyLoadOptions, OfficeIMO.Bibliography.BibliographyFormat? value) -> OfficeIMO.Bibliography.BibliographyLoadOptions!
+static OfficeIMO.Bibliography.BibliographyLoadOptionsFluent.MaxDiagnosticCount(this OfficeIMO.Bibliography.BibliographyLoadOptions! bibliographyLoadOptions, int value) -> OfficeIMO.Bibliography.BibliographyLoadOptions!
+static OfficeIMO.Bibliography.BibliographyLoadOptionsFluent.MaxInputBytes(this OfficeIMO.Bibliography.BibliographyLoadOptions! bibliographyLoadOptions, long value) -> OfficeIMO.Bibliography.BibliographyLoadOptions!
+static OfficeIMO.Bibliography.BibliographyLoadOptionsFluent.MaxInputCharacters(this OfficeIMO.Bibliography.BibliographyLoadOptions! bibliographyLoadOptions, int value) -> OfficeIMO.Bibliography.BibliographyLoadOptions!
+static OfficeIMO.Bibliography.BibliographyLoadOptionsFluent.MaxItemCount(this OfficeIMO.Bibliography.BibliographyLoadOptions! bibliographyLoadOptions, int value) -> OfficeIMO.Bibliography.BibliographyLoadOptions!
+static OfficeIMO.Bibliography.BibliographyLoadOptionsFluent.MaxNestingDepth(this OfficeIMO.Bibliography.BibliographyLoadOptions! bibliographyLoadOptions, int value) -> OfficeIMO.Bibliography.BibliographyLoadOptions!
+static OfficeIMO.Bibliography.BibliographyLoadOptionsFluent.MaxValueCount(this OfficeIMO.Bibliography.BibliographyLoadOptions! bibliographyLoadOptions, int value) -> OfficeIMO.Bibliography.BibliographyLoadOptions!
+static OfficeIMO.Bibliography.BibliographyLoadOptionsFluent.MaxValueLength(this OfficeIMO.Bibliography.BibliographyLoadOptions! bibliographyLoadOptions, int value) -> OfficeIMO.Bibliography.BibliographyLoadOptions!
+static OfficeIMO.Bibliography.BibliographyNameFluent.DroppingParticle(this OfficeIMO.Bibliography.BibliographyName! bibliographyName, string? value) -> OfficeIMO.Bibliography.BibliographyName!
+static OfficeIMO.Bibliography.BibliographyNameFluent.Family(this OfficeIMO.Bibliography.BibliographyName! bibliographyName, string? value) -> OfficeIMO.Bibliography.BibliographyName!
+static OfficeIMO.Bibliography.BibliographyNameFluent.Given(this OfficeIMO.Bibliography.BibliographyName! bibliographyName, string? value) -> OfficeIMO.Bibliography.BibliographyName!
+static OfficeIMO.Bibliography.BibliographyNameFluent.Literal(this OfficeIMO.Bibliography.BibliographyName! bibliographyName, string? value) -> OfficeIMO.Bibliography.BibliographyName!
+static OfficeIMO.Bibliography.BibliographyNameFluent.NativeField(this OfficeIMO.Bibliography.BibliographyName! bibliographyName, OfficeIMO.Bibliography.BibliographyNativeField! item) -> OfficeIMO.Bibliography.BibliographyName!
+static OfficeIMO.Bibliography.BibliographyNameFluent.NativeFields(this OfficeIMO.Bibliography.BibliographyName! bibliographyName, System.Collections.Generic.IEnumerable<OfficeIMO.Bibliography.BibliographyNativeField!>! items) -> OfficeIMO.Bibliography.BibliographyName!
+static OfficeIMO.Bibliography.BibliographyNameFluent.NonDroppingParticle(this OfficeIMO.Bibliography.BibliographyName! bibliographyName, string? value) -> OfficeIMO.Bibliography.BibliographyName!
+static OfficeIMO.Bibliography.BibliographyNameFluent.Suffix(this OfficeIMO.Bibliography.BibliographyName! bibliographyName, string? value) -> OfficeIMO.Bibliography.BibliographyName!
+static OfficeIMO.Bibliography.BibliographyNativeEntryFluent.Value(this OfficeIMO.Bibliography.BibliographyNativeEntry! bibliographyNativeEntry, string! value) -> OfficeIMO.Bibliography.BibliographyNativeEntry!
+static OfficeIMO.Bibliography.BibliographyNativeFieldFluent.Value(this OfficeIMO.Bibliography.BibliographyNativeField! bibliographyNativeField, string! value) -> OfficeIMO.Bibliography.BibliographyNativeField!
+static OfficeIMO.Bibliography.BibliographyReferenceOptionsFluent.MaxDepth(this OfficeIMO.Bibliography.BibliographyReferenceOptions! bibliographyReferenceOptions, int value) -> OfficeIMO.Bibliography.BibliographyReferenceOptions!
+static OfficeIMO.Bibliography.BibliographyReferenceOptionsFluent.MaxDiagnostics(this OfficeIMO.Bibliography.BibliographyReferenceOptions! bibliographyReferenceOptions, int value) -> OfficeIMO.Bibliography.BibliographyReferenceOptions!
+static OfficeIMO.Bibliography.BibliographyReferenceOptionsFluent.MaxExpandedCharacters(this OfficeIMO.Bibliography.BibliographyReferenceOptions! bibliographyReferenceOptions, long value) -> OfficeIMO.Bibliography.BibliographyReferenceOptions!
+static OfficeIMO.Bibliography.BibliographyReferenceOptionsFluent.MaxItems(this OfficeIMO.Bibliography.BibliographyReferenceOptions! bibliographyReferenceOptions, int value) -> OfficeIMO.Bibliography.BibliographyReferenceOptions!
+static OfficeIMO.Bibliography.BibliographyReferenceOptionsFluent.MaxReferences(this OfficeIMO.Bibliography.BibliographyReferenceOptions! bibliographyReferenceOptions, int value) -> OfficeIMO.Bibliography.BibliographyReferenceOptions!
+static OfficeIMO.Bibliography.BibliographyReferenceOptionsFluent.MaxValues(this OfficeIMO.Bibliography.BibliographyReferenceOptions! bibliographyReferenceOptions, int value) -> OfficeIMO.Bibliography.BibliographyReferenceOptions!
+static OfficeIMO.Bibliography.BibliographyReferenceOptionsFluent.ResolveCrossref(this OfficeIMO.Bibliography.BibliographyReferenceOptions! bibliographyReferenceOptions, bool value = true) -> OfficeIMO.Bibliography.BibliographyReferenceOptions!
+static OfficeIMO.Bibliography.BibliographyReferenceOptionsFluent.ResolveXData(this OfficeIMO.Bibliography.BibliographyReferenceOptions! bibliographyReferenceOptions, bool value = true) -> OfficeIMO.Bibliography.BibliographyReferenceOptions!
+static OfficeIMO.Bibliography.BibliographyReferenceOptionsFluent.XDataOverridesExistingFields(this OfficeIMO.Bibliography.BibliographyReferenceOptions! bibliographyReferenceOptions, bool value = true) -> OfficeIMO.Bibliography.BibliographyReferenceOptions!
+static OfficeIMO.Bibliography.BibliographySaveOptionsFluent.Configure(this OfficeIMO.Bibliography.BibliographySaveOptions! bibliographySaveOptions, System.Action<OfficeIMO.Bibliography.BibliographySaveOptions!>! configure) -> OfficeIMO.Bibliography.BibliographySaveOptions!
+static OfficeIMO.Bibliography.BibliographySaveOptionsFluent.Encoding(this OfficeIMO.Bibliography.BibliographySaveOptions! bibliographySaveOptions, System.Text.Encoding! value) -> OfficeIMO.Bibliography.BibliographySaveOptions!
+static OfficeIMO.Bibliography.BibliographySaveOptionsFluent.FileConflict(this OfficeIMO.Bibliography.BibliographySaveOptions! bibliographySaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Bibliography.BibliographySaveOptions!
+static OfficeIMO.Bibliography.BibliographySaveOptionsFluent.Format(this OfficeIMO.Bibliography.BibliographySaveOptions! bibliographySaveOptions, OfficeIMO.Bibliography.BibliographyFormat? value) -> OfficeIMO.Bibliography.BibliographySaveOptions!
+static OfficeIMO.Bibliography.BibliographySaveOptionsFluent.LossPolicy(this OfficeIMO.Bibliography.BibliographySaveOptions! bibliographySaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Bibliography.BibliographySaveOptions!
+static OfficeIMO.Bibliography.BibliographySaveOptionsFluent.MaxOutputBytes(this OfficeIMO.Bibliography.BibliographySaveOptions! bibliographySaveOptions, long value) -> OfficeIMO.Bibliography.BibliographySaveOptions!
+static OfficeIMO.Bibliography.BibliographySaveOptionsFluent.Mode(this OfficeIMO.Bibliography.BibliographySaveOptions! bibliographySaveOptions, OfficeIMO.Bibliography.BibliographyWriterMode value) -> OfficeIMO.Bibliography.BibliographySaveOptions!
+static OfficeIMO.Bibliography.BibliographySaveOptionsFluent.NewLine(this OfficeIMO.Bibliography.BibliographySaveOptions! bibliographySaveOptions, string! value) -> OfficeIMO.Bibliography.BibliographySaveOptions!
+static OfficeIMO.Bibliography.BibliographySaveOptionsFluent.Progress(this OfficeIMO.Bibliography.BibliographySaveOptions! bibliographySaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Bibliography.BibliographySaveOptions!
+static OfficeIMO.Bibliography.CslCitationFluent.Item(this OfficeIMO.Bibliography.CslCitation! cslCitation, OfficeIMO.Bibliography.CslCitationItem! item) -> OfficeIMO.Bibliography.CslCitation!
+static OfficeIMO.Bibliography.CslCitationFluent.Items(this OfficeIMO.Bibliography.CslCitation! cslCitation, System.Collections.Generic.IEnumerable<OfficeIMO.Bibliography.CslCitationItem!>! items) -> OfficeIMO.Bibliography.CslCitation!
+static OfficeIMO.Bibliography.CslCitationFluent.NoteHasPrecedingText(this OfficeIMO.Bibliography.CslCitation! cslCitation, bool value = true) -> OfficeIMO.Bibliography.CslCitation!
+static OfficeIMO.Bibliography.CslCitationFluent.NoteIndex(this OfficeIMO.Bibliography.CslCitation! cslCitation, int value) -> OfficeIMO.Bibliography.CslCitation!
+static OfficeIMO.Bibliography.CslCitationItemFluent.AuthorOnly(this OfficeIMO.Bibliography.CslCitationItem! cslCitationItem, bool value = true) -> OfficeIMO.Bibliography.CslCitationItem!
+static OfficeIMO.Bibliography.CslCitationItemFluent.Locator(this OfficeIMO.Bibliography.CslCitationItem! cslCitationItem, string? value) -> OfficeIMO.Bibliography.CslCitationItem!
+static OfficeIMO.Bibliography.CslCitationItemFluent.LocatorType(this OfficeIMO.Bibliography.CslCitationItem! cslCitationItem, string! value) -> OfficeIMO.Bibliography.CslCitationItem!
+static OfficeIMO.Bibliography.CslCitationItemFluent.Prefix(this OfficeIMO.Bibliography.CslCitationItem! cslCitationItem, string? value) -> OfficeIMO.Bibliography.CslCitationItem!
+static OfficeIMO.Bibliography.CslCitationItemFluent.Suffix(this OfficeIMO.Bibliography.CslCitationItem! cslCitationItem, string? value) -> OfficeIMO.Bibliography.CslCitationItem!
+static OfficeIMO.Bibliography.CslCitationItemFluent.SuppressAuthor(this OfficeIMO.Bibliography.CslCitationItem! cslCitationItem, bool value = true) -> OfficeIMO.Bibliography.CslCitationItem!
+static OfficeIMO.Bibliography.CslRenderOptionsFluent.Configure(this OfficeIMO.Bibliography.CslRenderOptions! cslRenderOptions, System.Action<OfficeIMO.Bibliography.CslRenderOptions!>! configure) -> OfficeIMO.Bibliography.CslRenderOptions!
+static OfficeIMO.Bibliography.CslRenderOptionsFluent.FileConflict(this OfficeIMO.Bibliography.CslRenderOptions! cslRenderOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Bibliography.CslRenderOptions!
+static OfficeIMO.Bibliography.CslRenderOptionsFluent.LinkBibliographyIdentifiers(this OfficeIMO.Bibliography.CslRenderOptions! cslRenderOptions, bool value = true) -> OfficeIMO.Bibliography.CslRenderOptions!
+static OfficeIMO.Bibliography.CslRenderOptionsFluent.Locale(this OfficeIMO.Bibliography.CslRenderOptions! cslRenderOptions, string? value) -> OfficeIMO.Bibliography.CslRenderOptions!
+static OfficeIMO.Bibliography.CslRenderOptionsFluent.LossPolicy(this OfficeIMO.Bibliography.CslRenderOptions! cslRenderOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Bibliography.CslRenderOptions!
+static OfficeIMO.Bibliography.CslRenderOptionsFluent.MaxCitationItems(this OfficeIMO.Bibliography.CslRenderOptions! cslRenderOptions, int value) -> OfficeIMO.Bibliography.CslRenderOptions!
+static OfficeIMO.Bibliography.CslRenderOptionsFluent.MaxIntermediateCharacters(this OfficeIMO.Bibliography.CslRenderOptions! cslRenderOptions, int value) -> OfficeIMO.Bibliography.CslRenderOptions!
+static OfficeIMO.Bibliography.CslRenderOptionsFluent.MaxOutputBytes(this OfficeIMO.Bibliography.CslRenderOptions! cslRenderOptions, long value) -> OfficeIMO.Bibliography.CslRenderOptions!
+static OfficeIMO.Bibliography.CslRenderOptionsFluent.MaxOutputCharacters(this OfficeIMO.Bibliography.CslRenderOptions! cslRenderOptions, int value) -> OfficeIMO.Bibliography.CslRenderOptions!
+static OfficeIMO.Bibliography.CslRenderOptionsFluent.MaxRenderingOperations(this OfficeIMO.Bibliography.CslRenderOptions! cslRenderOptions, int value) -> OfficeIMO.Bibliography.CslRenderOptions!
+static OfficeIMO.Bibliography.CslRenderOptionsFluent.OutputFormat(this OfficeIMO.Bibliography.CslRenderOptions! cslRenderOptions, OfficeIMO.Bibliography.CslOutputFormat value) -> OfficeIMO.Bibliography.CslRenderOptions!
+static OfficeIMO.Bibliography.CslRenderOptionsFluent.Progress(this OfficeIMO.Bibliography.CslRenderOptions! cslRenderOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Bibliography.CslRenderOptions!
+static OfficeIMO.Bibliography.CslStyle.Parse(string! xml, OfficeIMO.Bibliography.CslStyleLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Bibliography.CslStyle!
+static OfficeIMO.Bibliography.CslStyleLoadOptionsFluent.Configure(this OfficeIMO.Bibliography.CslStyleLoadOptions! cslStyleLoadOptions, System.Action<OfficeIMO.Bibliography.CslStyleLoadOptions!>! configure) -> OfficeIMO.Bibliography.CslStyleLoadOptions!
+static OfficeIMO.Bibliography.CslStyleLoadOptionsFluent.MaxCharacters(this OfficeIMO.Bibliography.CslStyleLoadOptions! cslStyleLoadOptions, int value) -> OfficeIMO.Bibliography.CslStyleLoadOptions!
+static OfficeIMO.Bibliography.CslStyleLoadOptionsFluent.MaxNestingDepth(this OfficeIMO.Bibliography.CslStyleLoadOptions! cslStyleLoadOptions, int value) -> OfficeIMO.Bibliography.CslStyleLoadOptions!

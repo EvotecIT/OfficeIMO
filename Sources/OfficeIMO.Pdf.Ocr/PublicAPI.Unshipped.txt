@@ -1,0 +1,249 @@
+#nullable enable
+OfficeIMO.Pdf.Ocr.PdfFormOcrEvidence
+OfficeIMO.Pdf.Ocr.PdfFormOcrEvidence.PageNumber.get -> int
+OfficeIMO.Pdf.Ocr.PdfFormOcrEvidence.WidgetBounds.get -> OfficeIMO.Pdf.PdfSelectionQuad!
+OfficeIMO.Pdf.Ocr.PdfFormOcrEvidence.Word.get -> OfficeIMO.Pdf.Ocr.PdfOcrWordEvidence!
+OfficeIMO.Pdf.Ocr.PdfFormOcrExtensions
+OfficeIMO.Pdf.Ocr.PdfFormOcrProposal
+OfficeIMO.Pdf.Ocr.PdfFormOcrProposal.CanAccept.get -> bool
+OfficeIMO.Pdf.Ocr.PdfFormOcrProposal.Confidence.get -> double
+OfficeIMO.Pdf.Ocr.PdfFormOcrProposal.Evidence.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.Ocr.PdfFormOcrEvidence!>!
+OfficeIMO.Pdf.Ocr.PdfFormOcrProposal.Field.get -> OfficeIMO.Pdf.PdfFormField!
+OfficeIMO.Pdf.Ocr.PdfFormOcrProposal.HasLowConfidence.get -> bool
+OfficeIMO.Pdf.Ocr.PdfFormOcrProposal.IsAmbiguous.get -> bool
+OfficeIMO.Pdf.Ocr.PdfFormOcrProposal.RejectionReason.get -> string?
+OfficeIMO.Pdf.Ocr.PdfFormOcrProposal.SuggestedValue.get -> string!
+OfficeIMO.Pdf.Ocr.PdfFormOcrReview
+OfficeIMO.Pdf.Ocr.PdfFormOcrReview.Apply(OfficeIMO.Pdf.PdfDocument! currentDocument, System.Collections.Generic.IReadOnlyDictionary<OfficeIMO.Pdf.Ocr.PdfFormOcrProposal!, OfficeIMO.Pdf.PdfFormFieldValue!>! acceptedValues, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.Ocr.PdfFormOcrReview.Assess(OfficeIMO.Pdf.Ocr.PdfFormOcrProposal! proposal, OfficeIMO.Pdf.PdfFormFieldValue! value) -> OfficeIMO.Pdf.PdfFormFieldValueAssessment!
+OfficeIMO.Pdf.Ocr.PdfFormOcrReview.GetPageSize(int pageNumber) -> (double Width, double Height)
+OfficeIMO.Pdf.Ocr.PdfFormOcrReview.Ocr.get -> OfficeIMO.Pdf.Ocr.PdfOcrMergeResult!
+OfficeIMO.Pdf.Ocr.PdfFormOcrReview.Proposals.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.Ocr.PdfFormOcrProposal!>!
+OfficeIMO.Pdf.Ocr.PdfFormOcrReview.RenderPage(int pageNumber, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfPageRenderResult!
+OfficeIMO.Pdf.Ocr.PdfFormOcrReview.SourceFingerprint.get -> string!
+OfficeIMO.Pdf.Ocr.PdfImageOcrExtensions
+OfficeIMO.Pdf.Ocr.PdfOcrExtensions
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.Clone() -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.ConfidenceWhenUnavailable.get -> double
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.ConfidenceWhenUnavailable.set -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.DetectOrientation.get -> bool
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.DetectOrientation.set -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.Dpi.get -> double
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.Dpi.set -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.GetSelectedPages(int pageCount) -> int[]!
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.ImageCodec.get -> OfficeIMO.Drawing.IOfficeRasterImageCodec?
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.ImageCodec.set -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.Language.get -> string?
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.Language.set -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.MaxConcurrentPages.get -> int
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.MaxConcurrentPages.set -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.MaxDiagnosticCharactersPerPage.get -> int
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.MaxDiagnosticCharactersPerPage.set -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.MaxDiagnosticsPerPage.get -> int
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.MaxDiagnosticsPerPage.set -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.MaxMergedTextCharactersPerPage.get -> int
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.MaxMergedTextCharactersPerPage.set -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.MaxNativeTextBlocksPerPage.get -> int
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.MaxNativeTextBlocksPerPage.set -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.MaxNativeTextCharactersPerPage.get -> int
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.MaxNativeTextCharactersPerPage.set -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.MaxNativeTextOverlapComparisonsPerPage.get -> long
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.MaxNativeTextOverlapComparisonsPerPage.set -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.MaxNativeTextOverlapIntersectionsPerWord.get -> int
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.MaxNativeTextOverlapIntersectionsPerWord.set -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.MaxOcrHierarchyCharactersPerPage.get -> int
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.MaxOcrHierarchyCharactersPerPage.set -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.MaxOcrSpansPerPage.get -> int
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.MaxOcrSpansPerPage.set -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.MaxOcrTextCharactersPerPage.get -> int
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.MaxOcrTextCharactersPerPage.set -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.MaxOcrWordsPerPage.get -> int
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.MaxOcrWordsPerPage.set -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.MaxPages.get -> int
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.MaxPages.set -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.MaxPixelsPerPage.get -> long
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.MaxPixelsPerPage.set -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.MaxProviderMetadataCharactersPerPage.get -> int
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.MaxProviderMetadataCharactersPerPage.set -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.MaxRenderedBytesPerPage.get -> long
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.MaxRenderedBytesPerPage.set -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.MinConfidence.get -> double
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.MinConfidence.set -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.MinOrientationConfidence.get -> double
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.MinOrientationConfidence.set -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.NativeTextOverlapThreshold.get -> double
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.NativeTextOverlapThreshold.set -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.PdfOcrMergeOptions() -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.Perspective.get -> OfficeIMO.Drawing.OfficeScanPerspectiveOptions?
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.Perspective.set -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.ProviderOptions.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.ProviderOptions.set -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.ProviderTimeout.get -> System.TimeSpan
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.ProviderTimeout.set -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.ReadOptions.get -> OfficeIMO.Pdf.PdfLoadOptions!
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.ReadOptions.set -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.ReconstructLayout.get -> bool
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.ReconstructLayout.set -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.Regions.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.Ocr.PdfOcrPageRegion!>!
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.Regions.set -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.ScanProcessing.get -> OfficeIMO.Drawing.OfficeScanProcessingOptions?
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.ScanProcessing.set -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.SourceId.get -> string?
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.SourceId.set -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.SourceName.get -> string?
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.SourceName.set -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.UseLineSpansWhenWordsUnavailable.get -> bool
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.UseLineSpansWhenWordsUnavailable.set -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions.Validate() -> void
+OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent
+OfficeIMO.Pdf.Ocr.PdfOcrMergeResult
+OfficeIMO.Pdf.Ocr.PdfOcrMergeResult.AcceptedWordCount.get -> int
+OfficeIMO.Pdf.Ocr.PdfOcrMergeResult.Document.get -> OfficeIMO.Pdf.PdfDocumentReadResult!
+OfficeIMO.Pdf.Ocr.PdfOcrMergeResult.HasAcceptedOcrContent.get -> bool
+OfficeIMO.Pdf.Ocr.PdfOcrMergeResult.NativeDocument.get -> OfficeIMO.Pdf.PdfDocumentReadResult!
+OfficeIMO.Pdf.Ocr.PdfOcrMergeResult.Pages.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.Ocr.PdfOcrPageMergeResult!>!
+OfficeIMO.Pdf.Ocr.PdfOcrMergeResult.RequireAcceptedOcrContent() -> OfficeIMO.Pdf.Ocr.PdfOcrMergeResult!
+OfficeIMO.Pdf.Ocr.PdfOcrMergeResult.Text.get -> string!
+OfficeIMO.Pdf.Ocr.PdfOcrPageMergeResult
+OfficeIMO.Pdf.Ocr.PdfOcrPageMergeResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Pdf.Ocr.PdfOcrPageMergeResult.Language.get -> string?
+OfficeIMO.Pdf.Ocr.PdfOcrPageMergeResult.Model.get -> string?
+OfficeIMO.Pdf.Ocr.PdfOcrPageMergeResult.PageNumber.get -> int
+OfficeIMO.Pdf.Ocr.PdfOcrPageMergeResult.Provider.get -> string?
+OfficeIMO.Pdf.Ocr.PdfOcrPageMergeResult.ProviderDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.Ocr.PdfOcrProviderDiagnostic!>!
+OfficeIMO.Pdf.Ocr.PdfOcrPageMergeResult.RejectedLowConfidenceCount.get -> int
+OfficeIMO.Pdf.Ocr.PdfOcrPageMergeResult.RejectedNativeOverlapCount.get -> int
+OfficeIMO.Pdf.Ocr.PdfOcrPageMergeResult.ScanProcessing.get -> OfficeIMO.Drawing.OfficeScanProcessingReport?
+OfficeIMO.Pdf.Ocr.PdfOcrPageMergeResult.Text.get -> string!
+OfficeIMO.Pdf.Ocr.PdfOcrPageMergeResult.WordEvidence.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.Ocr.PdfOcrWordEvidence!>!
+OfficeIMO.Pdf.Ocr.PdfOcrPageMergeResult.Words.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.Ocr.PdfRecognizedWord!>!
+OfficeIMO.Pdf.Ocr.PdfOcrPageRegion
+OfficeIMO.Pdf.Ocr.PdfOcrPageRegion.Height.get -> double
+OfficeIMO.Pdf.Ocr.PdfOcrPageRegion.PageNumber.get -> int
+OfficeIMO.Pdf.Ocr.PdfOcrPageRegion.PdfOcrPageRegion(int pageNumber, double x, double y, double width, double height) -> void
+OfficeIMO.Pdf.Ocr.PdfOcrPageRegion.Width.get -> double
+OfficeIMO.Pdf.Ocr.PdfOcrPageRegion.X.get -> double
+OfficeIMO.Pdf.Ocr.PdfOcrPageRegion.Y.get -> double
+OfficeIMO.Pdf.Ocr.PdfOcrProviderDiagnostic
+OfficeIMO.Pdf.Ocr.PdfOcrProviderDiagnostic.Code.get -> string!
+OfficeIMO.Pdf.Ocr.PdfOcrProviderDiagnostic.IsRecoverable.get -> bool
+OfficeIMO.Pdf.Ocr.PdfOcrProviderDiagnostic.Message.get -> string!
+OfficeIMO.Pdf.Ocr.PdfOcrProviderDiagnostic.Severity.get -> OfficeIMO.Ocr.OcrDiagnosticSeverity
+OfficeIMO.Pdf.Ocr.PdfOcrRedactionCandidate
+OfficeIMO.Pdf.Ocr.PdfOcrRedactionCandidate.Area.get -> OfficeIMO.Pdf.PdfRedactionArea!
+OfficeIMO.Pdf.Ocr.PdfOcrRedactionCandidate.Criterion.get -> string!
+OfficeIMO.Pdf.Ocr.PdfOcrRedactionCandidate.Language.get -> string?
+OfficeIMO.Pdf.Ocr.PdfOcrRedactionCandidate.MinimumConfidence.get -> double
+OfficeIMO.Pdf.Ocr.PdfOcrRedactionCandidate.Model.get -> string?
+OfficeIMO.Pdf.Ocr.PdfOcrRedactionCandidate.Provider.get -> string?
+OfficeIMO.Pdf.Ocr.PdfOcrRedactionExtensions
+OfficeIMO.Pdf.Ocr.PdfOcrRedactionSearchResult
+OfficeIMO.Pdf.Ocr.PdfOcrRedactionSearchResult.Candidates.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.Ocr.PdfOcrRedactionCandidate!>!
+OfficeIMO.Pdf.Ocr.PdfOcrRedactionSearchResult.Ocr.get -> OfficeIMO.Pdf.Ocr.PdfOcrMergeResult!
+OfficeIMO.Pdf.Ocr.PdfOcrWordDisposition
+OfficeIMO.Pdf.Ocr.PdfOcrWordDisposition.Accepted = 0 -> OfficeIMO.Pdf.Ocr.PdfOcrWordDisposition
+OfficeIMO.Pdf.Ocr.PdfOcrWordDisposition.LowConfidence = 1 -> OfficeIMO.Pdf.Ocr.PdfOcrWordDisposition
+OfficeIMO.Pdf.Ocr.PdfOcrWordDisposition.NativeTextOverlap = 2 -> OfficeIMO.Pdf.Ocr.PdfOcrWordDisposition
+OfficeIMO.Pdf.Ocr.PdfOcrWordEvidence
+OfficeIMO.Pdf.Ocr.PdfOcrWordEvidence.Disposition.get -> OfficeIMO.Pdf.Ocr.PdfOcrWordDisposition
+OfficeIMO.Pdf.Ocr.PdfOcrWordEvidence.Word.get -> OfficeIMO.Pdf.Ocr.PdfRecognizedWord!
+OfficeIMO.Pdf.Ocr.PdfPageOrientationProposal
+OfficeIMO.Pdf.Ocr.PdfPageOrientationProposal.CanApply.get -> bool
+OfficeIMO.Pdf.Ocr.PdfPageOrientationProposal.ClockwiseCorrectionDegrees.get -> int?
+OfficeIMO.Pdf.Ocr.PdfPageOrientationProposal.Confidence.get -> double?
+OfficeIMO.Pdf.Ocr.PdfPageOrientationProposal.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Pdf.Ocr.PdfPageOrientationProposal.IsRecommended.get -> bool
+OfficeIMO.Pdf.Ocr.PdfPageOrientationProposal.OriginalRotationDegrees.get -> int
+OfficeIMO.Pdf.Ocr.PdfPageOrientationProposal.PageNumber.get -> int
+OfficeIMO.Pdf.Ocr.PdfPageOrientationProposal.Provider.get -> string!
+OfficeIMO.Pdf.Ocr.PdfPageOrientationReview
+OfficeIMO.Pdf.Ocr.PdfPageOrientationReview.ApplyResult(OfficeIMO.Pdf.PdfDocument! document, System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.Ocr.PdfPageOrientationProposal!>! accepted, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfOperationResult<OfficeIMO.Pdf.PdfDocument!>!
+OfficeIMO.Pdf.Ocr.PdfPageOrientationReview.Pages.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.Ocr.PdfPageOrientationProposal!>!
+OfficeIMO.Pdf.Ocr.PdfPageOrientationReview.PreviewAsync(OfficeIMO.Pdf.Ocr.PdfPageOrientationProposal! proposal, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Pdf.Ocr.PdfScanPreview!>!
+OfficeIMO.Pdf.Ocr.PdfRecognizedWord
+OfficeIMO.Pdf.Ocr.PdfRecognizedWord.BlockId.get -> string?
+OfficeIMO.Pdf.Ocr.PdfRecognizedWord.Confidence.get -> double
+OfficeIMO.Pdf.Ocr.PdfRecognizedWord.Geometry.get -> OfficeIMO.Pdf.PdfSelectionQuad!
+OfficeIMO.Pdf.Ocr.PdfRecognizedWord.Height.get -> double
+OfficeIMO.Pdf.Ocr.PdfRecognizedWord.LineId.get -> string?
+OfficeIMO.Pdf.Ocr.PdfRecognizedWord.ParagraphId.get -> string?
+OfficeIMO.Pdf.Ocr.PdfRecognizedWord.Text.get -> string!
+OfficeIMO.Pdf.Ocr.PdfRecognizedWord.Width.get -> double
+OfficeIMO.Pdf.Ocr.PdfRecognizedWord.X.get -> double
+OfficeIMO.Pdf.Ocr.PdfRecognizedWord.Y.get -> double
+OfficeIMO.Pdf.Ocr.PdfScanPreview
+OfficeIMO.Pdf.Ocr.PdfScanPreview.CreateImagePdf(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.Ocr.PdfScanPreview.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Pdf.Ocr.PdfScanPreview.GetPreparedPng() -> byte[]!
+OfficeIMO.Pdf.Ocr.PdfScanPreview.GetSourcePng() -> byte[]!
+OfficeIMO.Pdf.Ocr.PdfScanPreview.Height.get -> double
+OfficeIMO.Pdf.Ocr.PdfScanPreview.PageNumber.get -> int
+OfficeIMO.Pdf.Ocr.PdfScanPreview.PixelHeight.get -> int
+OfficeIMO.Pdf.Ocr.PdfScanPreview.PixelWidth.get -> int
+OfficeIMO.Pdf.Ocr.PdfScanPreview.ScanProcessing.get -> OfficeIMO.Drawing.OfficeScanProcessingReport?
+OfficeIMO.Pdf.Ocr.PdfScanPreview.Width.get -> double
+OfficeIMO.Pdf.Ocr.PdfSearchableOcrResult
+OfficeIMO.Pdf.Ocr.PdfSearchableOcrResult.AddedWordCount.get -> int
+OfficeIMO.Pdf.Ocr.PdfSearchableOcrResult.CorrectedWordCount.get -> int
+OfficeIMO.Pdf.Ocr.PdfSearchableOcrResult.Document.get -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.Ocr.PdfSearchableOcrResult.ModifiedPages.get -> System.Collections.Generic.IReadOnlyList<int>!
+OfficeIMO.Pdf.Ocr.PdfSearchableOcrResult.Ocr.get -> OfficeIMO.Pdf.Ocr.PdfOcrMergeResult!
+OfficeIMO.Pdf.Ocr.PdfSearchableOcrResult.WasModified.get -> bool
+OfficeIMO.Pdf.Ocr.PdfSearchableOcrResult.WrittenWords.get -> System.Collections.Generic.IReadOnlyDictionary<int, System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.Ocr.PdfRecognizedWord!>!>!
+OfficeIMO.Pdf.Ocr.PdfSearchableOcrReview
+OfficeIMO.Pdf.Ocr.PdfSearchableOcrReview.Apply(System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.Ocr.PdfRecognizedWord!>! selectedWords, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.Ocr.PdfSearchableOcrResult!
+OfficeIMO.Pdf.Ocr.PdfSearchableOcrReview.ApplyAll(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.Ocr.PdfSearchableOcrResult!
+OfficeIMO.Pdf.Ocr.PdfSearchableOcrReview.ApplyCorrections(System.Collections.Generic.IReadOnlyDictionary<OfficeIMO.Pdf.Ocr.PdfRecognizedWord!, string!>! selectedWords, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.Ocr.PdfSearchableOcrResult!
+OfficeIMO.Pdf.Ocr.PdfSearchableOcrReview.ExtractText(System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.Ocr.PdfRecognizedWord!>! selectedWords, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+OfficeIMO.Pdf.Ocr.PdfSearchableOcrReview.ExtractText(System.Collections.Generic.IReadOnlyDictionary<OfficeIMO.Pdf.Ocr.PdfRecognizedWord!, string!>! selectedWords, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+OfficeIMO.Pdf.Ocr.PdfSearchableOcrReview.GetPageSize(int pageNumber) -> (double Width, double Height)
+OfficeIMO.Pdf.Ocr.PdfSearchableOcrReview.Ocr.get -> OfficeIMO.Pdf.Ocr.PdfOcrMergeResult!
+OfficeIMO.Pdf.Ocr.PdfSearchableOcrReview.RenderPage(int pageNumber, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfPageRenderResult!
+static OfficeIMO.Pdf.Ocr.PdfFormOcrExtensions.PrepareFormOcrAsync(this OfficeIMO.Pdf.PdfDocument! document, OfficeIMO.Ocr.IOcrEngine! engine, OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Pdf.Ocr.PdfFormOcrReview!>!
+static OfficeIMO.Pdf.Ocr.PdfImageOcrExtensions.MakeSearchableAsync(this OfficeIMO.Pdf.PdfImageDocumentSource! image, OfficeIMO.Ocr.IOcrEngine! engine, OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Pdf.Ocr.PdfSearchableOcrResult!>!
+static OfficeIMO.Pdf.Ocr.PdfImageOcrExtensions.PrepareSearchableOcrAsync(this OfficeIMO.Pdf.PdfImageDocumentSource! image, OfficeIMO.Ocr.IOcrEngine! engine, OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Pdf.Ocr.PdfSearchableOcrReview!>!
+static OfficeIMO.Pdf.Ocr.PdfImageOcrExtensions.ReadWithOcrAsync(this OfficeIMO.Pdf.PdfImageDocumentSource! image, OfficeIMO.Ocr.IOcrEngine! engine, OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Pdf.Ocr.PdfOcrMergeResult!>!
+static OfficeIMO.Pdf.Ocr.PdfOcrExtensions.MakeSearchableAsync(this OfficeIMO.Pdf.PdfDocument! document, OfficeIMO.Ocr.IOcrEngine! engine, OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Pdf.Ocr.PdfSearchableOcrResult!>!
+static OfficeIMO.Pdf.Ocr.PdfOcrExtensions.PrepareOrientationReviewAsync(this OfficeIMO.Pdf.PdfDocument! document, OfficeIMO.Ocr.IOcrEngine! engine, OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Pdf.Ocr.PdfPageOrientationReview!>!
+static OfficeIMO.Pdf.Ocr.PdfOcrExtensions.PrepareSearchableOcrAsync(this OfficeIMO.Pdf.PdfDocument! document, OfficeIMO.Ocr.IOcrEngine! engine, OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Pdf.Ocr.PdfSearchableOcrReview!>!
+static OfficeIMO.Pdf.Ocr.PdfOcrExtensions.PreviewScanAsync(this OfficeIMO.Pdf.PdfDocument! document, int pageNumber, OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Pdf.Ocr.PdfScanPreview!>!
+static OfficeIMO.Pdf.Ocr.PdfOcrExtensions.ReadWithOcrAsync(this OfficeIMO.Pdf.PdfDocument! document, OfficeIMO.Ocr.IOcrEngine! engine, OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Pdf.Ocr.PdfOcrMergeResult!>!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.ConfidenceWhenUnavailable(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, double value) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.DetectOrientation(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, bool value = true) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.Dpi(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, double value) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.ImageCodec(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, OfficeIMO.Drawing.IOfficeRasterImageCodec? value) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.Language(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, string? value) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.MaxConcurrentPages(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, int value) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.MaxDiagnosticCharactersPerPage(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, int value) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.MaxDiagnosticsPerPage(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, int value) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.MaxMergedTextCharactersPerPage(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, int value) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.MaxNativeTextBlocksPerPage(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, int value) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.MaxNativeTextCharactersPerPage(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, int value) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.MaxNativeTextOverlapComparisonsPerPage(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, long value) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.MaxNativeTextOverlapIntersectionsPerWord(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, int value) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.MaxOcrHierarchyCharactersPerPage(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, int value) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.MaxOcrSpansPerPage(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, int value) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.MaxOcrTextCharactersPerPage(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, int value) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.MaxOcrWordsPerPage(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, int value) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.MaxPages(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, int value) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.MaxPixelsPerPage(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, long value) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.MaxProviderMetadataCharactersPerPage(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, int value) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.MaxRenderedBytesPerPage(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, long value) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.MinConfidence(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, double value) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.MinOrientationConfidence(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, double value) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.NativeTextOverlapThreshold(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, double value) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.Perspective(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, OfficeIMO.Drawing.OfficeScanPerspectiveOptions? value) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.Perspective(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, System.Action<OfficeIMO.Drawing.OfficeScanPerspectiveOptions!>! configure) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.ProviderOptions(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! value) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.ProviderTimeout(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, System.TimeSpan value) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.ReadOptions(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, OfficeIMO.Pdf.PdfLoadOptions! value) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.ReadOptions(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, System.Action<OfficeIMO.Pdf.PdfLoadOptions!>! configure) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.ReconstructLayout(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, bool value = true) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.Regions(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.Ocr.PdfOcrPageRegion!>! value) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.ScanProcessing(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, OfficeIMO.Drawing.OfficeScanProcessingOptions? value) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.ScanProcessing(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, System.Action<OfficeIMO.Drawing.OfficeScanProcessingOptions!>! configure) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.SourceId(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, string? value) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.SourceName(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, string? value) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrMergeOptionsFluent.UseLineSpansWhenWordsUnavailable(this OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions! pdfOcrMergeOptions, bool value = true) -> OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions!
+static OfficeIMO.Pdf.Ocr.PdfOcrRedactionExtensions.SearchRedactionCandidatesWithOcrAsync(this OfficeIMO.Pdf.PdfDocument! document, OfficeIMO.Ocr.IOcrEngine! engine, OfficeIMO.Pdf.PdfRedactionSearchOptions! search, OfficeIMO.Pdf.Ocr.PdfOcrMergeOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Pdf.Ocr.PdfOcrRedactionSearchResult!>!

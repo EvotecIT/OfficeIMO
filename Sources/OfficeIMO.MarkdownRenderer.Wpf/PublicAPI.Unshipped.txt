@@ -1,0 +1,16 @@
+#nullable enable
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownRendererWpfPlatform
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownViewErrorEventArgs
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownViewErrorEventArgs.Context.get -> string!
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownViewErrorEventArgs.Exception.get -> System.Exception!
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownViewErrorEventArgs.MarkdownViewErrorEventArgs(string! context, System.Exception! exception) -> void
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownViewNavigationEventArgs
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownViewNavigationEventArgs.Handled.get -> bool
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownViewNavigationEventArgs.Handled.set -> void
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownViewNavigationEventArgs.MarkdownViewNavigationEventArgs(System.Uri! uri) -> void
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownViewNavigationEventArgs.Uri.get -> System.Uri!
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownViewPreset
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownViewPreset.Relaxed = 2 -> OfficeIMO.MarkdownRenderer.Wpf.MarkdownViewPreset
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownViewPreset.Strict = 0 -> OfficeIMO.MarkdownRenderer.Wpf.MarkdownViewPreset
+OfficeIMO.MarkdownRenderer.Wpf.MarkdownViewPreset.StrictMinimal = 1 -> OfficeIMO.MarkdownRenderer.Wpf.MarkdownViewPreset
+static OfficeIMO.MarkdownRenderer.Wpf.MarkdownRendererWpfPlatform.IsSupported.get -> bool

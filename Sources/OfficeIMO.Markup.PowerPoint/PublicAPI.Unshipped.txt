@@ -1,0 +1,67 @@
+#nullable enable
+OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions
+OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions.BaseDirectory.get -> string?
+OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions.BaseDirectory.set -> void
+OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions.Clone() -> OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions!
+OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions.FailOnPreflightFindings.get -> bool
+OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions.FailOnPreflightFindings.set -> void
+OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions.IncludeDataUriImages.get -> bool
+OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions.IncludeDataUriImages.set -> void
+OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions.IncludeImagesOutsideBaseDirectory.get -> bool
+OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions.IncludeImagesOutsideBaseDirectory.set -> void
+OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions.IncludeUnsupportedBlocksAsText.get -> bool
+OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions.IncludeUnsupportedBlocksAsText.set -> void
+OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions.MarkupPowerPointExportOptions() -> void
+OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions.MaxDataUriImageBytes.get -> long
+OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions.MaxDataUriImageBytes.set -> void
+OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions.MermaidDiagramsAsImages.get -> bool
+OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions.MermaidDiagramsAsImages.set -> void
+OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions.MermaidRenderTimeoutMilliseconds.get -> int
+OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions.MermaidRenderTimeoutMilliseconds.set -> void
+OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions.MermaidRendererPath.get -> string?
+OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions.MermaidRendererPath.set -> void
+OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions.PreflightOptions.get -> OfficeIMO.PowerPoint.PowerPointDeckPreflightOptions!
+OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions.PreflightOptions.set -> void
+OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions.SlideHeight.get -> OfficeIMO.OfficeLength
+OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions.SlideHeight.set -> void
+OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions.SlideWidth.get -> OfficeIMO.OfficeLength
+OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions.SlideWidth.set -> void
+OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions.TemporaryDirectory.get -> string?
+OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions.TemporaryDirectory.set -> void
+OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions.Theme.get -> OfficeIMO.OfficeTheme?
+OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions.Theme.set -> void
+OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptionsFluent
+OfficeIMO.Markup.PowerPoint.OfficeMarkupPowerPointConversionReport
+OfficeIMO.Markup.PowerPoint.OfficeMarkupPowerPointConversionReport.Markup.get -> OfficeIMO.Markup.OfficeMarkupConversionReport!
+OfficeIMO.Markup.PowerPoint.OfficeMarkupPowerPointConversionReport.NativeDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Markup.OfficeMarkupDiagnostic!>!
+OfficeIMO.Markup.PowerPoint.OfficeMarkupPowerPointConversionReport.Preflight.get -> OfficeIMO.PowerPoint.PowerPointDeckPreflightReport!
+OfficeIMO.Markup.PowerPoint.OfficeMarkupPowerPointConversionReport.RequireSuccess() -> void
+OfficeIMO.Markup.PowerPoint.OfficeMarkupPowerPointConversionReport.Succeeded.get -> bool
+OfficeIMO.Markup.PowerPoint.OfficeMarkupPowerPointConverterExtensions
+override OfficeIMO.Markup.PowerPoint.OfficeMarkupPowerPointConversionReport.HasLoss.get -> bool
+static OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptionsFluent.BaseDirectory(this OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions! markupPowerPointExportOptions, string? value) -> OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions!
+static OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptionsFluent.Configure(this OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions! markupPowerPointExportOptions, System.Action<OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions!>! configure) -> OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions!
+static OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptionsFluent.FailOnPreflightFindings(this OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions! markupPowerPointExportOptions, bool value = true) -> OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions!
+static OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptionsFluent.FileConflict(this OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions! markupPowerPointExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions!
+static OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptionsFluent.IncludeDataUriImages(this OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions! markupPowerPointExportOptions, bool value = true) -> OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions!
+static OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptionsFluent.IncludeImagesOutsideBaseDirectory(this OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions! markupPowerPointExportOptions, bool value = true) -> OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions!
+static OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptionsFluent.IncludeUnsupportedBlocksAsText(this OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions! markupPowerPointExportOptions, bool value = true) -> OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions!
+static OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptionsFluent.LossPolicy(this OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions! markupPowerPointExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions!
+static OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptionsFluent.MaxDataUriImageBytes(this OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions! markupPowerPointExportOptions, long value) -> OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions!
+static OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions! markupPowerPointExportOptions, long value) -> OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions!
+static OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptionsFluent.MermaidDiagramsAsImages(this OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions! markupPowerPointExportOptions, bool value = true) -> OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions!
+static OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptionsFluent.MermaidRenderTimeoutMilliseconds(this OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions! markupPowerPointExportOptions, int value) -> OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions!
+static OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptionsFluent.MermaidRendererPath(this OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions! markupPowerPointExportOptions, string? value) -> OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions!
+static OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptionsFluent.PreflightOptions(this OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions! markupPowerPointExportOptions, OfficeIMO.PowerPoint.PowerPointDeckPreflightOptions! value) -> OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions!
+static OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptionsFluent.PreflightOptions(this OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions! markupPowerPointExportOptions, System.Action<OfficeIMO.PowerPoint.PowerPointDeckPreflightOptions!>! configure) -> OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions!
+static OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptionsFluent.Progress(this OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions! markupPowerPointExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions!
+static OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptionsFluent.SlideHeight(this OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions! markupPowerPointExportOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions!
+static OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptionsFluent.SlideWidth(this OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions! markupPowerPointExportOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions!
+static OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptionsFluent.TemporaryDirectory(this OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions! markupPowerPointExportOptions, string? value) -> OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions!
+static OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptionsFluent.Theme(this OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions! markupPowerPointExportOptions, OfficeIMO.OfficeTheme? value) -> OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions!
+static OfficeIMO.Markup.PowerPoint.OfficeMarkupPowerPointConverterExtensions.SaveAsPowerPoint(this OfficeIMO.Markup.OfficeMarkupDocument! document, System.IO.Stream! stream, OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Markup.PowerPoint.OfficeMarkupPowerPointConverterExtensions.SaveAsPowerPoint(this OfficeIMO.Markup.OfficeMarkupDocument! document, string! path, OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Markup.PowerPoint.OfficeMarkupPowerPointConverterExtensions.SaveAsPowerPointAsync(this OfficeIMO.Markup.OfficeMarkupDocument! document, System.IO.Stream! stream, OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Markup.PowerPoint.OfficeMarkupPowerPointConverterExtensions.SaveAsPowerPointAsync(this OfficeIMO.Markup.OfficeMarkupDocument! document, string! path, OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Markup.PowerPoint.OfficeMarkupPowerPointConverterExtensions.ToPowerPoint(this OfficeIMO.Markup.OfficeMarkupDocument! document, OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.PowerPoint.PowerPointDocument!
+static OfficeIMO.Markup.PowerPoint.OfficeMarkupPowerPointConverterExtensions.ToPowerPointAsync(this OfficeIMO.Markup.OfficeMarkupDocument! document, OfficeIMO.Markup.PowerPoint.MarkupPowerPointExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.PowerPoint.PowerPointDocument!>!>!

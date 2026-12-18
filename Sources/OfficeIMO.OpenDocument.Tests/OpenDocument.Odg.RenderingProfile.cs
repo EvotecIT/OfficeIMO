@@ -49,7 +49,7 @@ public sealed class OpenDocumentOdgRenderingProfileTests {
         Assert.All(provider.Languages, language => Assert.Equal("en-US", language));
 
         void AssertResources(OfficeDrawing actual) {
-            Assert.Equal(OdfTextFittingTestFonts.Create(false), Assert.Single(actual.Fonts.Faces).Data);
+            Assert.Equal(OdfTextFittingTestFonts.Create(false), Assert.Single(actual.Fonts.Faces).Bytes);
         }
     }
 

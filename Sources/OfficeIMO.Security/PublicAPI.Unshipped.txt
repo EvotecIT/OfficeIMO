@@ -1,0 +1,44 @@
+#nullable enable
+OfficeIMO.Security.CertificateRevocationFetcher
+OfficeIMO.Security.CertificateRevocationFetcher.CertificateRevocationFetcher(OfficeIMO.Security.CertificateRevocationFetcherOptions? options = null) -> void
+OfficeIMO.Security.CertificateRevocationFetcher.Dispose() -> void
+OfficeIMO.Security.CertificateRevocationFetcher.FetchAsync(System.Security.Cryptography.X509Certificates.X509Certificate2! certificate, System.Security.Cryptography.X509Certificates.X509Certificate2! issuer, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Security.CertificateRevocationEvidence!>!
+OfficeIMO.Security.CertificateRevocationFetcherOptions
+OfficeIMO.Security.CertificateRevocationFetcherOptions.AllowPrivateNetworkAddresses.get -> bool
+OfficeIMO.Security.CertificateRevocationFetcherOptions.AllowPrivateNetworkAddresses.set -> void
+OfficeIMO.Security.CertificateRevocationFetcherOptions.CertificateRevocationFetcherOptions() -> void
+OfficeIMO.Security.CertificateRevocationFetcherOptions.MaxResponseBytes.get -> long
+OfficeIMO.Security.CertificateRevocationFetcherOptions.MaxResponseBytes.set -> void
+OfficeIMO.Security.CertificateRevocationFetcherOptions.Timeout.get -> System.TimeSpan
+OfficeIMO.Security.CertificateRevocationFetcherOptions.Timeout.set -> void
+OfficeIMO.Security.CertificateRevocationFetcherOptionsFluent
+OfficeIMO.Security.OfficeSecurityProvider
+OfficeIMO.Security.OfficeSecurityProvider.CanonicalizeXml(byte[]! xml, string! algorithm, string? inclusiveNamespacesPrefixList = null, long maxOutputBytes = 16777216) -> byte[]!
+OfficeIMO.Security.OfficeSecurityProvider.CreateCmsVerificationSession(OfficeIMO.Security.CmsVerificationOptions! options) -> OfficeIMO.Security.ICmsVerificationSession!
+OfficeIMO.Security.OfficeSecurityProvider.CreateXmlSignature(OfficeIMO.Security.XmlDigitalSignatureCreationRequest! request) -> byte[]!
+OfficeIMO.Security.OfficeSecurityProvider.DecryptCms(byte[]! encodedCms, System.Security.Cryptography.X509Certificates.X509Certificate2! recipientCertificate, OfficeIMO.Security.CmsEnvelopeOptions? options = null) -> OfficeIMO.Security.CmsDecryptionResult!
+OfficeIMO.Security.OfficeSecurityProvider.EncryptCms(byte[]! content, System.Collections.Generic.IEnumerable<System.Security.Cryptography.X509Certificates.X509Certificate2!>! recipients, OfficeIMO.Security.CmsEnvelopeOptions? options = null) -> byte[]!
+OfficeIMO.Security.OfficeSecurityProvider.Name.get -> string!
+OfficeIMO.Security.OfficeSecurityProvider.NormalizeAsn1Object(byte[]! encoded, bool allowTrailingZeroPadding = false, OfficeIMO.Security.CmsVerificationOptions? options = null) -> byte[]!
+OfficeIMO.Security.OfficeSecurityProvider.OfficeSecurityProvider() -> void
+OfficeIMO.Security.OfficeSecurityProvider.OpenMessage(byte[]! message, OfficeIMO.Security.OfficeOpenPgpKeySet! keys, OfficeIMO.Security.OfficeOpenPgpOptions? options = null) -> OfficeIMO.Security.OfficeOpenPgpMessageResult!
+OfficeIMO.Security.OfficeSecurityProvider.SignCmsDetached(byte[]! content, System.Security.Cryptography.X509Certificates.X509Certificate2! signingCertificate, OfficeIMO.Security.CmsSigningOptions? options = null, System.Collections.Generic.IEnumerable<System.Security.Cryptography.X509Certificates.X509Certificate2!>? certificateChain = null) -> byte[]!
+OfficeIMO.Security.OfficeSecurityProvider.SignCmsEncapsulated(byte[]! content, System.Security.Cryptography.X509Certificates.X509Certificate2! signingCertificate, OfficeIMO.Security.CmsSigningOptions? options = null, System.Collections.Generic.IEnumerable<System.Security.Cryptography.X509Certificates.X509Certificate2!>? certificateChain = null) -> byte[]!
+OfficeIMO.Security.OfficeSecurityProvider.Supports(OfficeIMO.Security.OfficePublicKeySignatureAlgorithm algorithm) -> bool
+OfficeIMO.Security.OfficeSecurityProvider.ValidateCertificate(System.Security.Cryptography.X509Certificates.X509Certificate2! certificate, System.Collections.Generic.IEnumerable<System.Security.Cryptography.X509Certificates.X509Certificate2!>? additionalCertificates = null, OfficeIMO.Security.CertificateValidationOptions? options = null, OfficeIMO.Security.CertificateValidationPurpose purpose = OfficeIMO.Security.CertificateValidationPurpose.DocumentSigning) -> OfficeIMO.Security.CertificateTrustValidationResult!
+OfficeIMO.Security.OfficeSecurityProvider.Verify(OfficeIMO.Security.OfficePublicKeySignatureAlgorithm algorithm, byte[]! publicKey, byte[]! data, byte[]! signature) -> OfficeIMO.Security.OfficePublicKeySignatureCheck!
+OfficeIMO.Security.OfficeSecurityProvider.VerifyCleartext(byte[]! armoredMessage, OfficeIMO.Security.OfficeOpenPgpKeySet! keys, OfficeIMO.Security.OfficeOpenPgpOptions? options = null) -> OfficeIMO.Security.OfficeOpenPgpVerificationResult!
+OfficeIMO.Security.OfficeSecurityProvider.VerifyCms(byte[]! encodedCms, OfficeIMO.Security.CmsVerificationOptions? options = null, OfficeIMO.Security.CertificateValidationPurpose signerCertificatePurpose = OfficeIMO.Security.CertificateValidationPurpose.DocumentSigning) -> OfficeIMO.Security.CmsVerificationResult!
+OfficeIMO.Security.OfficeSecurityProvider.VerifyCmsDetached(byte[]! encodedCms, byte[]! detachedContent, OfficeIMO.Security.CmsVerificationOptions? options = null, OfficeIMO.Security.CertificateValidationPurpose signerCertificatePurpose = OfficeIMO.Security.CertificateValidationPurpose.DocumentSigning) -> OfficeIMO.Security.CmsVerificationResult!
+OfficeIMO.Security.OfficeSecurityProvider.VerifyDetached(byte[]! signature, byte[]! signedContent, OfficeIMO.Security.OfficeOpenPgpKeySet! keys, OfficeIMO.Security.OfficeOpenPgpOptions? options = null) -> OfficeIMO.Security.OfficeOpenPgpVerificationResult!
+OfficeIMO.Security.OfficeSecurityProvider.VerifyTimestamp(byte[]! encodedToken, byte[]! timestampedData, OfficeIMO.Security.CmsVerificationOptions? options = null) -> OfficeIMO.Security.Rfc3161TimestampVerificationResult!
+OfficeIMO.Security.OfficeSecurityProvider.VerifyXmlSignature(OfficeIMO.Security.XmlDigitalSignatureVerificationRequest! request) -> OfficeIMO.Security.XmlDigitalSignatureVerificationResult!
+OfficeIMO.Security.Rfc3161TimestampClient
+OfficeIMO.Security.Rfc3161TimestampClient.GetTimestamp(byte[]! timestampedData) -> byte[]!
+OfficeIMO.Security.Rfc3161TimestampClient.GetTimestampAsync(byte[]! timestampedData, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<byte[]!>!
+OfficeIMO.Security.Rfc3161TimestampClient.Rfc3161TimestampClient(System.Func<byte[]!, System.Threading.CancellationToken, System.Threading.Tasks.Task<byte[]!>!>! transport, OfficeIMO.Security.CertificateValidationOptions? certificateValidation = null, int maxResponseBytes = 1048576) -> void
+static OfficeIMO.Security.CertificateRevocationFetcherOptionsFluent.AllowPrivateNetworkAddresses(this OfficeIMO.Security.CertificateRevocationFetcherOptions! certificateRevocationFetcherOptions, bool value = true) -> OfficeIMO.Security.CertificateRevocationFetcherOptions!
+static OfficeIMO.Security.CertificateRevocationFetcherOptionsFluent.MaxResponseBytes(this OfficeIMO.Security.CertificateRevocationFetcherOptions! certificateRevocationFetcherOptions, long value) -> OfficeIMO.Security.CertificateRevocationFetcherOptions!
+static OfficeIMO.Security.CertificateRevocationFetcherOptionsFluent.Timeout(this OfficeIMO.Security.CertificateRevocationFetcherOptions! certificateRevocationFetcherOptions, System.TimeSpan value) -> OfficeIMO.Security.CertificateRevocationFetcherOptions!
+static OfficeIMO.Security.OfficeSecurityProvider.Default.get -> OfficeIMO.Security.OfficeSecurityProvider!
+static OfficeIMO.Security.Rfc3161TimestampClient.CreateWithFailover(System.Collections.Generic.IEnumerable<System.Func<byte[]!, System.Threading.CancellationToken, System.Threading.Tasks.Task<byte[]!>!>!>! transports, OfficeIMO.Security.CertificateValidationOptions? certificateValidation = null, int maxResponseBytes = 1048576) -> OfficeIMO.Security.Rfc3161TimestampClient!

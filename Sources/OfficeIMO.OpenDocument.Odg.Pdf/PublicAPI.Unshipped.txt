@@ -1,0 +1,29 @@
+#nullable enable
+OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfConverterExtensions
+OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions
+OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions.Clone() -> OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions!
+OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions.DateTimeFields.get -> OfficeIMO.OpenDocument.OdfDateTimeFieldProjectionOptions!
+OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions.DateTimeFields.set -> void
+OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions.ForPrint.get -> bool
+OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions.ForPrint.set -> void
+OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions.OdgPdfExportOptions() -> void
+OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions.PdfOptions.get -> OfficeIMO.Pdf.PdfCreateOptions!
+OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions.PdfOptions.set -> void
+OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptionsFluent
+static OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfConverterExtensions.SaveAsPdf(this OfficeIMO.OpenDocument.OdgDocument! document, System.IO.Stream! stream, OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfConverterExtensions.SaveAsPdf(this OfficeIMO.OpenDocument.OdgDocument! document, string! path, OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfConverterExtensions.SaveAsPdfAsync(this OfficeIMO.OpenDocument.OdgDocument! document, System.IO.Stream! stream, OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfConverterExtensions.SaveAsPdfAsync(this OfficeIMO.OpenDocument.OdgDocument! document, string! path, OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfConverterExtensions.ToPdf(this OfficeIMO.OpenDocument.OdgDocument! document, OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+static OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfConverterExtensions.ToPdfAsync(this OfficeIMO.OpenDocument.OdgDocument! document, OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Pdf.PdfDocument!>!>!
+static OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions.DefaultMaxGeneratedPages.get -> int
+static OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptionsFluent.Configure(this OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions! odgPdfExportOptions, System.Action<OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions!>! configure) -> OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions!
+static OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptionsFluent.DateTimeFields(this OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions! odgPdfExportOptions, OfficeIMO.OpenDocument.OdfDateTimeFieldProjectionOptions! value) -> OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions!
+static OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptionsFluent.DateTimeFields(this OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions! odgPdfExportOptions, System.Action<OfficeIMO.OpenDocument.OdfDateTimeFieldProjectionOptions!>! configure) -> OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions!
+static OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptionsFluent.FileConflict(this OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions! odgPdfExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions!
+static OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptionsFluent.ForPrint(this OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions! odgPdfExportOptions, bool value = true) -> OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions!
+static OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptionsFluent.LossPolicy(this OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions! odgPdfExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions!
+static OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptionsFluent.MaxOutputBytes(this OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions! odgPdfExportOptions, long value) -> OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions!
+static OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptionsFluent.PdfOptions(this OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions! odgPdfExportOptions, OfficeIMO.Pdf.PdfCreateOptions! value) -> OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions!
+static OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptionsFluent.PdfOptions(this OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions! odgPdfExportOptions, System.Action<OfficeIMO.Pdf.PdfCreateOptions!>! configure) -> OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions!
+static OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptionsFluent.Progress(this OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions! odgPdfExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions!

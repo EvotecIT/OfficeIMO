@@ -175,7 +175,7 @@ public sealed class OfficeFontProgramLoadRequest {
     public IReadOnlyDictionary<string, float> VariationCoordinates => _variationCoordinates;
 
     /// <summary>Returns an independent copy of the bounded source bytes.</summary>
-    public byte[] Data => (byte[])_data.Clone();
+    public byte[] Bytes => (byte[])_data.Clone();
 
     internal byte[] DataSnapshot => _data;
 }

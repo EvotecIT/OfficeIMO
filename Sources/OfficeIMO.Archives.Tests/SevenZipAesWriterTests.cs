@@ -29,9 +29,9 @@ public sealed class SevenZipAesWriterTests {
         using (var inspection = ArchiveReader.Open(new MemoryStream(archive, writable: false), new ArchiveReaderOptions { Password = Password })) {
             IReadOnlyList<ArchiveEntryData> files = inspection.ReadFiles();
             Assert.Equal(new[] { "docs/text.txt", "docs/zero.bin", "docs/odd.bin" }, files.Select(file => file.Entry.Path));
-            Assert.Equal(Text, files[0].Data.ToArray());
-            Assert.Empty(files[1].Data.ToArray());
-            Assert.Equal(Odd, files[2].Data.ToArray());
+            Assert.Equal(Text, files[0].Bytes.ToArray());
+            Assert.Empty(files[1].Bytes.ToArray());
+            Assert.Equal(Odd, files[2].Bytes.ToArray());
             Assert.All(inspection.Verify().Members.Where(member => member.Entry.Length != 0), member => {
                 Assert.Equal(ArchiveVerificationStatus.Verified, member.Status);
                 Assert.Equal(ArchiveIntegrityChecks.Structure | ArchiveIntegrityChecks.Checksum, member.IntegrityChecks);
@@ -65,7 +65,7 @@ public sealed class SevenZipAesWriterTests {
 
         using var inspection = ArchiveReader.Open(new MemoryStream(archive, writable: false), new ArchiveReaderOptions { Password = Password });
         Assert.Equal(new[] { "docs/text.txt", "docs/empty", "docs/zero.bin", "docs/odd.bin" }, inspection.Entries.Select(entry => entry.Path));
-        Assert.Equal(Odd, inspection.ReadFiles(entry => entry.Path == "docs/odd.bin").Single().Data.ToArray());
+        Assert.Equal(Odd, inspection.ReadFiles(entry => entry.Path == "docs/odd.bin").Single().Bytes.ToArray());
     }
 
     [Fact]
@@ -98,7 +98,7 @@ public sealed class SevenZipAesWriterTests {
         foreach (string password in new[] { new string('p', 124), "" }) {
             byte[] archive = Write(new SevenZipArchiveWriterOptions { Password = password });
             using var inspection = ArchiveReader.Open(new MemoryStream(archive, writable: false), new ArchiveReaderOptions { Password = password });
-            Assert.Equal(Odd, inspection.ReadFiles(entry => entry.Path == "docs/odd.bin").Single().Data.ToArray());
+            Assert.Equal(Odd, inspection.ReadFiles(entry => entry.Path == "docs/odd.bin").Single().Bytes.ToArray());
         }
     }
 

@@ -1,0 +1,29 @@
+#nullable enable
+OfficeIMO.Xps.XpsPdfExportOptions
+OfficeIMO.Xps.XpsPdfExportOptions.Clone() -> OfficeIMO.Xps.XpsPdfExportOptions!
+OfficeIMO.Xps.XpsPdfExportOptions.MaxPathCommands.get -> long
+OfficeIMO.Xps.XpsPdfExportOptions.MaxPathCommands.set -> void
+OfficeIMO.Xps.XpsPdfExportOptions.MaxSvgCharacters.get -> long
+OfficeIMO.Xps.XpsPdfExportOptions.MaxSvgCharacters.set -> void
+OfficeIMO.Xps.XpsPdfExportOptions.PdfOptions.get -> OfficeIMO.Pdf.PdfCreateOptions!
+OfficeIMO.Xps.XpsPdfExportOptions.PdfOptions.set -> void
+OfficeIMO.Xps.XpsPdfExportOptions.XpsPdfExportOptions() -> void
+OfficeIMO.Xps.XpsPdfExportOptionsFluent
+OfficeIMO.Xps.XpsPdfExtensions
+static OfficeIMO.Xps.XpsPdfExportOptions.DefaultMaxPathCommands.get -> long
+static OfficeIMO.Xps.XpsPdfExportOptions.DefaultMaxSvgCharacters.get -> long
+static OfficeIMO.Xps.XpsPdfExportOptionsFluent.Configure(this OfficeIMO.Xps.XpsPdfExportOptions! xpsPdfExportOptions, System.Action<OfficeIMO.Xps.XpsPdfExportOptions!>! configure) -> OfficeIMO.Xps.XpsPdfExportOptions!
+static OfficeIMO.Xps.XpsPdfExportOptionsFluent.FileConflict(this OfficeIMO.Xps.XpsPdfExportOptions! xpsPdfExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Xps.XpsPdfExportOptions!
+static OfficeIMO.Xps.XpsPdfExportOptionsFluent.LossPolicy(this OfficeIMO.Xps.XpsPdfExportOptions! xpsPdfExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Xps.XpsPdfExportOptions!
+static OfficeIMO.Xps.XpsPdfExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Xps.XpsPdfExportOptions! xpsPdfExportOptions, long value) -> OfficeIMO.Xps.XpsPdfExportOptions!
+static OfficeIMO.Xps.XpsPdfExportOptionsFluent.MaxPathCommands(this OfficeIMO.Xps.XpsPdfExportOptions! xpsPdfExportOptions, long value) -> OfficeIMO.Xps.XpsPdfExportOptions!
+static OfficeIMO.Xps.XpsPdfExportOptionsFluent.MaxSvgCharacters(this OfficeIMO.Xps.XpsPdfExportOptions! xpsPdfExportOptions, long value) -> OfficeIMO.Xps.XpsPdfExportOptions!
+static OfficeIMO.Xps.XpsPdfExportOptionsFluent.PdfOptions(this OfficeIMO.Xps.XpsPdfExportOptions! xpsPdfExportOptions, OfficeIMO.Pdf.PdfCreateOptions! value) -> OfficeIMO.Xps.XpsPdfExportOptions!
+static OfficeIMO.Xps.XpsPdfExportOptionsFluent.PdfOptions(this OfficeIMO.Xps.XpsPdfExportOptions! xpsPdfExportOptions, System.Action<OfficeIMO.Pdf.PdfCreateOptions!>! configure) -> OfficeIMO.Xps.XpsPdfExportOptions!
+static OfficeIMO.Xps.XpsPdfExportOptionsFluent.Progress(this OfficeIMO.Xps.XpsPdfExportOptions! xpsPdfExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Xps.XpsPdfExportOptions!
+static OfficeIMO.Xps.XpsPdfExtensions.SaveAsPdf(this OfficeIMO.Xps.XpsDocument! document, System.IO.Stream! stream, OfficeIMO.Xps.XpsPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Xps.XpsPdfExtensions.SaveAsPdf(this OfficeIMO.Xps.XpsDocument! document, string! path, OfficeIMO.Xps.XpsPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Xps.XpsPdfExtensions.SaveAsPdfAsync(this OfficeIMO.Xps.XpsDocument! document, System.IO.Stream! stream, OfficeIMO.Xps.XpsPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Xps.XpsPdfExtensions.SaveAsPdfAsync(this OfficeIMO.Xps.XpsDocument! document, string! path, OfficeIMO.Xps.XpsPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Xps.XpsPdfExtensions.ToPdf(this OfficeIMO.Xps.XpsDocument! document, OfficeIMO.Xps.XpsPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+static OfficeIMO.Xps.XpsPdfExtensions.ToPdfAsync(this OfficeIMO.Xps.XpsDocument! document, OfficeIMO.Xps.XpsPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Pdf.PdfDocument!>!>!

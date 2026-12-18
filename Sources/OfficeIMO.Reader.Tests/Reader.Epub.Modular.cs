@@ -274,7 +274,7 @@ public sealed partial class ReaderEpubModularTests {
 
             EpubDocument metadataOnly = EpubDocument.Load(epubPath);
             EpubResource imageMetadata = Assert.Single(metadataOnly.Resources, resource => resource.MediaType == "image/png");
-            Assert.Null(imageMetadata.Data);
+            Assert.Null(imageMetadata.Bytes);
 
             EpubDocument bounded = EpubDocument.Load(epubPath, new EpubLoadOptions {
                 IncludeResourceData = true,
@@ -282,19 +282,19 @@ public sealed partial class ReaderEpubModularTests {
                 MaxTotalResourceBytes = 32
             });
             EpubResource boundedImage = Assert.Single(bounded.Resources, resource => resource.MediaType == "image/png");
-            Assert.Null(boundedImage.Data);
+            Assert.Null(boundedImage.Bytes);
             Assert.Contains(bounded.Warnings, warning => warning.Contains("MaxResourceBytes", StringComparison.Ordinal));
 
             EpubDocument withPayload = EpubDocument.Load(epubPath, new EpubLoadOptions { IncludeResourceData = true });
             EpubResource image = Assert.Single(withPayload.Resources, resource => resource.MediaType == "image/png");
-            byte[] firstRead = Assert.IsType<byte[]>(image.Data);
+            byte[] firstRead = Assert.IsType<byte[]>(image.Bytes);
             byte original = firstRead[0];
             firstRead[0] ^= byte.MaxValue;
-            Assert.Equal(original, image.Data![0]);
+            Assert.Equal(original, image.Bytes![0]);
 
             Assert.False(typeof(EpubDocument).GetProperty(nameof(EpubDocument.Title))!.SetMethod!.IsPublic);
             Assert.False(typeof(EpubChapter).GetProperty(nameof(EpubChapter.Text))!.SetMethod!.IsPublic);
-            Assert.False(typeof(EpubResource).GetProperty(nameof(EpubResource.Data))!.SetMethod!.IsPublic);
+            Assert.False(typeof(EpubResource).GetProperty(nameof(EpubResource.Bytes))!.SetMethod!.IsPublic);
         } finally {
             if (File.Exists(epubPath)) File.Delete(epubPath);
         }

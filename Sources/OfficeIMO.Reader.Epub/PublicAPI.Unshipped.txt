@@ -1,0 +1,11 @@
+#nullable enable
+OfficeIMO.Reader.Epub.OfficeDocumentReaderBuilderEpubExtensions
+OfficeIMO.Reader.Epub.ReaderEpubOptions
+OfficeIMO.Reader.Epub.ReaderEpubOptions.LoadOptions.get -> OfficeIMO.Epub.EpubLoadOptions?
+OfficeIMO.Reader.Epub.ReaderEpubOptions.LoadOptions.set -> void
+OfficeIMO.Reader.Epub.ReaderEpubOptions.ReaderEpubOptions() -> void
+OfficeIMO.Reader.Epub.ReaderEpubOptionsFluent
+const OfficeIMO.Reader.Epub.OfficeDocumentReaderBuilderEpubExtensions.HandlerId = "officeimo.reader.epub" -> string!
+static OfficeIMO.Reader.Epub.OfficeDocumentReaderBuilderEpubExtensions.AddEpubHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.Epub.ReaderEpubOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.Epub.ReaderEpubOptionsFluent.LoadOptions(this OfficeIMO.Reader.Epub.ReaderEpubOptions! readerEpubOptions, OfficeIMO.Epub.EpubLoadOptions? value) -> OfficeIMO.Reader.Epub.ReaderEpubOptions!
+static OfficeIMO.Reader.Epub.ReaderEpubOptionsFluent.LoadOptions(this OfficeIMO.Reader.Epub.ReaderEpubOptions! readerEpubOptions, System.Action<OfficeIMO.Epub.EpubLoadOptions!>! configure) -> OfficeIMO.Reader.Epub.ReaderEpubOptions!

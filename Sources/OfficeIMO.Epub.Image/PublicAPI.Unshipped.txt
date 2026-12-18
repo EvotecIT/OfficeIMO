@@ -1,0 +1,44 @@
+#nullable enable
+OfficeIMO.Epub.Image.EpubFixedLayoutInspection
+OfficeIMO.Epub.Image.EpubFixedLayoutInspection.CanvasQuality.get -> OfficeIMO.Drawing.OfficeDrawingQualityReport!
+OfficeIMO.Epub.Image.EpubFixedLayoutInspection.ClippingDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Html.HtmlDiagnostic!>!
+OfficeIMO.Epub.Image.EpubFixedLayoutInspection.HasCanvasOverflow.get -> bool
+OfficeIMO.Epub.Image.EpubFixedLayoutInspection.HasClippedElementBounds.get -> bool
+OfficeIMO.Epub.Image.EpubFixedLayoutInspection.HasRenderingWarnings.get -> bool
+OfficeIMO.Epub.Image.EpubFixedLayoutInspection.HasTextInkOverflow.get -> bool
+OfficeIMO.Epub.Image.EpubFixedLayoutInspection.PackageDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Epub.EpubDiagnostic!>!
+OfficeIMO.Epub.Image.EpubFixedLayoutInspection.Path.get -> string!
+OfficeIMO.Epub.Image.EpubFixedLayoutInspection.PreparationDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
+OfficeIMO.Epub.Image.EpubFixedLayoutInspection.Regions.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Epub.Image.EpubFixedLayoutRegionInspection!>!
+OfficeIMO.Epub.Image.EpubFixedLayoutInspection.Rendering.get -> OfficeIMO.Html.HtmlRenderDocument!
+OfficeIMO.Epub.Image.EpubFixedLayoutInspection.TextInkDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Html.HtmlDiagnostic!>!
+OfficeIMO.Epub.Image.EpubFixedLayoutInspection.ViewportHeight.get -> double
+OfficeIMO.Epub.Image.EpubFixedLayoutInspection.ViewportWidth.get -> double
+OfficeIMO.Epub.Image.EpubFixedLayoutRegionInspection
+OfficeIMO.Epub.Image.EpubFixedLayoutRegionInspection.ElementId.get -> string!
+OfficeIMO.Epub.Image.EpubFixedLayoutRegionInspection.HasOverflow.get -> bool
+OfficeIMO.Epub.Image.EpubFixedLayoutRegionInspection.HasTextInkOverflow.get -> bool
+OfficeIMO.Epub.Image.EpubFixedLayoutRegionInspection.Quality.get -> OfficeIMO.Drawing.OfficeDrawingQualityReport!
+OfficeIMO.Epub.Image.EpubFixedLayoutRegionInspection.TextInkDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Html.HtmlDiagnostic!>!
+OfficeIMO.Epub.Image.EpubImageExportExtensions
+OfficeIMO.Epub.Image.EpubImageExportOptions
+OfficeIMO.Epub.Image.EpubImageExportOptions.Clone() -> OfficeIMO.Epub.Image.EpubImageExportOptions!
+OfficeIMO.Epub.Image.EpubImageExportOptions.EpubImageExportOptions() -> void
+OfficeIMO.Epub.Image.EpubImageExportOptions.IncludeChapterHeadings.get -> bool
+OfficeIMO.Epub.Image.EpubImageExportOptions.IncludeChapterHeadings.set -> void
+OfficeIMO.Epub.Image.EpubImageExportOptions.IncludePackageDiagnostics.get -> bool
+OfficeIMO.Epub.Image.EpubImageExportOptions.IncludePackageDiagnostics.set -> void
+OfficeIMO.Epub.Image.EpubImageExportOptionsFluent
+static OfficeIMO.Epub.Image.EpubImageExportExtensions.InspectFixedLayoutPage(this OfficeIMO.Epub.EpubDocument! source, int chapterIndex, OfficeIMO.Epub.Image.EpubImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Epub.Image.EpubFixedLayoutInspection!
+static OfficeIMO.Epub.Image.EpubImageExportExtensions.InspectFixedLayoutRegions(this OfficeIMO.Epub.EpubDocument! source, int chapterIndex, System.Collections.Generic.IReadOnlyList<string!>! regionElementIds, OfficeIMO.Epub.Image.EpubImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Epub.Image.EpubFixedLayoutInspection!
+static OfficeIMO.Epub.Image.EpubImageExportExtensions.SaveAsImages(this OfficeIMO.Epub.EpubDocument! document, string! folderPath, OfficeIMO.Epub.Image.EpubImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Epub.Image.EpubImageExportExtensions.SaveAsImagesAsync(this OfficeIMO.Epub.EpubDocument! document, string! folderPath, OfficeIMO.Epub.Image.EpubImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Epub.Image.EpubImageExportExtensions.ToImages(this OfficeIMO.Epub.EpubDocument! document, OfficeIMO.Epub.Image.EpubImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeImageExportResult!>!
+static OfficeIMO.Epub.Image.EpubImageExportExtensions.ToImagesAsync(this OfficeIMO.Epub.EpubDocument! document, OfficeIMO.Epub.Image.EpubImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeImageExportResult!>!>!>!
+static OfficeIMO.Epub.Image.EpubImageExportOptionsFluent.Configure(this OfficeIMO.Epub.Image.EpubImageExportOptions! epubImageExportOptions, System.Action<OfficeIMO.Epub.Image.EpubImageExportOptions!>! configure) -> OfficeIMO.Epub.Image.EpubImageExportOptions!
+static OfficeIMO.Epub.Image.EpubImageExportOptionsFluent.FileConflict(this OfficeIMO.Epub.Image.EpubImageExportOptions! epubImageExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Epub.Image.EpubImageExportOptions!
+static OfficeIMO.Epub.Image.EpubImageExportOptionsFluent.IncludeChapterHeadings(this OfficeIMO.Epub.Image.EpubImageExportOptions! epubImageExportOptions, bool value = true) -> OfficeIMO.Epub.Image.EpubImageExportOptions!
+static OfficeIMO.Epub.Image.EpubImageExportOptionsFluent.IncludePackageDiagnostics(this OfficeIMO.Epub.Image.EpubImageExportOptions! epubImageExportOptions, bool value = true) -> OfficeIMO.Epub.Image.EpubImageExportOptions!
+static OfficeIMO.Epub.Image.EpubImageExportOptionsFluent.LossPolicy(this OfficeIMO.Epub.Image.EpubImageExportOptions! epubImageExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Epub.Image.EpubImageExportOptions!
+static OfficeIMO.Epub.Image.EpubImageExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Epub.Image.EpubImageExportOptions! epubImageExportOptions, long value) -> OfficeIMO.Epub.Image.EpubImageExportOptions!
+static OfficeIMO.Epub.Image.EpubImageExportOptionsFluent.Progress(this OfficeIMO.Epub.Image.EpubImageExportOptions! epubImageExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Epub.Image.EpubImageExportOptions!

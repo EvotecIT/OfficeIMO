@@ -1,0 +1,698 @@
+#nullable enable
+OfficeIMO.AsciiDoc.AsciiDocAdmonitionBlock
+OfficeIMO.AsciiDoc.AsciiDocAdmonitionBlock.Inlines.get -> OfficeIMO.AsciiDoc.AsciiDocInlineSequence!
+OfficeIMO.AsciiDoc.AsciiDocAdmonitionBlock.Kind.get -> OfficeIMO.AsciiDoc.AsciiDocAdmonitionKind
+OfficeIMO.AsciiDoc.AsciiDocAdmonitionBlock.Label.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocAdmonitionBlock.Text.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocAdmonitionBlock.Text.set -> void
+OfficeIMO.AsciiDoc.AsciiDocAdmonitionBlockFluent
+OfficeIMO.AsciiDoc.AsciiDocAdmonitionKind
+OfficeIMO.AsciiDoc.AsciiDocAdmonitionKind.Caution = 4 -> OfficeIMO.AsciiDoc.AsciiDocAdmonitionKind
+OfficeIMO.AsciiDoc.AsciiDocAdmonitionKind.Important = 2 -> OfficeIMO.AsciiDoc.AsciiDocAdmonitionKind
+OfficeIMO.AsciiDoc.AsciiDocAdmonitionKind.Note = 0 -> OfficeIMO.AsciiDoc.AsciiDocAdmonitionKind
+OfficeIMO.AsciiDoc.AsciiDocAdmonitionKind.Tip = 1 -> OfficeIMO.AsciiDoc.AsciiDocAdmonitionKind
+OfficeIMO.AsciiDoc.AsciiDocAdmonitionKind.Warning = 3 -> OfficeIMO.AsciiDoc.AsciiDocAdmonitionKind
+OfficeIMO.AsciiDoc.AsciiDocAnchorInline
+OfficeIMO.AsciiDoc.AsciiDocAnchorInline.Id.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocAnchorInline.Id.set -> void
+OfficeIMO.AsciiDoc.AsciiDocAnchorInline.IsBibliography.get -> bool
+OfficeIMO.AsciiDoc.AsciiDocAnchorInline.ReferenceText.get -> string?
+OfficeIMO.AsciiDoc.AsciiDocAnchorInline.ReferenceText.set -> void
+OfficeIMO.AsciiDoc.AsciiDocAnchorInlineFluent
+OfficeIMO.AsciiDoc.AsciiDocAttributeEntry
+OfficeIMO.AsciiDoc.AsciiDocAttributeEntry.IsUnset.get -> bool
+OfficeIMO.AsciiDoc.AsciiDocAttributeEntry.IsUnset.set -> void
+OfficeIMO.AsciiDoc.AsciiDocAttributeEntry.Name.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocAttributeEntry.Name.set -> void
+OfficeIMO.AsciiDoc.AsciiDocAttributeEntry.Value.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocAttributeEntry.Value.set -> void
+OfficeIMO.AsciiDoc.AsciiDocAttributeEntryFluent
+OfficeIMO.AsciiDoc.AsciiDocAttributeReferenceInline
+OfficeIMO.AsciiDoc.AsciiDocAttributeReferenceInline.Name.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocAttributeReferenceInline.Name.set -> void
+OfficeIMO.AsciiDoc.AsciiDocAttributeReferenceInlineFluent
+OfficeIMO.AsciiDoc.AsciiDocAttributeSubstitutionOptions
+OfficeIMO.AsciiDoc.AsciiDocAttributeSubstitutionOptions.AsciiDocAttributeSubstitutionOptions() -> void
+OfficeIMO.AsciiDoc.AsciiDocAttributeSubstitutionOptions.MaxDepth.get -> int
+OfficeIMO.AsciiDoc.AsciiDocAttributeSubstitutionOptions.MaxDepth.set -> void
+OfficeIMO.AsciiDoc.AsciiDocAttributeSubstitutionOptions.MaxOutputLength.get -> int
+OfficeIMO.AsciiDoc.AsciiDocAttributeSubstitutionOptions.MaxOutputLength.set -> void
+OfficeIMO.AsciiDoc.AsciiDocAttributeSubstitutionOptions.UndefinedAttributeBehavior.get -> OfficeIMO.AsciiDoc.AsciiDocUndefinedAttributeBehavior
+OfficeIMO.AsciiDoc.AsciiDocAttributeSubstitutionOptions.UndefinedAttributeBehavior.set -> void
+OfficeIMO.AsciiDoc.AsciiDocAttributeSubstitutionOptionsFluent
+OfficeIMO.AsciiDoc.AsciiDocBlankLine
+OfficeIMO.AsciiDoc.AsciiDocBlock
+OfficeIMO.AsciiDoc.AsciiDocBlock.AttributeLists.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AsciiDoc.AsciiDocBlockAttributeList!>!
+OfficeIMO.AsciiDoc.AsciiDocBlock.BlockAnchor.get -> OfficeIMO.AsciiDoc.AsciiDocBlockAnchor?
+OfficeIMO.AsciiDoc.AsciiDocBlock.BlockTitle.get -> OfficeIMO.AsciiDoc.AsciiDocBlockTitle?
+OfficeIMO.AsciiDoc.AsciiDocBlock.OriginalText.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocBlock.Span.get -> OfficeIMO.AsciiDoc.AsciiDocSourceSpan
+OfficeIMO.AsciiDoc.AsciiDocBlock.Style.get -> string?
+OfficeIMO.AsciiDoc.AsciiDocBlock.Syntax.get -> OfficeIMO.AsciiDoc.AsciiDocSyntaxNode!
+OfficeIMO.AsciiDoc.AsciiDocBlockAnchor
+OfficeIMO.AsciiDoc.AsciiDocBlockAnchor.Id.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocBlockAnchor.Id.set -> void
+OfficeIMO.AsciiDoc.AsciiDocBlockAnchor.ReferenceText.get -> string?
+OfficeIMO.AsciiDoc.AsciiDocBlockAnchor.ReferenceText.set -> void
+OfficeIMO.AsciiDoc.AsciiDocBlockAnchor.Target.get -> OfficeIMO.AsciiDoc.AsciiDocBlock?
+OfficeIMO.AsciiDoc.AsciiDocBlockAnchorFluent
+OfficeIMO.AsciiDoc.AsciiDocBlockAttributeList
+OfficeIMO.AsciiDoc.AsciiDocBlockAttributeList.Attributes.get -> OfficeIMO.AsciiDoc.AsciiDocElementAttributes!
+OfficeIMO.AsciiDoc.AsciiDocBlockAttributeList.Content.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocBlockAttributeList.Content.set -> void
+OfficeIMO.AsciiDoc.AsciiDocBlockAttributeList.Target.get -> OfficeIMO.AsciiDoc.AsciiDocBlock?
+OfficeIMO.AsciiDoc.AsciiDocBlockAttributeListFluent
+OfficeIMO.AsciiDoc.AsciiDocBlockContext
+OfficeIMO.AsciiDoc.AsciiDocBlockContext.Attributes.get -> OfficeIMO.AsciiDoc.AsciiDocDocumentAttributes!
+OfficeIMO.AsciiDoc.AsciiDocBlockContext.Block.get -> OfficeIMO.AsciiDoc.AsciiDocBlock!
+OfficeIMO.AsciiDoc.AsciiDocBlockMacro
+OfficeIMO.AsciiDoc.AsciiDocBlockMacro.AttributeList.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocBlockMacro.AttributeList.set -> void
+OfficeIMO.AsciiDoc.AsciiDocBlockMacro.IsKnown.get -> bool
+OfficeIMO.AsciiDoc.AsciiDocBlockMacro.Name.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocBlockMacro.Name.set -> void
+OfficeIMO.AsciiDoc.AsciiDocBlockMacro.Target.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocBlockMacro.Target.set -> void
+OfficeIMO.AsciiDoc.AsciiDocBlockMacroFluent
+OfficeIMO.AsciiDoc.AsciiDocBlockTitle
+OfficeIMO.AsciiDoc.AsciiDocBlockTitle.Inlines.get -> OfficeIMO.AsciiDoc.AsciiDocInlineSequence!
+OfficeIMO.AsciiDoc.AsciiDocBlockTitle.Target.get -> OfficeIMO.AsciiDoc.AsciiDocBlock?
+OfficeIMO.AsciiDoc.AsciiDocBlockTitle.Title.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocBlockTitle.Title.set -> void
+OfficeIMO.AsciiDoc.AsciiDocBlockTitleFluent
+OfficeIMO.AsciiDoc.AsciiDocCallout
+OfficeIMO.AsciiDoc.AsciiDocCallout.Explanation.get -> OfficeIMO.AsciiDoc.AsciiDocListItem!
+OfficeIMO.AsciiDoc.AsciiDocCallout.MarkerOffsets.get -> System.Collections.Generic.IReadOnlyList<int>!
+OfficeIMO.AsciiDoc.AsciiDocCallout.Number.get -> int
+OfficeIMO.AsciiDoc.AsciiDocCalloutCatalog
+OfficeIMO.AsciiDoc.AsciiDocCalloutCatalog.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AsciiDoc.AsciiDocReferenceDiagnostic!>!
+OfficeIMO.AsciiDoc.AsciiDocCalloutCatalog.Groups.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AsciiDoc.AsciiDocCalloutGroup!>!
+OfficeIMO.AsciiDoc.AsciiDocCalloutGroup
+OfficeIMO.AsciiDoc.AsciiDocCalloutGroup.CodeBlock.get -> OfficeIMO.AsciiDoc.AsciiDocDelimitedBlock!
+OfficeIMO.AsciiDoc.AsciiDocCalloutGroup.ExplanationList.get -> OfficeIMO.AsciiDoc.AsciiDocListBlock!
+OfficeIMO.AsciiDoc.AsciiDocCalloutGroup.Items.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AsciiDoc.AsciiDocCallout!>!
+OfficeIMO.AsciiDoc.AsciiDocCrossReferenceInline
+OfficeIMO.AsciiDoc.AsciiDocCrossReferenceInline.Target.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocCrossReferenceInline.Target.set -> void
+OfficeIMO.AsciiDoc.AsciiDocCrossReferenceInline.Text.get -> string?
+OfficeIMO.AsciiDoc.AsciiDocCrossReferenceInline.Text.set -> void
+OfficeIMO.AsciiDoc.AsciiDocCrossReferenceInlineFluent
+OfficeIMO.AsciiDoc.AsciiDocDelimitedBlock
+OfficeIMO.AsciiDoc.AsciiDocDelimitedBlock.AdmonitionKind.get -> OfficeIMO.AsciiDoc.AsciiDocAdmonitionKind?
+OfficeIMO.AsciiDoc.AsciiDocDelimitedBlock.Body.get -> OfficeIMO.AsciiDoc.AsciiDocDocument?
+OfficeIMO.AsciiDoc.AsciiDocDelimitedBlock.ClosingText.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocDelimitedBlock.Delimiter.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocDelimitedBlock.GetBody(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.AsciiDoc.AsciiDocDocument?
+OfficeIMO.AsciiDoc.AsciiDocDelimitedBlock.IsStem.get -> bool
+OfficeIMO.AsciiDoc.AsciiDocDelimitedBlock.IsTerminated.get -> bool
+OfficeIMO.AsciiDoc.AsciiDocDelimitedBlock.Kind.get -> OfficeIMO.AsciiDoc.AsciiDocDelimitedBlockKind
+OfficeIMO.AsciiDoc.AsciiDocDelimitedBlock.OpeningText.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocDelimitedBlockFluent
+OfficeIMO.AsciiDoc.AsciiDocDelimitedBlockKind
+OfficeIMO.AsciiDoc.AsciiDocDelimitedBlockKind.Comment = 8 -> OfficeIMO.AsciiDoc.AsciiDocDelimitedBlockKind
+OfficeIMO.AsciiDoc.AsciiDocDelimitedBlockKind.Example = 2 -> OfficeIMO.AsciiDoc.AsciiDocDelimitedBlockKind
+OfficeIMO.AsciiDoc.AsciiDocDelimitedBlockKind.Listing = 0 -> OfficeIMO.AsciiDoc.AsciiDocDelimitedBlockKind
+OfficeIMO.AsciiDoc.AsciiDocDelimitedBlockKind.Literal = 1 -> OfficeIMO.AsciiDoc.AsciiDocDelimitedBlockKind
+OfficeIMO.AsciiDoc.AsciiDocDelimitedBlockKind.Open = 6 -> OfficeIMO.AsciiDoc.AsciiDocDelimitedBlockKind
+OfficeIMO.AsciiDoc.AsciiDocDelimitedBlockKind.Passthrough = 5 -> OfficeIMO.AsciiDoc.AsciiDocDelimitedBlockKind
+OfficeIMO.AsciiDoc.AsciiDocDelimitedBlockKind.Quote = 4 -> OfficeIMO.AsciiDoc.AsciiDocDelimitedBlockKind
+OfficeIMO.AsciiDoc.AsciiDocDelimitedBlockKind.Sidebar = 3 -> OfficeIMO.AsciiDoc.AsciiDocDelimitedBlockKind
+OfficeIMO.AsciiDoc.AsciiDocDelimitedBlockKind.Table = 7 -> OfficeIMO.AsciiDoc.AsciiDocDelimitedBlockKind
+OfficeIMO.AsciiDoc.AsciiDocDescriptionListBlock
+OfficeIMO.AsciiDoc.AsciiDocDescriptionListBlock.Items.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AsciiDoc.AsciiDocDescriptionListItem!>!
+OfficeIMO.AsciiDoc.AsciiDocDescriptionListItem
+OfficeIMO.AsciiDoc.AsciiDocDescriptionListItem.Depth.get -> int
+OfficeIMO.AsciiDoc.AsciiDocDescriptionListItem.Description.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocDescriptionListItem.Description.set -> void
+OfficeIMO.AsciiDoc.AsciiDocDescriptionListItem.DescriptionInlines.get -> OfficeIMO.AsciiDoc.AsciiDocInlineSequence!
+OfficeIMO.AsciiDoc.AsciiDocDescriptionListItem.IsModified.get -> bool
+OfficeIMO.AsciiDoc.AsciiDocDescriptionListItem.Marker.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocDescriptionListItem.Syntax.get -> OfficeIMO.AsciiDoc.AsciiDocSyntaxNode!
+OfficeIMO.AsciiDoc.AsciiDocDescriptionListItem.Term.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocDescriptionListItem.Term.set -> void
+OfficeIMO.AsciiDoc.AsciiDocDescriptionListItem.TermInlines.get -> OfficeIMO.AsciiDoc.AsciiDocInlineSequence!
+OfficeIMO.AsciiDoc.AsciiDocDescriptionListItemFluent
+OfficeIMO.AsciiDoc.AsciiDocDiagnostic
+OfficeIMO.AsciiDoc.AsciiDocDiagnostic.Code.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocDiagnostic.Message.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocDiagnostic.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
+OfficeIMO.AsciiDoc.AsciiDocDiagnostic.Span.get -> OfficeIMO.AsciiDoc.AsciiDocSourceSpan
+OfficeIMO.AsciiDoc.AsciiDocDirectiveContext
+OfficeIMO.AsciiDoc.AsciiDocDirectiveContext.AttributeList.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocDirectiveContext.Attributes.get -> OfficeIMO.AsciiDoc.AsciiDocDocumentAttributes!
+OfficeIMO.AsciiDoc.AsciiDocDirectiveContext.Line.get -> int
+OfficeIMO.AsciiDoc.AsciiDocDirectiveContext.Name.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocDirectiveContext.OriginalText.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocDirectiveContext.SourceName.get -> string?
+OfficeIMO.AsciiDoc.AsciiDocDirectiveContext.Target.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocDirectiveResult
+OfficeIMO.AsciiDoc.AsciiDocDirectiveResult.PreserveOriginal.get -> bool
+OfficeIMO.AsciiDoc.AsciiDocDirectiveResult.Replacement.get -> string?
+OfficeIMO.AsciiDoc.AsciiDocDocument
+OfficeIMO.AsciiDoc.AsciiDocDocument.Add(string! source, OfficeIMO.AsciiDoc.AsciiDocLoadOptions? options = null) -> OfficeIMO.AsciiDoc.AsciiDocDocument!
+OfficeIMO.AsciiDoc.AsciiDocDocument.AddHeading(int sectionLevel, string! inlineSource) -> OfficeIMO.AsciiDoc.AsciiDocDocument!
+OfficeIMO.AsciiDoc.AsciiDocDocument.AddParagraph(string! inlineSource) -> OfficeIMO.AsciiDoc.AsciiDocDocument!
+OfficeIMO.AsciiDoc.AsciiDocDocument.Blocks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AsciiDoc.AsciiDocBlock!>!
+OfficeIMO.AsciiDoc.AsciiDocDocument.BlocksOfType<TBlock>() -> System.Collections.Generic.IEnumerable<TBlock!>!
+OfficeIMO.AsciiDoc.AsciiDocDocument.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AsciiDoc.AsciiDocDiagnostic!>!
+OfficeIMO.AsciiDoc.AsciiDocDocument.Dispose() -> void
+OfficeIMO.AsciiDoc.AsciiDocDocument.FilePath.get -> string?
+OfficeIMO.AsciiDoc.AsciiDocDocument.GetAttributeEntries(int maxNestingDepth = 64, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<OfficeIMO.AsciiDoc.AsciiDocAttributeEntry!>!
+OfficeIMO.AsciiDoc.AsciiDocDocument.GetAttributes(System.Collections.Generic.IReadOnlyDictionary<string!, string!>? initialValues = null) -> OfficeIMO.AsciiDoc.AsciiDocDocumentAttributes!
+OfficeIMO.AsciiDoc.AsciiDocDocument.GetBlockContexts(System.Collections.Generic.IReadOnlyDictionary<string!, string!>? initialValues = null, bool expandAssignmentValues = true) -> System.Collections.Generic.IEnumerable<OfficeIMO.AsciiDoc.AsciiDocBlockContext!>!
+OfficeIMO.AsciiDoc.AsciiDocDocument.GetBlockContexts(System.Collections.Generic.IReadOnlyDictionary<string!, string!>? initialValues, bool expandAssignmentValues, int maxNestingDepth, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<OfficeIMO.AsciiDoc.AsciiDocBlockContext!>!
+OfficeIMO.AsciiDoc.AsciiDocDocument.HasErrors.get -> bool
+OfficeIMO.AsciiDoc.AsciiDocDocument.Insert(int index, string! source, OfficeIMO.AsciiDoc.AsciiDocLoadOptions? options = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AsciiDoc.AsciiDocBlock!>!
+OfficeIMO.AsciiDoc.AsciiDocDocument.IsModified.get -> bool
+OfficeIMO.AsciiDoc.AsciiDocDocument.Move(OfficeIMO.AsciiDoc.AsciiDocBlock! block, int index) -> OfficeIMO.AsciiDoc.AsciiDocDocument!
+OfficeIMO.AsciiDoc.AsciiDocDocument.Profile.get -> OfficeIMO.AsciiDoc.AsciiDocDocumentProfile
+OfficeIMO.AsciiDoc.AsciiDocDocument.Remove(OfficeIMO.AsciiDoc.AsciiDocBlock! block) -> bool
+OfficeIMO.AsciiDoc.AsciiDocDocument.Save(OfficeIMO.AsciiDoc.AsciiDocSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.AsciiDoc.AsciiDocDocument.Save(System.IO.Stream! stream, OfficeIMO.AsciiDoc.AsciiDocSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.AsciiDoc.AsciiDocDocument.Save(string! path, OfficeIMO.AsciiDoc.AsciiDocSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.AsciiDoc.AsciiDocDocument.SaveAsync(OfficeIMO.AsciiDoc.AsciiDocSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.AsciiDoc.AsciiDocDocument.SaveAsync(System.IO.Stream! stream, OfficeIMO.AsciiDoc.AsciiDocSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.AsciiDoc.AsciiDocDocument.SaveAsync(string! path, OfficeIMO.AsciiDoc.AsciiDocSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.AsciiDoc.AsciiDocDocument.Source.get -> OfficeIMO.AsciiDoc.AsciiDocSourceText!
+OfficeIMO.AsciiDoc.AsciiDocDocument.SyntaxTree.get -> OfficeIMO.AsciiDoc.AsciiDocSyntaxTree!
+OfficeIMO.AsciiDoc.AsciiDocDocument.ToAsciiDoc(OfficeIMO.AsciiDoc.AsciiDocSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+OfficeIMO.AsciiDoc.AsciiDocDocument.ToBytes(OfficeIMO.AsciiDoc.AsciiDocSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+OfficeIMO.AsciiDoc.AsciiDocDocumentAttributes
+OfficeIMO.AsciiDoc.AsciiDocDocumentAttributes.Apply(OfficeIMO.AsciiDoc.AsciiDocAttributeEntry! entry, bool expandReferences = false) -> OfficeIMO.AsciiDoc.AsciiDocDocumentAttributes!
+OfficeIMO.AsciiDoc.AsciiDocDocumentAttributes.Contains(string! name) -> bool
+OfficeIMO.AsciiDoc.AsciiDocDocumentAttributes.Count.get -> int
+OfficeIMO.AsciiDoc.AsciiDocDocumentAttributes.GetValueOrDefault(string! name) -> string?
+OfficeIMO.AsciiDoc.AsciiDocDocumentAttributes.TryGetValue(string! name, out string! value) -> bool
+OfficeIMO.AsciiDoc.AsciiDocDocumentAttributes.Values.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+OfficeIMO.AsciiDoc.AsciiDocDocumentProfile
+OfficeIMO.AsciiDoc.AsciiDocDocumentProfile.OfficeIMO = 0 -> OfficeIMO.AsciiDoc.AsciiDocDocumentProfile
+OfficeIMO.AsciiDoc.AsciiDocDocumentProfile.PreserveOnly = 1 -> OfficeIMO.AsciiDoc.AsciiDocDocumentProfile
+OfficeIMO.AsciiDoc.AsciiDocElementAttribute
+OfficeIMO.AsciiDoc.AsciiDocElementAttribute.Kind.get -> OfficeIMO.AsciiDoc.AsciiDocElementAttributeKind
+OfficeIMO.AsciiDoc.AsciiDocElementAttribute.Name.get -> string?
+OfficeIMO.AsciiDoc.AsciiDocElementAttribute.Position.get -> int
+OfficeIMO.AsciiDoc.AsciiDocElementAttribute.RawText.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocElementAttribute.Value.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocElementAttributeKind
+OfficeIMO.AsciiDoc.AsciiDocElementAttributeKind.Id = 2 -> OfficeIMO.AsciiDoc.AsciiDocElementAttributeKind
+OfficeIMO.AsciiDoc.AsciiDocElementAttributeKind.Named = 1 -> OfficeIMO.AsciiDoc.AsciiDocElementAttributeKind
+OfficeIMO.AsciiDoc.AsciiDocElementAttributeKind.Option = 4 -> OfficeIMO.AsciiDoc.AsciiDocElementAttributeKind
+OfficeIMO.AsciiDoc.AsciiDocElementAttributeKind.Positional = 0 -> OfficeIMO.AsciiDoc.AsciiDocElementAttributeKind
+OfficeIMO.AsciiDoc.AsciiDocElementAttributeKind.Role = 3 -> OfficeIMO.AsciiDoc.AsciiDocElementAttributeKind
+OfficeIMO.AsciiDoc.AsciiDocElementAttributes
+OfficeIMO.AsciiDoc.AsciiDocElementAttributes.Entries.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AsciiDoc.AsciiDocElementAttribute!>!
+OfficeIMO.AsciiDoc.AsciiDocElementAttributes.GetNamedValue(string! name) -> string?
+OfficeIMO.AsciiDoc.AsciiDocElementAttributes.Id.get -> string?
+OfficeIMO.AsciiDoc.AsciiDocElementAttributes.Options.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.AsciiDoc.AsciiDocElementAttributes.Roles.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.AsciiDoc.AsciiDocElementAttributes.Source.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocElementAttributes.Style.get -> string?
+OfficeIMO.AsciiDoc.AsciiDocExtensionRegistry
+OfficeIMO.AsciiDoc.AsciiDocExtensionRegistry.AsciiDocExtensionRegistry() -> void
+OfficeIMO.AsciiDoc.AsciiDocExtensionRegistry.RegisterDirective(string! name, OfficeIMO.AsciiDoc.IAsciiDocDirectiveProcessor! processor) -> OfficeIMO.AsciiDoc.AsciiDocExtensionRegistry!
+OfficeIMO.AsciiDoc.AsciiDocFootnoteInline
+OfficeIMO.AsciiDoc.AsciiDocFootnoteInline.Inlines.get -> OfficeIMO.AsciiDoc.AsciiDocInlineSequence!
+OfficeIMO.AsciiDoc.AsciiDocFormattedInline
+OfficeIMO.AsciiDoc.AsciiDocFormattedInline.Content.get -> OfficeIMO.AsciiDoc.AsciiDocInlineSequence!
+OfficeIMO.AsciiDoc.AsciiDocFormattedInline.IsUnconstrained.get -> bool
+OfficeIMO.AsciiDoc.AsciiDocFormattedInline.Marker.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocFormattedInline.Style.get -> OfficeIMO.AsciiDoc.AsciiDocInlineStyle
+OfficeIMO.AsciiDoc.AsciiDocHeading
+OfficeIMO.AsciiDoc.AsciiDocHeading.Inlines.get -> OfficeIMO.AsciiDoc.AsciiDocInlineSequence!
+OfficeIMO.AsciiDoc.AsciiDocHeading.IsDocumentTitle.get -> bool
+OfficeIMO.AsciiDoc.AsciiDocHeading.Marker.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocHeading.MarkerLevel.get -> int
+OfficeIMO.AsciiDoc.AsciiDocHeading.SectionLevel.get -> int
+OfficeIMO.AsciiDoc.AsciiDocHeading.Title.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocHeading.Title.set -> void
+OfficeIMO.AsciiDoc.AsciiDocHeadingFluent
+OfficeIMO.AsciiDoc.AsciiDocIncludeRequest
+OfficeIMO.AsciiDoc.AsciiDocIncludeRequest.Attributes.get -> OfficeIMO.AsciiDoc.AsciiDocDocumentAttributes!
+OfficeIMO.AsciiDoc.AsciiDocIncludeRequest.CancellationToken.get -> System.Threading.CancellationToken
+OfficeIMO.AsciiDoc.AsciiDocIncludeRequest.CurrentSourceName.get -> string?
+OfficeIMO.AsciiDoc.AsciiDocIncludeRequest.Depth.get -> int
+OfficeIMO.AsciiDoc.AsciiDocIncludeRequest.MaxContentLength.get -> int
+OfficeIMO.AsciiDoc.AsciiDocIncludeRequest.Target.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocIncludeResult
+OfficeIMO.AsciiDoc.AsciiDocIncludeResult.AsciiDocIncludeResult(string! content, string? sourceName = null) -> void
+OfficeIMO.AsciiDoc.AsciiDocIncludeResult.Content.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocIncludeResult.SourceName.get -> string?
+OfficeIMO.AsciiDoc.AsciiDocInline
+OfficeIMO.AsciiDoc.AsciiDocInline.OriginalText.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocInline.Span.get -> OfficeIMO.AsciiDoc.AsciiDocSourceSpan
+OfficeIMO.AsciiDoc.AsciiDocInline.Syntax.get -> OfficeIMO.AsciiDoc.AsciiDocSyntaxNode!
+OfficeIMO.AsciiDoc.AsciiDocInlineSequence
+OfficeIMO.AsciiDoc.AsciiDocInlineSequence.IsModified.get -> bool
+OfficeIMO.AsciiDoc.AsciiDocInlineSequence.Items.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AsciiDoc.AsciiDocInline!>!
+OfficeIMO.AsciiDoc.AsciiDocInlineSequence.Syntax.get -> OfficeIMO.AsciiDoc.AsciiDocSyntaxNode!
+OfficeIMO.AsciiDoc.AsciiDocInlineSequence.ToAsciiDoc() -> string!
+OfficeIMO.AsciiDoc.AsciiDocInlineStyle
+OfficeIMO.AsciiDoc.AsciiDocInlineStyle.Emphasis = 1 -> OfficeIMO.AsciiDoc.AsciiDocInlineStyle
+OfficeIMO.AsciiDoc.AsciiDocInlineStyle.Highlight = 3 -> OfficeIMO.AsciiDoc.AsciiDocInlineStyle
+OfficeIMO.AsciiDoc.AsciiDocInlineStyle.Monospace = 2 -> OfficeIMO.AsciiDoc.AsciiDocInlineStyle
+OfficeIMO.AsciiDoc.AsciiDocInlineStyle.Strong = 0 -> OfficeIMO.AsciiDoc.AsciiDocInlineStyle
+OfficeIMO.AsciiDoc.AsciiDocInlineStyle.Subscript = 4 -> OfficeIMO.AsciiDoc.AsciiDocInlineStyle
+OfficeIMO.AsciiDoc.AsciiDocInlineStyle.Superscript = 5 -> OfficeIMO.AsciiDoc.AsciiDocInlineStyle
+OfficeIMO.AsciiDoc.AsciiDocLineComment
+OfficeIMO.AsciiDoc.AsciiDocLineComment.Text.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocLineComment.Text.set -> void
+OfficeIMO.AsciiDoc.AsciiDocLineCommentFluent
+OfficeIMO.AsciiDoc.AsciiDocListBlock
+OfficeIMO.AsciiDoc.AsciiDocListBlock.Items.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AsciiDoc.AsciiDocListItem!>!
+OfficeIMO.AsciiDoc.AsciiDocListBlock.Kind.get -> OfficeIMO.AsciiDoc.AsciiDocListKind
+OfficeIMO.AsciiDoc.AsciiDocListContinuation
+OfficeIMO.AsciiDoc.AsciiDocListContinuation.AttachedBlock.get -> OfficeIMO.AsciiDoc.AsciiDocBlock?
+OfficeIMO.AsciiDoc.AsciiDocListContinuation.TargetItem.get -> OfficeIMO.AsciiDoc.AsciiDocListItem?
+OfficeIMO.AsciiDoc.AsciiDocListItem
+OfficeIMO.AsciiDoc.AsciiDocListItem.AttachedBlocks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AsciiDoc.AsciiDocBlock!>!
+OfficeIMO.AsciiDoc.AsciiDocListItem.Depth.get -> int
+OfficeIMO.AsciiDoc.AsciiDocListItem.Inlines.get -> OfficeIMO.AsciiDoc.AsciiDocInlineSequence!
+OfficeIMO.AsciiDoc.AsciiDocListItem.IsModified.get -> bool
+OfficeIMO.AsciiDoc.AsciiDocListItem.Kind.get -> OfficeIMO.AsciiDoc.AsciiDocListKind
+OfficeIMO.AsciiDoc.AsciiDocListItem.Marker.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocListItem.Syntax.get -> OfficeIMO.AsciiDoc.AsciiDocSyntaxNode!
+OfficeIMO.AsciiDoc.AsciiDocListItem.Text.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocListItem.Text.set -> void
+OfficeIMO.AsciiDoc.AsciiDocListItemFluent
+OfficeIMO.AsciiDoc.AsciiDocListKind
+OfficeIMO.AsciiDoc.AsciiDocListKind.Callout = 2 -> OfficeIMO.AsciiDoc.AsciiDocListKind
+OfficeIMO.AsciiDoc.AsciiDocListKind.Ordered = 1 -> OfficeIMO.AsciiDoc.AsciiDocListKind
+OfficeIMO.AsciiDoc.AsciiDocListKind.Unordered = 0 -> OfficeIMO.AsciiDoc.AsciiDocListKind
+OfficeIMO.AsciiDoc.AsciiDocLoadOptions
+OfficeIMO.AsciiDoc.AsciiDocLoadOptions.AsciiDocLoadOptions() -> void
+OfficeIMO.AsciiDoc.AsciiDocLoadOptions.Encoding.get -> System.Text.Encoding?
+OfficeIMO.AsciiDoc.AsciiDocLoadOptions.Encoding.set -> void
+OfficeIMO.AsciiDoc.AsciiDocLoadOptions.MaxBlockCount.get -> int?
+OfficeIMO.AsciiDoc.AsciiDocLoadOptions.MaxBlockCount.set -> void
+OfficeIMO.AsciiDoc.AsciiDocLoadOptions.MaxInlineNestingDepth.get -> int
+OfficeIMO.AsciiDoc.AsciiDocLoadOptions.MaxInlineNestingDepth.set -> void
+OfficeIMO.AsciiDoc.AsciiDocLoadOptions.MaxInlineNodeCount.get -> int
+OfficeIMO.AsciiDoc.AsciiDocLoadOptions.MaxInlineNodeCount.set -> void
+OfficeIMO.AsciiDoc.AsciiDocLoadOptions.MaxInputBytes.get -> long
+OfficeIMO.AsciiDoc.AsciiDocLoadOptions.MaxInputBytes.set -> void
+OfficeIMO.AsciiDoc.AsciiDocLoadOptions.MaxInputCharacters.get -> int?
+OfficeIMO.AsciiDoc.AsciiDocLoadOptions.MaxInputCharacters.set -> void
+OfficeIMO.AsciiDoc.AsciiDocLoadOptions.MaxTableCellCount.get -> int
+OfficeIMO.AsciiDoc.AsciiDocLoadOptions.MaxTableCellCount.set -> void
+OfficeIMO.AsciiDoc.AsciiDocLoadOptions.MaxTableColumnCount.get -> int
+OfficeIMO.AsciiDoc.AsciiDocLoadOptions.MaxTableColumnCount.set -> void
+OfficeIMO.AsciiDoc.AsciiDocLoadOptions.MaxTableSpan.get -> int
+OfficeIMO.AsciiDoc.AsciiDocLoadOptions.MaxTableSpan.set -> void
+OfficeIMO.AsciiDoc.AsciiDocLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
+OfficeIMO.AsciiDoc.AsciiDocLoadOptions.OnReport.set -> void
+OfficeIMO.AsciiDoc.AsciiDocLoadOptions.Profile.get -> OfficeIMO.AsciiDoc.AsciiDocDocumentProfile
+OfficeIMO.AsciiDoc.AsciiDocLoadOptions.Profile.set -> void
+OfficeIMO.AsciiDoc.AsciiDocLoadOptionsFluent
+OfficeIMO.AsciiDoc.AsciiDocMacroInline
+OfficeIMO.AsciiDoc.AsciiDocMacroInline.Attributes.get -> OfficeIMO.AsciiDoc.AsciiDocElementAttributes!
+OfficeIMO.AsciiDoc.AsciiDocMacroInline.Name.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocMacroInline.Name.set -> void
+OfficeIMO.AsciiDoc.AsciiDocMacroInline.Target.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocMacroInline.Target.set -> void
+OfficeIMO.AsciiDoc.AsciiDocMacroInlineFluent
+OfficeIMO.AsciiDoc.AsciiDocParagraph
+OfficeIMO.AsciiDoc.AsciiDocParagraph.Inlines.get -> OfficeIMO.AsciiDoc.AsciiDocInlineSequence!
+OfficeIMO.AsciiDoc.AsciiDocParagraph.Text.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocParagraph.Text.set -> void
+OfficeIMO.AsciiDoc.AsciiDocParagraphFluent
+OfficeIMO.AsciiDoc.AsciiDocPassthroughInline
+OfficeIMO.AsciiDoc.AsciiDocPassthroughInline.Content.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocPassthroughInline.Content.set -> void
+OfficeIMO.AsciiDoc.AsciiDocPassthroughInline.Marker.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocPassthroughInlineFluent
+OfficeIMO.AsciiDoc.AsciiDocProcessingDiagnostic
+OfficeIMO.AsciiDoc.AsciiDocProcessingDiagnostic.Code.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocProcessingDiagnostic.Line.get -> int
+OfficeIMO.AsciiDoc.AsciiDocProcessingDiagnostic.Message.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocProcessingDiagnostic.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
+OfficeIMO.AsciiDoc.AsciiDocProcessingDiagnostic.SourceName.get -> string?
+OfficeIMO.AsciiDoc.AsciiDocProcessingResult
+OfficeIMO.AsciiDoc.AsciiDocProcessingResult.Attributes.get -> OfficeIMO.AsciiDoc.AsciiDocDocumentAttributes!
+OfficeIMO.AsciiDoc.AsciiDocProcessingResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AsciiDoc.AsciiDocProcessingDiagnostic!>!
+OfficeIMO.AsciiDoc.AsciiDocProcessingResult.Document.get -> OfficeIMO.AsciiDoc.AsciiDocDocument!
+OfficeIMO.AsciiDoc.AsciiDocProcessingResult.HasErrors.get -> bool
+OfficeIMO.AsciiDoc.AsciiDocProcessingResult.ProcessedSource.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocProcessingResult.SourceDocument.get -> OfficeIMO.AsciiDoc.AsciiDocDocument!
+OfficeIMO.AsciiDoc.AsciiDocProcessingResult.SourceMap.get -> OfficeIMO.AsciiDoc.AsciiDocProcessingSourceMap!
+OfficeIMO.AsciiDoc.AsciiDocProcessingSourceMap
+OfficeIMO.AsciiDoc.AsciiDocProcessingSourceMap.Entries.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AsciiDoc.AsciiDocSourceMapping!>!
+OfficeIMO.AsciiDoc.AsciiDocProcessingSourceMap.Find(int processedOffset) -> OfficeIMO.AsciiDoc.AsciiDocSourceMapping?
+OfficeIMO.AsciiDoc.AsciiDocProcessingSourceMap.Length.get -> int
+OfficeIMO.AsciiDoc.AsciiDocProcessor
+OfficeIMO.AsciiDoc.AsciiDocProcessorOptions
+OfficeIMO.AsciiDoc.AsciiDocProcessorOptions.AsciiDocProcessorOptions() -> void
+OfficeIMO.AsciiDoc.AsciiDocProcessorOptions.Attributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>?
+OfficeIMO.AsciiDoc.AsciiDocProcessorOptions.Attributes.set -> void
+OfficeIMO.AsciiDoc.AsciiDocProcessorOptions.Extensions.get -> OfficeIMO.AsciiDoc.AsciiDocExtensionRegistry?
+OfficeIMO.AsciiDoc.AsciiDocProcessorOptions.Extensions.set -> void
+OfficeIMO.AsciiDoc.AsciiDocProcessorOptions.IncludeResolver.get -> OfficeIMO.AsciiDoc.IAsciiDocIncludeResolver?
+OfficeIMO.AsciiDoc.AsciiDocProcessorOptions.IncludeResolver.set -> void
+OfficeIMO.AsciiDoc.AsciiDocProcessorOptions.MaxExtensionInvocations.get -> int
+OfficeIMO.AsciiDoc.AsciiDocProcessorOptions.MaxExtensionInvocations.set -> void
+OfficeIMO.AsciiDoc.AsciiDocProcessorOptions.MaxIncludeCount.get -> int
+OfficeIMO.AsciiDoc.AsciiDocProcessorOptions.MaxIncludeCount.set -> void
+OfficeIMO.AsciiDoc.AsciiDocProcessorOptions.MaxIncludeDepth.get -> int
+OfficeIMO.AsciiDoc.AsciiDocProcessorOptions.MaxIncludeDepth.set -> void
+OfficeIMO.AsciiDoc.AsciiDocProcessorOptions.MaxIncludedCharacters.get -> int
+OfficeIMO.AsciiDoc.AsciiDocProcessorOptions.MaxIncludedCharacters.set -> void
+OfficeIMO.AsciiDoc.AsciiDocProcessorOptions.MaxOutputLength.get -> int
+OfficeIMO.AsciiDoc.AsciiDocProcessorOptions.MaxOutputLength.set -> void
+OfficeIMO.AsciiDoc.AsciiDocProcessorOptions.Profile.get -> OfficeIMO.AsciiDoc.AsciiDocDocumentProfile
+OfficeIMO.AsciiDoc.AsciiDocProcessorOptions.Profile.set -> void
+OfficeIMO.AsciiDoc.AsciiDocProcessorOptions.SourceName.get -> string?
+OfficeIMO.AsciiDoc.AsciiDocProcessorOptions.SourceName.set -> void
+OfficeIMO.AsciiDoc.AsciiDocProcessorOptions.UndefinedAttributeBehavior.get -> OfficeIMO.AsciiDoc.AsciiDocUndefinedAttributeBehavior
+OfficeIMO.AsciiDoc.AsciiDocProcessorOptions.UndefinedAttributeBehavior.set -> void
+OfficeIMO.AsciiDoc.AsciiDocProcessorOptionsFluent
+OfficeIMO.AsciiDoc.AsciiDocRawBlock
+OfficeIMO.AsciiDoc.AsciiDocReferenceCatalog
+OfficeIMO.AsciiDoc.AsciiDocReferenceCatalog.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AsciiDoc.AsciiDocReferenceDiagnostic!>!
+OfficeIMO.AsciiDoc.AsciiDocReferenceCatalog.Footnotes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, OfficeIMO.AsciiDoc.AsciiDocFootnoteInline!>!
+OfficeIMO.AsciiDoc.AsciiDocReferenceCatalog.GetBlockId(OfficeIMO.AsciiDoc.AsciiDocBlock! block) -> string?
+OfficeIMO.AsciiDoc.AsciiDocReferenceCatalog.GetFootnoteLabel(OfficeIMO.AsciiDoc.AsciiDocFootnoteInline! footnote) -> string?
+OfficeIMO.AsciiDoc.AsciiDocReferenceCatalog.Targets.get -> System.Collections.Generic.IReadOnlyDictionary<string!, OfficeIMO.AsciiDoc.AsciiDocReferenceTarget!>!
+OfficeIMO.AsciiDoc.AsciiDocReferenceDiagnostic
+OfficeIMO.AsciiDoc.AsciiDocReferenceDiagnostic.Code.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocReferenceDiagnostic.Message.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocReferenceDiagnostic.Span.get -> OfficeIMO.AsciiDoc.AsciiDocSourceSpan
+OfficeIMO.AsciiDoc.AsciiDocReferenceTarget
+OfficeIMO.AsciiDoc.AsciiDocReferenceTarget.Block.get -> OfficeIMO.AsciiDoc.AsciiDocBlock?
+OfficeIMO.AsciiDoc.AsciiDocReferenceTarget.Id.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocReferenceTarget.IsBibliography.get -> bool
+OfficeIMO.AsciiDoc.AsciiDocReferenceTarget.IsGenerated.get -> bool
+OfficeIMO.AsciiDoc.AsciiDocReferenceTarget.Label.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocReferenceTarget.Span.get -> OfficeIMO.AsciiDoc.AsciiDocSourceSpan
+OfficeIMO.AsciiDoc.AsciiDocRootedFileIncludeResolver
+OfficeIMO.AsciiDoc.AsciiDocRootedFileIncludeResolver.AllowSymbolicLinks.get -> bool
+OfficeIMO.AsciiDoc.AsciiDocRootedFileIncludeResolver.AllowSymbolicLinks.set -> void
+OfficeIMO.AsciiDoc.AsciiDocRootedFileIncludeResolver.AsciiDocRootedFileIncludeResolver(string! rootDirectory) -> void
+OfficeIMO.AsciiDoc.AsciiDocRootedFileIncludeResolver.Resolve(OfficeIMO.AsciiDoc.AsciiDocIncludeRequest! request) -> OfficeIMO.AsciiDoc.AsciiDocIncludeResult?
+OfficeIMO.AsciiDoc.AsciiDocSaveOptions
+OfficeIMO.AsciiDoc.AsciiDocSaveOptions.AsciiDocSaveOptions() -> void
+OfficeIMO.AsciiDoc.AsciiDocSaveOptions.Clone() -> OfficeIMO.AsciiDoc.AsciiDocSaveOptions!
+OfficeIMO.AsciiDoc.AsciiDocSaveOptions.Encoding.get -> System.Text.Encoding?
+OfficeIMO.AsciiDoc.AsciiDocSaveOptions.Encoding.set -> void
+OfficeIMO.AsciiDoc.AsciiDocSaveOptions.Mode.get -> OfficeIMO.AsciiDoc.AsciiDocWriterMode
+OfficeIMO.AsciiDoc.AsciiDocSaveOptions.Mode.set -> void
+OfficeIMO.AsciiDoc.AsciiDocSaveOptions.NewLine.get -> string?
+OfficeIMO.AsciiDoc.AsciiDocSaveOptions.NewLine.set -> void
+OfficeIMO.AsciiDoc.AsciiDocSaveOptionsFluent
+OfficeIMO.AsciiDoc.AsciiDocSourceMapping
+OfficeIMO.AsciiDoc.AsciiDocSourceMapping.GetSourcePosition(int processedOffset) -> OfficeIMO.AsciiDoc.AsciiDocSourcePosition
+OfficeIMO.AsciiDoc.AsciiDocSourceMapping.IsExact.get -> bool
+OfficeIMO.AsciiDoc.AsciiDocSourceMapping.OriginalSpan.get -> OfficeIMO.AsciiDoc.AsciiDocSourceSpan
+OfficeIMO.AsciiDoc.AsciiDocSourceMapping.ProcessedEnd.get -> int
+OfficeIMO.AsciiDoc.AsciiDocSourceMapping.ProcessedStart.get -> int
+OfficeIMO.AsciiDoc.AsciiDocSourceMapping.SourceName.get -> string?
+OfficeIMO.AsciiDoc.AsciiDocSourcePosition
+OfficeIMO.AsciiDoc.AsciiDocSourcePosition.AsciiDocSourcePosition() -> void
+OfficeIMO.AsciiDoc.AsciiDocSourcePosition.AsciiDocSourcePosition(int offset, int line, int column) -> void
+OfficeIMO.AsciiDoc.AsciiDocSourcePosition.Column.get -> int
+OfficeIMO.AsciiDoc.AsciiDocSourcePosition.Equals(OfficeIMO.AsciiDoc.AsciiDocSourcePosition other) -> bool
+OfficeIMO.AsciiDoc.AsciiDocSourcePosition.Line.get -> int
+OfficeIMO.AsciiDoc.AsciiDocSourcePosition.Offset.get -> int
+OfficeIMO.AsciiDoc.AsciiDocSourceSpan
+OfficeIMO.AsciiDoc.AsciiDocSourceSpan.AsciiDocSourceSpan() -> void
+OfficeIMO.AsciiDoc.AsciiDocSourceSpan.AsciiDocSourceSpan(OfficeIMO.AsciiDoc.AsciiDocSourcePosition start, OfficeIMO.AsciiDoc.AsciiDocSourcePosition end) -> void
+OfficeIMO.AsciiDoc.AsciiDocSourceSpan.Contains(OfficeIMO.AsciiDoc.AsciiDocSourceSpan other) -> bool
+OfficeIMO.AsciiDoc.AsciiDocSourceSpan.ContainsOffset(int offset) -> bool
+OfficeIMO.AsciiDoc.AsciiDocSourceSpan.End.get -> OfficeIMO.AsciiDoc.AsciiDocSourcePosition
+OfficeIMO.AsciiDoc.AsciiDocSourceSpan.Equals(OfficeIMO.AsciiDoc.AsciiDocSourceSpan other) -> bool
+OfficeIMO.AsciiDoc.AsciiDocSourceSpan.Length.get -> int
+OfficeIMO.AsciiDoc.AsciiDocSourceSpan.Slice(string! source) -> string!
+OfficeIMO.AsciiDoc.AsciiDocSourceSpan.Start.get -> OfficeIMO.AsciiDoc.AsciiDocSourcePosition
+OfficeIMO.AsciiDoc.AsciiDocSourceText
+OfficeIMO.AsciiDoc.AsciiDocSourceText.CreateSpan(int startOffset, int endOffset) -> OfficeIMO.AsciiDoc.AsciiDocSourceSpan
+OfficeIMO.AsciiDoc.AsciiDocSourceText.GetPosition(int offset) -> OfficeIMO.AsciiDoc.AsciiDocSourcePosition
+OfficeIMO.AsciiDoc.AsciiDocSourceText.LineCount.get -> int
+OfficeIMO.AsciiDoc.AsciiDocSourceText.PreferredLineEnding.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocSourceText.Text.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocStemInline
+OfficeIMO.AsciiDoc.AsciiDocStemInline.Expression.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocStemInline.Expression.set -> void
+OfficeIMO.AsciiDoc.AsciiDocStemInline.Notation.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocStemInlineFluent
+OfficeIMO.AsciiDoc.AsciiDocSubstitutionPlan
+OfficeIMO.AsciiDoc.AsciiDocSubstitutionPlan.Contains(OfficeIMO.AsciiDoc.AsciiDocSubstitutionType substitution) -> bool
+OfficeIMO.AsciiDoc.AsciiDocSubstitutionPlan.Group.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocSubstitutionPlan.Substitutions.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AsciiDoc.AsciiDocSubstitutionType>!
+OfficeIMO.AsciiDoc.AsciiDocSubstitutionType
+OfficeIMO.AsciiDoc.AsciiDocSubstitutionType.Attributes = 2 -> OfficeIMO.AsciiDoc.AsciiDocSubstitutionType
+OfficeIMO.AsciiDoc.AsciiDocSubstitutionType.Macros = 4 -> OfficeIMO.AsciiDoc.AsciiDocSubstitutionType
+OfficeIMO.AsciiDoc.AsciiDocSubstitutionType.PostReplacements = 5 -> OfficeIMO.AsciiDoc.AsciiDocSubstitutionType
+OfficeIMO.AsciiDoc.AsciiDocSubstitutionType.Quotes = 1 -> OfficeIMO.AsciiDoc.AsciiDocSubstitutionType
+OfficeIMO.AsciiDoc.AsciiDocSubstitutionType.Replacements = 3 -> OfficeIMO.AsciiDoc.AsciiDocSubstitutionType
+OfficeIMO.AsciiDoc.AsciiDocSubstitutionType.SpecialCharacters = 0 -> OfficeIMO.AsciiDoc.AsciiDocSubstitutionType
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.Admonition = 23 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.AdmonitionMarker = 24 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.AttributeEntry = 6 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.AttributeMarker = 7 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.AttributeName = 8 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.AttributeValue = 9 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.BlankLine = 1 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.BlockAnchor = 13 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.BlockAttributeList = 10 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.BlockAttributeListContent = 11 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.BlockContent = 32 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.BlockDelimiter = 31 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.BlockMacro = 33 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.BlockTitle = 12 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.CalloutList = 52 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.CommentBlock = 3 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.CommentLine = 2 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.DelimitedBlock = 30 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.DescriptionList = 17 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.DescriptionListItem = 18 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.DescriptionListMarker = 19 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.Document = 0 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.Heading = 4 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.HeadingMarker = 5 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.InlineAnchor = 45 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.InlineAttributeReference = 42 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.InlineCrossReference = 44 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.InlineFormatted = 40 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.InlineFormattingMarker = 41 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.InlineMacro = 43 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.InlinePassthrough = 47 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.InlineSequence = 38 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.InlineStem = 46 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.InlineText = 39 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.LineEnding = 49 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.ListContinuation = 20 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.ListItem = 21 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.ListMarker = 22 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.MacroAttributeList = 37 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.MacroName = 34 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.MacroSeparator = 35 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.MacroTarget = 36 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.OrderedList = 16 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.Paragraph = 14 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.Raw = 51 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.Table = 25 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.TableCell = 26 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.TableCellContent = 29 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.TableCellSeparator = 28 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.TableCellSpecifier = 27 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.Text = 48 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.Trivia = 50 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxKind.UnorderedList = 15 -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxNode
+OfficeIMO.AsciiDoc.AsciiDocSyntaxNode.Children.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AsciiDoc.AsciiDocSyntaxNode!>!
+OfficeIMO.AsciiDoc.AsciiDocSyntaxNode.DescendantsAndSelf() -> System.Collections.Generic.IEnumerable<OfficeIMO.AsciiDoc.AsciiDocSyntaxNode!>!
+OfficeIMO.AsciiDoc.AsciiDocSyntaxNode.FindDeepestNodeAtOffset(int offset) -> OfficeIMO.AsciiDoc.AsciiDocSyntaxNode?
+OfficeIMO.AsciiDoc.AsciiDocSyntaxNode.IndexInParent.get -> int
+OfficeIMO.AsciiDoc.AsciiDocSyntaxNode.Kind.get -> OfficeIMO.AsciiDoc.AsciiDocSyntaxKind
+OfficeIMO.AsciiDoc.AsciiDocSyntaxNode.OriginalText.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocSyntaxNode.Parent.get -> OfficeIMO.AsciiDoc.AsciiDocSyntaxNode?
+OfficeIMO.AsciiDoc.AsciiDocSyntaxNode.Span.get -> OfficeIMO.AsciiDoc.AsciiDocSourceSpan
+OfficeIMO.AsciiDoc.AsciiDocSyntaxTree
+OfficeIMO.AsciiDoc.AsciiDocSyntaxTree.IsLossless.get -> bool
+OfficeIMO.AsciiDoc.AsciiDocSyntaxTree.Root.get -> OfficeIMO.AsciiDoc.AsciiDocSyntaxNode!
+OfficeIMO.AsciiDoc.AsciiDocSyntaxTree.Source.get -> OfficeIMO.AsciiDoc.AsciiDocSourceText!
+OfficeIMO.AsciiDoc.AsciiDocTable
+OfficeIMO.AsciiDoc.AsciiDocTable.Cells.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AsciiDoc.AsciiDocTableCell!>!
+OfficeIMO.AsciiDoc.AsciiDocTable.ColumnCount.get -> int
+OfficeIMO.AsciiDoc.AsciiDocTable.Format.get -> OfficeIMO.AsciiDoc.AsciiDocTableFormat
+OfficeIMO.AsciiDoc.AsciiDocTable.IsModified.get -> bool
+OfficeIMO.AsciiDoc.AsciiDocTable.Rows.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AsciiDoc.AsciiDocTableRow!>!
+OfficeIMO.AsciiDoc.AsciiDocTable.Separator.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocTable.Syntax.get -> OfficeIMO.AsciiDoc.AsciiDocSyntaxNode!
+OfficeIMO.AsciiDoc.AsciiDocTableBlock
+OfficeIMO.AsciiDoc.AsciiDocTableBlock.Table.get -> OfficeIMO.AsciiDoc.AsciiDocTable!
+OfficeIMO.AsciiDoc.AsciiDocTableBlockFluent
+OfficeIMO.AsciiDoc.AsciiDocTableCell
+OfficeIMO.AsciiDoc.AsciiDocTableCell.Body.get -> OfficeIMO.AsciiDoc.AsciiDocDocument?
+OfficeIMO.AsciiDoc.AsciiDocTableCell.ColumnIndex.get -> int
+OfficeIMO.AsciiDoc.AsciiDocTableCell.ColumnSpan.get -> int
+OfficeIMO.AsciiDoc.AsciiDocTableCell.Content.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocTableCell.Content.set -> void
+OfficeIMO.AsciiDoc.AsciiDocTableCell.GetBody(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.AsciiDoc.AsciiDocDocument?
+OfficeIMO.AsciiDoc.AsciiDocTableCell.GetInlines(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.AsciiDoc.AsciiDocInlineSequence?
+OfficeIMO.AsciiDoc.AsciiDocTableCell.Inlines.get -> OfficeIMO.AsciiDoc.AsciiDocInlineSequence?
+OfficeIMO.AsciiDoc.AsciiDocTableCell.IsModified.get -> bool
+OfficeIMO.AsciiDoc.AsciiDocTableCell.RowIndex.get -> int
+OfficeIMO.AsciiDoc.AsciiDocTableCell.RowSpan.get -> int
+OfficeIMO.AsciiDoc.AsciiDocTableCell.Specifier.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocTableCell.Style.get -> char
+OfficeIMO.AsciiDoc.AsciiDocTableCell.Syntax.get -> OfficeIMO.AsciiDoc.AsciiDocSyntaxNode!
+OfficeIMO.AsciiDoc.AsciiDocTableCell.Value.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocTableCell.Value.set -> void
+OfficeIMO.AsciiDoc.AsciiDocTableCellFluent
+OfficeIMO.AsciiDoc.AsciiDocTableFormat
+OfficeIMO.AsciiDoc.AsciiDocTableFormat.Csv = 1 -> OfficeIMO.AsciiDoc.AsciiDocTableFormat
+OfficeIMO.AsciiDoc.AsciiDocTableFormat.Dsv = 3 -> OfficeIMO.AsciiDoc.AsciiDocTableFormat
+OfficeIMO.AsciiDoc.AsciiDocTableFormat.Psv = 0 -> OfficeIMO.AsciiDoc.AsciiDocTableFormat
+OfficeIMO.AsciiDoc.AsciiDocTableFormat.Tsv = 2 -> OfficeIMO.AsciiDoc.AsciiDocTableFormat
+OfficeIMO.AsciiDoc.AsciiDocTableRow
+OfficeIMO.AsciiDoc.AsciiDocTableRow.Cells.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.AsciiDoc.AsciiDocTableCell!>!
+OfficeIMO.AsciiDoc.AsciiDocTableRow.Index.get -> int
+OfficeIMO.AsciiDoc.AsciiDocTableRow.IsHeader.get -> bool
+OfficeIMO.AsciiDoc.AsciiDocTextInline
+OfficeIMO.AsciiDoc.AsciiDocTextInline.Text.get -> string!
+OfficeIMO.AsciiDoc.AsciiDocTextInline.Text.set -> void
+OfficeIMO.AsciiDoc.AsciiDocTextInlineFluent
+OfficeIMO.AsciiDoc.AsciiDocUndefinedAttributeBehavior
+OfficeIMO.AsciiDoc.AsciiDocUndefinedAttributeBehavior.Drop = 1 -> OfficeIMO.AsciiDoc.AsciiDocUndefinedAttributeBehavior
+OfficeIMO.AsciiDoc.AsciiDocUndefinedAttributeBehavior.Error = 2 -> OfficeIMO.AsciiDoc.AsciiDocUndefinedAttributeBehavior
+OfficeIMO.AsciiDoc.AsciiDocUndefinedAttributeBehavior.Preserve = 0 -> OfficeIMO.AsciiDoc.AsciiDocUndefinedAttributeBehavior
+OfficeIMO.AsciiDoc.AsciiDocWriterMode
+OfficeIMO.AsciiDoc.AsciiDocWriterMode.Canonical = 1 -> OfficeIMO.AsciiDoc.AsciiDocWriterMode
+OfficeIMO.AsciiDoc.AsciiDocWriterMode.Preserve = 0 -> OfficeIMO.AsciiDoc.AsciiDocWriterMode
+OfficeIMO.AsciiDoc.IAsciiDocDirectiveProcessor
+OfficeIMO.AsciiDoc.IAsciiDocDirectiveProcessor.Process(OfficeIMO.AsciiDoc.AsciiDocDirectiveContext! context) -> OfficeIMO.AsciiDoc.AsciiDocDirectiveResult!
+OfficeIMO.AsciiDoc.IAsciiDocIncludeResolver
+OfficeIMO.AsciiDoc.IAsciiDocIncludeResolver.Resolve(OfficeIMO.AsciiDoc.AsciiDocIncludeRequest! request) -> OfficeIMO.AsciiDoc.AsciiDocIncludeResult?
+override OfficeIMO.AsciiDoc.AsciiDocAdmonitionBlock.IsModified.get -> bool
+override OfficeIMO.AsciiDoc.AsciiDocBlockTitle.IsModified.get -> bool
+override OfficeIMO.AsciiDoc.AsciiDocDelimitedBlock.IsModified.get -> bool
+override OfficeIMO.AsciiDoc.AsciiDocDescriptionListBlock.IsModified.get -> bool
+override OfficeIMO.AsciiDoc.AsciiDocDiagnostic.ToString() -> string!
+override OfficeIMO.AsciiDoc.AsciiDocFootnoteInline.AttributeList.get -> string!
+override OfficeIMO.AsciiDoc.AsciiDocFootnoteInline.AttributeList.set -> void
+override OfficeIMO.AsciiDoc.AsciiDocFootnoteInline.IsModified.get -> bool
+override OfficeIMO.AsciiDoc.AsciiDocFormattedInline.IsModified.get -> bool
+override OfficeIMO.AsciiDoc.AsciiDocHeading.IsModified.get -> bool
+override OfficeIMO.AsciiDoc.AsciiDocListBlock.IsModified.get -> bool
+override OfficeIMO.AsciiDoc.AsciiDocParagraph.IsModified.get -> bool
+override OfficeIMO.AsciiDoc.AsciiDocSourcePosition.Equals(object? obj) -> bool
+override OfficeIMO.AsciiDoc.AsciiDocSourcePosition.GetHashCode() -> int
+override OfficeIMO.AsciiDoc.AsciiDocSourcePosition.ToString() -> string!
+override OfficeIMO.AsciiDoc.AsciiDocSourceSpan.Equals(object? obj) -> bool
+override OfficeIMO.AsciiDoc.AsciiDocSourceSpan.GetHashCode() -> int
+override OfficeIMO.AsciiDoc.AsciiDocSourceSpan.ToString() -> string!
+override OfficeIMO.AsciiDoc.AsciiDocTableBlock.Content.get -> string!
+override OfficeIMO.AsciiDoc.AsciiDocTableBlock.Content.set -> void
+override OfficeIMO.AsciiDoc.AsciiDocTableBlock.IsModified.get -> bool
+static OfficeIMO.AsciiDoc.AsciiDocAdmonitionBlockFluent.BlockAnchor(this OfficeIMO.AsciiDoc.AsciiDocAdmonitionBlock! asciiDocAdmonitionBlock, System.Action<OfficeIMO.AsciiDoc.AsciiDocBlockAnchor!>! configure) -> OfficeIMO.AsciiDoc.AsciiDocAdmonitionBlock!
+static OfficeIMO.AsciiDoc.AsciiDocAdmonitionBlockFluent.BlockTitle(this OfficeIMO.AsciiDoc.AsciiDocAdmonitionBlock! asciiDocAdmonitionBlock, System.Action<OfficeIMO.AsciiDoc.AsciiDocBlockTitle!>! configure) -> OfficeIMO.AsciiDoc.AsciiDocAdmonitionBlock!
+static OfficeIMO.AsciiDoc.AsciiDocAdmonitionBlockFluent.Text(this OfficeIMO.AsciiDoc.AsciiDocAdmonitionBlock! asciiDocAdmonitionBlock, string! value) -> OfficeIMO.AsciiDoc.AsciiDocAdmonitionBlock!
+static OfficeIMO.AsciiDoc.AsciiDocAnchorInlineFluent.Id(this OfficeIMO.AsciiDoc.AsciiDocAnchorInline! asciiDocAnchorInline, string! value) -> OfficeIMO.AsciiDoc.AsciiDocAnchorInline!
+static OfficeIMO.AsciiDoc.AsciiDocAnchorInlineFluent.ReferenceText(this OfficeIMO.AsciiDoc.AsciiDocAnchorInline! asciiDocAnchorInline, string? value) -> OfficeIMO.AsciiDoc.AsciiDocAnchorInline!
+static OfficeIMO.AsciiDoc.AsciiDocAttributeEntryFluent.BlockAnchor(this OfficeIMO.AsciiDoc.AsciiDocAttributeEntry! asciiDocAttributeEntry, System.Action<OfficeIMO.AsciiDoc.AsciiDocBlockAnchor!>! configure) -> OfficeIMO.AsciiDoc.AsciiDocAttributeEntry!
+static OfficeIMO.AsciiDoc.AsciiDocAttributeEntryFluent.BlockTitle(this OfficeIMO.AsciiDoc.AsciiDocAttributeEntry! asciiDocAttributeEntry, System.Action<OfficeIMO.AsciiDoc.AsciiDocBlockTitle!>! configure) -> OfficeIMO.AsciiDoc.AsciiDocAttributeEntry!
+static OfficeIMO.AsciiDoc.AsciiDocAttributeEntryFluent.Name(this OfficeIMO.AsciiDoc.AsciiDocAttributeEntry! asciiDocAttributeEntry, string! value) -> OfficeIMO.AsciiDoc.AsciiDocAttributeEntry!
+static OfficeIMO.AsciiDoc.AsciiDocAttributeEntryFluent.Unset(this OfficeIMO.AsciiDoc.AsciiDocAttributeEntry! asciiDocAttributeEntry, bool value = true) -> OfficeIMO.AsciiDoc.AsciiDocAttributeEntry!
+static OfficeIMO.AsciiDoc.AsciiDocAttributeEntryFluent.Value(this OfficeIMO.AsciiDoc.AsciiDocAttributeEntry! asciiDocAttributeEntry, string! value) -> OfficeIMO.AsciiDoc.AsciiDocAttributeEntry!
+static OfficeIMO.AsciiDoc.AsciiDocAttributeReferenceInlineFluent.Name(this OfficeIMO.AsciiDoc.AsciiDocAttributeReferenceInline! asciiDocAttributeReferenceInline, string! value) -> OfficeIMO.AsciiDoc.AsciiDocAttributeReferenceInline!
+static OfficeIMO.AsciiDoc.AsciiDocAttributeSubstitutionOptionsFluent.MaxDepth(this OfficeIMO.AsciiDoc.AsciiDocAttributeSubstitutionOptions! asciiDocAttributeSubstitutionOptions, int value) -> OfficeIMO.AsciiDoc.AsciiDocAttributeSubstitutionOptions!
+static OfficeIMO.AsciiDoc.AsciiDocAttributeSubstitutionOptionsFluent.MaxOutputLength(this OfficeIMO.AsciiDoc.AsciiDocAttributeSubstitutionOptions! asciiDocAttributeSubstitutionOptions, int value) -> OfficeIMO.AsciiDoc.AsciiDocAttributeSubstitutionOptions!
+static OfficeIMO.AsciiDoc.AsciiDocAttributeSubstitutionOptionsFluent.UndefinedAttributeBehavior(this OfficeIMO.AsciiDoc.AsciiDocAttributeSubstitutionOptions! asciiDocAttributeSubstitutionOptions, OfficeIMO.AsciiDoc.AsciiDocUndefinedAttributeBehavior value) -> OfficeIMO.AsciiDoc.AsciiDocAttributeSubstitutionOptions!
+static OfficeIMO.AsciiDoc.AsciiDocBlockAnchorFluent.BlockAnchor(this OfficeIMO.AsciiDoc.AsciiDocBlockAnchor! asciiDocBlockAnchor, System.Action<OfficeIMO.AsciiDoc.AsciiDocBlockAnchor!>! configure) -> OfficeIMO.AsciiDoc.AsciiDocBlockAnchor!
+static OfficeIMO.AsciiDoc.AsciiDocBlockAnchorFluent.BlockTitle(this OfficeIMO.AsciiDoc.AsciiDocBlockAnchor! asciiDocBlockAnchor, System.Action<OfficeIMO.AsciiDoc.AsciiDocBlockTitle!>! configure) -> OfficeIMO.AsciiDoc.AsciiDocBlockAnchor!
+static OfficeIMO.AsciiDoc.AsciiDocBlockAnchorFluent.Id(this OfficeIMO.AsciiDoc.AsciiDocBlockAnchor! asciiDocBlockAnchor, string! value) -> OfficeIMO.AsciiDoc.AsciiDocBlockAnchor!
+static OfficeIMO.AsciiDoc.AsciiDocBlockAnchorFluent.ReferenceText(this OfficeIMO.AsciiDoc.AsciiDocBlockAnchor! asciiDocBlockAnchor, string? value) -> OfficeIMO.AsciiDoc.AsciiDocBlockAnchor!
+static OfficeIMO.AsciiDoc.AsciiDocBlockAttributeListFluent.BlockAnchor(this OfficeIMO.AsciiDoc.AsciiDocBlockAttributeList! asciiDocBlockAttributeList, System.Action<OfficeIMO.AsciiDoc.AsciiDocBlockAnchor!>! configure) -> OfficeIMO.AsciiDoc.AsciiDocBlockAttributeList!
+static OfficeIMO.AsciiDoc.AsciiDocBlockAttributeListFluent.BlockTitle(this OfficeIMO.AsciiDoc.AsciiDocBlockAttributeList! asciiDocBlockAttributeList, System.Action<OfficeIMO.AsciiDoc.AsciiDocBlockTitle!>! configure) -> OfficeIMO.AsciiDoc.AsciiDocBlockAttributeList!
+static OfficeIMO.AsciiDoc.AsciiDocBlockAttributeListFluent.Content(this OfficeIMO.AsciiDoc.AsciiDocBlockAttributeList! asciiDocBlockAttributeList, string! value) -> OfficeIMO.AsciiDoc.AsciiDocBlockAttributeList!
+static OfficeIMO.AsciiDoc.AsciiDocBlockMacroFluent.AttributeList(this OfficeIMO.AsciiDoc.AsciiDocBlockMacro! asciiDocBlockMacro, string! value) -> OfficeIMO.AsciiDoc.AsciiDocBlockMacro!
+static OfficeIMO.AsciiDoc.AsciiDocBlockMacroFluent.BlockAnchor(this OfficeIMO.AsciiDoc.AsciiDocBlockMacro! asciiDocBlockMacro, System.Action<OfficeIMO.AsciiDoc.AsciiDocBlockAnchor!>! configure) -> OfficeIMO.AsciiDoc.AsciiDocBlockMacro!
+static OfficeIMO.AsciiDoc.AsciiDocBlockMacroFluent.BlockTitle(this OfficeIMO.AsciiDoc.AsciiDocBlockMacro! asciiDocBlockMacro, System.Action<OfficeIMO.AsciiDoc.AsciiDocBlockTitle!>! configure) -> OfficeIMO.AsciiDoc.AsciiDocBlockMacro!
+static OfficeIMO.AsciiDoc.AsciiDocBlockMacroFluent.Name(this OfficeIMO.AsciiDoc.AsciiDocBlockMacro! asciiDocBlockMacro, string! value) -> OfficeIMO.AsciiDoc.AsciiDocBlockMacro!
+static OfficeIMO.AsciiDoc.AsciiDocBlockMacroFluent.Target(this OfficeIMO.AsciiDoc.AsciiDocBlockMacro! asciiDocBlockMacro, string! value) -> OfficeIMO.AsciiDoc.AsciiDocBlockMacro!
+static OfficeIMO.AsciiDoc.AsciiDocBlockTitleFluent.BlockAnchor(this OfficeIMO.AsciiDoc.AsciiDocBlockTitle! asciiDocBlockTitle, System.Action<OfficeIMO.AsciiDoc.AsciiDocBlockAnchor!>! configure) -> OfficeIMO.AsciiDoc.AsciiDocBlockTitle!
+static OfficeIMO.AsciiDoc.AsciiDocBlockTitleFluent.BlockTitle(this OfficeIMO.AsciiDoc.AsciiDocBlockTitle! asciiDocBlockTitle, System.Action<OfficeIMO.AsciiDoc.AsciiDocBlockTitle!>! configure) -> OfficeIMO.AsciiDoc.AsciiDocBlockTitle!
+static OfficeIMO.AsciiDoc.AsciiDocBlockTitleFluent.Title(this OfficeIMO.AsciiDoc.AsciiDocBlockTitle! asciiDocBlockTitle, string! value) -> OfficeIMO.AsciiDoc.AsciiDocBlockTitle!
+static OfficeIMO.AsciiDoc.AsciiDocCalloutCatalog.Create(OfficeIMO.AsciiDoc.AsciiDocDocument! document, int maxNestingDepth = 64, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.AsciiDoc.AsciiDocCalloutCatalog!
+static OfficeIMO.AsciiDoc.AsciiDocCrossReferenceInlineFluent.Target(this OfficeIMO.AsciiDoc.AsciiDocCrossReferenceInline! asciiDocCrossReferenceInline, string! value) -> OfficeIMO.AsciiDoc.AsciiDocCrossReferenceInline!
+static OfficeIMO.AsciiDoc.AsciiDocCrossReferenceInlineFluent.Text(this OfficeIMO.AsciiDoc.AsciiDocCrossReferenceInline! asciiDocCrossReferenceInline, string? value) -> OfficeIMO.AsciiDoc.AsciiDocCrossReferenceInline!
+static OfficeIMO.AsciiDoc.AsciiDocDelimitedBlockFluent.BlockAnchor<TSelf>(this TSelf! asciiDocDelimitedBlock, System.Action<OfficeIMO.AsciiDoc.AsciiDocBlockAnchor!>! configure) -> TSelf!
+static OfficeIMO.AsciiDoc.AsciiDocDelimitedBlockFluent.BlockTitle<TSelf>(this TSelf! asciiDocDelimitedBlock, System.Action<OfficeIMO.AsciiDoc.AsciiDocBlockTitle!>! configure) -> TSelf!
+static OfficeIMO.AsciiDoc.AsciiDocDelimitedBlockFluent.Content<TSelf>(this TSelf! asciiDocDelimitedBlock, string! value) -> TSelf!
+static OfficeIMO.AsciiDoc.AsciiDocDescriptionListItemFluent.Description(this OfficeIMO.AsciiDoc.AsciiDocDescriptionListItem! asciiDocDescriptionListItem, string! value) -> OfficeIMO.AsciiDoc.AsciiDocDescriptionListItem!
+static OfficeIMO.AsciiDoc.AsciiDocDescriptionListItemFluent.Term(this OfficeIMO.AsciiDoc.AsciiDocDescriptionListItem! asciiDocDescriptionListItem, string! value) -> OfficeIMO.AsciiDoc.AsciiDocDescriptionListItem!
+static OfficeIMO.AsciiDoc.AsciiDocDirectiveResult.Preserve() -> OfficeIMO.AsciiDoc.AsciiDocDirectiveResult!
+static OfficeIMO.AsciiDoc.AsciiDocDirectiveResult.Remove() -> OfficeIMO.AsciiDoc.AsciiDocDirectiveResult!
+static OfficeIMO.AsciiDoc.AsciiDocDirectiveResult.Replace(string! source) -> OfficeIMO.AsciiDoc.AsciiDocDirectiveResult!
+static OfficeIMO.AsciiDoc.AsciiDocDocument.Create() -> OfficeIMO.AsciiDoc.AsciiDocDocument!
+static OfficeIMO.AsciiDoc.AsciiDocDocument.Create(System.IO.Stream! stream) -> OfficeIMO.AsciiDoc.AsciiDocDocument!
+static OfficeIMO.AsciiDoc.AsciiDocDocument.Create(string! path) -> OfficeIMO.AsciiDoc.AsciiDocDocument!
+static OfficeIMO.AsciiDoc.AsciiDocDocument.Load(System.IO.Stream! stream, OfficeIMO.AsciiDoc.AsciiDocLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.AsciiDoc.AsciiDocDocument!
+static OfficeIMO.AsciiDoc.AsciiDocDocument.Load(string! path, OfficeIMO.AsciiDoc.AsciiDocLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.AsciiDoc.AsciiDocDocument!
+static OfficeIMO.AsciiDoc.AsciiDocDocument.LoadAsync(System.IO.Stream! stream, OfficeIMO.AsciiDoc.AsciiDocLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.AsciiDoc.AsciiDocDocument!>!
+static OfficeIMO.AsciiDoc.AsciiDocDocument.LoadAsync(string! path, OfficeIMO.AsciiDoc.AsciiDocLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.AsciiDoc.AsciiDocDocument!>!
+static OfficeIMO.AsciiDoc.AsciiDocDocument.Parse(string! text, OfficeIMO.AsciiDoc.AsciiDocLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.AsciiDoc.AsciiDocDocument!
+static OfficeIMO.AsciiDoc.AsciiDocDocumentAttributes.Create(System.Collections.Generic.IReadOnlyDictionary<string!, string!>? values = null) -> OfficeIMO.AsciiDoc.AsciiDocDocumentAttributes!
+static OfficeIMO.AsciiDoc.AsciiDocHeadingFluent.BlockAnchor(this OfficeIMO.AsciiDoc.AsciiDocHeading! asciiDocHeading, System.Action<OfficeIMO.AsciiDoc.AsciiDocBlockAnchor!>! configure) -> OfficeIMO.AsciiDoc.AsciiDocHeading!
+static OfficeIMO.AsciiDoc.AsciiDocHeadingFluent.BlockTitle(this OfficeIMO.AsciiDoc.AsciiDocHeading! asciiDocHeading, System.Action<OfficeIMO.AsciiDoc.AsciiDocBlockTitle!>! configure) -> OfficeIMO.AsciiDoc.AsciiDocHeading!
+static OfficeIMO.AsciiDoc.AsciiDocHeadingFluent.Title(this OfficeIMO.AsciiDoc.AsciiDocHeading! asciiDocHeading, string! value) -> OfficeIMO.AsciiDoc.AsciiDocHeading!
+static OfficeIMO.AsciiDoc.AsciiDocInlineSequence.Parse(string! text, OfficeIMO.AsciiDoc.AsciiDocLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.AsciiDoc.AsciiDocInlineSequence!
+static OfficeIMO.AsciiDoc.AsciiDocLineCommentFluent.BlockAnchor(this OfficeIMO.AsciiDoc.AsciiDocLineComment! asciiDocLineComment, System.Action<OfficeIMO.AsciiDoc.AsciiDocBlockAnchor!>! configure) -> OfficeIMO.AsciiDoc.AsciiDocLineComment!
+static OfficeIMO.AsciiDoc.AsciiDocLineCommentFluent.BlockTitle(this OfficeIMO.AsciiDoc.AsciiDocLineComment! asciiDocLineComment, System.Action<OfficeIMO.AsciiDoc.AsciiDocBlockTitle!>! configure) -> OfficeIMO.AsciiDoc.AsciiDocLineComment!
+static OfficeIMO.AsciiDoc.AsciiDocLineCommentFluent.Text(this OfficeIMO.AsciiDoc.AsciiDocLineComment! asciiDocLineComment, string! value) -> OfficeIMO.AsciiDoc.AsciiDocLineComment!
+static OfficeIMO.AsciiDoc.AsciiDocListItemFluent.Text(this OfficeIMO.AsciiDoc.AsciiDocListItem! asciiDocListItem, string! value) -> OfficeIMO.AsciiDoc.AsciiDocListItem!
+static OfficeIMO.AsciiDoc.AsciiDocLoadOptions.CreateOfficeIMOProfile() -> OfficeIMO.AsciiDoc.AsciiDocLoadOptions!
+static OfficeIMO.AsciiDoc.AsciiDocLoadOptions.CreatePreserveOnlyProfile() -> OfficeIMO.AsciiDoc.AsciiDocLoadOptions!
+static OfficeIMO.AsciiDoc.AsciiDocLoadOptions.CreateProfile(OfficeIMO.AsciiDoc.AsciiDocDocumentProfile profile) -> OfficeIMO.AsciiDoc.AsciiDocLoadOptions!
+static OfficeIMO.AsciiDoc.AsciiDocLoadOptionsFluent.Configure(this OfficeIMO.AsciiDoc.AsciiDocLoadOptions! asciiDocLoadOptions, System.Action<OfficeIMO.AsciiDoc.AsciiDocLoadOptions!>! configure) -> OfficeIMO.AsciiDoc.AsciiDocLoadOptions!
+static OfficeIMO.AsciiDoc.AsciiDocLoadOptionsFluent.Encoding(this OfficeIMO.AsciiDoc.AsciiDocLoadOptions! asciiDocLoadOptions, System.Text.Encoding? value) -> OfficeIMO.AsciiDoc.AsciiDocLoadOptions!
+static OfficeIMO.AsciiDoc.AsciiDocLoadOptionsFluent.MaxBlockCount(this OfficeIMO.AsciiDoc.AsciiDocLoadOptions! asciiDocLoadOptions, int? value) -> OfficeIMO.AsciiDoc.AsciiDocLoadOptions!
+static OfficeIMO.AsciiDoc.AsciiDocLoadOptionsFluent.MaxInlineNestingDepth(this OfficeIMO.AsciiDoc.AsciiDocLoadOptions! asciiDocLoadOptions, int value) -> OfficeIMO.AsciiDoc.AsciiDocLoadOptions!
+static OfficeIMO.AsciiDoc.AsciiDocLoadOptionsFluent.MaxInlineNodeCount(this OfficeIMO.AsciiDoc.AsciiDocLoadOptions! asciiDocLoadOptions, int value) -> OfficeIMO.AsciiDoc.AsciiDocLoadOptions!
+static OfficeIMO.AsciiDoc.AsciiDocLoadOptionsFluent.MaxInputBytes(this OfficeIMO.AsciiDoc.AsciiDocLoadOptions! asciiDocLoadOptions, long value) -> OfficeIMO.AsciiDoc.AsciiDocLoadOptions!
+static OfficeIMO.AsciiDoc.AsciiDocLoadOptionsFluent.MaxInputCharacters(this OfficeIMO.AsciiDoc.AsciiDocLoadOptions! asciiDocLoadOptions, int? value) -> OfficeIMO.AsciiDoc.AsciiDocLoadOptions!
+static OfficeIMO.AsciiDoc.AsciiDocLoadOptionsFluent.MaxTableCellCount(this OfficeIMO.AsciiDoc.AsciiDocLoadOptions! asciiDocLoadOptions, int value) -> OfficeIMO.AsciiDoc.AsciiDocLoadOptions!
+static OfficeIMO.AsciiDoc.AsciiDocLoadOptionsFluent.MaxTableColumnCount(this OfficeIMO.AsciiDoc.AsciiDocLoadOptions! asciiDocLoadOptions, int value) -> OfficeIMO.AsciiDoc.AsciiDocLoadOptions!
+static OfficeIMO.AsciiDoc.AsciiDocLoadOptionsFluent.MaxTableSpan(this OfficeIMO.AsciiDoc.AsciiDocLoadOptions! asciiDocLoadOptions, int value) -> OfficeIMO.AsciiDoc.AsciiDocLoadOptions!
+static OfficeIMO.AsciiDoc.AsciiDocLoadOptionsFluent.Profile(this OfficeIMO.AsciiDoc.AsciiDocLoadOptions! asciiDocLoadOptions, OfficeIMO.AsciiDoc.AsciiDocDocumentProfile value) -> OfficeIMO.AsciiDoc.AsciiDocLoadOptions!
+static OfficeIMO.AsciiDoc.AsciiDocMacroInlineFluent.AttributeList<TSelf>(this TSelf! asciiDocMacroInline, string! value) -> TSelf!
+static OfficeIMO.AsciiDoc.AsciiDocMacroInlineFluent.Name<TSelf>(this TSelf! asciiDocMacroInline, string! value) -> TSelf!
+static OfficeIMO.AsciiDoc.AsciiDocMacroInlineFluent.Target<TSelf>(this TSelf! asciiDocMacroInline, string! value) -> TSelf!
+static OfficeIMO.AsciiDoc.AsciiDocParagraphFluent.BlockAnchor(this OfficeIMO.AsciiDoc.AsciiDocParagraph! asciiDocParagraph, System.Action<OfficeIMO.AsciiDoc.AsciiDocBlockAnchor!>! configure) -> OfficeIMO.AsciiDoc.AsciiDocParagraph!
+static OfficeIMO.AsciiDoc.AsciiDocParagraphFluent.BlockTitle(this OfficeIMO.AsciiDoc.AsciiDocParagraph! asciiDocParagraph, System.Action<OfficeIMO.AsciiDoc.AsciiDocBlockTitle!>! configure) -> OfficeIMO.AsciiDoc.AsciiDocParagraph!
+static OfficeIMO.AsciiDoc.AsciiDocParagraphFluent.Text(this OfficeIMO.AsciiDoc.AsciiDocParagraph! asciiDocParagraph, string! value) -> OfficeIMO.AsciiDoc.AsciiDocParagraph!
+static OfficeIMO.AsciiDoc.AsciiDocPassthroughInlineFluent.Content(this OfficeIMO.AsciiDoc.AsciiDocPassthroughInline! asciiDocPassthroughInline, string! value) -> OfficeIMO.AsciiDoc.AsciiDocPassthroughInline!
+static OfficeIMO.AsciiDoc.AsciiDocProcessor.Process(string! source, OfficeIMO.AsciiDoc.AsciiDocProcessorOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.AsciiDoc.AsciiDocProcessingResult!
+static OfficeIMO.AsciiDoc.AsciiDocProcessorOptions.CreateProfile(OfficeIMO.AsciiDoc.AsciiDocDocumentProfile profile) -> OfficeIMO.AsciiDoc.AsciiDocProcessorOptions!
+static OfficeIMO.AsciiDoc.AsciiDocProcessorOptionsFluent.Attributes(this OfficeIMO.AsciiDoc.AsciiDocProcessorOptions! asciiDocProcessorOptions, System.Collections.Generic.IReadOnlyDictionary<string!, string!>? value) -> OfficeIMO.AsciiDoc.AsciiDocProcessorOptions!
+static OfficeIMO.AsciiDoc.AsciiDocProcessorOptionsFluent.Extensions(this OfficeIMO.AsciiDoc.AsciiDocProcessorOptions! asciiDocProcessorOptions, OfficeIMO.AsciiDoc.AsciiDocExtensionRegistry? value) -> OfficeIMO.AsciiDoc.AsciiDocProcessorOptions!
+static OfficeIMO.AsciiDoc.AsciiDocProcessorOptionsFluent.IncludeResolver(this OfficeIMO.AsciiDoc.AsciiDocProcessorOptions! asciiDocProcessorOptions, OfficeIMO.AsciiDoc.IAsciiDocIncludeResolver? value) -> OfficeIMO.AsciiDoc.AsciiDocProcessorOptions!
+static OfficeIMO.AsciiDoc.AsciiDocProcessorOptionsFluent.MaxExtensionInvocations(this OfficeIMO.AsciiDoc.AsciiDocProcessorOptions! asciiDocProcessorOptions, int value) -> OfficeIMO.AsciiDoc.AsciiDocProcessorOptions!
+static OfficeIMO.AsciiDoc.AsciiDocProcessorOptionsFluent.MaxIncludeCount(this OfficeIMO.AsciiDoc.AsciiDocProcessorOptions! asciiDocProcessorOptions, int value) -> OfficeIMO.AsciiDoc.AsciiDocProcessorOptions!
+static OfficeIMO.AsciiDoc.AsciiDocProcessorOptionsFluent.MaxIncludeDepth(this OfficeIMO.AsciiDoc.AsciiDocProcessorOptions! asciiDocProcessorOptions, int value) -> OfficeIMO.AsciiDoc.AsciiDocProcessorOptions!
+static OfficeIMO.AsciiDoc.AsciiDocProcessorOptionsFluent.MaxIncludedCharacters(this OfficeIMO.AsciiDoc.AsciiDocProcessorOptions! asciiDocProcessorOptions, int value) -> OfficeIMO.AsciiDoc.AsciiDocProcessorOptions!
+static OfficeIMO.AsciiDoc.AsciiDocProcessorOptionsFluent.MaxOutputLength(this OfficeIMO.AsciiDoc.AsciiDocProcessorOptions! asciiDocProcessorOptions, int value) -> OfficeIMO.AsciiDoc.AsciiDocProcessorOptions!
+static OfficeIMO.AsciiDoc.AsciiDocProcessorOptionsFluent.Profile(this OfficeIMO.AsciiDoc.AsciiDocProcessorOptions! asciiDocProcessorOptions, OfficeIMO.AsciiDoc.AsciiDocDocumentProfile value) -> OfficeIMO.AsciiDoc.AsciiDocProcessorOptions!
+static OfficeIMO.AsciiDoc.AsciiDocProcessorOptionsFluent.SourceName(this OfficeIMO.AsciiDoc.AsciiDocProcessorOptions! asciiDocProcessorOptions, string? value) -> OfficeIMO.AsciiDoc.AsciiDocProcessorOptions!
+static OfficeIMO.AsciiDoc.AsciiDocProcessorOptionsFluent.UndefinedAttributeBehavior(this OfficeIMO.AsciiDoc.AsciiDocProcessorOptions! asciiDocProcessorOptions, OfficeIMO.AsciiDoc.AsciiDocUndefinedAttributeBehavior value) -> OfficeIMO.AsciiDoc.AsciiDocProcessorOptions!
+static OfficeIMO.AsciiDoc.AsciiDocReferenceCatalog.Create(OfficeIMO.AsciiDoc.AsciiDocDocument! document, int maxNestingDepth = 64, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.AsciiDoc.AsciiDocReferenceCatalog!
+static OfficeIMO.AsciiDoc.AsciiDocSaveOptionsFluent.Configure(this OfficeIMO.AsciiDoc.AsciiDocSaveOptions! asciiDocSaveOptions, System.Action<OfficeIMO.AsciiDoc.AsciiDocSaveOptions!>! configure) -> OfficeIMO.AsciiDoc.AsciiDocSaveOptions!
+static OfficeIMO.AsciiDoc.AsciiDocSaveOptionsFluent.Encoding(this OfficeIMO.AsciiDoc.AsciiDocSaveOptions! asciiDocSaveOptions, System.Text.Encoding? value) -> OfficeIMO.AsciiDoc.AsciiDocSaveOptions!
+static OfficeIMO.AsciiDoc.AsciiDocSaveOptionsFluent.FileConflict(this OfficeIMO.AsciiDoc.AsciiDocSaveOptions! asciiDocSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.AsciiDoc.AsciiDocSaveOptions!
+static OfficeIMO.AsciiDoc.AsciiDocSaveOptionsFluent.LossPolicy(this OfficeIMO.AsciiDoc.AsciiDocSaveOptions! asciiDocSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.AsciiDoc.AsciiDocSaveOptions!
+static OfficeIMO.AsciiDoc.AsciiDocSaveOptionsFluent.MaxOutputBytes(this OfficeIMO.AsciiDoc.AsciiDocSaveOptions! asciiDocSaveOptions, long value) -> OfficeIMO.AsciiDoc.AsciiDocSaveOptions!
+static OfficeIMO.AsciiDoc.AsciiDocSaveOptionsFluent.Mode(this OfficeIMO.AsciiDoc.AsciiDocSaveOptions! asciiDocSaveOptions, OfficeIMO.AsciiDoc.AsciiDocWriterMode value) -> OfficeIMO.AsciiDoc.AsciiDocSaveOptions!
+static OfficeIMO.AsciiDoc.AsciiDocSaveOptionsFluent.NewLine(this OfficeIMO.AsciiDoc.AsciiDocSaveOptions! asciiDocSaveOptions, string? value) -> OfficeIMO.AsciiDoc.AsciiDocSaveOptions!
+static OfficeIMO.AsciiDoc.AsciiDocSaveOptionsFluent.Progress(this OfficeIMO.AsciiDoc.AsciiDocSaveOptions! asciiDocSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.AsciiDoc.AsciiDocSaveOptions!
+static OfficeIMO.AsciiDoc.AsciiDocStemInlineFluent.Expression(this OfficeIMO.AsciiDoc.AsciiDocStemInline! asciiDocStemInline, string! value) -> OfficeIMO.AsciiDoc.AsciiDocStemInline!
+static OfficeIMO.AsciiDoc.AsciiDocTableBlockFluent.BlockAnchor(this OfficeIMO.AsciiDoc.AsciiDocTableBlock! asciiDocTableBlock, System.Action<OfficeIMO.AsciiDoc.AsciiDocBlockAnchor!>! configure) -> OfficeIMO.AsciiDoc.AsciiDocTableBlock!
+static OfficeIMO.AsciiDoc.AsciiDocTableBlockFluent.BlockTitle(this OfficeIMO.AsciiDoc.AsciiDocTableBlock! asciiDocTableBlock, System.Action<OfficeIMO.AsciiDoc.AsciiDocBlockTitle!>! configure) -> OfficeIMO.AsciiDoc.AsciiDocTableBlock!
+static OfficeIMO.AsciiDoc.AsciiDocTableCellFluent.Content(this OfficeIMO.AsciiDoc.AsciiDocTableCell! asciiDocTableCell, string! value) -> OfficeIMO.AsciiDoc.AsciiDocTableCell!
+static OfficeIMO.AsciiDoc.AsciiDocTableCellFluent.Value(this OfficeIMO.AsciiDoc.AsciiDocTableCell! asciiDocTableCell, string! value) -> OfficeIMO.AsciiDoc.AsciiDocTableCell!
+static OfficeIMO.AsciiDoc.AsciiDocTextInlineFluent.Text(this OfficeIMO.AsciiDoc.AsciiDocTextInline! asciiDocTextInline, string! value) -> OfficeIMO.AsciiDoc.AsciiDocTextInline!
+virtual OfficeIMO.AsciiDoc.AsciiDocBlock.IsModified.get -> bool
+virtual OfficeIMO.AsciiDoc.AsciiDocDelimitedBlock.Content.get -> string!
+virtual OfficeIMO.AsciiDoc.AsciiDocDelimitedBlock.Content.set -> void
+virtual OfficeIMO.AsciiDoc.AsciiDocInline.IsModified.get -> bool
+virtual OfficeIMO.AsciiDoc.AsciiDocMacroInline.AttributeList.get -> string!
+virtual OfficeIMO.AsciiDoc.AsciiDocMacroInline.AttributeList.set -> void

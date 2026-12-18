@@ -1,0 +1,8 @@
+#nullable enable
+OfficeIMO.Drawing.HarfBuzz.OfficeHarfBuzzRenderingProfile
+OfficeIMO.Drawing.HarfBuzz.OfficeHarfBuzzTextShapingProvider
+OfficeIMO.Drawing.HarfBuzz.OfficeHarfBuzzTextShapingProvider.Backend.get -> OfficeIMO.Drawing.OfficeTextShapingBackend
+OfficeIMO.Drawing.HarfBuzz.OfficeHarfBuzzTextShapingProvider.ShapeText(OfficeIMO.Drawing.OfficeTextShapingRequest! request) -> OfficeIMO.Drawing.OfficeTextShapingResult?
+static OfficeIMO.Drawing.HarfBuzz.OfficeHarfBuzzRenderingProfile.Create(OfficeIMO.Drawing.OfficeFontFaceCollection? fonts = null, string? language = null, OfficeIMO.Drawing.IOfficeRasterImageCodec? imageCodec = null) -> OfficeIMO.Drawing.OfficeRenderingProfile!
+static OfficeIMO.Drawing.HarfBuzz.OfficeHarfBuzzRenderingProfile.Default.get -> OfficeIMO.Drawing.OfficeRenderingProfile!
+static OfficeIMO.Drawing.HarfBuzz.OfficeHarfBuzzTextShapingProvider.Instance.get -> OfficeIMO.Drawing.HarfBuzz.OfficeHarfBuzzTextShapingProvider!

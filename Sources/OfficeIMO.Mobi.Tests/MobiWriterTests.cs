@@ -84,7 +84,7 @@ public sealed class MobiWriterTests {
         var second = XDocument.Parse(imported.Chapters[1].Html!);
         XElement anchor = Assert.Single(second.Descendants(), node => (string?)node.Attribute("id") == target.Fragment);
         Assert.Equal("Dernière écluse", anchor.Value);
-        Assert.Contains(imported.Resources, item => item.Properties == "cover-image" && item.Data!.SequenceEqual(cover));
+        Assert.Contains(imported.Resources, item => item.Properties == "cover-image" && item.Bytes!.SequenceEqual(cover));
     }
 
     [Fact]
@@ -212,7 +212,7 @@ public sealed class MobiWriterTests {
         var imported = EpubDocument.Load(epub, new EpubLoadOptions { IncludeRawHtml = true, IncludeResourceData = true });
         if (includeImage) {
             Assert.Contains("alt=\"Wrapped raster\"", Assert.Single(imported.Chapters).Html);
-            Assert.Contains(imported.Resources, item => item.Data?.SequenceEqual(raster) == true);
+            Assert.Contains(imported.Resources, item => item.Bytes?.SequenceEqual(raster) == true);
         } else {
             Assert.Equal("Wrapped raster", Assert.Single(imported.Chapters).Text);
         }

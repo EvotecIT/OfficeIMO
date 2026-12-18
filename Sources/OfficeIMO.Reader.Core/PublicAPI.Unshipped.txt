@@ -1,0 +1,2064 @@
+#nullable enable
+OfficeIMO.Reader.DelegateAsyncOfficeDocumentProcessor
+OfficeIMO.Reader.DelegateAsyncOfficeDocumentProcessor.DelegateAsyncOfficeDocumentProcessor(string! id, System.Func<OfficeIMO.Reader.OfficeDocumentReadResult!, OfficeIMO.Reader.OfficeDocumentProcessorContext!, System.Threading.Tasks.Task<OfficeIMO.Reader.OfficeDocumentReadResult!>!>! process) -> void
+OfficeIMO.Reader.DelegateAsyncOfficeDocumentProcessor.Id.get -> string!
+OfficeIMO.Reader.DelegateAsyncOfficeDocumentProcessor.ProcessAsync(OfficeIMO.Reader.OfficeDocumentReadResult! document, OfficeIMO.Reader.OfficeDocumentProcessorContext! context) -> System.Threading.Tasks.Task<OfficeIMO.Reader.OfficeDocumentReadResult!>!
+OfficeIMO.Reader.DelegateOfficeDocumentProcessor
+OfficeIMO.Reader.DelegateOfficeDocumentProcessor.DelegateOfficeDocumentProcessor(string! id, System.Func<OfficeIMO.Reader.OfficeDocumentReadResult!, OfficeIMO.Reader.OfficeDocumentProcessorContext!, OfficeIMO.Reader.OfficeDocumentReadResult!>! process) -> void
+OfficeIMO.Reader.DelegateOfficeDocumentProcessor.Id.get -> string!
+OfficeIMO.Reader.DelegateOfficeDocumentProcessor.Process(OfficeIMO.Reader.OfficeDocumentReadResult! document, OfficeIMO.Reader.OfficeDocumentProcessorContext! context) -> OfficeIMO.Reader.OfficeDocumentReadResult!
+OfficeIMO.Reader.IAsyncOfficeDocumentProcessor
+OfficeIMO.Reader.IAsyncOfficeDocumentProcessor.ProcessAsync(OfficeIMO.Reader.OfficeDocumentReadResult! document, OfficeIMO.Reader.OfficeDocumentProcessorContext! context) -> System.Threading.Tasks.Task<OfficeIMO.Reader.OfficeDocumentReadResult!>!
+OfficeIMO.Reader.IOfficeDocumentProcessor
+OfficeIMO.Reader.IOfficeDocumentProcessor.Id.get -> string!
+OfficeIMO.Reader.IReaderRangeTokenCounter
+OfficeIMO.Reader.IReaderRangeTokenCounter.CountTokens(string! prefix, string! source, int start, int length) -> int
+OfficeIMO.Reader.IReaderTokenCounter
+OfficeIMO.Reader.IReaderTokenCounter.CountTokens(string! text) -> int
+OfficeIMO.Reader.IReaderTokenCounter.Id.get -> string!
+OfficeIMO.Reader.ISynchronousOfficeDocumentProcessor
+OfficeIMO.Reader.ISynchronousOfficeDocumentProcessor.Process(OfficeIMO.Reader.OfficeDocumentReadResult! document, OfficeIMO.Reader.OfficeDocumentProcessorContext! context) -> OfficeIMO.Reader.OfficeDocumentReadResult!
+OfficeIMO.Reader.OfficeDocumentArtifactClassificationOptions
+OfficeIMO.Reader.OfficeDocumentArtifactClassificationOptions.BoundaryBlockCount.get -> int
+OfficeIMO.Reader.OfficeDocumentArtifactClassificationOptions.BoundaryBlockCount.set -> void
+OfficeIMO.Reader.OfficeDocumentArtifactClassificationOptions.MaxTextLength.get -> int
+OfficeIMO.Reader.OfficeDocumentArtifactClassificationOptions.MaxTextLength.set -> void
+OfficeIMO.Reader.OfficeDocumentArtifactClassificationOptions.MinimumPageOccurrences.get -> int
+OfficeIMO.Reader.OfficeDocumentArtifactClassificationOptions.MinimumPageOccurrences.set -> void
+OfficeIMO.Reader.OfficeDocumentArtifactClassificationOptions.OfficeDocumentArtifactClassificationOptions() -> void
+OfficeIMO.Reader.OfficeDocumentArtifactClassificationOptionsFluent
+OfficeIMO.Reader.OfficeDocumentArtifactClassificationProcessor
+OfficeIMO.Reader.OfficeDocumentArtifactClassificationProcessor.OfficeDocumentArtifactClassificationProcessor(OfficeIMO.Reader.OfficeDocumentArtifactClassificationOptions? options = null) -> void
+OfficeIMO.Reader.OfficeDocumentAsset
+OfficeIMO.Reader.OfficeDocumentAsset.AltText.get -> string?
+OfficeIMO.Reader.OfficeDocumentAsset.AltText.set -> void
+OfficeIMO.Reader.OfficeDocumentAsset.Extension.get -> string?
+OfficeIMO.Reader.OfficeDocumentAsset.Extension.set -> void
+OfficeIMO.Reader.OfficeDocumentAsset.FileName.get -> string?
+OfficeIMO.Reader.OfficeDocumentAsset.FileName.set -> void
+OfficeIMO.Reader.OfficeDocumentAsset.Height.get -> int?
+OfficeIMO.Reader.OfficeDocumentAsset.Height.set -> void
+OfficeIMO.Reader.OfficeDocumentAsset.Id.get -> string!
+OfficeIMO.Reader.OfficeDocumentAsset.Id.set -> void
+OfficeIMO.Reader.OfficeDocumentAsset.Kind.get -> string!
+OfficeIMO.Reader.OfficeDocumentAsset.Kind.set -> void
+OfficeIMO.Reader.OfficeDocumentAsset.Length.get -> long?
+OfficeIMO.Reader.OfficeDocumentAsset.Length.set -> void
+OfficeIMO.Reader.OfficeDocumentAsset.Location.get -> OfficeIMO.Reader.ReaderLocation!
+OfficeIMO.Reader.OfficeDocumentAsset.Location.set -> void
+OfficeIMO.Reader.OfficeDocumentAsset.MediaType.get -> string?
+OfficeIMO.Reader.OfficeDocumentAsset.MediaType.set -> void
+OfficeIMO.Reader.OfficeDocumentAsset.OfficeDocumentAsset() -> void
+OfficeIMO.Reader.OfficeDocumentAsset.PayloadBytes.get -> byte[]?
+OfficeIMO.Reader.OfficeDocumentAsset.PayloadBytes.set -> void
+OfficeIMO.Reader.OfficeDocumentAsset.PayloadHash.get -> string?
+OfficeIMO.Reader.OfficeDocumentAsset.PayloadHash.set -> void
+OfficeIMO.Reader.OfficeDocumentAsset.PayloadHashMatches(out string? actualHash) -> bool
+OfficeIMO.Reader.OfficeDocumentAsset.Region.get -> OfficeIMO.Reader.OfficeDocumentRegion?
+OfficeIMO.Reader.OfficeDocumentAsset.Region.set -> void
+OfficeIMO.Reader.OfficeDocumentAsset.SourceObjectId.get -> string?
+OfficeIMO.Reader.OfficeDocumentAsset.SourceObjectId.set -> void
+OfficeIMO.Reader.OfficeDocumentAsset.Title.get -> string?
+OfficeIMO.Reader.OfficeDocumentAsset.Title.set -> void
+OfficeIMO.Reader.OfficeDocumentAsset.Width.get -> int?
+OfficeIMO.Reader.OfficeDocumentAsset.Width.set -> void
+OfficeIMO.Reader.OfficeDocumentAssetDataUri
+OfficeIMO.Reader.OfficeDocumentAssetDataUriOptions
+OfficeIMO.Reader.OfficeDocumentAssetDataUriOptions.MaxInlineBytes.get -> long?
+OfficeIMO.Reader.OfficeDocumentAssetDataUriOptions.MaxInlineBytes.set -> void
+OfficeIMO.Reader.OfficeDocumentAssetDataUriOptions.OfficeDocumentAssetDataUriOptions() -> void
+OfficeIMO.Reader.OfficeDocumentAssetDataUriOptions.Predicate.get -> System.Func<OfficeIMO.Reader.OfficeDocumentAsset!, bool>?
+OfficeIMO.Reader.OfficeDocumentAssetDataUriOptions.Predicate.set -> void
+OfficeIMO.Reader.OfficeDocumentAssetDataUriOptionsFluent
+OfficeIMO.Reader.OfficeDocumentAssetFilterProcessor
+OfficeIMO.Reader.OfficeDocumentAssetFilterProcessor.OfficeDocumentAssetFilterProcessor(System.Func<OfficeIMO.Reader.OfficeDocumentAsset!, bool>! predicate) -> void
+OfficeIMO.Reader.OfficeDocumentAssetMaterializationOptions
+OfficeIMO.Reader.OfficeDocumentAssetMaterializationOptions.CreateDirectory.get -> bool
+OfficeIMO.Reader.OfficeDocumentAssetMaterializationOptions.CreateDirectory.set -> void
+OfficeIMO.Reader.OfficeDocumentAssetMaterializationOptions.FileConflict.get -> OfficeIMO.OfficeFileConflictPolicy
+OfficeIMO.Reader.OfficeDocumentAssetMaterializationOptions.FileConflict.set -> void
+OfficeIMO.Reader.OfficeDocumentAssetMaterializationOptions.OfficeDocumentAssetMaterializationOptions() -> void
+OfficeIMO.Reader.OfficeDocumentAssetMaterializationOptions.Predicate.get -> System.Func<OfficeIMO.Reader.OfficeDocumentAsset!, bool>?
+OfficeIMO.Reader.OfficeDocumentAssetMaterializationOptions.Predicate.set -> void
+OfficeIMO.Reader.OfficeDocumentAssetMaterializationOptions.ValidatePayloadHash.get -> bool
+OfficeIMO.Reader.OfficeDocumentAssetMaterializationOptions.ValidatePayloadHash.set -> void
+OfficeIMO.Reader.OfficeDocumentAssetMaterializationOptionsFluent
+OfficeIMO.Reader.OfficeDocumentAssetMaterializer
+OfficeIMO.Reader.OfficeDocumentBlock
+OfficeIMO.Reader.OfficeDocumentBlock.Id.get -> string!
+OfficeIMO.Reader.OfficeDocumentBlock.Id.set -> void
+OfficeIMO.Reader.OfficeDocumentBlock.Kind.get -> string!
+OfficeIMO.Reader.OfficeDocumentBlock.Kind.set -> void
+OfficeIMO.Reader.OfficeDocumentBlock.Level.get -> int?
+OfficeIMO.Reader.OfficeDocumentBlock.Level.set -> void
+OfficeIMO.Reader.OfficeDocumentBlock.ListId.get -> string?
+OfficeIMO.Reader.OfficeDocumentBlock.ListId.set -> void
+OfficeIMO.Reader.OfficeDocumentBlock.ListIndex.get -> int?
+OfficeIMO.Reader.OfficeDocumentBlock.ListIndex.set -> void
+OfficeIMO.Reader.OfficeDocumentBlock.Location.get -> OfficeIMO.Reader.ReaderLocation!
+OfficeIMO.Reader.OfficeDocumentBlock.Location.set -> void
+OfficeIMO.Reader.OfficeDocumentBlock.Marker.get -> string?
+OfficeIMO.Reader.OfficeDocumentBlock.Marker.set -> void
+OfficeIMO.Reader.OfficeDocumentBlock.OfficeDocumentBlock() -> void
+OfficeIMO.Reader.OfficeDocumentBlock.Recognition.get -> OfficeIMO.Reader.OfficeDocumentRecognitionEvidence?
+OfficeIMO.Reader.OfficeDocumentBlock.Recognition.set -> void
+OfficeIMO.Reader.OfficeDocumentBlock.Region.get -> OfficeIMO.Reader.OfficeDocumentRegion?
+OfficeIMO.Reader.OfficeDocumentBlock.Region.set -> void
+OfficeIMO.Reader.OfficeDocumentBlock.Text.get -> string!
+OfficeIMO.Reader.OfficeDocumentBlock.Text.set -> void
+OfficeIMO.Reader.OfficeDocumentBlockNormalizationOptions
+OfficeIMO.Reader.OfficeDocumentBlockNormalizationOptions.NormalizeKinds.get -> bool
+OfficeIMO.Reader.OfficeDocumentBlockNormalizationOptions.NormalizeKinds.set -> void
+OfficeIMO.Reader.OfficeDocumentBlockNormalizationOptions.NormalizeLevels.get -> bool
+OfficeIMO.Reader.OfficeDocumentBlockNormalizationOptions.NormalizeLevels.set -> void
+OfficeIMO.Reader.OfficeDocumentBlockNormalizationOptions.OfficeDocumentBlockNormalizationOptions() -> void
+OfficeIMO.Reader.OfficeDocumentBlockNormalizationOptions.TrimMarkers.get -> bool
+OfficeIMO.Reader.OfficeDocumentBlockNormalizationOptions.TrimMarkers.set -> void
+OfficeIMO.Reader.OfficeDocumentBlockNormalizationOptions.TrimText.get -> bool
+OfficeIMO.Reader.OfficeDocumentBlockNormalizationOptions.TrimText.set -> void
+OfficeIMO.Reader.OfficeDocumentBlockNormalizationOptionsFluent
+OfficeIMO.Reader.OfficeDocumentBlockNormalizationProcessor
+OfficeIMO.Reader.OfficeDocumentBlockNormalizationProcessor.OfficeDocumentBlockNormalizationProcessor(OfficeIMO.Reader.OfficeDocumentBlockNormalizationOptions? options = null) -> void
+OfficeIMO.Reader.OfficeDocumentContentItem
+OfficeIMO.Reader.OfficeDocumentContentItem.Block.get -> OfficeIMO.Reader.OfficeDocumentBlock?
+OfficeIMO.Reader.OfficeDocumentContentItem.Chunk.get -> OfficeIMO.Reader.ReaderChunk?
+OfficeIMO.Reader.OfficeDocumentContentItem.Location.get -> OfficeIMO.Reader.ReaderLocation?
+OfficeIMO.Reader.OfficeDocumentContentItem.Table.get -> OfficeIMO.Reader.ReaderTable?
+OfficeIMO.Reader.OfficeDocumentDiagnostic
+OfficeIMO.Reader.OfficeDocumentDiagnostic.Attributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+OfficeIMO.Reader.OfficeDocumentDiagnostic.Attributes.set -> void
+OfficeIMO.Reader.OfficeDocumentDiagnostic.Category.get -> OfficeIMO.Reader.OfficeDocumentDiagnosticCategory
+OfficeIMO.Reader.OfficeDocumentDiagnostic.Category.set -> void
+OfficeIMO.Reader.OfficeDocumentDiagnostic.Code.get -> string!
+OfficeIMO.Reader.OfficeDocumentDiagnostic.Code.set -> void
+OfficeIMO.Reader.OfficeDocumentDiagnostic.IsRecoverable.get -> bool?
+OfficeIMO.Reader.OfficeDocumentDiagnostic.IsRecoverable.set -> void
+OfficeIMO.Reader.OfficeDocumentDiagnostic.Location.get -> OfficeIMO.Reader.ReaderLocation?
+OfficeIMO.Reader.OfficeDocumentDiagnostic.Location.set -> void
+OfficeIMO.Reader.OfficeDocumentDiagnostic.Message.get -> string!
+OfficeIMO.Reader.OfficeDocumentDiagnostic.Message.set -> void
+OfficeIMO.Reader.OfficeDocumentDiagnostic.OfficeDocumentDiagnostic() -> void
+OfficeIMO.Reader.OfficeDocumentDiagnostic.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
+OfficeIMO.Reader.OfficeDocumentDiagnostic.Severity.set -> void
+OfficeIMO.Reader.OfficeDocumentDiagnostic.Source.get -> string?
+OfficeIMO.Reader.OfficeDocumentDiagnostic.Source.set -> void
+OfficeIMO.Reader.OfficeDocumentDiagnosticCategory
+OfficeIMO.Reader.OfficeDocumentDiagnosticCategory.Adapter = 8 -> OfficeIMO.Reader.OfficeDocumentDiagnosticCategory
+OfficeIMO.Reader.OfficeDocumentDiagnosticCategory.Content = 4 -> OfficeIMO.Reader.OfficeDocumentDiagnosticCategory
+OfficeIMO.Reader.OfficeDocumentDiagnosticCategory.Detection = 1 -> OfficeIMO.Reader.OfficeDocumentDiagnosticCategory
+OfficeIMO.Reader.OfficeDocumentDiagnosticCategory.General = 0 -> OfficeIMO.Reader.OfficeDocumentDiagnosticCategory
+OfficeIMO.Reader.OfficeDocumentDiagnosticCategory.Input = 2 -> OfficeIMO.Reader.OfficeDocumentDiagnosticCategory
+OfficeIMO.Reader.OfficeDocumentDiagnosticCategory.Limit = 7 -> OfficeIMO.Reader.OfficeDocumentDiagnosticCategory
+OfficeIMO.Reader.OfficeDocumentDiagnosticCategory.Ocr = 6 -> OfficeIMO.Reader.OfficeDocumentDiagnosticCategory
+OfficeIMO.Reader.OfficeDocumentDiagnosticCategory.Parsing = 3 -> OfficeIMO.Reader.OfficeDocumentDiagnosticCategory
+OfficeIMO.Reader.OfficeDocumentDiagnosticCategory.Security = 5 -> OfficeIMO.Reader.OfficeDocumentDiagnosticCategory
+OfficeIMO.Reader.OfficeDocumentFormField
+OfficeIMO.Reader.OfficeDocumentFormField.Id.get -> string!
+OfficeIMO.Reader.OfficeDocumentFormField.Id.set -> void
+OfficeIMO.Reader.OfficeDocumentFormField.IsReadOnly.get -> bool
+OfficeIMO.Reader.OfficeDocumentFormField.IsReadOnly.set -> void
+OfficeIMO.Reader.OfficeDocumentFormField.IsRequired.get -> bool
+OfficeIMO.Reader.OfficeDocumentFormField.IsRequired.set -> void
+OfficeIMO.Reader.OfficeDocumentFormField.Kind.get -> string!
+OfficeIMO.Reader.OfficeDocumentFormField.Kind.set -> void
+OfficeIMO.Reader.OfficeDocumentFormField.Location.get -> OfficeIMO.Reader.ReaderLocation!
+OfficeIMO.Reader.OfficeDocumentFormField.Location.set -> void
+OfficeIMO.Reader.OfficeDocumentFormField.Name.get -> string?
+OfficeIMO.Reader.OfficeDocumentFormField.Name.set -> void
+OfficeIMO.Reader.OfficeDocumentFormField.OfficeDocumentFormField() -> void
+OfficeIMO.Reader.OfficeDocumentFormField.Region.get -> OfficeIMO.Reader.OfficeDocumentRegion?
+OfficeIMO.Reader.OfficeDocumentFormField.Region.set -> void
+OfficeIMO.Reader.OfficeDocumentFormField.Value.get -> string?
+OfficeIMO.Reader.OfficeDocumentFormField.Value.set -> void
+OfficeIMO.Reader.OfficeDocumentInspectionCategories
+OfficeIMO.Reader.OfficeDocumentLink
+OfficeIMO.Reader.OfficeDocumentLink.DestinationBottom.get -> double?
+OfficeIMO.Reader.OfficeDocumentLink.DestinationBottom.set -> void
+OfficeIMO.Reader.OfficeDocumentLink.DestinationLeft.get -> double?
+OfficeIMO.Reader.OfficeDocumentLink.DestinationLeft.set -> void
+OfficeIMO.Reader.OfficeDocumentLink.DestinationMode.get -> string?
+OfficeIMO.Reader.OfficeDocumentLink.DestinationMode.set -> void
+OfficeIMO.Reader.OfficeDocumentLink.DestinationName.get -> string?
+OfficeIMO.Reader.OfficeDocumentLink.DestinationName.set -> void
+OfficeIMO.Reader.OfficeDocumentLink.DestinationPageNumber.get -> int?
+OfficeIMO.Reader.OfficeDocumentLink.DestinationPageNumber.set -> void
+OfficeIMO.Reader.OfficeDocumentLink.DestinationRight.get -> double?
+OfficeIMO.Reader.OfficeDocumentLink.DestinationRight.set -> void
+OfficeIMO.Reader.OfficeDocumentLink.DestinationTop.get -> double?
+OfficeIMO.Reader.OfficeDocumentLink.DestinationTop.set -> void
+OfficeIMO.Reader.OfficeDocumentLink.Id.get -> string!
+OfficeIMO.Reader.OfficeDocumentLink.Id.set -> void
+OfficeIMO.Reader.OfficeDocumentLink.Kind.get -> string!
+OfficeIMO.Reader.OfficeDocumentLink.Kind.set -> void
+OfficeIMO.Reader.OfficeDocumentLink.Location.get -> OfficeIMO.Reader.ReaderLocation!
+OfficeIMO.Reader.OfficeDocumentLink.Location.set -> void
+OfficeIMO.Reader.OfficeDocumentLink.NamedAction.get -> string?
+OfficeIMO.Reader.OfficeDocumentLink.NamedAction.set -> void
+OfficeIMO.Reader.OfficeDocumentLink.OfficeDocumentLink() -> void
+OfficeIMO.Reader.OfficeDocumentLink.Region.get -> OfficeIMO.Reader.OfficeDocumentRegion?
+OfficeIMO.Reader.OfficeDocumentLink.Region.set -> void
+OfficeIMO.Reader.OfficeDocumentLink.RemoteDestinationBottom.get -> double?
+OfficeIMO.Reader.OfficeDocumentLink.RemoteDestinationBottom.set -> void
+OfficeIMO.Reader.OfficeDocumentLink.RemoteDestinationLeft.get -> double?
+OfficeIMO.Reader.OfficeDocumentLink.RemoteDestinationLeft.set -> void
+OfficeIMO.Reader.OfficeDocumentLink.RemoteDestinationMode.get -> string?
+OfficeIMO.Reader.OfficeDocumentLink.RemoteDestinationMode.set -> void
+OfficeIMO.Reader.OfficeDocumentLink.RemoteDestinationName.get -> string?
+OfficeIMO.Reader.OfficeDocumentLink.RemoteDestinationName.set -> void
+OfficeIMO.Reader.OfficeDocumentLink.RemoteDestinationPageNumber.get -> int?
+OfficeIMO.Reader.OfficeDocumentLink.RemoteDestinationPageNumber.set -> void
+OfficeIMO.Reader.OfficeDocumentLink.RemoteDestinationRight.get -> double?
+OfficeIMO.Reader.OfficeDocumentLink.RemoteDestinationRight.set -> void
+OfficeIMO.Reader.OfficeDocumentLink.RemoteDestinationTop.get -> double?
+OfficeIMO.Reader.OfficeDocumentLink.RemoteDestinationTop.set -> void
+OfficeIMO.Reader.OfficeDocumentLink.RemoteFile.get -> string?
+OfficeIMO.Reader.OfficeDocumentLink.RemoteFile.set -> void
+OfficeIMO.Reader.OfficeDocumentLink.Text.get -> string?
+OfficeIMO.Reader.OfficeDocumentLink.Text.set -> void
+OfficeIMO.Reader.OfficeDocumentLink.Uri.get -> string?
+OfficeIMO.Reader.OfficeDocumentLink.Uri.set -> void
+OfficeIMO.Reader.OfficeDocumentLinkNormalizationProcessor
+OfficeIMO.Reader.OfficeDocumentLinkNormalizationProcessor.OfficeDocumentLinkNormalizationProcessor() -> void
+OfficeIMO.Reader.OfficeDocumentMaterializedAsset
+OfficeIMO.Reader.OfficeDocumentMaterializedAsset.Asset.get -> OfficeIMO.Reader.OfficeDocumentAsset!
+OfficeIMO.Reader.OfficeDocumentMaterializedAsset.Asset.set -> void
+OfficeIMO.Reader.OfficeDocumentMaterializedAsset.FileName.get -> string?
+OfficeIMO.Reader.OfficeDocumentMaterializedAsset.FileName.set -> void
+OfficeIMO.Reader.OfficeDocumentMaterializedAsset.OfficeDocumentMaterializedAsset() -> void
+OfficeIMO.Reader.OfficeDocumentMaterializedAsset.Path.get -> string?
+OfficeIMO.Reader.OfficeDocumentMaterializedAsset.Path.set -> void
+OfficeIMO.Reader.OfficeDocumentMaterializedAsset.SkippedReason.get -> string?
+OfficeIMO.Reader.OfficeDocumentMaterializedAsset.SkippedReason.set -> void
+OfficeIMO.Reader.OfficeDocumentMaterializedAsset.Written.get -> bool
+OfficeIMO.Reader.OfficeDocumentMaterializedAsset.Written.set -> void
+OfficeIMO.Reader.OfficeDocumentMetadataEntry
+OfficeIMO.Reader.OfficeDocumentMetadataEntry.Attributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+OfficeIMO.Reader.OfficeDocumentMetadataEntry.Attributes.set -> void
+OfficeIMO.Reader.OfficeDocumentMetadataEntry.Category.get -> string!
+OfficeIMO.Reader.OfficeDocumentMetadataEntry.Category.set -> void
+OfficeIMO.Reader.OfficeDocumentMetadataEntry.Id.get -> string!
+OfficeIMO.Reader.OfficeDocumentMetadataEntry.Id.set -> void
+OfficeIMO.Reader.OfficeDocumentMetadataEntry.Location.get -> OfficeIMO.Reader.ReaderLocation?
+OfficeIMO.Reader.OfficeDocumentMetadataEntry.Location.set -> void
+OfficeIMO.Reader.OfficeDocumentMetadataEntry.Name.get -> string!
+OfficeIMO.Reader.OfficeDocumentMetadataEntry.Name.set -> void
+OfficeIMO.Reader.OfficeDocumentMetadataEntry.OfficeDocumentMetadataEntry() -> void
+OfficeIMO.Reader.OfficeDocumentMetadataEntry.SourceObjectId.get -> string?
+OfficeIMO.Reader.OfficeDocumentMetadataEntry.SourceObjectId.set -> void
+OfficeIMO.Reader.OfficeDocumentMetadataEntry.Value.get -> string?
+OfficeIMO.Reader.OfficeDocumentMetadataEntry.Value.set -> void
+OfficeIMO.Reader.OfficeDocumentMetadataEntry.ValueType.get -> string?
+OfficeIMO.Reader.OfficeDocumentMetadataEntry.ValueType.set -> void
+OfficeIMO.Reader.OfficeDocumentNestedResult
+OfficeIMO.Reader.OfficeDocumentNestedResult.Document.get -> OfficeIMO.Reader.OfficeDocumentReadResult!
+OfficeIMO.Reader.OfficeDocumentNestedResult.Document.set -> void
+OfficeIMO.Reader.OfficeDocumentNestedResult.OfficeDocumentNestedResult() -> void
+OfficeIMO.Reader.OfficeDocumentNestedResult.Path.get -> string!
+OfficeIMO.Reader.OfficeDocumentNestedResult.Path.set -> void
+OfficeIMO.Reader.OfficeDocumentOcrCandidate
+OfficeIMO.Reader.OfficeDocumentOcrCandidate.AssetId.get -> string?
+OfficeIMO.Reader.OfficeDocumentOcrCandidate.AssetId.set -> void
+OfficeIMO.Reader.OfficeDocumentOcrCandidate.Confidence.get -> double?
+OfficeIMO.Reader.OfficeDocumentOcrCandidate.Confidence.set -> void
+OfficeIMO.Reader.OfficeDocumentOcrCandidate.Id.get -> string!
+OfficeIMO.Reader.OfficeDocumentOcrCandidate.Id.set -> void
+OfficeIMO.Reader.OfficeDocumentOcrCandidate.ImageCount.get -> int?
+OfficeIMO.Reader.OfficeDocumentOcrCandidate.ImageCount.set -> void
+OfficeIMO.Reader.OfficeDocumentOcrCandidate.Kind.get -> string!
+OfficeIMO.Reader.OfficeDocumentOcrCandidate.Kind.set -> void
+OfficeIMO.Reader.OfficeDocumentOcrCandidate.Location.get -> OfficeIMO.Reader.ReaderLocation!
+OfficeIMO.Reader.OfficeDocumentOcrCandidate.Location.set -> void
+OfficeIMO.Reader.OfficeDocumentOcrCandidate.OfficeDocumentOcrCandidate() -> void
+OfficeIMO.Reader.OfficeDocumentOcrCandidate.Reason.get -> string?
+OfficeIMO.Reader.OfficeDocumentOcrCandidate.Reason.set -> void
+OfficeIMO.Reader.OfficeDocumentOcrCandidate.Region.get -> OfficeIMO.Reader.OfficeDocumentRegion?
+OfficeIMO.Reader.OfficeDocumentOcrCandidate.Region.set -> void
+OfficeIMO.Reader.OfficeDocumentOcrCandidate.TextBlockCount.get -> int?
+OfficeIMO.Reader.OfficeDocumentOcrCandidate.TextBlockCount.set -> void
+OfficeIMO.Reader.OfficeDocumentPage
+OfficeIMO.Reader.OfficeDocumentPage.Assets.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.OfficeDocumentAsset!>!
+OfficeIMO.Reader.OfficeDocumentPage.Assets.set -> void
+OfficeIMO.Reader.OfficeDocumentPage.Blocks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.OfficeDocumentBlock!>!
+OfficeIMO.Reader.OfficeDocumentPage.Blocks.set -> void
+OfficeIMO.Reader.OfficeDocumentPage.Forms.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.OfficeDocumentFormField!>!
+OfficeIMO.Reader.OfficeDocumentPage.Forms.set -> void
+OfficeIMO.Reader.OfficeDocumentPage.Height.get -> double?
+OfficeIMO.Reader.OfficeDocumentPage.Height.set -> void
+OfficeIMO.Reader.OfficeDocumentPage.Links.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.OfficeDocumentLink!>!
+OfficeIMO.Reader.OfficeDocumentPage.Links.set -> void
+OfficeIMO.Reader.OfficeDocumentPage.Location.get -> OfficeIMO.Reader.ReaderLocation!
+OfficeIMO.Reader.OfficeDocumentPage.Location.set -> void
+OfficeIMO.Reader.OfficeDocumentPage.Name.get -> string?
+OfficeIMO.Reader.OfficeDocumentPage.Name.set -> void
+OfficeIMO.Reader.OfficeDocumentPage.Number.get -> int?
+OfficeIMO.Reader.OfficeDocumentPage.Number.set -> void
+OfficeIMO.Reader.OfficeDocumentPage.OcrCandidates.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.OfficeDocumentOcrCandidate!>!
+OfficeIMO.Reader.OfficeDocumentPage.OcrCandidates.set -> void
+OfficeIMO.Reader.OfficeDocumentPage.OfficeDocumentPage() -> void
+OfficeIMO.Reader.OfficeDocumentPage.ResolvedLocation.get -> OfficeIMO.Reader.ReaderLocation!
+OfficeIMO.Reader.OfficeDocumentPage.RotationDegrees.get -> int?
+OfficeIMO.Reader.OfficeDocumentPage.RotationDegrees.set -> void
+OfficeIMO.Reader.OfficeDocumentPage.Tables.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderTable!>!
+OfficeIMO.Reader.OfficeDocumentPage.Tables.set -> void
+OfficeIMO.Reader.OfficeDocumentPage.Width.get -> double?
+OfficeIMO.Reader.OfficeDocumentPage.Width.set -> void
+OfficeIMO.Reader.OfficeDocumentPageLocation
+OfficeIMO.Reader.OfficeDocumentPageLocation.Display.get -> string!
+OfficeIMO.Reader.OfficeDocumentPageLocation.Number.get -> int?
+OfficeIMO.Reader.OfficeDocumentPageLocation.Page.get -> OfficeIMO.Reader.OfficeDocumentPage!
+OfficeIMO.Reader.OfficeDocumentPageLocation.Provenance.get -> OfficeIMO.Reader.OfficeDocumentPageProvenance
+OfficeIMO.Reader.OfficeDocumentPageLocation.Regions.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.OfficeDocumentRegion!>!
+OfficeIMO.Reader.OfficeDocumentPageLocation.TotalPageCount.get -> int
+OfficeIMO.Reader.OfficeDocumentPageMarkdown
+OfficeIMO.Reader.OfficeDocumentPageMarkdown.Markdown.get -> string!
+OfficeIMO.Reader.OfficeDocumentPageMarkdown.Page.get -> OfficeIMO.Reader.OfficeDocumentPage!
+OfficeIMO.Reader.OfficeDocumentPageMarkdown.Provenance.get -> OfficeIMO.Reader.OfficeDocumentPageProvenance
+OfficeIMO.Reader.OfficeDocumentPageMarkdown.TotalPageCount.get -> int
+OfficeIMO.Reader.OfficeDocumentPageMarkdownOptions
+OfficeIMO.Reader.OfficeDocumentPageMarkdownOptions.IncludePageMarkers.get -> bool
+OfficeIMO.Reader.OfficeDocumentPageMarkdownOptions.IncludePageMarkers.set -> void
+OfficeIMO.Reader.OfficeDocumentPageMarkdownOptions.OfficeDocumentPageMarkdownOptions() -> void
+OfficeIMO.Reader.OfficeDocumentPageMarkdownOptionsFluent
+OfficeIMO.Reader.OfficeDocumentPageProvenance
+OfficeIMO.Reader.OfficeDocumentPageProvenance.Computed = 2 -> OfficeIMO.Reader.OfficeDocumentPageProvenance
+OfficeIMO.Reader.OfficeDocumentPageProvenance.ExplicitBreak = 3 -> OfficeIMO.Reader.OfficeDocumentPageProvenance
+OfficeIMO.Reader.OfficeDocumentPageProvenance.LogicalContainer = 4 -> OfficeIMO.Reader.OfficeDocumentPageProvenance
+OfficeIMO.Reader.OfficeDocumentPageProvenance.Native = 1 -> OfficeIMO.Reader.OfficeDocumentPageProvenance
+OfficeIMO.Reader.OfficeDocumentPageProvenance.Unknown = 0 -> OfficeIMO.Reader.OfficeDocumentPageProvenance
+OfficeIMO.Reader.OfficeDocumentPageText
+OfficeIMO.Reader.OfficeDocumentPageText.Page.get -> OfficeIMO.Reader.OfficeDocumentPage!
+OfficeIMO.Reader.OfficeDocumentPageText.Provenance.get -> OfficeIMO.Reader.OfficeDocumentPageProvenance
+OfficeIMO.Reader.OfficeDocumentPageText.Text.get -> string!
+OfficeIMO.Reader.OfficeDocumentPageText.TotalPageCount.get -> int
+OfficeIMO.Reader.OfficeDocumentProcessingOptions
+OfficeIMO.Reader.OfficeDocumentProcessingOptions.FailureBehavior.get -> OfficeIMO.Reader.OfficeDocumentProcessorFailureBehavior
+OfficeIMO.Reader.OfficeDocumentProcessingOptions.FailureBehavior.set -> void
+OfficeIMO.Reader.OfficeDocumentProcessingOptions.OfficeDocumentProcessingOptions() -> void
+OfficeIMO.Reader.OfficeDocumentProcessingOptionsFluent
+OfficeIMO.Reader.OfficeDocumentProcessingResult
+OfficeIMO.Reader.OfficeDocumentProcessingResult.Document.get -> OfficeIMO.Reader.OfficeDocumentReadResult!
+OfficeIMO.Reader.OfficeDocumentProcessingResult.Steps.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.OfficeDocumentProcessorStepResult!>!
+OfficeIMO.Reader.OfficeDocumentProcessingResult.Succeeded.get -> bool
+OfficeIMO.Reader.OfficeDocumentProcessorBase
+OfficeIMO.Reader.OfficeDocumentProcessorBase.Id.get -> string!
+OfficeIMO.Reader.OfficeDocumentProcessorBase.OfficeDocumentProcessorBase(string! id) -> void
+OfficeIMO.Reader.OfficeDocumentProcessorContext
+OfficeIMO.Reader.OfficeDocumentProcessorContext.CancellationToken.get -> System.Threading.CancellationToken
+OfficeIMO.Reader.OfficeDocumentProcessorContext.ProcessorCount.get -> int
+OfficeIMO.Reader.OfficeDocumentProcessorContext.ProcessorId.get -> string!
+OfficeIMO.Reader.OfficeDocumentProcessorContext.ProcessorIndex.get -> int
+OfficeIMO.Reader.OfficeDocumentProcessorException
+OfficeIMO.Reader.OfficeDocumentProcessorException.ProcessorId.get -> string!
+OfficeIMO.Reader.OfficeDocumentProcessorException.ProcessorIndex.get -> int
+OfficeIMO.Reader.OfficeDocumentProcessorFailureBehavior
+OfficeIMO.Reader.OfficeDocumentProcessorFailureBehavior.ContinueWithDiagnostic = 1 -> OfficeIMO.Reader.OfficeDocumentProcessorFailureBehavior
+OfficeIMO.Reader.OfficeDocumentProcessorFailureBehavior.StopWithDiagnostic = 2 -> OfficeIMO.Reader.OfficeDocumentProcessorFailureBehavior
+OfficeIMO.Reader.OfficeDocumentProcessorFailureBehavior.Throw = 0 -> OfficeIMO.Reader.OfficeDocumentProcessorFailureBehavior
+OfficeIMO.Reader.OfficeDocumentProcessorPipeline
+OfficeIMO.Reader.OfficeDocumentProcessorPipeline.Count.get -> int
+OfficeIMO.Reader.OfficeDocumentProcessorPipeline.Process(OfficeIMO.Reader.OfficeDocumentReadResult! document, OfficeIMO.Reader.OfficeDocumentProcessingOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reader.OfficeDocumentProcessingResult!
+OfficeIMO.Reader.OfficeDocumentProcessorPipeline.ProcessAsync(OfficeIMO.Reader.OfficeDocumentReadResult! document, OfficeIMO.Reader.OfficeDocumentProcessingOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Reader.OfficeDocumentProcessingResult!>!
+OfficeIMO.Reader.OfficeDocumentProcessorPipeline.Processors.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.IOfficeDocumentProcessor!>!
+OfficeIMO.Reader.OfficeDocumentProcessorPipelineBuilder
+OfficeIMO.Reader.OfficeDocumentProcessorPipelineBuilder.Add(OfficeIMO.Reader.IOfficeDocumentProcessor! processor) -> OfficeIMO.Reader.OfficeDocumentProcessorPipelineBuilder!
+OfficeIMO.Reader.OfficeDocumentProcessorPipelineBuilder.AddRange(System.Collections.Generic.IEnumerable<OfficeIMO.Reader.IOfficeDocumentProcessor!>! processors) -> OfficeIMO.Reader.OfficeDocumentProcessorPipelineBuilder!
+OfficeIMO.Reader.OfficeDocumentProcessorPipelineBuilder.Build() -> OfficeIMO.Reader.OfficeDocumentProcessorPipeline!
+OfficeIMO.Reader.OfficeDocumentProcessorPipelineBuilder.Clear() -> OfficeIMO.Reader.OfficeDocumentProcessorPipelineBuilder!
+OfficeIMO.Reader.OfficeDocumentProcessorPipelineBuilder.Count.get -> int
+OfficeIMO.Reader.OfficeDocumentProcessorPipelineBuilder.OfficeDocumentProcessorPipelineBuilder() -> void
+OfficeIMO.Reader.OfficeDocumentProcessorPipelineBuilder.Remove(string! processorId) -> bool
+OfficeIMO.Reader.OfficeDocumentProcessorStepResult
+OfficeIMO.Reader.OfficeDocumentProcessorStepResult.Diagnostic.get -> OfficeIMO.Reader.OfficeDocumentDiagnostic?
+OfficeIMO.Reader.OfficeDocumentProcessorStepResult.ProcessorId.get -> string!
+OfficeIMO.Reader.OfficeDocumentProcessorStepResult.ProcessorIndex.get -> int
+OfficeIMO.Reader.OfficeDocumentProcessorStepResult.Status.get -> OfficeIMO.Reader.OfficeDocumentProcessorStepStatus
+OfficeIMO.Reader.OfficeDocumentProcessorStepStatus
+OfficeIMO.Reader.OfficeDocumentProcessorStepStatus.Completed = 0 -> OfficeIMO.Reader.OfficeDocumentProcessorStepStatus
+OfficeIMO.Reader.OfficeDocumentProcessorStepStatus.Failed = 1 -> OfficeIMO.Reader.OfficeDocumentProcessorStepStatus
+OfficeIMO.Reader.OfficeDocumentProcessorStepStatus.Skipped = 2 -> OfficeIMO.Reader.OfficeDocumentProcessorStepStatus
+OfficeIMO.Reader.OfficeDocumentQueryOperator
+OfficeIMO.Reader.OfficeDocumentQueryOperator.And = 0 -> OfficeIMO.Reader.OfficeDocumentQueryOperator
+OfficeIMO.Reader.OfficeDocumentQueryOperator.Or = 1 -> OfficeIMO.Reader.OfficeDocumentQueryOperator
+OfficeIMO.Reader.OfficeDocumentRankingOptions
+OfficeIMO.Reader.OfficeDocumentRankingOptions.AccentFolding.get -> bool
+OfficeIMO.Reader.OfficeDocumentRankingOptions.AccentFolding.set -> void
+OfficeIMO.Reader.OfficeDocumentRankingOptions.B.get -> double
+OfficeIMO.Reader.OfficeDocumentRankingOptions.B.set -> void
+OfficeIMO.Reader.OfficeDocumentRankingOptions.BodyWeight.get -> double
+OfficeIMO.Reader.OfficeDocumentRankingOptions.BodyWeight.set -> void
+OfficeIMO.Reader.OfficeDocumentRankingOptions.DefaultOperator.get -> OfficeIMO.Reader.OfficeDocumentQueryOperator
+OfficeIMO.Reader.OfficeDocumentRankingOptions.DefaultOperator.set -> void
+OfficeIMO.Reader.OfficeDocumentRankingOptions.HeadingWeight.get -> double
+OfficeIMO.Reader.OfficeDocumentRankingOptions.HeadingWeight.set -> void
+OfficeIMO.Reader.OfficeDocumentRankingOptions.K1.get -> double
+OfficeIMO.Reader.OfficeDocumentRankingOptions.K1.set -> void
+OfficeIMO.Reader.OfficeDocumentRankingOptions.MaxClauses.get -> int
+OfficeIMO.Reader.OfficeDocumentRankingOptions.MaxClauses.set -> void
+OfficeIMO.Reader.OfficeDocumentRankingOptions.MaxIndexedTokens.get -> long
+OfficeIMO.Reader.OfficeDocumentRankingOptions.MaxIndexedTokens.set -> void
+OfficeIMO.Reader.OfficeDocumentRankingOptions.MaxPostingsVisited.get -> long
+OfficeIMO.Reader.OfficeDocumentRankingOptions.MaxPostingsVisited.set -> void
+OfficeIMO.Reader.OfficeDocumentRankingOptions.MaxPrefixExpansions.get -> int
+OfficeIMO.Reader.OfficeDocumentRankingOptions.MaxPrefixExpansions.set -> void
+OfficeIMO.Reader.OfficeDocumentRankingOptions.OfficeDocumentRankingOptions() -> void
+OfficeIMO.Reader.OfficeDocumentRankingOptionsFluent
+OfficeIMO.Reader.OfficeDocumentReadResult
+OfficeIMO.Reader.OfficeDocumentReadResult.Assets.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.OfficeDocumentAsset!>!
+OfficeIMO.Reader.OfficeDocumentReadResult.Assets.set -> void
+OfficeIMO.Reader.OfficeDocumentReadResult.Blocks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.OfficeDocumentBlock!>!
+OfficeIMO.Reader.OfficeDocumentReadResult.Blocks.set -> void
+OfficeIMO.Reader.OfficeDocumentReadResult.CapabilitiesUsed.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Reader.OfficeDocumentReadResult.CapabilitiesUsed.set -> void
+OfficeIMO.Reader.OfficeDocumentReadResult.Chunks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderChunk!>!
+OfficeIMO.Reader.OfficeDocumentReadResult.Chunks.set -> void
+OfficeIMO.Reader.OfficeDocumentReadResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.OfficeDocumentDiagnostic!>!
+OfficeIMO.Reader.OfficeDocumentReadResult.Diagnostics.set -> void
+OfficeIMO.Reader.OfficeDocumentReadResult.Forms.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.OfficeDocumentFormField!>!
+OfficeIMO.Reader.OfficeDocumentReadResult.Forms.set -> void
+OfficeIMO.Reader.OfficeDocumentReadResult.Html.get -> string?
+OfficeIMO.Reader.OfficeDocumentReadResult.Html.set -> void
+OfficeIMO.Reader.OfficeDocumentReadResult.Json.get -> string?
+OfficeIMO.Reader.OfficeDocumentReadResult.Json.set -> void
+OfficeIMO.Reader.OfficeDocumentReadResult.Kind.get -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.OfficeDocumentReadResult.Kind.set -> void
+OfficeIMO.Reader.OfficeDocumentReadResult.Links.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.OfficeDocumentLink!>!
+OfficeIMO.Reader.OfficeDocumentReadResult.Links.set -> void
+OfficeIMO.Reader.OfficeDocumentReadResult.Markdown.get -> string?
+OfficeIMO.Reader.OfficeDocumentReadResult.Markdown.set -> void
+OfficeIMO.Reader.OfficeDocumentReadResult.Metadata.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.OfficeDocumentMetadataEntry!>!
+OfficeIMO.Reader.OfficeDocumentReadResult.Metadata.set -> void
+OfficeIMO.Reader.OfficeDocumentReadResult.NestedDocuments.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.OfficeDocumentNestedResult!>!
+OfficeIMO.Reader.OfficeDocumentReadResult.NestedDocuments.set -> void
+OfficeIMO.Reader.OfficeDocumentReadResult.OcrCandidates.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.OfficeDocumentOcrCandidate!>!
+OfficeIMO.Reader.OfficeDocumentReadResult.OcrCandidates.set -> void
+OfficeIMO.Reader.OfficeDocumentReadResult.OfficeDocumentReadResult() -> void
+OfficeIMO.Reader.OfficeDocumentReadResult.Pages.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.OfficeDocumentPage!>!
+OfficeIMO.Reader.OfficeDocumentReadResult.Pages.set -> void
+OfficeIMO.Reader.OfficeDocumentReadResult.SchemaId.get -> string!
+OfficeIMO.Reader.OfficeDocumentReadResult.SchemaId.set -> void
+OfficeIMO.Reader.OfficeDocumentReadResult.SchemaVersion.get -> int
+OfficeIMO.Reader.OfficeDocumentReadResult.SchemaVersion.set -> void
+OfficeIMO.Reader.OfficeDocumentReadResult.Source.get -> OfficeIMO.Reader.OfficeDocumentSource!
+OfficeIMO.Reader.OfficeDocumentReadResult.Source.set -> void
+OfficeIMO.Reader.OfficeDocumentReadResult.Tables.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderTable!>!
+OfficeIMO.Reader.OfficeDocumentReadResult.Tables.set -> void
+OfficeIMO.Reader.OfficeDocumentReadResult.Visuals.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderVisual!>!
+OfficeIMO.Reader.OfficeDocumentReadResult.Visuals.set -> void
+OfficeIMO.Reader.OfficeDocumentReadResultExtensions
+OfficeIMO.Reader.OfficeDocumentReadResultJson
+OfficeIMO.Reader.OfficeDocumentReadResultSchema
+OfficeIMO.Reader.OfficeDocumentReadResultSchemaException
+OfficeIMO.Reader.OfficeDocumentReadResultSchemaException.OfficeDocumentReadResultSchemaException(string? schemaId, int schemaVersion) -> void
+OfficeIMO.Reader.OfficeDocumentReadResultSchemaException.SchemaId.get -> string?
+OfficeIMO.Reader.OfficeDocumentReadResultSchemaException.SchemaVersion.get -> int
+OfficeIMO.Reader.OfficeDocumentReader
+OfficeIMO.Reader.OfficeDocumentReader.Capabilities.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderHandlerCapability!>!
+OfficeIMO.Reader.OfficeDocumentReader.CapabilityManifest.get -> OfficeIMO.Reader.ReaderCapabilityManifest!
+OfficeIMO.Reader.OfficeDocumentReader.ChunkDocument(OfficeIMO.Reader.OfficeDocumentReadResult! document, OfficeIMO.Reader.ReaderHierarchicalChunkingOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reader.ReaderChunkHierarchyResult!
+OfficeIMO.Reader.OfficeDocumentReader.ClassifyReadError(System.Exception! exception, string? path = null, OfficeIMO.Reader.ReaderOptions? options = null) -> string!
+OfficeIMO.Reader.OfficeDocumentReader.DefaultOptions.get -> OfficeIMO.Reader.ReaderOptions!
+OfficeIMO.Reader.OfficeDocumentReader.Detect(System.IO.Stream! stream, string? sourceName = null, OfficeIMO.Reader.ReaderDetectionOptions? options = null) -> OfficeIMO.Reader.ReaderDetectionResult!
+OfficeIMO.Reader.OfficeDocumentReader.Detect(byte[]! bytes, string? sourceName = null, OfficeIMO.Reader.ReaderDetectionOptions? options = null) -> OfficeIMO.Reader.ReaderDetectionResult!
+OfficeIMO.Reader.OfficeDocumentReader.Detect(string! path, OfficeIMO.Reader.ReaderDetectionOptions? options = null) -> OfficeIMO.Reader.ReaderDetectionResult!
+OfficeIMO.Reader.OfficeDocumentReader.DetectAsync(System.IO.Stream! stream, string? sourceName = null, OfficeIMO.Reader.ReaderDetectionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Reader.ReaderDetectionResult!>!
+OfficeIMO.Reader.OfficeDocumentReader.DetectAsync(byte[]! bytes, string? sourceName = null, OfficeIMO.Reader.ReaderDetectionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Reader.ReaderDetectionResult!>!
+OfficeIMO.Reader.OfficeDocumentReader.DetectAsync(string! path, OfficeIMO.Reader.ReaderDetectionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Reader.ReaderDetectionResult!>!
+OfficeIMO.Reader.OfficeDocumentReader.DetectKind(string! path) -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.OfficeDocumentReader.Enumerate(System.IO.Stream! stream, string? sourceName = null, OfficeIMO.Reader.ReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<OfficeIMO.Reader.ReaderChunk!>!
+OfficeIMO.Reader.OfficeDocumentReader.Enumerate(byte[]! bytes, string? sourceName = null, OfficeIMO.Reader.ReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<OfficeIMO.Reader.ReaderChunk!>!
+OfficeIMO.Reader.OfficeDocumentReader.Enumerate(string! path, OfficeIMO.Reader.ReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<OfficeIMO.Reader.ReaderChunk!>!
+OfficeIMO.Reader.OfficeDocumentReader.EnumerateDocumentPathOutcomes(string! rootPath, OfficeIMO.Reader.ReaderFolderOptions? folderOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<OfficeIMO.Reader.ReaderDocumentPathOutcome>!
+OfficeIMO.Reader.OfficeDocumentReader.EnumerateDocumentPaths(System.Collections.Generic.IEnumerable<string!>! paths, OfficeIMO.Reader.ReaderFolderOptions? folderOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<string!>!
+OfficeIMO.Reader.OfficeDocumentReader.EnumerateFolder(string! folderPath, OfficeIMO.Reader.ReaderFolderOptions? folderOptions = null, OfficeIMO.Reader.ReaderOptions? options = null, System.Action<OfficeIMO.Reader.ReaderProgress!>? onProgress = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<OfficeIMO.Reader.ReaderChunk!>!
+OfficeIMO.Reader.OfficeDocumentReader.EnumerateFolderDocuments(string! folderPath, OfficeIMO.Reader.ReaderFolderOptions? folderOptions = null, OfficeIMO.Reader.ReaderOptions? options = null, System.Action<OfficeIMO.Reader.ReaderProgress!>? onProgress = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<OfficeIMO.Reader.ReaderSourceDocument!>!
+OfficeIMO.Reader.OfficeDocumentReader.ExtractMarkdownTables(string! markdown, OfficeIMO.Reader.ReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderTable!>!
+OfficeIMO.Reader.OfficeDocumentReader.GetCapabilityManifestJson(bool indented = false) -> string!
+OfficeIMO.Reader.OfficeDocumentReader.MaxConcurrentReads.get -> int
+OfficeIMO.Reader.OfficeDocumentReader.ProcessDocument(OfficeIMO.Reader.OfficeDocumentReadResult! document, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reader.OfficeDocumentProcessingResult!
+OfficeIMO.Reader.OfficeDocumentReader.ProcessDocumentAsync(OfficeIMO.Reader.OfficeDocumentReadResult! document, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Reader.OfficeDocumentProcessingResult!>!
+OfficeIMO.Reader.OfficeDocumentReader.ProcessorFailureBehavior.get -> OfficeIMO.Reader.OfficeDocumentProcessorFailureBehavior
+OfficeIMO.Reader.OfficeDocumentReader.ProcessorPipeline.get -> OfficeIMO.Reader.OfficeDocumentProcessorPipeline!
+OfficeIMO.Reader.OfficeDocumentReader.ReadDocument(System.IO.Stream! stream, string? sourceName = null, OfficeIMO.Reader.ReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reader.OfficeDocumentReadResult!
+OfficeIMO.Reader.OfficeDocumentReader.ReadDocument(byte[]! bytes, string? sourceName = null, OfficeIMO.Reader.ReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reader.OfficeDocumentReadResult!
+OfficeIMO.Reader.OfficeDocumentReader.ReadDocument(string! path, OfficeIMO.Reader.ReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reader.OfficeDocumentReadResult!
+OfficeIMO.Reader.OfficeDocumentReader.ReadDocumentAsync(System.IO.Stream! stream, string? sourceName = null, OfficeIMO.Reader.ReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Reader.OfficeDocumentReadResult!>!
+OfficeIMO.Reader.OfficeDocumentReader.ReadDocumentAsync(byte[]! bytes, string? sourceName = null, OfficeIMO.Reader.ReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Reader.OfficeDocumentReadResult!>!
+OfficeIMO.Reader.OfficeDocumentReader.ReadDocumentAsync(string! path, OfficeIMO.Reader.ReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Reader.OfficeDocumentReadResult!>!
+OfficeIMO.Reader.OfficeDocumentReader.ReadDocumentsAsCompletedAsync(System.Collections.Generic.IEnumerable<string!>! paths, System.Action<OfficeIMO.Reader.ReaderDocumentReadOutcome!>! onCompleted, OfficeIMO.Reader.ReaderOptions? options = null, OfficeIMO.Reader.ReaderBatchOptions? batchOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+OfficeIMO.Reader.OfficeDocumentReader.ReadDocumentsAsync(System.Collections.Generic.IEnumerable<string!>! paths, OfficeIMO.Reader.ReaderOptions? options = null, OfficeIMO.Reader.ReaderBatchOptions? batchOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.OfficeDocumentReadResult!>!>!
+OfficeIMO.Reader.OfficeDocumentReader.ReadFolderDetailed(string! folderPath, OfficeIMO.Reader.ReaderFolderOptions? folderOptions = null, OfficeIMO.Reader.ReaderOptions? options = null, bool includeChunks = true, System.Action<OfficeIMO.Reader.ReaderProgress!>? onProgress = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reader.ReaderIngestResult!
+OfficeIMO.Reader.OfficeDocumentReader.ReadHierarchical(System.IO.Stream! stream, string? sourceName = null, OfficeIMO.Reader.ReaderOptions? readerOptions = null, OfficeIMO.Reader.ReaderHierarchicalChunkingOptions? chunkingOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reader.ReaderChunkHierarchyResult!
+OfficeIMO.Reader.OfficeDocumentReader.ReadHierarchical(byte[]! bytes, string? sourceName = null, OfficeIMO.Reader.ReaderOptions? readerOptions = null, OfficeIMO.Reader.ReaderHierarchicalChunkingOptions? chunkingOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reader.ReaderChunkHierarchyResult!
+OfficeIMO.Reader.OfficeDocumentReader.ReadHierarchical(string! path, OfficeIMO.Reader.ReaderOptions? readerOptions = null, OfficeIMO.Reader.ReaderHierarchicalChunkingOptions? chunkingOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reader.ReaderChunkHierarchyResult!
+OfficeIMO.Reader.OfficeDocumentReader.ReadHierarchicalAsync(System.IO.Stream! stream, string? sourceName = null, OfficeIMO.Reader.ReaderOptions? readerOptions = null, OfficeIMO.Reader.ReaderHierarchicalChunkingOptions? chunkingOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Reader.ReaderChunkHierarchyResult!>!
+OfficeIMO.Reader.OfficeDocumentReader.ReadHierarchicalAsync(byte[]! bytes, string? sourceName = null, OfficeIMO.Reader.ReaderOptions? readerOptions = null, OfficeIMO.Reader.ReaderHierarchicalChunkingOptions? chunkingOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Reader.ReaderChunkHierarchyResult!>!
+OfficeIMO.Reader.OfficeDocumentReader.ReadHierarchicalAsync(string! path, OfficeIMO.Reader.ReaderOptions? readerOptions = null, OfficeIMO.Reader.ReaderHierarchicalChunkingOptions? chunkingOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Reader.ReaderChunkHierarchyResult!>!
+OfficeIMO.Reader.OfficeDocumentReader.ReadPathDocumentsDetailed(string! path, OfficeIMO.Reader.ReaderFolderOptions? folderOptions = null, OfficeIMO.Reader.ReaderOptions? options = null, bool includeDocumentChunks = true, int? maxReturnedChunks = null, System.Action<OfficeIMO.Reader.ReaderProgress!>? onProgress = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reader.ReaderPathDocumentResult!
+OfficeIMO.Reader.OfficeDocumentReaderBuilder
+OfficeIMO.Reader.OfficeDocumentReaderBuilder.AddHandler(OfficeIMO.Reader.ReaderHandlerRegistration! registration, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+OfficeIMO.Reader.OfficeDocumentReaderBuilder.AddProcessor(OfficeIMO.Reader.IOfficeDocumentProcessor! processor) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+OfficeIMO.Reader.OfficeDocumentReaderBuilder.AddProcessors(System.Collections.Generic.IEnumerable<OfficeIMO.Reader.IOfficeDocumentProcessor!>! processors) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+OfficeIMO.Reader.OfficeDocumentReaderBuilder.Build() -> OfficeIMO.Reader.OfficeDocumentReader!
+OfficeIMO.Reader.OfficeDocumentReaderBuilder.ClearProcessors() -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+OfficeIMO.Reader.OfficeDocumentReaderBuilder.DefaultOptions(OfficeIMO.Reader.ReaderOptions! options) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+OfficeIMO.Reader.OfficeDocumentReaderBuilder.MaxConcurrentReads(int maxConcurrentReads) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+OfficeIMO.Reader.OfficeDocumentReaderBuilder.OfficeDocumentReaderBuilder() -> void
+OfficeIMO.Reader.OfficeDocumentReaderBuilder.ProcessorFailureBehavior(OfficeIMO.Reader.OfficeDocumentProcessorFailureBehavior failureBehavior) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+OfficeIMO.Reader.OfficeDocumentReaderBuilder.RemoveProcessor(string! processorId) -> bool
+OfficeIMO.Reader.OfficeDocumentReaderBuilder.UseProcessorPipeline(OfficeIMO.Reader.OfficeDocumentProcessorPipeline! pipeline) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+OfficeIMO.Reader.OfficeDocumentReaderBuilderSourceCodeExtensions
+OfficeIMO.Reader.OfficeDocumentReaderBuilderTextExtensions
+OfficeIMO.Reader.OfficeDocumentRecognitionEvidence
+OfficeIMO.Reader.OfficeDocumentRecognitionEvidence.ComparisonIncomplete.get -> bool?
+OfficeIMO.Reader.OfficeDocumentRecognitionEvidence.CompletedAttempts.get -> int?
+OfficeIMO.Reader.OfficeDocumentRecognitionEvidence.Confidence.get -> double?
+OfficeIMO.Reader.OfficeDocumentRecognitionEvidence.ConfidenceChecksPassed.get -> bool?
+OfficeIMO.Reader.OfficeDocumentRecognitionEvidence.HasDisagreement.get -> bool?
+OfficeIMO.Reader.OfficeDocumentRecognitionEvidence.Language.get -> string?
+OfficeIMO.Reader.OfficeDocumentRecognitionEvidence.LowConfidenceWordCount.get -> int?
+OfficeIMO.Reader.OfficeDocumentRecognitionEvidence.MaximumUncertainWordFraction.get -> double?
+OfficeIMO.Reader.OfficeDocumentRecognitionEvidence.MinimumWordConfidence.get -> double?
+OfficeIMO.Reader.OfficeDocumentRecognitionEvidence.Model.get -> string?
+OfficeIMO.Reader.OfficeDocumentRecognitionEvidence.OfficeDocumentRecognitionEvidence(string? provider = null, string? model = null, string? language = null, double? confidence = null, int? wordCount = null, int? lowConfidenceWordCount = null, int? unknownConfidenceWordCount = null, bool? confidenceChecksPassed = null, int? completedAttempts = null, bool? hasDisagreement = null, bool? comparisonIncomplete = null, bool? reviewRecommended = null, double? minimumWordConfidence = null, double? maximumUncertainWordFraction = null) -> void
+OfficeIMO.Reader.OfficeDocumentRecognitionEvidence.Provider.get -> string?
+OfficeIMO.Reader.OfficeDocumentRecognitionEvidence.ReviewRecommended.get -> bool?
+OfficeIMO.Reader.OfficeDocumentRecognitionEvidence.UnknownConfidenceWordCount.get -> int?
+OfficeIMO.Reader.OfficeDocumentRecognitionEvidence.WordCount.get -> int?
+OfficeIMO.Reader.OfficeDocumentRegion
+OfficeIMO.Reader.OfficeDocumentRegion.Height.get -> double
+OfficeIMO.Reader.OfficeDocumentRegion.Height.set -> void
+OfficeIMO.Reader.OfficeDocumentRegion.OfficeDocumentRegion() -> void
+OfficeIMO.Reader.OfficeDocumentRegion.Width.get -> double
+OfficeIMO.Reader.OfficeDocumentRegion.Width.set -> void
+OfficeIMO.Reader.OfficeDocumentRegion.X.get -> double
+OfficeIMO.Reader.OfficeDocumentRegion.X.set -> void
+OfficeIMO.Reader.OfficeDocumentRegion.Y.get -> double
+OfficeIMO.Reader.OfficeDocumentRegion.Y.set -> void
+OfficeIMO.Reader.OfficeDocumentSearchHighlight
+OfficeIMO.Reader.OfficeDocumentSearchHighlight.Equals(OfficeIMO.Reader.OfficeDocumentSearchHighlight other) -> bool
+OfficeIMO.Reader.OfficeDocumentSearchHighlight.Length.get -> int
+OfficeIMO.Reader.OfficeDocumentSearchHighlight.OfficeDocumentSearchHighlight() -> void
+OfficeIMO.Reader.OfficeDocumentSearchHighlight.OfficeDocumentSearchHighlight(int start, int length) -> void
+OfficeIMO.Reader.OfficeDocumentSearchHighlight.Start.get -> int
+OfficeIMO.Reader.OfficeDocumentSearchHit
+OfficeIMO.Reader.OfficeDocumentSearchHit.Block.get -> OfficeIMO.Reader.OfficeDocumentBlock!
+OfficeIMO.Reader.OfficeDocumentSearchHit.Highlights.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.OfficeDocumentSearchHighlight>!
+OfficeIMO.Reader.OfficeDocumentSearchHit.Length.get -> int
+OfficeIMO.Reader.OfficeDocumentSearchHit.Pages.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.OfficeDocumentPageLocation!>!
+OfficeIMO.Reader.OfficeDocumentSearchHit.Score.get -> double?
+OfficeIMO.Reader.OfficeDocumentSearchHit.StartIndex.get -> int
+OfficeIMO.Reader.OfficeDocumentSearchMode
+OfficeIMO.Reader.OfficeDocumentSearchMode.Literal = 0 -> OfficeIMO.Reader.OfficeDocumentSearchMode
+OfficeIMO.Reader.OfficeDocumentSearchMode.Ranked = 1 -> OfficeIMO.Reader.OfficeDocumentSearchMode
+OfficeIMO.Reader.OfficeDocumentSearchOptions
+OfficeIMO.Reader.OfficeDocumentSearchOptions.MatchCase.get -> bool
+OfficeIMO.Reader.OfficeDocumentSearchOptions.MatchCase.set -> void
+OfficeIMO.Reader.OfficeDocumentSearchOptions.MaxResults.get -> int
+OfficeIMO.Reader.OfficeDocumentSearchOptions.MaxResults.set -> void
+OfficeIMO.Reader.OfficeDocumentSearchOptions.Mode.get -> OfficeIMO.Reader.OfficeDocumentSearchMode
+OfficeIMO.Reader.OfficeDocumentSearchOptions.Mode.set -> void
+OfficeIMO.Reader.OfficeDocumentSearchOptions.OfficeDocumentSearchOptions() -> void
+OfficeIMO.Reader.OfficeDocumentSearchOptions.Ranking.get -> OfficeIMO.Reader.OfficeDocumentRankingOptions!
+OfficeIMO.Reader.OfficeDocumentSearchOptions.Ranking.set -> void
+OfficeIMO.Reader.OfficeDocumentSearchOptions.RegularExpressionTimeout.get -> System.TimeSpan
+OfficeIMO.Reader.OfficeDocumentSearchOptions.RegularExpressionTimeout.set -> void
+OfficeIMO.Reader.OfficeDocumentSearchOptions.UseRegularExpressions.get -> bool
+OfficeIMO.Reader.OfficeDocumentSearchOptions.UseRegularExpressions.set -> void
+OfficeIMO.Reader.OfficeDocumentSearchOptions.WholeWord.get -> bool
+OfficeIMO.Reader.OfficeDocumentSearchOptions.WholeWord.set -> void
+OfficeIMO.Reader.OfficeDocumentSearchOptionsFluent
+OfficeIMO.Reader.OfficeDocumentSearchResult
+OfficeIMO.Reader.OfficeDocumentSearchResult.Hits.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.OfficeDocumentSearchHit!>!
+OfficeIMO.Reader.OfficeDocumentSearchResult.MaxResultsReached.get -> bool
+OfficeIMO.Reader.OfficeDocumentSearchResult.PageNumbers.get -> System.Collections.Generic.IReadOnlyList<int>!
+OfficeIMO.Reader.OfficeDocumentSearchResult.Query.get -> string!
+OfficeIMO.Reader.OfficeDocumentSearchResult.Ranked.get -> bool
+OfficeIMO.Reader.OfficeDocumentSearchResult.Source.get -> OfficeIMO.Reader.OfficeDocumentSource!
+OfficeIMO.Reader.OfficeDocumentSearchResult.TotalPageCount.get -> int
+OfficeIMO.Reader.OfficeDocumentSearchResult.WorkLimitReached.get -> bool
+OfficeIMO.Reader.OfficeDocumentSource
+OfficeIMO.Reader.OfficeDocumentSource.Author.get -> string?
+OfficeIMO.Reader.OfficeDocumentSource.Author.set -> void
+OfficeIMO.Reader.OfficeDocumentSource.Keywords.get -> string?
+OfficeIMO.Reader.OfficeDocumentSource.Keywords.set -> void
+OfficeIMO.Reader.OfficeDocumentSource.LastWriteUtc.get -> System.DateTime?
+OfficeIMO.Reader.OfficeDocumentSource.LastWriteUtc.set -> void
+OfficeIMO.Reader.OfficeDocumentSource.Length.get -> long?
+OfficeIMO.Reader.OfficeDocumentSource.Length.set -> void
+OfficeIMO.Reader.OfficeDocumentSource.OfficeDocumentSource() -> void
+OfficeIMO.Reader.OfficeDocumentSource.Path.get -> string?
+OfficeIMO.Reader.OfficeDocumentSource.Path.set -> void
+OfficeIMO.Reader.OfficeDocumentSource.SourceHash.get -> string?
+OfficeIMO.Reader.OfficeDocumentSource.SourceHash.set -> void
+OfficeIMO.Reader.OfficeDocumentSource.SourceId.get -> string?
+OfficeIMO.Reader.OfficeDocumentSource.SourceId.set -> void
+OfficeIMO.Reader.OfficeDocumentSource.Subject.get -> string?
+OfficeIMO.Reader.OfficeDocumentSource.Subject.set -> void
+OfficeIMO.Reader.OfficeDocumentSource.Title.get -> string?
+OfficeIMO.Reader.OfficeDocumentSource.Title.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionJson
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions.IncludeChartSummaries.get -> bool
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions.IncludeChartSummaries.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions.IncludeForms.get -> bool
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions.IncludeForms.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions.IncludeKeyValueRows.get -> bool
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions.IncludeKeyValueRows.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions.IncludeMetadata.get -> bool
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions.IncludeMetadata.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions.IncludeNamedTables.get -> bool
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions.IncludeNamedTables.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions.IncludeQualitySummaries.get -> bool
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions.IncludeQualitySummaries.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions.IncludeSections.get -> bool
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions.IncludeSections.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions.IncludeShapeData.get -> bool
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions.IncludeShapeData.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions.IncludeSourceDiagnostics.get -> bool
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions.IncludeSourceDiagnostics.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions.MaxChartContentCharacters.get -> int
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions.MaxChartContentCharacters.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions.MaxDiagnostics.get -> int
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions.MaxDiagnostics.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions.MaxForms.get -> int
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions.MaxForms.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions.MaxRecords.get -> int
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions.MaxRecords.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions.MaxSectionCharacters.get -> int
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions.MaxSectionCharacters.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions.MaxSections.get -> int
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions.MaxSections.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions.MaxTables.get -> int
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions.MaxTables.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions.OfficeDocumentStructuredExtractionOptions() -> void
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptionsFluent
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionResult
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.OfficeDocumentDiagnostic!>!
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionResult.Diagnostics.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionResult.Forms.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.OfficeDocumentFormField!>!
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionResult.Forms.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionResult.OfficeDocumentStructuredExtractionResult() -> void
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionResult.Records.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.OfficeDocumentStructuredRecord!>!
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionResult.Records.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionResult.SchemaId.get -> string!
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionResult.SchemaId.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionResult.SchemaVersion.get -> int
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionResult.SchemaVersion.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionResult.Sections.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.OfficeDocumentStructuredSection!>!
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionResult.Sections.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionResult.Source.get -> OfficeIMO.Reader.OfficeDocumentSource!
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionResult.Source.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionResult.Tables.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderTable!>!
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionResult.Tables.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredExtractionSchema
+OfficeIMO.Reader.OfficeDocumentStructuredExtractor
+OfficeIMO.Reader.OfficeDocumentStructuredRecord
+OfficeIMO.Reader.OfficeDocumentStructuredRecord.Attributes.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+OfficeIMO.Reader.OfficeDocumentStructuredRecord.Attributes.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredRecord.Category.get -> string!
+OfficeIMO.Reader.OfficeDocumentStructuredRecord.Category.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredRecord.Id.get -> string!
+OfficeIMO.Reader.OfficeDocumentStructuredRecord.Id.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredRecord.Location.get -> OfficeIMO.Reader.ReaderLocation?
+OfficeIMO.Reader.OfficeDocumentStructuredRecord.Location.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredRecord.Name.get -> string!
+OfficeIMO.Reader.OfficeDocumentStructuredRecord.Name.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredRecord.OfficeDocumentStructuredRecord() -> void
+OfficeIMO.Reader.OfficeDocumentStructuredRecord.SourceObjectId.get -> string?
+OfficeIMO.Reader.OfficeDocumentStructuredRecord.SourceObjectId.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredRecord.Value.get -> string?
+OfficeIMO.Reader.OfficeDocumentStructuredRecord.Value.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredRecord.ValueType.get -> string?
+OfficeIMO.Reader.OfficeDocumentStructuredRecord.ValueType.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredSection
+OfficeIMO.Reader.OfficeDocumentStructuredSection.BlockIds.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Reader.OfficeDocumentStructuredSection.BlockIds.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredSection.Heading.get -> string?
+OfficeIMO.Reader.OfficeDocumentStructuredSection.Heading.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredSection.Id.get -> string!
+OfficeIMO.Reader.OfficeDocumentStructuredSection.Id.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredSection.Level.get -> int?
+OfficeIMO.Reader.OfficeDocumentStructuredSection.Level.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredSection.Location.get -> OfficeIMO.Reader.ReaderLocation?
+OfficeIMO.Reader.OfficeDocumentStructuredSection.Location.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredSection.OfficeDocumentStructuredSection() -> void
+OfficeIMO.Reader.OfficeDocumentStructuredSection.Text.get -> string!
+OfficeIMO.Reader.OfficeDocumentStructuredSection.Text.set -> void
+OfficeIMO.Reader.OfficeDocumentStructuredSection.Truncated.get -> bool
+OfficeIMO.Reader.OfficeDocumentStructuredSection.Truncated.set -> void
+OfficeIMO.Reader.OfficeDocumentTableNormalizationOptions
+OfficeIMO.Reader.OfficeDocumentTableNormalizationOptions.FillMissingColumnNames.get -> bool
+OfficeIMO.Reader.OfficeDocumentTableNormalizationOptions.FillMissingColumnNames.set -> void
+OfficeIMO.Reader.OfficeDocumentTableNormalizationOptions.OfficeDocumentTableNormalizationOptions() -> void
+OfficeIMO.Reader.OfficeDocumentTableNormalizationOptions.RectangularRows.get -> bool
+OfficeIMO.Reader.OfficeDocumentTableNormalizationOptions.RectangularRows.set -> void
+OfficeIMO.Reader.OfficeDocumentTableNormalizationOptions.TrimValues.get -> bool
+OfficeIMO.Reader.OfficeDocumentTableNormalizationOptions.TrimValues.set -> void
+OfficeIMO.Reader.OfficeDocumentTableNormalizationOptionsFluent
+OfficeIMO.Reader.OfficeDocumentTableNormalizationProcessor
+OfficeIMO.Reader.OfficeDocumentTableNormalizationProcessor.OfficeDocumentTableNormalizationProcessor(OfficeIMO.Reader.OfficeDocumentTableNormalizationOptions? options = null) -> void
+OfficeIMO.Reader.ReaderActionScope
+OfficeIMO.Reader.ReaderActionScope.Annotation = 4 -> OfficeIMO.Reader.ReaderActionScope
+OfficeIMO.Reader.ReaderActionScope.Catalog = 2 -> OfficeIMO.Reader.ReaderActionScope
+OfficeIMO.Reader.ReaderActionScope.DocumentOpen = 1 -> OfficeIMO.Reader.ReaderActionScope
+OfficeIMO.Reader.ReaderActionScope.Page = 3 -> OfficeIMO.Reader.ReaderActionScope
+OfficeIMO.Reader.ReaderActionScope.Unknown = 0 -> OfficeIMO.Reader.ReaderActionScope
+OfficeIMO.Reader.ReaderActionSummary
+OfficeIMO.Reader.ReaderActionSummary.ActionPath.get -> string?
+OfficeIMO.Reader.ReaderActionSummary.ActionPath.set -> void
+OfficeIMO.Reader.ReaderActionSummary.ActionType.get -> string!
+OfficeIMO.Reader.ReaderActionSummary.ActionType.set -> void
+OfficeIMO.Reader.ReaderActionSummary.DestinationBottom.get -> double?
+OfficeIMO.Reader.ReaderActionSummary.DestinationBottom.set -> void
+OfficeIMO.Reader.ReaderActionSummary.DestinationLeft.get -> double?
+OfficeIMO.Reader.ReaderActionSummary.DestinationLeft.set -> void
+OfficeIMO.Reader.ReaderActionSummary.DestinationMode.get -> string?
+OfficeIMO.Reader.ReaderActionSummary.DestinationMode.set -> void
+OfficeIMO.Reader.ReaderActionSummary.DestinationPageNumber.get -> int?
+OfficeIMO.Reader.ReaderActionSummary.DestinationPageNumber.set -> void
+OfficeIMO.Reader.ReaderActionSummary.DestinationRight.get -> double?
+OfficeIMO.Reader.ReaderActionSummary.DestinationRight.set -> void
+OfficeIMO.Reader.ReaderActionSummary.DestinationTop.get -> double?
+OfficeIMO.Reader.ReaderActionSummary.DestinationTop.set -> void
+OfficeIMO.Reader.ReaderActionSummary.IsChainedAction.get -> bool
+OfficeIMO.Reader.ReaderActionSummary.IsChainedAction.set -> void
+OfficeIMO.Reader.ReaderActionSummary.IsPotentiallyUnsafe.get -> bool
+OfficeIMO.Reader.ReaderActionSummary.IsPotentiallyUnsafe.set -> void
+OfficeIMO.Reader.ReaderActionSummary.Name.get -> string?
+OfficeIMO.Reader.ReaderActionSummary.Name.set -> void
+OfficeIMO.Reader.ReaderActionSummary.PageNumber.get -> int?
+OfficeIMO.Reader.ReaderActionSummary.PageNumber.set -> void
+OfficeIMO.Reader.ReaderActionSummary.ReaderActionSummary() -> void
+OfficeIMO.Reader.ReaderActionSummary.Scope.get -> OfficeIMO.Reader.ReaderActionScope
+OfficeIMO.Reader.ReaderActionSummary.Scope.set -> void
+OfficeIMO.Reader.ReaderActionSummary.Source.get -> string?
+OfficeIMO.Reader.ReaderActionSummary.Source.set -> void
+OfficeIMO.Reader.ReaderActionSummary.TriggerName.get -> string?
+OfficeIMO.Reader.ReaderActionSummary.TriggerName.set -> void
+OfficeIMO.Reader.ReaderBatchOptions
+OfficeIMO.Reader.ReaderBatchOptions.MaxDegreeOfParallelism.get -> int?
+OfficeIMO.Reader.ReaderBatchOptions.MaxDegreeOfParallelism.set -> void
+OfficeIMO.Reader.ReaderBatchOptions.MaxDocuments.get -> int
+OfficeIMO.Reader.ReaderBatchOptions.MaxDocuments.set -> void
+OfficeIMO.Reader.ReaderBatchOptions.MaxTotalBytes.get -> long?
+OfficeIMO.Reader.ReaderBatchOptions.MaxTotalBytes.set -> void
+OfficeIMO.Reader.ReaderBatchOptions.ReaderBatchOptions() -> void
+OfficeIMO.Reader.ReaderBatchOptionsFluent
+OfficeIMO.Reader.ReaderCapabilityManifest
+OfficeIMO.Reader.ReaderCapabilityManifest.Handlers.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderHandlerCapability!>!
+OfficeIMO.Reader.ReaderCapabilityManifest.Handlers.set -> void
+OfficeIMO.Reader.ReaderCapabilityManifest.ReaderCapabilityManifest() -> void
+OfficeIMO.Reader.ReaderCapabilityManifest.SchemaId.get -> string!
+OfficeIMO.Reader.ReaderCapabilityManifest.SchemaId.set -> void
+OfficeIMO.Reader.ReaderCapabilityManifest.SchemaVersion.get -> int
+OfficeIMO.Reader.ReaderCapabilityManifest.SchemaVersion.set -> void
+OfficeIMO.Reader.ReaderCapabilitySchema
+OfficeIMO.Reader.ReaderChunk
+OfficeIMO.Reader.ReaderChunk.Actions.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderActionSummary!>?
+OfficeIMO.Reader.ReaderChunk.Actions.set -> void
+OfficeIMO.Reader.ReaderChunk.ChunkHash.get -> string?
+OfficeIMO.Reader.ReaderChunk.ChunkHash.set -> void
+OfficeIMO.Reader.ReaderChunk.Diagnostics.get -> OfficeIMO.Reader.ReaderChunkDiagnostics?
+OfficeIMO.Reader.ReaderChunk.Diagnostics.set -> void
+OfficeIMO.Reader.ReaderChunk.FormFields.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderFormField!>?
+OfficeIMO.Reader.ReaderChunk.FormFields.set -> void
+OfficeIMO.Reader.ReaderChunk.Id.get -> string!
+OfficeIMO.Reader.ReaderChunk.Id.set -> void
+OfficeIMO.Reader.ReaderChunk.Kind.get -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderChunk.Kind.set -> void
+OfficeIMO.Reader.ReaderChunk.Location.get -> OfficeIMO.Reader.ReaderLocation!
+OfficeIMO.Reader.ReaderChunk.Location.set -> void
+OfficeIMO.Reader.ReaderChunk.Markdown.get -> string?
+OfficeIMO.Reader.ReaderChunk.Markdown.set -> void
+OfficeIMO.Reader.ReaderChunk.ReaderChunk() -> void
+OfficeIMO.Reader.ReaderChunk.SourceHash.get -> string?
+OfficeIMO.Reader.ReaderChunk.SourceHash.set -> void
+OfficeIMO.Reader.ReaderChunk.SourceId.get -> string?
+OfficeIMO.Reader.ReaderChunk.SourceId.set -> void
+OfficeIMO.Reader.ReaderChunk.SourceLastWriteUtc.get -> System.DateTime?
+OfficeIMO.Reader.ReaderChunk.SourceLastWriteUtc.set -> void
+OfficeIMO.Reader.ReaderChunk.SourceLength.get -> long?
+OfficeIMO.Reader.ReaderChunk.SourceLength.set -> void
+OfficeIMO.Reader.ReaderChunk.Tables.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderTable!>?
+OfficeIMO.Reader.ReaderChunk.Tables.set -> void
+OfficeIMO.Reader.ReaderChunk.Text.get -> string!
+OfficeIMO.Reader.ReaderChunk.Text.set -> void
+OfficeIMO.Reader.ReaderChunk.TokenEstimate.get -> int?
+OfficeIMO.Reader.ReaderChunk.TokenEstimate.set -> void
+OfficeIMO.Reader.ReaderChunk.Visuals.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderVisual!>?
+OfficeIMO.Reader.ReaderChunk.Visuals.set -> void
+OfficeIMO.Reader.ReaderChunk.Warnings.get -> System.Collections.Generic.IReadOnlyList<string!>?
+OfficeIMO.Reader.ReaderChunk.Warnings.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics
+OfficeIMO.Reader.ReaderChunkDiagnostics.AnnotationActionCount.get -> int
+OfficeIMO.Reader.ReaderChunkDiagnostics.AnnotationActionCount.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.AttachmentCount.get -> int
+OfficeIMO.Reader.ReaderChunkDiagnostics.AttachmentCount.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.AverageTableConfidence.get -> double?
+OfficeIMO.Reader.ReaderChunkDiagnostics.AverageTableConfidence.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.CatalogActionCount.get -> int
+OfficeIMO.Reader.ReaderChunkDiagnostics.CatalogActionCount.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.FormFieldCount.get -> int
+OfficeIMO.Reader.ReaderChunkDiagnostics.FormFieldCount.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.FormWidgetCount.get -> int
+OfficeIMO.Reader.ReaderChunkDiagnostics.FormWidgetCount.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.HasActiveContent.get -> bool
+OfficeIMO.Reader.ReaderChunkDiagnostics.HasActiveContent.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.HasAnnotationActions.get -> bool
+OfficeIMO.Reader.ReaderChunkDiagnostics.HasAnnotationActions.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.HasCatalogActions.get -> bool
+OfficeIMO.Reader.ReaderChunkDiagnostics.HasCatalogActions.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.HasEncryption.get -> bool
+OfficeIMO.Reader.ReaderChunkDiagnostics.HasEncryption.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.HasIncrementalUpdates.get -> bool
+OfficeIMO.Reader.ReaderChunkDiagnostics.HasIncrementalUpdates.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.HasOpenAction.get -> bool
+OfficeIMO.Reader.ReaderChunkDiagnostics.HasOpenAction.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.HasPageActions.get -> bool
+OfficeIMO.Reader.ReaderChunkDiagnostics.HasPageActions.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.HasSecurityState.get -> bool
+OfficeIMO.Reader.ReaderChunkDiagnostics.HasSecurityState.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.HasSignatures.get -> bool
+OfficeIMO.Reader.ReaderChunkDiagnostics.HasSignatures.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.HasTaggedContent.get -> bool
+OfficeIMO.Reader.ReaderChunkDiagnostics.HasTaggedContent.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.HasXmpMetadata.get -> bool
+OfficeIMO.Reader.ReaderChunkDiagnostics.HasXmpMetadata.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.ImageCount.get -> int
+OfficeIMO.Reader.ReaderChunkDiagnostics.ImageCount.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.ImageGeometryCount.get -> int
+OfficeIMO.Reader.ReaderChunkDiagnostics.ImageGeometryCount.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.ImageGeometryCoverage.get -> double
+OfficeIMO.Reader.ReaderChunkDiagnostics.ImageGeometryCoverage.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.ImageNonAxisAlignedCount.get -> int
+OfficeIMO.Reader.ReaderChunkDiagnostics.ImageNonAxisAlignedCount.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.ImageNonAxisAlignedCoverage.get -> double
+OfficeIMO.Reader.ReaderChunkDiagnostics.ImageNonAxisAlignedCoverage.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.ImportDataActionCount.get -> int
+OfficeIMO.Reader.ReaderChunkDiagnostics.ImportDataActionCount.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.JavaScriptActionCount.get -> int
+OfficeIMO.Reader.ReaderChunkDiagnostics.JavaScriptActionCount.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.LaunchActionCount.get -> int
+OfficeIMO.Reader.ReaderChunkDiagnostics.LaunchActionCount.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.LinkCount.get -> int
+OfficeIMO.Reader.ReaderChunkDiagnostics.LinkCount.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.LowConfidenceTableCount.get -> int
+OfficeIMO.Reader.ReaderChunkDiagnostics.LowConfidenceTableCount.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.MinTableConfidence.get -> double?
+OfficeIMO.Reader.ReaderChunkDiagnostics.MinTableConfidence.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.MissingTableCellCount.get -> int
+OfficeIMO.Reader.ReaderChunkDiagnostics.MissingTableCellCount.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.NumericTableColumnCount.get -> int
+OfficeIMO.Reader.ReaderChunkDiagnostics.NumericTableColumnCount.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.OptionalContentGroupCount.get -> int
+OfficeIMO.Reader.ReaderChunkDiagnostics.OptionalContentGroupCount.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.OptionalContentInitiallyHiddenCount.get -> int
+OfficeIMO.Reader.ReaderChunkDiagnostics.OptionalContentInitiallyHiddenCount.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.OptionalContentLockedCount.get -> int
+OfficeIMO.Reader.ReaderChunkDiagnostics.OptionalContentLockedCount.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.OutputIntentCount.get -> int
+OfficeIMO.Reader.ReaderChunkDiagnostics.OutputIntentCount.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.PageActionCount.get -> int
+OfficeIMO.Reader.ReaderChunkDiagnostics.PageActionCount.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.PageCount.get -> int
+OfficeIMO.Reader.ReaderChunkDiagnostics.PageCount.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.PageNumber.get -> int?
+OfficeIMO.Reader.ReaderChunkDiagnostics.PageNumber.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.PotentiallyUnsafeActionCount.get -> int
+OfficeIMO.Reader.ReaderChunkDiagnostics.PotentiallyUnsafeActionCount.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.ReaderChunkDiagnostics() -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.RequiresAppendOnlyMutation.get -> bool
+OfficeIMO.Reader.ReaderChunkDiagnostics.RequiresAppendOnlyMutation.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.RevisionCount.get -> int
+OfficeIMO.Reader.ReaderChunkDiagnostics.RevisionCount.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.SelectedAnnotationActionCount.get -> int
+OfficeIMO.Reader.ReaderChunkDiagnostics.SelectedAnnotationActionCount.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.SelectedFormWidgetAppearanceStateCount.get -> int
+OfficeIMO.Reader.ReaderChunkDiagnostics.SelectedFormWidgetAppearanceStateCount.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.SelectedFormWidgetAppearanceStateCoverage.get -> double
+OfficeIMO.Reader.ReaderChunkDiagnostics.SelectedFormWidgetAppearanceStateCoverage.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.SelectedFormWidgetCount.get -> int
+OfficeIMO.Reader.ReaderChunkDiagnostics.SelectedFormWidgetCount.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.SelectedFormWidgetNormalAppearanceStateCount.get -> int
+OfficeIMO.Reader.ReaderChunkDiagnostics.SelectedFormWidgetNormalAppearanceStateCount.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.SelectedPageActionCount.get -> int
+OfficeIMO.Reader.ReaderChunkDiagnostics.SelectedPageActionCount.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.SelectedPageCount.get -> int
+OfficeIMO.Reader.ReaderChunkDiagnostics.SelectedPageCount.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.SourceKind.get -> string!
+OfficeIMO.Reader.ReaderChunkDiagnostics.SourceKind.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.SubmitFormActionCount.get -> int
+OfficeIMO.Reader.ReaderChunkDiagnostics.SubmitFormActionCount.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.TableCount.get -> int
+OfficeIMO.Reader.ReaderChunkDiagnostics.TableCount.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.TableGeometryCount.get -> int
+OfficeIMO.Reader.ReaderChunkDiagnostics.TableGeometryCount.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.TableGeometryCoverage.get -> double
+OfficeIMO.Reader.ReaderChunkDiagnostics.TableGeometryCoverage.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.TaggedMarkedContentReferenceCount.get -> int
+OfficeIMO.Reader.ReaderChunkDiagnostics.TaggedMarkedContentReferenceCount.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.TaggedStructureElementCount.get -> int
+OfficeIMO.Reader.ReaderChunkDiagnostics.TaggedStructureElementCount.set -> void
+OfficeIMO.Reader.ReaderChunkDiagnostics.UnnamedTableColumnCount.get -> int
+OfficeIMO.Reader.ReaderChunkDiagnostics.UnnamedTableColumnCount.set -> void
+OfficeIMO.Reader.ReaderChunkHierarchyJson
+OfficeIMO.Reader.ReaderChunkHierarchyNode
+OfficeIMO.Reader.ReaderChunkHierarchyNode.ChildNodeIds.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Reader.ReaderChunkHierarchyNode.ChildNodeIds.set -> void
+OfficeIMO.Reader.ReaderChunkHierarchyNode.ChunkId.get -> string?
+OfficeIMO.Reader.ReaderChunkHierarchyNode.ChunkId.set -> void
+OfficeIMO.Reader.ReaderChunkHierarchyNode.Depth.get -> int
+OfficeIMO.Reader.ReaderChunkHierarchyNode.Depth.set -> void
+OfficeIMO.Reader.ReaderChunkHierarchyNode.Id.get -> string!
+OfficeIMO.Reader.ReaderChunkHierarchyNode.Id.set -> void
+OfficeIMO.Reader.ReaderChunkHierarchyNode.Kind.get -> OfficeIMO.Reader.ReaderChunkHierarchyNodeKind
+OfficeIMO.Reader.ReaderChunkHierarchyNode.Kind.set -> void
+OfficeIMO.Reader.ReaderChunkHierarchyNode.ParentNodeId.get -> string?
+OfficeIMO.Reader.ReaderChunkHierarchyNode.ParentNodeId.set -> void
+OfficeIMO.Reader.ReaderChunkHierarchyNode.Path.get -> string!
+OfficeIMO.Reader.ReaderChunkHierarchyNode.Path.set -> void
+OfficeIMO.Reader.ReaderChunkHierarchyNode.ReaderChunkHierarchyNode() -> void
+OfficeIMO.Reader.ReaderChunkHierarchyNode.Title.get -> string!
+OfficeIMO.Reader.ReaderChunkHierarchyNode.Title.set -> void
+OfficeIMO.Reader.ReaderChunkHierarchyNode.TokenCount.get -> long
+OfficeIMO.Reader.ReaderChunkHierarchyNode.TokenCount.set -> void
+OfficeIMO.Reader.ReaderChunkHierarchyNodeKind
+OfficeIMO.Reader.ReaderChunkHierarchyNodeKind.Chunk = 3 -> OfficeIMO.Reader.ReaderChunkHierarchyNodeKind
+OfficeIMO.Reader.ReaderChunkHierarchyNodeKind.Container = 1 -> OfficeIMO.Reader.ReaderChunkHierarchyNodeKind
+OfficeIMO.Reader.ReaderChunkHierarchyNodeKind.Document = 0 -> OfficeIMO.Reader.ReaderChunkHierarchyNodeKind
+OfficeIMO.Reader.ReaderChunkHierarchyNodeKind.Heading = 2 -> OfficeIMO.Reader.ReaderChunkHierarchyNodeKind
+OfficeIMO.Reader.ReaderChunkHierarchyResult
+OfficeIMO.Reader.ReaderChunkHierarchyResult.Chunks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderChunk!>!
+OfficeIMO.Reader.ReaderChunkHierarchyResult.Chunks.set -> void
+OfficeIMO.Reader.ReaderChunkHierarchyResult.ContextTokenCount.get -> long
+OfficeIMO.Reader.ReaderChunkHierarchyResult.ContextTokenCount.set -> void
+OfficeIMO.Reader.ReaderChunkHierarchyResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.OfficeDocumentDiagnostic!>!
+OfficeIMO.Reader.ReaderChunkHierarchyResult.Diagnostics.set -> void
+OfficeIMO.Reader.ReaderChunkHierarchyResult.Nodes.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderChunkHierarchyNode!>!
+OfficeIMO.Reader.ReaderChunkHierarchyResult.Nodes.set -> void
+OfficeIMO.Reader.ReaderChunkHierarchyResult.OutputTokenCount.get -> long
+OfficeIMO.Reader.ReaderChunkHierarchyResult.OutputTokenCount.set -> void
+OfficeIMO.Reader.ReaderChunkHierarchyResult.OverlapTokenCount.get -> long
+OfficeIMO.Reader.ReaderChunkHierarchyResult.OverlapTokenCount.set -> void
+OfficeIMO.Reader.ReaderChunkHierarchyResult.ReaderChunkHierarchyResult() -> void
+OfficeIMO.Reader.ReaderChunkHierarchyResult.RootNodeId.get -> string!
+OfficeIMO.Reader.ReaderChunkHierarchyResult.RootNodeId.set -> void
+OfficeIMO.Reader.ReaderChunkHierarchyResult.SchemaId.get -> string!
+OfficeIMO.Reader.ReaderChunkHierarchyResult.SchemaId.set -> void
+OfficeIMO.Reader.ReaderChunkHierarchyResult.SchemaVersion.get -> int
+OfficeIMO.Reader.ReaderChunkHierarchyResult.SchemaVersion.set -> void
+OfficeIMO.Reader.ReaderChunkHierarchyResult.Segments.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderChunkSegment!>!
+OfficeIMO.Reader.ReaderChunkHierarchyResult.Segments.set -> void
+OfficeIMO.Reader.ReaderChunkHierarchyResult.Source.get -> OfficeIMO.Reader.OfficeDocumentSource!
+OfficeIMO.Reader.ReaderChunkHierarchyResult.Source.set -> void
+OfficeIMO.Reader.ReaderChunkHierarchyResult.SourceTokenCount.get -> long
+OfficeIMO.Reader.ReaderChunkHierarchyResult.SourceTokenCount.set -> void
+OfficeIMO.Reader.ReaderChunkHierarchyResult.TokenCounterId.get -> string!
+OfficeIMO.Reader.ReaderChunkHierarchyResult.TokenCounterId.set -> void
+OfficeIMO.Reader.ReaderChunkHierarchySchema
+OfficeIMO.Reader.ReaderChunkSearchHit
+OfficeIMO.Reader.ReaderChunkSearchHit.Chunk.get -> OfficeIMO.Reader.ReaderChunk!
+OfficeIMO.Reader.ReaderChunkSearchHit.Highlights.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.OfficeDocumentSearchHighlight>!
+OfficeIMO.Reader.ReaderChunkSearchHit.Score.get -> double
+OfficeIMO.Reader.ReaderChunkSearchIndex
+OfficeIMO.Reader.ReaderChunkSearchIndex.Count.get -> int
+OfficeIMO.Reader.ReaderChunkSearchIndex.LimitReached.get -> bool
+OfficeIMO.Reader.ReaderChunkSearchIndex.ReaderChunkSearchIndex(System.Collections.Generic.IEnumerable<OfficeIMO.Reader.ReaderChunk!>! chunks, OfficeIMO.Reader.OfficeDocumentRankingOptions? ranking = null) -> void
+OfficeIMO.Reader.ReaderChunkSearchIndex.Search(string! query, int maxResults = 100) -> OfficeIMO.Reader.ReaderChunkSearchResult!
+OfficeIMO.Reader.ReaderChunkSearchResult
+OfficeIMO.Reader.ReaderChunkSearchResult.HasSearchableText.get -> bool
+OfficeIMO.Reader.ReaderChunkSearchResult.Hits.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderChunkSearchHit!>!
+OfficeIMO.Reader.ReaderChunkSearchResult.LimitReached.get -> bool
+OfficeIMO.Reader.ReaderChunkSearchResult.TotalMatches.get -> int
+OfficeIMO.Reader.ReaderChunkSegment
+OfficeIMO.Reader.ReaderChunkSegment.ChunkId.get -> string!
+OfficeIMO.Reader.ReaderChunkSegment.ChunkId.set -> void
+OfficeIMO.Reader.ReaderChunkSegment.ContentTokenCount.get -> int
+OfficeIMO.Reader.ReaderChunkSegment.ContentTokenCount.set -> void
+OfficeIMO.Reader.ReaderChunkSegment.Context.get -> string?
+OfficeIMO.Reader.ReaderChunkSegment.Context.set -> void
+OfficeIMO.Reader.ReaderChunkSegment.ContextTokenCount.get -> int
+OfficeIMO.Reader.ReaderChunkSegment.ContextTokenCount.set -> void
+OfficeIMO.Reader.ReaderChunkSegment.EndCharacter.get -> int
+OfficeIMO.Reader.ReaderChunkSegment.EndCharacter.set -> void
+OfficeIMO.Reader.ReaderChunkSegment.OverlapCharacterCount.get -> int
+OfficeIMO.Reader.ReaderChunkSegment.OverlapCharacterCount.set -> void
+OfficeIMO.Reader.ReaderChunkSegment.OverlapTokenCount.get -> int
+OfficeIMO.Reader.ReaderChunkSegment.OverlapTokenCount.set -> void
+OfficeIMO.Reader.ReaderChunkSegment.ReaderChunkSegment() -> void
+OfficeIMO.Reader.ReaderChunkSegment.SegmentIndex.get -> int
+OfficeIMO.Reader.ReaderChunkSegment.SegmentIndex.set -> void
+OfficeIMO.Reader.ReaderChunkSegment.SourceChunkId.get -> string!
+OfficeIMO.Reader.ReaderChunkSegment.SourceChunkId.set -> void
+OfficeIMO.Reader.ReaderChunkSegment.StartCharacter.get -> int
+OfficeIMO.Reader.ReaderChunkSegment.StartCharacter.set -> void
+OfficeIMO.Reader.ReaderChunkSegment.TableRowCount.get -> int?
+OfficeIMO.Reader.ReaderChunkSegment.TableRowCount.set -> void
+OfficeIMO.Reader.ReaderChunkSegment.TableRowOffset.get -> int?
+OfficeIMO.Reader.ReaderChunkSegment.TableRowOffset.set -> void
+OfficeIMO.Reader.ReaderChunkSegment.TokenCount.get -> int
+OfficeIMO.Reader.ReaderChunkSegment.TokenCount.set -> void
+OfficeIMO.Reader.ReaderDelegateTokenCounter
+OfficeIMO.Reader.ReaderDelegateTokenCounter.CountTokens(string! prefix, string! source, int start, int length) -> int
+OfficeIMO.Reader.ReaderDelegateTokenCounter.CountTokens(string! text) -> int
+OfficeIMO.Reader.ReaderDelegateTokenCounter.Id.get -> string!
+OfficeIMO.Reader.ReaderDelegateTokenCounter.ReaderDelegateTokenCounter(string! id, System.Func<string!, int>! count, System.Func<string!, string!, int, int, int>? countRange = null) -> void
+OfficeIMO.Reader.ReaderDetectionConfidence
+OfficeIMO.Reader.ReaderDetectionConfidence.High = 3 -> OfficeIMO.Reader.ReaderDetectionConfidence
+OfficeIMO.Reader.ReaderDetectionConfidence.Low = 1 -> OfficeIMO.Reader.ReaderDetectionConfidence
+OfficeIMO.Reader.ReaderDetectionConfidence.Medium = 2 -> OfficeIMO.Reader.ReaderDetectionConfidence
+OfficeIMO.Reader.ReaderDetectionConfidence.None = 0 -> OfficeIMO.Reader.ReaderDetectionConfidence
+OfficeIMO.Reader.ReaderDetectionMode
+OfficeIMO.Reader.ReaderDetectionMode.ContentWhenUnknown = 1 -> OfficeIMO.Reader.ReaderDetectionMode
+OfficeIMO.Reader.ReaderDetectionMode.ExtensionOnly = 0 -> OfficeIMO.Reader.ReaderDetectionMode
+OfficeIMO.Reader.ReaderDetectionMode.PreferContent = 2 -> OfficeIMO.Reader.ReaderDetectionMode
+OfficeIMO.Reader.ReaderDetectionOptions
+OfficeIMO.Reader.ReaderDetectionOptions.InspectContainers.get -> bool
+OfficeIMO.Reader.ReaderDetectionOptions.InspectContainers.set -> void
+OfficeIMO.Reader.ReaderDetectionOptions.MaxContainerEntries.get -> int
+OfficeIMO.Reader.ReaderDetectionOptions.MaxContainerEntries.set -> void
+OfficeIMO.Reader.ReaderDetectionOptions.MaxProbeBytes.get -> int
+OfficeIMO.Reader.ReaderDetectionOptions.MaxProbeBytes.set -> void
+OfficeIMO.Reader.ReaderDetectionOptions.Mode.get -> OfficeIMO.Reader.ReaderDetectionMode
+OfficeIMO.Reader.ReaderDetectionOptions.Mode.set -> void
+OfficeIMO.Reader.ReaderDetectionOptions.ReaderDetectionOptions() -> void
+OfficeIMO.Reader.ReaderDetectionOptionsFluent
+OfficeIMO.Reader.ReaderDetectionResult
+OfficeIMO.Reader.ReaderDetectionResult.Confidence.get -> OfficeIMO.Reader.ReaderDetectionConfidence
+OfficeIMO.Reader.ReaderDetectionResult.Confidence.set -> void
+OfficeIMO.Reader.ReaderDetectionResult.ContainerInspected.get -> bool
+OfficeIMO.Reader.ReaderDetectionResult.ContainerInspected.set -> void
+OfficeIMO.Reader.ReaderDetectionResult.ContentConfidence.get -> OfficeIMO.Reader.ReaderDetectionConfidence
+OfficeIMO.Reader.ReaderDetectionResult.ContentConfidence.set -> void
+OfficeIMO.Reader.ReaderDetectionResult.ContentInspected.get -> bool
+OfficeIMO.Reader.ReaderDetectionResult.ContentInspected.set -> void
+OfficeIMO.Reader.ReaderDetectionResult.ContentKind.get -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderDetectionResult.ContentKind.set -> void
+OfficeIMO.Reader.ReaderDetectionResult.Evidence.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Reader.ReaderDetectionResult.Evidence.set -> void
+OfficeIMO.Reader.ReaderDetectionResult.Extension.get -> string!
+OfficeIMO.Reader.ReaderDetectionResult.Extension.set -> void
+OfficeIMO.Reader.ReaderDetectionResult.ExtensionConfidence.get -> OfficeIMO.Reader.ReaderDetectionConfidence
+OfficeIMO.Reader.ReaderDetectionResult.ExtensionConfidence.set -> void
+OfficeIMO.Reader.ReaderDetectionResult.ExtensionKind.get -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderDetectionResult.ExtensionKind.set -> void
+OfficeIMO.Reader.ReaderDetectionResult.InspectedBytes.get -> int
+OfficeIMO.Reader.ReaderDetectionResult.InspectedBytes.set -> void
+OfficeIMO.Reader.ReaderDetectionResult.IsEncrypted.get -> bool
+OfficeIMO.Reader.ReaderDetectionResult.IsEncrypted.set -> void
+OfficeIMO.Reader.ReaderDetectionResult.IsMismatch.get -> bool
+OfficeIMO.Reader.ReaderDetectionResult.Kind.get -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderDetectionResult.Kind.set -> void
+OfficeIMO.Reader.ReaderDetectionResult.MediaType.get -> string?
+OfficeIMO.Reader.ReaderDetectionResult.MediaType.set -> void
+OfficeIMO.Reader.ReaderDetectionResult.ReaderDetectionResult() -> void
+OfficeIMO.Reader.ReaderDetectionResult.SourceName.get -> string!
+OfficeIMO.Reader.ReaderDetectionResult.SourceName.set -> void
+OfficeIMO.Reader.ReaderDocumentPathOutcome
+OfficeIMO.Reader.ReaderDocumentPathOutcome.Length.get -> long?
+OfficeIMO.Reader.ReaderDocumentPathOutcome.Message.get -> string?
+OfficeIMO.Reader.ReaderDocumentPathOutcome.Path.get -> string!
+OfficeIMO.Reader.ReaderDocumentPathOutcome.ReaderDocumentPathOutcome() -> void
+OfficeIMO.Reader.ReaderDocumentPathOutcome.Status.get -> string!
+OfficeIMO.Reader.ReaderDocumentReadOutcome
+OfficeIMO.Reader.ReaderDocumentReadOutcome.Document.get -> OfficeIMO.Reader.OfficeDocumentReadResult?
+OfficeIMO.Reader.ReaderDocumentReadOutcome.Error.get -> System.Exception?
+OfficeIMO.Reader.ReaderDocumentReadOutcome.ErrorCode.get -> string?
+OfficeIMO.Reader.ReaderDocumentReadOutcome.Index.get -> int
+OfficeIMO.Reader.ReaderDocumentReadOutcome.Path.get -> string!
+OfficeIMO.Reader.ReaderDocumentReadOutcome.Succeeded.get -> bool
+OfficeIMO.Reader.ReaderErrorCodes
+OfficeIMO.Reader.ReaderFolderOptions
+OfficeIMO.Reader.ReaderFolderOptions.DeterministicOrder.get -> bool
+OfficeIMO.Reader.ReaderFolderOptions.DeterministicOrder.set -> void
+OfficeIMO.Reader.ReaderFolderOptions.Extensions.get -> System.Collections.Generic.IReadOnlyList<string!>?
+OfficeIMO.Reader.ReaderFolderOptions.Extensions.set -> void
+OfficeIMO.Reader.ReaderFolderOptions.MaxFiles.get -> int
+OfficeIMO.Reader.ReaderFolderOptions.MaxFiles.set -> void
+OfficeIMO.Reader.ReaderFolderOptions.MaxTotalBytes.get -> long?
+OfficeIMO.Reader.ReaderFolderOptions.MaxTotalBytes.set -> void
+OfficeIMO.Reader.ReaderFolderOptions.MaxTraversalEntries.get -> int
+OfficeIMO.Reader.ReaderFolderOptions.MaxTraversalEntries.set -> void
+OfficeIMO.Reader.ReaderFolderOptions.ReaderFolderOptions() -> void
+OfficeIMO.Reader.ReaderFolderOptions.Recurse.get -> bool
+OfficeIMO.Reader.ReaderFolderOptions.Recurse.set -> void
+OfficeIMO.Reader.ReaderFolderOptions.SkipReparsePoints.get -> bool
+OfficeIMO.Reader.ReaderFolderOptions.SkipReparsePoints.set -> void
+OfficeIMO.Reader.ReaderFolderOptionsFluent
+OfficeIMO.Reader.ReaderFormField
+OfficeIMO.Reader.ReaderFormField.AlternateName.get -> string?
+OfficeIMO.Reader.ReaderFormField.AlternateName.set -> void
+OfficeIMO.Reader.ReaderFormField.DefaultValue.get -> string?
+OfficeIMO.Reader.ReaderFormField.DefaultValue.set -> void
+OfficeIMO.Reader.ReaderFormField.DefaultValues.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Reader.ReaderFormField.DefaultValues.set -> void
+OfficeIMO.Reader.ReaderFormField.FieldType.get -> string?
+OfficeIMO.Reader.ReaderFormField.FieldType.set -> void
+OfficeIMO.Reader.ReaderFormField.IsComb.get -> bool
+OfficeIMO.Reader.ReaderFormField.IsComb.set -> void
+OfficeIMO.Reader.ReaderFormField.IsMultiline.get -> bool
+OfficeIMO.Reader.ReaderFormField.IsMultiline.set -> void
+OfficeIMO.Reader.ReaderFormField.IsNoExport.get -> bool
+OfficeIMO.Reader.ReaderFormField.IsNoExport.set -> void
+OfficeIMO.Reader.ReaderFormField.IsPassword.get -> bool
+OfficeIMO.Reader.ReaderFormField.IsPassword.set -> void
+OfficeIMO.Reader.ReaderFormField.IsReadOnly.get -> bool
+OfficeIMO.Reader.ReaderFormField.IsReadOnly.set -> void
+OfficeIMO.Reader.ReaderFormField.IsRequired.get -> bool
+OfficeIMO.Reader.ReaderFormField.IsRequired.set -> void
+OfficeIMO.Reader.ReaderFormField.Kind.get -> OfficeIMO.Reader.ReaderFormFieldKind
+OfficeIMO.Reader.ReaderFormField.Kind.set -> void
+OfficeIMO.Reader.ReaderFormField.MappingName.get -> string?
+OfficeIMO.Reader.ReaderFormField.MappingName.set -> void
+OfficeIMO.Reader.ReaderFormField.MaxLength.get -> int?
+OfficeIMO.Reader.ReaderFormField.MaxLength.set -> void
+OfficeIMO.Reader.ReaderFormField.Name.get -> string?
+OfficeIMO.Reader.ReaderFormField.Name.set -> void
+OfficeIMO.Reader.ReaderFormField.OptionCount.get -> int
+OfficeIMO.Reader.ReaderFormField.OptionCount.set -> void
+OfficeIMO.Reader.ReaderFormField.PageNumbers.get -> System.Collections.Generic.IReadOnlyList<int>!
+OfficeIMO.Reader.ReaderFormField.PageNumbers.set -> void
+OfficeIMO.Reader.ReaderFormField.PartialName.get -> string?
+OfficeIMO.Reader.ReaderFormField.PartialName.set -> void
+OfficeIMO.Reader.ReaderFormField.ReaderFormField() -> void
+OfficeIMO.Reader.ReaderFormField.SelectedOptionCount.get -> int
+OfficeIMO.Reader.ReaderFormField.SelectedOptionCount.set -> void
+OfficeIMO.Reader.ReaderFormField.Value.get -> string?
+OfficeIMO.Reader.ReaderFormField.Value.set -> void
+OfficeIMO.Reader.ReaderFormField.Values.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Reader.ReaderFormField.Values.set -> void
+OfficeIMO.Reader.ReaderFormField.WidgetCount.get -> int
+OfficeIMO.Reader.ReaderFormField.WidgetCount.set -> void
+OfficeIMO.Reader.ReaderFormField.Widgets.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderFormWidget!>!
+OfficeIMO.Reader.ReaderFormField.Widgets.set -> void
+OfficeIMO.Reader.ReaderFormFieldKind
+OfficeIMO.Reader.ReaderFormFieldKind.Button = 2 -> OfficeIMO.Reader.ReaderFormFieldKind
+OfficeIMO.Reader.ReaderFormFieldKind.Choice = 3 -> OfficeIMO.Reader.ReaderFormFieldKind
+OfficeIMO.Reader.ReaderFormFieldKind.Signature = 4 -> OfficeIMO.Reader.ReaderFormFieldKind
+OfficeIMO.Reader.ReaderFormFieldKind.Text = 1 -> OfficeIMO.Reader.ReaderFormFieldKind
+OfficeIMO.Reader.ReaderFormFieldKind.Unknown = 0 -> OfficeIMO.Reader.ReaderFormFieldKind
+OfficeIMO.Reader.ReaderFormWidget
+OfficeIMO.Reader.ReaderFormWidget.AppearanceState.get -> string?
+OfficeIMO.Reader.ReaderFormWidget.AppearanceState.set -> void
+OfficeIMO.Reader.ReaderFormWidget.FieldName.get -> string?
+OfficeIMO.Reader.ReaderFormWidget.FieldName.set -> void
+OfficeIMO.Reader.ReaderFormWidget.Height.get -> double
+OfficeIMO.Reader.ReaderFormWidget.Height.set -> void
+OfficeIMO.Reader.ReaderFormWidget.IsHidden.get -> bool
+OfficeIMO.Reader.ReaderFormWidget.IsHidden.set -> void
+OfficeIMO.Reader.ReaderFormWidget.IsPrint.get -> bool
+OfficeIMO.Reader.ReaderFormWidget.IsPrint.set -> void
+OfficeIMO.Reader.ReaderFormWidget.IsReadOnly.get -> bool
+OfficeIMO.Reader.ReaderFormWidget.IsReadOnly.set -> void
+OfficeIMO.Reader.ReaderFormWidget.NormalAppearanceStateCount.get -> int
+OfficeIMO.Reader.ReaderFormWidget.NormalAppearanceStateCount.set -> void
+OfficeIMO.Reader.ReaderFormWidget.NormalAppearanceStates.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Reader.ReaderFormWidget.NormalAppearanceStates.set -> void
+OfficeIMO.Reader.ReaderFormWidget.PageNumber.get -> int?
+OfficeIMO.Reader.ReaderFormWidget.PageNumber.set -> void
+OfficeIMO.Reader.ReaderFormWidget.ReaderFormWidget() -> void
+OfficeIMO.Reader.ReaderFormWidget.Width.get -> double
+OfficeIMO.Reader.ReaderFormWidget.Width.set -> void
+OfficeIMO.Reader.ReaderFormWidget.X1.get -> double
+OfficeIMO.Reader.ReaderFormWidget.X1.set -> void
+OfficeIMO.Reader.ReaderFormWidget.X2.get -> double
+OfficeIMO.Reader.ReaderFormWidget.X2.set -> void
+OfficeIMO.Reader.ReaderFormWidget.Y1.get -> double
+OfficeIMO.Reader.ReaderFormWidget.Y1.set -> void
+OfficeIMO.Reader.ReaderFormWidget.Y2.get -> double
+OfficeIMO.Reader.ReaderFormWidget.Y2.set -> void
+OfficeIMO.Reader.ReaderFormatQualification
+OfficeIMO.Reader.ReaderFormatQualification.Evidence.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Reader.ReaderFormatQualification.Extension.get -> string!
+OfficeIMO.Reader.ReaderFormatQualification.FormatId.get -> string!
+OfficeIMO.Reader.ReaderFormatQualification.Limitations.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Reader.ReaderFormatQualification.Preservation.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Reader.ReaderFormatQualification.Profile.get -> string?
+OfficeIMO.Reader.ReaderFormatQualification.ReaderFormatQualification(string! extension, string! formatId, OfficeIMO.Reader.ReaderFormatSupport support = OfficeIMO.Reader.ReaderFormatSupport.Unqualified, string? profile = null, System.Collections.Generic.IEnumerable<string!>? preservation = null, System.Collections.Generic.IEnumerable<string!>? limitations = null, System.Collections.Generic.IEnumerable<string!>? evidence = null) -> void
+OfficeIMO.Reader.ReaderFormatQualification.Support.get -> OfficeIMO.Reader.ReaderFormatSupport
+OfficeIMO.Reader.ReaderFormatSupport
+OfficeIMO.Reader.ReaderFormatSupport.IntentionalBoundary = 3 -> OfficeIMO.Reader.ReaderFormatSupport
+OfficeIMO.Reader.ReaderFormatSupport.ReadConvert = 1 -> OfficeIMO.Reader.ReaderFormatSupport
+OfficeIMO.Reader.ReaderFormatSupport.SalvageRead = 2 -> OfficeIMO.Reader.ReaderFormatSupport
+OfficeIMO.Reader.ReaderFormatSupport.Unqualified = 0 -> OfficeIMO.Reader.ReaderFormatSupport
+OfficeIMO.Reader.ReaderHandlerCapability
+OfficeIMO.Reader.ReaderHandlerCapability.DefaultMaxInputBytes.get -> long?
+OfficeIMO.Reader.ReaderHandlerCapability.DefaultMaxInputBytes.set -> void
+OfficeIMO.Reader.ReaderHandlerCapability.DefaultMaxInputBytesByExtension.get -> System.Collections.Generic.IReadOnlyDictionary<string!, long>!
+OfficeIMO.Reader.ReaderHandlerCapability.DefaultMaxInputBytesByExtension.set -> void
+OfficeIMO.Reader.ReaderHandlerCapability.Description.get -> string?
+OfficeIMO.Reader.ReaderHandlerCapability.Description.set -> void
+OfficeIMO.Reader.ReaderHandlerCapability.DeterministicOutput.get -> bool
+OfficeIMO.Reader.ReaderHandlerCapability.DeterministicOutput.set -> void
+OfficeIMO.Reader.ReaderHandlerCapability.DisplayName.get -> string!
+OfficeIMO.Reader.ReaderHandlerCapability.DisplayName.set -> void
+OfficeIMO.Reader.ReaderHandlerCapability.Extensions.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Reader.ReaderHandlerCapability.Extensions.set -> void
+OfficeIMO.Reader.ReaderHandlerCapability.FormatQualifications.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderFormatQualification!>!
+OfficeIMO.Reader.ReaderHandlerCapability.FormatQualifications.set -> void
+OfficeIMO.Reader.ReaderHandlerCapability.Id.get -> string!
+OfficeIMO.Reader.ReaderHandlerCapability.Id.set -> void
+OfficeIMO.Reader.ReaderHandlerCapability.Kind.get -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderHandlerCapability.Kind.set -> void
+OfficeIMO.Reader.ReaderHandlerCapability.Origin.get -> OfficeIMO.Reader.ReaderHandlerOrigin
+OfficeIMO.Reader.ReaderHandlerCapability.Origin.set -> void
+OfficeIMO.Reader.ReaderHandlerCapability.ReaderHandlerCapability() -> void
+OfficeIMO.Reader.ReaderHandlerCapability.SchemaId.get -> string!
+OfficeIMO.Reader.ReaderHandlerCapability.SchemaId.set -> void
+OfficeIMO.Reader.ReaderHandlerCapability.SchemaVersion.get -> int
+OfficeIMO.Reader.ReaderHandlerCapability.SchemaVersion.set -> void
+OfficeIMO.Reader.ReaderHandlerCapability.SupportsAsyncPath.get -> bool
+OfficeIMO.Reader.ReaderHandlerCapability.SupportsAsyncPath.set -> void
+OfficeIMO.Reader.ReaderHandlerCapability.SupportsAsyncStream.get -> bool
+OfficeIMO.Reader.ReaderHandlerCapability.SupportsAsyncStream.set -> void
+OfficeIMO.Reader.ReaderHandlerCapability.SupportsDirectoryBundle.get -> bool
+OfficeIMO.Reader.ReaderHandlerCapability.SupportsDirectoryBundle.set -> void
+OfficeIMO.Reader.ReaderHandlerCapability.SupportsDocumentPath.get -> bool
+OfficeIMO.Reader.ReaderHandlerCapability.SupportsDocumentPath.set -> void
+OfficeIMO.Reader.ReaderHandlerCapability.SupportsDocumentStream.get -> bool
+OfficeIMO.Reader.ReaderHandlerCapability.SupportsDocumentStream.set -> void
+OfficeIMO.Reader.ReaderHandlerCapability.SupportsIncrementalPath.get -> bool
+OfficeIMO.Reader.ReaderHandlerCapability.SupportsIncrementalPath.set -> void
+OfficeIMO.Reader.ReaderHandlerCapability.SupportsIncrementalStream.get -> bool
+OfficeIMO.Reader.ReaderHandlerCapability.SupportsIncrementalStream.set -> void
+OfficeIMO.Reader.ReaderHandlerCapability.SupportsPath.get -> bool
+OfficeIMO.Reader.ReaderHandlerCapability.SupportsPath.set -> void
+OfficeIMO.Reader.ReaderHandlerCapability.SupportsStream.get -> bool
+OfficeIMO.Reader.ReaderHandlerCapability.SupportsStream.set -> void
+OfficeIMO.Reader.ReaderHandlerCapability.SupportsTextAndMetadata.get -> bool
+OfficeIMO.Reader.ReaderHandlerCapability.SupportsTextAndMetadata.set -> void
+OfficeIMO.Reader.ReaderHandlerCapability.TextAndMetadataExtensions.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Reader.ReaderHandlerCapability.TextAndMetadataExtensions.set -> void
+OfficeIMO.Reader.ReaderHandlerCapability.WarningBehavior.get -> OfficeIMO.Reader.ReaderWarningBehavior
+OfficeIMO.Reader.ReaderHandlerCapability.WarningBehavior.set -> void
+OfficeIMO.Reader.ReaderHandlerOrigin
+OfficeIMO.Reader.ReaderHandlerOrigin.Custom = 0 -> OfficeIMO.Reader.ReaderHandlerOrigin
+OfficeIMO.Reader.ReaderHandlerOrigin.OfficeIMO = 1 -> OfficeIMO.Reader.ReaderHandlerOrigin
+OfficeIMO.Reader.ReaderHandlerRegistration
+OfficeIMO.Reader.ReaderHandlerRegistration.ClassifyReadError.get -> System.Func<System.Exception!, string?>?
+OfficeIMO.Reader.ReaderHandlerRegistration.ClassifyReadError.set -> void
+OfficeIMO.Reader.ReaderHandlerRegistration.DefaultMaxInputBytes.get -> long?
+OfficeIMO.Reader.ReaderHandlerRegistration.DefaultMaxInputBytes.set -> void
+OfficeIMO.Reader.ReaderHandlerRegistration.DefaultMaxInputBytesByExtension.get -> System.Collections.Generic.IReadOnlyDictionary<string!, long>!
+OfficeIMO.Reader.ReaderHandlerRegistration.DefaultMaxInputBytesByExtension.set -> void
+OfficeIMO.Reader.ReaderHandlerRegistration.Description.get -> string?
+OfficeIMO.Reader.ReaderHandlerRegistration.Description.set -> void
+OfficeIMO.Reader.ReaderHandlerRegistration.DeterministicOutput.get -> bool
+OfficeIMO.Reader.ReaderHandlerRegistration.DeterministicOutput.set -> void
+OfficeIMO.Reader.ReaderHandlerRegistration.DisplayName.get -> string?
+OfficeIMO.Reader.ReaderHandlerRegistration.DisplayName.set -> void
+OfficeIMO.Reader.ReaderHandlerRegistration.ExtensionValidationProbeStream.get -> System.Func<System.IO.Stream!, string?, OfficeIMO.Reader.ReaderOptions!, System.Threading.CancellationToken, bool>?
+OfficeIMO.Reader.ReaderHandlerRegistration.ExtensionValidationProbeStream.set -> void
+OfficeIMO.Reader.ReaderHandlerRegistration.Extensions.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Reader.ReaderHandlerRegistration.Extensions.set -> void
+OfficeIMO.Reader.ReaderHandlerRegistration.FormatQualifications.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderFormatQualification!>!
+OfficeIMO.Reader.ReaderHandlerRegistration.FormatQualifications.set -> void
+OfficeIMO.Reader.ReaderHandlerRegistration.Id.get -> string!
+OfficeIMO.Reader.ReaderHandlerRegistration.Id.set -> void
+OfficeIMO.Reader.ReaderHandlerRegistration.InputLimitProbeBytes.get -> int
+OfficeIMO.Reader.ReaderHandlerRegistration.InputLimitProbeBytes.set -> void
+OfficeIMO.Reader.ReaderHandlerRegistration.Kind.get -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderHandlerRegistration.Kind.set -> void
+OfficeIMO.Reader.ReaderHandlerRegistration.MaxInputBytesCeiling.get -> long?
+OfficeIMO.Reader.ReaderHandlerRegistration.MaxInputBytesCeiling.set -> void
+OfficeIMO.Reader.ReaderHandlerRegistration.Origin.get -> OfficeIMO.Reader.ReaderHandlerOrigin
+OfficeIMO.Reader.ReaderHandlerRegistration.Origin.set -> void
+OfficeIMO.Reader.ReaderHandlerRegistration.ProbeStream.get -> System.Func<System.IO.Stream!, string?, OfficeIMO.Reader.ReaderOptions!, System.Threading.CancellationToken, bool>?
+OfficeIMO.Reader.ReaderHandlerRegistration.ProbeStream.set -> void
+OfficeIMO.Reader.ReaderHandlerRegistration.ReadDirectoryBundle.get -> System.Func<string!, OfficeIMO.Reader.ReaderOptions!, System.Threading.CancellationToken, OfficeIMO.Reader.OfficeDocumentReadResult!>?
+OfficeIMO.Reader.ReaderHandlerRegistration.ReadDirectoryBundle.set -> void
+OfficeIMO.Reader.ReaderHandlerRegistration.ReadDocumentPath.get -> System.Func<string!, OfficeIMO.Reader.ReaderOptions!, System.Threading.CancellationToken, OfficeIMO.Reader.OfficeDocumentReadResult!>?
+OfficeIMO.Reader.ReaderHandlerRegistration.ReadDocumentPath.set -> void
+OfficeIMO.Reader.ReaderHandlerRegistration.ReadDocumentPathAsync.get -> System.Func<string!, OfficeIMO.Reader.ReaderOptions!, System.Threading.CancellationToken, System.Threading.Tasks.Task<OfficeIMO.Reader.OfficeDocumentReadResult!>!>?
+OfficeIMO.Reader.ReaderHandlerRegistration.ReadDocumentPathAsync.set -> void
+OfficeIMO.Reader.ReaderHandlerRegistration.ReadDocumentStream.get -> System.Func<System.IO.Stream!, string?, OfficeIMO.Reader.ReaderOptions!, System.Threading.CancellationToken, OfficeIMO.Reader.OfficeDocumentReadResult!>?
+OfficeIMO.Reader.ReaderHandlerRegistration.ReadDocumentStream.set -> void
+OfficeIMO.Reader.ReaderHandlerRegistration.ReadDocumentStreamAsync.get -> System.Func<System.IO.Stream!, string?, OfficeIMO.Reader.ReaderOptions!, System.Threading.CancellationToken, System.Threading.Tasks.Task<OfficeIMO.Reader.OfficeDocumentReadResult!>!>?
+OfficeIMO.Reader.ReaderHandlerRegistration.ReadDocumentStreamAsync.set -> void
+OfficeIMO.Reader.ReaderHandlerRegistration.ReadPath.get -> System.Func<string!, OfficeIMO.Reader.ReaderOptions!, System.Threading.CancellationToken, System.Collections.Generic.IEnumerable<OfficeIMO.Reader.ReaderChunk!>!>?
+OfficeIMO.Reader.ReaderHandlerRegistration.ReadPath.set -> void
+OfficeIMO.Reader.ReaderHandlerRegistration.ReadStream.get -> System.Func<System.IO.Stream!, string?, OfficeIMO.Reader.ReaderOptions!, System.Threading.CancellationToken, System.Collections.Generic.IEnumerable<OfficeIMO.Reader.ReaderChunk!>!>?
+OfficeIMO.Reader.ReaderHandlerRegistration.ReadStream.set -> void
+OfficeIMO.Reader.ReaderHandlerRegistration.ReaderHandlerRegistration() -> void
+OfficeIMO.Reader.ReaderHandlerRegistration.ResolveMaxInputBytesFromPrefix.get -> System.Func<System.ReadOnlyMemory<byte>, long?>?
+OfficeIMO.Reader.ReaderHandlerRegistration.ResolveMaxInputBytesFromPrefix.set -> void
+OfficeIMO.Reader.ReaderHandlerRegistration.SourceHashBehavior.get -> OfficeIMO.Reader.ReaderSourceHashBehavior
+OfficeIMO.Reader.ReaderHandlerRegistration.SourceHashBehavior.set -> void
+OfficeIMO.Reader.ReaderHandlerRegistration.SupportsIncrementalPath.get -> bool
+OfficeIMO.Reader.ReaderHandlerRegistration.SupportsIncrementalPath.set -> void
+OfficeIMO.Reader.ReaderHandlerRegistration.SupportsIncrementalStream.get -> bool
+OfficeIMO.Reader.ReaderHandlerRegistration.SupportsIncrementalStream.set -> void
+OfficeIMO.Reader.ReaderHandlerRegistration.SupportsTextAndMetadata.get -> bool
+OfficeIMO.Reader.ReaderHandlerRegistration.SupportsTextAndMetadata.set -> void
+OfficeIMO.Reader.ReaderHandlerRegistration.TextAndMetadataExtensions.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Reader.ReaderHandlerRegistration.TextAndMetadataExtensions.set -> void
+OfficeIMO.Reader.ReaderHandlerRegistration.UseDetectedKindFallback.get -> bool
+OfficeIMO.Reader.ReaderHandlerRegistration.UseDetectedKindFallback.set -> void
+OfficeIMO.Reader.ReaderHandlerRegistration.WarningBehavior.get -> OfficeIMO.Reader.ReaderWarningBehavior
+OfficeIMO.Reader.ReaderHandlerRegistration.WarningBehavior.set -> void
+OfficeIMO.Reader.ReaderHeadingPath
+OfficeIMO.Reader.ReaderHierarchicalChunkingOptions
+OfficeIMO.Reader.ReaderHierarchicalChunkingOptions.IncludeContextInText.get -> bool
+OfficeIMO.Reader.ReaderHierarchicalChunkingOptions.IncludeContextInText.set -> void
+OfficeIMO.Reader.ReaderHierarchicalChunkingOptions.MaxContextCharacters.get -> int
+OfficeIMO.Reader.ReaderHierarchicalChunkingOptions.MaxContextCharacters.set -> void
+OfficeIMO.Reader.ReaderHierarchicalChunkingOptions.MaxHierarchyDepth.get -> int
+OfficeIMO.Reader.ReaderHierarchicalChunkingOptions.MaxHierarchyDepth.set -> void
+OfficeIMO.Reader.ReaderHierarchicalChunkingOptions.MaxInputChunks.get -> int
+OfficeIMO.Reader.ReaderHierarchicalChunkingOptions.MaxInputChunks.set -> void
+OfficeIMO.Reader.ReaderHierarchicalChunkingOptions.MaxOutputChunks.get -> int
+OfficeIMO.Reader.ReaderHierarchicalChunkingOptions.MaxOutputChunks.set -> void
+OfficeIMO.Reader.ReaderHierarchicalChunkingOptions.MaxTokens.get -> int
+OfficeIMO.Reader.ReaderHierarchicalChunkingOptions.MaxTokens.set -> void
+OfficeIMO.Reader.ReaderHierarchicalChunkingOptions.OverlapTokens.get -> int
+OfficeIMO.Reader.ReaderHierarchicalChunkingOptions.OverlapTokens.set -> void
+OfficeIMO.Reader.ReaderHierarchicalChunkingOptions.PreferMarkdown.get -> bool
+OfficeIMO.Reader.ReaderHierarchicalChunkingOptions.PreferMarkdown.set -> void
+OfficeIMO.Reader.ReaderHierarchicalChunkingOptions.ReaderHierarchicalChunkingOptions() -> void
+OfficeIMO.Reader.ReaderHierarchicalChunkingOptions.TokenCounter.get -> OfficeIMO.Reader.IReaderTokenCounter!
+OfficeIMO.Reader.ReaderHierarchicalChunkingOptions.TokenCounter.set -> void
+OfficeIMO.Reader.ReaderHierarchicalChunkingOptionsFluent
+OfficeIMO.Reader.ReaderIngestFileResult
+OfficeIMO.Reader.ReaderIngestFileResult.ChunksProduced.get -> int
+OfficeIMO.Reader.ReaderIngestFileResult.ChunksProduced.set -> void
+OfficeIMO.Reader.ReaderIngestFileResult.ErrorCode.get -> string?
+OfficeIMO.Reader.ReaderIngestFileResult.ErrorCode.set -> void
+OfficeIMO.Reader.ReaderIngestFileResult.Parsed.get -> bool
+OfficeIMO.Reader.ReaderIngestFileResult.Parsed.set -> void
+OfficeIMO.Reader.ReaderIngestFileResult.Path.get -> string!
+OfficeIMO.Reader.ReaderIngestFileResult.Path.set -> void
+OfficeIMO.Reader.ReaderIngestFileResult.ReaderIngestFileResult() -> void
+OfficeIMO.Reader.ReaderIngestFileResult.SourceHash.get -> string?
+OfficeIMO.Reader.ReaderIngestFileResult.SourceHash.set -> void
+OfficeIMO.Reader.ReaderIngestFileResult.SourceId.get -> string?
+OfficeIMO.Reader.ReaderIngestFileResult.SourceId.set -> void
+OfficeIMO.Reader.ReaderIngestFileResult.SourceLastWriteUtc.get -> System.DateTime?
+OfficeIMO.Reader.ReaderIngestFileResult.SourceLastWriteUtc.set -> void
+OfficeIMO.Reader.ReaderIngestFileResult.SourceLength.get -> long?
+OfficeIMO.Reader.ReaderIngestFileResult.SourceLength.set -> void
+OfficeIMO.Reader.ReaderIngestFileResult.Warnings.get -> System.Collections.Generic.IReadOnlyList<string!>?
+OfficeIMO.Reader.ReaderIngestFileResult.Warnings.set -> void
+OfficeIMO.Reader.ReaderIngestResult
+OfficeIMO.Reader.ReaderIngestResult.BytesRead.get -> long
+OfficeIMO.Reader.ReaderIngestResult.BytesRead.set -> void
+OfficeIMO.Reader.ReaderIngestResult.Chunks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderChunk!>!
+OfficeIMO.Reader.ReaderIngestResult.Chunks.set -> void
+OfficeIMO.Reader.ReaderIngestResult.ChunksProduced.get -> int
+OfficeIMO.Reader.ReaderIngestResult.ChunksProduced.set -> void
+OfficeIMO.Reader.ReaderIngestResult.Files.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderIngestFileResult!>!
+OfficeIMO.Reader.ReaderIngestResult.Files.set -> void
+OfficeIMO.Reader.ReaderIngestResult.FilesParsed.get -> int
+OfficeIMO.Reader.ReaderIngestResult.FilesParsed.set -> void
+OfficeIMO.Reader.ReaderIngestResult.FilesScanned.get -> int
+OfficeIMO.Reader.ReaderIngestResult.FilesScanned.set -> void
+OfficeIMO.Reader.ReaderIngestResult.FilesSkipped.get -> int
+OfficeIMO.Reader.ReaderIngestResult.FilesSkipped.set -> void
+OfficeIMO.Reader.ReaderIngestResult.ReaderIngestResult() -> void
+OfficeIMO.Reader.ReaderIngestResult.Warnings.get -> System.Collections.Generic.IReadOnlyList<string!>?
+OfficeIMO.Reader.ReaderIngestResult.Warnings.set -> void
+OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.Access = 35 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.AsciiDoc = 17 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.Calendar = 21 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.Chm = 27 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.Comic = 34 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.Csv = 7 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.Dbf = 29 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.DjVu = 28 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.DocBook = 24 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.Email = 19 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.Epub = 12 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.Excel = 2 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.Fb2 = 32 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.Html = 10 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.IWork = 25 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.Json = 8 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.Latex = 18 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.Markdown = 4 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.Mobi = 33 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.OneNote = 20 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.OpenDocument = 16 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.Opml = 23 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.Pdf = 6 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.PowerPoint = 3 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.Project = 36 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.Publisher = 30 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.Rtf = 15 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.Text = 5 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.Toml = 31 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.Unknown = 0 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.VCard = 22 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.Visio = 13 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.Word = 1 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.Xml = 9 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.Xps = 26 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.Yaml = 14 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputKind.Zip = 11 -> OfficeIMO.Reader.ReaderInputKind
+OfficeIMO.Reader.ReaderInputLimits
+OfficeIMO.Reader.ReaderInspectionOptions
+OfficeIMO.Reader.ReaderInspectionOptions.IncludeComments.get -> bool
+OfficeIMO.Reader.ReaderInspectionOptions.IncludeComments.set -> void
+OfficeIMO.Reader.ReaderInspectionOptions.IncludeContentSafety.get -> bool
+OfficeIMO.Reader.ReaderInspectionOptions.IncludeContentSafety.set -> void
+OfficeIMO.Reader.ReaderInspectionOptions.IncludeFormulas.get -> bool
+OfficeIMO.Reader.ReaderInspectionOptions.IncludeFormulas.set -> void
+OfficeIMO.Reader.ReaderInspectionOptions.IncludePackageContent.get -> bool
+OfficeIMO.Reader.ReaderInspectionOptions.IncludePackageContent.set -> void
+OfficeIMO.Reader.ReaderInspectionOptions.IncludeRevisions.get -> bool
+OfficeIMO.Reader.ReaderInspectionOptions.IncludeRevisions.set -> void
+OfficeIMO.Reader.ReaderInspectionOptions.IncludeVisibility.get -> bool
+OfficeIMO.Reader.ReaderInspectionOptions.IncludeVisibility.set -> void
+OfficeIMO.Reader.ReaderInspectionOptions.MaxCharacters.get -> long
+OfficeIMO.Reader.ReaderInspectionOptions.MaxCharacters.set -> void
+OfficeIMO.Reader.ReaderInspectionOptions.MaxRecords.get -> long
+OfficeIMO.Reader.ReaderInspectionOptions.MaxRecords.set -> void
+OfficeIMO.Reader.ReaderInspectionOptions.ReaderInspectionOptions() -> void
+OfficeIMO.Reader.ReaderInspectionOptionsFluent
+OfficeIMO.Reader.ReaderLocation
+OfficeIMO.Reader.ReaderLocation.A1Range.get -> string?
+OfficeIMO.Reader.ReaderLocation.A1Range.set -> void
+OfficeIMO.Reader.ReaderLocation.BlockAnchor.get -> string?
+OfficeIMO.Reader.ReaderLocation.BlockAnchor.set -> void
+OfficeIMO.Reader.ReaderLocation.BlockIndex.get -> int?
+OfficeIMO.Reader.ReaderLocation.BlockIndex.set -> void
+OfficeIMO.Reader.ReaderLocation.EndLine.get -> int?
+OfficeIMO.Reader.ReaderLocation.EndLine.set -> void
+OfficeIMO.Reader.ReaderLocation.HeadingPath.get -> string?
+OfficeIMO.Reader.ReaderLocation.HeadingPath.set -> void
+OfficeIMO.Reader.ReaderLocation.HeadingSlug.get -> string?
+OfficeIMO.Reader.ReaderLocation.HeadingSlug.set -> void
+OfficeIMO.Reader.ReaderLocation.HierarchyHeadingPath.get -> string?
+OfficeIMO.Reader.ReaderLocation.HierarchyHeadingPath.set -> void
+OfficeIMO.Reader.ReaderLocation.LogicalOrder.get -> long?
+OfficeIMO.Reader.ReaderLocation.LogicalOrder.set -> void
+OfficeIMO.Reader.ReaderLocation.NormalizedEndLine.get -> int?
+OfficeIMO.Reader.ReaderLocation.NormalizedEndLine.set -> void
+OfficeIMO.Reader.ReaderLocation.NormalizedStartLine.get -> int?
+OfficeIMO.Reader.ReaderLocation.NormalizedStartLine.set -> void
+OfficeIMO.Reader.ReaderLocation.Page.get -> int?
+OfficeIMO.Reader.ReaderLocation.Page.set -> void
+OfficeIMO.Reader.ReaderLocation.Path.get -> string?
+OfficeIMO.Reader.ReaderLocation.Path.set -> void
+OfficeIMO.Reader.ReaderLocation.ReaderLocation() -> void
+OfficeIMO.Reader.ReaderLocation.Sheet.get -> string?
+OfficeIMO.Reader.ReaderLocation.Sheet.set -> void
+OfficeIMO.Reader.ReaderLocation.Slide.get -> int?
+OfficeIMO.Reader.ReaderLocation.Slide.set -> void
+OfficeIMO.Reader.ReaderLocation.SourceBlockIndex.get -> int?
+OfficeIMO.Reader.ReaderLocation.SourceBlockIndex.set -> void
+OfficeIMO.Reader.ReaderLocation.SourceBlockKind.get -> string?
+OfficeIMO.Reader.ReaderLocation.SourceBlockKind.set -> void
+OfficeIMO.Reader.ReaderLocation.StartLine.get -> int?
+OfficeIMO.Reader.ReaderLocation.StartLine.set -> void
+OfficeIMO.Reader.ReaderLocation.TableIndex.get -> int?
+OfficeIMO.Reader.ReaderLocation.TableIndex.set -> void
+OfficeIMO.Reader.ReaderNestedContent
+OfficeIMO.Reader.ReaderOptions
+OfficeIMO.Reader.ReaderOptions.ComputeHashes.get -> bool
+OfficeIMO.Reader.ReaderOptions.ComputeHashes.set -> void
+OfficeIMO.Reader.ReaderOptions.DetectionInspectContainers.get -> bool
+OfficeIMO.Reader.ReaderOptions.DetectionInspectContainers.set -> void
+OfficeIMO.Reader.ReaderOptions.DetectionMaxContainerEntries.get -> int
+OfficeIMO.Reader.ReaderOptions.DetectionMaxContainerEntries.set -> void
+OfficeIMO.Reader.ReaderOptions.DetectionMaxProbeBytes.get -> int
+OfficeIMO.Reader.ReaderOptions.DetectionMaxProbeBytes.set -> void
+OfficeIMO.Reader.ReaderOptions.DetectionMode.get -> OfficeIMO.Reader.ReaderDetectionMode
+OfficeIMO.Reader.ReaderOptions.DetectionMode.set -> void
+OfficeIMO.Reader.ReaderOptions.FolderOptions.get -> OfficeIMO.Reader.ReaderFolderOptions?
+OfficeIMO.Reader.ReaderOptions.FolderOptions.set -> void
+OfficeIMO.Reader.ReaderOptions.Inspection.get -> OfficeIMO.Reader.ReaderInspectionOptions?
+OfficeIMO.Reader.ReaderOptions.Inspection.set -> void
+OfficeIMO.Reader.ReaderOptions.LayoutTimeout.get -> System.TimeSpan
+OfficeIMO.Reader.ReaderOptions.LayoutTimeout.set -> void
+OfficeIMO.Reader.ReaderOptions.MaxChars.get -> int
+OfficeIMO.Reader.ReaderOptions.MaxChars.set -> void
+OfficeIMO.Reader.ReaderOptions.MaxInputBytes.get -> long?
+OfficeIMO.Reader.ReaderOptions.MaxInputBytes.set -> void
+OfficeIMO.Reader.ReaderOptions.MaxOpenXmlImageAssetBytes.get -> long?
+OfficeIMO.Reader.ReaderOptions.MaxOpenXmlImageAssetBytes.set -> void
+OfficeIMO.Reader.ReaderOptions.MaxOpenXmlImageAssets.get -> int?
+OfficeIMO.Reader.ReaderOptions.MaxOpenXmlImageAssets.set -> void
+OfficeIMO.Reader.ReaderOptions.MaxOpenXmlImagePlacementsPerRelationship.get -> int?
+OfficeIMO.Reader.ReaderOptions.MaxOpenXmlImagePlacementsPerRelationship.set -> void
+OfficeIMO.Reader.ReaderOptions.MaxOpenXmlImageTotalAssetBytes.get -> long?
+OfficeIMO.Reader.ReaderOptions.MaxOpenXmlImageTotalAssetBytes.set -> void
+OfficeIMO.Reader.ReaderOptions.MaxTableRows.get -> int
+OfficeIMO.Reader.ReaderOptions.MaxTableRows.set -> void
+OfficeIMO.Reader.ReaderOptions.OpenPassword.get -> string?
+OfficeIMO.Reader.ReaderOptions.OpenPassword.set -> void
+OfficeIMO.Reader.ReaderOptions.OpenXmlMaxCharactersInPart.get -> long?
+OfficeIMO.Reader.ReaderOptions.OpenXmlMaxCharactersInPart.set -> void
+OfficeIMO.Reader.ReaderOptions.OpenXmlMaxPartUncompressedBytes.get -> long?
+OfficeIMO.Reader.ReaderOptions.OpenXmlMaxPartUncompressedBytes.set -> void
+OfficeIMO.Reader.ReaderOptions.OpenXmlMaxTotalUncompressedBytes.get -> long?
+OfficeIMO.Reader.ReaderOptions.OpenXmlMaxTotalUncompressedBytes.set -> void
+OfficeIMO.Reader.ReaderOptions.Projection.get -> OfficeIMO.Reader.ReaderProjection
+OfficeIMO.Reader.ReaderOptions.Projection.set -> void
+OfficeIMO.Reader.ReaderOptions.ReaderOptions() -> void
+OfficeIMO.Reader.ReaderOptions.ResourceLimits.get -> OfficeIMO.Reader.ReaderResourceLimits?
+OfficeIMO.Reader.ReaderOptions.ResourceLimits.set -> void
+OfficeIMO.Reader.ReaderOptions.TextEncoding.get -> System.Text.Encoding?
+OfficeIMO.Reader.ReaderOptions.TextEncoding.set -> void
+OfficeIMO.Reader.ReaderOptions.ThrowOnInvalidTextBytes.get -> bool
+OfficeIMO.Reader.ReaderOptions.ThrowOnInvalidTextBytes.set -> void
+OfficeIMO.Reader.ReaderOptionsFluent
+OfficeIMO.Reader.ReaderPathDocumentResult
+OfficeIMO.Reader.ReaderPathDocumentResult.BytesRead.get -> long
+OfficeIMO.Reader.ReaderPathDocumentResult.BytesRead.set -> void
+OfficeIMO.Reader.ReaderPathDocumentResult.ChunksProduced.get -> int
+OfficeIMO.Reader.ReaderPathDocumentResult.ChunksProduced.set -> void
+OfficeIMO.Reader.ReaderPathDocumentResult.ChunksReturned.get -> int
+OfficeIMO.Reader.ReaderPathDocumentResult.ChunksReturned.set -> void
+OfficeIMO.Reader.ReaderPathDocumentResult.Documents.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderSourceDocument!>!
+OfficeIMO.Reader.ReaderPathDocumentResult.Documents.set -> void
+OfficeIMO.Reader.ReaderPathDocumentResult.Files.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Reader.ReaderPathDocumentResult.Files.set -> void
+OfficeIMO.Reader.ReaderPathDocumentResult.FilesParsed.get -> int
+OfficeIMO.Reader.ReaderPathDocumentResult.FilesParsed.set -> void
+OfficeIMO.Reader.ReaderPathDocumentResult.FilesScanned.get -> int
+OfficeIMO.Reader.ReaderPathDocumentResult.FilesScanned.set -> void
+OfficeIMO.Reader.ReaderPathDocumentResult.FilesSkipped.get -> int
+OfficeIMO.Reader.ReaderPathDocumentResult.FilesSkipped.set -> void
+OfficeIMO.Reader.ReaderPathDocumentResult.ReaderPathDocumentResult() -> void
+OfficeIMO.Reader.ReaderPathDocumentResult.TokenEstimateReturned.get -> int
+OfficeIMO.Reader.ReaderPathDocumentResult.TokenEstimateReturned.set -> void
+OfficeIMO.Reader.ReaderPathDocumentResult.Truncated.get -> bool
+OfficeIMO.Reader.ReaderPathDocumentResult.Truncated.set -> void
+OfficeIMO.Reader.ReaderPathDocumentResult.Warnings.get -> System.Collections.Generic.IReadOnlyList<string!>?
+OfficeIMO.Reader.ReaderPathDocumentResult.Warnings.set -> void
+OfficeIMO.Reader.ReaderProgress
+OfficeIMO.Reader.ReaderProgress.BytesRead.get -> long
+OfficeIMO.Reader.ReaderProgress.BytesRead.set -> void
+OfficeIMO.Reader.ReaderProgress.ChunksProduced.get -> int
+OfficeIMO.Reader.ReaderProgress.ChunksProduced.set -> void
+OfficeIMO.Reader.ReaderProgress.CurrentFileBytes.get -> long?
+OfficeIMO.Reader.ReaderProgress.CurrentFileBytes.set -> void
+OfficeIMO.Reader.ReaderProgress.CurrentFileChunks.get -> int?
+OfficeIMO.Reader.ReaderProgress.CurrentFileChunks.set -> void
+OfficeIMO.Reader.ReaderProgress.CurrentFileLastWriteUtc.get -> System.DateTime?
+OfficeIMO.Reader.ReaderProgress.CurrentFileLastWriteUtc.set -> void
+OfficeIMO.Reader.ReaderProgress.FilesParsed.get -> int
+OfficeIMO.Reader.ReaderProgress.FilesParsed.set -> void
+OfficeIMO.Reader.ReaderProgress.FilesScanned.get -> int
+OfficeIMO.Reader.ReaderProgress.FilesScanned.set -> void
+OfficeIMO.Reader.ReaderProgress.FilesSkipped.get -> int
+OfficeIMO.Reader.ReaderProgress.FilesSkipped.set -> void
+OfficeIMO.Reader.ReaderProgress.Kind.get -> OfficeIMO.Reader.ReaderProgressEventKind
+OfficeIMO.Reader.ReaderProgress.Kind.set -> void
+OfficeIMO.Reader.ReaderProgress.Message.get -> string?
+OfficeIMO.Reader.ReaderProgress.Message.set -> void
+OfficeIMO.Reader.ReaderProgress.Path.get -> string?
+OfficeIMO.Reader.ReaderProgress.Path.set -> void
+OfficeIMO.Reader.ReaderProgress.ReaderProgress() -> void
+OfficeIMO.Reader.ReaderProgress.SourceHash.get -> string?
+OfficeIMO.Reader.ReaderProgress.SourceHash.set -> void
+OfficeIMO.Reader.ReaderProgress.SourceId.get -> string?
+OfficeIMO.Reader.ReaderProgress.SourceId.set -> void
+OfficeIMO.Reader.ReaderProgressEventKind
+OfficeIMO.Reader.ReaderProgressEventKind.Completed = 3 -> OfficeIMO.Reader.ReaderProgressEventKind
+OfficeIMO.Reader.ReaderProgressEventKind.FileCompleted = 1 -> OfficeIMO.Reader.ReaderProgressEventKind
+OfficeIMO.Reader.ReaderProgressEventKind.FileSkipped = 2 -> OfficeIMO.Reader.ReaderProgressEventKind
+OfficeIMO.Reader.ReaderProgressEventKind.FileStarted = 0 -> OfficeIMO.Reader.ReaderProgressEventKind
+OfficeIMO.Reader.ReaderProjection
+OfficeIMO.Reader.ReaderProjection.Full = 0 -> OfficeIMO.Reader.ReaderProjection
+OfficeIMO.Reader.ReaderProjection.Text = 2 -> OfficeIMO.Reader.ReaderProjection
+OfficeIMO.Reader.ReaderProjection.TextAndMetadata = 1 -> OfficeIMO.Reader.ReaderProjection
+OfficeIMO.Reader.ReaderResourceLimits
+OfficeIMO.Reader.ReaderResourceLimits.MaxAssetBytes.get -> long?
+OfficeIMO.Reader.ReaderResourceLimits.MaxAssetBytes.set -> void
+OfficeIMO.Reader.ReaderResourceLimits.MaxAssets.get -> long?
+OfficeIMO.Reader.ReaderResourceLimits.MaxAssets.set -> void
+OfficeIMO.Reader.ReaderResourceLimits.MaxBlocks.get -> long?
+OfficeIMO.Reader.ReaderResourceLimits.MaxBlocks.set -> void
+OfficeIMO.Reader.ReaderResourceLimits.MaxChunkCharacters.get -> long?
+OfficeIMO.Reader.ReaderResourceLimits.MaxChunkCharacters.set -> void
+OfficeIMO.Reader.ReaderResourceLimits.MaxChunks.get -> long?
+OfficeIMO.Reader.ReaderResourceLimits.MaxChunks.set -> void
+OfficeIMO.Reader.ReaderResourceLimits.MaxNestedDepth.get -> int?
+OfficeIMO.Reader.ReaderResourceLimits.MaxNestedDepth.set -> void
+OfficeIMO.Reader.ReaderResourceLimits.MaxNestedDocuments.get -> long?
+OfficeIMO.Reader.ReaderResourceLimits.MaxNestedDocuments.set -> void
+OfficeIMO.Reader.ReaderResourceLimits.MaxNestedInputBytes.get -> long?
+OfficeIMO.Reader.ReaderResourceLimits.MaxNestedInputBytes.set -> void
+OfficeIMO.Reader.ReaderResourceLimits.ReaderResourceLimits() -> void
+OfficeIMO.Reader.ReaderResourceLimitsFluent
+OfficeIMO.Reader.ReaderSourceDocument
+OfficeIMO.Reader.ReaderSourceDocument.Chunks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderChunk!>!
+OfficeIMO.Reader.ReaderSourceDocument.Chunks.set -> void
+OfficeIMO.Reader.ReaderSourceDocument.ChunksProduced.get -> int
+OfficeIMO.Reader.ReaderSourceDocument.ChunksProduced.set -> void
+OfficeIMO.Reader.ReaderSourceDocument.ErrorCode.get -> string?
+OfficeIMO.Reader.ReaderSourceDocument.ErrorCode.set -> void
+OfficeIMO.Reader.ReaderSourceDocument.Parsed.get -> bool
+OfficeIMO.Reader.ReaderSourceDocument.Parsed.set -> void
+OfficeIMO.Reader.ReaderSourceDocument.Path.get -> string!
+OfficeIMO.Reader.ReaderSourceDocument.Path.set -> void
+OfficeIMO.Reader.ReaderSourceDocument.ReaderSourceDocument() -> void
+OfficeIMO.Reader.ReaderSourceDocument.SourceHash.get -> string?
+OfficeIMO.Reader.ReaderSourceDocument.SourceHash.set -> void
+OfficeIMO.Reader.ReaderSourceDocument.SourceId.get -> string?
+OfficeIMO.Reader.ReaderSourceDocument.SourceId.set -> void
+OfficeIMO.Reader.ReaderSourceDocument.SourceLastWriteUtc.get -> System.DateTime?
+OfficeIMO.Reader.ReaderSourceDocument.SourceLastWriteUtc.set -> void
+OfficeIMO.Reader.ReaderSourceDocument.SourceLength.get -> long?
+OfficeIMO.Reader.ReaderSourceDocument.SourceLength.set -> void
+OfficeIMO.Reader.ReaderSourceDocument.TokenEstimateTotal.get -> int
+OfficeIMO.Reader.ReaderSourceDocument.TokenEstimateTotal.set -> void
+OfficeIMO.Reader.ReaderSourceDocument.Warnings.get -> System.Collections.Generic.IReadOnlyList<string!>?
+OfficeIMO.Reader.ReaderSourceDocument.Warnings.set -> void
+OfficeIMO.Reader.ReaderSourceHashBehavior
+OfficeIMO.Reader.ReaderSourceHashBehavior.HandlerManaged = 1 -> OfficeIMO.Reader.ReaderSourceHashBehavior
+OfficeIMO.Reader.ReaderSourceHashBehavior.InheritReaderOptions = 0 -> OfficeIMO.Reader.ReaderSourceHashBehavior
+OfficeIMO.Reader.ReaderTable
+OfficeIMO.Reader.ReaderTable.CallId.get -> string?
+OfficeIMO.Reader.ReaderTable.CallId.set -> void
+OfficeIMO.Reader.ReaderTable.ColumnProfiles.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderTableColumnProfile!>!
+OfficeIMO.Reader.ReaderTable.ColumnProfiles.set -> void
+OfficeIMO.Reader.ReaderTable.Columns.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Reader.ReaderTable.Columns.set -> void
+OfficeIMO.Reader.ReaderTable.Diagnostics.get -> OfficeIMO.Reader.ReaderTableDiagnostics?
+OfficeIMO.Reader.ReaderTable.Diagnostics.set -> void
+OfficeIMO.Reader.ReaderTable.Kind.get -> string?
+OfficeIMO.Reader.ReaderTable.Kind.set -> void
+OfficeIMO.Reader.ReaderTable.Location.get -> OfficeIMO.Reader.ReaderLocation?
+OfficeIMO.Reader.ReaderTable.Location.set -> void
+OfficeIMO.Reader.ReaderTable.PayloadHash.get -> string?
+OfficeIMO.Reader.ReaderTable.PayloadHash.set -> void
+OfficeIMO.Reader.ReaderTable.ReaderTable() -> void
+OfficeIMO.Reader.ReaderTable.Rows.get -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string!>!>!
+OfficeIMO.Reader.ReaderTable.Rows.set -> void
+OfficeIMO.Reader.ReaderTable.Summary.get -> string?
+OfficeIMO.Reader.ReaderTable.Summary.set -> void
+OfficeIMO.Reader.ReaderTable.Title.get -> string?
+OfficeIMO.Reader.ReaderTable.Title.set -> void
+OfficeIMO.Reader.ReaderTable.TotalRowCount.get -> int
+OfficeIMO.Reader.ReaderTable.TotalRowCount.set -> void
+OfficeIMO.Reader.ReaderTable.Truncated.get -> bool
+OfficeIMO.Reader.ReaderTable.Truncated.set -> void
+OfficeIMO.Reader.ReaderTableColumnKind
+OfficeIMO.Reader.ReaderTableColumnKind.Empty = 0 -> OfficeIMO.Reader.ReaderTableColumnKind
+OfficeIMO.Reader.ReaderTableColumnKind.Mixed = 3 -> OfficeIMO.Reader.ReaderTableColumnKind
+OfficeIMO.Reader.ReaderTableColumnKind.Numeric = 1 -> OfficeIMO.Reader.ReaderTableColumnKind
+OfficeIMO.Reader.ReaderTableColumnKind.Text = 2 -> OfficeIMO.Reader.ReaderTableColumnKind
+OfficeIMO.Reader.ReaderTableColumnProfile
+OfficeIMO.Reader.ReaderTableColumnProfile.Confidence.get -> double
+OfficeIMO.Reader.ReaderTableColumnProfile.Confidence.set -> void
+OfficeIMO.Reader.ReaderTableColumnProfile.Index.get -> int
+OfficeIMO.Reader.ReaderTableColumnProfile.Index.set -> void
+OfficeIMO.Reader.ReaderTableColumnProfile.IsNumeric.get -> bool
+OfficeIMO.Reader.ReaderTableColumnProfile.Kind.get -> OfficeIMO.Reader.ReaderTableColumnKind
+OfficeIMO.Reader.ReaderTableColumnProfile.Kind.set -> void
+OfficeIMO.Reader.ReaderTableColumnProfile.Name.get -> string!
+OfficeIMO.Reader.ReaderTableColumnProfile.Name.set -> void
+OfficeIMO.Reader.ReaderTableColumnProfile.NonEmptyCellCount.get -> int
+OfficeIMO.Reader.ReaderTableColumnProfile.NonEmptyCellCount.set -> void
+OfficeIMO.Reader.ReaderTableColumnProfile.NumericCellCount.get -> int
+OfficeIMO.Reader.ReaderTableColumnProfile.NumericCellCount.set -> void
+OfficeIMO.Reader.ReaderTableColumnProfile.ReaderTableColumnProfile() -> void
+OfficeIMO.Reader.ReaderTableDiagnostics
+OfficeIMO.Reader.ReaderTableDiagnostics.CellCompleteness.get -> double
+OfficeIMO.Reader.ReaderTableDiagnostics.CellCompleteness.set -> void
+OfficeIMO.Reader.ReaderTableDiagnostics.ColumnGeometryConfidence.get -> double
+OfficeIMO.Reader.ReaderTableDiagnostics.ColumnGeometryConfidence.set -> void
+OfficeIMO.Reader.ReaderTableDiagnostics.Confidence.get -> double
+OfficeIMO.Reader.ReaderTableDiagnostics.Confidence.set -> void
+OfficeIMO.Reader.ReaderTableDiagnostics.ExpectedCellCount.get -> int
+OfficeIMO.Reader.ReaderTableDiagnostics.ExpectedCellCount.set -> void
+OfficeIMO.Reader.ReaderTableDiagnostics.FilledCellCount.get -> int
+OfficeIMO.Reader.ReaderTableDiagnostics.FilledCellCount.set -> void
+OfficeIMO.Reader.ReaderTableDiagnostics.HasGeometry.get -> bool
+OfficeIMO.Reader.ReaderTableDiagnostics.HasGeometry.set -> void
+OfficeIMO.Reader.ReaderTableDiagnostics.Height.get -> double
+OfficeIMO.Reader.ReaderTableDiagnostics.Height.set -> void
+OfficeIMO.Reader.ReaderTableDiagnostics.MissingCellCount.get -> int
+OfficeIMO.Reader.ReaderTableDiagnostics.MissingCellCount.set -> void
+OfficeIMO.Reader.ReaderTableDiagnostics.ReaderTableDiagnostics() -> void
+OfficeIMO.Reader.ReaderTableDiagnostics.SchemaConfidence.get -> double
+OfficeIMO.Reader.ReaderTableDiagnostics.SchemaConfidence.set -> void
+OfficeIMO.Reader.ReaderTableDiagnostics.SourceRowCount.get -> int
+OfficeIMO.Reader.ReaderTableDiagnostics.SourceRowCount.set -> void
+OfficeIMO.Reader.ReaderTableDiagnostics.Width.get -> double
+OfficeIMO.Reader.ReaderTableDiagnostics.Width.set -> void
+OfficeIMO.Reader.ReaderTableDiagnostics.XEnd.get -> double
+OfficeIMO.Reader.ReaderTableDiagnostics.XEnd.set -> void
+OfficeIMO.Reader.ReaderTableDiagnostics.XStart.get -> double
+OfficeIMO.Reader.ReaderTableDiagnostics.XStart.set -> void
+OfficeIMO.Reader.ReaderTableDiagnostics.YBottom.get -> double
+OfficeIMO.Reader.ReaderTableDiagnostics.YBottom.set -> void
+OfficeIMO.Reader.ReaderTableDiagnostics.YTop.get -> double
+OfficeIMO.Reader.ReaderTableDiagnostics.YTop.set -> void
+OfficeIMO.Reader.ReaderTableExport
+OfficeIMO.Reader.ReaderTableExportBundle
+OfficeIMO.Reader.ReaderTableExportBundle.Csv.get -> string!
+OfficeIMO.Reader.ReaderTableExportBundle.Csv.set -> void
+OfficeIMO.Reader.ReaderTableExportBundle.FileNamePrefix.get -> string!
+OfficeIMO.Reader.ReaderTableExportBundle.FileNamePrefix.set -> void
+OfficeIMO.Reader.ReaderTableExportBundle.Id.get -> string!
+OfficeIMO.Reader.ReaderTableExportBundle.Id.set -> void
+OfficeIMO.Reader.ReaderTableExportBundle.Json.get -> string!
+OfficeIMO.Reader.ReaderTableExportBundle.Json.set -> void
+OfficeIMO.Reader.ReaderTableExportBundle.Markdown.get -> string!
+OfficeIMO.Reader.ReaderTableExportBundle.Markdown.set -> void
+OfficeIMO.Reader.ReaderTableExportBundle.ReaderTableExportBundle() -> void
+OfficeIMO.Reader.ReaderTableExportBundle.Table.get -> OfficeIMO.Reader.ReaderTable!
+OfficeIMO.Reader.ReaderTableExportBundle.Table.set -> void
+OfficeIMO.Reader.ReaderTableExportFormat
+OfficeIMO.Reader.ReaderTableExportFormat.Csv = 0 -> OfficeIMO.Reader.ReaderTableExportFormat
+OfficeIMO.Reader.ReaderTableExportFormat.Json = 2 -> OfficeIMO.Reader.ReaderTableExportFormat
+OfficeIMO.Reader.ReaderTableExportFormat.Markdown = 1 -> OfficeIMO.Reader.ReaderTableExportFormat
+OfficeIMO.Reader.ReaderTableExportMaterializationOptions
+OfficeIMO.Reader.ReaderTableExportMaterializationOptions.CreateDirectory.get -> bool
+OfficeIMO.Reader.ReaderTableExportMaterializationOptions.CreateDirectory.set -> void
+OfficeIMO.Reader.ReaderTableExportMaterializationOptions.FileConflict.get -> OfficeIMO.OfficeFileConflictPolicy
+OfficeIMO.Reader.ReaderTableExportMaterializationOptions.FileConflict.set -> void
+OfficeIMO.Reader.ReaderTableExportMaterializationOptions.IncludeCsv.get -> bool
+OfficeIMO.Reader.ReaderTableExportMaterializationOptions.IncludeCsv.set -> void
+OfficeIMO.Reader.ReaderTableExportMaterializationOptions.IncludeJson.get -> bool
+OfficeIMO.Reader.ReaderTableExportMaterializationOptions.IncludeJson.set -> void
+OfficeIMO.Reader.ReaderTableExportMaterializationOptions.IncludeMarkdown.get -> bool
+OfficeIMO.Reader.ReaderTableExportMaterializationOptions.IncludeMarkdown.set -> void
+OfficeIMO.Reader.ReaderTableExportMaterializationOptions.Predicate.get -> System.Func<OfficeIMO.Reader.ReaderTableExportBundle!, bool>?
+OfficeIMO.Reader.ReaderTableExportMaterializationOptions.Predicate.set -> void
+OfficeIMO.Reader.ReaderTableExportMaterializationOptions.ReaderTableExportMaterializationOptions() -> void
+OfficeIMO.Reader.ReaderTableExportMaterializationOptionsFluent
+OfficeIMO.Reader.ReaderTableExportMaterializer
+OfficeIMO.Reader.ReaderTableMaterializedExport
+OfficeIMO.Reader.ReaderTableMaterializedExport.Export.get -> OfficeIMO.Reader.ReaderTableExportBundle!
+OfficeIMO.Reader.ReaderTableMaterializedExport.Export.set -> void
+OfficeIMO.Reader.ReaderTableMaterializedExport.FileName.get -> string?
+OfficeIMO.Reader.ReaderTableMaterializedExport.FileName.set -> void
+OfficeIMO.Reader.ReaderTableMaterializedExport.Format.get -> OfficeIMO.Reader.ReaderTableExportFormat
+OfficeIMO.Reader.ReaderTableMaterializedExport.Format.set -> void
+OfficeIMO.Reader.ReaderTableMaterializedExport.Path.get -> string?
+OfficeIMO.Reader.ReaderTableMaterializedExport.Path.set -> void
+OfficeIMO.Reader.ReaderTableMaterializedExport.ReaderTableMaterializedExport() -> void
+OfficeIMO.Reader.ReaderTableMaterializedExport.SkippedReason.get -> string?
+OfficeIMO.Reader.ReaderTableMaterializedExport.SkippedReason.set -> void
+OfficeIMO.Reader.ReaderTableMaterializedExport.Written.get -> bool
+OfficeIMO.Reader.ReaderTableMaterializedExport.Written.set -> void
+OfficeIMO.Reader.ReaderVisual
+OfficeIMO.Reader.ReaderVisual.Content.get -> string!
+OfficeIMO.Reader.ReaderVisual.Content.set -> void
+OfficeIMO.Reader.ReaderVisual.HasGeometry.get -> bool
+OfficeIMO.Reader.ReaderVisual.HasGeometry.set -> void
+OfficeIMO.Reader.ReaderVisual.Height.get -> double?
+OfficeIMO.Reader.ReaderVisual.Height.set -> void
+OfficeIMO.Reader.ReaderVisual.IsAxisAligned.get -> bool?
+OfficeIMO.Reader.ReaderVisual.IsAxisAligned.set -> void
+OfficeIMO.Reader.ReaderVisual.Kind.get -> string!
+OfficeIMO.Reader.ReaderVisual.Kind.set -> void
+OfficeIMO.Reader.ReaderVisual.Language.get -> string!
+OfficeIMO.Reader.ReaderVisual.Language.set -> void
+OfficeIMO.Reader.ReaderVisual.Location.get -> OfficeIMO.Reader.ReaderLocation?
+OfficeIMO.Reader.ReaderVisual.Location.set -> void
+OfficeIMO.Reader.ReaderVisual.MimeType.get -> string?
+OfficeIMO.Reader.ReaderVisual.MimeType.set -> void
+OfficeIMO.Reader.ReaderVisual.PayloadHash.get -> string?
+OfficeIMO.Reader.ReaderVisual.PayloadHash.set -> void
+OfficeIMO.Reader.ReaderVisual.PlacedHeight.get -> double?
+OfficeIMO.Reader.ReaderVisual.PlacedHeight.set -> void
+OfficeIMO.Reader.ReaderVisual.PlacedWidth.get -> double?
+OfficeIMO.Reader.ReaderVisual.PlacedWidth.set -> void
+OfficeIMO.Reader.ReaderVisual.PlacementCount.get -> int
+OfficeIMO.Reader.ReaderVisual.PlacementCount.set -> void
+OfficeIMO.Reader.ReaderVisual.ReaderVisual() -> void
+OfficeIMO.Reader.ReaderVisual.SourceName.get -> string?
+OfficeIMO.Reader.ReaderVisual.SourceName.set -> void
+OfficeIMO.Reader.ReaderVisual.Width.get -> double?
+OfficeIMO.Reader.ReaderVisual.Width.set -> void
+OfficeIMO.Reader.ReaderVisual.X.get -> double?
+OfficeIMO.Reader.ReaderVisual.X.set -> void
+OfficeIMO.Reader.ReaderVisual.Y.get -> double?
+OfficeIMO.Reader.ReaderVisual.Y.set -> void
+OfficeIMO.Reader.ReaderVisualExport
+OfficeIMO.Reader.ReaderVisualExportBundle
+OfficeIMO.Reader.ReaderVisualExportBundle.FileNamePrefix.get -> string!
+OfficeIMO.Reader.ReaderVisualExportBundle.FileNamePrefix.set -> void
+OfficeIMO.Reader.ReaderVisualExportBundle.Id.get -> string!
+OfficeIMO.Reader.ReaderVisualExportBundle.Id.set -> void
+OfficeIMO.Reader.ReaderVisualExportBundle.Json.get -> string!
+OfficeIMO.Reader.ReaderVisualExportBundle.Json.set -> void
+OfficeIMO.Reader.ReaderVisualExportBundle.Payload.get -> string!
+OfficeIMO.Reader.ReaderVisualExportBundle.Payload.set -> void
+OfficeIMO.Reader.ReaderVisualExportBundle.PayloadExtension.get -> string!
+OfficeIMO.Reader.ReaderVisualExportBundle.PayloadExtension.set -> void
+OfficeIMO.Reader.ReaderVisualExportBundle.ReaderVisualExportBundle() -> void
+OfficeIMO.Reader.ReaderVisualExportBundle.Visual.get -> OfficeIMO.Reader.ReaderVisual!
+OfficeIMO.Reader.ReaderVisualExportBundle.Visual.set -> void
+OfficeIMO.Reader.ReaderVisualExportFormat
+OfficeIMO.Reader.ReaderVisualExportFormat.Json = 1 -> OfficeIMO.Reader.ReaderVisualExportFormat
+OfficeIMO.Reader.ReaderVisualExportFormat.Payload = 0 -> OfficeIMO.Reader.ReaderVisualExportFormat
+OfficeIMO.Reader.ReaderVisualExportMaterializationOptions
+OfficeIMO.Reader.ReaderVisualExportMaterializationOptions.CreateDirectory.get -> bool
+OfficeIMO.Reader.ReaderVisualExportMaterializationOptions.CreateDirectory.set -> void
+OfficeIMO.Reader.ReaderVisualExportMaterializationOptions.FileConflict.get -> OfficeIMO.OfficeFileConflictPolicy
+OfficeIMO.Reader.ReaderVisualExportMaterializationOptions.FileConflict.set -> void
+OfficeIMO.Reader.ReaderVisualExportMaterializationOptions.IncludeJson.get -> bool
+OfficeIMO.Reader.ReaderVisualExportMaterializationOptions.IncludeJson.set -> void
+OfficeIMO.Reader.ReaderVisualExportMaterializationOptions.IncludePayload.get -> bool
+OfficeIMO.Reader.ReaderVisualExportMaterializationOptions.IncludePayload.set -> void
+OfficeIMO.Reader.ReaderVisualExportMaterializationOptions.Predicate.get -> System.Func<OfficeIMO.Reader.ReaderVisualExportBundle!, bool>?
+OfficeIMO.Reader.ReaderVisualExportMaterializationOptions.Predicate.set -> void
+OfficeIMO.Reader.ReaderVisualExportMaterializationOptions.ReaderVisualExportMaterializationOptions() -> void
+OfficeIMO.Reader.ReaderVisualExportMaterializationOptionsFluent
+OfficeIMO.Reader.ReaderVisualExportMaterializer
+OfficeIMO.Reader.ReaderVisualMaterializedExport
+OfficeIMO.Reader.ReaderVisualMaterializedExport.Export.get -> OfficeIMO.Reader.ReaderVisualExportBundle!
+OfficeIMO.Reader.ReaderVisualMaterializedExport.Export.set -> void
+OfficeIMO.Reader.ReaderVisualMaterializedExport.FileName.get -> string?
+OfficeIMO.Reader.ReaderVisualMaterializedExport.FileName.set -> void
+OfficeIMO.Reader.ReaderVisualMaterializedExport.Format.get -> OfficeIMO.Reader.ReaderVisualExportFormat
+OfficeIMO.Reader.ReaderVisualMaterializedExport.Format.set -> void
+OfficeIMO.Reader.ReaderVisualMaterializedExport.Path.get -> string?
+OfficeIMO.Reader.ReaderVisualMaterializedExport.Path.set -> void
+OfficeIMO.Reader.ReaderVisualMaterializedExport.ReaderVisualMaterializedExport() -> void
+OfficeIMO.Reader.ReaderVisualMaterializedExport.SkippedReason.get -> string?
+OfficeIMO.Reader.ReaderVisualMaterializedExport.SkippedReason.set -> void
+OfficeIMO.Reader.ReaderVisualMaterializedExport.Written.get -> bool
+OfficeIMO.Reader.ReaderVisualMaterializedExport.Written.set -> void
+OfficeIMO.Reader.ReaderWarningBehavior
+OfficeIMO.Reader.ReaderWarningBehavior.ExceptionsOnly = 2 -> OfficeIMO.Reader.ReaderWarningBehavior
+OfficeIMO.Reader.ReaderWarningBehavior.Mixed = 0 -> OfficeIMO.Reader.ReaderWarningBehavior
+OfficeIMO.Reader.ReaderWarningBehavior.WarningChunksOnly = 1 -> OfficeIMO.Reader.ReaderWarningBehavior
+abstract OfficeIMO.Reader.OfficeDocumentProcessorBase.Process(OfficeIMO.Reader.OfficeDocumentReadResult! document, OfficeIMO.Reader.OfficeDocumentProcessorContext! context) -> OfficeIMO.Reader.OfficeDocumentReadResult!
+const OfficeIMO.Reader.OfficeDocumentInspectionCategories.Comment = "inspection.comment" -> string!
+const OfficeIMO.Reader.OfficeDocumentInspectionCategories.ContentSafety = "inspection.content-safety" -> string!
+const OfficeIMO.Reader.OfficeDocumentInspectionCategories.Coverage = "inspection.coverage" -> string!
+const OfficeIMO.Reader.OfficeDocumentInspectionCategories.EmbeddedPayload = "inspection.embedded-payload" -> string!
+const OfficeIMO.Reader.OfficeDocumentInspectionCategories.Formula = "inspection.formula" -> string!
+const OfficeIMO.Reader.OfficeDocumentInspectionCategories.PackageSecurity = "inspection.package-security" -> string!
+const OfficeIMO.Reader.OfficeDocumentInspectionCategories.Revision = "inspection.revision" -> string!
+const OfficeIMO.Reader.OfficeDocumentInspectionCategories.TextIntegrity = "inspection.text-integrity" -> string!
+const OfficeIMO.Reader.OfficeDocumentInspectionCategories.VbaProject = "inspection.vba-project" -> string!
+const OfficeIMO.Reader.OfficeDocumentInspectionCategories.Visibility = "inspection.visibility" -> string!
+const OfficeIMO.Reader.OfficeDocumentReadResultSchema.CurrentVersion = 20 -> int
+const OfficeIMO.Reader.OfficeDocumentReadResultSchema.Id = "officeimo.document.read-result" -> string!
+const OfficeIMO.Reader.OfficeDocumentReadResultSchema.JsonSchemaFileName = "officeimo.document.read-result.v20.schema.json" -> string!
+const OfficeIMO.Reader.OfficeDocumentReadResultSchema.JsonSchemaId = "urn:officeimo:schema:document-read-result:20" -> string!
+const OfficeIMO.Reader.OfficeDocumentReadResultSchema.MinimumSupportedVersion = 5 -> int
+const OfficeIMO.Reader.OfficeDocumentReaderBuilderSourceCodeExtensions.HandlerId = "officeimo.reader.source-code" -> string!
+const OfficeIMO.Reader.OfficeDocumentReaderBuilderTextExtensions.TextHandlerId = "officeimo.reader.text" -> string!
+const OfficeIMO.Reader.OfficeDocumentReaderBuilderTextExtensions.UnknownHandlerId = "officeimo.reader.unknown" -> string!
+const OfficeIMO.Reader.OfficeDocumentStructuredExtractionSchema.Id = "officeimo.document.structured-extraction" -> string!
+const OfficeIMO.Reader.OfficeDocumentStructuredExtractionSchema.Version = 1 -> int
+const OfficeIMO.Reader.ReaderCapabilitySchema.Id = "officeimo.reader.capability" -> string!
+const OfficeIMO.Reader.ReaderCapabilitySchema.Version = 7 -> int
+const OfficeIMO.Reader.ReaderChunkHierarchySchema.Id = "officeimo.reader.chunk-hierarchy" -> string!
+const OfficeIMO.Reader.ReaderChunkHierarchySchema.Version = 1 -> int
+const OfficeIMO.Reader.ReaderDocumentPathOutcome.ByteLimit = "byte-limit" -> string!
+const OfficeIMO.Reader.ReaderDocumentPathOutcome.FileLimit = "file-limit" -> string!
+const OfficeIMO.Reader.ReaderDocumentPathOutcome.IoError = "io-error" -> string!
+const OfficeIMO.Reader.ReaderDocumentPathOutcome.Ready = "ready" -> string!
+const OfficeIMO.Reader.ReaderDocumentPathOutcome.ReparsePoint = "reparse-point" -> string!
+const OfficeIMO.Reader.ReaderDocumentPathOutcome.TraversalLimit = "traversal-limit" -> string!
+const OfficeIMO.Reader.ReaderDocumentPathOutcome.Unmeasured = "unmeasured" -> string!
+const OfficeIMO.Reader.ReaderDocumentPathOutcome.UnsupportedFormat = "unsupported-format" -> string!
+const OfficeIMO.Reader.ReaderErrorCodes.AccessDenied = "access-denied" -> string!
+const OfficeIMO.Reader.ReaderErrorCodes.IOError = "io-error" -> string!
+const OfficeIMO.Reader.ReaderErrorCodes.InvalidContent = "invalid-content" -> string!
+const OfficeIMO.Reader.ReaderErrorCodes.InvalidPassword = "invalid-password" -> string!
+const OfficeIMO.Reader.ReaderErrorCodes.NotFound = "not-found" -> string!
+const OfficeIMO.Reader.ReaderErrorCodes.PasswordRequired = "password-required" -> string!
+const OfficeIMO.Reader.ReaderErrorCodes.PermissionDenied = "permission-denied" -> string!
+const OfficeIMO.Reader.ReaderErrorCodes.ReadFailed = "read-failed" -> string!
+const OfficeIMO.Reader.ReaderErrorCodes.Timeout = "timeout" -> string!
+const OfficeIMO.Reader.ReaderErrorCodes.UnsupportedEncryption = "unsupported-encryption" -> string!
+const OfficeIMO.Reader.ReaderErrorCodes.UnsupportedFormat = "unsupported-format" -> string!
+override OfficeIMO.Reader.OfficeDocumentArtifactClassificationProcessor.Process(OfficeIMO.Reader.OfficeDocumentReadResult! document, OfficeIMO.Reader.OfficeDocumentProcessorContext! context) -> OfficeIMO.Reader.OfficeDocumentReadResult!
+override OfficeIMO.Reader.OfficeDocumentAssetFilterProcessor.Process(OfficeIMO.Reader.OfficeDocumentReadResult! document, OfficeIMO.Reader.OfficeDocumentProcessorContext! context) -> OfficeIMO.Reader.OfficeDocumentReadResult!
+override OfficeIMO.Reader.OfficeDocumentBlockNormalizationProcessor.Process(OfficeIMO.Reader.OfficeDocumentReadResult! document, OfficeIMO.Reader.OfficeDocumentProcessorContext! context) -> OfficeIMO.Reader.OfficeDocumentReadResult!
+override OfficeIMO.Reader.OfficeDocumentLinkNormalizationProcessor.Process(OfficeIMO.Reader.OfficeDocumentReadResult! document, OfficeIMO.Reader.OfficeDocumentProcessorContext! context) -> OfficeIMO.Reader.OfficeDocumentReadResult!
+override OfficeIMO.Reader.OfficeDocumentSearchHighlight.Equals(object? obj) -> bool
+override OfficeIMO.Reader.OfficeDocumentSearchHighlight.GetHashCode() -> int
+override OfficeIMO.Reader.OfficeDocumentSearchHighlight.ToString() -> string!
+override OfficeIMO.Reader.OfficeDocumentTableNormalizationProcessor.Process(OfficeIMO.Reader.OfficeDocumentReadResult! document, OfficeIMO.Reader.OfficeDocumentProcessorContext! context) -> OfficeIMO.Reader.OfficeDocumentReadResult!
+static OfficeIMO.Reader.OfficeDocumentArtifactClassificationOptionsFluent.BoundaryBlockCount(this OfficeIMO.Reader.OfficeDocumentArtifactClassificationOptions! officeDocumentArtifactClassificationOptions, int value) -> OfficeIMO.Reader.OfficeDocumentArtifactClassificationOptions!
+static OfficeIMO.Reader.OfficeDocumentArtifactClassificationOptionsFluent.MaxTextLength(this OfficeIMO.Reader.OfficeDocumentArtifactClassificationOptions! officeDocumentArtifactClassificationOptions, int value) -> OfficeIMO.Reader.OfficeDocumentArtifactClassificationOptions!
+static OfficeIMO.Reader.OfficeDocumentArtifactClassificationOptionsFluent.MinimumPageOccurrences(this OfficeIMO.Reader.OfficeDocumentArtifactClassificationOptions! officeDocumentArtifactClassificationOptions, int value) -> OfficeIMO.Reader.OfficeDocumentArtifactClassificationOptions!
+static OfficeIMO.Reader.OfficeDocumentAssetDataUri.BuildAssetDataUriMap(this OfficeIMO.Reader.OfficeDocumentReadResult! result, OfficeIMO.Reader.OfficeDocumentAssetDataUriOptions? options = null) -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+static OfficeIMO.Reader.OfficeDocumentAssetDataUri.TryBuildDataUri(this OfficeIMO.Reader.OfficeDocumentAsset! asset, out string? dataUri, long? maxInlineBytes = 65536) -> bool
+static OfficeIMO.Reader.OfficeDocumentAssetDataUriOptionsFluent.Configure(this OfficeIMO.Reader.OfficeDocumentAssetDataUriOptions! officeDocumentAssetDataUriOptions, System.Action<OfficeIMO.Reader.OfficeDocumentAssetDataUriOptions!>! configure) -> OfficeIMO.Reader.OfficeDocumentAssetDataUriOptions!
+static OfficeIMO.Reader.OfficeDocumentAssetDataUriOptionsFluent.MaxInlineBytes(this OfficeIMO.Reader.OfficeDocumentAssetDataUriOptions! officeDocumentAssetDataUriOptions, long? value) -> OfficeIMO.Reader.OfficeDocumentAssetDataUriOptions!
+static OfficeIMO.Reader.OfficeDocumentAssetMaterializationOptionsFluent.Configure(this OfficeIMO.Reader.OfficeDocumentAssetMaterializationOptions! officeDocumentAssetMaterializationOptions, System.Action<OfficeIMO.Reader.OfficeDocumentAssetMaterializationOptions!>! configure) -> OfficeIMO.Reader.OfficeDocumentAssetMaterializationOptions!
+static OfficeIMO.Reader.OfficeDocumentAssetMaterializationOptionsFluent.CreateDirectory(this OfficeIMO.Reader.OfficeDocumentAssetMaterializationOptions! officeDocumentAssetMaterializationOptions, bool value = true) -> OfficeIMO.Reader.OfficeDocumentAssetMaterializationOptions!
+static OfficeIMO.Reader.OfficeDocumentAssetMaterializationOptionsFluent.FileConflict(this OfficeIMO.Reader.OfficeDocumentAssetMaterializationOptions! officeDocumentAssetMaterializationOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Reader.OfficeDocumentAssetMaterializationOptions!
+static OfficeIMO.Reader.OfficeDocumentAssetMaterializationOptionsFluent.ValidatePayloadHash(this OfficeIMO.Reader.OfficeDocumentAssetMaterializationOptions! officeDocumentAssetMaterializationOptions, bool value = true) -> OfficeIMO.Reader.OfficeDocumentAssetMaterializationOptions!
+static OfficeIMO.Reader.OfficeDocumentAssetMaterializer.GetFileName(OfficeIMO.Reader.OfficeDocumentAsset! asset) -> string!
+static OfficeIMO.Reader.OfficeDocumentAssetMaterializer.StreamAssets(this OfficeIMO.Reader.OfficeDocumentReadResult! result, System.Action<OfficeIMO.Reader.OfficeDocumentAsset!, System.IO.Stream!>! writeAsset, OfficeIMO.Reader.OfficeDocumentAssetMaterializationOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.OfficeDocumentMaterializedAsset!>!
+static OfficeIMO.Reader.OfficeDocumentAssetMaterializer.WriteAssetsToDirectory(this OfficeIMO.Reader.OfficeDocumentReadResult! result, string! directoryPath, OfficeIMO.Reader.OfficeDocumentAssetMaterializationOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.OfficeDocumentMaterializedAsset!>!
+static OfficeIMO.Reader.OfficeDocumentBlockNormalizationOptionsFluent.NormalizeKinds(this OfficeIMO.Reader.OfficeDocumentBlockNormalizationOptions! officeDocumentBlockNormalizationOptions, bool value = true) -> OfficeIMO.Reader.OfficeDocumentBlockNormalizationOptions!
+static OfficeIMO.Reader.OfficeDocumentBlockNormalizationOptionsFluent.NormalizeLevels(this OfficeIMO.Reader.OfficeDocumentBlockNormalizationOptions! officeDocumentBlockNormalizationOptions, bool value = true) -> OfficeIMO.Reader.OfficeDocumentBlockNormalizationOptions!
+static OfficeIMO.Reader.OfficeDocumentBlockNormalizationOptionsFluent.TrimMarkers(this OfficeIMO.Reader.OfficeDocumentBlockNormalizationOptions! officeDocumentBlockNormalizationOptions, bool value = true) -> OfficeIMO.Reader.OfficeDocumentBlockNormalizationOptions!
+static OfficeIMO.Reader.OfficeDocumentBlockNormalizationOptionsFluent.TrimText(this OfficeIMO.Reader.OfficeDocumentBlockNormalizationOptions! officeDocumentBlockNormalizationOptions, bool value = true) -> OfficeIMO.Reader.OfficeDocumentBlockNormalizationOptions!
+static OfficeIMO.Reader.OfficeDocumentPageMarkdownOptionsFluent.IncludePageMarkers(this OfficeIMO.Reader.OfficeDocumentPageMarkdownOptions! officeDocumentPageMarkdownOptions, bool value = true) -> OfficeIMO.Reader.OfficeDocumentPageMarkdownOptions!
+static OfficeIMO.Reader.OfficeDocumentProcessingOptionsFluent.FailureBehavior(this OfficeIMO.Reader.OfficeDocumentProcessingOptions! officeDocumentProcessingOptions, OfficeIMO.Reader.OfficeDocumentProcessorFailureBehavior value) -> OfficeIMO.Reader.OfficeDocumentProcessingOptions!
+static OfficeIMO.Reader.OfficeDocumentProcessorPipeline.Empty.get -> OfficeIMO.Reader.OfficeDocumentProcessorPipeline!
+static OfficeIMO.Reader.OfficeDocumentRankingOptionsFluent.AccentFolding(this OfficeIMO.Reader.OfficeDocumentRankingOptions! officeDocumentRankingOptions, bool value = true) -> OfficeIMO.Reader.OfficeDocumentRankingOptions!
+static OfficeIMO.Reader.OfficeDocumentRankingOptionsFluent.B(this OfficeIMO.Reader.OfficeDocumentRankingOptions! officeDocumentRankingOptions, double value) -> OfficeIMO.Reader.OfficeDocumentRankingOptions!
+static OfficeIMO.Reader.OfficeDocumentRankingOptionsFluent.BodyWeight(this OfficeIMO.Reader.OfficeDocumentRankingOptions! officeDocumentRankingOptions, double value) -> OfficeIMO.Reader.OfficeDocumentRankingOptions!
+static OfficeIMO.Reader.OfficeDocumentRankingOptionsFluent.DefaultOperator(this OfficeIMO.Reader.OfficeDocumentRankingOptions! officeDocumentRankingOptions, OfficeIMO.Reader.OfficeDocumentQueryOperator value) -> OfficeIMO.Reader.OfficeDocumentRankingOptions!
+static OfficeIMO.Reader.OfficeDocumentRankingOptionsFluent.HeadingWeight(this OfficeIMO.Reader.OfficeDocumentRankingOptions! officeDocumentRankingOptions, double value) -> OfficeIMO.Reader.OfficeDocumentRankingOptions!
+static OfficeIMO.Reader.OfficeDocumentRankingOptionsFluent.K1(this OfficeIMO.Reader.OfficeDocumentRankingOptions! officeDocumentRankingOptions, double value) -> OfficeIMO.Reader.OfficeDocumentRankingOptions!
+static OfficeIMO.Reader.OfficeDocumentRankingOptionsFluent.MaxClauses(this OfficeIMO.Reader.OfficeDocumentRankingOptions! officeDocumentRankingOptions, int value) -> OfficeIMO.Reader.OfficeDocumentRankingOptions!
+static OfficeIMO.Reader.OfficeDocumentRankingOptionsFluent.MaxIndexedTokens(this OfficeIMO.Reader.OfficeDocumentRankingOptions! officeDocumentRankingOptions, long value) -> OfficeIMO.Reader.OfficeDocumentRankingOptions!
+static OfficeIMO.Reader.OfficeDocumentRankingOptionsFluent.MaxPostingsVisited(this OfficeIMO.Reader.OfficeDocumentRankingOptions! officeDocumentRankingOptions, long value) -> OfficeIMO.Reader.OfficeDocumentRankingOptions!
+static OfficeIMO.Reader.OfficeDocumentRankingOptionsFluent.MaxPrefixExpansions(this OfficeIMO.Reader.OfficeDocumentRankingOptions! officeDocumentRankingOptions, int value) -> OfficeIMO.Reader.OfficeDocumentRankingOptions!
+static OfficeIMO.Reader.OfficeDocumentReadResult.Parse(string! json) -> OfficeIMO.Reader.OfficeDocumentReadResult!
+static OfficeIMO.Reader.OfficeDocumentReadResultExtensions.EnumerateBlocks(this OfficeIMO.Reader.OfficeDocumentReadResult! document) -> System.Collections.Generic.IEnumerable<OfficeIMO.Reader.OfficeDocumentBlock!>!
+static OfficeIMO.Reader.OfficeDocumentReadResultExtensions.EnumerateContent(this OfficeIMO.Reader.OfficeDocumentReadResult! document) -> System.Collections.Generic.IEnumerable<OfficeIMO.Reader.OfficeDocumentContentItem!>!
+static OfficeIMO.Reader.OfficeDocumentReadResultExtensions.EnumerateTables(this OfficeIMO.Reader.OfficeDocumentReadResult! document) -> System.Collections.Generic.IEnumerable<OfficeIMO.Reader.ReaderTable!>!
+static OfficeIMO.Reader.OfficeDocumentReadResultExtensions.EnumerateVisuals(this OfficeIMO.Reader.OfficeDocumentReadResult! document) -> System.Collections.Generic.IEnumerable<OfficeIMO.Reader.ReaderVisual!>!
+static OfficeIMO.Reader.OfficeDocumentReadResultExtensions.ExportTables(this OfficeIMO.Reader.OfficeDocumentReadResult! document, bool indentedJson = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderTableExportBundle!>!
+static OfficeIMO.Reader.OfficeDocumentReadResultExtensions.ExportTables(this System.Collections.Generic.IEnumerable<OfficeIMO.Reader.ReaderTable!>! items, bool indentedJson = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderTableExportBundle!>!
+static OfficeIMO.Reader.OfficeDocumentReadResultExtensions.ExportVisuals(this OfficeIMO.Reader.OfficeDocumentReadResult! document, bool indentedJson = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderVisualExportBundle!>!
+static OfficeIMO.Reader.OfficeDocumentReadResultExtensions.ExportVisuals(this System.Collections.Generic.IEnumerable<OfficeIMO.Reader.ReaderVisual!>! items, bool indentedJson = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderVisualExportBundle!>!
+static OfficeIMO.Reader.OfficeDocumentReadResultExtensions.ExtractAssets(this OfficeIMO.Reader.OfficeDocumentReadResult! document, System.Func<OfficeIMO.Reader.OfficeDocumentAsset!, bool>? predicate = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.OfficeDocumentAsset!>!
+static OfficeIMO.Reader.OfficeDocumentReadResultExtensions.ExtractStructured(this OfficeIMO.Reader.OfficeDocumentReadResult! document, OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reader.OfficeDocumentStructuredExtractionResult!
+static OfficeIMO.Reader.OfficeDocumentReadResultExtensions.ExtractTables(this OfficeIMO.Reader.OfficeDocumentReadResult! document, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderTable!>!
+static OfficeIMO.Reader.OfficeDocumentReadResultExtensions.ExtractTables(this System.Collections.Generic.IEnumerable<OfficeIMO.Reader.ReaderChunk!>! items, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderTable!>!
+static OfficeIMO.Reader.OfficeDocumentReadResultExtensions.ExtractVisuals(this OfficeIMO.Reader.OfficeDocumentReadResult! document, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderVisual!>!
+static OfficeIMO.Reader.OfficeDocumentReadResultExtensions.ExtractVisuals(this System.Collections.Generic.IEnumerable<OfficeIMO.Reader.ReaderChunk!>! items, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderVisual!>!
+static OfficeIMO.Reader.OfficeDocumentReadResultExtensions.GetPageMarkdown(this OfficeIMO.Reader.OfficeDocumentReadResult! document, OfficeIMO.Reader.OfficeDocumentPageMarkdownOptions? options = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.OfficeDocumentPageMarkdown!>!
+static OfficeIMO.Reader.OfficeDocumentReadResultExtensions.GetPageProvenance(this OfficeIMO.Reader.OfficeDocumentReadResult! document) -> OfficeIMO.Reader.OfficeDocumentPageProvenance
+static OfficeIMO.Reader.OfficeDocumentReadResultExtensions.GetPageText(this OfficeIMO.Reader.OfficeDocumentReadResult! document, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.OfficeDocumentPageText!>!
+static OfficeIMO.Reader.OfficeDocumentReadResultExtensions.GetText(this OfficeIMO.Reader.OfficeDocumentReadResult! document, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+static OfficeIMO.Reader.OfficeDocumentReadResultExtensions.GetTotalPageCount(this OfficeIMO.Reader.OfficeDocumentReadResult! document) -> int
+static OfficeIMO.Reader.OfficeDocumentReadResultExtensions.Locate(this OfficeIMO.Reader.OfficeDocumentReadResult! document, OfficeIMO.Reader.OfficeDocumentBlock! block) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.OfficeDocumentPageLocation!>!
+static OfficeIMO.Reader.OfficeDocumentReadResultExtensions.Locate(this OfficeIMO.Reader.OfficeDocumentReadResult! document, string! blockId) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.OfficeDocumentPageLocation!>!
+static OfficeIMO.Reader.OfficeDocumentReadResultExtensions.Search(this OfficeIMO.Reader.OfficeDocumentReadResult! document, string! query, OfficeIMO.Reader.OfficeDocumentSearchOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reader.OfficeDocumentSearchResult!
+static OfficeIMO.Reader.OfficeDocumentReadResultExtensions.ToPageMarkedMarkdown(this OfficeIMO.Reader.OfficeDocumentReadResult! document) -> string!
+static OfficeIMO.Reader.OfficeDocumentReadResultJson.ToJson(this OfficeIMO.Reader.OfficeDocumentReadResult! result, bool indented = false) -> string!
+static OfficeIMO.Reader.OfficeDocumentReadResultSchema.EnsureSupported(string? schemaId, int schemaVersion) -> void
+static OfficeIMO.Reader.OfficeDocumentReadResultSchema.GetJsonSchema() -> string!
+static OfficeIMO.Reader.OfficeDocumentReadResultSchema.GetJsonSchema(int schemaVersion) -> string!
+static OfficeIMO.Reader.OfficeDocumentReadResultSchema.IsSupported(string? schemaId, int schemaVersion) -> bool
+static OfficeIMO.Reader.OfficeDocumentReader.Default.get -> OfficeIMO.Reader.OfficeDocumentReader!
+static OfficeIMO.Reader.OfficeDocumentReaderBuilderSourceCodeExtensions.AddSourceCodeHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.OfficeDocumentReaderBuilderTextExtensions.AddPlainTextHandlers(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.OfficeDocumentSearchOptionsFluent.MatchCase(this OfficeIMO.Reader.OfficeDocumentSearchOptions! officeDocumentSearchOptions, bool value = true) -> OfficeIMO.Reader.OfficeDocumentSearchOptions!
+static OfficeIMO.Reader.OfficeDocumentSearchOptionsFluent.MaxResults(this OfficeIMO.Reader.OfficeDocumentSearchOptions! officeDocumentSearchOptions, int value) -> OfficeIMO.Reader.OfficeDocumentSearchOptions!
+static OfficeIMO.Reader.OfficeDocumentSearchOptionsFluent.Mode(this OfficeIMO.Reader.OfficeDocumentSearchOptions! officeDocumentSearchOptions, OfficeIMO.Reader.OfficeDocumentSearchMode value) -> OfficeIMO.Reader.OfficeDocumentSearchOptions!
+static OfficeIMO.Reader.OfficeDocumentSearchOptionsFluent.Ranking(this OfficeIMO.Reader.OfficeDocumentSearchOptions! officeDocumentSearchOptions, OfficeIMO.Reader.OfficeDocumentRankingOptions! value) -> OfficeIMO.Reader.OfficeDocumentSearchOptions!
+static OfficeIMO.Reader.OfficeDocumentSearchOptionsFluent.Ranking(this OfficeIMO.Reader.OfficeDocumentSearchOptions! officeDocumentSearchOptions, System.Action<OfficeIMO.Reader.OfficeDocumentRankingOptions!>! configure) -> OfficeIMO.Reader.OfficeDocumentSearchOptions!
+static OfficeIMO.Reader.OfficeDocumentSearchOptionsFluent.RegularExpressionTimeout(this OfficeIMO.Reader.OfficeDocumentSearchOptions! officeDocumentSearchOptions, System.TimeSpan value) -> OfficeIMO.Reader.OfficeDocumentSearchOptions!
+static OfficeIMO.Reader.OfficeDocumentSearchOptionsFluent.UseRegularExpressions(this OfficeIMO.Reader.OfficeDocumentSearchOptions! officeDocumentSearchOptions, bool value = true) -> OfficeIMO.Reader.OfficeDocumentSearchOptions!
+static OfficeIMO.Reader.OfficeDocumentSearchOptionsFluent.WholeWord(this OfficeIMO.Reader.OfficeDocumentSearchOptions! officeDocumentSearchOptions, bool value = true) -> OfficeIMO.Reader.OfficeDocumentSearchOptions!
+static OfficeIMO.Reader.OfficeDocumentStructuredExtractionJson.ToJson(this OfficeIMO.Reader.OfficeDocumentStructuredExtractionResult! result, bool indented = false) -> string!
+static OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptionsFluent.IncludeChartSummaries(this OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions! officeDocumentStructuredExtractionOptions, bool value = true) -> OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions!
+static OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptionsFluent.IncludeForms(this OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions! officeDocumentStructuredExtractionOptions, bool value = true) -> OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions!
+static OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptionsFluent.IncludeKeyValueRows(this OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions! officeDocumentStructuredExtractionOptions, bool value = true) -> OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions!
+static OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptionsFluent.IncludeMetadata(this OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions! officeDocumentStructuredExtractionOptions, bool value = true) -> OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions!
+static OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptionsFluent.IncludeNamedTables(this OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions! officeDocumentStructuredExtractionOptions, bool value = true) -> OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions!
+static OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptionsFluent.IncludeQualitySummaries(this OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions! officeDocumentStructuredExtractionOptions, bool value = true) -> OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions!
+static OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptionsFluent.IncludeSections(this OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions! officeDocumentStructuredExtractionOptions, bool value = true) -> OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions!
+static OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptionsFluent.IncludeShapeData(this OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions! officeDocumentStructuredExtractionOptions, bool value = true) -> OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions!
+static OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptionsFluent.IncludeSourceDiagnostics(this OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions! officeDocumentStructuredExtractionOptions, bool value = true) -> OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions!
+static OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptionsFluent.MaxChartContentCharacters(this OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions! officeDocumentStructuredExtractionOptions, int value) -> OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions!
+static OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptionsFluent.MaxDiagnostics(this OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions! officeDocumentStructuredExtractionOptions, int value) -> OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions!
+static OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptionsFluent.MaxForms(this OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions! officeDocumentStructuredExtractionOptions, int value) -> OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions!
+static OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptionsFluent.MaxRecords(this OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions! officeDocumentStructuredExtractionOptions, int value) -> OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions!
+static OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptionsFluent.MaxSectionCharacters(this OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions! officeDocumentStructuredExtractionOptions, int value) -> OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions!
+static OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptionsFluent.MaxSections(this OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions! officeDocumentStructuredExtractionOptions, int value) -> OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions!
+static OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptionsFluent.MaxTables(this OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions! officeDocumentStructuredExtractionOptions, int value) -> OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions!
+static OfficeIMO.Reader.OfficeDocumentStructuredExtractor.Extract(OfficeIMO.Reader.OfficeDocumentReadResult! document, OfficeIMO.Reader.OfficeDocumentStructuredExtractionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reader.OfficeDocumentStructuredExtractionResult!
+static OfficeIMO.Reader.OfficeDocumentTableNormalizationOptionsFluent.FillMissingColumnNames(this OfficeIMO.Reader.OfficeDocumentTableNormalizationOptions! officeDocumentTableNormalizationOptions, bool value = true) -> OfficeIMO.Reader.OfficeDocumentTableNormalizationOptions!
+static OfficeIMO.Reader.OfficeDocumentTableNormalizationOptionsFluent.RectangularRows(this OfficeIMO.Reader.OfficeDocumentTableNormalizationOptions! officeDocumentTableNormalizationOptions, bool value = true) -> OfficeIMO.Reader.OfficeDocumentTableNormalizationOptions!
+static OfficeIMO.Reader.OfficeDocumentTableNormalizationOptionsFluent.TrimValues(this OfficeIMO.Reader.OfficeDocumentTableNormalizationOptions! officeDocumentTableNormalizationOptions, bool value = true) -> OfficeIMO.Reader.OfficeDocumentTableNormalizationOptions!
+static OfficeIMO.Reader.ReaderBatchOptionsFluent.MaxDegreeOfParallelism(this OfficeIMO.Reader.ReaderBatchOptions! readerBatchOptions, int? value) -> OfficeIMO.Reader.ReaderBatchOptions!
+static OfficeIMO.Reader.ReaderBatchOptionsFluent.MaxDocuments(this OfficeIMO.Reader.ReaderBatchOptions! readerBatchOptions, int value) -> OfficeIMO.Reader.ReaderBatchOptions!
+static OfficeIMO.Reader.ReaderBatchOptionsFluent.MaxTotalBytes(this OfficeIMO.Reader.ReaderBatchOptions! readerBatchOptions, long? value) -> OfficeIMO.Reader.ReaderBatchOptions!
+static OfficeIMO.Reader.ReaderChunkHierarchyJson.ToJson(this OfficeIMO.Reader.ReaderChunkHierarchyResult! result, bool indented = false) -> string!
+static OfficeIMO.Reader.ReaderDetectionOptionsFluent.InspectContainers(this OfficeIMO.Reader.ReaderDetectionOptions! readerDetectionOptions, bool value = true) -> OfficeIMO.Reader.ReaderDetectionOptions!
+static OfficeIMO.Reader.ReaderDetectionOptionsFluent.MaxContainerEntries(this OfficeIMO.Reader.ReaderDetectionOptions! readerDetectionOptions, int value) -> OfficeIMO.Reader.ReaderDetectionOptions!
+static OfficeIMO.Reader.ReaderDetectionOptionsFluent.MaxProbeBytes(this OfficeIMO.Reader.ReaderDetectionOptions! readerDetectionOptions, int value) -> OfficeIMO.Reader.ReaderDetectionOptions!
+static OfficeIMO.Reader.ReaderDetectionOptionsFluent.Mode(this OfficeIMO.Reader.ReaderDetectionOptions! readerDetectionOptions, OfficeIMO.Reader.ReaderDetectionMode value) -> OfficeIMO.Reader.ReaderDetectionOptions!
+static OfficeIMO.Reader.ReaderFolderOptionsFluent.DeterministicOrder(this OfficeIMO.Reader.ReaderFolderOptions! readerFolderOptions, bool value = true) -> OfficeIMO.Reader.ReaderFolderOptions!
+static OfficeIMO.Reader.ReaderFolderOptionsFluent.Extensions(this OfficeIMO.Reader.ReaderFolderOptions! readerFolderOptions, System.Collections.Generic.IReadOnlyList<string!>? value) -> OfficeIMO.Reader.ReaderFolderOptions!
+static OfficeIMO.Reader.ReaderFolderOptionsFluent.MaxFiles(this OfficeIMO.Reader.ReaderFolderOptions! readerFolderOptions, int value) -> OfficeIMO.Reader.ReaderFolderOptions!
+static OfficeIMO.Reader.ReaderFolderOptionsFluent.MaxTotalBytes(this OfficeIMO.Reader.ReaderFolderOptions! readerFolderOptions, long? value) -> OfficeIMO.Reader.ReaderFolderOptions!
+static OfficeIMO.Reader.ReaderFolderOptionsFluent.MaxTraversalEntries(this OfficeIMO.Reader.ReaderFolderOptions! readerFolderOptions, int value) -> OfficeIMO.Reader.ReaderFolderOptions!
+static OfficeIMO.Reader.ReaderFolderOptionsFluent.Recurse(this OfficeIMO.Reader.ReaderFolderOptions! readerFolderOptions, bool value = true) -> OfficeIMO.Reader.ReaderFolderOptions!
+static OfficeIMO.Reader.ReaderFolderOptionsFluent.SkipReparsePoints(this OfficeIMO.Reader.ReaderFolderOptions! readerFolderOptions, bool value = true) -> OfficeIMO.Reader.ReaderFolderOptions!
+static OfficeIMO.Reader.ReaderHeadingPath.Combine(System.Collections.Generic.IEnumerable<string?>! headings) -> string?
+static OfficeIMO.Reader.ReaderHeadingPath.SetHierarchyPath(OfficeIMO.Reader.ReaderLocation! location, string? hierarchyPath) -> void
+static OfficeIMO.Reader.ReaderHeadingPath.Split(string? path) -> System.Collections.Generic.IReadOnlyList<string!>!
+static OfficeIMO.Reader.ReaderHeadingPath.ToDisplayString(string? path) -> string?
+static OfficeIMO.Reader.ReaderHierarchicalChunkingOptionsFluent.IncludeContextInText(this OfficeIMO.Reader.ReaderHierarchicalChunkingOptions! readerHierarchicalChunkingOptions, bool value = true) -> OfficeIMO.Reader.ReaderHierarchicalChunkingOptions!
+static OfficeIMO.Reader.ReaderHierarchicalChunkingOptionsFluent.MaxContextCharacters(this OfficeIMO.Reader.ReaderHierarchicalChunkingOptions! readerHierarchicalChunkingOptions, int value) -> OfficeIMO.Reader.ReaderHierarchicalChunkingOptions!
+static OfficeIMO.Reader.ReaderHierarchicalChunkingOptionsFluent.MaxHierarchyDepth(this OfficeIMO.Reader.ReaderHierarchicalChunkingOptions! readerHierarchicalChunkingOptions, int value) -> OfficeIMO.Reader.ReaderHierarchicalChunkingOptions!
+static OfficeIMO.Reader.ReaderHierarchicalChunkingOptionsFluent.MaxInputChunks(this OfficeIMO.Reader.ReaderHierarchicalChunkingOptions! readerHierarchicalChunkingOptions, int value) -> OfficeIMO.Reader.ReaderHierarchicalChunkingOptions!
+static OfficeIMO.Reader.ReaderHierarchicalChunkingOptionsFluent.MaxOutputChunks(this OfficeIMO.Reader.ReaderHierarchicalChunkingOptions! readerHierarchicalChunkingOptions, int value) -> OfficeIMO.Reader.ReaderHierarchicalChunkingOptions!
+static OfficeIMO.Reader.ReaderHierarchicalChunkingOptionsFluent.MaxTokens(this OfficeIMO.Reader.ReaderHierarchicalChunkingOptions! readerHierarchicalChunkingOptions, int value) -> OfficeIMO.Reader.ReaderHierarchicalChunkingOptions!
+static OfficeIMO.Reader.ReaderHierarchicalChunkingOptionsFluent.OverlapTokens(this OfficeIMO.Reader.ReaderHierarchicalChunkingOptions! readerHierarchicalChunkingOptions, int value) -> OfficeIMO.Reader.ReaderHierarchicalChunkingOptions!
+static OfficeIMO.Reader.ReaderHierarchicalChunkingOptionsFluent.PreferMarkdown(this OfficeIMO.Reader.ReaderHierarchicalChunkingOptions! readerHierarchicalChunkingOptions, bool value = true) -> OfficeIMO.Reader.ReaderHierarchicalChunkingOptions!
+static OfficeIMO.Reader.ReaderHierarchicalChunkingOptionsFluent.TokenCounter(this OfficeIMO.Reader.ReaderHierarchicalChunkingOptions! readerHierarchicalChunkingOptions, OfficeIMO.Reader.IReaderTokenCounter! value) -> OfficeIMO.Reader.ReaderHierarchicalChunkingOptions!
+static OfficeIMO.Reader.ReaderInputLimits.EnforceFileSize(string! path, long? maxBytes) -> void
+static OfficeIMO.Reader.ReaderInputLimits.EnforceSeekableStreamSize(System.IO.Stream! stream, long? maxBytes) -> void
+static OfficeIMO.Reader.ReaderInputLimits.EnsureSeekableReadStream(System.IO.Stream! stream, long? maxInputBytes, out bool ownsStream, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.IO.Stream!
+static OfficeIMO.Reader.ReaderInputLimits.EnsureSeekableReadStreamAsync(System.IO.Stream! stream, long? maxInputBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.IO.Stream!>!
+static OfficeIMO.Reader.ReaderInspectionOptionsFluent.IncludeComments(this OfficeIMO.Reader.ReaderInspectionOptions! readerInspectionOptions, bool value = true) -> OfficeIMO.Reader.ReaderInspectionOptions!
+static OfficeIMO.Reader.ReaderInspectionOptionsFluent.IncludeContentSafety(this OfficeIMO.Reader.ReaderInspectionOptions! readerInspectionOptions, bool value = true) -> OfficeIMO.Reader.ReaderInspectionOptions!
+static OfficeIMO.Reader.ReaderInspectionOptionsFluent.IncludeFormulas(this OfficeIMO.Reader.ReaderInspectionOptions! readerInspectionOptions, bool value = true) -> OfficeIMO.Reader.ReaderInspectionOptions!
+static OfficeIMO.Reader.ReaderInspectionOptionsFluent.IncludePackageContent(this OfficeIMO.Reader.ReaderInspectionOptions! readerInspectionOptions, bool value = true) -> OfficeIMO.Reader.ReaderInspectionOptions!
+static OfficeIMO.Reader.ReaderInspectionOptionsFluent.IncludeRevisions(this OfficeIMO.Reader.ReaderInspectionOptions! readerInspectionOptions, bool value = true) -> OfficeIMO.Reader.ReaderInspectionOptions!
+static OfficeIMO.Reader.ReaderInspectionOptionsFluent.IncludeVisibility(this OfficeIMO.Reader.ReaderInspectionOptions! readerInspectionOptions, bool value = true) -> OfficeIMO.Reader.ReaderInspectionOptions!
+static OfficeIMO.Reader.ReaderInspectionOptionsFluent.MaxCharacters(this OfficeIMO.Reader.ReaderInspectionOptions! readerInspectionOptions, long value) -> OfficeIMO.Reader.ReaderInspectionOptions!
+static OfficeIMO.Reader.ReaderInspectionOptionsFluent.MaxRecords(this OfficeIMO.Reader.ReaderInspectionOptions! readerInspectionOptions, long value) -> OfficeIMO.Reader.ReaderInspectionOptions!
+static OfficeIMO.Reader.ReaderNestedContent.CanRead(string! sourceName) -> bool
+static OfficeIMO.Reader.ReaderNestedContent.Read(System.IO.Stream! stream, string! sourceName, OfficeIMO.Reader.ReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderChunk!>!
+static OfficeIMO.Reader.ReaderNestedContent.ReadDocument(System.IO.Stream! stream, string! sourceName, OfficeIMO.Reader.ReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reader.OfficeDocumentReadResult!
+static OfficeIMO.Reader.ReaderOptions.CreateSafeIngestion() -> OfficeIMO.Reader.ReaderOptions!
+static OfficeIMO.Reader.ReaderOptionsFluent.ComputeHashes(this OfficeIMO.Reader.ReaderOptions! readerOptions, bool value = true) -> OfficeIMO.Reader.ReaderOptions!
+static OfficeIMO.Reader.ReaderOptionsFluent.DetectionInspectContainers(this OfficeIMO.Reader.ReaderOptions! readerOptions, bool value = true) -> OfficeIMO.Reader.ReaderOptions!
+static OfficeIMO.Reader.ReaderOptionsFluent.DetectionMaxContainerEntries(this OfficeIMO.Reader.ReaderOptions! readerOptions, int value) -> OfficeIMO.Reader.ReaderOptions!
+static OfficeIMO.Reader.ReaderOptionsFluent.DetectionMaxProbeBytes(this OfficeIMO.Reader.ReaderOptions! readerOptions, int value) -> OfficeIMO.Reader.ReaderOptions!
+static OfficeIMO.Reader.ReaderOptionsFluent.DetectionMode(this OfficeIMO.Reader.ReaderOptions! readerOptions, OfficeIMO.Reader.ReaderDetectionMode value) -> OfficeIMO.Reader.ReaderOptions!
+static OfficeIMO.Reader.ReaderOptionsFluent.FolderOptions(this OfficeIMO.Reader.ReaderOptions! readerOptions, OfficeIMO.Reader.ReaderFolderOptions? value) -> OfficeIMO.Reader.ReaderOptions!
+static OfficeIMO.Reader.ReaderOptionsFluent.FolderOptions(this OfficeIMO.Reader.ReaderOptions! readerOptions, System.Action<OfficeIMO.Reader.ReaderFolderOptions!>! configure) -> OfficeIMO.Reader.ReaderOptions!
+static OfficeIMO.Reader.ReaderOptionsFluent.Inspection(this OfficeIMO.Reader.ReaderOptions! readerOptions, OfficeIMO.Reader.ReaderInspectionOptions? value) -> OfficeIMO.Reader.ReaderOptions!
+static OfficeIMO.Reader.ReaderOptionsFluent.Inspection(this OfficeIMO.Reader.ReaderOptions! readerOptions, System.Action<OfficeIMO.Reader.ReaderInspectionOptions!>! configure) -> OfficeIMO.Reader.ReaderOptions!
+static OfficeIMO.Reader.ReaderOptionsFluent.LayoutTimeout(this OfficeIMO.Reader.ReaderOptions! readerOptions, System.TimeSpan value) -> OfficeIMO.Reader.ReaderOptions!
+static OfficeIMO.Reader.ReaderOptionsFluent.MaxChars(this OfficeIMO.Reader.ReaderOptions! readerOptions, int value) -> OfficeIMO.Reader.ReaderOptions!
+static OfficeIMO.Reader.ReaderOptionsFluent.MaxInputBytes(this OfficeIMO.Reader.ReaderOptions! readerOptions, long? value) -> OfficeIMO.Reader.ReaderOptions!
+static OfficeIMO.Reader.ReaderOptionsFluent.MaxOpenXmlImageAssetBytes(this OfficeIMO.Reader.ReaderOptions! readerOptions, long? value) -> OfficeIMO.Reader.ReaderOptions!
+static OfficeIMO.Reader.ReaderOptionsFluent.MaxOpenXmlImageAssets(this OfficeIMO.Reader.ReaderOptions! readerOptions, int? value) -> OfficeIMO.Reader.ReaderOptions!
+static OfficeIMO.Reader.ReaderOptionsFluent.MaxOpenXmlImagePlacementsPerRelationship(this OfficeIMO.Reader.ReaderOptions! readerOptions, int? value) -> OfficeIMO.Reader.ReaderOptions!
+static OfficeIMO.Reader.ReaderOptionsFluent.MaxOpenXmlImageTotalAssetBytes(this OfficeIMO.Reader.ReaderOptions! readerOptions, long? value) -> OfficeIMO.Reader.ReaderOptions!
+static OfficeIMO.Reader.ReaderOptionsFluent.MaxTableRows(this OfficeIMO.Reader.ReaderOptions! readerOptions, int value) -> OfficeIMO.Reader.ReaderOptions!
+static OfficeIMO.Reader.ReaderOptionsFluent.OpenPassword(this OfficeIMO.Reader.ReaderOptions! readerOptions, string? value) -> OfficeIMO.Reader.ReaderOptions!
+static OfficeIMO.Reader.ReaderOptionsFluent.OpenXmlMaxCharactersInPart(this OfficeIMO.Reader.ReaderOptions! readerOptions, long? value) -> OfficeIMO.Reader.ReaderOptions!
+static OfficeIMO.Reader.ReaderOptionsFluent.OpenXmlMaxPartUncompressedBytes(this OfficeIMO.Reader.ReaderOptions! readerOptions, long? value) -> OfficeIMO.Reader.ReaderOptions!
+static OfficeIMO.Reader.ReaderOptionsFluent.OpenXmlMaxTotalUncompressedBytes(this OfficeIMO.Reader.ReaderOptions! readerOptions, long? value) -> OfficeIMO.Reader.ReaderOptions!
+static OfficeIMO.Reader.ReaderOptionsFluent.Projection(this OfficeIMO.Reader.ReaderOptions! readerOptions, OfficeIMO.Reader.ReaderProjection value) -> OfficeIMO.Reader.ReaderOptions!
+static OfficeIMO.Reader.ReaderOptionsFluent.ResourceLimits(this OfficeIMO.Reader.ReaderOptions! readerOptions, OfficeIMO.Reader.ReaderResourceLimits? value) -> OfficeIMO.Reader.ReaderOptions!
+static OfficeIMO.Reader.ReaderOptionsFluent.ResourceLimits(this OfficeIMO.Reader.ReaderOptions! readerOptions, System.Action<OfficeIMO.Reader.ReaderResourceLimits!>! configure) -> OfficeIMO.Reader.ReaderOptions!
+static OfficeIMO.Reader.ReaderOptionsFluent.TextEncoding(this OfficeIMO.Reader.ReaderOptions! readerOptions, System.Text.Encoding? value) -> OfficeIMO.Reader.ReaderOptions!
+static OfficeIMO.Reader.ReaderOptionsFluent.ThrowOnInvalidTextBytes(this OfficeIMO.Reader.ReaderOptions! readerOptions, bool value = true) -> OfficeIMO.Reader.ReaderOptions!
+static OfficeIMO.Reader.ReaderResourceLimitsFluent.MaxAssetBytes(this OfficeIMO.Reader.ReaderResourceLimits! readerResourceLimits, long? value) -> OfficeIMO.Reader.ReaderResourceLimits!
+static OfficeIMO.Reader.ReaderResourceLimitsFluent.MaxAssets(this OfficeIMO.Reader.ReaderResourceLimits! readerResourceLimits, long? value) -> OfficeIMO.Reader.ReaderResourceLimits!
+static OfficeIMO.Reader.ReaderResourceLimitsFluent.MaxBlocks(this OfficeIMO.Reader.ReaderResourceLimits! readerResourceLimits, long? value) -> OfficeIMO.Reader.ReaderResourceLimits!
+static OfficeIMO.Reader.ReaderResourceLimitsFluent.MaxChunkCharacters(this OfficeIMO.Reader.ReaderResourceLimits! readerResourceLimits, long? value) -> OfficeIMO.Reader.ReaderResourceLimits!
+static OfficeIMO.Reader.ReaderResourceLimitsFluent.MaxChunks(this OfficeIMO.Reader.ReaderResourceLimits! readerResourceLimits, long? value) -> OfficeIMO.Reader.ReaderResourceLimits!
+static OfficeIMO.Reader.ReaderResourceLimitsFluent.MaxNestedDepth(this OfficeIMO.Reader.ReaderResourceLimits! readerResourceLimits, int? value) -> OfficeIMO.Reader.ReaderResourceLimits!
+static OfficeIMO.Reader.ReaderResourceLimitsFluent.MaxNestedDocuments(this OfficeIMO.Reader.ReaderResourceLimits! readerResourceLimits, long? value) -> OfficeIMO.Reader.ReaderResourceLimits!
+static OfficeIMO.Reader.ReaderResourceLimitsFluent.MaxNestedInputBytes(this OfficeIMO.Reader.ReaderResourceLimits! readerResourceLimits, long? value) -> OfficeIMO.Reader.ReaderResourceLimits!
+static OfficeIMO.Reader.ReaderTableExport.ToCsv(this OfficeIMO.Reader.ReaderTable! table, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+static OfficeIMO.Reader.ReaderTableExport.ToJson(this OfficeIMO.Reader.ReaderTable! table, bool indented = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+static OfficeIMO.Reader.ReaderTableExport.ToMarkdownTable(this OfficeIMO.Reader.ReaderTable! table, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+static OfficeIMO.Reader.ReaderTableExportMaterializationOptionsFluent.Configure(this OfficeIMO.Reader.ReaderTableExportMaterializationOptions! readerTableExportMaterializationOptions, System.Action<OfficeIMO.Reader.ReaderTableExportMaterializationOptions!>! configure) -> OfficeIMO.Reader.ReaderTableExportMaterializationOptions!
+static OfficeIMO.Reader.ReaderTableExportMaterializationOptionsFluent.CreateDirectory(this OfficeIMO.Reader.ReaderTableExportMaterializationOptions! readerTableExportMaterializationOptions, bool value = true) -> OfficeIMO.Reader.ReaderTableExportMaterializationOptions!
+static OfficeIMO.Reader.ReaderTableExportMaterializationOptionsFluent.FileConflict(this OfficeIMO.Reader.ReaderTableExportMaterializationOptions! readerTableExportMaterializationOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Reader.ReaderTableExportMaterializationOptions!
+static OfficeIMO.Reader.ReaderTableExportMaterializationOptionsFluent.IncludeCsv(this OfficeIMO.Reader.ReaderTableExportMaterializationOptions! readerTableExportMaterializationOptions, bool value = true) -> OfficeIMO.Reader.ReaderTableExportMaterializationOptions!
+static OfficeIMO.Reader.ReaderTableExportMaterializationOptionsFluent.IncludeJson(this OfficeIMO.Reader.ReaderTableExportMaterializationOptions! readerTableExportMaterializationOptions, bool value = true) -> OfficeIMO.Reader.ReaderTableExportMaterializationOptions!
+static OfficeIMO.Reader.ReaderTableExportMaterializationOptionsFluent.IncludeMarkdown(this OfficeIMO.Reader.ReaderTableExportMaterializationOptions! readerTableExportMaterializationOptions, bool value = true) -> OfficeIMO.Reader.ReaderTableExportMaterializationOptions!
+static OfficeIMO.Reader.ReaderTableExportMaterializer.StreamTableExports(this System.Collections.Generic.IEnumerable<OfficeIMO.Reader.ReaderTableExportBundle!>! exports, System.Action<OfficeIMO.Reader.ReaderTableExportBundle!, OfficeIMO.Reader.ReaderTableExportFormat, System.IO.Stream!>! writeExport, OfficeIMO.Reader.ReaderTableExportMaterializationOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderTableMaterializedExport!>!
+static OfficeIMO.Reader.ReaderTableExportMaterializer.WriteTableExportsToDirectory(this System.Collections.Generic.IEnumerable<OfficeIMO.Reader.ReaderTableExportBundle!>! exports, string! directoryPath, OfficeIMO.Reader.ReaderTableExportMaterializationOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderTableMaterializedExport!>!
+static OfficeIMO.Reader.ReaderVisualExport.GetPayloadExtension(OfficeIMO.Reader.ReaderVisual! visual) -> string!
+static OfficeIMO.Reader.ReaderVisualExport.ToJson(this OfficeIMO.Reader.ReaderVisual! visual, bool indented = false) -> string!
+static OfficeIMO.Reader.ReaderVisualExportMaterializationOptionsFluent.Configure(this OfficeIMO.Reader.ReaderVisualExportMaterializationOptions! readerVisualExportMaterializationOptions, System.Action<OfficeIMO.Reader.ReaderVisualExportMaterializationOptions!>! configure) -> OfficeIMO.Reader.ReaderVisualExportMaterializationOptions!
+static OfficeIMO.Reader.ReaderVisualExportMaterializationOptionsFluent.CreateDirectory(this OfficeIMO.Reader.ReaderVisualExportMaterializationOptions! readerVisualExportMaterializationOptions, bool value = true) -> OfficeIMO.Reader.ReaderVisualExportMaterializationOptions!
+static OfficeIMO.Reader.ReaderVisualExportMaterializationOptionsFluent.FileConflict(this OfficeIMO.Reader.ReaderVisualExportMaterializationOptions! readerVisualExportMaterializationOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Reader.ReaderVisualExportMaterializationOptions!
+static OfficeIMO.Reader.ReaderVisualExportMaterializationOptionsFluent.IncludeJson(this OfficeIMO.Reader.ReaderVisualExportMaterializationOptions! readerVisualExportMaterializationOptions, bool value = true) -> OfficeIMO.Reader.ReaderVisualExportMaterializationOptions!
+static OfficeIMO.Reader.ReaderVisualExportMaterializationOptionsFluent.IncludePayload(this OfficeIMO.Reader.ReaderVisualExportMaterializationOptions! readerVisualExportMaterializationOptions, bool value = true) -> OfficeIMO.Reader.ReaderVisualExportMaterializationOptions!
+static OfficeIMO.Reader.ReaderVisualExportMaterializer.StreamVisualExports(this System.Collections.Generic.IEnumerable<OfficeIMO.Reader.ReaderVisualExportBundle!>! exports, System.Action<OfficeIMO.Reader.ReaderVisualExportBundle!, OfficeIMO.Reader.ReaderVisualExportFormat, System.IO.Stream!>! writeExport, OfficeIMO.Reader.ReaderVisualExportMaterializationOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderVisualMaterializedExport!>!
+static OfficeIMO.Reader.ReaderVisualExportMaterializer.WriteVisualExportsToDirectory(this System.Collections.Generic.IEnumerable<OfficeIMO.Reader.ReaderVisualExportBundle!>! exports, string! directoryPath, OfficeIMO.Reader.ReaderVisualExportMaterializationOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Reader.ReaderVisualMaterializedExport!>!

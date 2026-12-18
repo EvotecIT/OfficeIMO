@@ -305,7 +305,7 @@ public sealed class PdfPaintedGlyphRenderingTests {
         OfficeDrawing configured = page.ToDrawing(fonts);
 
         OfficeFontFace face = Assert.Single(configured.Fonts.Faces);
-        Assert.Equal(replacement, face.Data);
+        Assert.Equal(replacement, face.Bytes);
     }
 
     [Fact]

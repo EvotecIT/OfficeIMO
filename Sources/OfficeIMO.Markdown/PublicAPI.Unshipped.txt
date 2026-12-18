@@ -561,3 +561,11 @@ static OfficeIMO.Markdown.MarkdownSaveOptions.CreateProfile(OfficeIMO.Markdown.M
 static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.AbbreviationDefinitionRendering(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, OfficeIMO.Markdown.MarkdownMetadataRenderingMode value) -> OfficeIMO.Markdown.MarkdownSaveOptions!
 static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.FrontMatterRendering(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, OfficeIMO.Markdown.MarkdownMetadataRenderingMode value) -> OfficeIMO.Markdown.MarkdownSaveOptions!
 virtual OfficeIMO.Markdown.MarkdownVisitor.VisitMany(System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.MarkdownObject!>? nodes) -> void
+*REMOVED*const OfficeIMO.Markdown.MarkdownTocOptions.DefaultMaxLevel = 3 -> int
+static OfficeIMO.Markdown.MarkdownTocOptions.DefaultMaxLevel.get -> int
+*REMOVED*const OfficeIMO.Markdown.MarkdownTocOptions.DefaultMinLevel = 1 -> int
+static OfficeIMO.Markdown.MarkdownTocOptions.DefaultMinLevel.get -> int
+*REMOVED*const OfficeIMO.Markdown.MarkdownTocOptions.DefaultSidebarWidthPx = 260 -> int
+static OfficeIMO.Markdown.MarkdownTocOptions.DefaultSidebarWidthPx.get -> int
+*REMOVED*const OfficeIMO.Markdown.MarkdownTocOptions.DefaultTitleLevel = 2 -> int
+static OfficeIMO.Markdown.MarkdownTocOptions.DefaultTitleLevel.get -> int

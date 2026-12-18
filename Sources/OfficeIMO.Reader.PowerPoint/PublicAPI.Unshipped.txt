@@ -1,0 +1,22 @@
+#nullable enable
+OfficeIMO.Reader.PowerPoint.OfficeDocumentReaderBuilderPowerPointExtensions
+OfficeIMO.Reader.PowerPoint.PowerPointDocumentReaderExtensions
+OfficeIMO.Reader.PowerPoint.ReaderPowerPointOptions
+OfficeIMO.Reader.PowerPoint.ReaderPowerPointOptions.IncludeHiddenShapes.get -> bool
+OfficeIMO.Reader.PowerPoint.ReaderPowerPointOptions.IncludeHiddenShapes.set -> void
+OfficeIMO.Reader.PowerPoint.ReaderPowerPointOptions.IncludeHiddenSlides.get -> bool
+OfficeIMO.Reader.PowerPoint.ReaderPowerPointOptions.IncludeHiddenSlides.set -> void
+OfficeIMO.Reader.PowerPoint.ReaderPowerPointOptions.IncludeSpeakerNotes.get -> bool
+OfficeIMO.Reader.PowerPoint.ReaderPowerPointOptions.IncludeSpeakerNotes.set -> void
+OfficeIMO.Reader.PowerPoint.ReaderPowerPointOptions.IncludeTables.get -> bool
+OfficeIMO.Reader.PowerPoint.ReaderPowerPointOptions.IncludeTables.set -> void
+OfficeIMO.Reader.PowerPoint.ReaderPowerPointOptions.ReaderPowerPointOptions() -> void
+OfficeIMO.Reader.PowerPoint.ReaderPowerPointOptionsFluent
+const OfficeIMO.Reader.PowerPoint.OfficeDocumentReaderBuilderPowerPointExtensions.BinaryHandlerId = "officeimo.reader.powerpoint.binary" -> string!
+const OfficeIMO.Reader.PowerPoint.OfficeDocumentReaderBuilderPowerPointExtensions.HandlerId = "officeimo.reader.powerpoint" -> string!
+static OfficeIMO.Reader.PowerPoint.OfficeDocumentReaderBuilderPowerPointExtensions.AddPowerPointHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.PowerPoint.ReaderPowerPointOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.PowerPoint.PowerPointDocumentReaderExtensions.ReadDocument(this OfficeIMO.PowerPoint.PowerPointDocument! presentation, string? sourceName = null, OfficeIMO.Reader.ReaderOptions? options = null, OfficeIMO.Reader.PowerPoint.ReaderPowerPointOptions? formatOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reader.OfficeDocumentReadResult!
+static OfficeIMO.Reader.PowerPoint.ReaderPowerPointOptionsFluent.IncludeHiddenShapes(this OfficeIMO.Reader.PowerPoint.ReaderPowerPointOptions! readerPowerPointOptions, bool value = true) -> OfficeIMO.Reader.PowerPoint.ReaderPowerPointOptions!
+static OfficeIMO.Reader.PowerPoint.ReaderPowerPointOptionsFluent.IncludeHiddenSlides(this OfficeIMO.Reader.PowerPoint.ReaderPowerPointOptions! readerPowerPointOptions, bool value = true) -> OfficeIMO.Reader.PowerPoint.ReaderPowerPointOptions!
+static OfficeIMO.Reader.PowerPoint.ReaderPowerPointOptionsFluent.IncludeSpeakerNotes(this OfficeIMO.Reader.PowerPoint.ReaderPowerPointOptions! readerPowerPointOptions, bool value = true) -> OfficeIMO.Reader.PowerPoint.ReaderPowerPointOptions!
+static OfficeIMO.Reader.PowerPoint.ReaderPowerPointOptionsFluent.IncludeTables(this OfficeIMO.Reader.PowerPoint.ReaderPowerPointOptions! readerPowerPointOptions, bool value = true) -> OfficeIMO.Reader.PowerPoint.ReaderPowerPointOptions!

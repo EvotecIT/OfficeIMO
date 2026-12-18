@@ -1,0 +1,24 @@
+#nullable enable
+OfficeIMO.Project.Pdf.ProjectPdfConverterExtensions
+OfficeIMO.Project.Pdf.ProjectPdfExportOptions
+OfficeIMO.Project.Pdf.ProjectPdfExportOptions.Clone() -> OfficeIMO.Project.Pdf.ProjectPdfExportOptions!
+OfficeIMO.Project.Pdf.ProjectPdfExportOptions.PdfOptions.get -> OfficeIMO.Pdf.PdfCreateOptions!
+OfficeIMO.Project.Pdf.ProjectPdfExportOptions.PdfOptions.set -> void
+OfficeIMO.Project.Pdf.ProjectPdfExportOptions.ProjectPdfExportOptions() -> void
+OfficeIMO.Project.Pdf.ProjectPdfExportOptions.Typography.get -> OfficeIMO.Drawing.OfficeRenderingProfile?
+OfficeIMO.Project.Pdf.ProjectPdfExportOptions.Typography.set -> void
+OfficeIMO.Project.Pdf.ProjectPdfExportOptionsFluent
+static OfficeIMO.Project.Pdf.ProjectPdfConverterExtensions.SaveAsPdf(this OfficeIMO.Project.ProjectView! view, System.IO.Stream! stream, OfficeIMO.Project.Pdf.ProjectPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Project.Pdf.ProjectPdfConverterExtensions.SaveAsPdf(this OfficeIMO.Project.ProjectView! view, string! path, OfficeIMO.Project.Pdf.ProjectPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.Project.Pdf.ProjectPdfConverterExtensions.SaveAsPdfAsync(this OfficeIMO.Project.ProjectView! view, System.IO.Stream! stream, OfficeIMO.Project.Pdf.ProjectPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Project.Pdf.ProjectPdfConverterExtensions.SaveAsPdfAsync(this OfficeIMO.Project.ProjectView! view, string! path, OfficeIMO.Project.Pdf.ProjectPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+static OfficeIMO.Project.Pdf.ProjectPdfConverterExtensions.ToPdf(this OfficeIMO.Project.ProjectView! view, OfficeIMO.Project.Pdf.ProjectPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+static OfficeIMO.Project.Pdf.ProjectPdfConverterExtensions.ToPdfAsync(this OfficeIMO.Project.ProjectView! view, OfficeIMO.Project.Pdf.ProjectPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Pdf.PdfDocument!>!>!
+static OfficeIMO.Project.Pdf.ProjectPdfExportOptionsFluent.Configure(this OfficeIMO.Project.Pdf.ProjectPdfExportOptions! projectPdfExportOptions, System.Action<OfficeIMO.Project.Pdf.ProjectPdfExportOptions!>! configure) -> OfficeIMO.Project.Pdf.ProjectPdfExportOptions!
+static OfficeIMO.Project.Pdf.ProjectPdfExportOptionsFluent.FileConflict(this OfficeIMO.Project.Pdf.ProjectPdfExportOptions! projectPdfExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Project.Pdf.ProjectPdfExportOptions!
+static OfficeIMO.Project.Pdf.ProjectPdfExportOptionsFluent.LossPolicy(this OfficeIMO.Project.Pdf.ProjectPdfExportOptions! projectPdfExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Project.Pdf.ProjectPdfExportOptions!
+static OfficeIMO.Project.Pdf.ProjectPdfExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Project.Pdf.ProjectPdfExportOptions! projectPdfExportOptions, long value) -> OfficeIMO.Project.Pdf.ProjectPdfExportOptions!
+static OfficeIMO.Project.Pdf.ProjectPdfExportOptionsFluent.PdfOptions(this OfficeIMO.Project.Pdf.ProjectPdfExportOptions! projectPdfExportOptions, OfficeIMO.Pdf.PdfCreateOptions! value) -> OfficeIMO.Project.Pdf.ProjectPdfExportOptions!
+static OfficeIMO.Project.Pdf.ProjectPdfExportOptionsFluent.PdfOptions(this OfficeIMO.Project.Pdf.ProjectPdfExportOptions! projectPdfExportOptions, System.Action<OfficeIMO.Pdf.PdfCreateOptions!>! configure) -> OfficeIMO.Project.Pdf.ProjectPdfExportOptions!
+static OfficeIMO.Project.Pdf.ProjectPdfExportOptionsFluent.Progress(this OfficeIMO.Project.Pdf.ProjectPdfExportOptions! projectPdfExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Project.Pdf.ProjectPdfExportOptions!
+static OfficeIMO.Project.Pdf.ProjectPdfExportOptionsFluent.Typography(this OfficeIMO.Project.Pdf.ProjectPdfExportOptions! projectPdfExportOptions, OfficeIMO.Drawing.OfficeRenderingProfile? value) -> OfficeIMO.Project.Pdf.ProjectPdfExportOptions!

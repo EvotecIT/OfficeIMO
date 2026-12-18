@@ -1,0 +1,17 @@
+#nullable enable
+OfficeIMO.Reader.Yaml.OfficeDocumentReaderBuilderYamlExtensions
+OfficeIMO.Reader.Yaml.ReaderYamlOptions
+OfficeIMO.Reader.Yaml.ReaderYamlOptions.ChunkRows.get -> int
+OfficeIMO.Reader.Yaml.ReaderYamlOptions.ChunkRows.set -> void
+OfficeIMO.Reader.Yaml.ReaderYamlOptions.IncludeMarkdown.get -> bool
+OfficeIMO.Reader.Yaml.ReaderYamlOptions.IncludeMarkdown.set -> void
+OfficeIMO.Reader.Yaml.ReaderYamlOptions.LoadOptions.get -> OfficeIMO.Yaml.YamlLoadOptions?
+OfficeIMO.Reader.Yaml.ReaderYamlOptions.LoadOptions.set -> void
+OfficeIMO.Reader.Yaml.ReaderYamlOptions.ReaderYamlOptions() -> void
+OfficeIMO.Reader.Yaml.ReaderYamlOptionsFluent
+const OfficeIMO.Reader.Yaml.OfficeDocumentReaderBuilderYamlExtensions.HandlerId = "officeimo.reader.yaml" -> string!
+static OfficeIMO.Reader.Yaml.OfficeDocumentReaderBuilderYamlExtensions.AddYamlHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.Yaml.ReaderYamlOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.Yaml.ReaderYamlOptionsFluent.ChunkRows(this OfficeIMO.Reader.Yaml.ReaderYamlOptions! readerYamlOptions, int value) -> OfficeIMO.Reader.Yaml.ReaderYamlOptions!
+static OfficeIMO.Reader.Yaml.ReaderYamlOptionsFluent.IncludeMarkdown(this OfficeIMO.Reader.Yaml.ReaderYamlOptions! readerYamlOptions, bool value = true) -> OfficeIMO.Reader.Yaml.ReaderYamlOptions!
+static OfficeIMO.Reader.Yaml.ReaderYamlOptionsFluent.LoadOptions(this OfficeIMO.Reader.Yaml.ReaderYamlOptions! readerYamlOptions, OfficeIMO.Yaml.YamlLoadOptions? value) -> OfficeIMO.Reader.Yaml.ReaderYamlOptions!
+static OfficeIMO.Reader.Yaml.ReaderYamlOptionsFluent.LoadOptions(this OfficeIMO.Reader.Yaml.ReaderYamlOptions! readerYamlOptions, System.Action<OfficeIMO.Yaml.YamlLoadOptions!>! configure) -> OfficeIMO.Reader.Yaml.ReaderYamlOptions!

@@ -570,7 +570,7 @@ internal static partial class RtfSemanticReader {
                 } else if (node is RtfBinary binary) {
                     if (data != null) {
                         _limits.AddImageBytes(ref imageBytes, binary.Length, binary.Position);
-                        data.AddRange(binary.Data);
+                        data.AddRange(binary.Bytes);
                     }
                 } else if (node is RtfText text) {
                     if (data != null) AppendHexBytes(text.Text, data, count => _limits.AddImageBytes(ref imageBytes, count, text.Position));

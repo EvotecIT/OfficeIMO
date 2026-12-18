@@ -1,0 +1,16 @@
+#nullable enable
+OfficeIMO.Reader.Xps.OfficeDocumentReaderBuilderXpsExtensions
+OfficeIMO.Reader.Xps.ReaderXpsOptions
+OfficeIMO.Reader.Xps.ReaderXpsOptions.IncludeSvgPreviewAssets.get -> bool
+OfficeIMO.Reader.Xps.ReaderXpsOptions.IncludeSvgPreviewAssets.set -> void
+OfficeIMO.Reader.Xps.ReaderXpsOptions.LoadOptions.get -> OfficeIMO.Xps.XpsLoadOptions!
+OfficeIMO.Reader.Xps.ReaderXpsOptions.LoadOptions.set -> void
+OfficeIMO.Reader.Xps.ReaderXpsOptions.ReaderXpsOptions() -> void
+OfficeIMO.Reader.Xps.ReaderXpsOptionsFluent
+OfficeIMO.Reader.Xps.XpsDocumentReaderExtensions
+const OfficeIMO.Reader.Xps.OfficeDocumentReaderBuilderXpsExtensions.HandlerId = "officeimo.reader.xps" -> string!
+static OfficeIMO.Reader.Xps.OfficeDocumentReaderBuilderXpsExtensions.AddXpsHandler(this OfficeIMO.Reader.OfficeDocumentReaderBuilder! builder, OfficeIMO.Reader.Xps.ReaderXpsOptions? options = null, bool replaceExisting = false) -> OfficeIMO.Reader.OfficeDocumentReaderBuilder!
+static OfficeIMO.Reader.Xps.ReaderXpsOptionsFluent.IncludeSvgPreviewAssets(this OfficeIMO.Reader.Xps.ReaderXpsOptions! readerXpsOptions, bool value = true) -> OfficeIMO.Reader.Xps.ReaderXpsOptions!
+static OfficeIMO.Reader.Xps.ReaderXpsOptionsFluent.LoadOptions(this OfficeIMO.Reader.Xps.ReaderXpsOptions! readerXpsOptions, OfficeIMO.Xps.XpsLoadOptions! value) -> OfficeIMO.Reader.Xps.ReaderXpsOptions!
+static OfficeIMO.Reader.Xps.ReaderXpsOptionsFluent.LoadOptions(this OfficeIMO.Reader.Xps.ReaderXpsOptions! readerXpsOptions, System.Action<OfficeIMO.Xps.XpsLoadOptions!>! configure) -> OfficeIMO.Reader.Xps.ReaderXpsOptions!
+static OfficeIMO.Reader.Xps.XpsDocumentReaderExtensions.ReadDocument(this OfficeIMO.Xps.XpsDocument! document, string? sourceName = null, OfficeIMO.Reader.ReaderOptions? options = null, OfficeIMO.Reader.Xps.ReaderXpsOptions? formatOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Reader.OfficeDocumentReadResult!

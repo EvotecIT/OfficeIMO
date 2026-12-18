@@ -64,7 +64,7 @@ Every entry type is now `ArchiveEntry`, with the member names below. `Kind` is n
 
 ## Archive entry data
 
-`ArchiveEntryData.Data` is `ReadOnlyMemory<byte>` instead of `byte[]`; call `.ToArray()` or `.Span` where an array was used. `RelativePath` → `Entry.Path`.
+The payload is `ArchiveEntryData.Bytes`, a `ReadOnlyMemory<byte>` instead of a `byte[]` named `Data`; call `.ToArray()` or `.Span` where an array was used. `RelativePath` → `Entry.Path`.
 
 ## `ArchiveFormat`
 

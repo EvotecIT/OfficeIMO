@@ -17,7 +17,7 @@ public partial class Excel {
         var first = new SinglePassRows<WriterEvent>(new[] { new WriterEvent { Id = 7, Name = "<first>", Amount = 12.5m } });
         using (var writer = ExcelDocument.CreateWriter(output, theme: OfficeTheme.Dark, leaveOpen: true)) {
             ExcelDataSetImportResult firstResult = writer.WriteTable("Events", first);
-            ExcelDataSetImportResult laterResult = await writer.WriteTable("Later", LaterRows());
+            ExcelDataSetImportResult laterResult = await writer.WriteTableAsync("Later", LaterRows());
             Assert.Equal(("Events", "Events", "A1:C2", 1, 3),
                 (firstResult.SheetName, firstResult.TableName, firstResult.Range, firstResult.RowCount, firstResult.ColumnCount));
             Assert.Equal(("Later", "Later", "A1:C3", 2, 3),
@@ -98,8 +98,8 @@ public partial class Excel {
         string text = new string('X', 128);
         try {
             using (var writer = ExcelDocument.CreateWriter(format, path)) {
-                if (cancel) await Assert.ThrowsAnyAsync<OperationCanceledException>(() => writer.WriteTable("Events", Rows(), cancellation.Token));
-                else await Assert.ThrowsAsync<InvalidDataException>(() => writer.WriteTable("Events", Rows(), cancellation.Token));
+                if (cancel) await Assert.ThrowsAnyAsync<OperationCanceledException>(() => writer.WriteTableAsync("Events", Rows(), cancellation.Token));
+                else await Assert.ThrowsAsync<InvalidDataException>(() => writer.WriteTableAsync("Events", Rows(), cancellation.Token));
             }
             Assert.True(disposed);
             Assert.Equal("original", File.ReadAllText(path));

@@ -85,7 +85,7 @@ public sealed class ReportRtfTests {
         var image = Assert.Single(document.Blocks.OfType<RtfImage>());
         Assert.Equal(OfficeLength.Points(32), image.DesiredWidth);
         Assert.Equal(OfficeLength.Points(16), image.DesiredHeight);
-        Assert.Equal(png, image.Data);
+        Assert.Equal(png, image.ToBytes());
     }
 
     [Fact]

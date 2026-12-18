@@ -47,7 +47,7 @@ internal sealed partial class EpubSemanticHtml {
         foreach (EpubResource resource in book.Resources) {
             token.ThrowIfCancellationRequested();
             if (!resource.IsRemote && resource.Encryption == null && IsRaster(resource.MediaType) &&
-                !_images.ContainsKey(resource.Path) && resource.Data is { Length: > 0 } data)
+                !_images.ContainsKey(resource.Path) && resource.Bytes is { Length: > 0 } data)
                 _images.Add(resource.Path, (data, resource.MediaType!));
         }
 

@@ -29,7 +29,7 @@ public sealed class DrawingMathFontCancellationTests {
     }
 
     private sealed class FixedProvider(IOfficeFontProgram program) : IOfficeFontProgramProvider {
-        public OfficeFontProgramLoadResult TryLoad(OfficeFontProgramLoadRequest request) => new(program, request.Data.Length);
+        public OfficeFontProgramLoadResult TryLoad(OfficeFontProgramLoadRequest request) => new(program, request.Bytes.Length);
     }
 
     private sealed class RecordingProgram(IOfficeFontProgram inner) : IOfficeFontProgram {
