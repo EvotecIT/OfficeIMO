@@ -4479,9 +4479,6 @@ static OfficeIMO.Email.EmailDkim.VerifyAsync(byte[]! rawMessage, OfficeIMO.Email
 static OfficeIMO.Email.EmailDkimKeyLookupResult.Found(System.Collections.Generic.IEnumerable<string!>! records) -> OfficeIMO.Email.EmailDkimKeyLookupResult!
 static OfficeIMO.Email.EmailDkimKeyLookupResult.NotFound(string? message = null) -> OfficeIMO.Email.EmailDkimKeyLookupResult!
 static OfficeIMO.Email.EmailDkimKeyLookupResult.TemporaryFailure(string? message = null) -> OfficeIMO.Email.EmailDkimKeyLookupResult!
-static OfficeIMO.Email.EmailDocument.Create() -> OfficeIMO.Email.EmailDocument!
-static OfficeIMO.Email.EmailDocument.Create(System.IO.Stream! stream) -> OfficeIMO.Email.EmailDocument!
-static OfficeIMO.Email.EmailDocument.Create(string! path) -> OfficeIMO.Email.EmailDocument!
 static OfficeIMO.Email.EmailDocument.DetectFormat(System.IO.Stream! stream, OfficeIMO.Email.EmailLoadOptions? options = null) -> OfficeIMO.Email.EmailFileFormat
 static OfficeIMO.Email.EmailDocument.DetectFormat(System.ReadOnlyMemory<byte> bytes) -> OfficeIMO.Email.EmailFileFormat
 static OfficeIMO.Email.EmailDocument.Load(System.IO.Stream! stream, OfficeIMO.Email.EmailLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.EmailDocument!
@@ -4546,9 +4543,6 @@ static OfficeIMO.Email.EmailLoadOptionsFluent.MaxTnefAttributeCount(this OfficeI
 static OfficeIMO.Email.EmailLoadOptionsFluent.MaxTotalAttachmentBytes(this OfficeIMO.Email.EmailLoadOptions! emailLoadOptions, long value) -> OfficeIMO.Email.EmailLoadOptions!
 static OfficeIMO.Email.EmailLoadOptionsFluent.PreserveRawSource(this OfficeIMO.Email.EmailLoadOptions! emailLoadOptions, bool value = true) -> OfficeIMO.Email.EmailLoadOptions!
 static OfficeIMO.Email.EmailLoadOptionsFluent.SourceName(this OfficeIMO.Email.EmailLoadOptions! emailLoadOptions, string? value) -> OfficeIMO.Email.EmailLoadOptions!
-static OfficeIMO.Email.EmailMailbox.Create() -> OfficeIMO.Email.EmailMailbox!
-static OfficeIMO.Email.EmailMailbox.Create(System.IO.Stream! stream) -> OfficeIMO.Email.EmailMailbox!
-static OfficeIMO.Email.EmailMailbox.Create(string! path) -> OfficeIMO.Email.EmailMailbox!
 static OfficeIMO.Email.EmailMailbox.Load(System.IO.Stream! stream, OfficeIMO.Email.EmailMailboxLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.EmailMailbox!
 static OfficeIMO.Email.EmailMailbox.Load(System.ReadOnlyMemory<byte> bytes, OfficeIMO.Email.EmailMailboxLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.EmailMailbox!
 static OfficeIMO.Email.EmailMailbox.Load(string! path, OfficeIMO.Email.EmailMailboxLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.EmailMailbox!
@@ -5818,3 +5812,13 @@ virtual OfficeIMO.Email.Store.EmailStoreFilter.ComparisonOperator.get -> OfficeI
 virtual OfficeIMO.Email.Store.EmailStoreFilter.Field.get -> OfficeIMO.Email.Store.EmailStoreField?
 virtual OfficeIMO.Email.Store.EmailStoreFilter.Operands.get -> System.Collections.Generic.IReadOnlyList<object?>!
 virtual OfficeIMO.Email.Store.EmailStoreFilter.StringOperator.get -> OfficeIMO.Email.Store.EmailStoreStringOperator?
+OfficeIMO.Email.EmailCreateOptions
+OfficeIMO.Email.EmailCreateOptions.EmailCreateOptions() -> void
+OfficeIMO.Email.EmailMailboxCreateOptions
+OfficeIMO.Email.EmailMailboxCreateOptions.EmailMailboxCreateOptions() -> void
+static OfficeIMO.Email.EmailDocument.Create(OfficeIMO.Email.EmailCreateOptions? options = null) -> OfficeIMO.Email.EmailDocument!
+static OfficeIMO.Email.EmailDocument.Create(System.IO.Stream! stream, OfficeIMO.Email.EmailCreateOptions? options = null) -> OfficeIMO.Email.EmailDocument!
+static OfficeIMO.Email.EmailDocument.Create(string! path, OfficeIMO.Email.EmailCreateOptions? options = null) -> OfficeIMO.Email.EmailDocument!
+static OfficeIMO.Email.EmailMailbox.Create(OfficeIMO.Email.EmailMailboxCreateOptions? options = null) -> OfficeIMO.Email.EmailMailbox!
+static OfficeIMO.Email.EmailMailbox.Create(System.IO.Stream! stream, OfficeIMO.Email.EmailMailboxCreateOptions? options = null) -> OfficeIMO.Email.EmailMailbox!
+static OfficeIMO.Email.EmailMailbox.Create(string! path, OfficeIMO.Email.EmailMailboxCreateOptions? options = null) -> OfficeIMO.Email.EmailMailbox!

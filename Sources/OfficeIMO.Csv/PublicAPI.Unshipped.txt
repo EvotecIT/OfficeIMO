@@ -370,9 +370,6 @@ static OfficeIMO.Csv.CsvDataTableOptionsFluent.InferSchema(this OfficeIMO.Csv.Cs
 static OfficeIMO.Csv.CsvDataTableOptionsFluent.Schema(this OfficeIMO.Csv.CsvDataTableOptions! csvDataTableOptions, OfficeIMO.Csv.CsvSchema? value) -> OfficeIMO.Csv.CsvDataTableOptions!
 static OfficeIMO.Csv.CsvDataTableOptionsFluent.SchemaSampleRows(this OfficeIMO.Csv.CsvDataTableOptions! csvDataTableOptions, int value) -> OfficeIMO.Csv.CsvDataTableOptions!
 static OfficeIMO.Csv.CsvDataTableOptionsFluent.TableName(this OfficeIMO.Csv.CsvDataTableOptions! csvDataTableOptions, string? value) -> OfficeIMO.Csv.CsvDataTableOptions!
-static OfficeIMO.Csv.CsvDocument.Create() -> OfficeIMO.Csv.CsvDocument!
-static OfficeIMO.Csv.CsvDocument.Create(System.IO.Stream! stream) -> OfficeIMO.Csv.CsvDocument!
-static OfficeIMO.Csv.CsvDocument.Create(string! path) -> OfficeIMO.Csv.CsvDocument!
 static OfficeIMO.Csv.CsvDocument.FromObjects(System.Collections.Generic.IEnumerable<object?>! items, OfficeIMO.Csv.CsvSaveOptions? options = null) -> OfficeIMO.Csv.CsvDocument!
 static OfficeIMO.Csv.CsvDocument.Load(System.IO.Stream! stream, OfficeIMO.Csv.CsvLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Csv.CsvDocument!
 static OfficeIMO.Csv.CsvDocument.Load(string! path, OfficeIMO.Csv.CsvLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Csv.CsvDocument!
@@ -490,3 +487,22 @@ virtual OfficeIMO.Csv.CsvDataReader.PhysicalLineNumber.get -> int?
 virtual OfficeIMO.Csv.CsvDataReader.RecordNumber.get -> long
 ~override OfficeIMO.Csv.CsvValidationError.Equals(object obj) -> bool
 ~override OfficeIMO.Csv.CsvValidationError.ToString() -> string
+OfficeIMO.Csv.CsvCreateOptions
+OfficeIMO.Csv.CsvCreateOptions.CsvCreateOptions() -> void
+OfficeIMO.Csv.CsvCreateOptions.Culture.get -> System.Globalization.CultureInfo?
+OfficeIMO.Csv.CsvCreateOptions.Culture.set -> void
+OfficeIMO.Csv.CsvCreateOptions.Delimiter.get -> char?
+OfficeIMO.Csv.CsvCreateOptions.Delimiter.set -> void
+OfficeIMO.Csv.CsvCreateOptions.DelimiterText.get -> string?
+OfficeIMO.Csv.CsvCreateOptions.DelimiterText.set -> void
+OfficeIMO.Csv.CsvCreateOptions.Encoding.get -> System.Text.Encoding?
+OfficeIMO.Csv.CsvCreateOptions.Encoding.set -> void
+OfficeIMO.Csv.CsvCreateOptionsFluent
+static OfficeIMO.Csv.CsvCreateOptionsFluent.Culture(this OfficeIMO.Csv.CsvCreateOptions! csvCreateOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Csv.CsvCreateOptions!
+static OfficeIMO.Csv.CsvCreateOptionsFluent.Culture(this OfficeIMO.Csv.CsvCreateOptions! csvCreateOptions, System.Globalization.CultureInfo? value) -> OfficeIMO.Csv.CsvCreateOptions!
+static OfficeIMO.Csv.CsvCreateOptionsFluent.Delimiter(this OfficeIMO.Csv.CsvCreateOptions! csvCreateOptions, char? value) -> OfficeIMO.Csv.CsvCreateOptions!
+static OfficeIMO.Csv.CsvCreateOptionsFluent.DelimiterText(this OfficeIMO.Csv.CsvCreateOptions! csvCreateOptions, string? value) -> OfficeIMO.Csv.CsvCreateOptions!
+static OfficeIMO.Csv.CsvCreateOptionsFluent.Encoding(this OfficeIMO.Csv.CsvCreateOptions! csvCreateOptions, System.Text.Encoding? value) -> OfficeIMO.Csv.CsvCreateOptions!
+static OfficeIMO.Csv.CsvDocument.Create(OfficeIMO.Csv.CsvCreateOptions? options = null) -> OfficeIMO.Csv.CsvDocument!
+static OfficeIMO.Csv.CsvDocument.Create(System.IO.Stream! stream, OfficeIMO.Csv.CsvCreateOptions? options = null) -> OfficeIMO.Csv.CsvDocument!
+static OfficeIMO.Csv.CsvDocument.Create(string! path, OfficeIMO.Csv.CsvCreateOptions? options = null) -> OfficeIMO.Csv.CsvDocument!

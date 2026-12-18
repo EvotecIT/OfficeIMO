@@ -8,7 +8,7 @@ public sealed class AdfSchemaValidationTests {
     public void Validation_RejectsEmptyListItems() {
         var listItem = new AdfNode("listItem");
         var list = new AdfNode("bulletList") { Content = { listItem } };
-        var document = AdfDocument.Create(new[] { list });
+        var document = AdfDocument.Create().Content(new[] { list });
 
         AdfValidationResult result = document.Validate();
 
@@ -22,7 +22,7 @@ public sealed class AdfSchemaValidationTests {
         var codeBlock = new AdfNode("codeBlock") { Content = { AdfNode.TextNode("Get-Date") } };
         var listItem = new AdfNode("listItem") { Content = { codeBlock } };
         var list = new AdfNode("bulletList") { Content = { listItem } };
-        var document = AdfDocument.Create(new[] { list });
+        var document = AdfDocument.Create().Content(new[] { list });
 
         AdfValidationResult result = document.Validate();
 

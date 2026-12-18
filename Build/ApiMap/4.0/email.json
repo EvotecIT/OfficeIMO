@@ -923,6 +923,22 @@
         "EmailStoreSession.ExportToPst"
       ],
       "replacement": "Each clone now owns its verification settings, including the digest key. Set changes on the instance passed to the export. Resume checks now distinguish whether embedded messages participate in verification. If you used `IncludeEmbeddedMessageContent = false`, finish existing jobs with the original version or start a fresh export with a new checkpoint. The default policy keeps its previous fingerprint."
+    },
+    {
+      "id": "email-create-options",
+      "title": "`EmailDocument.Create` and `EmailMailbox.Create` take create options",
+      "action": "change",
+      "old": [
+        "EmailDocument.Create",
+        "EmailMailbox.Create"
+      ],
+      "new": [
+        "EmailDocument.Create",
+        "EmailCreateOptions",
+        "EmailMailbox.Create",
+        "EmailMailboxCreateOptions"
+      ],
+      "replacement": "`EmailDocument.Create` and `EmailMailbox.Create`, with their path and stream overloads, take an optional `EmailCreateOptions` or `EmailMailboxCreateOptions`, the same shape as every other document type. Neither has settings yet: the message format and mailbox variant are chosen when saving. Existing calls compile unchanged."
     }
   ]
 }

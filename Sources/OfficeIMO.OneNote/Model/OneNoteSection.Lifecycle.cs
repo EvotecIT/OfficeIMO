@@ -11,20 +11,24 @@ public sealed partial class OneNoteSection {
     public string? FilePath { get; private set; }
 
     /// <summary>Creates an empty native section in memory.</summary>
-    public static OneNoteSection Create() => new OneNoteSection();
+    public static OneNoteSection Create(OneNoteCreateOptions? options = null) => new OneNoteSection { Name = options?.Name ?? string.Empty };
 
     /// <summary>Creates a document bound to a writable, seekable stream. Saving replaces its contents and leaves it open.</summary>
-    public static OneNoteSection Create(System.IO.Stream stream) {
+    /// <param name="stream">The destination that saving replaces.</param>
+    /// <param name="options">Creation settings, or <see langword="null"/> for the defaults.</param>
+    public static OneNoteSection Create(System.IO.Stream stream, OneNoteCreateOptions? options = null) {
         global::OfficeIMO.Core.Internal.OfficeDocumentLifecycle.EnsureAssociatedDestination(stream, nameof(stream));
-        var document = Create();
+        var document = Create(options);
         document._destinationStream = stream;
         return document;
     }
 
     /// <summary>Creates an empty section associated with a path without writing it.</summary>
-    public static OneNoteSection Create(string path) {
+    /// <param name="path">The file that saving writes.</param>
+    /// <param name="options">Creation settings, or <see langword="null"/> for the defaults.</param>
+    public static OneNoteSection Create(string path, OneNoteCreateOptions? options = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        return new OneNoteSection { FilePath = Path.GetFullPath(path) };
+        return new OneNoteSection { Name = options?.Name ?? string.Empty, FilePath = Path.GetFullPath(path) };
     }
 
     /// <summary>Loads a native section and associates its filesystem path for subsequent saves.</summary>

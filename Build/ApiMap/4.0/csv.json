@@ -471,6 +471,24 @@
         "CsvDocument.Headers(...)"
       ],
       "replacement": "Use `document.Headers(\"Name\", \"Value\")` to replace all column names. CSV load, save and Excel bridge options support fluent setters. Converting skipped records reports the omissions. Use Report to accept those losses. MaxColumns also applies to structured output. An invalid formula-handling policy fails validation. Jupyter CSV output honors compression and append settings."
+    },
+    {
+      "id": "csv-create-options",
+      "title": "`CsvDocument.Create` takes `CsvCreateOptions`",
+      "action": "change",
+      "old": [
+        "CsvDocument.Create"
+      ],
+      "new": [
+        "CsvDocument.Create",
+        "CsvCreateOptions"
+      ],
+      "replacement": "`CsvDocument.Create`, `Create(path)` and `Create(stream)` take an optional `CsvCreateOptions` with the new document's `Delimiter` (or `DelimiterText`), `Culture` and `Encoding`. Existing calls compile unchanged; set the dialect at creation instead of on the document afterwards.",
+      "example": {
+        "language": "csharp",
+        "before": "var csv = CsvDocument.Create(\"orders.csv\");\ncsv.Delimiter = ';';",
+        "after": "var csv = CsvDocument.Create(\"orders.csv\", new CsvCreateOptions { Delimiter = ';' });"
+      }
     }
   ]
 }

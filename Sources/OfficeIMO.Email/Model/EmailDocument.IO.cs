@@ -10,7 +10,7 @@ public sealed partial class EmailDocument : IOfficeDocument {
     internal EmailDocument() { }
 
     /// <summary>Creates an empty message in memory without associating a file.</summary>
-    public static EmailDocument Create() => new EmailDocument();
+    public static EmailDocument Create(EmailCreateOptions? options = null) => new EmailDocument();
 
     private IDisposable? _contentResources;
 
@@ -18,15 +18,19 @@ public sealed partial class EmailDocument : IOfficeDocument {
     public string? FilePath { get; internal set; }
 
     /// <summary>Creates a document bound to a writable, seekable stream. Saving replaces its contents and leaves it open.</summary>
-    public static EmailDocument Create(System.IO.Stream stream) {
+    /// <param name="stream">The destination that saving replaces.</param>
+    /// <param name="options">Creation settings, or <see langword="null"/> for the defaults.</param>
+    public static EmailDocument Create(System.IO.Stream stream, EmailCreateOptions? options = null) {
         global::OfficeIMO.Core.Internal.OfficeDocumentLifecycle.EnsureAssociatedDestination(stream, nameof(stream));
-        var document = Create();
+        var document = Create(options);
         document._destinationStream = stream;
         return document;
     }
 
     /// <summary>Creates an empty message associated with a file. The file is written on save.</summary>
-    public static EmailDocument Create(string path) {
+    /// <param name="path">The file that saving writes.</param>
+    /// <param name="options">Creation settings, or <see langword="null"/> for the defaults.</param>
+    public static EmailDocument Create(string path, EmailCreateOptions? options = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         return new EmailDocument { FilePath = Path.GetFullPath(path) };
     }

@@ -11,22 +11,25 @@ public sealed partial class OneNoteNotebook {
     public string? FilePath { get; private set; }
 
     /// <summary>Creates an empty notebook in memory.</summary>
-    public static OneNoteNotebook Create() => new OneNoteNotebook();
+    public static OneNoteNotebook Create(OneNoteCreateOptions? options = null) => new OneNoteNotebook { Name = options?.Name ?? string.Empty };
 
     /// <summary>Creates a document bound to a writable, seekable stream. Saving replaces its contents and leaves it open.</summary>
-    public static OneNoteNotebook Create(System.IO.Stream stream) {
+    /// <param name="stream">The destination that saving replaces.</param>
+    /// <param name="options">Creation settings, or <see langword="null"/> for the defaults.</param>
+    public static OneNoteNotebook Create(System.IO.Stream stream, OneNoteCreateOptions? options = null) {
         global::OfficeIMO.Core.Internal.OfficeDocumentLifecycle.EnsureAssociatedDestination(stream, nameof(stream));
-        var document = Create();
+        var document = Create(options);
         document._destinationStream = stream;
         return document;
     }
 
-    /// <summary>Creates an empty notebook associated with a <c>.onepkg</c> path without writing it. Its name is the file name.</summary>
+    /// <summary>Creates an empty notebook associated with a <c>.onepkg</c> path without writing it. Its name is the file name unless the options set one.</summary>
     /// <param name="path">The package <see cref="Save(OneNoteSaveOptions?, CancellationToken)"/> writes to.</param>
-    public static OneNoteNotebook Create(string path) {
+    /// <param name="options">Creation settings, or <see langword="null"/> for the defaults.</param>
+    public static OneNoteNotebook Create(string path, OneNoteCreateOptions? options = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         string fullPath = Path.GetFullPath(path);
-        return new OneNoteNotebook { Name = Path.GetFileNameWithoutExtension(fullPath), FilePath = fullPath };
+        return new OneNoteNotebook { Name = options?.Name ?? Path.GetFileNameWithoutExtension(fullPath), FilePath = fullPath };
     }
 
     /// <summary>

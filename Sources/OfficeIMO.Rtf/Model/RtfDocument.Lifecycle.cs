@@ -11,17 +11,21 @@ public sealed partial class RtfDocument : IOfficeDocument {
     public string? FilePath { get; private set; }
 
     /// <summary>Creates a document bound to a writable, seekable stream. Saving replaces its contents and leaves it open.</summary>
-    public static RtfDocument Create(System.IO.Stream stream) {
+    /// <param name="stream">The destination that saving replaces.</param>
+    /// <param name="options">What the document starts with, or <see langword="null"/> for the defaults.</param>
+    public static RtfDocument Create(System.IO.Stream stream, RtfCreateOptions? options = null) {
         global::OfficeIMO.Core.Internal.OfficeDocumentLifecycle.EnsureAssociatedDestination(stream, nameof(stream));
-        var document = Create();
+        var document = Create(options);
         document._destinationStream = stream;
         return document;
     }
 
     /// <summary>Creates an empty document associated with a path, without writing it.</summary>
-    public static RtfDocument Create(string path) {
+    /// <param name="path">The file that saving writes.</param>
+    /// <param name="options">What the document starts with, or <see langword="null"/> for the defaults.</param>
+    public static RtfDocument Create(string path, RtfCreateOptions? options = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        RtfDocument document = Create();
+        RtfDocument document = Create(options);
         document.FilePath = Path.GetFullPath(path);
         return document;
     }

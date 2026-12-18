@@ -191,6 +191,7 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="OfficeIMO.Jupyter" />
+    <InternalsVisibleTo Include="OfficeIMO.Adf" />
     <InternalsVisibleTo Include="OfficeIMO.Jupyter.Excel" />
     <InternalsVisibleTo Include="OfficeIMO.Jupyter.Html" />
     <InternalsVisibleTo Include="OfficeIMO.Jupyter.Import" />

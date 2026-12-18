@@ -12,20 +12,36 @@ public sealed partial class CsvDocument {
     public IReadOnlyList<CsvParseError> ParseErrors { get; private set; } = Array.Empty<CsvParseError>();
 
     /// <summary>Creates an empty in-memory CSV document.</summary>
-    public static CsvDocument Create() => new CsvDocument();
+    /// <param name="options">The dialect the document starts with, or <see langword="null"/> for a comma, the invariant culture and UTF-8.</param>
+    public static CsvDocument Create(CsvCreateOptions? options = null)
+    {
+        var document = new CsvDocument();
+        if (options is null) return document;
+        if (options.DelimiterText is { } delimiterText) document.DelimiterText = delimiterText;
+        else if (options.Delimiter is char delimiter) document.Delimiter = delimiter;
+        if (options.Culture is { } culture) document.Culture = culture;
+        if (options.Encoding is { } encoding) document.Encoding = encoding;
+        return document;
+    }
 
     /// <summary>Creates a document bound to a writable, seekable stream. Saving replaces its contents and leaves it open.</summary>
-    public static CsvDocument Create(System.IO.Stream stream) {
+    /// <param name="stream">The destination that saving replaces.</param>
+    /// <param name="options">The dialect the document starts with, or <see langword="null"/> for the defaults.</param>
+    public static CsvDocument Create(System.IO.Stream stream, CsvCreateOptions? options = null) {
         global::OfficeIMO.Core.Internal.OfficeDocumentLifecycle.EnsureAssociatedDestination(stream, nameof(stream));
-        var document = Create();
+        var document = Create(options);
         document._destinationStream = stream;
         return document;
     }
 
     /// <summary>Creates an empty document associated with a path without writing a file.</summary>
-    public static CsvDocument Create(string path) {
+    /// <param name="path">The file that saving writes.</param>
+    /// <param name="options">The dialect the document starts with, or <see langword="null"/> for the defaults.</param>
+    public static CsvDocument Create(string path, CsvCreateOptions? options = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        return new CsvDocument { FilePath = Path.GetFullPath(path) };
+        CsvDocument document = Create(options);
+        document.FilePath = Path.GetFullPath(path);
+        return document;
     }
 
     private string AssociatedPath() => FilePath ?? throw new InvalidOperationException("The document has no associated path. Save to a path first.");

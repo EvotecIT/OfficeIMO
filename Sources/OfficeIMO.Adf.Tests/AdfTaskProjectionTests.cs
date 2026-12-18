@@ -118,7 +118,7 @@ public sealed class AdfTaskProjectionTests {
         var list = new AdfNode("taskList") {
             Content = { item }
         }.SetAttribute("localId", "list-1");
-        var document = AdfDocument.Create(new[] { list });
+        var document = AdfDocument.Create().Content(new[] { list });
 
         Assert.True(document.Validate().IsValid);
 

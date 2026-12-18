@@ -68,7 +68,6 @@ static OfficeIMO.Yaml.YamlDocument.Parse(string! text, OfficeIMO.Yaml.YamlLoadOp
 OfficeIMO.Yaml.YamlLoadOptions.MaxInputBytes.get -> long
 OfficeIMO.Yaml.YamlLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
 OfficeIMO.Yaml.YamlLoadOptions.OnReport.set -> void
-static OfficeIMO.Yaml.YamlDocument.Create(System.IO.Stream! stream) -> OfficeIMO.Yaml.YamlDocument!
 OfficeIMO.Yaml.YamlDocumentFluent
 OfficeIMO.Yaml.YamlLintCommentsOptionsFluent
 OfficeIMO.Yaml.YamlLintDocumentStartOptionsFluent
@@ -184,3 +183,14 @@ static OfficeIMO.Yaml.YamlWriterOptionsFluent.NewLine(this OfficeIMO.Yaml.YamlWr
 static OfficeIMO.Yaml.YamlWriterOptionsFluent.Progress(this OfficeIMO.Yaml.YamlWriterOptions! yamlWriterOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Yaml.YamlWriterOptions!
 static OfficeIMO.Yaml.YamlWriterOptionsFluent.SequenceDashOffset(this OfficeIMO.Yaml.YamlWriterOptions! yamlWriterOptions, int value) -> OfficeIMO.Yaml.YamlWriterOptions!
 static OfficeIMO.Yaml.YamlWriterOptionsFluent.SequenceIndent(this OfficeIMO.Yaml.YamlWriterOptions! yamlWriterOptions, int value) -> OfficeIMO.Yaml.YamlWriterOptions!
+*REMOVED*static OfficeIMO.Yaml.YamlDocument.Create() -> OfficeIMO.Yaml.YamlDocument!
+*REMOVED*static OfficeIMO.Yaml.YamlDocument.Create(string! path) -> OfficeIMO.Yaml.YamlDocument!
+OfficeIMO.Yaml.YamlCreateOptions
+OfficeIMO.Yaml.YamlCreateOptions.ByteOrderMark.get -> bool
+OfficeIMO.Yaml.YamlCreateOptions.ByteOrderMark.set -> void
+OfficeIMO.Yaml.YamlCreateOptions.YamlCreateOptions() -> void
+OfficeIMO.Yaml.YamlCreateOptionsFluent
+static OfficeIMO.Yaml.YamlCreateOptionsFluent.ByteOrderMark(this OfficeIMO.Yaml.YamlCreateOptions! yamlCreateOptions, bool value = true) -> OfficeIMO.Yaml.YamlCreateOptions!
+static OfficeIMO.Yaml.YamlDocument.Create(OfficeIMO.Yaml.YamlCreateOptions? options = null) -> OfficeIMO.Yaml.YamlDocument!
+static OfficeIMO.Yaml.YamlDocument.Create(System.IO.Stream! stream, OfficeIMO.Yaml.YamlCreateOptions? options = null) -> OfficeIMO.Yaml.YamlDocument!
+static OfficeIMO.Yaml.YamlDocument.Create(string! path, OfficeIMO.Yaml.YamlCreateOptions? options = null) -> OfficeIMO.Yaml.YamlDocument!

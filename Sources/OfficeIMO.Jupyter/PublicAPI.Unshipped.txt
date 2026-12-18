@@ -88,9 +88,6 @@ OfficeIMO.Jupyter.JupyterSaveOptions.PreserveMalformedSource.set -> void
 OfficeIMO.Jupyter.JupyterSaveOptionsFluent
 static OfficeIMO.Jupyter.JupyterCellFluent.ExecutionCount(this OfficeIMO.Jupyter.JupyterCell! jupyterCell, int? value) -> OfficeIMO.Jupyter.JupyterCell!
 static OfficeIMO.Jupyter.JupyterCellFluent.Source(this OfficeIMO.Jupyter.JupyterCell! jupyterCell, string! value) -> OfficeIMO.Jupyter.JupyterCell!
-static OfficeIMO.Jupyter.JupyterDocument.Create() -> OfficeIMO.Jupyter.JupyterDocument!
-static OfficeIMO.Jupyter.JupyterDocument.Create(System.IO.Stream! stream) -> OfficeIMO.Jupyter.JupyterDocument!
-static OfficeIMO.Jupyter.JupyterDocument.Create(string! path) -> OfficeIMO.Jupyter.JupyterDocument!
 static OfficeIMO.Jupyter.JupyterDocument.Load(System.IO.Stream! stream, OfficeIMO.Jupyter.JupyterLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Jupyter.JupyterDocument!
 static OfficeIMO.Jupyter.JupyterDocument.Load(System.ReadOnlyMemory<byte> bytes, OfficeIMO.Jupyter.JupyterLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Jupyter.JupyterDocument!
 static OfficeIMO.Jupyter.JupyterDocument.Load(string! path, OfficeIMO.Jupyter.JupyterLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Jupyter.JupyterDocument!
@@ -115,3 +112,18 @@ static OfficeIMO.Jupyter.JupyterSaveOptionsFluent.LossPolicy(this OfficeIMO.Jupy
 static OfficeIMO.Jupyter.JupyterSaveOptionsFluent.MaxOutputBytes(this OfficeIMO.Jupyter.JupyterSaveOptions! jupyterSaveOptions, long value) -> OfficeIMO.Jupyter.JupyterSaveOptions!
 static OfficeIMO.Jupyter.JupyterSaveOptionsFluent.PreserveMalformedSource(this OfficeIMO.Jupyter.JupyterSaveOptions! jupyterSaveOptions, bool value = true) -> OfficeIMO.Jupyter.JupyterSaveOptions!
 static OfficeIMO.Jupyter.JupyterSaveOptionsFluent.Progress(this OfficeIMO.Jupyter.JupyterSaveOptions! jupyterSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Jupyter.JupyterSaveOptions!
+OfficeIMO.Jupyter.JupyterCreateOptions
+OfficeIMO.Jupyter.JupyterCreateOptions.JupyterCreateOptions() -> void
+OfficeIMO.Jupyter.JupyterCreateOptions.KernelDisplayName.get -> string?
+OfficeIMO.Jupyter.JupyterCreateOptions.KernelDisplayName.set -> void
+OfficeIMO.Jupyter.JupyterCreateOptions.KernelName.get -> string?
+OfficeIMO.Jupyter.JupyterCreateOptions.KernelName.set -> void
+OfficeIMO.Jupyter.JupyterCreateOptions.Language.get -> string?
+OfficeIMO.Jupyter.JupyterCreateOptions.Language.set -> void
+OfficeIMO.Jupyter.JupyterCreateOptionsFluent
+static OfficeIMO.Jupyter.JupyterCreateOptionsFluent.KernelDisplayName(this OfficeIMO.Jupyter.JupyterCreateOptions! jupyterCreateOptions, string? value) -> OfficeIMO.Jupyter.JupyterCreateOptions!
+static OfficeIMO.Jupyter.JupyterCreateOptionsFluent.KernelName(this OfficeIMO.Jupyter.JupyterCreateOptions! jupyterCreateOptions, string? value) -> OfficeIMO.Jupyter.JupyterCreateOptions!
+static OfficeIMO.Jupyter.JupyterCreateOptionsFluent.Language(this OfficeIMO.Jupyter.JupyterCreateOptions! jupyterCreateOptions, string? value) -> OfficeIMO.Jupyter.JupyterCreateOptions!
+static OfficeIMO.Jupyter.JupyterDocument.Create(OfficeIMO.Jupyter.JupyterCreateOptions? options = null) -> OfficeIMO.Jupyter.JupyterDocument!
+static OfficeIMO.Jupyter.JupyterDocument.Create(System.IO.Stream! stream, OfficeIMO.Jupyter.JupyterCreateOptions? options = null) -> OfficeIMO.Jupyter.JupyterDocument!
+static OfficeIMO.Jupyter.JupyterDocument.Create(string! path, OfficeIMO.Jupyter.JupyterCreateOptions? options = null) -> OfficeIMO.Jupyter.JupyterDocument!

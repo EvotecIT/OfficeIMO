@@ -1340,6 +1340,27 @@
           "new": "binary.Bytes"
         }
       ]
+    },
+    {
+      "id": "rtf-asciidoc-create-options",
+      "title": "RTF and AsciiDoc `Create` take create options",
+      "action": "change",
+      "old": [
+        "RtfDocument.Create",
+        "AsciiDocDocument.Create"
+      ],
+      "new": [
+        "RtfDocument.Create",
+        "RtfCreateOptions",
+        "AsciiDocDocument.Create",
+        "AsciiDocCreateOptions"
+      ],
+      "replacement": "`RtfDocument.Create` and `AsciiDocDocument.Create`, with their path and stream overloads, take an optional `RtfCreateOptions` or `AsciiDocCreateOptions`. `RtfCreateOptions.FontFamily` sets the default font, which was always Calibri. `AsciiDocCreateOptions` has no settings yet. Existing calls compile unchanged.",
+      "example": {
+        "language": "csharp",
+        "before": "var rtf = RtfDocument.Create();",
+        "after": "var rtf = RtfDocument.Create(new RtfCreateOptions { FontFamily = \"Aptos\" });"
+      }
     }
   ]
 }
