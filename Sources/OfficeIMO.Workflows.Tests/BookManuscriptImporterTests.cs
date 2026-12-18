@@ -18,17 +18,17 @@ public sealed class BookManuscriptImporterTests {
             await File.WriteAllBytesAsync(Path.Combine(root, "book", "dot.png"), image);
             await File.WriteAllBytesAsync(Path.Combine(root, "outside.png"), image);
             await File.WriteAllTextAsync(source, "<html lang='pl'><title>Source title</title><meta name='author' content='Writer'><h1>Chapter</h1><img alt='A dot' src='dot.png'></html>");
-            var imported = await BookManuscriptImporter.ImportFileAsync(source);
+            var imported = await BookManuscriptImporter.LoadAsync(source);
             imported.Report.ThrowIfLoss();
             Assert.Equal("Source title", imported.Value.Title);
             Assert.Equal("pl", imported.Value.Language);
             Assert.Equal("Writer", imported.Value.Creator);
             Assert.Single(imported.Value.Manifest, item => item.MediaType == "image/png");
             await File.WriteAllTextAsync(source, "<title>Blocked</title><h1>Chapter</h1><img alt='Outside' src='../outside.png'>");
-            var blocked = await BookManuscriptImporter.ImportFileAsync(source);
+            var blocked = await BookManuscriptImporter.LoadAsync(source);
             Assert.False(blocked.Report.Succeeded);
             Assert.DoesNotContain(blocked.Value.Manifest, item => item.MediaType == "image/png");
-            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => BookManuscriptImporter.ImportFileAsync(source, maxInputBytes: 0));
+            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => BookManuscriptImporter.LoadAsync(source, new EpubManuscriptOptions { MaxInputBytes = 0 }));
         } finally { Directory.Delete(root, recursive: true); }
     }
 
@@ -43,13 +43,14 @@ public sealed class BookManuscriptImporterTests {
             using var payload = archive.CreateEntry("word/vbaProject.bin").Open();
             payload.Write([1, 2, 3]);
         }
-        await Assert.ThrowsAsync<OfficePackageSecurityException>(() => BookManuscriptImporter.ImportBytesAsync(package.ToArray(), ".docx", new EpubManuscriptOptions { Title = "Book" }));
+        package.Position = 0;
+        await Assert.ThrowsAsync<OfficePackageSecurityException>(() => BookManuscriptImporter.LoadAsync(package, "manuscript.docx", new EpubManuscriptOptions { Title = "Book" }));
     }
 
     [Fact]
     public async Task MarkdownImportPreservesHeadingsListsTablesCodeAndFootnoteLinks() {
         var markdown = MarkdownDocument.Parse("---\ntitle: A manuscript\nlanguage: pl\nauthor: Writer\n---\n# Opening\n\n[Next](#closing) and a note[^a].\n\n- List item\n\n| Name | Value |\n| --- | --- |\n| A | B |\n\n```cs\nvar answer = 42;\n```\n\n# Closing\n\nFinal text.\n\n[^a]: A preserved footnote.");
-        var result = await BookManuscriptImporter.ImportMarkdownAsync(markdown, new EpubManuscriptOptions());
+        var result = await markdown.ToEpubAsync();
         Assert.True(result.Report.Succeeded, string.Join("; ", result.Report.Diagnostics.Select(item => item.Message)));
         Assert.Equal("A manuscript", result.Value.Title);
         Assert.Equal("pl", result.Value.Language);
@@ -73,7 +74,7 @@ public sealed class BookManuscriptImporterTests {
         word.AddParagraph("The last chapter");
         using var source = new MemoryStream(word.ToBytes());
         using var reopenedSource = WordDocument.Load(source);
-        var result = await BookManuscriptImporter.ImportWordAsync(reopenedSource,
+        var result = await reopenedSource.ToEpubAsync(
             new EpubManuscriptOptions { Title = "DOCX manuscript", Creator = "Writer" });
         Assert.True(result.Report.Succeeded, string.Join("; ", result.Report.Diagnostics.Select(item => item.Message)));
         Assert.Equal(2, result.Value.Spine.Count);

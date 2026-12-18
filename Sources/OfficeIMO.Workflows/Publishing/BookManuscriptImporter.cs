@@ -6,14 +6,40 @@ using OfficeIMO.Word.Html;
 
 namespace OfficeIMO.Workflows;
 
-/// <summary>Composes the canonical Word, Markdown, HTML and EPUB owners for reflowable manuscript publishing.</summary>
-public static partial class BookManuscriptImporter {
-    /// <summary>Imports a Word document using its semantic HTML projection and retains the projection's fidelity report.</summary>
-    public static async Task<OfficeConversionResult<EpubPublication, EpubManuscriptReport>> ImportWordAsync(WordDocument document, EpubManuscriptOptions options,
-        HtmlLoadOptions? htmlOptions = null, CancellationToken cancellationToken = default) =>
-        (await ImportWordCoreAsync(document, options, htmlOptions, fallbackTitle: null, cancellationToken).ConfigureAwait(false)).ToConversionResult();
+/// <summary>Converts loaded Word and Markdown manuscripts into reflowable EPUB publications.</summary>
+public static class BookManuscriptConverterExtensions {
+    /// <summary>
+    /// Converts a Word manuscript into a writable EPUB publication through its semantic HTML projection. The report keeps the
+    /// projection's fidelity findings. <see cref="EpubManuscriptOptions.HtmlLoad"/> controls how that HTML is parsed.
+    /// </summary>
+    /// <exception cref="OfficeConversionException"><see cref="OfficeOutputOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/> and the report lists lost content.</exception>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
+    public static async Task<OfficeConversionResult<EpubPublication, EpubManuscriptReport>> ToEpubAsync(this WordDocument document,
+        EpubManuscriptOptions? options = null, CancellationToken cancellationToken = default) {
+#pragma warning restore RS0026
+        EpubManuscriptOptions operation = (options ?? new EpubManuscriptOptions()).Snapshot();
+        return BookManuscriptImporter.Complete(await BookManuscriptImporter.ImportWordCoreAsync(document, operation, operation.HtmlLoad,
+            fallbackTitle: null, cancellationToken).ConfigureAwait(false), operation);
+    }
 
-    private static async Task<EpubManuscriptResult> ImportWordCoreAsync(WordDocument document, EpubManuscriptOptions options,
+    /// <summary>
+    /// Converts typed Markdown into a writable EPUB publication as static semantic HTML, with no script or network execution.
+    /// Front matter supplies the title, language and author when the options leave them unset.
+    /// </summary>
+    /// <exception cref="OfficeConversionException"><see cref="OfficeOutputOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/> and the report lists lost content.</exception>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
+    public static async Task<OfficeConversionResult<EpubPublication, EpubManuscriptReport>> ToEpubAsync(this MarkdownDocument document,
+        EpubManuscriptOptions? options = null, CancellationToken cancellationToken = default) {
+#pragma warning restore RS0026
+        EpubManuscriptOptions operation = (options ?? new EpubManuscriptOptions()).Snapshot();
+        return BookManuscriptImporter.Complete(await BookManuscriptImporter.ImportMarkdownCoreAsync(document, operation, operation.HtmlLoad,
+            fallbackTitle: null, cancellationToken).ConfigureAwait(false), operation);
+    }
+}
+
+/// <summary>Loads Word, Markdown, HTML, text, RTF and OpenDocument manuscript files as reflowable EPUB publications.</summary>
+public static partial class BookManuscriptImporter {
+    internal static async Task<EpubManuscriptResult> ImportWordCoreAsync(WordDocument document, EpubManuscriptOptions options,
         HtmlLoadOptions? htmlOptions, string? fallbackTitle, CancellationToken cancellationToken,
         bool includeWordShellStyles = true) {
         ArgumentNullException.ThrowIfNull(document);
@@ -38,12 +64,7 @@ public static partial class BookManuscriptImporter {
         return result.WithSourceReports(html.Report);
     }
 
-    /// <summary>Imports typed Markdown as static semantic HTML, with no script or network execution.</summary>
-    public static async Task<OfficeConversionResult<EpubPublication, EpubManuscriptReport>> ImportMarkdownAsync(MarkdownDocument document, EpubManuscriptOptions options,
-        HtmlLoadOptions? htmlOptions = null, CancellationToken cancellationToken = default) =>
-        (await ImportMarkdownCoreAsync(document, options, htmlOptions, fallbackTitle: null, cancellationToken).ConfigureAwait(false)).ToConversionResult();
-
-    private static Task<EpubManuscriptResult> ImportMarkdownCoreAsync(MarkdownDocument document, EpubManuscriptOptions options,
+    internal static Task<EpubManuscriptResult> ImportMarkdownCoreAsync(MarkdownDocument document, EpubManuscriptOptions options,
         HtmlLoadOptions? htmlOptions, string? fallbackTitle, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(options);

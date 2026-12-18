@@ -28,7 +28,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlRenderRequest request = HtmlRenderRequest.Create(profile, HtmlRenderEncoder.Pdf, options);
         if (stitched) request = request.WithPageSet(HtmlRenderPageSet.Stitched());
         HtmlConversionDocument source = HtmlConversionDocument.Parse(html);
-        HtmlRenderHeading heading = Assert.Single(HtmlRenderEngine.Execute(source, request).Document.Headings);
+        HtmlRenderHeading heading = Assert.Single(HtmlRenderEngine.Render(source, request).Document.Headings);
         byte[] bytes = source.RenderPdf(request).Value.ToBytes();
         PdfCore.PdfBookmarkItem outline = Assert.Single(PdfCore.PdfInspector.Inspect(bytes).Bookmarks);
         PdfCore.PdfNamedDestination destination = Assert.Single(PdfCore.PdfDocument.Load(bytes).Inspect().NamedDestinations);

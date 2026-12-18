@@ -25,7 +25,7 @@ public sealed partial class HtmlRenderingTests {
             + "<section style='width:300px;max-height:60px;column-count:2;column-gap:20px'>"
             + "<p>P1</p><p>P2</p><p style='column-span:all'>SPAN</p>"
             + "<p>T1</p><p>T2</p><p>T3</p><p>T4</p></section><p>AFTER</p>");
-        HtmlRenderDocument rendered = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
             HtmlRenderRequest.Create(profile, HtmlRenderEncoder.DisplayList, ColumnPageBandOptions())).Document;
 
         AssertColumnPageBandTextOnce(rendered, new[] { "P1", "P2", "SPAN", "T1", "T2", "T3", "T4", "AFTER" });
@@ -58,7 +58,7 @@ public sealed partial class HtmlRenderingTests {
             + "column-count:2;column-gap:20px;column-fill:auto'>"
             + "<p>P1</p><p>P2</p><p style='column-span:all'>SPAN</p>"
             + "<p>T1</p><p>T2</p><p>T3</p><p>T4</p></section><p>AFTER</p>");
-        HtmlRenderDocument rendered = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
             HtmlRenderRequest.Create(profile, HtmlRenderEncoder.DisplayList, ColumnPageBandOptions())).Document;
 
         Assert.Equal(2, rendered.Pages.Count);
@@ -237,7 +237,7 @@ public sealed partial class HtmlRenderingTests {
             + "<section style='width:300px;column-count:2;column-gap:20px;column-fill:auto'>"
             + "<p>P1</p><p>P2</p><p style='column-span:all'>SPAN</p>"
             + "<p style='break-after:column'>T1</p><p>T2</p><p>T3</p></section><p>AFTER</p>");
-        HtmlRenderDocument rendered = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
             HtmlRenderRequest.Create(profile, HtmlRenderEncoder.DisplayList, ColumnPageBandOptions())).Document;
 
         Assert.Equal(2, rendered.Pages.Count);

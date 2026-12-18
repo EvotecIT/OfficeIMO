@@ -108,8 +108,8 @@ public static partial class HtmlImageExportExtensions {
             cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Executes an explicit request and encodes every retained image surface.</summary>
-    public static IReadOnlyList<OfficeImageExportResult> RenderImages(
+    // Executes an explicit request and encodes every retained image surface.
+    internal static IReadOnlyList<OfficeImageExportResult> RenderImages(
         this HtmlConversionDocument document,
         HtmlRenderRequest request,
         CancellationToken cancellationToken = default) {
@@ -121,8 +121,8 @@ public static partial class HtmlImageExportExtensions {
             }));
     }
 
-    /// <summary>Executes an explicit request asynchronously and returns the encoded surfaces and fidelity report.</summary>
-    public static Task<OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>> RenderImagesAsync(
+    // Executes an explicit request asynchronously and returns the encoded surfaces and fidelity report.
+    internal static Task<OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>> RenderImagesAsync(
         this HtmlConversionDocument document,
         HtmlRenderRequest request,
         CancellationToken cancellationToken = default) {

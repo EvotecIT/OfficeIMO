@@ -154,7 +154,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlRenderOptions options = FloatTablePaginationOptions();
         options.PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(320D / HtmlRenderOptions.CssPixelsPerInch), global::OfficeIMO.OfficeLength.Inches(pageHeight / HtmlRenderOptions.CssPixelsPerInch));
         options.ViewportHeight = pageHeight;
-        HtmlRenderDocument rendered = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.DisplayList, options)).Document;
         Assert.Contains(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.TableHeaderRepeatSuppressed
             && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
@@ -236,7 +236,7 @@ public sealed partial class HtmlRenderingTests {
     }
 
     private static HtmlRenderDocument RenderFloatTablePagination(string html, HtmlRenderIntentProfile profile) =>
-        HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+        HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
             HtmlRenderRequest.Create(profile, HtmlRenderEncoder.DisplayList, FloatTablePaginationOptions())).Document;
 
     private static void AssertFloatPaginationMarkers(HtmlRenderDocument rendered, IEnumerable<string> markers) {

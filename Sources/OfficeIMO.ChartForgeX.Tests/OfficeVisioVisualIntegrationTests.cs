@@ -16,7 +16,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         byte[] oversizedJson = new byte[VisualArtifactInterchangeEnvelope.MaximumJsonUtf8Bytes + 1];
 
         ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
-            oversizedJson.ToVisio());
+            VisualArtifactInterchangeEnvelope.FromUtf8Json(oversizedJson).ToVisio());
 
         Assert.Contains("must not exceed", exception.Message, StringComparison.Ordinal);
         Assert.Contains(VisualArtifactInterchangeEnvelope.MaximumJsonUtf8Bytes.ToString(), exception.Message, StringComparison.Ordinal);
@@ -53,7 +53,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
     public void TopologyEnvelopeCreatesEditableValidatedVsdxWithShapeDataAndLinks() {
         VisualArtifactInterchangeEnvelope envelope = CreateTopologyEnvelope();
 
-        OfficeVisioVisualConversionResult result = envelope.ToUtf8Json().ToVisio(
+        OfficeVisioVisualConversionResult result = VisualArtifactInterchangeEnvelope.FromUtf8Json(envelope.ToUtf8Json()).ToVisio(
             new OfficeVisioVisualOptions { PageName = "Service topology" });
 
         Assert.True(result.Report.AllProjectedObjectsEditable);

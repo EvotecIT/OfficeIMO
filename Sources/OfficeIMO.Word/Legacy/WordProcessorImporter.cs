@@ -8,8 +8,9 @@ using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word.Legacy;
 
-/// <summary>Reads WordPerfect, WordStar, Ami Pro, Lotus Word Pro, Microsoft Works, Windows Write and Word for DOS documents without executing source content. Word 97-2003 <c>.doc</c> files open through <c>WordDocument.Load</c> instead.</summary>
-public static partial class WordProcessorImporter {
+// Reads WordPerfect, WordStar, Ami Pro, Lotus Word Pro, Microsoft Works, Windows Write and Word for DOS documents without
+// executing source content. WordDocument.Load routes these sources here; readers and tests use the richer result.
+internal static partial class WordProcessorImporter {
     private static readonly ILegacyWordAdapter[] Adapters = {
         new WordPerfectAdapter(),
         new WordStarAdapter(),
@@ -20,23 +21,19 @@ public static partial class WordProcessorImporter {
         new WordForDosAdapter()
     };
 
-#pragma warning disable RS0026 // The required path, stream or byte array keeps the overloads unambiguous.
-    /// <summary>Detects a legacy-word source from a file.</summary>
-    public static WordProcessorDetection Detect(string path, WordProcessorImportOptions? options = null, CancellationToken cancellationToken = default) {
+    internal static WordProcessorDetection Detect(string path, WordProcessorImportOptions? options = null, CancellationToken cancellationToken = default) {
         WordProcessorImportOptions effective = Prepare(options, path);
         byte[] data = OfficeLegacyImportBuffer.ReadAll(path, effective.Limits, cancellationToken);
         return Detect(data, effective, cancellationToken);
     }
 
-    /// <summary>Detects a legacy-word source from a stream.</summary>
-    public static WordProcessorDetection Detect(Stream stream, WordProcessorImportOptions? options = null, CancellationToken cancellationToken = default) {
+    internal static WordProcessorDetection Detect(Stream stream, WordProcessorImportOptions? options = null, CancellationToken cancellationToken = default) {
         WordProcessorImportOptions effective = Prepare(options, options?.SourceName);
         byte[] data = OfficeLegacyImportBuffer.ReadAll(stream, effective.Limits, cancellationToken);
         return Detect(data, effective, cancellationToken);
     }
 
-    /// <summary>Detects a legacy-word source from bytes.</summary>
-    public static WordProcessorDetection Detect(byte[] data, WordProcessorImportOptions? options = null, CancellationToken cancellationToken = default) {
+    internal static WordProcessorDetection Detect(byte[] data, WordProcessorImportOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(data);
         WordProcessorImportOptions effective = Prepare(options, options?.SourceName);
         if (data.Length > effective.Limits.MaxInputBytes) throw new InvalidDataException("Legacy word input exceeds the configured byte limit.");
@@ -44,22 +41,19 @@ public static partial class WordProcessorImporter {
         return SelectAdapter(data, effective, cancellationToken).Detection;
     }
 
-    /// <summary>Imports a legacy-word file into a normal editable <see cref="WordDocument"/>.</summary>
-    public static WordProcessorImportResult Import(string path, WordProcessorImportOptions? options = null, CancellationToken cancellationToken = default) {
+    internal static WordProcessorImportResult Import(string path, WordProcessorImportOptions? options = null, CancellationToken cancellationToken = default) {
         WordProcessorImportOptions effective = Prepare(options, path);
         byte[] data = OfficeLegacyImportBuffer.ReadAll(path, effective.Limits, cancellationToken);
         return Import(data, effective, cancellationToken);
     }
 
-    /// <summary>Imports a legacy-word stream into a normal editable <see cref="WordDocument"/>.</summary>
-    public static WordProcessorImportResult Import(Stream stream, WordProcessorImportOptions? options = null, CancellationToken cancellationToken = default) {
+    internal static WordProcessorImportResult Import(Stream stream, WordProcessorImportOptions? options = null, CancellationToken cancellationToken = default) {
         WordProcessorImportOptions effective = Prepare(options, options?.SourceName);
         byte[] data = OfficeLegacyImportBuffer.ReadAll(stream, effective.Limits, cancellationToken);
         return Import(data, effective, cancellationToken);
     }
 
-    /// <summary>Imports legacy-word bytes into a normal editable <see cref="WordDocument"/>.</summary>
-    public static WordProcessorImportResult Import(byte[] data, WordProcessorImportOptions? options = null, CancellationToken cancellationToken = default) {
+    internal static WordProcessorImportResult Import(byte[] data, WordProcessorImportOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(data);
         WordProcessorImportOptions effective = Prepare(options, options?.SourceName);
         if (data.Length > effective.Limits.MaxInputBytes) throw new InvalidDataException("Legacy word input exceeds the configured byte limit.");
@@ -85,7 +79,19 @@ public static partial class WordProcessorImporter {
             throw;
         }
     }
-#pragma warning restore RS0026
+
+    // WordDocument.Load calls this for input that is not a Word package, Word XML or binary DOC. Returns null when no
+    // legacy word-processor profile matches, so the load keeps its own diagnostics for unrecognized input.
+    internal static WordProcessorImportResult? TryImport(byte[] data, WordProcessorImportOptions? options, string? sourceName,
+        CancellationToken cancellationToken) {
+        ArgumentNullException.ThrowIfNull(data);
+        WordProcessorImportOptions effective = Prepare(options, sourceName);
+        if (!effective.FormatHint.HasValue && !Adapters.Any(adapter =>
+                adapter.Probe(data, effective.SourceName, effective.Limits, cancellationToken, out _) >= 50)) {
+            return null;
+        }
+        return Import(data, effective, cancellationToken);
+    }
 
     private static string BuildPlainText(LegacyWordModel model, LegacyImportLimits limits, CancellationToken cancellationToken) {
         var text = new StringBuilder(Math.Min(limits.MaxTextCharacters, 4096));

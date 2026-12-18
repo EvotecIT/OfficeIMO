@@ -97,9 +97,9 @@ public sealed class HtmlRenderRequestTests {
         };
         HtmlConversionDocument source = HtmlConversionDocument.Parse(TallHtml);
 
-        HtmlRenderResult viewport = HtmlRenderEngine.Execute(source,
+        HtmlRenderResult viewport = HtmlRenderEngine.Render(source,
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.ScreenViewport, HtmlRenderEncoder.DisplayList, options));
-        HtmlRenderResult fullPage = HtmlRenderEngine.Execute(source,
+        HtmlRenderResult fullPage = HtmlRenderEngine.Render(source,
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.ScreenFullPage, HtmlRenderEncoder.DisplayList, options));
 
         Assert.Single(viewport.Document.Pages);
@@ -124,7 +124,7 @@ public sealed class HtmlRenderRequestTests {
             Margins = HtmlRenderMargins.All(0D)
         };
 
-        HtmlRenderResult result = HtmlRenderEngine.Execute(
+        HtmlRenderResult result = HtmlRenderEngine.Render(
             HtmlConversionDocument.Parse(html),
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.ScreenFullPage, HtmlRenderEncoder.DisplayList, options));
 
@@ -147,9 +147,9 @@ public sealed class HtmlRenderRequestTests {
         };
         HtmlConversionDocument source = HtmlConversionDocument.Parse(html);
 
-        HtmlRenderResult fullPage = HtmlRenderEngine.Execute(source,
+        HtmlRenderResult fullPage = HtmlRenderEngine.Render(source,
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.ScreenFullPage, HtmlRenderEncoder.DisplayList, options));
-        HtmlRenderResult viewport = HtmlRenderEngine.Execute(source,
+        HtmlRenderResult viewport = HtmlRenderEngine.Render(source,
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.ScreenViewport, HtmlRenderEncoder.DisplayList, options));
 
         Assert.Equal(500D, fullPage.Document.Pages[0].Width, 3);
@@ -166,7 +166,7 @@ public sealed class HtmlRenderRequestTests {
             Margins = HtmlRenderMargins.All(0D)
         };
 
-        HtmlRenderResult result = HtmlRenderEngine.Execute(
+        HtmlRenderResult result = HtmlRenderEngine.Render(
             HtmlConversionDocument.Parse(html),
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.ScreenFullPage, HtmlRenderEncoder.DisplayList, options));
 
@@ -209,9 +209,9 @@ public sealed class HtmlRenderRequestTests {
         };
         HtmlConversionDocument source = HtmlConversionDocument.Parse(html);
 
-        HtmlRenderResult screen = HtmlRenderEngine.Execute(source,
+        HtmlRenderResult screen = HtmlRenderEngine.Render(source,
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.ScreenMediaPaged, HtmlRenderEncoder.DisplayList, options));
-        HtmlRenderResult print = HtmlRenderEngine.Execute(source,
+        HtmlRenderResult print = HtmlRenderEngine.Render(source,
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.DisplayList, options));
 
         HtmlRenderText screenText = Assert.Single(screen.Document.Pages[0].Visuals.OfType<HtmlRenderText>(), item => item.Text == "Media");
@@ -232,13 +232,37 @@ public sealed class HtmlRenderRequestTests {
         HtmlConversionDocument source = HtmlConversionDocument.Parse(html);
         var options = new HtmlRenderOptions { HonorCssPageRules = true, Margins = HtmlRenderMargins.All(0D) };
 
-        HtmlRenderResult screen = HtmlRenderEngine.Execute(source,
+        HtmlRenderResult screen = HtmlRenderEngine.Render(source,
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.ScreenMediaPaged, options: options));
-        HtmlRenderResult print = HtmlRenderEngine.Execute(source,
+        HtmlRenderResult print = HtmlRenderEngine.Render(source,
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, options: options));
 
         Assert.Equal(192D, screen.Document.Pages[0].Height);
         Assert.Equal(288D, print.Document.Pages[0].Height);
+    }
+
+    [Fact]
+    public void PdfOptionsSelectTheProfileAndPageSetOfTheConversion() {
+        const string html = """
+            <style media="screen">@page { size: 4in 2in; margin: 0 }</style>
+            <style>@media print { @page { size: 4in 3in; margin: 0 } }</style>
+            <p style="break-after:page">First</p><p style="break-after:page">Second</p><p>Third</p>
+            """;
+        HtmlConversionDocument source = HtmlConversionDocument.Parse(html);
+
+        using PdfDocument print = source.ToPdf(new HtmlPdfExportOptions());
+        using PdfDocument screen = source.ToPdf(new HtmlPdfExportOptions {
+            Profile = HtmlRenderIntentProfile.ScreenMediaPaged,
+            PageSet = HtmlRenderPageSet.Page(1)
+        });
+
+        PdfDocumentInfo printInfo = PdfInspector.Inspect(print.ToBytes());
+        PdfDocumentInfo screenInfo = PdfInspector.Inspect(screen.ToBytes());
+        Assert.Equal(3, printInfo.PageCount);
+        Assert.Equal(216D, printInfo.Pages[0].Height, 3);
+        Assert.Equal(1, screenInfo.PageCount);
+        Assert.Equal(144D, screenInfo.Pages[0].Height, 3);
+        Assert.Contains("Second", PdfReadDocument.Open(screen.ToBytes()).ExtractText());
     }
 
     [Fact]
@@ -255,7 +279,7 @@ public sealed class HtmlRenderRequestTests {
             HtmlRenderPaginationPolicy.None);
         Assert.Equal(HtmlRenderLayoutSurface.Continuous, continuous.Surface);
         Assert.Equal(HtmlRenderPaginationPolicy.None, continuous.Pagination);
-        HtmlRenderResult result = HtmlRenderEngine.Execute(
+        HtmlRenderResult result = HtmlRenderEngine.Render(
             HtmlConversionDocument.Parse("<p>Custom axes</p>"), continuous);
         Assert.Equal(HtmlCapabilityCoverage.Unqualified, result.Coverage);
         Assert.Empty(result.DeclaredProviderIds);
@@ -274,7 +298,7 @@ public sealed class HtmlRenderRequestTests {
         HtmlRenderRequest request = HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.ScreenSnapshotPaged, HtmlRenderEncoder.DisplayList, options);
 
-        HtmlRenderResult result = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(TallHtml), request);
+        HtmlRenderResult result = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(TallHtml), request);
 
         Assert.Equal(3, result.Document.Pages.Count);
         Assert.Equal(new[] { 0D, 288D, 576D }, result.Surfaces.Select(item => item.SourceOffsetY).ToArray());
@@ -296,7 +320,7 @@ public sealed class HtmlRenderRequestTests {
             HonorCssPageRules = false
         };
         HtmlConversionDocument source = HtmlConversionDocument.Parse(html);
-        HtmlRenderResult continuous = HtmlRenderEngine.Execute(source,
+        HtmlRenderResult continuous = HtmlRenderEngine.Render(source,
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.ScreenFullPage, options: options));
         HtmlRenderRequest request = HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.ScreenSnapshotPaged, HtmlRenderEncoder.Pdf, options);
@@ -328,7 +352,7 @@ public sealed class HtmlRenderRequestTests {
                 HtmlRenderIntentProfile.ScreenSnapshotPaged, HtmlRenderEncoder.DisplayList, options)
             .WithPageSet(HtmlRenderPageSet.Page(2));
 
-        HtmlRenderResult result = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html), request);
+        HtmlRenderResult result = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html), request);
 
         Assert.Single(result.Document.Pages);
         Assert.Equal(576D, result.Surfaces[0].SourceOffsetY);
@@ -348,7 +372,7 @@ public sealed class HtmlRenderRequestTests {
         HtmlConversionDocument source = HtmlConversionDocument.Parse(TallHtml);
         HtmlRenderRequest snapshot = HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.ScreenSnapshotPaged, options: projectionOptions);
-        Assert.Throws<InvalidOperationException>(() => HtmlRenderEngine.Execute(source, snapshot));
+        Assert.Throws<InvalidOperationException>(() => HtmlRenderEngine.Render(source, snapshot));
 
         var surfaceOptions = new HtmlRenderOptions {
             PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(4D), global::OfficeIMO.OfficeLength.Inches(3D)),
@@ -359,7 +383,7 @@ public sealed class HtmlRenderRequestTests {
         HtmlRenderRequest stitched = HtmlRenderRequest.Create(
                 HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Png, HtmlPdfExportOptions.ForImageExport(surfaceOptions))
             .WithPageSet(HtmlRenderPageSet.Stitched());
-        Assert.Throws<InvalidOperationException>(() => HtmlRenderEngine.Execute(source, stitched));
+        Assert.Throws<InvalidOperationException>(() => HtmlRenderEngine.Render(source, stitched));
     }
 
     [Fact]
@@ -374,14 +398,14 @@ public sealed class HtmlRenderRequestTests {
         HtmlRenderRequest selectedRequest = HtmlRenderRequest.Create(
                 HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Svg, HtmlPdfExportOptions.ForImageExport(options))
             .WithPageSet(HtmlRenderPageSet.Page(1));
-        HtmlRenderResult selected = HtmlRenderEngine.Execute(source, selectedRequest);
+        HtmlRenderResult selected = HtmlRenderEngine.Render(source, selectedRequest);
         Assert.Single(selected.Document.Pages);
         Assert.Equal(2, selected.Surfaces[0].SourcePageNumber);
 
         HtmlRenderRequest stitchedRequest = HtmlRenderRequest.Create(
                 HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Png, HtmlPdfExportOptions.ForImageExport(options))
             .WithPageSet(HtmlRenderPageSet.Stitched());
-        HtmlRenderResult stitched = HtmlRenderEngine.Execute(source, stitchedRequest);
+        HtmlRenderResult stitched = HtmlRenderEngine.Render(source, stitchedRequest);
         Assert.Single(stitched.Document.Pages);
         Assert.Equal(HtmlRenderMode.Continuous, stitched.Document.Mode);
         Assert.Equal(864D, stitched.Document.Pages[0].Height);

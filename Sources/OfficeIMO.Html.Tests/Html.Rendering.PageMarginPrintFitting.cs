@@ -17,10 +17,10 @@ public sealed partial class HtmlRenderingTests {
         string html = PageMarginPrintFitHtml(position, running, wideBody: false);
         HtmlConversionDocument document = HtmlConversionDocument.Parse(html);
         HtmlPdfExportOptions options = PageMarginPrintFitOptions();
-        HtmlRenderResult automatic = await HtmlRenderEngine.ExecuteAsync(document,
+        HtmlRenderResult automatic = await HtmlRenderEngine.RenderAsync(document,
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Png, options));
         options.AutoFitWidePrintContent = false;
-        HtmlRenderResult reference = await HtmlRenderEngine.ExecuteAsync(document,
+        HtmlRenderResult reference = await HtmlRenderEngine.RenderAsync(document,
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Png, options));
 
         HtmlRenderPage page = Assert.Single(automatic.Document.Pages);
@@ -36,10 +36,10 @@ public sealed partial class HtmlRenderingTests {
     [InlineData(true)]
     public async Task HtmlPageMarginPrintFit_StationeryPreservesRealBodyOverflowFitting(bool running) {
         HtmlPdfExportOptions options = PageMarginPrintFitOptions();
-        HtmlRenderResult ordinary = await HtmlRenderEngine.ExecuteAsync(
+        HtmlRenderResult ordinary = await HtmlRenderEngine.RenderAsync(
             HtmlConversionDocument.Parse(PageMarginPrintFitHtml(null, running: false, wideBody: true)),
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Png, options));
-        HtmlRenderResult decorated = await HtmlRenderEngine.ExecuteAsync(
+        HtmlRenderResult decorated = await HtmlRenderEngine.RenderAsync(
             HtmlConversionDocument.Parse(PageMarginPrintFitHtml("right-middle", running, wideBody: true)),
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Png, options));
         HtmlRenderPage expected = Assert.Single(ordinary.Document.Pages);

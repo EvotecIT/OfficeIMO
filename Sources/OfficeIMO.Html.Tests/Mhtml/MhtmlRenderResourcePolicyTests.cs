@@ -46,18 +46,18 @@ public sealed class MhtmlRenderResourcePolicyTests {
 
         document.ConfigureRenderOptions(options);
         HtmlRenderRequest imageRequest = pdfRequest.WithOptions(options).WithEncoder(HtmlRenderEncoder.Png);
-        HtmlRenderResult display = await HtmlRenderEngine.ExecuteAsync(document.HtmlDocument,
+        HtmlRenderResult display = await HtmlRenderEngine.RenderAsync(document.HtmlDocument,
             imageRequest.WithEncoder(HtmlRenderEncoder.DisplayList));
         Assert.Single(display.Document.Pages.SelectMany(page => Walk(page.Scene)).OfType<HtmlRenderImage>());
         Assert.Contains("Archived CSS", string.Concat(display.Document.Pages.SelectMany(page => Walk(page.Scene))
             .OfType<HtmlRenderText>().Select(text => text.Text)), StringComparison.Ordinal);
-        HtmlRenderResult rendered = await HtmlRenderEngine.ExecuteAsync(document.HtmlDocument, imageRequest);
+        HtmlRenderResult rendered = await HtmlRenderEngine.RenderAsync(document.HtmlDocument, imageRequest);
         var actual = rendered.ToImages();
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.ResourceUnavailable);
         Assert.Equal(expected.Count, actual.Count);
         for (int index = 0; index < expected.Count; index++) Assert.Equal(expected[index].Bytes, actual[index].Bytes);
 
-        HtmlRenderResult svg = await HtmlRenderEngine.ExecuteAsync(document.HtmlDocument,
+        HtmlRenderResult svg = await HtmlRenderEngine.RenderAsync(document.HtmlDocument,
             imageRequest.WithEncoder(HtmlRenderEncoder.Svg));
         string[] vectorPages = svg.ToImages().Select(page => Encoding.UTF8.GetString(page.Bytes)).ToArray();
         string vectors = string.Concat(vectorPages);
@@ -107,7 +107,7 @@ public sealed class MhtmlRenderResourcePolicyTests {
         // Tightening after setup must also close the general host resolver's archive alias.
         options.ResourcePolicy.AllowEmbeddedPackageResources = allowEmbedded;
 
-        HtmlRenderResult rendered = await HtmlRenderEngine.ExecuteAsync(document.HtmlDocument,
+        HtmlRenderResult rendered = await HtmlRenderEngine.RenderAsync(document.HtmlDocument,
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Png, options));
         int expectedImages = (allowEmbedded ? 1 : 0) + (allowRemote ? 1 : 0);
         Assert.Equal(expectedImages, rendered.Document.Pages.SelectMany(page => Walk(page.Scene)).OfType<HtmlRenderImage>().Count());
@@ -123,7 +123,7 @@ public sealed class MhtmlRenderResourcePolicyTests {
             unwrappedCalls++;
             return Task.FromResult<HtmlResolvedResource?>(new HtmlResolvedResource(image, "image/png"));
         };
-        HtmlRenderResult replaced = await HtmlRenderEngine.ExecuteAsync(document.HtmlDocument,
+        HtmlRenderResult replaced = await HtmlRenderEngine.RenderAsync(document.HtmlDocument,
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Png, options));
         Assert.Equal(expectedImages, replaced.Document.Pages.SelectMany(page => Walk(page.Scene)).OfType<HtmlRenderImage>().Count());
         Assert.Equal(allowRemote ? 1 : 0, unwrappedCalls);

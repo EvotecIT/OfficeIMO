@@ -83,7 +83,7 @@ public sealed partial class HtmlRenderingTests {
             + "AAAA<span class='zero'></span>BBBB</span><span>after</span>";
         const string pseudo = "<style>.zero::before{font-size:0;white-space:pre;content:'\\a'}</style>";
         HtmlRenderOptions options = CreateInlineTransformOptions();
-        HtmlRenderDocument Render(string markup) => HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(
+        HtmlRenderDocument Render(string markup) => HtmlRenderEngine.Render(HtmlConversionDocument.Parse(
             "<!doctype html><style>html,body{margin:0;padding:0;font:16px/20px Pinned}</style>" + markup),
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, options: options)).Document;
         HtmlRenderVisual[] expected = EnumerateTextOverflowVisuals(Render(content).Pages[0].Scene).ToArray();
@@ -110,7 +110,7 @@ public sealed partial class HtmlRenderingTests {
     private static void AssertInlineTransformText(string content, string expected) {
         string html = "<!doctype html><style>html,body{margin:0;padding:0;font:16px/20px Pinned}</style>" + content;
         HtmlRenderOptions renderOptions = CreateInlineTransformOptions();
-        HtmlRenderDocument rendered = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, options: renderOptions)).Document;
         string text = string.Concat(rendered.Pages.SelectMany(page => EnumerateTextOverflowVisuals(page.Scene))
             .OfType<HtmlRenderText>().OrderBy(visual => visual.Y).ThenBy(visual => visual.X)

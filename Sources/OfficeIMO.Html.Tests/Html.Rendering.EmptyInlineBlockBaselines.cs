@@ -258,7 +258,7 @@ public sealed class HtmlEmptyInlineBlockBaselineTests {
         return Math.Max(0D, (lineHeight + program.LineHeight(16D)) / 2D - baseline.BaselineOffset(16D));
     }
 
-    private static HtmlRenderDocument Render(string html, HtmlRenderOptions options) => HtmlRenderEngine.Execute(
+    private static HtmlRenderDocument Render(string html, HtmlRenderOptions options) => HtmlRenderEngine.Render(
         HtmlConversionDocument.Parse(html), HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, options: options)).Document;
     private static HtmlRenderShape Shape(HtmlRenderDocument document, string source) => Assert.Single(
         document.Pages.SelectMany(page => Enumerate(page.Scene)).OfType<HtmlRenderShape>(), shape => shape.Source == source && shape.Shape.FillColor.HasValue);

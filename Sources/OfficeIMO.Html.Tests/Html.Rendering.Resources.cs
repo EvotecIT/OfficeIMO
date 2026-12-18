@@ -80,7 +80,7 @@ public sealed partial class HtmlRenderingTests {
             var request = HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, encoder, pdfOptions);
             rendered = encoder == HtmlRenderEncoder.Pdf
                 ? (await document.RenderPdfAsync(request)).RenderResult.Document
-                : (await HtmlRenderEngine.ExecuteAsync(document, request)).Document;
+                : (await HtmlRenderEngine.RenderAsync(document, request)).Document;
         }
 
         HtmlDiagnostic unused = Assert.Single(rendered.NativeDiagnostics, diagnostic =>

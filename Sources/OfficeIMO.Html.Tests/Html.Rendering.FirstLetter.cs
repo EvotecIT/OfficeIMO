@@ -12,7 +12,7 @@ public sealed partial class HtmlRenderingTests {
             + "<span style='font-size:16px'>visible</span></p>";
         string html = FirstLetterSource(content);
         HtmlConversionDocument document = HtmlConversionDocument.Parse(html);
-        HtmlRenderDocument rendered = HtmlRenderEngine.Execute(document,
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(document,
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, options: CreateInlineTransformOptions())).Document;
         HtmlRenderText[] text = FirstLetterText(rendered);
 
@@ -162,7 +162,7 @@ public sealed partial class HtmlRenderingTests {
         "<!doctype html><style>html,body{margin:0;padding:0;font:16px/20px Pinned}</style>" + content;
 
     private static HtmlRenderDocument RenderFirstLetter(string content) =>
-        HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(FirstLetterSource(content)),
+        HtmlRenderEngine.Render(HtmlConversionDocument.Parse(FirstLetterSource(content)),
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, options: CreateInlineTransformOptions())).Document;
 
     private static HtmlRenderText[] FirstLetterText(HtmlRenderDocument rendered) =>

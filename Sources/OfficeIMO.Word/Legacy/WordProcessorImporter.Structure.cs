@@ -4,7 +4,7 @@ using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word.Legacy;
 
-public static partial class WordProcessorImporter {
+internal static partial class WordProcessorImporter {
     private static void ValidateProjectedRunningStories(LegacyWordModel model, LegacyImportLimits limits,
         int bodyTextCharacters, CancellationToken cancellation) {
         long projectedCharacters = bodyTextCharacters;

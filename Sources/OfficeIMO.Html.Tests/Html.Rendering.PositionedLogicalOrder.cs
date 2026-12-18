@@ -54,7 +54,7 @@ public sealed partial class HtmlRenderingTests {
             + "<p>After</p>"
             + PositionedLogicalElement(position, "div", "Late", 120)
             + "</section><p>Tail</p>";
-        HtmlRenderResult result = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+        HtmlRenderResult result = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
             HtmlRenderRequest.Create(profile, options: PositionedLogicalOptions()));
 
         Assert.Single(result.Document.Pages);
@@ -185,7 +185,7 @@ public sealed partial class HtmlRenderingTests {
             + PositionedLogicalFrame(PositionedLogicalParagraphs("Frame", 6)) + "<p>Tail</p>";
         HtmlRenderOptions options = PositionedLogicalOptions();
         options.PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(300D / HtmlRenderOptions.CssPixelsPerInch), global::OfficeIMO.OfficeLength.Inches(120D / HtmlRenderOptions.CssPixelsPerInch));
-        HtmlRenderDocument rendered = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
             HtmlRenderRequest.Create(profile, options: options)).Document;
 
         Assert.Equal("Lead0Lead1Lead2Lead3Frame0Frame1Frame2Frame3Frame4Frame5Tail",

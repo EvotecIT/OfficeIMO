@@ -20,7 +20,7 @@ public enum SpreadsheetFormat {
 }
 
 /// <summary>The result of checking whether a file is a Lotus 1-2-3, Quattro Pro, Multiplan, Microsoft Works, SYLK or DIF spreadsheet. Excel 97-2003 <c>.xls</c> files open through <c>ExcelDocument.Load</c> instead.</summary>
-public sealed class SpreadsheetDetection {
+internal sealed class SpreadsheetDetection {
     internal SpreadsheetDetection(SpreadsheetFormat format, string profileId, int confidence, string reason) {
         Format = format;
         ProfileId = profileId;
@@ -37,7 +37,11 @@ public sealed class SpreadsheetDetection {
     public string Reason { get; }
 }
 
-/// <summary>Options for reading Lotus 1-2-3, Quattro Pro, Multiplan, Microsoft Works, SYLK and DIF spreadsheets. Excel 97-2003 <c>.xls</c> files open through <c>ExcelDocument.Load</c> instead.</summary>
+/// <summary>
+/// Settings <c>ExcelDocument.Load</c> uses for Lotus 1-2-3, Quattro Pro, Multiplan, Microsoft Works, SYLK and DIF sources,
+/// set through <c>ExcelLoadOptions.LegacyImport</c>. Their import findings, including salvage quality and inert content,
+/// come back in the load report.
+/// </summary>
 [PowerForge.Fluent.Fluent]
 public sealed class SpreadsheetImportOptions {
     /// <summary>Gets or sets the maximum source size in bytes. The default is 64 MiB.</summary>
@@ -52,10 +56,19 @@ public sealed class SpreadsheetImportOptions {
     public bool RequireStructured { get; set; }
     /// <summary>Gets or sets the encoding of SYLK/DIF input without a BOM. Null selects Windows-1252. A Unicode BOM takes precedence; invalid byte sequences are rejected.</summary>
     public System.Text.Encoding? TextEncoding { get; set; }
+
+    internal SpreadsheetImportOptions Clone() => new() {
+        MaxInputBytes = MaxInputBytes,
+        Limits = (Limits ?? new LegacyImportLimits()).Clone(),
+        FormatHint = FormatHint,
+        SourceName = SourceName,
+        RequireStructured = RequireStructured,
+        TextEncoding = TextEncoding == null ? null : (System.Text.Encoding)TextEncoding.Clone()
+    };
 }
 
 /// <summary>Recovered legacy chart metadata that was not converted into a misleading live chart.</summary>
-public sealed class SpreadsheetChartMetadata {
+internal sealed class SpreadsheetChartMetadata {
     internal SpreadsheetChartMetadata(string sheetName, string sourceRecord, int payloadLength) {
         SheetName = sheetName;
         SourceRecord = sourceRecord;
@@ -70,7 +83,7 @@ public sealed class SpreadsheetChartMetadata {
 }
 
 /// <summary>Describes a recovered source cell, including its cached value and translated formula.</summary>
-public sealed class SpreadsheetCellContent {
+internal sealed class SpreadsheetCellContent {
     internal SpreadsheetCellContent(string sheetName, LegacySpreadsheetCell source) {
         SheetName = sheetName; Row = source.Row; Column = source.Column; CachedValue = source.Value; Formula = source.Formula;
         SourceFormat = source.SourceFormat; NumberFormat = source.NumberFormat; Comment = source.Comment;
@@ -97,7 +110,7 @@ public sealed class SpreadsheetCellContent {
 }
 
 /// <summary>Describes a safely recovered source named range.</summary>
-public sealed class SpreadsheetNameContent {
+internal sealed class SpreadsheetNameContent {
     internal SpreadsheetNameContent(LegacySpreadsheetName source) {
         Name = source.Name; SheetName = source.SheetName; FirstRow = source.FirstRow; FirstColumn = source.FirstColumn; LastRow = source.LastRow; LastColumn = source.LastColumn;
         ProjectedName = source.ProjectedName;
@@ -119,7 +132,7 @@ public sealed class SpreadsheetNameContent {
 }
 
 /// <summary>An editable workbook imported from a Lotus 1-2-3, Quattro Pro, Multiplan, Microsoft Works, SYLK or DIF file, with its source-loss report. Excel 97-2003 <c>.xls</c> files open through <c>ExcelDocument.Load</c> instead.</summary>
-public sealed class SpreadsheetImportResult : IDisposable {
+internal sealed class SpreadsheetImportResult : IDisposable {
     internal SpreadsheetImportResult(ExcelDocument document, SpreadsheetDetection detection, LegacyImportReport report,
         IReadOnlyDictionary<string, string> metadata, IReadOnlyList<SpreadsheetChartMetadata> charts,
         IReadOnlyList<SpreadsheetCellContent> cells, IReadOnlyList<SpreadsheetNameContent> names) {

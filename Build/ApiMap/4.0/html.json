@@ -19,34 +19,39 @@
       "id": "html-to-pdf-with-a-render-request",
       "title": "HTML to PDF with a render request",
       "action": "change",
-      "replacement": "`RenderPdf` and `RenderPdfAsync` take an `HtmlRenderRequest` and return an `HtmlPdfRenderRequestResult`: the document in `Value`, the conversion report in `Report` and the retained surfaces in `RenderResult`. Each `...Async` form maps to `RenderPdfAsync` the same way. `ToPdf` takes `HtmlPdfExportOptions` only.",
+      "replacement": "`ToPdf`, `ToPdfAsync` and `SaveAsPdf` take `HtmlPdfExportOptions`, which carry what a render request expressed: `Profile` picks the render intent (and with it CSS media, surface, pagination and encoder defaults), `PageSet` the surfaces, `DocumentState` the document state. `ToPdfAsync` returns the document in `Value` and the conversion report in `Report`. Set `CheckAccessibility` to have the accessibility findings added to that report. `HtmlSiteBundle` and `MhtmlDocument` have the same methods.",
       "renames": [
         {
           "old": "html.RenderToPdfBytes(request)",
-          "new": "html.RenderPdf(request).Value.ToBytes()"
+          "new": "html.ToPdf(options).ToBytes()"
         },
         {
           "old": "html.RenderToPdfResult(request)",
-          "new": "html.RenderPdf(request)"
+          "new": "await html.ToPdfAsync(options)"
         },
         {
           "old": "html.RenderToPdfDocumentResult(request)",
-          "new": "html.RenderPdf(request)"
+          "new": "await html.ToPdfAsync(options)"
         },
         {
           "old": "bundle.RenderToPdfResult(request)",
-          "new": "bundle.RenderPdf(request)",
+          "new": "await bundle.ToPdfAsync(options)",
           "note": "For an `HtmlSiteBundle`."
         },
         {
           "old": "mhtml.RenderToPdfDocumentResultAsync(request)",
-          "new": "await mhtml.RenderPdfAsync(request)"
+          "new": "await mhtml.ToPdfAsync(options)"
+        },
+        {
+          "old": "HtmlPdfAccessibilityValidator.Validate(result)",
+          "new": "new HtmlPdfExportOptions { CheckAccessibility = true }",
+          "note": "The findings come back as `HtmlPdfAccessibility*` diagnostics in the conversion report."
         }
       ],
       "example": {
         "language": "csharp",
         "before": "byte[] pdf = html.RenderToPdfBytes(request);",
-        "after": "byte[] pdf = html.RenderPdf(request).Value.ToBytes();"
+        "after": "byte[] pdf = html.ToPdf(new HtmlPdfExportOptions { Profile = HtmlRenderIntentProfile.PrintPaged }).ToBytes();"
       }
     },
     {
@@ -57,9 +62,10 @@
         "HtmlImageExportExtensions.RenderImagesAsync"
       ],
       "new": [
-        "RenderImagesAsync"
+        "ToImagesAsync",
+        "HtmlRenderEngine.Render"
       ],
-      "replacement": "For an explicit render request use `html.RenderImages(request)` or `(await html.RenderImagesAsync(request)).Value`. The async result also carries the report. With export options use `html.ToImages(options)` or `html.ToImagesAsync(options)`."
+      "replacement": "Images take `HtmlRenderOptions`: `html.ToImages(options)` or `(await html.ToImagesAsync(options)).Value`, with `Profile`, `PageSet` and `DocumentState` on the options. For a request with custom axes, render it with `HtmlRenderEngine.Render(html, request)` and encode the retained surfaces with `ToImages()` on the result."
     },
     {
       "id": "browser-pdf-capture",

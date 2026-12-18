@@ -26,7 +26,7 @@ public sealed partial class HtmlRenderingTests {
             + "@page other{size:700px 140px;margin:20px}</style>" + body);
 
         foreach (HtmlRenderIntentProfile profile in new[] { HtmlRenderIntentProfile.PrintPaged, HtmlRenderIntentProfile.ScreenMediaPaged }) {
-            HtmlRenderDocument rendered = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+            HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
                 HtmlRenderRequest.Create(profile, HtmlRenderEncoder.DisplayList, ColumnPageBandOptions())).Document;
 
             Assert.Equal(2, rendered.Pages.Count);
@@ -61,7 +61,7 @@ public sealed partial class HtmlRenderingTests {
             + "@page other{size:700px 140px;margin:20px}</style>" + body);
 
         foreach (HtmlRenderIntentProfile profile in new[] { HtmlRenderIntentProfile.PrintPaged, HtmlRenderIntentProfile.ScreenMediaPaged }) {
-            HtmlRenderDocument rendered = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+            HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
                 HtmlRenderRequest.Create(profile, HtmlRenderEncoder.DisplayList, ColumnPageBandOptions())).Document;
 
             Assert.Equal(expectedPages, rendered.Pages.Count);
@@ -84,7 +84,7 @@ public sealed partial class HtmlRenderingTests {
         foreach (HtmlRenderIntentProfile profile in new[] { HtmlRenderIntentProfile.PrintPaged, HtmlRenderIntentProfile.ScreenMediaPaged }) {
             HtmlRenderOptions options = ColumnPageBandOptions();
             options.MaxPages = 2;
-            HtmlRenderDocument Render() => HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+            HtmlRenderDocument Render() => HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
                 HtmlRenderRequest.Create(profile, HtmlRenderEncoder.DisplayList, options)).Document;
             if (exceedsLimit) {
                 InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => Render());

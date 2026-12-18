@@ -6,7 +6,7 @@
     "OfficeIMO.Html.Pdf",
     "OfficeIMO.Word.Html"
   ],
-  "description": "HTML to PDF, HTML images and browser PDF capture take a render request, and HTML input encoding changed.",
+  "description": "HTML to PDF and HTML images take the render profile, page set and document state on their export options, browser PDF capture returns its report with the document, and HTML input encoding changed.",
   "breaking": [
     "html/html-to-pdf-with-a-render-request",
     "html/html-images-with-a-render-request",

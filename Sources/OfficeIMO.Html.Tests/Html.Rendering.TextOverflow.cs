@@ -50,7 +50,7 @@ public sealed partial class HtmlRenderingTests {
             HtmlRenderIntentProfile.PrintPaged,
             HtmlRenderEncoder.Pdf,
             new HtmlPdfExportOptions { Margins = HtmlRenderMargins.All(0) });
-        HtmlRenderDocument rendered = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html), request).Document;
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html), request).Document;
         HtmlRenderText[] text = EnumerateTextOverflowVisuals(rendered.Pages[0].Scene)
             .OfType<HtmlRenderText>()
             .ToArray();

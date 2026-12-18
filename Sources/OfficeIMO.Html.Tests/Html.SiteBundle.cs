@@ -35,8 +35,8 @@ public sealed class HtmlSiteBundleTests {
             rendered = result.RenderResult;
         } else {
             rendered = asynchronous
-                ? await HtmlRenderEngine.ExecuteAsync(bundle.HtmlDocument, request)
-                : HtmlRenderEngine.Execute(bundle.HtmlDocument, request);
+                ? await HtmlRenderEngine.RenderAsync(bundle.HtmlDocument, request)
+                : HtmlRenderEngine.Render(bundle.HtmlDocument, request);
         }
         Assert.Empty(rendered.Document.Pages.SelectMany(page => page.Visuals).OfType<HtmlRenderImage>());
         Assert.Contains(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.ResourceUnavailable
@@ -64,8 +64,8 @@ public sealed class HtmlSiteBundleTests {
         HtmlRenderRequest request = bundle.CreateRenderRequest(HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.DisplayList, options));
         HtmlRenderResult result = asynchronous
-            ? await HtmlRenderEngine.ExecuteAsync(bundle.HtmlDocument, request)
-            : HtmlRenderEngine.Execute(bundle.HtmlDocument, request);
+            ? await HtmlRenderEngine.RenderAsync(bundle.HtmlDocument, request)
+            : HtmlRenderEngine.Render(bundle.HtmlDocument, request);
         Assert.Equal(0, hostCalls);
         var visuals = result.Document.Pages.SelectMany(page => page.Visuals).ToArray();
         Assert.Equal(allowEmbedded ? 1 : 0, visuals.OfType<HtmlRenderImage>().Count());
@@ -99,8 +99,8 @@ public sealed class HtmlSiteBundleTests {
         options.Margins = HtmlRenderMargins.All(0);
         HtmlRenderRequest original = HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Svg, HtmlPdfExportOptions.ForImageExport(options));
         HtmlRenderResult rendered = asynchronous
-            ? await HtmlRenderEngine.ExecuteAsync(bundle.HtmlDocument, bundle.CreateRenderRequest(original))
-            : HtmlRenderEngine.Execute(bundle.HtmlDocument, bundle.CreateRenderRequest(original));
+            ? await HtmlRenderEngine.RenderAsync(bundle.HtmlDocument, bundle.CreateRenderRequest(original))
+            : HtmlRenderEngine.Render(bundle.HtmlDocument, bundle.CreateRenderRequest(original));
         string svg = Encoding.UTF8.GetString(rendered.ToImage().Bytes);
         var svgDrawing = HtmlSvgPaintAssertions.Read(Encoding.UTF8.GetBytes(svg));
         var imageVisual = Assert.Single(rendered.Document.Pages[0].Visuals.OfType<HtmlRenderImage>());
@@ -151,8 +151,8 @@ public sealed class HtmlSiteBundleTests {
         if (image) {
             request = bundle.CreateRenderRequest(request);
             rendered = asynchronous
-                ? await HtmlRenderEngine.ExecuteAsync(bundle.HtmlDocument, request)
-                : HtmlRenderEngine.Execute(bundle.HtmlDocument, request);
+                ? await HtmlRenderEngine.RenderAsync(bundle.HtmlDocument, request)
+                : HtmlRenderEngine.Render(bundle.HtmlDocument, request);
             Assert.Empty(rendered.Document.Pages.SelectMany(page => page.Visuals).OfType<HtmlRenderImage>());
         } else {
             HtmlPdfRenderRequestResult result = asynchronous
@@ -174,7 +174,7 @@ public sealed class HtmlSiteBundleTests {
             + "<img src='file:///outside/missing.png' width='2' height='2'>")));
         HtmlSiteBundle bundle = HtmlSiteBundle.Load(zip);
         HtmlRenderRequest request = bundle.CreateRenderRequest(HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged));
-        HtmlRenderResult result = await HtmlRenderEngine.ExecuteAsync(bundle.HtmlDocument, request);
+        HtmlRenderResult result = await HtmlRenderEngine.RenderAsync(bundle.HtmlDocument, request);
         Assert.True(result.HasLoss);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.ResourceUnavailable
             && diagnostic.Source == "https://outside.example.test/missing.png");
@@ -224,7 +224,7 @@ public sealed class HtmlSiteBundleTests {
         Assert.Equal("index.html", synchronous.EntryPath);
         Assert.Equal(synchronous.EntryNames, asynchronous.EntryNames);
         foreach (HtmlSiteBundle bundle in new[] { synchronous, asynchronous }) {
-            HtmlRenderResult rendered = HtmlRenderEngine.Execute(bundle.HtmlDocument, bundle.CreateRenderRequest(
+            HtmlRenderResult rendered = HtmlRenderEngine.Render(bundle.HtmlDocument, bundle.CreateRenderRequest(
                 HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Svg, HtmlPdfExportOptions.ForImageExport(null))));
             Assert.Contains("#123456", Encoding.UTF8.GetString(rendered.ToImage().Bytes), StringComparison.OrdinalIgnoreCase);
         }
@@ -303,8 +303,8 @@ public sealed class HtmlSiteBundleTests {
             HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Png,
             HtmlPdfExportOptions.ForImageExport(new HtmlRenderOptions { Margins = HtmlRenderMargins.All(0) })));
         HtmlRenderResult result = asynchronous
-            ? await HtmlRenderEngine.ExecuteAsync(bundle.HtmlDocument, request)
-            : HtmlRenderEngine.Execute(bundle.HtmlDocument, request);
+            ? await HtmlRenderEngine.RenderAsync(bundle.HtmlDocument, request)
+            : HtmlRenderEngine.Render(bundle.HtmlDocument, request);
         Assert.True(OfficeIMO.Drawing.OfficePngReader.TryDecode(result.ToImage().Bytes, out var image));
         Assert.Equal(OfficeIMO.OfficeColor.FromRgb(255, 0, 0), image!.GetPixel(4, 4));
     }

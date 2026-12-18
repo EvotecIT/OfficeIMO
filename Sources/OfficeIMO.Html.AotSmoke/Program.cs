@@ -88,7 +88,8 @@ var advancedOptions = new HtmlRenderOptions {
     Margins = HtmlRenderMargins.All(24D),
     LossPolicy = OfficeLossPolicy.Report
 };
-HtmlRenderDocument advancedRender = HtmlRenderEngine.Render(advancedSource, advancedOptions);
+HtmlRenderDocument advancedRender = HtmlRenderEngine.Render(advancedSource,
+    HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, options: advancedOptions)).Document;
 if (advancedRender.Diagnostics.Any(diagnostic =>
         diagnostic.Code is HtmlRenderDiagnosticCodes.SvgContentUnsupported
             or HtmlRenderDiagnosticCodes.SvgRasterFallback

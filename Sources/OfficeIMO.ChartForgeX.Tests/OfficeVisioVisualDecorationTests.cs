@@ -16,7 +16,7 @@ namespace OfficeIMO.ChartForgeX.Tests
             Func<OfficeVisioVisualOptions, OfficeVisioVisualConversionResult> project = ingress switch {
                 0 => options => artifact.ToVisio(options),
                 1 => options => artifact.ToInterchangeEnvelope().ToVisio(options),
-                _ => options => artifact.ToInterchangeUtf8Json().ToVisio(options)
+                _ => options => VisualArtifactInterchangeEnvelope.FromUtf8Json(artifact.ToInterchangeUtf8Json()).ToVisio(options)
             };
 
             var result = project(new OfficeVisioVisualOptions());

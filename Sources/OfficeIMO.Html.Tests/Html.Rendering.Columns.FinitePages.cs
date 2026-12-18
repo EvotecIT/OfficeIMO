@@ -18,7 +18,7 @@ public sealed partial class HtmlRenderingTests {
             + "column-fill:auto;column-rule:1px solid blue'>" + before
             + string.Concat(Enumerable.Range(1, 18).Select(index => "<p>" + FiniteSpanningTailLabel(index) + "</p>"))
             + "</section><p>AFTER</p>");
-        HtmlRenderDocument rendered = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
             HtmlRenderRequest.Create(profile, HtmlRenderEncoder.DisplayList, ColumnPageBandOptions())).Document;
 
         Assert.Equal(2, rendered.Pages.Count);
@@ -46,7 +46,7 @@ public sealed partial class HtmlRenderingTests {
             + "column-fill:auto;column-rule:1px solid blue'>"
             + string.Concat(Enumerable.Range(1, 14).Select(index => "<p>" + FiniteSpanningTailLabel(index) + "</p>"))
             + "</section><p>AFTER</p>");
-        HtmlRenderDocument rendered = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
             HtmlRenderRequest.Create(profile, HtmlRenderEncoder.DisplayList, ColumnPageBandOptions())).Document;
 
         Assert.Equal(2, rendered.Pages.Count);
@@ -158,7 +158,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlRenderOptions options = ColumnPageBandOptions();
         options.MaxColumns = 4;
 
-        HtmlRenderDocument rendered = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.DisplayList, options)).Document;
 
         Assert.Equal(2, rendered.Pages.Count);
@@ -169,7 +169,7 @@ public sealed partial class HtmlRenderingTests {
 
     private static HtmlRenderDocument RenderFiniteSpanningColumns(
         int tailCount, string sizing, HtmlRenderIntentProfile profile) =>
-        HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(FiniteSpanningSource(tailCount, sizing)),
+        HtmlRenderEngine.Render(HtmlConversionDocument.Parse(FiniteSpanningSource(tailCount, sizing)),
             HtmlRenderRequest.Create(profile, HtmlRenderEncoder.DisplayList, ColumnPageBandOptions())).Document;
 
     private static void AssertFiniteColumnRulePixel(OfficeColor pixel) {

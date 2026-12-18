@@ -28,7 +28,7 @@ internal static partial class ExcelReaderAdapter {
 
     private static ExcelDocument ImportSpreadsheetXml(Stream input, ReaderOptions options, CancellationToken token,
         out IReadOnlyList<string>? warnings) {
-        var settings = new ExcelLoadOptions();
+        var settings = new ExcelLoadOptions { ImportsLegacySpreadsheetFormats = false };
         if (options.MaxInputBytes is long limit) settings.MaxInputBytes = limit;
         OfficeConversionReport? report = null;
         settings.OnReport = loaded => report = loaded;

@@ -5,6 +5,19 @@ namespace OfficeIMO.Excel {
     internal static class ExcelDocumentLoadRouting {
         private static readonly byte[] ZipSignature = { 0x50, 0x4B };
 
+        // True for input no Excel route owns: neither a ZIP package, an early BIFF stream nor an OLE file with an Office
+        // document stream. Only such input is offered to the legacy-spreadsheet importer.
+        internal static bool MayBeLegacySpreadsheet(byte[] bytes) {
+            if (HasZipSignature(bytes) || Legacy.EarlyBiffWorkbook.Identify(bytes) != null) return false;
+            if (!OfficeCompoundDocumentDetector.HasCompoundSignature(bytes)) return true;
+            try {
+                return OfficeCompoundDocumentDetector.Detect(bytes, out _, preserveResourceLimits: true)
+                    == OfficeCompoundDocumentDetector.DocumentKind.UnknownCompound;
+            } catch (OfficeCompoundStreamLimitExceededException) {
+                return false;
+            }
+        }
+
         internal static bool IsLegacyXls(byte[] bytes, string? filePath) {
             return DetectFormat(bytes, filePath) == ExcelFileFormat.Xls;
         }

@@ -40,27 +40,13 @@ public partial class ExcelDocument {
         }
     }
 
-    private static void ValidateEarlyBiffSecurity(LegacyImportReport? report, OfficePackageSecurityOptions? policy) {
-        if (report == null || policy == null) return;
-        LegacyInertContentKinds content = report.InertContent;
-        if ((content & LegacyInertContentKinds.Macros) != 0 && policy.Macros == OfficePackageContentPolicy.Reject) {
-            throw new OfficePackageSecurityException(OfficePackageSecurityRule.Macros, "The early BIFF source contains an Excel macro sheet.");
-        }
-        if ((content & LegacyInertContentKinds.EmbeddedObjects) != 0 && policy.EmbeddedPayloads == OfficePackageContentPolicy.Reject) {
-            throw new OfficePackageSecurityException(OfficePackageSecurityRule.EmbeddedPayloads, "The early BIFF source contains an embedded object record.");
-        }
-        if ((content & LegacyInertContentKinds.ExternalLinks) != 0 && policy.ExternalRelationships == OfficePackageContentPolicy.Reject) {
-            throw new OfficePackageSecurityException(OfficePackageSecurityRule.ExternalRelationships, "The early BIFF source contains an external reference record.");
-        }
-    }
-
     private static ExcelDocument LoadEarlyBiff(byte[] bytes, bool readOnly, string? path,
         LegacyXlsImportOptions options, OfficePackageSecurityOptions? securityPolicy) {
         var limits = new LegacyImportLimits();
         limits.MaxInputBytes = Math.Min(limits.MaxInputBytes, options.MaxInputBytes);
         (LegacySpreadsheetModel model, string profile) = EarlyBiffWorkbook.Parse(bytes, limits, options.CancellationToken);
         var report = new LegacyImportReport(profile, model.Quality, model.Findings, model.InertContent, model.RecoveredCellCount);
-        ValidateEarlyBiffSecurity(report, securityPolicy);
+        LegacyImportSecurity.Validate(report, securityPolicy, "early BIFF workbook");
         ExcelDocument document = SpreadsheetImporter.Project(model, options.CancellationToken);
         try {
             if (readOnly) document = ReopenProjectedWorkbookReadOnly(document);

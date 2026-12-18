@@ -103,7 +103,7 @@ public sealed partial class HtmlRenderingTests {
                     ViewportWidth = 400D, Margins = HtmlRenderMargins.All(0D),
                     UserAgentStyles = HtmlRenderUserAgentStyleMode.Browser, SystemFontFallback = false
                 };
-                HtmlRenderDocument rendered = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+                HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
                     HtmlRenderRequest.Create(HtmlRenderIntentProfile.ScreenFullPage, options: options)).Document;
                 return Assert.Single(EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderText>(),
                     text => text.Text == "BODY");

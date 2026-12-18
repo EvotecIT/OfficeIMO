@@ -48,7 +48,7 @@ public sealed partial class HtmlRenderingTests {
             + "<span>Hgyp</span><br>TAIL</div>" + NormalLineFollowing);
         HtmlConversionDocument document = HtmlConversionDocument.Parse(html);
         HtmlRenderOptions options = ImageLineOptions();
-        HtmlRenderDocument rendered = HtmlRenderEngine.Execute(document,
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(document,
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, options: options)).Document;
         HtmlRenderImage image = NormalLineImageVisual(rendered);
         HtmlRenderText tail = Assert.Single(EnumerateRenderVisuals(rendered.Pages[0].Scene)
@@ -117,7 +117,7 @@ public sealed partial class HtmlRenderingTests {
     }
 
     private static HtmlRenderDocument RenderImageLine(string html, HtmlRenderOptions options) =>
-        HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+        HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, options: options)).Document;
 
     private static HtmlRenderImage NormalLineImageVisual(HtmlRenderDocument document) => Assert.Single(

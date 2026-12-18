@@ -225,6 +225,7 @@ namespace OfficeIMO.Word {
             using (var fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) {
                 byte[] sourceBytes = ReadSourceBytes(fileStream, resolved, cancellationToken);
                 if (TryLoadWordXml(sourceBytes, filePath, resolved, cancellationToken) is { } xmlDocument) return xmlDocument;
+                if (TryLoadWordProcessor(sourceBytes, filePath, resolved, cancellationToken) is { } imported) return imported;
                 ValidateSourcePackage(sourceBytes, resolved.PackageSecurity);
 
                 if (WordDocumentLoadRouting.IsLegacyDoc(sourceBytes, filePath)) {
@@ -332,6 +333,7 @@ namespace OfficeIMO.Word {
             byte[] sourceBytes = await ReadSourceBytesAsync(fileStream, resolved,
                 cancellationToken).ConfigureAwait(false);
             if (TryLoadWordXml(sourceBytes, filePath, resolved, cancellationToken) is { } xmlDocument) return xmlDocument;
+            if (TryLoadWordProcessor(sourceBytes, filePath, resolved, cancellationToken) is { } imported) return imported;
             ValidateSourcePackage(sourceBytes, resolved.PackageSecurity);
             bool readOnly = resolved.AccessMode == OfficeDocumentAccessMode.ReadOnly;
             bool saveOnDispose = resolved.PersistenceMode == OfficeDocumentPersistenceMode.SaveOnDispose;
@@ -492,6 +494,7 @@ namespace OfficeIMO.Word {
             cancellationToken.ThrowIfCancellationRequested();
             if (detectXml && TryLoadWordXml(sourceBytes, null, resolved, cancellationToken) is { } xmlDocument)
                 return xmlDocument.RememberXmlStream(stream);
+            if (TryLoadWordProcessor(sourceBytes, null, resolved, cancellationToken) is { } imported) return imported;
             ValidateSourcePackage(sourceBytes, resolved.PackageSecurity);
 
             if (WordDocumentLoadRouting.IsLegacyDoc(sourceBytes, filePath: null)) {

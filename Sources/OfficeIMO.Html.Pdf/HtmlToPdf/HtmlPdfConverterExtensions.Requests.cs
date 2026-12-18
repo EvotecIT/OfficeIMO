@@ -2,8 +2,8 @@ namespace OfficeIMO.Html.Pdf;
 
 //Explicit render-request HTML-to-PDF entry points.
 public static partial class HtmlPdfConverterExtensions {
-    /// <summary>Executes an explicit PDF render request and returns its retained surfaces together with the PDF output.</summary>
-    public static HtmlPdfRenderRequestResult RenderPdf(
+    // Executes an explicit PDF render request and returns its retained surfaces together with the PDF output.
+    internal static HtmlPdfRenderRequestResult RenderPdf(
         this HtmlConversionDocument document,
         HtmlRenderRequest request,
         CancellationToken cancellationToken = default) {
@@ -13,8 +13,8 @@ public static partial class HtmlPdfConverterExtensions {
             CompleteRequestResult, request);
     }
 
-    /// <summary>Asynchronously executes an explicit PDF render request and returns its retained surfaces with the PDF output.</summary>
-    public static async Task<HtmlPdfRenderRequestResult> RenderPdfAsync(
+    // Asynchronously executes an explicit PDF render request and returns its retained surfaces with the PDF output.
+    internal static async Task<HtmlPdfRenderRequestResult> RenderPdfAsync(
         this HtmlConversionDocument document,
         HtmlRenderRequest request,
         CancellationToken cancellationToken = default) {

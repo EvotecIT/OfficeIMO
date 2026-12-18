@@ -66,6 +66,14 @@ public sealed class HtmlPdfExportOptions : HtmlRenderOptions, IHtmlPrintRenderOp
     /// </summary>
     public bool InteractiveFormControls { get; set; } = true;
 
+    /// <summary>
+    /// Checks the tagged PDF and the source it came from for accessibility gaps (missing document language, images
+    /// without an accessible name, structure problems) and adds each one to the conversion report as an
+    /// <c>HtmlPdfAccessibility*</c> diagnostic. Errors count as failures, so <see cref="OfficeLossPolicy.Fail"/> refuses
+    /// the PDF. This is a bounded structural check, not PDF/UA certification.
+    /// </summary>
+    public bool CheckAccessibility { get; set; }
+
     /// <summary>Optional caller-supplied modification date for generated Formula MathML associated files.</summary>
     /// <remarks>Ordinary PDF does not invent a date. Archival profiles requiring embedded-file dates
     /// must receive an explicit value. Formula associated files require PDF 2.0 unless the selected
@@ -248,6 +256,7 @@ public sealed class HtmlPdfExportOptions : HtmlRenderOptions, IHtmlPrintRenderOp
         LibrarySelectedDefaultFontFamily = source.LibrarySelectedDefaultFontFamily;
         PdfOutputByteLimit = source.PdfOutputByteLimit;
         InteractiveFormControls = source.InteractiveFormControls;
+        CheckAccessibility = source.CheckAccessibility;
         MathMlSourceModificationDate = source.MathMlSourceModificationDate;
         PrintLayoutWidthCssPixels = source.PrintLayoutWidthCssPixels;
         AutoFitWidePrintContent = source.AutoFitWidePrintContent;

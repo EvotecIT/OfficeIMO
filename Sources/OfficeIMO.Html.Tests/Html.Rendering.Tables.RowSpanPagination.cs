@@ -153,7 +153,7 @@ public sealed partial class HtmlRenderingTests {
             + "<tbody><tr><td class='span' rowspan='2'>SPAN-1</td><td>FIRST-1</td></tr><tr><td>SECOND-1</td></tr></tbody>"
             + "<tbody><tr><td id='span-2' class='span' rowspan='2'>" + secondSpan + "</td><td>FIRST-2</td></tr>"
             + "<tr><td>SECOND-2</td></tr></tbody><tfoot><tr><td colspan='2'>FOOTER</td></tr></tfoot></table><p id='after'>AFTER</p>";
-        return HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html), HtmlRenderRequest.Create(profile,
+        return HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html), HtmlRenderRequest.Create(profile,
             HtmlRenderEncoder.DisplayList, new HtmlRenderOptions { ViewportWidth = 400D, ViewportHeight = 320D,
                 Margins = HtmlRenderMargins.All(0D) })).Document;
     }

@@ -1168,28 +1168,27 @@ for the current capability matrix and safety contract. Use the
 
 ### Import additional legacy word-processing formats
 
-The `OfficeIMO.Word` package also contains an explicit, read-only importer for selected WordPerfect, WordStar, Ami Pro, Lotus Word Pro, Microsoft Works/Write, and Word for DOS sources. No additional package is required, and these formats are only processed when the application calls `WordProcessorImporter` or explicitly registers the corresponding Reader handler.
+`WordDocument.Load` also opens selected WordPerfect, WordStar, Ami Pro, Lotus Word Pro, Microsoft Works/Write, and Word for DOS sources. It recognizes them by content when the input is not a Word package, Word XML or binary DOC file, so ordinary DOCX loads are unchanged. No additional package is required. Set `AllowLegacyProjection = false` to refuse these families.
 
 ```csharp
 using OfficeIMO;
+using OfficeIMO.Word;
 using OfficeIMO.Word.Legacy;
 
-using WordProcessorImportResult imported = WordProcessorImporter.Import("archive.wpd");
-Console.WriteLine(imported.Report.Quality);
-foreach (WordProcessorSectionContent section in imported.Content.Sections) {
-    foreach (WordProcessorBlockContent block in section.Blocks) {
-        if (block is WordProcessorParagraphContent paragraph) Console.WriteLine(paragraph.Text);
-        if (block is WordProcessorTableContent table) Console.WriteLine($"Table: {table.Rows.Count} rows");
+using WordDocument document = WordDocument.Load("archive.wpd", new WordLoadOptions {
+    LegacyImport = { RequireStructured = false, FormatHint = WordProcessorFormat.WordPerfect },
+    OnReport = report => {
+        foreach (OfficeDiagnostic diagnostic in report.Diagnostics) {
+            Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
+        }
     }
-}
-foreach (OfficeCompatibilityFinding finding in imported.Report.Findings) {
-    Console.WriteLine($"{finding.Code}: {finding.Message}");
-}
+});
+foreach (WordParagraph paragraph in document.Paragraphs) Console.WriteLine(paragraph.Text);
 
-imported.Value.Save("archive.docx");
+document.Save("archive.docx");
 ```
 
-The importer never saves back to these source formats, executes macros or embedded code, activates embedded objects, or resolves external links. Each result identifies structured or salvage recovery and reports feature-level loss. The source-oriented `Content.Sections` retains ordered paragraphs and tables, page geometry, and running stories beside the projected `WordDocument`. Formatted runs expose anchored notes through `NoteIndex` and qualified graphics through `Image`; existing Word converter packages can export the document to ODT, HTML, Markdown, or PDF.
+The import never saves back to these source formats, executes macros or embedded code, activates embedded objects, or resolves external links. The document it returns is not associated with the source file, so saving needs an explicit `.docx` destination. The load report starts with a `legacy-word-processor-imported` diagnostic naming the detected profile and whether recovery was structured or salvage, followed by feature-level findings; `LossPolicy = OfficeLossPolicy.Fail` refuses a lossy import. `FormatHint` selects the family for a weak or damaged signature, and `RequireStructured` rejects salvage recovery. Existing Word converter packages can export the document to ODT, HTML, Markdown, or PDF.
 
 #### Profile coverage
 

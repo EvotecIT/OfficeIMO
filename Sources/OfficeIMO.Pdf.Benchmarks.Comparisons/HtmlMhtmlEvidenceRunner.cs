@@ -80,17 +80,15 @@ internal static class HtmlMhtmlEvidenceRunner {
         if (document != null) {
             switch (isolatedIntent) {
                 case "print":
-                    await RunConversionAsync("officeimo-print", () => RenderPdfAsync(document, 
-                        HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf,
-                            userAgent == "document" ? new HtmlPdfExportOptions() : CreatePdfOptions(userAgent))),
+                    await RunConversionAsync("officeimo-print", () => RenderPdfAsync(document, HtmlRenderIntentProfile.PrintPaged,
+                        userAgent == "document" ? new HtmlPdfExportOptions() : CreatePdfOptions(userAgent)),
                         output, results, failures).ConfigureAwait(false);
                     break;
                 case "print-zero-margin":
                     await RunConversionAsync("officeimo-print-zero-margin", () => {
                         HtmlPdfExportOptions options = CreatePdfOptions(userAgent);
                         options.Margins = HtmlRenderMargins.All(0);
-                        return RenderPdfAsync(document, 
-                            HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));
+                        return RenderPdfAsync(document, HtmlRenderIntentProfile.PrintPaged, options);
                     }, output, results, failures).ConfigureAwait(false);
                     break;
                 case "screen-media":
@@ -173,10 +171,13 @@ internal static class HtmlMhtmlEvidenceRunner {
         return options;
     }
 
-    private static Task<HtmlPdfRenderRequestResult> RenderPdfAsync(MhtmlDocument document, HtmlRenderRequest request) =>
-        document.RenderPdfAsync(request);
+    private static Task<OfficeConversionResult<PdfCore.PdfDocument>> RenderPdfAsync(MhtmlDocument document,
+        HtmlRenderIntentProfile profile, HtmlPdfExportOptions options) {
+        options.Profile = profile;
+        return document.ToPdfAsync(options);
+    }
 
-    private static Task<HtmlPdfRenderRequestResult> RenderScreenPdfAsync(MhtmlDocument document, HtmlRenderIntentProfile profile, string userAgent, bool allowDocumentFontEmbedding = false) {
+    private static Task<OfficeConversionResult<PdfCore.PdfDocument>> RenderScreenPdfAsync(MhtmlDocument document, HtmlRenderIntentProfile profile, string userAgent, bool allowDocumentFontEmbedding = false) {
         HtmlPdfExportOptions options = CreatePdfOptions(userAgent);
         options.ViewportWidth = ViewportWidth;
         options.ViewportHeight = ViewportHeight;
@@ -188,21 +189,21 @@ internal static class HtmlMhtmlEvidenceRunner {
                 global::OfficeIMO.OfficeLength.Inches(ViewportWidth / HtmlRenderOptions.CssPixelsPerInch),
                 global::OfficeIMO.OfficeLength.Inches(ViewportHeight / HtmlRenderOptions.CssPixelsPerInch));
         }
-        HtmlRenderRequest request = HtmlRenderRequest.Create(profile, HtmlRenderEncoder.Pdf, options);
-        return RenderPdfAsync(document, request);
+        return RenderPdfAsync(document, profile, options);
     }
 
     private static async Task RunConversionAsync(
         string name,
-        Func<Task<HtmlPdfRenderRequestResult>> render,
+        Func<Task<OfficeConversionResult<PdfCore.PdfDocument>>> render,
         string output,
         ICollection<OperationEvidence> results,
         ICollection<string> failures) {
         try {
             var timer = Stopwatch.StartNew();
             long allocationStart = GC.GetTotalAllocatedBytes(precise: true);
-            HtmlPdfRenderRequestResult result = await render().ConfigureAwait(false);
-            byte[] bytes = result.Value.ToBytes();
+            OfficeConversionResult<PdfCore.PdfDocument> result = await render().ConfigureAwait(false);
+            using PdfCore.PdfDocument rendered = result.Value;
+            byte[] bytes = rendered.ToBytes();
             timer.Stop();
             long allocatedBytes = GC.GetTotalAllocatedBytes(precise: true) - allocationStart;
             string file = name + ".pdf";

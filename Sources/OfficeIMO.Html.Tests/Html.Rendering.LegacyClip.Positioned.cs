@@ -131,7 +131,7 @@ public sealed partial class HtmlRenderingTests {
             ViewportWidth = 120, ViewportHeight = 250, Margins = HtmlRenderMargins.All(0), AutoFitWidePrintContent = false };
         HtmlConversionDocument source = HtmlConversionDocument.Parse(html);
         HtmlRenderRequest request = HtmlRenderRequest.Create(profile, HtmlRenderEncoder.Pdf, options);
-        HtmlRenderDocument rendered = HtmlRenderEngine.Execute(source, request).Document;
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(source, request).Document;
         byte[] pdf = source.RenderPdf(request).Value.ToBytes();
         var links = PdfCore.PdfDocumentReadResult.Load(pdf).GetLinksByUri(FixedClipUri);
 

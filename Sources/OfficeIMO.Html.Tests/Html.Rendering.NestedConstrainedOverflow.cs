@@ -56,7 +56,7 @@ public sealed partial class HtmlRenderingTests {
 
         foreach (HtmlRenderIntentProfile profile in new[] {
             HtmlRenderIntentProfile.PrintPaged, HtmlRenderIntentProfile.ScreenMediaPaged }) {
-            HtmlRenderDocument rendered = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+            HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
                 HtmlRenderRequest.Create(profile, HtmlRenderEncoder.DisplayList, FixedHeightOverflowOptions())).Document;
 
             // Preserve the canonical outer paginator's first-page side policy.
