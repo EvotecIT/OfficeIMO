@@ -134,7 +134,7 @@ internal static class OfficeImageExporter
         new(OfficeLimitOwners.Output, nameof(OfficeConversionOptions.MaxOutputBytes), limit, actual, "The OCR conversion output exceeds MaxOutputBytes.");
 
     private static void WriteCsv(TextWriter writer, PdfLogicalTable table, CsvSaveOptions? options, CancellationToken token) {
-        var settings = options?.Clone() ?? new CsvSaveOptions { FormulaInjectionPolicy = CsvFormulaInjectionPolicy.Escape };
+        var settings = options is null ? new CsvWriterOptions { FormulaInjectionPolicy = CsvFormulaInjectionPolicy.Escape } : new CsvWriterOptions(options);
         settings.IncludeHeaderRow = false;
         using var csv = CsvDocument.CreateWriter(writer, settings);
         foreach (var row in table.Rows) {

@@ -16,7 +16,7 @@
     "excel/excel-inspection-values",
     "excel/excel-set-named-range",
     "excel/excel-replace-all",
-    "excel/excel-remote-load-options",
+    "excel/excel-remote-loading-removed",
     "excel/excel-load-limits",
     "excel/excel-load-loss-policy",
     "excel/excel-reader-cancellation",

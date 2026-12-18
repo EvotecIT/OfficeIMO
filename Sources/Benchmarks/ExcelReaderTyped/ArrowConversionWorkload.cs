@@ -79,13 +79,13 @@ namespace OfficeIMO.Excel.ReaderComparison.Benchmarks {
                 using MemoryStream source = new MemoryStream(_xlsbTyped, writable: false);
                 using IExcelWorkbook reader = ExcelReaderApi.FromXlsb(source);
                 using RecordBatch batch = reader.FirstSheet.ToArrowRecordBatch(
-                    new ExcelReader.Arrow.ArrowReaderOptions { Schema = TypedSchema });
+                    new ExcelReader.Arrow.ArrowReadOptions { Schema = TypedSchema });
                 validate?.Invoke(batch, 0);
                 return batch.Length;
             }
             using IExcelWorkbook csv = ExcelReaderApi.FromCsv(
                 scenario == ArrowConversionScenario.CsvAllString ? _csvWide : _csvTyped);
-            using RecordBatch converted = csv.FirstSheet.ToArrowRecordBatch(new ExcelReader.Arrow.ArrowReaderOptions {
+            using RecordBatch converted = csv.FirstSheet.ToArrowRecordBatch(new ExcelReader.Arrow.ArrowReadOptions {
                 Schema = scenario == ArrowConversionScenario.CsvAllString ? WideSchema : TypedSchema,
                 HeaderRow = scenario == ArrowConversionScenario.CsvAllString ? 0 : 1,
             });

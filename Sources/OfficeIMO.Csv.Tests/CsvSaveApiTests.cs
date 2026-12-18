@@ -7,6 +7,23 @@ namespace OfficeIMO.Csv.Tests;
 
 public class CsvSaveApiTests
 {
+    [Fact]
+    public void WriterOptionsFromSaveOptions_WriteTheSameTextAndStayIndependent()
+    {
+        var save = new CsvSaveOptions { Delimiter = ';', NewLine = "\n", QuoteMode = CsvQuoteMode.Always, NullValue = "NULL" };
+        var options = new CsvWriterOptions(save) { LeaveOpen = true };
+        save.Delimiter = '|';
+
+        using var output = new StringWriter();
+        using (var writer = CsvDocument.CreateWriter(output, options))
+        {
+            writer.WriteObject(new Dictionary<string, object?> { ["Name"] = "Ada", ["Value"] = null });
+        }
+
+        Assert.Equal("\"Name\";\"Value\"\n\"Ada\";\"NULL\"\n", output.ToString());
+        output.Write("open");
+    }
+
     [Theory]
     [InlineData(CsvCompressionType.None, false)]
     [InlineData(CsvCompressionType.GZip, false)]
@@ -195,7 +212,7 @@ public class CsvSaveApiTests
         try
         {
             File.WriteAllText(path, "earlier export");
-            var options = new CsvSaveOptions { MaxOutputBytes = 16, CompressionType = compression };
+            var options = new CsvWriterOptions { MaxOutputBytes = 16, CompressionType = compression };
             Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() =>
             {
                 using var writer = CsvDocument.CreateWriter(path, options);

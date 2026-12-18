@@ -502,3 +502,4 @@ static OfficeIMO.Csv.CsvWriterOptionsFluent.LeaveOpen(this OfficeIMO.Csv.CsvWrit
 static OfficeIMO.Csv.CsvWriterOptionsFluent.LossPolicy(this OfficeIMO.Csv.CsvWriterOptions! csvWriterOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Csv.CsvWriterOptions!
 static OfficeIMO.Csv.CsvWriterOptionsFluent.MaxOutputBytes(this OfficeIMO.Csv.CsvWriterOptions! csvWriterOptions, long value) -> OfficeIMO.Csv.CsvWriterOptions!
 static OfficeIMO.Csv.CsvWriterOptionsFluent.Progress(this OfficeIMO.Csv.CsvWriterOptions! csvWriterOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Csv.CsvWriterOptions!
+OfficeIMO.Csv.CsvWriterOptions.CsvWriterOptions(OfficeIMO.Csv.CsvSaveOptions! settings) -> void

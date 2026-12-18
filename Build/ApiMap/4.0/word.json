@@ -2476,6 +2476,41 @@
         "WordEffectiveFormatting.StrikethroughStyle"
       ],
       "replacement": "Assign a string such as `\"_blank\"` or `\"reportPane\"` to `TargetFrame`. Use null to clear it. Use the plural dimension properties for row and column preferences. `GridColumnWidths` describes the logical grid. Formatted runs expose the exact underline and strike-through styles."
+    },
+    {
+      "id": "word-writer-factory",
+      "title": "`WordDocument.CreateWriter` takes stream ownership from the options",
+      "action": "change",
+      "old": [
+        "WordDocument.CreateWriter(string, WordWriterOptions?, CancellationToken)",
+        "WordDocument.CreateWriter(Stream, WordWriterOptions?, bool leaveOpen, CancellationToken)"
+      ],
+      "new": [
+        "WordDocument.CreateWriter(string, WordWriterOptions?)",
+        "WordDocument.CreateWriter(Stream, WordWriterOptions?)",
+        "WordWriterOptions.LeaveOpen"
+      ],
+      "replacement": "`leaveOpen` moves to `WordWriterOptions.LeaveOpen`. The factory no longer takes a cancellation token; pass it to the writer calls (`WriteParagraph`, `Complete` and the rest), which already accept one.",
+      "example": {
+        "language": "csharp",
+        "before": "using var writer = WordDocument.CreateWriter(stream, options, leaveOpen: true, cancellationToken);",
+        "after": "options.LeaveOpen = true;\nusing var writer = WordDocument.CreateWriter(stream, options);"
+      }
+    },
+    {
+      "id": "word-part-saves-return-reports",
+      "title": "Image and embedded document saves return a report",
+      "action": "change",
+      "old": [
+        "WordImage.Save",
+        "WordImage.SaveAsync",
+        "WordEmbeddedDocument.Save",
+        "WordEmbeddedDocument.SaveAsync"
+      ],
+      "new": [
+        "OfficeConversionReport"
+      ],
+      "replacement": "`Save` returns an `OfficeConversionReport` and `SaveAsync` a `Task<OfficeConversionReport>` instead of `void` and `Task`, like every other save. Calls that ignore the result compile unchanged; method groups passed as `Action` or `Func<Task>` need a lambda."
     }
   ]
 }

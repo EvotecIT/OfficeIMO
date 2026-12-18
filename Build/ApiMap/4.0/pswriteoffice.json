@@ -1598,6 +1598,28 @@
         "New-OfficeVisioGallery"
       ],
       "replacement": "The command generated the sample Visio gallery rather than documents of your own. Build diagrams with `New-OfficeVisio`, or call `[OfficeIMO.Visio.VisioGallery]::Create($directory, $options)` from a script."
+    },
+    {
+      "id": "excel-uri-parameters-removed",
+      "title": "Excel commands no longer download workbooks",
+      "action": "remove",
+      "old": [
+        "Open-OfficeExcel -Uri",
+        "Import-OfficeExcel -Uri",
+        "Get-OfficeExcelTable -Uri",
+        "Get-OfficeExcelNamedRange -Uri",
+        "-AllowHttp",
+        "-AllowPrivateNetworkAddresses"
+      ],
+      "new": [
+        "-Path"
+      ],
+      "replacement": "Download the workbook first, then pass the file with `-Path`. `Add-OfficeExcelImage -Uri` is unchanged.",
+      "example": {
+        "language": "powershell",
+        "before": "Import-OfficeExcel -Uri 'https://example.com/report.xlsx'",
+        "after": "Invoke-WebRequest -Uri 'https://example.com/report.xlsx' -OutFile report.xlsx\nImport-OfficeExcel -Path report.xlsx"
+      }
     }
   ]
 }

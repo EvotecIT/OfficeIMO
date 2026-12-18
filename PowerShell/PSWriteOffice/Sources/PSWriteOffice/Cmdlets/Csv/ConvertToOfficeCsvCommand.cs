@@ -344,9 +344,9 @@ public sealed class ConvertToOfficeCsvCommand : PSCmdlet
         return quoting.RequoteRecord;
     }
 
-    private CsvSaveOptions CreateSaveOptions()
+    private CsvWriterOptions CreateSaveOptions()
     {
-        var options = new CsvSaveOptions
+        var options = new CsvWriterOptions
         {
             Delimiter = Delimiter.Length == 1 ? Delimiter[0] : ',',
             DelimiterText = Delimiter,

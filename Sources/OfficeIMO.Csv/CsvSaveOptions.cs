@@ -214,6 +214,35 @@ public partial class CsvSaveOptions : OfficeOutputOptions
         ValidateSaveSettings();
     }
 
+    /// <summary>Copies every save setting, including the output settings and <see cref="OfficeOutputOptions.OnReport"/>, to another instance.</summary>
+    internal void CopySaveSettingsTo(CsvSaveOptions target)
+    {
+        var source = (CsvSaveOptions)CloneCore();
+        source.CopyOutputOptionsTo(target);
+        target.OnReport = OnReport;
+        target.Delimiter = source.Delimiter;
+        target.DelimiterText = source.DelimiterText;
+        target.IncludeHeaderRow = source.IncludeHeaderRow;
+        target.Encoding = source.Encoding;
+        target.CompressionType = source.CompressionType;
+        target.CompressionLevel = source.CompressionLevel;
+        target.NullValue = source.NullValue;
+        target.DateTimeFormat = source.DateTimeFormat;
+        target.ConvertToUtc = source.ConvertToUtc;
+        target.Append = source.Append;
+        target.EscapeMode = source.EscapeMode;
+        target.WriteUnquotedFieldsLiterally = source.WriteUnquotedFieldsLiterally;
+        target.QuoteCharacter = source.QuoteCharacter;
+        target.EscapeCharacter = source.EscapeCharacter;
+        target.QuoteFields = source.QuoteFields;
+        target.ParallelProcessing = source.ParallelProcessing;
+        target._newLine = source._newLine;
+        target.HasExplicitNewLine = source.HasExplicitNewLine;
+        target._quoteMode = source._quoteMode;
+        target.HasExplicitQuoteMode = source.HasExplicitQuoteMode;
+        target.ConfiguredFormulaInjectionPolicy = source.ConfiguredFormulaInjectionPolicy;
+    }
+
     private protected void ValidateSaveSettings()
     {
         if (NewLine is null) throw new ArgumentException("NewLine cannot be null.", nameof(NewLine));

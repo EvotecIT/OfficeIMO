@@ -16,6 +16,24 @@ public sealed class CsvWriterOptions : CsvSaveOptions
     /// <summary>File, byte and text buffer size in bytes or characters. Defaults to 256 KiB.</summary>
     public int BufferSize { get; set; } = DefaultBufferSize;
 
+    /// <summary>Creates writer options with the defaults.</summary>
+    public CsvWriterOptions()
+    {
+    }
+
+    /// <summary>Creates writer options that start from existing save options, for example the CSV settings of a
+    /// conversion. The save options are copied, so later changes to either instance stay independent.</summary>
+    public CsvWriterOptions(CsvSaveOptions settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        if (settings is CsvWriterOptions writer)
+        {
+            LeaveOpen = writer.LeaveOpen;
+            BufferSize = writer.BufferSize;
+        }
+        settings.CopySaveSettingsTo(this);
+    }
+
     /// <summary>Creates an independent copy of these writer options.</summary>
     public new CsvWriterOptions Clone() => (CsvWriterOptions)CloneCore();
 
