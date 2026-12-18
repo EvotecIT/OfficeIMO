@@ -302,13 +302,13 @@ public sealed class PdfWatermarkWorkflowTests {
         second.ImageBytes = image;
         byte[] watermarked = PdfDocument.Load(Source()).Edited(copy => { copy.Stamp.Watermark(first); copy.Stamp.Watermark(second); }).ToBytes();
 
-        var exception = Assert.Throws<OfficeLimitExceededException>(() => PdfDocument.Load(watermarked).Stamp.ReadWatermarks(
+        var exception = Assert.Throws<OfficeLimitExceededException>(() => PdfDocument.Load(watermarked,
             new PdfLoadOptions {
                 Limits = new PdfReadLimits {
                     MaxDecodedStreamBytes = image.Length + 1024,
                     MaxTotalDecodedStreamBytes = image.Length + 1024
                 }
-            }));
+            }).Stamp.ReadWatermarks());
 
         Assert.Equal(nameof(PdfReadLimitKind.TotalDecodedStreamBytes), exception.LimitName);
     }
@@ -371,9 +371,9 @@ public sealed class PdfWatermarkWorkflowTests {
         }));
 
         var exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            PdfDocument.Load(source).Stamp.ReadWatermarks(new PdfLoadOptions {
+            PdfDocument.Load(source, new PdfLoadOptions {
                 Limits = new PdfReadLimits { MaxObjectNestingDepth = 2 }
-            }));
+            }).Stamp.ReadWatermarks());
 
         Assert.Equal(nameof(PdfReadLimitKind.ObjectNestingDepth), exception.LimitName);
     }

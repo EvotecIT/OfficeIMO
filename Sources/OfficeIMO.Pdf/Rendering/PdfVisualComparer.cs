@@ -9,7 +9,7 @@ public static class PdfVisualComparer {
     /// independent ordered page selections (<see cref="PdfVisualComparisonOptions.ExpectedPages"/> and
     /// <see cref="PdfVisualComparisonOptions.ActualPages"/>).
     /// </summary>
-    public static PdfVisualComparisonReport Compare(
+    internal static PdfVisualComparisonReport Compare(
         byte[] expectedPdf,
         byte[] actualPdf,
         OfficePageSelector? selector = null,
@@ -73,7 +73,7 @@ public static class PdfVisualComparer {
     }
 
     /// <summary>Compares any two one-based pages, including pages aligned after insertion or reordering.</summary>
-    public static PdfVisualPageComparison ComparePages(
+    internal static PdfVisualPageComparison ComparePages(
         byte[] expectedPdf,
         int expectedPageNumber,
         byte[] actualPdf,

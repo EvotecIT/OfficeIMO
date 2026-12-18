@@ -59,10 +59,10 @@ public partial class PdfPageImageRendererTests {
         Assert.Equal(nameof(PdfReadLimitKind.RenderDiagnostics), Assert.Throws<OfficeLimitExceededException>(() =>
             document.Reader.RenderCapabilityDiagnostics(1, renderOptions: strict)).LimitName);
         Assert.Equal(nameof(PdfReadLimitKind.RenderDiagnostics), Assert.Throws<OfficeLimitExceededException>(() =>
-            document.AssessRenderCompatibility(options: null, renderOptions: strict)).LimitName);
+            document.AssessRenderCompatibility(renderOptions: strict)).LimitName);
         Assert.Equal(2, document.Reader.RenderCapabilityDiagnostics(1, renderOptions: generous).Count);
         Assert.Equal(2, document.Render.CapabilityDiagnostics(1, generous).Count);
-        Assert.Equal(2, Assert.Single(document.AssessRenderCompatibility(options: null, renderOptions: generous).Pages).Diagnostics.Count);
+        Assert.Equal(2, Assert.Single(document.AssessRenderCompatibility(renderOptions: generous).Pages).Diagnostics.Count);
 
         Assert.Equal(nameof(PdfReadLimitKind.RenderDiagnostics), Assert.Throws<OfficeLimitExceededException>(() =>
             document.ToImages(new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg, MaxDiagnosticsPerPage = 1 })).LimitName);

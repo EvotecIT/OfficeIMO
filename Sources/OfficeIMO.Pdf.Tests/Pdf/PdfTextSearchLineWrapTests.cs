@@ -18,7 +18,7 @@ public sealed class PdfTextSearchLineWrapTests {
         };
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            PdfDocument.Load(pdf).TextEditor.Find("alpha", readOptions: options));
+            PdfDocument.Load(pdf, options).TextEditor.Find("alpha"));
 
         Assert.Equal(nameof(PdfReadLimitKind.TextSearchFlowComparisons), exception.LimitName);
         Assert.Equal(1, exception.Limit);
@@ -83,9 +83,9 @@ public sealed class PdfTextSearchLineWrapTests {
         Assert.Single(document.TextEditor.Find("automatic hyphenation works"));
         Assert.Single(document.TextEditor.Find("hyph-\nenation"));
         Assert.Single(document.TextEditor.Find("hyph-\nenation", new PdfTextSearchOptions { WholeWords = true }));
-        Assert.Single(document.TextEditor.Find("hyph-\nenation", readOptions: new PdfLoadOptions {
+        Assert.Single(PdfDocument.Load(document.ToBytes(), new PdfLoadOptions {
             Limits = new PdfReadLimits { MaxTextSearchMatches = 1 }
-        }));
+        }).TextEditor.Find("hyph-\nenation"));
     }
 
     [Theory]
@@ -203,11 +203,11 @@ public sealed class PdfTextSearchLineWrapTests {
         } };
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            PdfDocument.Load(pdf).TextEditor.Find("needle marker", readOptions: limits));
+            PdfDocument.Load(pdf, limits).TextEditor.Find("needle marker"));
         Assert.Equal(nameof(PdfReadLimitKind.TextSearchTableDetectionWork), exception.LimitName);
-        Assert.Single(PdfDocument.Load(pdf).TextEditor.Find("needle marker", readOptions: new PdfLoadOptions {
+        Assert.Single(PdfDocument.Load(pdf, new PdfLoadOptions {
             Limits = new PdfReadLimits { MaxTextSearchFlowComparisons = 1 }
-        }));
+        }).TextEditor.Find("needle marker"));
     }
 
     [Fact]
@@ -366,15 +366,14 @@ public sealed class PdfTextSearchLineWrapTests {
             "BT /F1 12 Tf 50 700 Td (alpha) Tj ET\n" +
             "BT /F1 12 Tf 250 700 Td (beta) Tj ET\n" +
             "BT /F1 12 Tf 450 700 Td (gamma) Tj ET\n");
-        PdfDocument document = PdfDocument.Load(pdf);
         var options = new PdfLoadOptions {
             Limits = new PdfReadLimits { MaxTextSearchFlowComparisons = 1 }
         };
+        PdfDocument document = PdfDocument.Load(pdf, options);
 
-        Assert.NotEmpty(document.Redactions.Search(new PdfRedactionSearchOptions().AddRegex("alpha"),
-            options: options).Areas);
+        Assert.NotEmpty(document.Redactions.Search(new PdfRedactionSearchOptions().AddRegex("alpha")).Areas);
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            document.Redactions.Search(new PdfRedactionSearchOptions().AddLiteral("alpha beta"), options: options));
+            document.Redactions.Search(new PdfRedactionSearchOptions().AddLiteral("alpha beta")));
         Assert.Equal(nameof(PdfReadLimitKind.TextSearchFlowComparisons), exception.LimitName);
         Assert.Equal(1, exception.Limit);
     }

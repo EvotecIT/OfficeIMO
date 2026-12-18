@@ -563,12 +563,11 @@ public class PdfImageEditorTests {
     [Fact]
     public void ImageValidationHonorsConfiguredDecodedStreamLimit() {
         byte[] source = BuildRawImagePdf(new string(' ', 96) + "q 40 0 0 20 20 30 cm /Im0 Do Q\n");
-        PdfDocument document = PdfDocument.Load(source);
-        PdfImagePlacement placement = Assert.Single(document.Images.GetPlacements());
+        PdfImagePlacement placement = Assert.Single(PdfDocument.Load(source).Images.GetPlacements());
         var options = new PdfLoadOptions { Limits = new PdfReadLimits { MaxDecodedStreamBytes = 64 } };
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            document.Images.Move(placement, 10D, 0D, readOptions: options));
+            PdfDocument.Load(source, options).Images.Move(placement, 10D, 0D));
 
         Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
     }
@@ -580,14 +579,13 @@ public class PdfImageEditorTests {
             "q 40 0 0 20 20 30 cm /Im0 Do Q\n",
             imageBytes: encodedImage,
             imageEntries: "/ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /ASCIIHexDecode");
-        PdfDocument document = PdfDocument.Load(source);
-        PdfImagePlacement placement = Assert.Single(document.Images.GetPlacements());
+        PdfImagePlacement placement = Assert.Single(PdfDocument.Load(source).Images.GetPlacements());
         var options = new PdfLoadOptions {
             Limits = new PdfReadLimits { MaxDecodedStreamBytes = 64 }
         };
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            document.Images.Move(placement, 10D, 0D, readOptions: options));
+            PdfDocument.Load(source, options).Images.Move(placement, 10D, 0D));
 
         Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
     }
@@ -608,8 +606,7 @@ public class PdfImageEditorTests {
         PdfImageEditResult result = document.Images.Move(
             Assert.Single(document.Images.GetPlacements()),
             10D,
-            0D,
-            readOptions: options);
+            0D);
 
         Assert.Single(result.Document.Images.GetPlacements());
     }
@@ -627,20 +624,19 @@ public class PdfImageEditorTests {
         PdfImageEditResult result = document.Images.Move(
             Assert.Single(document.Images.GetPlacements()),
             10D,
-            0D,
-            readOptions: options);
+            0D);
 
         Assert.Single(result.Document.Images.GetPlacements());
     }
 
     [Fact]
     public void ImageValidationBoundsDocumentWideRetainedContentSeparately() {
-        PdfDocument document = PdfDocument.Load(BuildSharedResourceLessFormImagePdf());
-        PdfImagePlacement placement = document.Images.GetPlacements().First();
+        byte[] source = BuildSharedResourceLessFormImagePdf();
+        PdfImagePlacement placement = PdfDocument.Load(source).Images.GetPlacements().First();
         var options = new PdfLoadOptions { Limits = new PdfReadLimits { MaxPageContentBytes = 100, MaxRetainedContentBytes = 40 } };
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            document.Images.Move(placement, 10D, 0D, readOptions: options));
+            PdfDocument.Load(source, options).Images.Move(placement, 10D, 0D));
 
         Assert.Equal(nameof(PdfReadLimitKind.RetainedContentBytes), exception.LimitName);
         Assert.Equal(40, exception.Limit);
@@ -649,12 +645,12 @@ public class PdfImageEditorTests {
 
     [Fact]
     public void ImageValidationAppliesContentByteBudgetPerPage() {
-        PdfDocument document = PdfDocument.Load(BuildSharedResourceLessFormImagePdf());
-        PdfImagePlacement placement = document.Images.GetPlacements().First();
+        byte[] source = BuildSharedResourceLessFormImagePdf();
+        PdfImagePlacement placement = PdfDocument.Load(source).Images.GetPlacements().First();
         var options = new PdfLoadOptions { Limits = new PdfReadLimits { MaxPageContentBytes = 45 } };
 
         NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
-            document.Images.Move(placement, 10D, 0D, readOptions: options));
+            PdfDocument.Load(source, options).Images.Move(placement, 10D, 0D));
 
         Assert.Contains("multiple content streams", exception.Message, StringComparison.OrdinalIgnoreCase);
     }

@@ -284,12 +284,9 @@ internal sealed partial class BrowserPdfToolService {
             MaxTotalPixels = 50_000_000,
             MaxTotalOutputBytes = 64L * 1024L * 1024L
         };
-        PdfVisualComparisonReport comparison = PdfVisualComparer.Compare(
-            expected.Bytes,
-            actual.Bytes,
-            options: options,
-            expectedReadOptions: BrowserPdfPolicy.CreateReadOptions(),
-            actualReadOptions: BrowserPdfPolicy.CreateReadOptions());
+        using PdfDocument expectedDocument = PdfDocument.Load(expected.Bytes, BrowserPdfPolicy.CreateReadOptions());
+        using PdfDocument actualDocument = PdfDocument.Load(actual.Bytes, BrowserPdfPolicy.CreateReadOptions());
+        PdfVisualComparisonReport comparison = expectedDocument.Proof.CompareVisual(actualDocument, options: options);
         string html = comparison.ToHtmlGallery($"{expected.Name} compared with {actual.Name}");
         bool hasDifferences = comparison.DifferentPageCount > 0 || comparison.StructuralDifferences.Count > 0;
         var artifact = new BrowserConversionArtifact(

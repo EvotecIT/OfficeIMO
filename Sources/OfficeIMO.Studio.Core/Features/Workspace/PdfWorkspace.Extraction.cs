@@ -59,7 +59,7 @@ internal sealed partial class PdfWorkspace {
             extracted.SaveAsync(output, cancellationToken:token).GetAwaiter().GetResult();
             byte[] saved = output.ToArray();
             using PdfDocument readback = PdfDocument.LoadOwned(saved, cancellationToken: token);
-            if (readback.Inspect(options: null, token).PageCount != pages.Length)
+            if (readback.Inspect(token).PageCount != pages.Length)
                 throw new InvalidDataException("The saved extraction does not contain the requested number of pages.");
             return saved;
         }, token).ConfigureAwait(false);

@@ -14,7 +14,7 @@ internal static partial class PdfWordConverter {
         if (pages.Count == 0) throw new InvalidOperationException("Select at least one PDF page for visual Word conversion.");
         WordDocument target = WordDocument.Create();
         try {
-            PdfCore.PdfDocumentInfo sourceInfo = source.Inspect(null, token);
+            PdfCore.PdfDocumentInfo sourceInfo = source.Inspect(token);
             int[] selectedPageNumbers = pages.Select(static page => page.PageNumber).ToArray();
             var selectedPageNumberSet = new HashSet<int>(selectedPageNumbers);
             PdfCore.PdfDocumentProperties sourceMetadata = source.Reader.Metadata();

@@ -62,10 +62,19 @@ public sealed class PdfRepairArtifactResult {
 /// <summary>Creates bounded repair artifacts only for defects the parser recovered explicitly.</summary>
 public static class PdfRepairArtifact {
     /// <summary>Normalizes recovered source defects, then proves strict reopen and structural preservation.</summary>
+    /// <remarks>The document is read with the settings it was loaded with, in lenient parsing mode, and is not changed.</remarks>
     public static PdfRepairArtifactResult Create(
+        PdfDocument document,
+        PdfRepairArtifactOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
+        options = PdfOperationCancellation.Bind(options, createWhenNull: true, cancellationToken);
+        Guard.NotNull(document, nameof(document));
+        return Create(document.GetBytesForOperation(cancellationToken), options, document.ReadOptions, cancellationToken);
+    }
+
+    internal static PdfRepairArtifactResult Create(
         byte[] pdf,
-        PdfRepairArtifactOptions? options = null,
-        PdfLoadOptions? readOptions = null, System.Threading.CancellationToken cancellationToken = default) {
+        PdfRepairArtifactOptions? options,
+        PdfLoadOptions? readOptions, System.Threading.CancellationToken cancellationToken = default) {
         options = PdfOperationCancellation.Bind(options, createWhenNull: true, cancellationToken);
         Guard.NotNull(pdf, nameof(pdf));
         PdfRepairArtifactOptions effective = options ?? new PdfRepairArtifactOptions();

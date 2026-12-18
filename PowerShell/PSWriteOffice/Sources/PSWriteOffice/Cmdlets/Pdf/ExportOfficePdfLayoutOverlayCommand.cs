@@ -43,10 +43,10 @@ public sealed partial class ExportOfficePdfLayoutOverlayCommand : OfficeCmdlet {
             if (OfficePath.AreEquivalent(item.Input, item.Output)) throw new PSArgumentException("PDF and overlay paths must differ.");
             if (!ShouldProcess(item.Output, "Export PDF layout overlay")) continue;
             using var document = PdfDocument.Load(item.Input, read);
-            var drawing = Format == OfficeImageExportFormat.Svg ? document.Render.LayoutDebugOverlay(Page, overlay, LayoutOptions, read) : null;
+            var drawing = Format == OfficeImageExportFormat.Svg ? document.Render.LayoutDebugOverlay(Page, overlay, LayoutOptions) : null;
             var bytes = Format == OfficeImageExportFormat.Svg
                 ? drawing!.ToImage(new OfficeImageExportOptions { Format = OfficeImageExportFormat.Svg, Scale = Scale }).Bytes
-                : document.Render.LayoutDebugOverlayPng(Page, Scale, overlay, LayoutOptions, read);
+                : document.Render.LayoutDebugOverlayPng(Page, Scale, overlay, LayoutOptions);
             var size = Format == OfficeImageExportFormat.Png ? OfficeImageReader.Identify(bytes, "overlay.png") : null;
             var result = new OfficeImageExportResult(Format, size?.Width ?? checked((int)Math.Ceiling(drawing!.Width * Scale)),
                 size?.Height ?? checked((int)Math.Ceiling(drawing!.Height * Scale)), bytes, $"Page {Page} layout", $"{item.Input}#page={Page}");

@@ -8,10 +8,14 @@ public static partial class PdfProvenance {
     private const string C2paMimeType = "application/c2pa";
 
     /// <summary>Inspects a bounded PDF for C2PA Manifest Store associated files.</summary>
-    public static OfficeProvenanceReport Inspect(
+    public static OfficeProvenanceReport Inspect(byte[] pdf, OfficeProvenanceOptions? options = null) =>
+        Inspect(pdf, options, readOptions: null);
+
+    /// <summary>Inspects with explicit PDF reader settings, such as a password, for OfficeIMO's own workflows.</summary>
+    internal static OfficeProvenanceReport Inspect(
         byte[] pdf,
-        OfficeProvenanceOptions? options = null,
-        PdfLoadOptions? readOptions = null) {
+        OfficeProvenanceOptions? options,
+        PdfLoadOptions? readOptions) {
         return InspectCore(pdf, options, readOptions, out _, out _, out _);
     }
 
@@ -59,10 +63,13 @@ public static partial class PdfProvenance {
     }
 
     /// <summary>Inspects a bounded PDF file.</summary>
-    public static OfficeProvenanceReport InspectFile(
+    public static OfficeProvenanceReport InspectFile(string path, OfficeProvenanceOptions? options = null) =>
+        InspectFile(path, options, readOptions: null);
+
+    internal static OfficeProvenanceReport InspectFile(
         string path,
-        OfficeProvenanceOptions? options = null,
-        PdfLoadOptions? readOptions = null) {
+        OfficeProvenanceOptions? options,
+        PdfLoadOptions? readOptions) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         options ??= new OfficeProvenanceOptions();
         byte[] pdf = ReadBounded(path, options.MaxAssetBytes, options.CancellationToken);
@@ -73,10 +80,13 @@ public static partial class PdfProvenance {
     /// Removes selected structurally valid C2PA associated files and AI source declarations (XMP digital source types and generator
     /// fields, AI generator names in the Info dictionary, and carriers inside JPEG images) through one verified full rewrite.
     /// </summary>
-    public static OfficeProvenanceRemovalResult Remove(
+    public static OfficeProvenanceRemovalResult Remove(byte[] pdf, OfficeProvenanceRemovalOptions? options = null) =>
+        Remove(pdf, options, readOptions: null);
+
+    internal static OfficeProvenanceRemovalResult Remove(
         byte[] pdf,
-        OfficeProvenanceRemovalOptions? options = null,
-        PdfLoadOptions? readOptions = null) =>
+        OfficeProvenanceRemovalOptions? options,
+        PdfLoadOptions? readOptions) =>
         Remove(pdf, options, readOptions, alwaysRemoveAttachedManifests: false);
 
     /// <summary>Removes provenance; see the public overload.</summary>
@@ -233,16 +243,12 @@ public static partial class PdfProvenance {
         PdfReadDocument.Open(pdf, readOptions, cancellationToken);
 
     /// <summary>Removes selected provenance and atomically writes the resulting PDF.</summary>
-    public static OfficeProvenanceRemovalResult RemoveFile(
-        string inputPath,
-        string outputPath,
-        OfficeProvenanceRemovalOptions? options = null,
-        PdfLoadOptions? readOptions = null) {
+    public static OfficeProvenanceRemovalResult RemoveFile(string inputPath, string outputPath, OfficeProvenanceRemovalOptions? options = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(inputPath);
         ArgumentException.ThrowIfNullOrWhiteSpace(outputPath);
         options ??= new OfficeProvenanceRemovalOptions();
         byte[] pdf = ReadBounded(inputPath, options.Limits.MaxAssetBytes, options.Limits.CancellationToken);
-        OfficeProvenanceRemovalResult result = Remove(pdf, options, readOptions);
+        OfficeProvenanceRemovalResult result = Remove(pdf, options);
         OfficeFileCommit.WriteAllBytes(Path.GetFullPath(outputPath), result.ToArray());
         return result;
     }

@@ -6,8 +6,8 @@ public sealed class PdfDocumentAttachments {
     private readonly PdfDocument _document;
     internal PdfDocumentAttachments(PdfDocument document) { _document = document; }
     /// <summary>Extracts every embedded or associated file payload.</summary>
-    public IReadOnlyList<PdfExtractedAttachment> Extract(PdfLoadOptions? readOptions = null) =>
-        _document.Reader.Attachments(readOptions);
+    public IReadOnlyList<PdfExtractedAttachment> Extract() =>
+        _document.Reader.Attachments(null);
     /// <summary>Extracts one selected attachment without decoding unrelated payloads.</summary>
 #pragma warning disable RS0026 // Renamed limit parameters keep the existing overload set.
     public PdfExtractedAttachment Extract(PdfAttachmentInfo attachment, long maxDecodedBytes,

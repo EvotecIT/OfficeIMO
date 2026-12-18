@@ -110,7 +110,7 @@ public sealed class PdfAnnotationReviewCatalog {
     public int OrphanedReplyCount { get; }
 
     /// <summary>Reads all annotations and builds their reply threads.</summary>
-    public static PdfAnnotationReviewCatalog Read(
+    internal static PdfAnnotationReviewCatalog Read(
         byte[] pdf,
         PdfLoadOptions? readOptions = null,
         PdfAnnotationReviewCatalogOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
@@ -222,9 +222,9 @@ public sealed class PdfAnnotationReviewCatalog {
 }
 
 /// <summary>High-level annotation reply and review-state operations.</summary>
-public static class PdfAnnotationReviewEditor {
+internal static class PdfAnnotationReviewEditor {
     /// <summary>Adds a Text annotation reply whose /IRT points to an existing indirect annotation.</summary>
-    public static PdfAnnotationEditResult AddReply(
+    internal static PdfAnnotationEditResult AddReply(
         byte[] pdf,
         int parentObjectNumber,
         string contents,
@@ -276,7 +276,7 @@ public static class PdfAnnotationReviewEditor {
     }
 
     /// <summary>Sets a standard review state on one indirect annotation and validates readback.</summary>
-    public static PdfAnnotationEditResult SetState(byte[] pdf, int annotationObjectNumber, PdfAnnotationReviewState state, PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Auto, bool allowResidualDataInAppendOnly = false, PdfLoadOptions? readOptions = null, CancellationToken cancellationToken = default) {
+    internal static PdfAnnotationEditResult SetState(byte[] pdf, int annotationObjectNumber, PdfAnnotationReviewState state, PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Auto, bool allowResidualDataInAppendOnly = false, PdfLoadOptions? readOptions = null, CancellationToken cancellationToken = default) {
         return PdfAnnotationEditor.UpdateAnnotation(pdf, annotationObjectNumber, new PdfAnnotationUpdateOptions {
             CancellationToken = cancellationToken,
             ReviewState = state,

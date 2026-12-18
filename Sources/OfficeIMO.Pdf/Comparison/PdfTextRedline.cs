@@ -11,7 +11,7 @@ namespace OfficeIMO.Pdf;
 /// Words are read in reading order from every page, so edits are found across line and page breaks and reflowed text
 /// is not reported as changed. Insertions and replacements get highlights; deletions get a caret at the point where the text was removed.
 /// Replacements, deletions and moves carry the old text in their pop-up note. Page content is not changed.
-/// This compares extracted text only; use <see cref="PdfVisualComparer"/> for rendered appearance.
+/// This compares extracted text only; use <see cref="PdfDocumentProof.CompareVisual"/> for rendered appearance.
 /// </remarks>
 public static class PdfTextRedline {
     /// <summary>Compares two PDFs and returns the annotated new PDF and the change list.</summary>
@@ -20,14 +20,28 @@ public static class PdfTextRedline {
     /// <param name="options">Comparison and annotation settings.</param>
     /// <param name="cancellationToken">Cancels the comparison.</param>
     /// <exception cref="ArgumentException">A PDF has no extractable text, for example a scan without a text layer.</exception>
-    public static PdfTextRedlineResult Compare(byte[] oldPdf, byte[] newPdf, PdfTextRedlineOptions? options = null, CancellationToken cancellationToken = default) {
+    /// <remarks>Each document is read with the settings it was loaded with; neither document is changed. When
+    /// <see cref="PdfTextRedlineOptions.OldName"/> or <see cref="PdfTextRedlineOptions.NewName"/> is not set, the file
+    /// name a document was loaded from is used.</remarks>
+    public static PdfTextRedlineResult Compare(PdfDocument oldPdf, PdfDocument newPdf, PdfTextRedlineOptions? options = null, CancellationToken cancellationToken = default) {
         Guard.NotNull(oldPdf, nameof(oldPdf));
         Guard.NotNull(newPdf, nameof(newPdf));
         options ??= new PdfTextRedlineOptions();
         options.Validate();
+        if ((options.OldName is null && oldPdf.FilePath is not null) || (options.NewName is null && newPdf.FilePath is not null)) {
+            options = options.Clone();
+            options.OldName ??= oldPdf.FilePath is null ? null : Path.GetFileName(oldPdf.FilePath);
+            options.NewName ??= newPdf.FilePath is null ? null : Path.GetFileName(newPdf.FilePath);
+        }
 
-        PdfRedlineText oldText = PdfRedlineText.Read(oldPdf, options.OldReadOptions, nameof(oldPdf), "old", cancellationToken);
-        PdfRedlineText newText = PdfRedlineText.Read(newPdf, options.NewReadOptions, nameof(newPdf), "new", cancellationToken);
+        return Compare(oldPdf.GetBytesForOperation(cancellationToken), oldPdf.ReadOptions,
+            newPdf.GetBytesForOperation(cancellationToken), newPdf.ReadOptions, options, cancellationToken);
+    }
+
+    private static PdfTextRedlineResult Compare(byte[] oldPdf, PdfLoadOptions oldReadOptions, byte[] newPdf, PdfLoadOptions newReadOptions,
+        PdfTextRedlineOptions options, CancellationToken cancellationToken) {
+        PdfRedlineText oldText = PdfRedlineText.Read(oldPdf, oldReadOptions, nameof(oldPdf), "old", cancellationToken);
+        PdfRedlineText newText = PdfRedlineText.Read(newPdf, newReadOptions, nameof(newPdf), "new", cancellationToken);
 
         var diffOptions = new OfficeDiffOptions {
             Algorithm = options.Algorithm,
@@ -55,24 +69,10 @@ public static class PdfTextRedline {
         if (annotations.Count == 0) {
             output = (byte[])newPdf.Clone();
         } else {
-            output = PdfAnnotationEditor.AddAnnotations(newPdf, annotations, options.NewReadOptions, PdfMutationExecutionPreference.Auto, cancellationToken).Bytes;
+            output = PdfAnnotationEditor.AddAnnotations(newPdf, annotations, newReadOptions, PdfMutationExecutionPreference.Auto, cancellationToken).Bytes;
         }
 
         return new PdfTextRedlineResult(output, changeSet, annotations.Count, annotationLimitReached, options.IgnoreCase, oldText.PlainText, newText.PlainText);
-    }
-
-    /// <summary>Compares two PDF files and returns the annotated new PDF and the change list.</summary>
-    public static PdfTextRedlineResult CompareFiles(string oldPath, string newPath, PdfTextRedlineOptions? options = null, CancellationToken cancellationToken = default) {
-        Guard.NotNullOrWhiteSpace(oldPath, nameof(oldPath));
-        Guard.NotNullOrWhiteSpace(newPath, nameof(newPath));
-        options ??= new PdfTextRedlineOptions();
-        if (options.OldName is null || options.NewName is null) {
-            options = options.Clone();
-            options.OldName ??= Path.GetFileName(oldPath);
-            options.NewName ??= Path.GetFileName(newPath);
-        }
-
-        return Compare(File.ReadAllBytes(oldPath), File.ReadAllBytes(newPath), options, cancellationToken);
     }
 
     // The limit counts changes, not annotations: a change across a page break gets one highlight per page.
@@ -237,12 +237,6 @@ public sealed class PdfTextRedlineOptions {
     /// <summary>Caret colour for deletions. The default is red.</summary>
     public IReadOnlyList<double> DeletionColor { get; set; } = new[] { 0.85D, 0.1D, 0.1D };
 
-    /// <summary>Read limits or credentials for the old PDF.</summary>
-    public PdfLoadOptions? OldReadOptions { get; set; }
-
-    /// <summary>Read limits or credentials for the new PDF.</summary>
-    public PdfLoadOptions? NewReadOptions { get; set; }
-
     internal PdfTextRedlineOptions Clone() => (PdfTextRedlineOptions)MemberwiseClone();
 
     internal void Validate() {
@@ -264,7 +258,7 @@ public sealed class PdfTextRedlineOptions {
     }
 }
 
-/// <summary>Result of <see cref="PdfTextRedline.Compare(byte[], byte[], PdfTextRedlineOptions?, CancellationToken)"/>.</summary>
+/// <summary>Result of <see cref="PdfTextRedline.Compare(PdfDocument, PdfDocument, PdfTextRedlineOptions?, CancellationToken)"/>.</summary>
 public sealed class PdfTextRedlineResult {
     private readonly bool _ignoreCase;
 

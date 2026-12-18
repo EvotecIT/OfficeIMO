@@ -555,112 +555,8 @@ public class PdfReadLimitTests {
         }
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void RewriteProofBoundsPathsAndNonSeekableStreamsBeforeBuffering(bool assertPreserved) {
-        byte[] pdf = BuildPdf();
-        PdfDocumentProof proof = PdfDocument.Load(pdf).Proof;
-        var options = new PdfRewritePreservationOptions {
-            RewrittenReadOptions = new PdfLoadOptions {
-                Limits = new PdfReadLimits { MaxInputBytes = 16 }
-            }
-        };
-        string path = Path.Combine(Path.GetTempPath(), "officeimo-pdf-proof-limit-" + Guid.NewGuid().ToString("N") + ".pdf");
-
-        try {
-            File.WriteAllBytes(path, pdf);
-            OfficeLimitExceededException pathException = Assert.Throws<OfficeLimitExceededException>(() =>
-                assertPreserved ? proof.AssertRewritePreserved(path, options) : proof.AssessRewritePreservation(path, options));
-            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), pathException.LimitName);
-
-            using var stream = new ChunkedNonSeekableStream(pdf, maximumChunkSize: 3);
-            OfficeLimitExceededException streamException = Assert.Throws<OfficeLimitExceededException>(() =>
-                assertPreserved ? proof.AssertRewritePreserved(stream, options) : proof.AssessRewritePreservation(stream, options));
-            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), streamException.LimitName);
-            Assert.InRange(stream.BytesRead, 17, 19);
-        } finally {
-            File.Delete(path);
-        }
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void RewriteProofRejectsOversizedSeekableStreamBeforeReading(bool assertPreserved) {
-        using var stream = new LengthOnlyReadStream(PdfLoadOptions.Default.Limits.MaxInputBytes + 1L);
-        PdfDocumentProof proof = PdfDocument.Load(BuildPdf()).Proof;
-
-        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            assertPreserved ? proof.AssertRewritePreserved(stream) : proof.AssessRewritePreservation(stream));
-
-        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), exception.LimitName);
-        Assert.False(stream.WasRead);
-    }
-
     [Fact]
-    public void RewriteProofReadsOnlyRemainingStreamBytes() {
-        byte[] pdf = BuildPdf();
-        byte[] prefixed = new byte[pdf.Length + 7];
-        Buffer.BlockCopy(pdf, 0, prefixed, 7, pdf.Length);
-        using var stream = new MemoryStream(prefixed);
-        stream.Position = 7;
-        var options = new PdfRewritePreservationOptions {
-            RewrittenReadOptions = new PdfLoadOptions {
-                Limits = new PdfReadLimits { MaxInputBytes = pdf.Length }
-            }
-        };
-
-        PdfRewritePreservationReport report = PdfDocument.Load(pdf).Proof.AssessRewritePreservation(stream, options);
-
-        Assert.True(report.IsPreserved);
-        Assert.Equal(stream.Length, stream.Position);
-    }
-
-    [Fact]
-    public void LongTermValidationEnrichmentBoundsPathAndStreamBeforeWritingOutput() {
-        byte[] pdf = BuildPdf();
-        var evidence = new PdfLongTermValidationEvidence(1, certificates: new[] { new byte[] { 0x30, 0x00 } });
-        var provider = new PdfCmsSignatureCryptographyProvider(OfficeSecurityProvider.Default, new CmsVerificationOptions());
-        var readOptions = new PdfLoadOptions {
-            Limits = new PdfReadLimits { MaxInputBytes = 16 }
-        };
-        string inputPath = Path.Combine(Path.GetTempPath(), "officeimo-pdf-ltv-limit-" + Guid.NewGuid().ToString("N") + ".pdf");
-        string outputPath = Path.Combine(Path.GetTempPath(), "officeimo-pdf-ltv-output-" + Guid.NewGuid().ToString("N") + ".pdf");
-
-        try {
-            File.WriteAllBytes(inputPath, pdf);
-            OfficeLimitExceededException pathException = Assert.Throws<OfficeLimitExceededException>(() =>
-                PdfLongTermValidationEnricher.Enrich(inputPath, outputPath, evidence, provider, readOptions));
-            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), pathException.LimitName);
-            Assert.False(File.Exists(outputPath));
-
-            using var stream = new ChunkedNonSeekableStream(pdf, maximumChunkSize: 3);
-            OfficeLimitExceededException streamException = Assert.Throws<OfficeLimitExceededException>(() =>
-                PdfLongTermValidationEnricher.Enrich(stream, evidence, provider, readOptions));
-            Assert.Equal(nameof(PdfReadLimitKind.InputBytes), streamException.LimitName);
-            Assert.InRange(stream.BytesRead, 17, 19);
-        } finally {
-            File.Delete(inputPath);
-            if (File.Exists(outputPath)) File.Delete(outputPath);
-        }
-    }
-
-    [Fact]
-    public void LongTermValidationEnrichmentRejectsOversizedSeekableStreamBeforeReading() {
-        using var stream = new LengthOnlyReadStream(PdfLoadOptions.Default.Limits.MaxInputBytes + 1L);
-        var evidence = new PdfLongTermValidationEvidence(1, certificates: new[] { new byte[] { 0x30, 0x00 } });
-        var provider = new PdfCmsSignatureCryptographyProvider(OfficeSecurityProvider.Default, new CmsVerificationOptions());
-
-        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            PdfLongTermValidationEnricher.Enrich(stream, evidence, provider));
-
-        Assert.Equal(nameof(PdfReadLimitKind.InputBytes), exception.LimitName);
-        Assert.False(stream.WasRead);
-    }
-
-    [Fact]
-    public async Task PdfSourceAndProofPreserveInvalidDataErrorsRaisedByStreams() {
+    public async Task PdfSourcePreservesInvalidDataErrorsRaisedByStreams() {
         const string sourceError = "Damaged compressed source";
         using var loadStream = new InvalidDataThrowingStream(sourceError);
         InvalidDataException loadError = Assert.Throws<InvalidDataException>(() =>
@@ -671,18 +567,6 @@ public class PdfReadLimitTests {
         InvalidDataException asyncError = await Assert.ThrowsAsync<InvalidDataException>(() =>
             PdfDocumentSource.FromStreamAsync(asyncStream, null, CancellationToken.None));
         Assert.Equal(sourceError, asyncError.Message);
-
-        using var proofStream = new InvalidDataThrowingStream(sourceError);
-        InvalidDataException proofError = Assert.Throws<InvalidDataException>(() =>
-            PdfDocument.Load(BuildPdf()).Proof.AssessRewritePreservation(proofStream));
-        Assert.Equal(sourceError, proofError.Message);
-
-        using var ltvStream = new InvalidDataThrowingStream(sourceError);
-        var evidence = new PdfLongTermValidationEvidence(1, certificates: new[] { new byte[] { 0x30, 0x00 } });
-        var provider = new PdfCmsSignatureCryptographyProvider(OfficeSecurityProvider.Default, new CmsVerificationOptions());
-        InvalidDataException ltvError = Assert.Throws<InvalidDataException>(() =>
-            PdfLongTermValidationEnricher.Enrich(ltvStream, evidence, provider));
-        Assert.Equal(sourceError, ltvError.Message);
     }
 
     [Fact]

@@ -56,7 +56,7 @@ public sealed class PdfStampCmdletWorkflowTests : IDisposable {
 
         byte[] stamped = File.ReadAllBytes(output);
         string id = Assert.Single(PdfDocument.Load(stamped).Stamp.ReadWatermarks()).Id;
-        double TextHeight(int page) => PdfPageInteractionMap.Create(stamped, page).Regions.Where(region => region.WatermarkId == id).Max(region => Math.Abs(region.Quad.Height));
+        double TextHeight(int page) => PdfDocument.Load(stamped).Render.Interactions(page).Regions.Where(region => region.WatermarkId == id).Max(region => Math.Abs(region.Quad.Height));
         Assert.Equal(TextHeight(1), TextHeight(2), 1);
     }
 

@@ -33,10 +33,10 @@ public partial class PdfPageImageRendererTests {
         });
 
         OfficeLimitExceededException diagnosticException = Assert.Throws<OfficeLimitExceededException>(() =>
-            PdfDocument.Load(pdf).AssessRenderCompatibility(new PdfLoadOptions
+            PdfDocument.Load(pdf, new PdfLoadOptions
             {
                 Limits = new PdfReadLimits { MaxContentNestingDepth = 1 }
-            }));
+            }).AssessRenderCompatibility());
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => document.Pages[0].ToDrawing());
 
         Assert.Equal(nameof(PdfReadLimitKind.ContentNestingDepth), diagnosticException.LimitName);
@@ -117,10 +117,10 @@ public partial class PdfPageImageRendererTests {
 
     private static void AssertNestedAuxiliarySurfaceLimit(byte[] pdf) {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            PdfDocument.Load(pdf).AssessRenderCompatibility(new PdfLoadOptions
+            PdfDocument.Load(pdf, new PdfLoadOptions
             {
                 Limits = new PdfReadLimits { MaxContentNestingDepth = 1 }
-            }));
+            }).AssessRenderCompatibility());
 
         Assert.Equal(nameof(PdfReadLimitKind.ContentNestingDepth), exception.LimitName);
         Assert.Equal(1, exception.Limit);
@@ -132,7 +132,7 @@ public partial class PdfPageImageRendererTests {
             Limits = new PdfReadLimits { MaxContentNestingDepth = 1 }
         };
 
-        _ = PdfDocument.Load(pdf).AssessRenderCompatibility(options);
+        _ = PdfDocument.Load(pdf, options).AssessRenderCompatibility();
         OfficeDrawing drawing = PdfReadDocument.Open(pdf, options).Pages[0].ToDrawing();
 
         Assert.NotEmpty(drawing.Elements);
@@ -144,7 +144,7 @@ public partial class PdfPageImageRendererTests {
         };
 
         OfficeLimitExceededException diagnosticException = Assert.Throws<OfficeLimitExceededException>(() =>
-            PdfDocument.Load(pdf).AssessRenderCompatibility(options));
+            PdfDocument.Load(pdf, options).AssessRenderCompatibility());
         OfficeLimitExceededException drawingException = Assert.Throws<OfficeLimitExceededException>(() =>
             PdfReadDocument.Open(pdf, options).Pages[0].ToDrawing());
 

@@ -82,9 +82,9 @@ public partial class PdfTextEditorTests {
         var options = new PdfLoadOptions { Limits = new PdfReadLimits { MaxTextSearchMatches = 2 } };
 
         OfficeLimitExceededException findException = Assert.Throws<OfficeLimitExceededException>(() =>
-            PdfDocument.Load(source).TextEditor.Find("a", new PdfTextSearchOptions { MatchCase = true }, options));
+            PdfDocument.Load(source, options).TextEditor.Find("a", new PdfTextSearchOptions { MatchCase = true }));
         OfficeLimitExceededException replaceException = Assert.Throws<OfficeLimitExceededException>(() =>
-            PdfDocument.Load(source).TextEditor.ReplaceAll("a", "b", new PdfTextSearchOptions { MatchCase = true }, readOptions: options));
+            PdfDocument.Load(source, options).TextEditor.ReplaceAll("a", "b", new PdfTextSearchOptions { MatchCase = true }));
 
         Assert.Equal(nameof(PdfReadLimitKind.TextSearchMatches), findException.LimitName);
         Assert.Equal(nameof(PdfReadLimitKind.TextSearchMatches), replaceException.LimitName);
@@ -750,11 +750,10 @@ public partial class PdfTextEditorTests {
         };
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            PdfDocument.Load(source).TextEditor.ReplaceAll(
+            PdfDocument.Load(source, readOptions).TextEditor.ReplaceAll(
                 "cat",
                 new string('x', 300),
-                new PdfTextSearchOptions { MatchCase = true },
-                readOptions: readOptions));
+                new PdfTextSearchOptions { MatchCase = true }));
 
         Assert.Equal(nameof(PdfReadLimitKind.DecodedStreamBytes), exception.LimitName);
         Assert.True(exception.Actual > exception.Limit);
@@ -827,7 +826,7 @@ public partial class PdfTextEditorTests {
         var readOptions = new PdfLoadOptions { Limits = new PdfReadLimits { MaxContentOperations = 321 } };
         PdfTextMatch match = Assert.Single(PdfDocument.Load(source).TextEditor.Find("scaled", new PdfTextSearchOptions { MatchCase = true }));
 
-        PdfTextEditResult result = PdfDocument.Load(source).TextEditor.ReplaceAll("scaled", "updated", readOptions: readOptions);
+        PdfTextEditResult result = PdfDocument.Load(source, readOptions).TextEditor.ReplaceAll("scaled", "updated");
         PdfTextMatch updated = Assert.Single(result.Document.TextEditor.Find("updated", new PdfTextSearchOptions { MatchCase = true }));
         PdfPipelineStep mutation = Assert.Single(result.Document.Pipeline.Steps, static step => step.Kind == PdfPipelineStepKind.Mutation);
 

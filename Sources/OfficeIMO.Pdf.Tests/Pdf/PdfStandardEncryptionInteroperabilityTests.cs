@@ -200,7 +200,7 @@ public sealed class PdfStandardEncryptionInteroperabilityTests {
         Assert.Contains("Attachments only R6", Text(pdf, new PdfLoadOptions()), StringComparison.Ordinal);
         Assert.Equal(OfficePasswordFailureReason.Required, Assert.Throws<OfficePasswordException>(() => PdfDocument.Load(pdf).Attachments.Extract()).Reason);
         var options = new PdfLoadOptions { Password = "open" };
-        PdfExtractedAttachment attachment = Assert.Single(PdfDocument.Load(pdf, options).Attachments.Extract(options));
+        PdfExtractedAttachment attachment = Assert.Single(PdfDocument.Load(pdf, options).Attachments.Extract());
         Assert.Equal("Attachment secret", System.Text.Encoding.ASCII.GetString(attachment.Bytes));
     }
 
@@ -221,7 +221,7 @@ public sealed class PdfStandardEncryptionInteroperabilityTests {
         var options = new PdfLoadOptions { Password = "open" };
         byte[] rewritten = PdfDocument.Load(Fixture("r6-embedded-files-only.pdf"), options).Pages.Extract(OfficePageSelector.From(1)).ToBytes();
 
-        PdfExtractedAttachment attachment = Assert.Single(PdfDocument.Load(rewritten, options).Attachments.Extract(options));
+        PdfExtractedAttachment attachment = Assert.Single(PdfDocument.Load(rewritten, options).Attachments.Extract());
         Assert.Equal("Attachment secret", System.Text.Encoding.ASCII.GetString(attachment.Bytes));
         // The rewrite keeps embedded-file-only encryption: pages read without the password, attachments do not.
         Assert.Contains("Attachments only R6", Text(rewritten, new PdfLoadOptions()), StringComparison.Ordinal);

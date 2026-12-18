@@ -3,10 +3,13 @@ namespace OfficeIMO.Pdf;
 public sealed partial class PdfDocument {
     /// <summary>
     /// Inspects authenticated page geometry and permissions for viewing without decoding logical page content
-    /// and without requiring content-copy permission. Use <see cref="Read"/> or <see cref="Inspect"/> for content
+    /// and without requiring content-copy permission. Use <see cref="Read"/> or <see cref="Inspect(CancellationToken)"/> for content
     /// and catalog facts. This does not change mutation or extraction policy.
     /// </summary>
-    public PdfDocumentViewInfo InspectForViewing(PdfLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public PdfDocumentViewInfo InspectForViewing(CancellationToken cancellationToken = default) =>
+        InspectForViewing(ReadOptions, cancellationToken);
+
+    internal PdfDocumentViewInfo InspectForViewing(PdfLoadOptions? options, CancellationToken cancellationToken = default) {
         var snapshot = GetReadSnapshot(options, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         PdfReadDocument document = snapshot.Document;

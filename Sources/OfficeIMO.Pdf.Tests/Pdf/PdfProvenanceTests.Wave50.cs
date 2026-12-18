@@ -45,7 +45,7 @@ public sealed partial class PdfProvenanceTests {
         var readOptions = new PdfLoadOptions { Password = "owner" };
 
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
-            PdfProvenance.Remove(encrypted, readOptions: readOptions));
+            PdfProvenance.Remove(encrypted, null, readOptions));
 
         Assert.Contains("encryption", exception.Message, StringComparison.OrdinalIgnoreCase);
     }

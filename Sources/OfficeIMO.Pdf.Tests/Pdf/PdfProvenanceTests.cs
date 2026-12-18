@@ -313,7 +313,8 @@ public sealed partial class PdfProvenanceTests {
 
         OfficeProvenanceReport report = PdfProvenance.Inspect(
             deeplyLinked,
-            readOptions: new PdfLoadOptions {
+            null,
+            new PdfLoadOptions {
                 Limits = new PdfReadLimits { MaxObjectParsingTime = TimeSpan.FromMinutes(2) }
             });
 
@@ -414,7 +415,7 @@ public sealed partial class PdfProvenanceTests {
         var readOptions = new PdfLoadOptions { Limits = new PdfReadLimits { MaxAnnotationsPerPage = 1 } };
 
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
-            PdfProvenance.Inspect(withAnnotations, readOptions: readOptions));
+            PdfProvenance.Inspect(withAnnotations, null, readOptions));
 
         Assert.Contains("annotation", exception.Message, StringComparison.OrdinalIgnoreCase);
     }

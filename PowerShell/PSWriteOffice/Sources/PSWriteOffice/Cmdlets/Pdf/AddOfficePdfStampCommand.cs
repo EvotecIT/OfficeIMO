@@ -56,7 +56,7 @@ public sealed partial class AddOfficePdfStampCommand : PSCmdlet, IDisposable {
         foreach (var document in _documents) {
             _stop.Token.ThrowIfCancellationRequested();
             if (!ShouldProcess("PDF document", "Add " + mode.ToLowerInvariant() + " stamp")) continue;
-            Stamp(document, mode, null);
+            Stamp(document, mode);
             if (PassThru.IsPresent) WriteObject(document);
         }
         if (_files.Count == 0) return;
@@ -66,15 +66,15 @@ public sealed partial class AddOfficePdfStampCommand : PSCmdlet, IDisposable {
             _stop.Token.ThrowIfCancellationRequested();
             if (!ShouldProcess(item.Output, "Save PDF with " + mode.ToLowerInvariant() + " stamp")) continue;
             using var source = PdfDocument.Load(item.Input, read, _stop.Token);
-            Stamp(source, mode, read);
+            Stamp(source, mode);
             source.Save(item.Output, new PdfSaveOptions { FileConflict = NoClobber.IsPresent ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace }, _stop.Token);
             if (PassThru.IsPresent) WriteObject(new FileInfo(item.Output));
         }
     }
-    private void Stamp(PdfDocument document, string mode, PdfLoadOptions? read) {
+    private void Stamp(PdfDocument document, string mode) {
         // Behind content without a position is a watermark centered on each page.
         if (Behind.IsPresent && X is null && Y is null && mode is "Text" or "Image") {
-            Watermark(document, mode, read);
+            Watermark(document, mode);
             return;
         }
         if (mode == "Text") {
@@ -82,14 +82,14 @@ public sealed partial class AddOfficePdfStampCommand : PSCmdlet, IDisposable {
                 BehindContent = Behind.IsPresent, Opacity = Opacity };
             if (Size.HasValue) options.FontSize = Size.Value;
             if (Color.HasValue) options.Color = Color.Value;
-            if (Page != null) options.PageNumbers = Page.Resolve(document.GetPageLayouts(read, _stop.Token).Count).ToArray();
+            if (Page != null) options.PageNumbers = Page.Resolve(document.GetPageLayouts(_stop.Token).Count).ToArray();
             document.Stamp.Text(Text!, options, _stop.Token);
             return;
         }
         if (mode == "Image") {
             var options = new PdfImageStampOptions { X = X, Y = Y, Width = Width, Height = Height,
                 RotationDegrees = Rotation, BehindContent = Behind.IsPresent, Opacity = Opacity };
-            if (Page != null) options.PageNumbers = Page.Resolve(document.GetPageLayouts(read, _stop.Token).Count).ToArray();
+            if (Page != null) options.PageNumbers = Page.Resolve(document.GetPageLayouts(_stop.Token).Count).ToArray();
             string image = ResolveOne(ImagePath!);
             using var stream = File.OpenRead(image);
             document.Stamp.Image(stream, options, _stop.Token);
@@ -119,8 +119,8 @@ public sealed partial class AddOfficePdfStampCommand : PSCmdlet, IDisposable {
         if (Behind.IsPresent) document.Stamp.UnderlayPage(path, overlay, _stop.Token);
         else document.Stamp.OverlayPage(path, overlay, _stop.Token);
     }
-    private void Watermark(PdfDocument document, string mode, PdfLoadOptions? read) {
-        var layouts = document.GetPageLayouts(read, _stop.Token);
+    private void Watermark(PdfDocument document, string mode) {
+        var layouts = document.GetPageLayouts(_stop.Token);
         var pages = Page is null ? layouts : Page.Resolve(layouts.Count).Select(number => layouts[number - 1]).ToList();
         PdfWatermarkOptions watermark;
         if (mode == "Text") {

@@ -94,7 +94,7 @@ public sealed class PdfConversionCancellationTests {
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
 
-        Assert.Throws<OperationCanceledException>(() => document.Inspect(null, cancellation.Token));
+        Assert.Throws<OperationCanceledException>(() => document.Inspect(cancellation.Token));
         Assert.Throws<OperationCanceledException>(() =>
             logical.GetTableContinuationGroups(options: null, cancellationToken: cancellation.Token));
     }

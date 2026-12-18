@@ -33,7 +33,7 @@ public sealed class HtmlPdfWorkbenchConversionService {
 
         long elapsedMilliseconds = (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds;
         using PdfDocument pdf = PdfDocument.Load(payload.PdfBytes, options: null, cancellationToken);
-        PdfDocumentInfo pdfInfo = pdf.Inspect(options: null, cancellationToken);
+        PdfDocumentInfo pdfInfo = pdf.Inspect(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         var evidence = new HtmlPdfWorkbenchEvidence(
             "officeimo.html-pdf-workbench/v1",

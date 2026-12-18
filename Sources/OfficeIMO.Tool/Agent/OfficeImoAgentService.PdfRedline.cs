@@ -42,14 +42,16 @@ internal sealed partial class OfficeImoAgentService {
             Algorithm = alignment,
             IgnoreCase = ignoreCase,
             OldName = Path.GetFileName(oldInput),
-            NewName = Path.GetFileName(newInput),
-            OldReadOptions = oldPassword is null ? null : new PdfLoadOptions { Password = oldPassword },
-            NewReadOptions = newPassword is null ? null : new PdfLoadOptions { Password = newPassword }
+            NewName = Path.GetFileName(newInput)
         };
 
         PdfTextRedlineResult redline;
         try {
-            redline = await Task.Run(() => PdfTextRedline.Compare(oldPdf, newPdf, options, cancellationToken), cancellationToken).ConfigureAwait(false);
+            redline = await Task.Run(() => {
+                using PdfDocument oldDocument = PdfDocument.Load(oldPdf, oldPassword is null ? null : new PdfLoadOptions { Password = oldPassword }, cancellationToken);
+                using PdfDocument newDocument = PdfDocument.Load(newPdf, newPassword is null ? null : new PdfLoadOptions { Password = newPassword }, cancellationToken);
+                return PdfTextRedline.Compare(oldDocument, newDocument, options, cancellationToken);
+            }, cancellationToken).ConfigureAwait(false);
         } catch (ArgumentException exception) when (exception.ParamName is "oldPdf" or "newPdf") {
             // The engine message names the side and the reason (for example a missing text layer); it carries no document text.
             throw new AgentUsageException(exception.Message.Split('\n')[0].Replace(" (Parameter '" + exception.ParamName + "')", string.Empty, StringComparison.Ordinal), exception);

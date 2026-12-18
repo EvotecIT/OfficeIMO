@@ -169,7 +169,7 @@ public sealed class SplitOfficeDocumentCommand : AsyncPSCmdlet {
         await OfficeBatch.RunAsync(admitted, async (item, token) => {
             string source = item.Source;
             using PdfDocument document = await PdfDocument.LoadAsync(source, load.Clone(), token).ConfigureAwait(false);
-            int count = document.Inspect(null, token).PageCount;
+            int count = document.Inspect(token).PageCount;
             OfficePageSelector[] groups;
             if (bookmarks) {
                 var chapters = document.Pages.BookmarkPageRanges(1, titles, token);

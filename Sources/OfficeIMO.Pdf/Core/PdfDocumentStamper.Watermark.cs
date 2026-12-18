@@ -2,8 +2,8 @@ namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfDocumentStamper {
     /// <summary>Reads editable settings for watermarks created by this API, with their current page selections.</summary>
-    public IReadOnlyList<PdfWatermarkOptions> ReadWatermarks(PdfLoadOptions? readOptions = null, CancellationToken cancellationToken = default) =>
-        PdfStamper.ReadWatermarks(_document.GetBytesForOperation(cancellationToken), readOptions ?? _document.ReadOptions, cancellationToken);
+    public IReadOnlyList<PdfWatermarkOptions> ReadWatermarks(CancellationToken cancellationToken = default) =>
+        PdfStamper.ReadWatermarks(_document.GetBytesForOperation(cancellationToken), _document.ReadOptions, cancellationToken);
     /// <summary>
     /// Adds or revises a text or image watermark with a centered rotation origin and common opacity,
     /// placement, and page-selection options. Reusing an identifier replaces that watermark on the

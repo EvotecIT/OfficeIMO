@@ -27,14 +27,13 @@ public sealed class PdfDocumentRenderer {
     public OfficeDrawing LayoutDebugOverlay(
         int pageNumber,
         PdfLayoutDebugOverlayOptions? options = null,
-        PdfTextLayoutOptions? layoutOptions = null,
-        PdfLoadOptions? loadOptions = null) =>
-        _document.Reader.LayoutDebugOverlay(pageNumber, options, layoutOptions, loadOptions);
+        PdfTextLayoutOptions? layoutOptions = null) =>
+        _document.Reader.LayoutDebugOverlay(pageNumber, options, layoutOptions, null);
 
     /// <summary>Renders a transparent diagnostic overlay to PNG within the supplied element and raster-pixel budgets.</summary>
     public byte[] LayoutDebugOverlayPng(int pageNumber, double scale = 1D,
-        PdfLayoutDebugOverlayOptions? options = null, PdfTextLayoutOptions? layoutOptions = null, PdfLoadOptions? loadOptions = null) =>
-        _document.Reader.LayoutDebugOverlayPng(pageNumber, scale, options, layoutOptions, loadOptions);
+        PdfLayoutDebugOverlayOptions? options = null, PdfTextLayoutOptions? layoutOptions = null) =>
+        _document.Reader.LayoutDebugOverlayPng(pageNumber, scale, options, layoutOptions, null);
 
     /// <summary>Returns managed-renderer capability diagnostics for a one-based page.</summary>
     /// <param name="pageNumber">One-based page number.</param>
@@ -46,9 +45,8 @@ public sealed class PdfDocumentRenderer {
     /// <summary>Builds text-selection and interactive hit regions for a one-based page.</summary>
     public PdfPageInteractionMap Interactions(
         int pageNumber,
-        PdfPageInteractionOptions? options = null,
-        PdfLoadOptions? loadOptions = null) =>
-        _document.Reader.Interactions(pageNumber, options, loadOptions);
+        PdfPageInteractionOptions? options = null) =>
+        _document.Reader.Interactions(pageNumber, options, null);
 
     /// <summary>
     /// Renders the pages selected by <see cref="OfficeImageExportOptions.PageSelector"/>, or every page, to one report per page.
