@@ -261,9 +261,9 @@ namespace OfficeIMO.Excel {
         /// <param name="uri">An absolute URI or a relative file target.</param>
         /// <param name="options">Cell text, tooltip and styling; null writes the target as styled cell text.</param>
         #pragma warning disable RS0026, RS0027 // 4.0 replaces the earlier overloads; optional parameters stay last.
-        public void SetHyperlink(string a1, Uri uri, ExcelHyperlinkOptions? options = null) =>
+        public void AddHyperlink(string a1, Uri uri, ExcelHyperlinkOptions? options = null) =>
         #pragma warning restore RS0026, RS0027
-            SetHyperlink(GetRowIndex(a1), GetColumnIndex(a1), uri, options);
+            AddHyperlink(GetRowIndex(a1), GetColumnIndex(a1), uri, options);
 
         /// <summary>Links a cell to an external address: a web page, mail address or file.</summary>
         /// <param name="row">The 1-based row.</param>
@@ -271,7 +271,7 @@ namespace OfficeIMO.Excel {
         /// <param name="uri">An absolute URI or a relative file target.</param>
         /// <param name="options">Cell text, tooltip and styling; null writes the target as styled cell text.</param>
         #pragma warning disable RS0026, RS0027 // 4.0 replaces the earlier overloads; optional parameters stay last.
-        public void SetHyperlink(int row, int column, Uri uri, ExcelHyperlinkOptions? options = null) {
+        public void AddHyperlink(int row, int column, Uri uri, ExcelHyperlinkOptions? options = null) {
         #pragma warning restore RS0026, RS0027
             ArgumentNullException.ThrowIfNull(uri);
             options ??= new ExcelHyperlinkOptions();
@@ -286,9 +286,9 @@ namespace OfficeIMO.Excel {
         /// <param name="targetA1">The cell or range the link selects on <paramref name="target"/>.</param>
         /// <param name="options">Cell text, tooltip and styling; null writes the location as styled cell text.</param>
         #pragma warning disable RS0026, RS0027 // 4.0 replaces the earlier overloads; optional parameters stay last.
-        public void SetInternalLink(string a1, ExcelSheet target, string targetA1, ExcelHyperlinkOptions? options = null) =>
+        public void AddHyperlink(string a1, ExcelSheet target, string targetA1, ExcelHyperlinkOptions? options = null) =>
         #pragma warning restore RS0026, RS0027
-            SetInternalLink(GetRowIndex(a1), GetColumnIndex(a1), target, targetA1, options);
+            AddHyperlink(GetRowIndex(a1), GetColumnIndex(a1), target, targetA1, options);
 
         /// <summary>Links a cell to a cell on a worksheet of this workbook.</summary>
         /// <param name="row">The 1-based row of the link cell.</param>
@@ -297,7 +297,7 @@ namespace OfficeIMO.Excel {
         /// <param name="targetA1">The cell or range the link selects on <paramref name="target"/>.</param>
         /// <param name="options">Cell text, tooltip and styling; null writes the location as styled cell text.</param>
         #pragma warning disable RS0026, RS0027 // 4.0 replaces the earlier overloads; optional parameters stay last.
-        public void SetInternalLink(int row, int column, ExcelSheet target, string targetA1, ExcelHyperlinkOptions? options = null) {
+        public void AddHyperlink(int row, int column, ExcelSheet target, string targetA1, ExcelHyperlinkOptions? options = null) {
         #pragma warning restore RS0026, RS0027
             ArgumentNullException.ThrowIfNull(target);
             if (string.IsNullOrWhiteSpace(targetA1)) throw new ArgumentNullException(nameof(targetA1));

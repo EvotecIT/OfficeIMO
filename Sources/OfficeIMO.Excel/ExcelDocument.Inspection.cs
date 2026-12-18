@@ -507,10 +507,10 @@ namespace OfficeIMO.Excel {
         private static ExcelCellStyleInfo? BuildCellStyleSnapshot(StyleInspectionContext context, uint? styleIndex) =>
             styleIndex.HasValue ? context.GetStyle(styleIndex.Value) : null;
 
-        private static IReadOnlyList<ExcelDataValidationInfo> BuildDataValidationSnapshots(OfficeXmlNode worksheet) {
-            var snapshots = new List<ExcelDataValidationInfo>();
+        private static IReadOnlyList<ExcelDataValidation> BuildDataValidationSnapshots(OfficeXmlNode worksheet) {
+            var snapshots = new List<ExcelDataValidation>();
             foreach ((OfficeXmlNode rule, bool extended) in ExcelSheet.EnumerateDataValidationRules(worksheet)) {
-                ExcelDataValidationInfo snapshot = ExcelSheet.ReadDataValidationInfo(rule, extended);
+                ExcelDataValidation snapshot = ExcelSheet.ReadDataValidationInfo(rule, extended);
                 if (snapshot.Ranges.Count > 0) {
                     snapshots.Add(snapshot);
                 }

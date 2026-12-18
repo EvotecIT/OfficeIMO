@@ -336,7 +336,7 @@ namespace OfficeIMO.Tests {
                 sheet.RowHeight(150, OfficeLength.Points(45));
                 sheet.RowHidden(151, true);
                 sheet.AddTable("A1:C201", true, "Sales", ExcelTableStyle.TableStyleMedium2);
-                sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
+                sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
                     Range = "B2:B201",
                     Type = "expression",
                     Formulas = new[] { "B2>10" },

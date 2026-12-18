@@ -94,7 +94,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
             mapping.Feature == "validations" && mapping.Status == OdfConversionMappingStatus.Converted && mapping.Count == 2);
 
         using ExcelDocument roundTrip = toOds.Value.ConvertToExcelWithEvidence().Value;
-        IReadOnlyList<ExcelDataValidationInfo> validations = roundTrip.Sheets.Single().GetDataValidations();
+        IReadOnlyList<ExcelDataValidation> validations = roundTrip.Sheets.Single().GetDataValidations();
         Assert.Equal(2, validations.Count);
         Assert.Contains(validations, validation => validation.Type == "whole"
             && validation.Formula1 == "1" && validation.Formula2 == "10"
@@ -127,7 +127,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
         OdsDocument persisted = OdsDocument.Load(new MemoryStream(conversion.Value.ToBytes()));
         Assert.True(persisted.Validate().IsValid);
         using ExcelDocument roundTrip = persisted.ConvertToExcelWithEvidence().Value;
-        ExcelDataValidationInfo actual = Assert.Single(roundTrip.Sheets.Single().GetDataValidations());
+        ExcelDataValidation actual = Assert.Single(roundTrip.Sheets.Single().GetDataValidations());
         Assert.True(actual.ShowInputMessage);
         Assert.False(actual.ShowErrorMessage);
         Assert.Equal("warning", actual.ErrorStyle);
@@ -170,7 +170,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
         validationElement.SetAttributeValue(OdfNamespaces.Table + "allow-empty-cell", "0");
 
         using ExcelDocument target = source.ConvertToExcelWithEvidence().Value;
-        ExcelDataValidationInfo projected = Assert.Single(target.Sheets.Single().GetDataValidations());
+        ExcelDataValidation projected = Assert.Single(target.Sheets.Single().GetDataValidations());
 
         Assert.False(projected.AllowBlank);
     }

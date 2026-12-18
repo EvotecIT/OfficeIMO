@@ -40,7 +40,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeExcelValidation", DefaultParameterSetName = "ListRange")]
 [Alias("ExcelValidation")]
-[OutputType(typeof(ExcelDataValidationInfo))]
+[OutputType(typeof(ExcelDataValidation))]
 public sealed class AddOfficeExcelValidationCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ValueFromPipeline = true)]

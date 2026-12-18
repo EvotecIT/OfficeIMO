@@ -52,8 +52,8 @@ namespace OfficeIMO.Tests {
             AssertCellHasColorPatch(rendered!, todayCell, OfficeColor.FromRgb(198, 239, 206), tolerance: 3);
             AssertCellHasColorPatch(rendered!, last7DaysCell, OfficeColor.FromRgb(219, 234, 254), tolerance: 3);
 
-            ExcelConditionalFormattingInfo today = Assert.Single(sheet.GetConditionalFormattingRules("A1:A3"), rule => rule.Type == "TimePeriod");
-            ExcelConditionalFormattingInfo last7Days = Assert.Single(sheet.GetConditionalFormattingRules("B1:B3"), rule => rule.Type == "TimePeriod");
+            ExcelConditionalFormat today = Assert.Single(sheet.GetConditionalFormattingRules("A1:A3"), rule => rule.Type == "TimePeriod");
+            ExcelConditionalFormat last7Days = Assert.Single(sheet.GetConditionalFormattingRules("B1:B3"), rule => rule.Type == "TimePeriod");
             Assert.Equal(nameof(TimePeriodValues.Today), today.TimePeriod);
             Assert.Equal(nameof(TimePeriodValues.Last7Days), last7Days.TimePeriod);
             Assert.Equal("FFC6EFCE", today.DifferentialFillColorArgb);

@@ -10,10 +10,10 @@ public partial class Excel {
     public void ConditionalFormattingLifecycle_UsesNativeWorksheetIdentityAcrossCollectionWrappers(ExcelConditionalFormattingSource source) {
         using var document = ExcelDocument.Create();
         var original = document.AddSheet("Data");
-        original.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
+        original.AddConditionalFormattingRule(new ExcelConditionalFormat {
             Source = source, Range = "A1:A3", Type = "Expression", Formulas = new[] { "A1>0" }, Priority = 1
         });
-        original.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
+        original.AddConditionalFormattingRule(new ExcelConditionalFormat {
             Source = source, Range = "C1:C3", Type = "Expression", Formulas = new[] { "C1>0" }, Priority = 2
         });
         document.AddSheet("Other");

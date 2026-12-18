@@ -41,7 +41,7 @@ public sealed class ExcelXlsbDataValidationTests {
         });
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx)));
-        ExcelDataValidationInfo validation = Assert.Single(reloaded["Data"].GetDataValidations());
+        ExcelDataValidation validation = Assert.Single(reloaded["Data"].GetDataValidations());
         Assert.Equal("B2:B5", validation.Range);
         Assert.Equal(type, validation.Type);
         Assert.Equal(@operator, validation.Operator);
@@ -74,9 +74,9 @@ public sealed class ExcelXlsbDataValidationTests {
         });
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx)));
-        ExcelDataValidationInfo[] validations = reloaded["Data"].GetDataValidations().ToArray();
+        ExcelDataValidation[] validations = reloaded["Data"].GetDataValidations().ToArray();
         Assert.Equal(2, validations.Length);
-        ExcelDataValidationInfo list = validations[0];
+        ExcelDataValidation list = validations[0];
         Assert.Equal("A1:A3", list.Range);
         Assert.False(list.AllowBlank);
         Assert.True(list.SuppressDropDown);
@@ -87,7 +87,7 @@ public sealed class ExcelXlsbDataValidationTests {
         Assert.Equal("Pick yes or no", list.Prompt);
         Assert.Equal("Invalid", list.ErrorTitle);
         Assert.Equal("Only yes or no", list.Error);
-        ExcelDataValidationInfo custom = validations[1];
+        ExcelDataValidation custom = validations[1];
         Assert.Equal("D4 F6:G7", custom.Range);
         Assert.Equal("LEN($D$4)<10", custom.Formula1);
         Assert.Equal("information", custom.ErrorStyle);
@@ -121,7 +121,7 @@ public sealed class ExcelXlsbDataValidationTests {
         }
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(validationEdit));
-        ExcelDataValidationInfo[] validations = reloaded["Data"].GetDataValidations().ToArray();
+        ExcelDataValidation[] validations = reloaded["Data"].GetDataValidations().ToArray();
         Assert.Equal(2, validations.Length);
         Assert.Equal("\"a,b\"", validations[0].Formula1);
         Assert.Equal("Choose", validations[0].Prompt);

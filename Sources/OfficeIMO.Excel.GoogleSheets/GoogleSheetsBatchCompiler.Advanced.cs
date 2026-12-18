@@ -54,7 +54,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
 
         private static void AppendConditionalFormatting(GoogleSheetsBatch batch, ExcelSheet sheet, TranslationReport report) {
             int index = 0;
-            foreach (ExcelConditionalFormattingInfo rule in sheet.GetConditionalFormattingRules().OrderBy(rule => rule.Priority)) {
+            foreach (ExcelConditionalFormat rule in sheet.GetConditionalFormattingRules().OrderBy(rule => rule.Priority)) {
                 if (!TryMapConditionalRule(rule, out string conditionType, out IReadOnlyList<string> values)) {
                     report.Add(
                         OfficeDiagnosticSeverity.Warning,
@@ -77,7 +77,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
             }
         }
 
-        internal static bool TryMapConditionalRule(ExcelConditionalFormattingInfo rule, out string conditionType, out IReadOnlyList<string> values) {
+        internal static bool TryMapConditionalRule(ExcelConditionalFormat rule, out string conditionType, out IReadOnlyList<string> values) {
             conditionType = string.Empty;
             values = rule.Formulas ?? Array.Empty<string>();
             string type = rule.Type ?? string.Empty;
@@ -155,7 +155,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
         }
 
         private static GoogleSheetsCellStyle BuildConditionalFormat(
-            ExcelConditionalFormattingInfo rule,
+            ExcelConditionalFormat rule,
             TranslationReport report,
             string sheetName) {
             if (rule.DifferentialFontUnderline == true

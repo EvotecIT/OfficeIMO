@@ -13,7 +13,7 @@ public sealed class ExcelXlsbConditionalFormattingTests {
     private static readonly OfficeColor Fill = OfficeColor.Parse("#FFC7CE");
 
     // Each case adds one rule to C3:D12 (data starts at A1) and checks the reloaded rule.
-    private static readonly Dictionary<string, (Action<ExcelRangeConditionalFormattingBuilder> Add, Action<ExcelConditionalFormattingInfo> Check)> Cases = new() {
+    private static readonly Dictionary<string, (Action<ExcelRangeConditionalFormattingBuilder> Add, Action<ExcelConditionalFormat> Check)> Cases = new() {
         ["cellIs between"] = (cf => cf.CellIs(ExcelConditionalFormattingOperator.Between, "3", "7", Fill), rule => {
             Assert.Equal("CellIs", rule.Type);
             Assert.Equal("Between", rule.Operator);
@@ -128,7 +128,7 @@ public sealed class ExcelXlsbConditionalFormattingTests {
         });
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx)));
-        ExcelConditionalFormattingInfo rule = Assert.Single(reloaded["Data"].GetConditionalFormattingRules());
+        ExcelConditionalFormat rule = Assert.Single(reloaded["Data"].GetConditionalFormattingRules());
         Assert.Equal("C3:D12", rule.Range);
         Assert.Equal(1, rule.Priority);
         Cases[name].Check(rule);
@@ -139,13 +139,13 @@ public sealed class ExcelXlsbConditionalFormattingTests {
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet sheet = AddData(document);
             sheet.Range("A1:A5").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "4", null, Fill, priority: 7);
-            sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
+            sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
                 Range = "B2:B4 D6:E8", Type = "expression", Formulas = new[] { "B2=D6" }, Priority = 3, DifferentialFillColorArgb = "FFFFEB9C"
             });
         });
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx)));
-        ExcelConditionalFormattingInfo[] rules = reloaded["Data"].GetConditionalFormattingRules().OrderBy(rule => rule.Priority).ToArray();
+        ExcelConditionalFormat[] rules = reloaded["Data"].GetConditionalFormattingRules().OrderBy(rule => rule.Priority).ToArray();
         Assert.Equal(new[] { "B2:B4 D6:E8", "A1:A5" }, rules.Select(rule => rule.Range));
         // Relative references are stored as offsets from B2, the top-left cell of the first area.
         Assert.Equal(new[] { "B2=D6" }, rules[0].Formulas);
@@ -156,7 +156,7 @@ public sealed class ExcelXlsbConditionalFormattingTests {
     public void Differential_format_properties_survive_native_xlsb_save() {
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet sheet = AddData(document);
-            sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
+            sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
                 Range = "A1:B4", Type = "expression", Formulas = new[] { "A1>2" },
                 DifferentialFontBold = true, DifferentialFontItalic = true, DifferentialFontUnderline = true, DifferentialFontStrikethrough = true,
                 DifferentialFontColorArgb = "FF9C0006", DifferentialFontName = "Arial", DifferentialFontSize = OfficeLength.Points(14),
@@ -175,15 +175,15 @@ public sealed class ExcelXlsbConditionalFormattingTests {
             addedFormat = (uint)styles.DifferentialFormats.Elements<DifferentialFormat>().Count() - 1;
         })))) {
             ExcelSheet sheet = document["Data"];
-            ExcelConditionalFormattingInfo second = sheet.Range("C1:C4").ConditionalFormat().Formula("C1<0");
+            ExcelConditionalFormat second = sheet.Range("C1:C4").ConditionalFormat().Formula("C1<0");
             second.DifferentialFormatId = addedFormat;
             sheet.UpdateConditionalFormattingRule(second);
             xlsx = document.ToBytes();
         }
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx)));
-        ExcelConditionalFormattingInfo[] rules = reloaded["Data"].GetConditionalFormattingRules().OrderBy(rule => rule.Range).ToArray();
-        ExcelConditionalFormattingInfo styled = rules[0];
+        ExcelConditionalFormat[] rules = reloaded["Data"].GetConditionalFormattingRules().OrderBy(rule => rule.Range).ToArray();
+        ExcelConditionalFormat styled = rules[0];
         Assert.True(styled.DifferentialFontBold);
         Assert.True(styled.DifferentialFontItalic);
         Assert.True(styled.DifferentialFontUnderline);
@@ -263,7 +263,7 @@ public sealed class ExcelXlsbConditionalFormattingTests {
         }
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(edited));
-        ExcelConditionalFormattingInfo[] rules = reloaded["Data"].GetConditionalFormattingRules().OrderBy(rule => rule.Range).ToArray();
+        ExcelConditionalFormat[] rules = reloaded["Data"].GetConditionalFormattingRules().OrderBy(rule => rule.Range).ToArray();
         Assert.Equal(new[] { "A1:A10", "B1:B10", "C2:C10" }, rules.Select(rule => rule.Range));
         Assert.Equal("FFFFC7CE", rules[0].DifferentialFillColorArgb);
         Assert.Equal("FF638EC6", rules[1].DataBarColor);
@@ -295,7 +295,7 @@ public sealed class ExcelXlsbConditionalFormattingTests {
     public void Office_2010_extension_rules_are_refused_by_native_xlsb_save() {
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet sheet = AddData(document);
-            sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
+            sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
                 Source = ExcelConditionalFormattingSource.Office2010Extension,
                 Range = "A1:A10", Type = "dataBar", DataBarColor = "FF638EC6", DataBarGradient = false,
                 DataBarThresholds = new[] { new ExcelConditionalFormatThreshold { Type = "autoMin" }, new ExcelConditionalFormatThreshold { Type = "autoMax" } }
@@ -341,7 +341,7 @@ public sealed class ExcelXlsbConditionalFormattingTests {
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(patched));
 
-        ExcelConditionalFormattingInfo rule = Assert.Single(reloaded["Data"].GetConditionalFormattingRules());
+        ExcelConditionalFormat rule = Assert.Single(reloaded["Data"].GetConditionalFormattingRules());
         Assert.Equal("DataBar", rule.Type);
     }
 

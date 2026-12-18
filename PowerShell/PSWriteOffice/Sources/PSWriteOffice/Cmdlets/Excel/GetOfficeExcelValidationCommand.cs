@@ -21,7 +21,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Reads the validation that applies to the Quantity column of the Requests table in an open workbook.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeExcelValidation", DefaultParameterSetName = "Document")]
-[OutputType(typeof(ExcelDataValidationInfo))]
+[OutputType(typeof(ExcelDataValidation))]
 public sealed class GetOfficeExcelValidationCommand : ExcelQueryCmdlet {
     /// <summary>A1 range filter; Header takes precedence when both are supplied.</summary>
     [Parameter()]
@@ -44,7 +44,7 @@ public sealed class GetOfficeExcelValidationCommand : ExcelQueryCmdlet {
     protected override IEnumerable<PSObject> Query(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, string? path) {
         foreach (ExcelSheet sheet in sheets) {
             string? range = ExcelTargetRangeResolver.ResolveOptional(sheet, string.IsNullOrWhiteSpace(Header) ? Range : null, Header, Table, HeaderRow, IncludeHeader);
-            foreach (ExcelDataValidationInfo rule in sheet.GetDataValidations(range)) yield return CreateRecord(rule, path, sheet.Name);
+            foreach (ExcelDataValidation rule in sheet.GetDataValidations(range)) yield return CreateRecord(rule, path, sheet.Name);
         }
     }
 }

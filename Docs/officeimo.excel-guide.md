@@ -257,7 +257,7 @@ document.Save("Budget-shared.xlsx");
 
 
 `range.ConditionalFormat()` adds rules; each call returns the attached
-`ExcelConditionalFormattingInfo`, the same editable model used by
+`ExcelConditionalFormat`, the same editable model used by
 `AddConditionalFormattingRule`. Edit the returned model and call
 `sheet.UpdateConditionalFormattingRule(rule)` to apply it, or pass it to
 `RemoveConditionalFormattingRule` to remove that exact rule. Pivot conditional
@@ -2452,7 +2452,7 @@ For extension-only visuals, use the same format-neutral model rather than a
 second Open XML-specific API:
 
 ```csharp
-sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
+sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
     Source = ExcelConditionalFormattingSource.Office2010Extension,
     Range = "F2:F100",
     Type = "DataBar",

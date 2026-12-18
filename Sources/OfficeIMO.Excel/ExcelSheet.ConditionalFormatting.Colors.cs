@@ -7,14 +7,14 @@ namespace OfficeIMO.Excel {
         /// Returns a fresh editable snapshot. If both colors are omitted, applies the creation theme's Danger text and light Danger fill.
         /// When one color is supplied, the other remains unchanged. Native theme roles stay linked to the workbook.
         /// </summary>
-        public ExcelConditionalFormattingInfo SetConditionalFormattingColors(ExcelConditionalFormattingInfo rule,
+        public ExcelConditionalFormat SetConditionalFormattingColors(ExcelConditionalFormat rule,
             OfficeColor? color = null, OfficeColor? fillColor = null) {
             ArgumentNullException.ThrowIfNull(rule);
             if (!color.HasValue && !fillColor.HasValue) {
                 color = OfficeColor.Danger;
                 fillColor = _excelDocument.EffectiveCreationTheme.Surfaces.DangerFill;
             }
-            ExcelConditionalFormattingInfo? updated = null;
+            ExcelConditionalFormat? updated = null;
             using var preserveDirectDataSet = _excelDocument.PreserveDirectDataSetSaveCandidateDuringDirtyMarks();
             WriteLock(() => {
                 OfficeXmlNode backing = RequireAttachedConditionalFormattingRule(rule);

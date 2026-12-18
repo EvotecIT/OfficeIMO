@@ -227,7 +227,7 @@ public class ExcelBinaryWriteLossTests {
         ExcelSheet sheet = document.AddSheet("Data");
         sheet.Cell(1, 1).Value(5d).GradientFill(OfficeColor.Parse("#FF0000"), OfficeColor.Parse("#0000FF"));
         sheet.Cell(2, 1).Value(15d);
-        sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
+        sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
             Range = "A1:A2", Type = "expression", Formulas = new[] { "A1>10" }, DifferentialFillColorArgb = "C6EFCE"
         });
         var reports = new List<OfficeConversionReport>();

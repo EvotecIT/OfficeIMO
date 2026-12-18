@@ -1,22 +1,22 @@
 namespace OfficeIMO.Excel {
     internal static partial class ExcelConditionalVisualEvaluator {
-        private static bool IsTimePeriodRule(ExcelConditionalFormattingInfo rule) =>
-            string.Equals(rule.Type, "TimePeriod", StringComparison.OrdinalIgnoreCase);
+        private static bool IsTimePeriodRule(ExcelConditionalFormat rule) =>
+            rule.Type == ExcelConditionalFormatType.TimePeriod;
 
-        private static bool CanEvaluateTimePeriodRule(ExcelSheet sheet, IReadOnlyList<ExcelVisualCell> cells, ExcelConditionalFormattingInfo rule, DateTime referenceDate) =>
-            !string.IsNullOrWhiteSpace(rule.TimePeriod) &&
-            TryGetTimePeriodBounds(rule.TimePeriod!, referenceDate, out _, out _) &&
+        private static bool CanEvaluateTimePeriodRule(ExcelSheet sheet, IReadOnlyList<ExcelVisualCell> cells, ExcelConditionalFormat rule, DateTime referenceDate) =>
+            rule.TimePeriod.HasValue &&
+            TryGetTimePeriodBounds(rule.TimePeriod.Value.ToString(), referenceDate, out _, out _) &&
             GetRuleCells(cells, rule.Range).Any(cell => TryGetCellDate(sheet, cell, out _));
 
         private static void ApplyTimePeriodFormat(
             ExcelSheet sheet,
             IReadOnlyList<ExcelVisualCell> cells,
-            ExcelConditionalFormattingInfo rule,
+            ExcelConditionalFormat rule,
             DateTime referenceDate,
             Dictionary<string, ExcelConditionalCellFormat> formats,
             HashSet<string> stoppedCells) {
-            if (string.IsNullOrWhiteSpace(rule.TimePeriod) ||
-                !TryGetTimePeriodBounds(rule.TimePeriod!, referenceDate, out DateTime start, out DateTime endExclusive)) {
+            if (!rule.TimePeriod.HasValue ||
+                !TryGetTimePeriodBounds(rule.TimePeriod.Value.ToString(), referenceDate, out DateTime start, out DateTime endExclusive)) {
                 return;
             }
 

@@ -204,7 +204,7 @@ public sealed class ExcelFormattingAuthoringTests {
             .WithSurfaces(OfficeTheme.Modern.Surfaces.With(dangerFill: OfficeColor.Parse("#FFEEDD")));
         using var document = ExcelDocument.Create(new ExcelCreateOptions { Theme = theme });
         var sheet = document.AddSheet("Rules");
-        var rule = sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
+        var rule = sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
             Source = source, Range = "A1:A3", Type = "Expression", Formulas = new[] { "A1>0" },
             DifferentialFontBold = true, DifferentialFontColorArgb = "FF112233", DifferentialFillColorArgb = "FF445566"
         });

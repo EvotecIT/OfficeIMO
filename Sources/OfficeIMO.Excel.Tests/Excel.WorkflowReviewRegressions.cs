@@ -91,7 +91,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly })) {
-                ExcelConditionalFormattingInfo rule = Assert.Single(document["Data"].GetConditionalFormattingRules("A1"));
+                ExcelConditionalFormat rule = Assert.Single(document["Data"].GetConditionalFormattingRules("A1"));
                 Assert.Equal("TimePeriod", rule.Type);
                 Assert.Single(rule.Formulas);
                 Assert.Contains("TODAY()", rule.Formulas[0], StringComparison.OrdinalIgnoreCase);

@@ -85,7 +85,7 @@ namespace OfficeIMO.Tests {
                 AssertProjectedConditionalRule(projectedSheet, "C2:C5", nameof(OpenXmlConditionalFormattingOperatorValues.NotEqual), new[] { "9" });
                 AssertProjectedConditionalRule(projectedSheet, "D2:D5", nameof(OpenXmlConditionalFormattingOperatorValues.LessThan), new[] { "20" });
                 AssertProjectedConditionalRule(projectedSheet, "E2:E5", nameof(OpenXmlConditionalFormattingOperatorValues.GreaterThanOrEqual), new[] { "15" });
-                ExcelConditionalFormattingInfo projectedMultiRange = Assert.Single(projectedSheet.GetConditionalFormattingRules("F2:F3"));
+                ExcelConditionalFormat projectedMultiRange = Assert.Single(projectedSheet.GetConditionalFormattingRules("F2:F3"));
                 Assert.Equal("F2:F3 H2:H3", projectedMultiRange.Range);
                 Assert.Equal(nameof(OpenXmlConditionalFormattingOperatorValues.LessThanOrEqual), projectedMultiRange.Operator);
                 Assert.Equal(new[] { "30" }, projectedMultiRange.Formulas);
@@ -132,7 +132,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(extension.StopIfTrue);
                 Assert.False(extension.HasUnprojectedFormatting);
 
-                ExcelConditionalFormattingInfo projectedRule = Assert.Single(result.Document.Sheets[0].GetConditionalFormattingRules("A1:A3"));
+                ExcelConditionalFormat projectedRule = Assert.Single(result.Document.Sheets[0].GetConditionalFormattingRules("A1:A3"));
                 Assert.Equal(nameof(OpenXmlConditionalFormattingOperatorValues.GreaterThan), projectedRule.Operator);
                 Assert.True(projectedRule.StopIfTrue);
                 Assert.Equal(rule.Priority, projectedRule.Priority);
@@ -542,14 +542,14 @@ namespace OfficeIMO.Tests {
             string range,
             string @operator,
             string[] formulas) {
-            ExcelConditionalFormattingInfo rule = Assert.Single(sheet.GetConditionalFormattingRules(range));
+            ExcelConditionalFormat rule = Assert.Single(sheet.GetConditionalFormattingRules(range));
             Assert.Equal("CellIs", rule.Type);
             Assert.Equal(@operator, rule.Operator);
             Assert.Equal(formulas, rule.Formulas);
         }
 
         private static void AssertProjectedExpressionRule(ExcelSheet sheet, string range, string formula) {
-            ExcelConditionalFormattingInfo rule = Assert.Single(sheet.GetConditionalFormattingRules(range));
+            ExcelConditionalFormat rule = Assert.Single(sheet.GetConditionalFormattingRules(range));
             Assert.Equal(nameof(OpenXmlConditionalFormatValues.Expression), rule.Type);
             Assert.Equal(new[] { formula }, rule.Formulas);
         }

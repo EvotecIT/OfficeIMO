@@ -66,7 +66,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
             return startRow > 0 && startColumn > 0 && endRow >= startRow && endColumn >= startColumn;
         }
 
-        private static bool IsSupportedDirectCellValidation(ExcelDataValidationInfo validation) {
+        private static bool IsSupportedDirectCellValidation(ExcelDataValidation validation) {
             return string.Equals(validation.Type, "list", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(validation.Type, "whole", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(validation.Type, "decimal", StringComparison.OrdinalIgnoreCase)
@@ -108,7 +108,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
         private static GoogleSheetsDataValidationRule? BuildDirectCellValidationRule(
             ExcelWorkbookInfo workbookSnapshot,
             ExcelWorksheetInfo worksheet,
-            ExcelDataValidationInfo validation,
+            ExcelDataValidation validation,
             int row,
             int column) {
             if (string.Equals(validation.Type, "list", StringComparison.OrdinalIgnoreCase)) {
@@ -200,7 +200,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
 
         private static bool IsListValidationHandledByNativeTable(
             ExcelWorksheetInfo worksheet,
-            ExcelDataValidationInfo validation,
+            ExcelDataValidation validation,
             int row,
             int column) {
             foreach (var table in worksheet.Tables) {
@@ -230,7 +230,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
         private static IReadOnlyList<string> ResolveListValidationValues(
             ExcelWorkbookInfo workbookSnapshot,
             ExcelWorksheetInfo worksheet,
-            ExcelDataValidationInfo validation) {
+            ExcelDataValidation validation) {
             var explicitValues = ParseExplicitListValidationValues(validation.Formula1);
             if (explicitValues.Count > 0) {
                 return explicitValues;
@@ -244,7 +244,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
             return ResolveNamedRangeValidationValues(workbookSnapshot, worksheet.Name, validation.Formula1);
         }
 
-        private static ExcelDataValidationInfo? FindMatchingListValidation(
+        private static ExcelDataValidation? FindMatchingListValidation(
             ExcelWorksheetInfo worksheet,
             ExcelTableInfo table,
             int absoluteColumn) {
@@ -262,7 +262,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 && string.Equals(validation.Ranges[0], expectedRange, StringComparison.OrdinalIgnoreCase));
         }
 
-        private static bool ValidationAppliesToCell(ExcelDataValidationInfo validation, int row, int column) {
+        private static bool ValidationAppliesToCell(ExcelDataValidation validation, int row, int column) {
             foreach (var a1Range in validation.Ranges) {
                 if (TryRangeContainsCell(a1Range, row, column)) {
                     return true;
@@ -411,7 +411,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
         }
 
         private static bool TryBuildTextLengthValidationFormula(
-            ExcelDataValidationInfo validation,
+            ExcelDataValidation validation,
             int row,
             int column,
             out string formula) {

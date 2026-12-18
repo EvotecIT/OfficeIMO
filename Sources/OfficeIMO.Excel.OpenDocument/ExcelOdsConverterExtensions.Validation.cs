@@ -7,7 +7,7 @@ namespace OfficeIMO.Excel.OpenDocument;
 
 public static partial class ExcelOdsConverterExtensions {
     private static bool TryCreateOdsValidationCondition(
-        ExcelDataValidationInfo validation,
+        ExcelDataValidation validation,
         ExcelDateSystem dateSystem,
         out OdsValidationConditionSyntax? condition) {
         condition = null;

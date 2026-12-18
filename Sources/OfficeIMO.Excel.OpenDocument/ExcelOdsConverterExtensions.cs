@@ -158,7 +158,7 @@ public static partial class ExcelOdsConverterExtensions {
             }
 
             int validationOrdinal = 0;
-            foreach (ExcelDataValidationInfo validation in worksheet.Validations) {
+            foreach (ExcelDataValidation validation in worksheet.Validations) {
                 validationOrdinal++;
                 if (!TryCreateOdsValidationCondition(validation, source.DateSystem,
                     out OdsValidationConditionSyntax? condition)) {

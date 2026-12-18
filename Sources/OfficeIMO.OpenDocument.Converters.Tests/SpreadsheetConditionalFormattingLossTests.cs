@@ -39,7 +39,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
 
         using ExcelDocument roundTripped = reopened.ToExcel();
         using ExcelDocument reopenedExcel = ExcelDocument.Load(new MemoryStream(roundTripped.ToBytes()));
-        ExcelConditionalFormattingInfo[] restored = reopenedExcel.Sheets.Single().GetConditionalFormattingRules().ToArray();
+        ExcelConditionalFormat[] restored = reopenedExcel.Sheets.Single().GetConditionalFormattingRules().ToArray();
         Assert.Equal(3, restored.Length);
         Assert.Equal(new[] { "FFFF0000", "FF0000FF" }, restored
             .Where(rule => rule.DifferentialFillColorArgb != "FF00FF00")
@@ -135,7 +135,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
 
         using ExcelDocument roundTripped = reopened.ToExcel();
         using ExcelDocument reopenedExcel = ExcelDocument.Load(new MemoryStream(roundTripped.ToBytes()));
-        ExcelConditionalFormattingInfo[] restored = reopenedExcel.Sheets.Single().GetConditionalFormattingRules()
+        ExcelConditionalFormat[] restored = reopenedExcel.Sheets.Single().GetConditionalFormattingRules()
             .OrderBy(rule => rule.Priority).ToArray();
         Assert.Equal(2, restored.Length);
         Assert.Equal(new[] { "GreaterThan", "Between" }, restored.Select(rule => rule.Operator));
@@ -213,7 +213,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Data");
         sheet.Range("A1:A3").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "0", fillColor: global::OfficeIMO.OfficeColor.FromRgba(0xFF, 0x00, 0x00, 0xFF));
-        sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
+        sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
             Source = ExcelConditionalFormattingSource.Office2010Extension,
             Range = "A1:A3",
             Type = "Expression",
@@ -251,7 +251,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
             && mapping.Status == OdfConversionMappingStatus.Approximated && mapping.Count == 1);
         Assert.DoesNotContain(result.Report.Mappings, mapping => mapping.Feature == "source-conditional-style-maps"
             && mapping.Status == OdfConversionMappingStatus.Unsupported);
-        ExcelConditionalFormattingInfo rule = Assert.Single(reopenedExcel.Sheets.Single().GetConditionalFormattingRules());
+        ExcelConditionalFormat rule = Assert.Single(reopenedExcel.Sheets.Single().GetConditionalFormattingRules());
         Assert.Equal("A1 A2", rule.Range);
         Assert.Equal("CellIs", rule.Type, ignoreCase: true);
         Assert.Equal(expectedOperator, rule.Operator, ignoreCase: true);
@@ -283,7 +283,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         Assert.Equal("0", Assert.Single(output.Sheets.Single().GetConditionalFormattingRules(),
             rule => rule.Priority == 1).Formulas.Single());
         using ExcelDocument reopenedExcel = ExcelDocument.Load(new MemoryStream(output.ToBytes()));
-        ExcelConditionalFormattingInfo[] rules = reopenedExcel.Sheets.Single().GetConditionalFormattingRules()
+        ExcelConditionalFormat[] rules = reopenedExcel.Sheets.Single().GetConditionalFormattingRules()
             .OrderBy(rule => rule.Priority).ToArray();
 
         Assert.Equal(2, rules.Length);
@@ -366,7 +366,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         using ExcelDocument output = result.Value;
         using ExcelDocument reopenedExcel = ExcelDocument.Load(new MemoryStream(output.ToBytes()));
 
-        ExcelConditionalFormattingInfo rule = Assert.Single(reopenedExcel.Sheets.Single().GetConditionalFormattingRules());
+        ExcelConditionalFormat rule = Assert.Single(reopenedExcel.Sheets.Single().GetConditionalFormattingRules());
         Assert.Equal("A1", rule.Range);
         Assert.Equal("GreaterThanOrEqual", rule.Operator, ignoreCase: true);
         Assert.Equal("2", Assert.Single(rule.Formulas));
@@ -399,7 +399,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         using ExcelDocument output = result.Value;
         using ExcelDocument reopenedExcel = ExcelDocument.Load(new MemoryStream(output.ToBytes()));
 
-        ExcelConditionalFormattingInfo rule = Assert.Single(reopenedExcel.Sheets.Single().GetConditionalFormattingRules());
+        ExcelConditionalFormat rule = Assert.Single(reopenedExcel.Sheets.Single().GetConditionalFormattingRules());
         Assert.False(rule.DifferentialFontBold);
         Assert.False(rule.DifferentialFontItalic);
         Assert.False(rule.DifferentialFontUnderline);
@@ -426,7 +426,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         using ExcelDocument output = result.Value;
         using ExcelDocument reopenedExcel = ExcelDocument.Load(new MemoryStream(output.ToBytes()));
 
-        ExcelConditionalFormattingInfo rule = Assert.Single(reopenedExcel.Sheets.Single().GetConditionalFormattingRules());
+        ExcelConditionalFormat rule = Assert.Single(reopenedExcel.Sheets.Single().GetConditionalFormattingRules());
         Assert.Equal(strike, rule.DifferentialFontStrikethrough);
         Assert.Null(rule.DifferentialFillColorArgb);
         Assert.Empty(reopenedExcel.ValidateDocument());
@@ -456,7 +456,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         using ExcelDocument output = result.Value;
         using ExcelDocument reopenedExcel = ExcelDocument.Load(new MemoryStream(output.ToBytes()));
 
-        ExcelConditionalFormattingInfo rule = Assert.Single(reopenedExcel.Sheets.Single().GetConditionalFormattingRules());
+        ExcelConditionalFormat rule = Assert.Single(reopenedExcel.Sheets.Single().GetConditionalFormattingRules());
         Assert.Equal("Liberation Serif", rule.DifferentialFontName);
         Assert.Equal("FFC00000", rule.DifferentialFontColorArgb);
         Assert.True(rule.DifferentialFontBold);
@@ -513,7 +513,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence();
         using ExcelDocument output = result.Value;
         if (includeFill) {
-            ExcelConditionalFormattingInfo rule = Assert.Single(output.Sheets.Single().GetConditionalFormattingRules());
+            ExcelConditionalFormat rule = Assert.Single(output.Sheets.Single().GetConditionalFormattingRules());
             Assert.Equal("FFD9EAD3", rule.DifferentialFillColorArgb);
             Assert.Null(rule.DifferentialFontSize);
             Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "source-conditional-style-maps"
@@ -592,7 +592,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence();
         using ExcelDocument output = result.Value;
 
-        ExcelConditionalFormattingInfo rule = Assert.Single(output.Sheets.Single().GetConditionalFormattingRules());
+        ExcelConditionalFormat rule = Assert.Single(output.Sheets.Single().GetConditionalFormattingRules());
         Assert.Equal("A1", rule.Range);
         Assert.Equal("LessThanOrEqual", rule.Operator, ignoreCase: true);
         Assert.Equal("-1.5", Assert.Single(rule.Formulas));
@@ -620,7 +620,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         using ExcelDocument output = result.Value;
         using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(output.ToBytes()));
 
-        ExcelConditionalFormattingInfo rule = Assert.Single(reopened.Sheets.Single().GetConditionalFormattingRules());
+        ExcelConditionalFormat rule = Assert.Single(reopened.Sheets.Single().GetConditionalFormattingRules());
         Assert.Equal(4096, rule.Range.Split(' ').Length);
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "source-conditional-style-maps"
             && mapping.Status == OdfConversionMappingStatus.Approximated && mapping.Count == 1);

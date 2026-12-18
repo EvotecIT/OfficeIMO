@@ -23,13 +23,13 @@ public static partial class ExcelOdsConverterExtensions {
         ref long materializedCells, ref bool truncated) {
         int ruleCount = worksheet.ConditionalFormattingRuleCount;
         if (ruleCount == 0 || ruleCount > MaximumExcelConditionalRulesPerSheet) return 0;
-        IReadOnlyList<ExcelConditionalFormattingInfo> rules = sourceSheet.GetConditionalFormattingRules(
+        IReadOnlyList<ExcelConditionalFormat> rules = sourceSheet.GetConditionalFormattingRules(
             null, MaximumExcelConditionalRulesPerSheet, out bool rulesTruncated);
         if (rulesTruncated || rules.Count != ruleCount) return 0;
         var plans = new List<ExcelConditionalRangePlan>();
         long totalCells = 0;
         long newCells = 0;
-        foreach (IGrouping<string, ExcelConditionalFormattingInfo> group in rules.GroupBy(rule => rule.Range, StringComparer.Ordinal)) {
+        foreach (IGrouping<string, ExcelConditionalFormat> group in rules.GroupBy(rule => rule.Range, StringComparer.Ordinal)) {
             if (!TryGetExcelConditionalRange(group.Key, worksheet, options,
                     out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) return 0;
             if (plans.Any(plan => plan.FirstRow <= lastRow && plan.LastRow >= firstRow
@@ -40,9 +40,9 @@ public static partial class ExcelOdsConverterExtensions {
             var plan = new ExcelConditionalRangePlan {
                 FirstRow = firstRow, FirstColumn = firstColumn, LastRow = lastRow, LastColumn = lastColumn
             };
-            ExcelConditionalFormattingInfo[] ordered = group.OrderBy(rule => rule.Priority).ToArray();
+            ExcelConditionalFormat[] ordered = group.OrderBy(rule => rule.Priority).ToArray();
             for (int index = 0; index < ordered.Length; index++) {
-                ExcelConditionalFormattingInfo rule = ordered[index];
+                ExcelConditionalFormat rule = ordered[index];
                 if (rule.Source != ExcelConditionalFormattingSource.Standard
                     || !string.Equals(rule.Type, "CellIs", StringComparison.OrdinalIgnoreCase)
                     || rule.Priority <= 0 || index > 0 && ordered[index - 1].Priority == rule.Priority
@@ -119,7 +119,7 @@ public static partial class ExcelOdsConverterExtensions {
             && OdfColor.TryParse(argb.Substring(2), out color);
     }
 
-    private static bool TryGetOdfCellCondition(ExcelConditionalFormattingInfo rule, out string? condition) {
+    private static bool TryGetOdfCellCondition(ExcelConditionalFormat rule, out string? condition) {
         condition = null;
         string? operatorText = rule.Operator;
         bool range = string.Equals(operatorText, "Between", StringComparison.OrdinalIgnoreCase)

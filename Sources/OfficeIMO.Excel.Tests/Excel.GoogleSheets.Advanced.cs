@@ -102,7 +102,7 @@ namespace OfficeIMO.Tests
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).Value(1);
-            sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
+            sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
                 Range = "A1",
                 Type = "CellIs",
                 Operator = "GreaterThan",

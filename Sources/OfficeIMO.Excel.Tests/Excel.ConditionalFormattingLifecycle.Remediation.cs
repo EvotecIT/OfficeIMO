@@ -11,14 +11,14 @@ namespace OfficeIMO.Tests {
         public void ConditionalFormattingLifecycle_AuthorsSchemaLexicalNamesAndChildOrder() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Schema");
-            sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
+            sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
                 Source = ExcelConditionalFormattingSource.Office2010Extension,
                 Range = "A1:A3",
                 Type = "Expression",
                 Formulas = new[] { "A1>0" },
                 DifferentialFillColorArgb = "FFFFC000"
             });
-            sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
+            sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
                 Source = ExcelConditionalFormattingSource.Office2010Extension,
                 Range = "B1:B3",
                 Type = "IconSet",
@@ -67,19 +67,19 @@ namespace OfficeIMO.Tests {
                     SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1:A3" }
                 }));
             ExcelSheet sheet = document.Sheets.Single(candidate => candidate.Name == "Rules");
-            ExcelConditionalFormattingInfo current = sheet.GetConditionalFormattingRules().Single(rule => rule.Priority == 1);
-            ExcelConditionalFormattingInfo stale = sheet.GetConditionalFormattingRules().Single(rule => rule.Priority == 1);
+            ExcelConditionalFormat current = sheet.GetConditionalFormattingRules().Single(rule => rule.Priority == 1);
+            ExcelConditionalFormat stale = sheet.GetConditionalFormattingRules().Single(rule => rule.Priority == 1);
             current.Range = "B1:B3";
             sheet.UpdateConditionalFormattingRule(current);
             stale.Range = "C1:C3";
             Assert.Throws<InvalidOperationException>(() => sheet.UpdateConditionalFormattingRule(stale));
             Assert.Equal("A1:A3", sheet.GetConditionalFormattingRules().Single(rule => rule.Priority == 2).Range);
 
-            ExcelConditionalFormattingInfo detached = sheet.GetConditionalFormattingRules().Single(rule => rule.Priority == 2);
+            ExcelConditionalFormat detached = sheet.GetConditionalFormattingRules().Single(rule => rule.Priority == 2);
             sheet.ClearConditionalFormatting();
             Assert.Throws<InvalidOperationException>(() => sheet.RemoveConditionalFormattingRule(detached));
 
-            ExcelConditionalFormattingInfo top = sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
+            ExcelConditionalFormat top = sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
                 Range = "D1:D3",
                 Type = "Top10",
                 TopBottomRank = 1
@@ -88,7 +88,7 @@ namespace OfficeIMO.Tests {
             Assert.Throws<ArgumentException>(() => sheet.UpdateConditionalFormattingRule(top));
             top.Type = "futureRule";
             Assert.Throws<ArgumentException>(() => sheet.UpdateConditionalFormattingRule(top));
-            Assert.Throws<ArgumentException>(() => sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
+            Assert.Throws<ArgumentException>(() => sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
                 Range = "E1:E3",
                 Type = "CellIs",
                 Operator = "Between",
@@ -140,12 +140,12 @@ namespace OfficeIMO.Tests {
             });
             ExcelSheet sheet = document.Sheets.Single(candidate => candidate.Name == "Imported");
 
-            ExcelConditionalFormattingInfo imported = sheet.GetConditionalFormattingRules()
+            ExcelConditionalFormat imported = sheet.GetConditionalFormattingRules()
                 .Single(rule => rule.Source == ExcelConditionalFormattingSource.Office2010Extension);
             Assert.Null(imported.DataBarColor);
             imported.DataBarMaximumLength = 80;
             sheet.UpdateConditionalFormattingRule(imported);
-            ExcelConditionalFormattingInfo importedStandard = sheet.GetConditionalFormattingRules()
+            ExcelConditionalFormat importedStandard = sheet.GetConditionalFormattingRules()
                 .Single(rule => rule.Source == ExcelConditionalFormattingSource.Standard);
             Assert.Null(importedStandard.DataBarColor);
             importedStandard.DataBarShowValue = false;
@@ -246,11 +246,11 @@ namespace OfficeIMO.Tests {
             });
             ExcelSheet sheet = document.Sheets.Single(candidate => candidate.Name == "MixedColors");
 
-            IReadOnlyList<ExcelConditionalFormattingInfo> rules = sheet.GetConditionalFormattingRules();
-            ExcelConditionalFormattingInfo standardBarInfo = rules.Single(rule => rule.Range == "A1:A3");
-            ExcelConditionalFormattingInfo standardScaleInfo = rules.Single(rule => rule.Range == "B1:B3");
-            ExcelConditionalFormattingInfo extensionBarInfo = rules.Single(rule => rule.Range == "C1:C3");
-            ExcelConditionalFormattingInfo extensionScaleInfo = rules.Single(rule => rule.Range == "D1:D3");
+            IReadOnlyList<ExcelConditionalFormat> rules = sheet.GetConditionalFormattingRules();
+            ExcelConditionalFormat standardBarInfo = rules.Single(rule => rule.Range == "A1:A3");
+            ExcelConditionalFormat standardScaleInfo = rules.Single(rule => rule.Range == "B1:B3");
+            ExcelConditionalFormat extensionBarInfo = rules.Single(rule => rule.Range == "C1:C3");
+            ExcelConditionalFormat extensionScaleInfo = rules.Single(rule => rule.Range == "D1:D3");
             Assert.Equal(new[] { "FFFF0000", string.Empty, "FF00FF00" }, standardScaleInfo.ColorScaleColors);
             Assert.Equal(new[] { "FF0000FF", string.Empty, "FFFFFF00" }, extensionScaleInfo.ColorScaleColors);
 
@@ -287,7 +287,7 @@ namespace OfficeIMO.Tests {
         public void ConditionalFormattingLifecycle_StylesApplyBordersAndCanBeCleared() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Styles");
-            ExcelConditionalFormattingInfo rule = sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
+            ExcelConditionalFormat rule = sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
                 Range = "A1",
                 Type = "Expression",
                 Formulas = new[] { "A1>0" },
@@ -298,17 +298,17 @@ namespace OfficeIMO.Tests {
                 left: ExcelBorderSideInfo.FromArgb("Thin", "FFFF0000"));
             sheet.UpdateConditionalFormattingRule(rule);
 
-            ExcelConditionalFormattingInfo bordered = Assert.Single(sheet.GetConditionalFormattingRules());
+            ExcelConditionalFormat bordered = Assert.Single(sheet.GetConditionalFormattingRules());
             Assert.Null(bordered.DifferentialFillColorArgb);
             Assert.Equal("thin", bordered.DifferentialBorder!.Left!.Style, ignoreCase: true);
             Assert.Equal("FFFF0000", bordered.DifferentialBorder.Left.ColorArgb);
             bordered.DifferentialBorder = null;
             sheet.UpdateConditionalFormattingRule(bordered);
-            ExcelConditionalFormattingInfo cleared = Assert.Single(sheet.GetConditionalFormattingRules());
+            ExcelConditionalFormat cleared = Assert.Single(sheet.GetConditionalFormattingRules());
             Assert.Null(cleared.DifferentialFormatId);
             Assert.Null(cleared.DifferentialBorder);
 
-            ExcelConditionalFormattingInfo invalid = sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
+            ExcelConditionalFormat invalid = sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
                 Range = "B1",
                 Type = "Expression",
                 Formulas = new[] { "B1>0" }
@@ -346,7 +346,7 @@ namespace OfficeIMO.Tests {
 
             sheet.ClearConditionalFormatting("A1:A3");
 
-            IReadOnlyList<ExcelConditionalFormattingInfo> rules = sheet.GetConditionalFormattingRules();
+            IReadOnlyList<ExcelConditionalFormat> rules = sheet.GetConditionalFormattingRules();
             Assert.Equal(2, rules.Count);
             Assert.All(rules, rule => Assert.Equal("C1:C3", rule.Range));
             Assert.Equal("C1>0", rules.Single(rule => rule.Source == ExcelConditionalFormattingSource.Standard).Formulas.Single());

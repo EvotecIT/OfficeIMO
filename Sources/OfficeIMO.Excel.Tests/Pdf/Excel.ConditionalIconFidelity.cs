@@ -124,7 +124,7 @@ public sealed class ExcelConditionalIconFidelityTests {
             sheet.Cell(1, 1).Value(-1);
             sheet.Cell(2, 1).Value(0);
             sheet.Cell(3, 1).Value(1);
-            sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
+            sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
                 Source = ExcelConditionalFormattingSource.Office2010Extension,
                 Range = "A1:A3", Type = "IconSet", IconSet = "ThreeSymbols2", IconSetCustom = true, IconSetShowValue = showValue, Priority = 1,
                 IconSetThresholds = new[] {

@@ -203,7 +203,7 @@ public static partial class ExcelOdsConverterExtensions {
             if (limits.Contains(entry.Key) || entry.Value.Count == 0) continue;
             // Excel inserts each new rule before existing rules on the sheet.
             foreach (OdsConditionalStylePlan plan in plans[entry.Key]!.Reverse()) {
-                sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
+                sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
                     Source = ExcelConditionalFormattingSource.Standard,
                     Range = string.Join(" ", entry.Value),
                     Type = "CellIs",

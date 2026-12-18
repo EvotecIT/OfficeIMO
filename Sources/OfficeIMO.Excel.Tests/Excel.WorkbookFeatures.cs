@@ -2362,7 +2362,7 @@ namespace OfficeIMO.Tests
                 sheet.Range("A2:A4").ConditionalFormat().DuplicateValues();
                 sheet.Range("A2:A4").ConditionalFormat().TopBottom(1);
 
-                IReadOnlyList<ExcelConditionalFormattingInfo> rules = sheet.GetConditionalFormattingRules("A2:A4");
+                IReadOnlyList<ExcelConditionalFormat> rules = sheet.GetConditionalFormattingRules("A2:A4");
                 Assert.Equal(3, rules.Count);
                 Assert.Contains(rules, rule => rule.Type == "Expression" && rule.StopIfTrue);
                 Assert.Contains(rules, rule => rule.Type == "DuplicateValues");
@@ -2376,7 +2376,7 @@ namespace OfficeIMO.Tests
                     Error = "Choose a number between 1 and 30"
                 });
 
-                ExcelDataValidationInfo validation = Assert.Single(sheet.GetDataValidations("B3:B3"));
+                ExcelDataValidation validation = Assert.Single(sheet.GetDataValidations("B3:B3"));
                 Assert.Equal("Allowed", validation.PromptTitle);
                 Assert.Equal("Invalid", validation.ErrorTitle);
 
@@ -2432,7 +2432,7 @@ namespace OfficeIMO.Tests
                     ErrorTitle = "Outside",
                     Error = "Should not apply"
                 });
-                ExcelDataValidationInfo untouchedValidation = Assert.Single(sheet.GetDataValidations("B2:B4"));
+                ExcelDataValidation untouchedValidation = Assert.Single(sheet.GetDataValidations("B2:B4"));
                 Assert.Null(untouchedValidation.PromptTitle);
                 Assert.Null(untouchedValidation.ErrorTitle);
 

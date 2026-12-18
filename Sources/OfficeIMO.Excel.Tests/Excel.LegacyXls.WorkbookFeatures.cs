@@ -1424,7 +1424,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            ExcelDataValidationInfo projectedValidation = Assert.Single(document.Sheets[0].GetDataValidations("B2:B4"));
+            ExcelDataValidation projectedValidation = Assert.Single(document.Sheets[0].GetDataValidations("B2:B4"));
             Assert.Equal("whole", projectedValidation.Type);
             Assert.Equal("between", projectedValidation.Operator);
             Assert.Equal("18", projectedValidation.Formula1);
@@ -1472,7 +1472,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            ExcelDataValidationInfo projectedValidation = Assert.Single(document.Sheets[0].GetDataValidations("C2:C4"));
+            ExcelDataValidation projectedValidation = Assert.Single(document.Sheets[0].GetDataValidations("C2:C4"));
             Assert.Equal("decimal", projectedValidation.Type);
             Assert.Equal("greaterThan", projectedValidation.Operator);
             Assert.Equal("5.5", projectedValidation.Formula1);
@@ -1597,7 +1597,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            ExcelDataValidationInfo projectedValidation = Assert.Single(document.Sheets[0].GetDataValidations("D2:D5"));
+            ExcelDataValidation projectedValidation = Assert.Single(document.Sheets[0].GetDataValidations("D2:D5"));
             Assert.Equal("list", projectedValidation.Type);
             Assert.Equal("\"Open,Closed,Pending\"", projectedValidation.Formula1);
             Assert.Equal("Status", projectedValidation.PromptTitle);
@@ -1633,7 +1633,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            ExcelDataValidationInfo projectedValidation = Assert.Single(document.Sheets[0].GetDataValidations("A1:A1"));
+            ExcelDataValidation projectedValidation = Assert.Single(document.Sheets[0].GetDataValidations("A1:A1"));
             Assert.Equal("Hidden prompt", projectedValidation.PromptTitle);
             Assert.Equal("Hidden error", projectedValidation.ErrorTitle);
             Assert.False(projectedValidation.ShowInputMessage);
@@ -1683,7 +1683,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            ExcelDataValidationInfo projectedValidation = Assert.Single(document.Sheets[0].GetDataValidations("H2:H5"));
+            ExcelDataValidation projectedValidation = Assert.Single(document.Sheets[0].GetDataValidations("H2:H5"));
             Assert.Equal("list", projectedValidation.Type);
             Assert.Equal("=A1:A3", projectedValidation.Formula1);
             Assert.Equal("Status", projectedValidation.PromptTitle);
@@ -1741,7 +1741,7 @@ namespace OfficeIMO.Tests {
             });
 
             ExcelSheet projectedValidationSheet = document.Sheets[1];
-            ExcelDataValidationInfo projectedValidation = Assert.Single(projectedValidationSheet.GetDataValidations("H2:H5"));
+            ExcelDataValidation projectedValidation = Assert.Single(projectedValidationSheet.GetDataValidations("H2:H5"));
             Assert.Equal("list", projectedValidation.Type);
             Assert.Equal("='Options'!A1:A3", projectedValidation.Formula1);
             Assert.Equal("Status", projectedValidation.PromptTitle);
@@ -1797,7 +1797,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            ExcelDataValidationInfo projectedValidation = Assert.Single(document.Sheets[0].GetDataValidations("H2:H5"));
+            ExcelDataValidation projectedValidation = Assert.Single(document.Sheets[0].GetDataValidations("H2:H5"));
             Assert.Equal("list", projectedValidation.Type);
             Assert.Equal("=StatusOptions", projectedValidation.Formula1);
             Assert.Equal("Status", projectedValidation.PromptTitle);
@@ -1851,7 +1851,7 @@ namespace OfficeIMO.Tests {
 
             ExcelSheet projectedSheet = Assert.Single(document.Sheets);
             Assert.Equal("$A$1:$A$3", projectedSheet.GetNamedRangeText("StatusOptions"));
-            ExcelDataValidationInfo projectedValidation = Assert.Single(projectedSheet.GetDataValidations("H2:H5"));
+            ExcelDataValidation projectedValidation = Assert.Single(projectedSheet.GetDataValidations("H2:H5"));
             Assert.Equal("list", projectedValidation.Type);
             Assert.Equal("=StatusOptions", projectedValidation.Formula1);
 
@@ -1909,20 +1909,20 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            ExcelDataValidationInfo projectedDate = Assert.Single(document.Sheets[0].GetDataValidations("E2:E5"));
+            ExcelDataValidation projectedDate = Assert.Single(document.Sheets[0].GetDataValidations("E2:E5"));
             Assert.Equal("date", projectedDate.Type);
             Assert.Equal("between", projectedDate.Operator);
             Assert.Equal(expectedStartDate, projectedDate.Formula1);
             Assert.Equal(expectedEndDate, projectedDate.Formula2);
             Assert.Equal("Ship date", projectedDate.PromptTitle);
             Assert.Equal("Invalid date", projectedDate.ErrorTitle);
-            ExcelDataValidationInfo projectedTime = Assert.Single(document.Sheets[0].GetDataValidations("F2:F5"));
+            ExcelDataValidation projectedTime = Assert.Single(document.Sheets[0].GetDataValidations("F2:F5"));
             Assert.Equal("time", projectedTime.Type);
             Assert.Equal("greaterThanOrEqual", projectedTime.Operator);
             Assert.Equal(expectedStartTime, projectedTime.Formula1);
             Assert.Null(projectedTime.Formula2);
             Assert.Equal("Invalid time", projectedTime.ErrorTitle);
-            ExcelDataValidationInfo projectedTextLength = Assert.Single(document.Sheets[0].GetDataValidations("G2:G5"));
+            ExcelDataValidation projectedTextLength = Assert.Single(document.Sheets[0].GetDataValidations("G2:G5"));
             Assert.Equal("textLength", projectedTextLength.Type);
             Assert.Equal("lessThanOrEqual", projectedTextLength.Operator);
             Assert.Equal("12", projectedTextLength.Formula1);
@@ -2013,7 +2013,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            ExcelDataValidationInfo projectedValidation = Assert.Single(document.Sheets[0].GetDataValidations("F2:F11"));
+            ExcelDataValidation projectedValidation = Assert.Single(document.Sheets[0].GetDataValidations("F2:F11"));
             Assert.Equal("custom", projectedValidation.Type);
             Assert.Null(projectedValidation.Operator);
             Assert.Equal(ExpectedFormula, projectedValidation.Formula1);
@@ -2128,7 +2128,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(1, result.ImportReport.ConditionalFormattingCount);
 
             ExcelSheet projectedSheet = result.Document.Sheets[0];
-            ExcelConditionalFormattingInfo info = Assert.Single(projectedSheet.GetConditionalFormattingRules("A1:A3"));
+            ExcelConditionalFormat info = Assert.Single(projectedSheet.GetConditionalFormattingRules("A1:A3"));
             Assert.Equal("CellIs", info.Type);
             Assert.Equal(nameof(ConditionalFormattingOperatorValues.GreaterThan), info.Operator);
             Assert.Equal(new[] { "10" }, info.Formulas);
@@ -2219,7 +2219,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(1, result.ImportReport.ConditionalFormattingsByRange["A1:A3"]);
 
             ExcelSheet projectedSheet = result.Document.Sheets[0];
-            ExcelConditionalFormattingInfo info = Assert.Single(projectedSheet.GetConditionalFormattingRules("A1:A3"));
+            ExcelConditionalFormat info = Assert.Single(projectedSheet.GetConditionalFormattingRules("A1:A3"));
             Assert.Equal("Expression", info.Type);
             Assert.Null(info.Operator);
             Assert.Equal(new[] { "A1>10" }, info.Formulas);
@@ -2377,7 +2377,7 @@ namespace OfficeIMO.Tests {
             Assert.Empty(result.ImportReport.ConditionalFormattingExtensionInlineFormattingByteCounts);
             Assert.Equal(1, result.ImportReport.ConditionalFormattingExtensionDxfProjectionStates["NoDxfRequested"]);
 
-            ExcelConditionalFormattingInfo info = Assert.Single(result.Document.Sheets[0].GetConditionalFormattingRules("A1:A3"));
+            ExcelConditionalFormat info = Assert.Single(result.Document.Sheets[0].GetConditionalFormattingRules("A1:A3"));
             Assert.Equal(7, info.Priority);
             Assert.True(info.StopIfTrue);
             Assert.Empty(result.Document.ValidateDocument());

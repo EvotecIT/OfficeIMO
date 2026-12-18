@@ -115,7 +115,7 @@ namespace OfficeIMO.Tests {
                     for (int row = 1; row <= 20; row++) {
                         target.Cell(row, 1).GradientFill(global::OfficeIMO.OfficeColor.Parse("#FF0000"), global::OfficeIMO.OfficeColor.Parse("#0000FF"));
                         target.DefineNamedStyle("Row" + row, row, 1);
-                        target.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
+                        target.AddConditionalFormattingRule(new ExcelConditionalFormat {
                             Range = "A" + row, Type = "Expression", Formulas = new[] { "TRUE" },
                             DifferentialFillColorArgb = row % 2 == 0 ? "FF00FF00" : "FFFF0000"
                         });

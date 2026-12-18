@@ -293,7 +293,7 @@ namespace OfficeIMO.Tests {
             using (ExcelDocument document = ExcelDocument.Load(filePath)) {
                 Assert.Empty(document.ValidateDocument());
                 ExcelSheet data = document["Data"];
-                ExcelDataValidationInfo rule = Assert.Single(data.GetDataValidations("B3"));
+                ExcelDataValidation rule = Assert.Single(data.GetDataValidations("B3"));
                 Assert.Equal("list", rule.Type);
                 Assert.Equal("'Options'!A1:A3", rule.Formula1);
                 data.RemoveDataValidations("B2:B5");
@@ -336,10 +336,10 @@ namespace OfficeIMO.Tests {
             using (ExcelDocument document = ExcelDocument.Load(filePath)) {
                 Assert.Empty(document.ValidateDocument());
                 ExcelSheet data = document["Data"];
-                ExcelDataValidationInfo amount = Assert.Single(data.GetDataValidations("B2"));
+                ExcelDataValidation amount = Assert.Single(data.GetDataValidations("B2"));
                 Assert.Equal(("B2:B5", "decimal", "between", "1.5", "9.5", false), (amount.Range, amount.Type, amount.Operator, amount.Formula1, amount.Formula2, amount.AllowBlank));
                 Assert.Equal(("Too small", "Enter more", "Amount", "Type an amount"), (amount.ErrorTitle, amount.Error, amount.PromptTitle, amount.Prompt));
-                ExcelDataValidationInfo list = Assert.Single(data.GetDataValidations("C2"));
+                ExcelDataValidation list = Assert.Single(data.GetDataValidations("C2"));
                 Assert.Equal(("C2:C5", "list", "Lists!$A$1:$A$3", true), (list.Range, list.Type, list.Formula1, list.SuppressDropDown));
 
                 // Back to a same-sheet source: the rule returns to the standard collection.
@@ -364,9 +364,9 @@ namespace OfficeIMO.Tests {
             File.Copy(source, filePath, overwrite: true);
             using (ExcelDocument document = ExcelDocument.Load(filePath)) {
                 ExcelSheet data = document["Data"];
-                ExcelDataValidationInfo list = Assert.Single(data.GetDataValidations("A2"));
+                ExcelDataValidation list = Assert.Single(data.GetDataValidations("A2"));
                 Assert.Equal(("A1:A5", "list", "Lists!$A$1:$A$3"), (list.Range, list.Type, list.Formula1));
-                ExcelDataValidationInfo whole = Assert.Single(data.GetDataValidations("B2"));
+                ExcelDataValidation whole = Assert.Single(data.GetDataValidations("B2"));
                 // Excel leaves out the default between operator.
                 Assert.Equal(("whole", (string?)null, "1", "10"), (whole.Type, whole.Operator, whole.Formula1, whole.Formula2));
                 data.UpdateDataValidations("A1:A5", rule => rule.Formula1 = "Lists!$A$1:$A$2");

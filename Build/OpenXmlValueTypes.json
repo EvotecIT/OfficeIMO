@@ -97,6 +97,26 @@
     "LastWeek": "lastWeek",
     "NextWeek": "nextWeek"
   },
+  "ExcelConditionalFormatThresholdType": {
+    "Number": "num",
+    "Percent": "percent",
+    "Maximum": "max",
+    "Minimum": "min",
+    "Formula": "formula",
+    "Percentile": "percentile",
+    "AutoMinimum": "autoMin",
+    "AutoMaximum": "autoMax"
+  },
+  "ExcelDataBarDirection": {
+    "Context": "context",
+    "LeftToRight": "leftToRight",
+    "RightToLeft": "rightToLeft"
+  },
+  "ExcelDataBarAxisPosition": {
+    "Automatic": "automatic",
+    "Middle": "middle",
+    "None": "none"
+  },
   "ExcelDataValidationErrorStyle": {
     "Stop": "stop",
     "Warning": "warning",
@@ -111,6 +131,16 @@
     "LessThanOrEqual": "lessThanOrEqual",
     "GreaterThan": "greaterThan",
     "GreaterThanOrEqual": "greaterThanOrEqual"
+  },
+  "ExcelDataValidationType": {
+    "None": "none",
+    "Whole": "whole",
+    "Decimal": "decimal",
+    "List": "list",
+    "Date": "date",
+    "Time": "time",
+    "TextLength": "textLength",
+    "Custom": "custom"
   },
   "ExcelHorizontalAlignment": {
     "General": "general",
@@ -139,7 +169,11 @@
     "FiveArrows": "5Arrows",
     "FiveArrowsGray": "5ArrowsGray",
     "FiveRating": "5Rating",
-    "FiveQuarters": "5Quarters"
+    "FiveQuarters": "5Quarters",
+    "ThreeStars": "3Stars",
+    "ThreeTriangles": "3Triangles",
+    "FiveBoxes": "5Boxes",
+    "NoIcons": "NoIcons"
   },
   "ExcelPivotDataFunction": {
     "Average": "average",

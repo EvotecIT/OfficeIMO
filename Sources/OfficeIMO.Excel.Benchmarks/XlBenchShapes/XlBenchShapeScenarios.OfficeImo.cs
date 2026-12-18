@@ -122,11 +122,11 @@ internal static partial class XlBenchShapeScenarios {
             }
         }
         sheet.AutoFitColumn(2);
-        sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
+        sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
             Range = ChartPriceRange, Type = "expression", Formulas = ["C3>C2"],
             DifferentialFillColorArgb = "C6EFCE", DifferentialFontColorArgb = "006100"
         });
-        sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
+        sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
             Range = ChartPriceRange, Type = "expression", Formulas = ["C3<C2"],
             DifferentialFillColorArgb = "FFC7CE", DifferentialFontColorArgb = "9C0006"
         });
