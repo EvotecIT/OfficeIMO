@@ -2,7 +2,7 @@ namespace OfficeIMO.Data.Parquet;
 
 internal static class ParquetSelection {
     /// <summary>Resolves the selected top-level columns and row groups, in output order.</summary>
-    internal static (SchemaNode[] Columns, int[] Groups) Resolve(Footer footer, ParquetReadOptions options) {
+    internal static (SchemaNode[] Columns, int[] Groups) Resolve(Footer footer, ParquetReaderOptions options) {
         var byName = footer.Roots.ToDictionary(column => column.Field.Name, StringComparer.Ordinal);
         var columns = options.Columns is null ? footer.Roots : options.Columns.Select(name => byName.TryGetValue(name, out var column)
             ? column : throw new ArgumentException($"Unknown Parquet column '{name}'.", nameof(options))).ToArray();

@@ -12,8 +12,9 @@ public partial class Excel {
         var original = new FormatException("A value in the source row could not be read.");
         var output = new RowFailureDestination();
         var actual = Assert.Throws<FormatException>(() => {
-            using var writer = ExcelDocument.CreateWriter(format, output, new ExcelWriterOptions {
-                AutoFit = autoFit, CreateTable = false, SharedStrings = false
+            using var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions {
+                AutoFit = autoFit, CreateTable = false, SharedStrings = false,
+                Format = format
             });
             writer.WriteTable("Data", new[] { 42 }, new[] { "Id", "Value" }, (row, item) => {
                 row.Write(item);

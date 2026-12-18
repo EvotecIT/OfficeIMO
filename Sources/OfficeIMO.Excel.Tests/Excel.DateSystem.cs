@@ -102,8 +102,7 @@ namespace OfficeIMO.Tests {
             var dataSet = new DataSet();
             dataSet.Tables.Add(table);
 
-            using (var writer = ExcelDocument.CreateWriter(stream,
-                new ExcelWriterOptions { DateSystem = ExcelDateSystem.NineteenFour, CreateTable = true, SharedStrings = false }, leaveOpen: true)) {
+            using (var writer = ExcelDocument.CreateWriter(stream, new ExcelWriterOptions { DateSystem = ExcelDateSystem.NineteenFour, CreateTable = true, SharedStrings = false, LeaveOpen = true })) {
                 foreach (DataTable source in dataSet.Tables) writer.WriteTable(source.TableName, source);
             }
             stream.Position = 0;

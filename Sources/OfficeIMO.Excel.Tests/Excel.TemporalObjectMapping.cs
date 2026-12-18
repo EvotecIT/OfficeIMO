@@ -93,7 +93,7 @@ namespace OfficeIMO.Tests {
 
         private string WriteTemporalMappingWorkbook<TSource>(ExcelFileFormat format, ExcelDateSystem dateSystem, TSource value) {
             string path = Path.Combine(_directoryWithFiles, $"TemporalMapping-{Guid.NewGuid():N}.{format.ToString().ToLowerInvariant()}");
-            using var writer = ExcelDocument.CreateWriter(format, path, new ExcelWriterOptions { DateSystem = dateSystem });
+            using var writer = ExcelDocument.CreateWriter(path, new ExcelWriterOptions { DateSystem = dateSystem, Format = format });
             writer.WriteTable("Data", new[] { new TemporalMappingSource<TSource> { Value = value } });
             return path;
         }

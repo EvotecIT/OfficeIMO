@@ -2,7 +2,7 @@ using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Archives;
 
-/// <summary>Writes an archive: create one with <see cref="Create(Stream, ArchiveFormat, ArchiveWriterOptions?, bool)"/>,
+/// <summary>Writes an archive: create one with <see cref="Create(Stream, ArchiveFormat, ArchiveWriterOptions?)"/>,
 /// add entries in order, then call <see cref="Complete"/> or dispose the writer. ZIP, TAR (plain or compressed), 7z, CAB,
 /// ar, cpio and ISO 9660 archives can be written; single compressed streams are written by
 /// <see cref="ArchiveCodec.Compress(Stream, Stream, ArchiveCompression, ArchiveCompressionOptions?, CancellationToken)"/>.</summary>
@@ -36,13 +36,13 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
     /// <param name="format">The archive format, for example <see cref="ArchiveFormat.Zip"/> or <see cref="ArchiveFormat.TarGZip"/>.</param>
     /// <param name="options">Shared settings, or the format's own options class (<see cref="ZipArchiveWriterOptions"/>,
     /// <see cref="SevenZipArchiveWriterOptions"/>, <see cref="CpioArchiveWriterOptions"/> or <see cref="Iso9660ArchiveWriterOptions"/>).</param>
-    /// <param name="leaveOpen">Leaves the destination open when the writer is disposed.</param>
     /// <exception cref="ArgumentException">The format is not an archive container, or the options belong to another format.</exception>
-    public static ArchiveWriter Create(Stream stream, ArchiveFormat format, ArchiveWriterOptions? options = null, bool leaveOpen = false) {
+    /// <remarks><see cref="ArchiveWriterOptions.LeaveOpen"/> keeps the stream open after the writer is disposed.</remarks>
+    public static ArchiveWriter Create(Stream stream, ArchiveFormat format, ArchiveWriterOptions? options = null) {
         ArchiveWriterOptions settings = ArchiveWriterOptions.Snapshot(options);
         if (settings.VolumeSize != null)
             throw new ArgumentException("Volumes are written to files; use Create with a destination path.", nameof(options));
-        return Create(stream, format, settings, leaveOpen, volumeSize: 0);
+        return Create(stream, format, settings, settings.LeaveOpen, volumeSize: 0);
     }
 
     private static ArchiveWriter Create(Stream stream, ArchiveFormat format, ArchiveWriterOptions options, bool leaveOpen,
@@ -80,7 +80,7 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
     /// finishing, or after a failed entry, leaves no file and keeps an existing one. An existing file is replaced unless
     /// <see cref="OfficeOutputOptions.FileConflict"/> is <see cref="OfficeFileConflictPolicy.Fail"/>. With <see cref="ArchiveWriterOptions.VolumeSize"/> set, the
     /// finished archive is published as volumes instead, which never replace existing files.</summary>
-    /// <inheritdoc cref="Create(Stream, ArchiveFormat, ArchiveWriterOptions?, bool)"/>
+    /// <inheritdoc cref="Create(Stream, ArchiveFormat, ArchiveWriterOptions?)"/>
     /// <exception cref="IOException">The destination already exists and may not be replaced.</exception>
     public static ArchiveWriter Create(string path, ArchiveFormat format, ArchiveWriterOptions? options = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);

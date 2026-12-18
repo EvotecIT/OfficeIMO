@@ -33,8 +33,12 @@ public sealed class WordVbaProject {
     }
 
     /// <summary>Saves the attached project bytes to a file, subject to the specified maximum size.</summary>
-    public void Save(string path, long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes) =>
+    /// <returns>The save report.</returns>
+    public OfficeConversionReport Save(string path, long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes) {
+        var saved = new OfficeSaveReport("VBA project");
         OfficeFileCommit.WriteAllBytes(path, ToBytes(maxBytes));
+        return saved.ToPath(path, 1);
+    }
 
     /// <summary>Removes one standard or class module from this project.</summary>
     /// <param name="name">Module name, compared case-insensitively.</param>

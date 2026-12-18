@@ -5,20 +5,20 @@ namespace OfficeIMO.Email.Store;
 
 public sealed partial class EmailStoreSession {
     /// <summary>
-    /// Streams selected messages through the OfficeIMO.Email mbox writer into a same-directory temporary file,
+    /// Saves selected messages as one mbox file through the OfficeIMO.Email mbox writer into a same-directory temporary file,
     /// then commits the completed mailbox. The source store is never modified.
     /// </summary>
-    public EmailStoreMboxExportReport ExportToMbox(string destinationPath,
+    public EmailStoreMboxExportReport SaveAsMbox(string destinationPath,
         EmailStoreMboxExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(destinationPath);
         ThrowIfDisposed();
         EmailStoreMboxExportOptions effective = EmailStoreMboxExportOptions.Snapshot(options);
-        return ExportToMbox(destinationPath, effective, new EmailStoreExportBudget(effective.MaxOutputBytes),
+        return SaveAsMbox(destinationPath, effective, new EmailStoreExportBudget(effective.MaxOutputBytes),
             effective.LossPolicy == OfficeLossPolicy.Fail, cancellationToken);
     }
 
-    private EmailStoreMboxExportReport ExportToMbox(string destinationPath, EmailStoreMboxExportOptions effective,
+    private EmailStoreMboxExportReport SaveAsMbox(string destinationPath, EmailStoreMboxExportOptions effective,
         EmailStoreExportBudget budget, bool rejectLoss, CancellationToken cancellationToken) {
         string destination = Path.GetFullPath(destinationPath);
         ThrowIfStoreSourceDestination(destination, "Mbox export");
@@ -123,10 +123,10 @@ public sealed partial class EmailStoreSession {
     }
 
     /// <summary>
-    /// Exports selected items one at a time through OfficeIMO.Email writers and records preservation diagnostics.
-    /// The source store is never modified.
+    /// Saves selected items one file per item through OfficeIMO.Email writers and records preservation diagnostics.
+    /// The source store is never modified. Pass <see cref="EmailStoreNativeDirectoryExportOptions"/> for a Maildir or EMLX tree.
     /// </summary>
-    public EmailStoreExportReport ExportToDirectory(string destinationDirectory,
+    public EmailStoreExportReport SaveAsDirectory(string destinationDirectory,
         EmailStoreExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(destinationDirectory);

@@ -7,7 +7,7 @@ internal static class ArchiveScenario {
         var entries = new[] { ArchiveWriteEntry.File("archive/żółć.txt", content) };
         foreach (ArchiveFormat format in new[] { ArchiveFormat.TarGZip, ArchiveFormat.TarZstandard, ArchiveFormat.TarLz4, ArchiveFormat.SevenZip }) {
             using var archive = new MemoryStream();
-            using (ArchiveWriter writer = ArchiveWriter.Create(archive, format, leaveOpen: true)) {
+            using (ArchiveWriter writer = ArchiveWriter.Create(archive, format, new ArchiveWriterOptions { LeaveOpen = true })) {
                 foreach (ArchiveWriteEntry entry in entries) writer.Add(entry);
             }
             archive.Position = 0;

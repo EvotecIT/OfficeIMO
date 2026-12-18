@@ -32,10 +32,11 @@ namespace OfficeIMO.Excel.ReaderComparison.Benchmarks {
             var destination1 = stream;
 
             var writeOptions1 = new ExcelWriterOptions {
-                CreateTable = false
+                CreateTable = false,
+                LeaveOpen = true
             };
 
-            using (var workbookWriter1 = ExcelDocument.CreateWriter(destination1, writeOptions1, leaveOpen: true)) {
+            using (var workbookWriter1 = ExcelDocument.CreateWriter(destination1, writeOptions1)) {
                 workbookWriter1.WriteTable(writeOptions1.SheetName, _records, ["Name", "Id", "Date", "Value"], static (row, record) => {
                     row.Write(record.Name);
                     row.Write(record.Id);
@@ -78,10 +79,11 @@ namespace OfficeIMO.Excel.ReaderComparison.Benchmarks {
             var destination2 = stream;
 
             var writeOptions2 = new ExcelWriterOptions {
-                CreateTable = false
+                CreateTable = false,
+                LeaveOpen = true
             };
 
-            using (var workbookWriter2 = ExcelDocument.CreateWriter(destination2, writeOptions2, leaveOpen: true)) {
+            using (var workbookWriter2 = ExcelDocument.CreateWriter(destination2, writeOptions2)) {
                 workbookWriter2.WriteTable(writeOptions2.SheetName, _records, ["Name", "Id", "Date", "Value"], static (row, record) => {
                     row.Write(record.Name);
                     row.Write(record.Id);

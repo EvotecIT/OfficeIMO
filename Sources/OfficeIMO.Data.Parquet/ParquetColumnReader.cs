@@ -42,7 +42,7 @@ public sealed class ParquetColumn<T> {
 public sealed class ParquetColumnReader : IDisposable {
     private readonly Stream _source;
     private readonly Footer _footer;
-    private readonly ParquetReadOptions _options;
+    private readonly ParquetReaderOptions _options;
     private readonly bool _leaveOpen;
     private readonly SchemaNode[] _columns;
     private readonly int[] _groups;
@@ -50,7 +50,7 @@ public sealed class ParquetColumnReader : IDisposable {
     private readonly CancellationToken _token;
     private bool _closed;
 
-    internal ParquetColumnReader(Stream source, Footer footer, ParquetReadOptions options, bool leaveOpen, CancellationToken token) {
+    internal ParquetColumnReader(Stream source, Footer footer, ParquetReaderOptions options, bool leaveOpen, CancellationToken token) {
         _leaveOpen = leaveOpen;
         _source = source;
         _footer = footer;

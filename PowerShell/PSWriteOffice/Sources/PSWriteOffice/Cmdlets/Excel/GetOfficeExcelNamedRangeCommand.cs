@@ -48,24 +48,10 @@ public sealed class GetOfficeExcelNamedRangeCommand : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Document", ValueFromPipeline = true)]
     public ExcelDocument? Document { get; set; }
 
-    /// <summary>Remote workbook URI to inspect.</summary>
-    [Parameter(ParameterSetName = "Uri", Mandatory = true, Position = 0)]
-    public Uri Uri { get; set; } = null!;
-
-    /// <summary>Allow HTTP workbook downloads in addition to HTTPS.</summary>
-    [Parameter(ParameterSetName = "Uri")]
-    public SwitchParameter AllowHttp { get; set; }
-
-    /// <summary>Allow a workbook on a loopback, private, link-local or other non-public network address. Use only for trusted internal sources.</summary>
-    [Parameter(ParameterSetName = "Uri")]
-    public SwitchParameter AllowPrivateNetworkAddresses { get; set; }
-
     /// <inheritdoc />
-    protected override async Task ProcessRecordAsync() {
-        if (ParameterSetName == "Uri") {
-            using var document = await ExcelDocumentService.LoadDocumentAsync(Uri!, readOnly: true, allowHttp: AllowHttp, allowPrivateNetworkAddresses: AllowPrivateNetworkAddresses, cancellationToken: CancelToken).ConfigureAwait(false);
-            Query(document);
-        } else foreach (var scope in ExcelCommandTargets.Workbooks(this, ParameterSetName, Path, LiteralPath, Document, readOnly: true)) Query(scope.Document);
+    protected override Task ProcessRecordAsync() {
+        foreach (var scope in ExcelCommandTargets.Workbooks(this, ParameterSetName, Path, LiteralPath, Document, readOnly: true)) Query(scope.Document);
+        return Task.CompletedTask;
     }
     private void Query(ExcelDocument document) {
         var scope = Sheet == null ? null : Sheet.Resolve(document.Sheets, s => s.Name);
@@ -78,7 +64,6 @@ public sealed class GetOfficeExcelNamedRangeCommand : AsyncPSCmdlet {
             item.Properties.Add(new PSNoteProperty("Scope", scope?.Name ?? "Workbook"));
             item.Properties.Add(new PSNoteProperty("Sheet", range?.Sheet.Name ?? scope?.Name));
             if (document.FilePath != null) item.Properties.Add(new PSNoteProperty("Path", document.FilePath));
-            if (ParameterSetName == "Uri") item.Properties.Add(new PSNoteProperty("Uri", Uri));
             WriteObject(item);
         }
     }

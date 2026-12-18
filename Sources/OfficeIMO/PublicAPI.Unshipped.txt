@@ -98,7 +98,6 @@ OfficeIMO.OfficeBatchOptions.MaxOutputBytes.get -> long
 OfficeIMO.OfficeBatchOptions.MaxOutputBytes.set -> void
 OfficeIMO.OfficeBatchOptions.MaxXmlCharactersInPart.get -> long
 OfficeIMO.OfficeBatchOptions.MaxXmlCharactersInPart.set -> void
-OfficeIMO.OfficeBatchOptions.Save(string! path, OfficeIMO.OfficeFileConflictPolicy fileConflict = OfficeIMO.OfficeFileConflictPolicy.Fail) -> void
 OfficeIMO.OfficeBatchRunState.Canceled = 3 -> OfficeIMO.OfficeBatchRunState
 OfficeIMO.OfficeBatchSummary.Canceled.get -> bool
 OfficeIMO.OfficeBatchSummary.Canceled.init -> void
@@ -180,7 +179,6 @@ OfficeIMO.OfficePdfValidationOptions.ExternalValidationResults.get -> OfficeIMO.
 OfficeIMO.OfficePdfValidationOptions.ExternalValidationResults.set -> void
 static OfficeIMO.OfficeBatchReport.Load(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeBatchReport!
 OfficeIMO.OfficeAccessibilityOptions.Profile.get -> OfficeIMO.OfficeAccessibilityPolicyProfile
-OfficeIMO.OfficeBatchReport.Save(string! path, OfficeIMO.OfficeFileConflictPolicy fileConflict = OfficeIMO.OfficeFileConflictPolicy.Fail) -> void
 OfficeIMO.OfficeAccessibilityOptions.Password.get -> string?
 OfficeIMO.OfficeConversionOptions.PowerPointPdf.set -> void
 OfficeIMO.OfficeConversionOptions.ExcelPdf.set -> void
@@ -400,3 +398,5 @@ static OfficeIMO.OfficePdfValidationOptionsFluent.Profile(this OfficeIMO.OfficeP
 static OfficeIMO.OfficePdfValidationOptionsFluent.Proof(this OfficeIMO.OfficePdfValidationOptions! officePdfValidationOptions, bool value = true) -> OfficeIMO.OfficePdfValidationOptions!
 static OfficeIMO.OfficePdfValidationOptionsFluent.Rewrite(this OfficeIMO.OfficePdfValidationOptions! officePdfValidationOptions, OfficeIMO.Pdf.PdfRewritePreservationOptions? value) -> OfficeIMO.OfficePdfValidationOptions!
 static OfficeIMO.OfficePdfValidationOptionsFluent.Rewrite(this OfficeIMO.OfficePdfValidationOptions! officePdfValidationOptions, System.Action<OfficeIMO.Pdf.PdfRewritePreservationOptions!>! configure) -> OfficeIMO.OfficePdfValidationOptions!
+OfficeIMO.OfficeBatchOptions.Save(string! path, OfficeIMO.OfficeFileConflictPolicy fileConflict = OfficeIMO.OfficeFileConflictPolicy.Fail) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.OfficeBatchReport.Save(string! path, OfficeIMO.OfficeFileConflictPolicy fileConflict = OfficeIMO.OfficeFileConflictPolicy.Fail) -> OfficeIMO.OfficeConversionReport!

@@ -100,7 +100,7 @@ $mailbox | Save-OfficeEmailMailbox -Path .\copy.mbox
 
 ## Convert an OST, OLM, or mbox store to PST
 
-`ExportToPst` and `EmailStoreConverter.ConvertToPst` write a new PST and, by default, verify it against the source after writing. A conversion that would lose content stops and leaves the destination unchanged; the examples set `LossPolicy` to `Report`, which skips what cannot be read and lists every loss in the report.
+`SaveAsPst` and `EmailStoreConverter.ConvertToPst` write a new PST and, by default, verify it against the source after writing. A conversion that would lose content stops and leaves the destination unchanged; the examples set `LossPolicy` to `Report`, which skips what cannot be read and lists every loss in the report.
 
 ### C#
 
@@ -110,7 +110,7 @@ using OfficeIMO.Email.Store;
 
 using EmailStoreSession source = EmailStoreSession.Open("mailbox.ost");
 
-EmailStorePstConversionReport report = source.ExportToPst(
+EmailStorePstConversionReport report = source.SaveAsPst(
     "mailbox-export.pst",
     new EmailStorePstConversionOptions {
         LossPolicy = OfficeLossPolicy.Report,
@@ -161,7 +161,7 @@ var verificationOptions = new EmailSemanticComparisonOptions { DigestKey = Conve
 
 using EmailStoreSession source = EmailStoreSession.Open("source.ost");
 
-EmailStorePstConversionReport report = source.ExportToPst(
+EmailStorePstConversionReport report = source.SaveAsPst(
     "destination.pst",
     new EmailStorePstConversionOptions {
         VerificationOptions = verificationOptions,

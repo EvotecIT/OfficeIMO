@@ -126,7 +126,7 @@ namespace OfficeIMO.Tests {
                 return;
             }
 
-            using ExcelWorkbookWriter writer = ExcelDocument.CreateWriter(format, path, new ExcelWriterOptions { DateSystem = dateSystem });
+            using ExcelWorkbookWriter writer = ExcelDocument.CreateWriter(path, new ExcelWriterOptions { DateSystem = dateSystem, Format = format });
             switch (route) {
                 case "DataTable":
                     writer.WriteTable("Times", CreateEndOfDayTimeTable());

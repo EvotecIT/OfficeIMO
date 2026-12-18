@@ -63,8 +63,7 @@ internal static class XlsReadPairedRunner {
 
     /// <summary>Writes the generated four-column workbook that the Excel benchmark project reads as XLS.</summary>
     internal static void WriteGenerated(string path, int rowCount) {
-        using var writer = ExcelDocument.CreateWriter(ExcelFileFormat.Xls, path,
-            new ExcelWriterOptions { IncludeCellReferences = false, SharedStrings = false });
+        using var writer = ExcelDocument.CreateWriter(path, new ExcelWriterOptions { IncludeCellReferences = false, SharedStrings = false, Format = ExcelFileFormat.Xls });
         writer.WriteTable("Data",
             Enumerable.Range(0, rowCount).Select(index => (
                 Name: "Name " + index.ToString(CultureInfo.InvariantCulture),

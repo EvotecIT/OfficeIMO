@@ -72,3 +72,10 @@ static OfficeIMO.Toml.TomlWriterOptionsFluent.LossPolicy(this OfficeIMO.Toml.Tom
 static OfficeIMO.Toml.TomlWriterOptionsFluent.MaxOutputBytes(this OfficeIMO.Toml.TomlWriterOptions! tomlWriterOptions, long value) -> OfficeIMO.Toml.TomlWriterOptions!
 static OfficeIMO.Toml.TomlWriterOptionsFluent.NewLine(this OfficeIMO.Toml.TomlWriterOptions! tomlWriterOptions, string! value) -> OfficeIMO.Toml.TomlWriterOptions!
 static OfficeIMO.Toml.TomlWriterOptionsFluent.Progress(this OfficeIMO.Toml.TomlWriterOptions! tomlWriterOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Toml.TomlWriterOptions!
+*REMOVED*OfficeIMO.Toml.TomlWriter.TomlWriter(System.IO.Stream! stream, OfficeIMO.Toml.TomlWriterOptions? options = null, bool leaveOpen = false) -> void
+*REMOVED*OfficeIMO.Toml.TomlWriter.TomlWriter(System.IO.TextWriter! writer, OfficeIMO.Toml.TomlWriterOptions? options = null, bool leaveOpen = false) -> void
+OfficeIMO.Toml.TomlWriter.TomlWriter(System.IO.Stream! stream, OfficeIMO.Toml.TomlWriterOptions? options = null) -> void
+OfficeIMO.Toml.TomlWriter.TomlWriter(System.IO.TextWriter! writer, OfficeIMO.Toml.TomlWriterOptions? options = null) -> void
+OfficeIMO.Toml.TomlWriterOptions.LeaveOpen.get -> bool
+OfficeIMO.Toml.TomlWriterOptions.LeaveOpen.set -> void
+static OfficeIMO.Toml.TomlWriterOptionsFluent.LeaveOpen(this OfficeIMO.Toml.TomlWriterOptions! tomlWriterOptions, bool value = true) -> OfficeIMO.Toml.TomlWriterOptions!

@@ -51,7 +51,7 @@ public static class ArchiveCodec {
         output.BeginBuffering();
         var progress = options.Progress == null ? null : new ArchiveProgressStream(Stream.Null, options.Progress, leaveOpen: true);
         var buffer = new byte[BufferSize];
-        Stream writer = CreateCompressionStream(output, method, options, leaveOpen: true);
+        Stream writer = CreateCompressionStreamCore(output, method, options, leaveOpen: true);
         try {
             int read;
             while ((read = await source.ReadAsync(buffer, 0, buffer.Length, cancellationToken).ConfigureAwait(false)) > 0) {
@@ -75,11 +75,12 @@ public static class ArchiveCodec {
     /// <summary>Returns a stream that compresses everything written to it. Disposing it writes the end of the stream.</summary>
     /// <param name="destination">Receives the compressed stream. It can be nonseekable.</param>
     /// <param name="method">GZip, BZip2, Xz, Lzip, Lz4, Zstandard or Brotli.</param>
-    /// <param name="options">Level and gzip header fields. Progress is not reported through this stream.</param>
-    /// <param name="leaveOpen">Leaves the destination open when the returned stream is disposed.</param>
+    /// <param name="options">Level, gzip header fields and <see cref="ArchiveCompressionOptions.LeaveOpen"/>. Progress is not reported through this stream.</param>
     /// <exception cref="NotSupportedException">The method cannot be written as a single stream.</exception>
-    public static Stream CreateCompressionStream(Stream destination, ArchiveCompression method, ArchiveCompressionOptions? options = null,
-        bool leaveOpen = false) {
+    public static Stream CreateCompressionStream(Stream destination, ArchiveCompression method, ArchiveCompressionOptions? options = null) =>
+        CreateCompressionStreamCore(destination, method, options, options?.LeaveOpen ?? false);
+
+    private static Stream CreateCompressionStreamCore(Stream destination, ArchiveCompression method, ArchiveCompressionOptions? options, bool leaveOpen) {
         ArgumentNullException.ThrowIfNull(destination);
         if (!destination.CanWrite) throw new ArgumentException("A writable destination stream is required.", nameof(destination));
         options ??= new ArchiveCompressionOptions();

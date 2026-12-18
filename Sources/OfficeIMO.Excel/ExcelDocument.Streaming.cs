@@ -1,4 +1,3 @@
-#pragma warning disable RS0026 // A required format in the first position keeps every existing call unambiguous.
 using System.IO.Compression;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
@@ -6,42 +5,37 @@ using OfficeIMO.Core.Internal.OpenXml;
 namespace OfficeIMO.Excel;
 
 public partial class ExcelDocument {
-    /// <summary>Creates a bounded-memory XLSX writer. Dispose publishes the completed file atomically.</summary>
-    public static ExcelWorkbookWriter CreateWriter(string path, ExcelWriterOptions? options = null, OfficeTheme? theme = null) =>
-        CreateWriter(ExcelFileFormat.Xlsx, path, options, theme);
-
-    /// <summary>Creates a row writer for the selected Excel format. Dispose publishes the file atomically.</summary>
-    /// <remarks>XLSX and XLSB stream rows. XLS stages native BIFF records; text uses inline labels unless SharedStrings is set or it exceeds 255 characters.</remarks>
-    public static ExcelWorkbookWriter CreateWriter(ExcelFileFormat format, string path, ExcelWriterOptions? options = null, OfficeTheme? theme = null) {
+    /// <summary>Creates a bounded-memory row writer for the format in <see cref="ExcelWriterOptions.Format"/> (XLSX by default). Dispose publishes the completed file atomically.</summary>
+#pragma warning disable RS0026 // Overloads differ by the required destination type; optional parameters stay last.
+    public static ExcelWorkbookWriter CreateWriter(string path, ExcelWriterOptions? options = null) {
+#pragma warning restore RS0026
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         string fullPath = Path.GetFullPath(path);
-        var snapshot = CreateStreamingOptions(options, format);
+        var snapshot = CreateStreamingOptions(options);
         var conflict = OfficeFileCommit.ForSave(snapshot.FileConflict, nameof(ExcelWriterOptions.FileConflict));
         if (conflict == OfficeFileCommit.ConflictPolicy.FailIfExists && File.Exists(fullPath)) throw new IOException("The destination file already exists.");
         var output = OfficeFileCommit.CreateTemporaryFile(fullPath, FileOptions.SequentialScan, out string temporaryPath);
-        try { return new ExcelWorkbookWriter(new StreamingWorkbook(output, snapshot, theme ?? OfficeTheme.Modern, false, fullPath, temporaryPath, format, conflict)); }
+        try { return new ExcelWorkbookWriter(new StreamingWorkbook(output, snapshot, snapshot.Theme ?? OfficeTheme.Modern, false, fullPath, temporaryPath, snapshot.Format, conflict)); }
         catch { output.Dispose(); File.Delete(temporaryPath); throw; }
     }
 
-    /// <summary>Creates a bounded-memory XLSX writer over a writable stream, including non-seekable streams.</summary>
-    /// <remarks>A failed operation may leave a partial workbook in a caller stream. Use a path for atomic publication.</remarks>
-    public static ExcelWorkbookWriter CreateWriter(Stream stream, ExcelWriterOptions? options = null, OfficeTheme? theme = null, bool leaveOpen = false) =>
-        CreateWriter(ExcelFileFormat.Xlsx, stream, options, theme, leaveOpen);
-
-    /// <summary>Creates a row writer for the selected format over a writable, optionally non-seekable stream.</summary>
-    /// <remarks>Binary formats default to plain worksheets and reject tables, automatic sizing and declared styles.
-    /// A failed operation may leave a partial workbook in a caller stream. Use a path for atomic publication.</remarks>
-    public static ExcelWorkbookWriter CreateWriter(ExcelFileFormat format, Stream stream, ExcelWriterOptions? options = null, OfficeTheme? theme = null, bool leaveOpen = false) {
+    /// <summary>Creates a bounded-memory row writer over a writable stream, including non-seekable streams.</summary>
+    /// <remarks>A failed operation may leave a partial workbook in a caller stream. Use a path for atomic publication.
+    /// <see cref="ExcelWriterOptions.LeaveOpen"/> keeps the stream open after the writer is disposed.</remarks>
+#pragma warning disable RS0026 // Overloads differ by the required destination type; optional parameters stay last.
+    public static ExcelWorkbookWriter CreateWriter(Stream stream, ExcelWriterOptions? options = null) {
+#pragma warning restore RS0026
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanWrite) throw new ArgumentException("The destination stream must be writable.", nameof(stream));
-        var snapshot = CreateStreamingOptions(options, format);
-        return new ExcelWorkbookWriter(new StreamingWorkbook(stream, snapshot, theme ?? OfficeTheme.Modern, leaveOpen, format: format));
+        var snapshot = CreateStreamingOptions(options);
+        return new ExcelWorkbookWriter(new StreamingWorkbook(stream, snapshot, snapshot.Theme ?? OfficeTheme.Modern, snapshot.LeaveOpen, format: snapshot.Format));
     }
 
-    private static ExcelWriterOptions CreateStreamingOptions(ExcelWriterOptions? options, ExcelFileFormat format) {
+    private static ExcelWriterOptions CreateStreamingOptions(ExcelWriterOptions? options) {
+        var snapshot = CreateRowWriteOptions(options ?? new ExcelWriterOptions { CreateTable = true });
+        ExcelFileFormat format = snapshot.Format;
         if (format is not ExcelFileFormat.Xlsx and not ExcelFileFormat.Xlsb and not ExcelFileFormat.Xls)
-            throw new ArgumentOutOfRangeException(nameof(format));
-        var snapshot = CreateRowWriteOptions(options ?? new ExcelWriterOptions { CreateTable = format == ExcelFileFormat.Xlsx });
+            throw new ArgumentOutOfRangeException(nameof(options), "The writer supports XLSX, XLSB and XLS.");
         // The writer and its nested save settings each set an output limit; the smaller one bounds the output.
         snapshot.MaxOutputBytes = Math.Min(snapshot.MaxOutputBytes, snapshot.SaveOptions.MaxOutputBytes);
         // Likewise either one can ask to keep an existing file.
@@ -270,4 +264,3 @@ public partial class ExcelDocument {
     }
 }
 
-#pragma warning restore RS0026

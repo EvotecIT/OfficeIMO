@@ -58,9 +58,10 @@ public sealed partial class ExportOfficeExcelCommand {
             DocumentProperties = properties, SaveOptions = SaveOptions ?? new ExcelSaveOptions(),
             DateSystem = DateSystem ?? ExcelDateSystem.NineteenHundred, DateTimeOffsetWriteMode = DateTimeOffsetMode, FileConflict = NoClobber ? OfficeFileConflictPolicy.Fail : SaveOptions?.FileConflict ?? OfficeFileConflictPolicy.Replace,
             MaxOutputBytes = SaveOptions?.MaxOutputBytes ?? OfficeOutputOptions.DefaultMaxOutputBytes,
-            SharedStrings = false, CellValueNumberFormats = true
+            SharedStrings = false, CellValueNumberFormats = true,
+            Theme = Theme?.Resolve(OfficeTheme.FromDocument)
         };
-        _streamWriter = ExcelDocument.CreateWriter(_streamPath!, options, Theme?.Resolve(OfficeTheme.FromDocument));
+        _streamWriter = ExcelDocument.CreateWriter(_streamPath!, options);
     }
 
     private void StreamInput(object? value) {

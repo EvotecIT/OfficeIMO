@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Drawing;
 
 public sealed partial class OfficeRasterFrames {
@@ -92,10 +94,12 @@ public sealed partial class OfficeRasterFrames {
     /// <param name="options">Format settings, output limit and metadata for the first page.</param>
     /// <param name="cancellationToken">Cancels encoding and prevents the file from being replaced when observed before commit.</param>
 #pragma warning disable RS0026 // Overloads differ by the required destination type; optional parameters stay last.
-    public void Save(string path, OfficeRasterEncodingOptions? options = null, CancellationToken cancellationToken = default) {
+    public OfficeConversionReport Save(string path, OfficeRasterEncodingOptions? options = null, CancellationToken cancellationToken = default) {
 #pragma warning restore RS0026
+        var saved = new OfficeSaveReport(OfficeRasterImage.ReportFormat);
         OfficeImageExportFormat format = OfficeRasterImage.GetFormatFromPath(path);
         OfficeImageFileWriter.WriteAllBytes(path, ToBytes(format, options, cancellationToken), cancellationToken);
+        return saved.ToPath(path, Count);
     }
 
     /// <summary>Encodes the frames in the requested format and writes them to a stream, leaving the stream open.</summary>
@@ -105,11 +109,13 @@ public sealed partial class OfficeRasterFrames {
     /// <param name="options">Format settings, output limit and metadata for the first page.</param>
     /// <param name="cancellationToken">Cancels encoding.</param>
 #pragma warning disable RS0026 // Overloads differ by the required destination type; optional parameters stay last.
-    public void Save(Stream stream, OfficeImageExportFormat format, OfficeRasterEncodingOptions? options = null, CancellationToken cancellationToken = default) {
+    public OfficeConversionReport Save(Stream stream, OfficeImageExportFormat format, OfficeRasterEncodingOptions? options = null, CancellationToken cancellationToken = default) {
 #pragma warning restore RS0026
+        var saved = new OfficeSaveReport(OfficeRasterImage.ReportFormat);
         OfficeRasterOutput.EnsureWritable(stream);
         byte[] bytes = ToBytes(format, options, cancellationToken);
         stream.Write(bytes, 0, bytes.Length);
+        return saved.ToStream(OfficeRasterImage.ReportTarget(format), Count);
     }
 
     /// <summary>Encodes the frames in the requested format and returns the encoded bytes.</summary>
@@ -130,10 +136,12 @@ public sealed partial class OfficeRasterFrames {
     /// <param name="options">Format settings, output limit and metadata for the first page.</param>
     /// <param name="cancellationToken">Cancels encoding and writing.</param>
 #pragma warning disable RS0026 // Overloads differ by the required destination type; optional parameters stay last.
-    public Task SaveAsync(string path, OfficeRasterEncodingOptions? options = null, CancellationToken cancellationToken = default) {
+    public async Task<OfficeConversionReport> SaveAsync(string path, OfficeRasterEncodingOptions? options = null, CancellationToken cancellationToken = default) {
 #pragma warning restore RS0026
+        var saved = new OfficeSaveReport(OfficeRasterImage.ReportFormat);
         OfficeImageExportFormat format = OfficeRasterImage.GetFormatFromPath(path);
-        return OfficeImageFileWriter.WriteAllBytesAsync(path, ToBytes(format, options, cancellationToken), cancellationToken);
+        await OfficeImageFileWriter.WriteAllBytesAsync(path, ToBytes(format, options, cancellationToken), cancellationToken).ConfigureAwait(false);
+        return saved.ToPath(path, Count);
     }
 
     /// <summary>Encodes the frames in the requested format and writes them to a stream asynchronously, leaving the stream open.</summary>
@@ -142,11 +150,13 @@ public sealed partial class OfficeRasterFrames {
     /// <param name="options">Format settings, output limit and metadata for the first page.</param>
     /// <param name="cancellationToken">Cancels encoding and writing.</param>
 #pragma warning disable RS0026 // Overloads differ by the required destination type; optional parameters stay last.
-    public async Task SaveAsync(Stream stream, OfficeImageExportFormat format, OfficeRasterEncodingOptions? options = null, CancellationToken cancellationToken = default) {
+    public async Task<OfficeConversionReport> SaveAsync(Stream stream, OfficeImageExportFormat format, OfficeRasterEncodingOptions? options = null, CancellationToken cancellationToken = default) {
 #pragma warning restore RS0026
+        var saved = new OfficeSaveReport(OfficeRasterImage.ReportFormat);
         OfficeRasterOutput.EnsureWritable(stream);
         byte[] bytes = ToBytes(format, options, cancellationToken);
         await stream.WriteAsync(bytes, 0, bytes.Length, cancellationToken).ConfigureAwait(false);
+        return saved.ToStream(OfficeRasterImage.ReportTarget(format), Count);
     }
 
     private static OfficeRasterFrames LoadCore(byte[] bytes, OfficeRasterDecodeOptions options) {

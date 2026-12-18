@@ -1673,7 +1673,7 @@ internal static partial class ExcelLibraryComparisonRunner {
 
     private static byte[] OfficeImoWriteDataSetDirectExportBytes(DataSet dataSet) {
         using var stream = new MemoryStream();
-        using (var writer = ExcelDocument.CreateWriter(stream, leaveOpen: true)) {
+        using (var writer = ExcelDocument.CreateWriter(stream, new ExcelWriterOptions { CreateTable = true, LeaveOpen = true })) {
             foreach (DataTable source in dataSet.Tables) writer.WriteTable(source.TableName, source);
         }
         return stream.ToArray();
@@ -1724,10 +1724,11 @@ internal static partial class ExcelLibraryComparisonRunner {
                 TableName = "SalesData",
                 TableStyle = ExcelTableStyle.TableStyleMedium2,
                 IncludeCellReferences = false,
-                SharedStrings = false
+                SharedStrings = false,
+                LeaveOpen = true
             };
 
-            using (var workbookWriter1 = ExcelDocument.CreateWriter(destination1, writeOptions1, leaveOpen: true)) {
+            using (var workbookWriter1 = ExcelDocument.CreateWriter(destination1, writeOptions1)) {
                 workbookWriter1.WriteTable(writeOptions1.SheetName, reader);
             }
 
@@ -1771,10 +1772,11 @@ internal static partial class ExcelLibraryComparisonRunner {
 
         var writeOptions2 = new ExcelWriterOptions {
             SharedStrings = false,
-            CreateTable = false
+            CreateTable = false,
+            LeaveOpen = true
         };
 
-        using (var workbookWriter2 = ExcelDocument.CreateWriter(destination2, writeOptions2, leaveOpen: true)) {
+        using (var workbookWriter2 = ExcelDocument.CreateWriter(destination2, writeOptions2)) {
             workbookWriter2.WriteTable(writeOptions2.SheetName, reader);
         }
 
@@ -1796,7 +1798,9 @@ internal static partial class ExcelLibraryComparisonRunner {
             CreateTable = false
         };
 
-        using (var workbookWriter3 = ExcelDocument.CreateWriter(destination3, writeOptions3, leaveOpen: true)) {
+        writeOptions3 = writeOptions3.Clone();
+        writeOptions3.LeaveOpen = true;
+        using (var workbookWriter3 = ExcelDocument.CreateWriter(destination3, writeOptions3)) {
             workbookWriter3.WriteTable(writeOptions3.SheetName, reader);
         }
 
@@ -1889,10 +1893,11 @@ internal static partial class ExcelLibraryComparisonRunner {
 
         var writeOptions4 = new ExcelWriterOptions {
             SharedStrings = false,
-            CreateTable = false
+            CreateTable = false,
+            LeaveOpen = true
         };
 
-        using (var workbookWriter4 = ExcelDocument.CreateWriter(destination4, writeOptions4, leaveOpen: true)) {
+        using (var workbookWriter4 = ExcelDocument.CreateWriter(destination4, writeOptions4)) {
             workbookWriter4.WriteTable(writeOptions4.SheetName, rows, ExcelBenchmarkScenarioFactory.SalesColumnNames, static (writer, row) => writer.Write(row.Id).Write(row.Region).Write(row.Owner).Write(row.CreatedOn).Write(row.Amount).Write(row.Units).Write(row.Active).Write(row.Notes));
         }
 
@@ -1913,7 +1918,9 @@ internal static partial class ExcelLibraryComparisonRunner {
             CreateTable = false
         };
 
-        using (var workbookWriter5 = ExcelDocument.CreateWriter(destination5, writeOptions5, leaveOpen: true)) {
+        writeOptions5 = writeOptions5.Clone();
+        writeOptions5.LeaveOpen = true;
+        using (var workbookWriter5 = ExcelDocument.CreateWriter(destination5, writeOptions5)) {
             workbookWriter5.WriteTable(writeOptions5.SheetName, rows, ExcelBenchmarkScenarioFactory.SalesColumnNames, static (writer, row) => writer.Write(row.Id).Write(row.Region).Write(row.Owner).Write(row.CreatedOn).Write(row.Amount).Write(row.Units).Write(row.Active).Write(row.Notes));
         }
 
@@ -1980,10 +1987,11 @@ internal static partial class ExcelLibraryComparisonRunner {
 
         var writeOptions6 = new ExcelWriterOptions {
             SharedStrings = false,
-            CreateTable = false
+            CreateTable = false,
+            LeaveOpen = true
         };
 
-        using (var workbookWriter6 = ExcelDocument.CreateWriter(destination6, writeOptions6, leaveOpen: true)) {
+        using (var workbookWriter6 = ExcelDocument.CreateWriter(destination6, writeOptions6)) {
             workbookWriter6.WriteTable(writeOptions6.SheetName, rows, ExcelBenchmarkScenarioFactory.SalesColumnNames, static (writer, row) => WriteOfficeImoDictionaryRow(writer, row));
         }
 

@@ -6,7 +6,7 @@ namespace OfficeIMO.Markup;
 /// Options for parsing Markdown-inspired OfficeIMO markup into the semantic AST.
 /// </summary>
 [PowerForge.Fluent.Fluent]
-public sealed class OfficeMarkupParserOptions {
+public sealed class OfficeMarkupLoadOptions {
     /// <summary>Gets or sets the fallback authoring profile when front matter does not select one; defaults to Document.</summary>
     public OfficeMarkupProfile Profile { get; set; } = OfficeMarkupProfile.Document;
     /// <summary>Gets or sets whether profile and required-field validation diagnostics are added; defaults to true.</summary>

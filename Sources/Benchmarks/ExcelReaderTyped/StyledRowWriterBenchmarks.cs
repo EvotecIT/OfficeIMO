@@ -26,7 +26,7 @@ namespace OfficeIMO.Excel.ReaderComparison.Benchmarks {
         [Benchmark]
         public long OfficeIMODefaultRowStyle() {
             _output.SetLength(0);
-            using (var writer = ExcelDocument.CreateWriter(_output, new ExcelWriterOptions { IncludeHeaderRow = false, Styles = new Dictionary<string, ExcelStyleDefinition> { ["Bold"] = new() { Bold = true } }, DefaultRowStyle = "Bold" }, leaveOpen: true)) {
+            using (var writer = ExcelDocument.CreateWriter(_output, new ExcelWriterOptions { IncludeHeaderRow = false, Styles = new Dictionary<string, ExcelStyleDefinition> { ["Bold"] = new() { Bold = true } }, DefaultRowStyle = "Bold", LeaveOpen = true })) {
                 writer.WriteTable("S", Enumerable.Range(0, Rows), ["Value"], static (row, value) => row.Write(value));
             }
             return _output.Length;

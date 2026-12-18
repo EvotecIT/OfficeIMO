@@ -9,7 +9,7 @@ public sealed partial class EmailStoreSession {
     /// evidence in a manifest. An isolated corrupt item does not invalidate successful artifacts when continuation
     /// is enabled. The source store is never modified.
     /// </summary>
-    public EmailStoreRecoveryExportReport ExportRecoverableItemsToDirectory(
+    public EmailStoreRecoveryExportReport SaveRecoverableItemsAsDirectory(
         string destinationDirectory,
         EmailStoreRecoveryExportOptions? options = null,
         CancellationToken cancellationToken = default) {

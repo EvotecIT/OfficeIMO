@@ -71,11 +71,11 @@ public static class OdsDataFormats {
             ExcelWorkbookWriter? writer = null;
             try {
                 foreach (OfficeTable table in tables) {
-                    writer ??= ExcelDocument.CreateWriter(xlsx, new ExcelWriterOptions { IncludeHeaderRow = table.IncludeHeaderRow }, leaveOpen: true);
+                    writer ??= ExcelDocument.CreateWriter(xlsx, new ExcelWriterOptions { IncludeHeaderRow = table.IncludeHeaderRow, LeaveOpen = true });
                     writer.WriteTable(UniqueName(table.Name, used), table.Rows, cancellationToken);
                 }
 
-                writer ??= ExcelDocument.CreateWriter(xlsx, leaveOpen: true);
+                writer ??= ExcelDocument.CreateWriter(xlsx, new ExcelWriterOptions { CreateTable = true, LeaveOpen = true });
             } finally {
                 writer?.Dispose();
             }

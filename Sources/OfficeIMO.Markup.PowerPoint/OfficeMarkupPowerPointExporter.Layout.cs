@@ -200,7 +200,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         if (block is OfficeMarkupColumnBlock column && (column.HasParsedBody || column.Blocks.Count > 0)) return column.Blocks;
         var body = GetColumnBody(block);
         return string.IsNullOrWhiteSpace(body) ? Array.Empty<OfficeMarkupBlock>()
-            : OfficeMarkupParser.Parse(body, new OfficeMarkupParserOptions {
+            : OfficeMarkupParser.Parse(body, new OfficeMarkupLoadOptions {
                 Profile = OfficeMarkupProfile.Presentation
             }).Document.Blocks;
     }

@@ -31,7 +31,7 @@ public sealed class MarkupEmitterCmdletTests {
                     ::format target=Data!A1:B1 numberFormat="#,##0" fill=#D9EAD3 color=#112233 bold=true italic=true underline=true align=center valign=middle wrap=true border=thin border-color=#445566
 
                     ::chart type=column title="Generated chart" source=A1:B3 cell=Data!E2 width=480 height=320
-                    """, new OfficeMarkupParserOptions { Profile = profile });
+                    """, new OfficeMarkupLoadOptions { Profile = profile });
                 Assert.False(parsed.HasErrors);
                 document = parsed.Document;
             } else {

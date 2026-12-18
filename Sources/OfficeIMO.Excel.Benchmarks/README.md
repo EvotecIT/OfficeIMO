@@ -740,8 +740,7 @@ was 6.18 MiB and Sylvan's was 7.52 MiB.
 Use the measured compact contract for a plain SQL-style export:
 
 ```csharp
-using (var writer = ExcelDocument.CreateWriter(output,
-    new ExcelWriterOptions { IncludeCellReferences = false }, leaveOpen: true)) {
+using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { IncludeCellReferences = false, LeaveOpen = true })) {
     writer.WriteTable("Data", reader);
 }
 ```

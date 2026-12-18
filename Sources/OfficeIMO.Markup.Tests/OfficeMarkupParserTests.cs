@@ -29,7 +29,7 @@ page-break
 ```
 """;
 
-        var result = OfficeMarkupParser.Parse(markup, new OfficeMarkupParserOptions {
+        var result = OfficeMarkupParser.Parse(markup, new OfficeMarkupLoadOptions {
             Profile = OfficeMarkupProfile.Document
         });
 
@@ -44,7 +44,7 @@ page-break
     public void Parse_CommonProfile_Preserves_SourceText_For_Mapped_Markdown_Blocks() {
         const string markup = "# Title\n\nIntro with **strong** text.\n\n- First\n- Second\n\n| Name | Value |\n| --- | ---: |\n| A | 1 |";
 
-        var result = OfficeMarkupParser.Parse(markup, new OfficeMarkupParserOptions {
+        var result = OfficeMarkupParser.Parse(markup, new OfficeMarkupLoadOptions {
             Profile = OfficeMarkupProfile.Common,
             Validate = false
         });
@@ -121,7 +121,7 @@ slide title="Roadmap" layout=TitleAndContent transition=Fade columns=2
 ```
 """;
 
-        var result = OfficeMarkupParser.Parse(markup, new OfficeMarkupParserOptions {
+        var result = OfficeMarkupParser.Parse(markup, new OfficeMarkupLoadOptions {
             Profile = OfficeMarkupProfile.Presentation
         });
 
@@ -210,7 +210,7 @@ graph LR
     public void Parse_InvalidFrontMatter_ReportsAnErrorAtItsMarkupLineAndKeepsTheFallbackProfile() {
         var markup = "---\nprofile: presentation\ntags: [unclosed\n---\n\n# Body\n";
 
-        var result = OfficeMarkupParser.Parse(markup, new OfficeMarkupParserOptions { Profile = OfficeMarkupProfile.Document });
+        var result = OfficeMarkupParser.Parse(markup, new OfficeMarkupLoadOptions { Profile = OfficeMarkupProfile.Document });
 
         var diagnostic = Assert.Single(result.Diagnostics, d => d.Message.StartsWith("Front matter:", StringComparison.Ordinal));
         Assert.Equal(OfficeDiagnosticSeverity.Error, diagnostic.Severity);
@@ -448,7 +448,7 @@ Pipeline
 ```officeimo
 page-break
 ```
-""", new OfficeMarkupParserOptions {
+""", new OfficeMarkupLoadOptions {
             Profile = OfficeMarkupProfile.Presentation
         });
 
@@ -463,7 +463,7 @@ page-break
         var result = OfficeMarkupParser.Parse("""
 ::textbox
 Workbook should not accept slide textboxes.
-""", new OfficeMarkupParserOptions {
+""", new OfficeMarkupLoadOptions {
             Profile = OfficeMarkupProfile.Workbook
         });
 
@@ -501,7 +501,7 @@ chart type=column title="Revenue" source=A1:B3
 ```
 """;
 
-        var result = OfficeMarkupParser.Parse(markup, new OfficeMarkupParserOptions {
+        var result = OfficeMarkupParser.Parse(markup, new OfficeMarkupLoadOptions {
             Profile = OfficeMarkupProfile.Workbook
         });
 
@@ -522,7 +522,7 @@ chart type=column title="Revenue" source=A1:B3
 flowchart LR
   A --> B
 ```
-""", new OfficeMarkupParserOptions {
+""", new OfficeMarkupLoadOptions {
             Profile = OfficeMarkupProfile.Presentation
         });
 
@@ -565,7 +565,7 @@ flowchart LR
 ```officeimo
 slide title="Roadmap"
 ```
-""", new OfficeMarkupParserOptions {
+""", new OfficeMarkupLoadOptions {
             Profile = OfficeMarkupProfile.Presentation
         });
 
@@ -582,7 +582,7 @@ slide title="Roadmap"
 ```officeimo
 sheet name="Revenue"
 ```
-""", new OfficeMarkupParserOptions {
+""", new OfficeMarkupLoadOptions {
             Profile = OfficeMarkupProfile.Workbook
         });
 

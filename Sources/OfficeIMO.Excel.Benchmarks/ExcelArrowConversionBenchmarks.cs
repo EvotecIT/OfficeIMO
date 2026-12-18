@@ -5,7 +5,7 @@ using ExcelReader.Arrow;
 using ExcelReader.Core.Reader;
 using OfficeIMO.Benchmarks;
 using OfficeIMO.Data.Arrow;
-using ArrowReadOptions = OfficeIMO.Data.Arrow.ArrowReadOptions;
+using ArrowReaderOptions = OfficeIMO.Data.Arrow.ArrowReaderOptions;
 using ExcelReaderApi = ExcelReader.Core.Reader.Excel;
 
 namespace OfficeIMO.Excel.Benchmarks;
@@ -128,7 +128,7 @@ public class ExcelArrowConversionBenchmarks {
         ExcelColumnSchema[] schema = ExcelReaderApi.InferSchema(reader, headerRow: 1, SchemaSampleRows);
 #endif
 #if NET10_0_OR_GREATER
-        using RecordBatch batch = reader.ToArrowRecordBatch(new ExcelReader.Arrow.ArrowReadOptions { Schema = schema, HeaderRow = 1 });
+        using RecordBatch batch = reader.ToArrowRecordBatch(new ExcelReader.Arrow.ArrowReaderOptions { Schema = schema, HeaderRow = 1 });
 #else
         using RecordBatch batch = reader.ToArrowRecordBatch(schema, headerRow: 1);
 #endif
@@ -166,7 +166,7 @@ public class ExcelArrowConversionBenchmarks {
                 SchemaSampleRows = SchemaSampleRows,
                 NumericAsDecimal = false
             });
-        var options = new ArrowReadOptions {
+        var options = new ArrowReaderOptions {
             BatchSize = batchSize,
             ColumnTypes = inferSchema ? null : ExplicitClrTypes
         };
@@ -205,7 +205,7 @@ public class ExcelArrowConversionBenchmarks {
         using IExcelRowReader reader = ExcelReaderApi.FromFile(MarkPflug65KFixture.XlsxPath);
 #endif
 #if NET10_0_OR_GREATER
-        using RecordBatch batch = reader.ToArrowRecordBatch(new ExcelReader.Arrow.ArrowReadOptions { Schema = schema, HeaderRow = 1 });
+        using RecordBatch batch = reader.ToArrowRecordBatch(new ExcelReader.Arrow.ArrowReaderOptions { Schema = schema, HeaderRow = 1 });
 #else
         using RecordBatch batch = reader.ToArrowRecordBatch(schema, headerRow: 1);
 #endif

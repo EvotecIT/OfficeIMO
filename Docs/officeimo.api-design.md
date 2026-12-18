@@ -239,7 +239,7 @@ doc.AddChart(OfficeChartType.ColumnClustered,
 The object model keeps the whole workbook editable until `Save()`. Very large exports use an explicit streaming writer instead, which writes rows as they arrive and returns no live table:
 
 ```csharp
-using var writer = ExcelDocument.CreateWriter("Big.xlsx", theme: OfficeTheme.Modern);
+using var writer = ExcelDocument.CreateWriter("Big.xlsx", new ExcelWriterOptions { CreateTable = true, Theme = OfficeTheme.Modern });
 writer.WriteTable("Events", events);   // IEnumerable<T>, bounded memory; WriteTableAsync takes IAsyncEnumerable<T>
 ```
 

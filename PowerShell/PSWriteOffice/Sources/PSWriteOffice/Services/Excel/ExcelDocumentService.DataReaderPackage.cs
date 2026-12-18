@@ -29,7 +29,9 @@ internal static partial class ExcelDocumentService
         ExcelDataSetImportResult? result = null;
         OfficeFile.Write(fullPath, stream =>
         {
-            using var writer = ExcelDocument.CreateWriter(stream, options, leaveOpen: true);
+            options = options.Clone();
+            options.LeaveOpen = true;
+            using var writer = ExcelDocument.CreateWriter(stream, options);
             result = writer.WriteTable(string.IsNullOrWhiteSpace(options.SheetName) ? "Sheet1" : options.SheetName, reader);
         }, overwrite ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail);
         return result!;

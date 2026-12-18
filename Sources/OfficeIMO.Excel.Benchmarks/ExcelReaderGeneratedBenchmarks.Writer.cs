@@ -6,8 +6,7 @@ namespace OfficeIMO.Excel.Benchmarks;
 public partial class ExcelReaderGeneratedBenchmarks {
     internal static byte[] WriteOfficeIMO(ExcelFileFormat format, int rowCount, bool escapedNames = false) {
         using var output = new MemoryStream();
-        using (var writer = ExcelDocument.CreateWriter(format, output,
-            new ExcelWriterOptions { IncludeCellReferences = false, SharedStrings = false }, leaveOpen: true)) {
+        using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { IncludeCellReferences = false, SharedStrings = false, Format = format, LeaveOpen = true })) {
             writer.WriteTable("Data", Generate(rowCount, escapedNames), Headers,
                 static (row, value) => row.Write(value.Name).Write(value.Id).Write(value.CreatedOn).Write(value.Amount));
         }
@@ -20,10 +19,12 @@ public partial class ExcelReaderGeneratedBenchmarks {
     /// </summary>
     internal static byte[] WriteOfficeIMOMatchingBuffered(ExcelFileFormat format, int rowCount) {
         using var output = new MemoryStream();
-        using (var writer = ExcelDocument.CreateWriter(format, output, new ExcelWriterOptions {
+        using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions {
             IncludeCellReferences = format == ExcelFileFormat.Xlsx,
-            SharedStrings = format == ExcelFileFormat.Xls
-        }, leaveOpen: true)) {
+            SharedStrings = format == ExcelFileFormat.Xls,
+            Format = format,
+            LeaveOpen = true
+        })) {
             writer.WriteTable("Data", Generate(rowCount), Headers,
                 static (row, value) => row.Write(value.Name).Write(value.Id).Write(value.CreatedOn).Write(value.Amount));
         }

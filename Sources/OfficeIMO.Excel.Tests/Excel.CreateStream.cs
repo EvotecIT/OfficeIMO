@@ -424,7 +424,7 @@ namespace OfficeIMO.Tests {
 
             using var memory = new MemoryStream();
             var results = new List<ExcelDataSetImportResult>();
-            using (var writer = ExcelDocument.CreateWriter(memory, leaveOpen: true)) {
+            using (var writer = ExcelDocument.CreateWriter(memory, new ExcelWriterOptions { CreateTable = true, LeaveOpen = true })) {
                 foreach (DataTable table in dataSet.Tables) results.Add(writer.WriteTable(table.TableName, table));
             }
             memory.Position = 0;

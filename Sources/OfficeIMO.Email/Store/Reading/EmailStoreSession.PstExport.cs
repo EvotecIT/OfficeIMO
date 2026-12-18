@@ -6,7 +6,7 @@ public sealed partial class EmailStoreSession {
     /// <summary>
     /// Streams this open store into a newly created Unicode PST. The source is read-only and is never mutated.
     /// </summary>
-    public EmailStorePstConversionReport ExportToPst(string destinationPath,
+    public EmailStorePstConversionReport SaveAsPst(string destinationPath,
         EmailStorePstConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);

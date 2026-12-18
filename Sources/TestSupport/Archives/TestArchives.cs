@@ -6,7 +6,7 @@ namespace OfficeIMO.Tests.Archives;
 internal static class TestArchives {
     internal static void Write(ArchiveFormat format, Stream destination, IEnumerable<ArchiveWriteEntry> entries,
         ArchiveWriterOptions? options = null, CancellationToken cancellationToken = default) {
-        using ArchiveWriter writer = ArchiveWriter.Create(destination, format, options, leaveOpen: true);
+        using ArchiveWriter writer = ArchiveWriter.Create(destination, format, LeaveOpen(options));
         foreach (ArchiveWriteEntry entry in entries) writer.Add(entry, cancellationToken);
         writer.Complete(cancellationToken);
     }
@@ -16,5 +16,11 @@ internal static class TestArchives {
         using ArchiveWriter writer = ArchiveWriter.Create(destinationPath, format, options);
         foreach (ArchiveWriteEntry entry in entries) writer.Add(entry, cancellationToken);
         return writer.Complete(cancellationToken);
+    }
+
+    private static ArchiveWriterOptions LeaveOpen(ArchiveWriterOptions? options) {
+        ArchiveWriterOptions copy = options?.Clone() ?? new ArchiveWriterOptions();
+        copy.LeaveOpen = true;
+        return copy;
     }
 }

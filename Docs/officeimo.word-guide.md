@@ -1528,7 +1528,7 @@ Text with automatic colour is not checked, because Word picks a readable colour 
 Use `WordDocument.CreateWriter` to write a new DOCX as content arrives. It takes a path or a writable stream, including streams that cannot seek. Call `Complete` to finalize the package.
 
 ```csharp
-using var writer = WordDocument.CreateWriter("inventory.docx", cancellationToken: cancellationToken);
+using var writer = WordDocument.CreateWriter("inventory.docx");
 foreach (string line in inventoryLines) {
     writer.WriteParagraph(line, cancellationToken: cancellationToken);
 }

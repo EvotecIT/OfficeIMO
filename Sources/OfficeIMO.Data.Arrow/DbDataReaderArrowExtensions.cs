@@ -24,10 +24,10 @@ public static partial class DbDataReaderArrowExtensions {
     /// </summary>
     public static IEnumerable<RecordBatch> ReadArrowBatches(
         this DbDataReader reader,
-        ArrowReadOptions? options = null,
+        ArrowReaderOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(reader);
-        ArrowReadOptions effectiveOptions = options ?? new ArrowReadOptions();
+        ArrowReaderOptions effectiveOptions = options ?? new ArrowReaderOptions();
         Type[]? columnTypes = effectiveOptions.ValidateAndSnapshotColumnTypes(reader.FieldCount);
         bool[]? columnNullability = effectiveOptions.ValidateAndSnapshotColumnNullability(reader.FieldCount);
         ArrowColumnFactory[] columns = CreateColumns(reader, effectiveOptions, columnTypes);
@@ -67,10 +67,10 @@ public static partial class DbDataReaderArrowExtensions {
     /// </summary>
     public static async IAsyncEnumerable<RecordBatch> ReadArrowBatchesAsync(
         this DbDataReader reader,
-        ArrowReadOptions? options = null,
+        ArrowReaderOptions? options = null,
         [EnumeratorCancellation] CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(reader);
-        ArrowReadOptions effectiveOptions = options ?? new ArrowReadOptions();
+        ArrowReaderOptions effectiveOptions = options ?? new ArrowReaderOptions();
         Type[]? columnTypes = effectiveOptions.ValidateAndSnapshotColumnTypes(reader.FieldCount);
         bool[]? columnNullability = effectiveOptions.ValidateAndSnapshotColumnNullability(reader.FieldCount);
         ArrowColumnFactory[] columns = CreateColumns(reader, effectiveOptions, columnTypes);
@@ -107,7 +107,7 @@ public static partial class DbDataReaderArrowExtensions {
 
     private static ArrowColumnFactory[] CreateColumns(
         DbDataReader reader,
-        ArrowReadOptions options,
+        ArrowReaderOptions options,
         IReadOnlyList<Type>? columnTypes) {
         var columns = new ArrowColumnFactory[reader.FieldCount];
         IDataReaderUtf8TextSource? utf8TextSource = reader as IDataReaderUtf8TextSource;
@@ -221,7 +221,7 @@ public static partial class DbDataReaderArrowExtensions {
 
         internal static ArrowColumnFactory Create(
             Type sourceType,
-            ArrowReadOptions options,
+            ArrowReaderOptions options,
             IDataReaderUtf8TextSource? utf8TextSource) {
             Type type = Nullable.GetUnderlyingType(sourceType) ?? sourceType;
             if (type == typeof(bool)) return Primitive<BooleanArray.Builder, BooleanArray, bool>(

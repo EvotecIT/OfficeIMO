@@ -31,7 +31,7 @@ public sealed class ArrowColumnNullabilityTests {
         table.Rows.Add(2, DBNull.Value);
         using DbDataReader reader = table.CreateDataReader();
         bool[] nullability = [false, true];
-        var options = new ArrowReadOptions { BatchSize = 1, ColumnNullability = nullability };
+        var options = new ArrowReaderOptions { BatchSize = 1, ColumnNullability = nullability };
         int batches = 0;
 
         int rows = await ConsumeAsync(reader, options, route, batch => {
@@ -63,7 +63,7 @@ public sealed class ArrowColumnNullabilityTests {
         table.Rows.Add(DBNull.Value, "Beta");
         using DbDataReader reader = table.CreateDataReader();
         bool[] nullability = [false, true];
-        var options = new ArrowReadOptions { BatchSize = 1, ColumnNullability = nullability };
+        var options = new ArrowReaderOptions { BatchSize = 1, ColumnNullability = nullability };
         int publishedBatches = 0;
 
         Exception exception = await Assert.ThrowsAnyAsync<Exception>(() =>
@@ -90,12 +90,12 @@ public sealed class ArrowColumnNullabilityTests {
         using DataTable table = CreateTable();
         table.Rows.Add(1, "Alpha");
         using DbDataReader reader = table.CreateDataReader();
-        var options = new ArrowReadOptions { ColumnNullability = [false] };
+        var options = new ArrowReaderOptions { ColumnNullability = [false] };
 
         ArgumentException exception = await Assert.ThrowsAsync<ArgumentException>(() =>
             ConsumeAsync(reader, options, route, _ => throw new InvalidOperationException("Unexpected batch.")));
 
-        Assert.Equal(nameof(ArrowReadOptions.ColumnNullability), exception.ParamName);
+        Assert.Equal(nameof(ArrowReaderOptions.ColumnNullability), exception.ParamName);
         Assert.True(reader.Read());
         Assert.Equal(1, reader.GetInt32(0));
     }
@@ -109,7 +109,7 @@ public sealed class ArrowColumnNullabilityTests {
 
     // All routes use the public adapter and retain caller ownership of the source reader.
     private static async Task<int> ConsumeAsync(
-        DbDataReader reader, ArrowReadOptions? options, int route, Action<RecordBatch> consume) {
+        DbDataReader reader, ArrowReaderOptions? options, int route, Action<RecordBatch> consume) {
         int rows = 0;
         void Observe(RecordBatch batch) {
             using (batch) {

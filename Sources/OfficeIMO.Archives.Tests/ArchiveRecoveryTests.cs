@@ -12,7 +12,7 @@ public sealed class ArchiveRecoveryTests {
 
     private static byte[] Archive(bool descriptors) {
         using var output = new MemoryStream();
-        using (var writer = new ZipArchiveWriter(output, new ZipArchiveWriterOptions { DataDescriptors = descriptors }, leaveOpen: true)) {
+        using (var writer = new ZipArchiveWriter(output, new ZipArchiveWriterOptions { DataDescriptors = descriptors, LeaveOpen = true })) {
             writer.AddDirectory("docs", Time);
             writer.AddFile("docs/first.txt", Text("first"), Time);
             writer.AddFile("docs/second.txt", Text("second"), Time);
@@ -174,7 +174,7 @@ public sealed class ArchiveRecoveryTests {
 
     private static byte[] Write(ArchiveFormat format, params (string Path, byte[] Content, int Mode)[] files) {
         using var output = new MemoryStream();
-        using (ArchiveWriter writer = ArchiveWriter.Create(output, format, leaveOpen: true)) {
+        using (ArchiveWriter writer = ArchiveWriter.Create(output, format, new ArchiveWriterOptions { LeaveOpen = true })) {
             writer.Add(ArchiveWriteEntry.Directory("docs", Time, 0x1ed));
             foreach (var file in files) writer.Add(ArchiveWriteEntry.File(file.Path, file.Content, Time, file.Mode));
             writer.Complete();
@@ -303,7 +303,7 @@ public sealed class ArchiveRecoveryTests {
     [Fact]
     public void TarLinksThatTheRepairedArchiveCannotStoreAreSkippedAndTheScanContinues() {
         using var output = new MemoryStream();
-        using (ArchiveWriter writer = ArchiveWriter.Create(output, ArchiveFormat.Tar, leaveOpen: true)) {
+        using (ArchiveWriter writer = ArchiveWriter.Create(output, ArchiveFormat.Tar, new ArchiveWriterOptions { LeaveOpen = true })) {
             writer.Add(ArchiveWriteEntry.File("Readme", Text("readme"), Time));
             writer.Add(ArchiveWriteEntry.SymbolicLink("empty-link", "x", Time));
             writer.Add(ArchiveWriteEntry.HardLink("case-link", "Readme", Time));
@@ -381,7 +381,7 @@ public sealed class ArchiveRecoveryTests {
     [Fact]
     public void AnEmptyCompressedTarIsDetectedAndRecoversNothing() {
         using var output = new MemoryStream();
-        using (ArchiveWriter writer = ArchiveWriter.Create(output, ArchiveFormat.TarGZip, leaveOpen: true)) writer.Complete();
+        using (ArchiveWriter writer = ArchiveWriter.Create(output, ArchiveFormat.TarGZip, new ArchiveWriterOptions { LeaveOpen = true })) writer.Complete();
 
         ArchiveRecoveryResult report = ArchiveRecovery.Recover(new MemoryStream(output.ToArray()), new MemoryStream());
         Assert.Equal(ArchiveFormat.TarGZip, report.SourceFormat);
@@ -484,7 +484,7 @@ public sealed class ArchiveRecoveryTests {
     [Fact]
     public void ResynchronizingAfterEachDamagedHeaderReadsTheTarAFewTimesAtMost() {
         using var output = new MemoryStream();
-        using (ArchiveWriter writer = ArchiveWriter.Create(output, ArchiveFormat.Tar, leaveOpen: true)) {
+        using (ArchiveWriter writer = ArchiveWriter.Create(output, ArchiveFormat.Tar, new ArchiveWriterOptions { LeaveOpen = true })) {
             for (int index = 0; index < 2000; index++) writer.Add(ArchiveWriteEntry.File("f" + index.ToString("D4"), Array.Empty<byte>(), Time));
             writer.Complete();
         }
@@ -511,7 +511,7 @@ public sealed class ArchiveRecoveryTests {
     public void SkippedListedMembersFollowDirectoryOrder() {
         using var output = new MemoryStream();
         using (ArchiveWriter writer = ArchiveWriter.Create(output, ArchiveFormat.Cpio,
-                   new CpioArchiveWriterOptions { Format = CpioArchiveFormat.Crc }, leaveOpen: true)) {
+                   new CpioArchiveWriterOptions { Format = CpioArchiveFormat.Crc, LeaveOpen = true })) {
             writer.Add(ArchiveWriteEntry.File("Docs/first.txt", Text("first"), Time));
             writer.Add(ArchiveWriteEntry.File("Xocs/second.txt", Text("second"), Time));
             writer.Add(ArchiveWriteEntry.File("last.txt", Text("last"), Time));

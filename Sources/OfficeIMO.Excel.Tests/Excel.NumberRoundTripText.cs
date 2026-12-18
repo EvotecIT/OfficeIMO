@@ -43,7 +43,7 @@ namespace OfficeIMO.Excel.Tests {
         [InlineData(ExcelFileFormat.Xlsb)]
         public void WrittenDoublesReadBackWithEveryBitAsValuesAndText(ExcelFileFormat format) {
             using var output = new MemoryStream();
-            using (var writer = ExcelDocument.CreateWriter(format, output, leaveOpen: true)) {
+            using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { Format = format, LeaveOpen = true })) {
                 writer.WriteTable("Data", RoundTripSensitiveNumbers, new[] { "Value" }, (row, value) => row.Write(value));
             }
 

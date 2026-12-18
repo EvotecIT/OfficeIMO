@@ -338,24 +338,6 @@ public sealed partial class EarlyBiffImportTests {
     }
 
     [Fact]
-    public async Task HttpLoadChecksRawBiffLimitBeforeReadingTheResponseTail() {
-        byte[] bytes = BuildWorksheet(4);
-        const int limit = 24;
-        var uri = new Uri("https://example.test/early.xls");
-        using var partial = new ForwardInput(bytes);
-        using var boundedHandler = new RawWorkbookHandler(partial);
-        var error = await Assert.ThrowsAsync<OfficeLimitExceededException>(() => ExcelDocument.LoadAsync(uri,
-            new ExcelLoadOptions { HttpMessageHandler = boundedHandler, MaxLegacyInputBytes = limit }));
-        Assert.Equal(nameof(ExcelLoadOptions.MaxLegacyInputBytes), error.LimitName);
-        Assert.Equal(limit + 1, partial.BytesRead);
-
-        using var completeHandler = new RawWorkbookHandler(new ForwardInput(bytes));
-        using ExcelDocument workbook = await ExcelDocument.LoadAsync(uri,
-            new ExcelLoadOptions { HttpMessageHandler = completeHandler });
-        Assert.Equal("Café", Assert.Single(workbook.Sheets).Cell(1, 1).GetValue<string>());
-    }
-
-    [Fact]
     public async Task AsyncReaderRecognizesOnlyEmbeddedBiff4WorkbooksUnderXlw() {
         string path = Path.Combine(Path.GetTempPath(), "OfficeIMO-EarlyBiff-" + Guid.NewGuid().ToString("N") + ".xlw");
         try {
@@ -518,15 +500,6 @@ public sealed partial class EarlyBiffImportTests {
         Assert.Equal("solid", (string?)fill.Element(ns + "patternFill")!.Attribute("patternType"));
         var border = styles.Element(ns + "borders")!.Elements(ns + "border").ElementAt((int)appliedFormat.Attribute("borderId")!);
         Assert.Equal("thin", (string?)border.Element(ns + "top")!.Attribute("style"));
-    }
-
-    private sealed class RawWorkbookHandler : System.Net.Http.HttpMessageHandler {
-        private readonly Stream _source;
-        internal RawWorkbookHandler(Stream source) => _source = source;
-        protected override Task<System.Net.Http.HttpResponseMessage> SendAsync(System.Net.Http.HttpRequestMessage request, CancellationToken cancellationToken) =>
-            Task.FromResult(new System.Net.Http.HttpResponseMessage(System.Net.HttpStatusCode.OK) {
-                Content = new System.Net.Http.StreamContent(_source)
-            });
     }
 
     private sealed class ForwardInput : MemoryStream {

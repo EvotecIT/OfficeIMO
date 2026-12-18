@@ -18,7 +18,8 @@ namespace OfficeIMO.Tests {
                 SharedStrings = sharedStrings,
                 RequireStreaming = true,
                 IncludeCellReferences = false,
-                DateSystem = ExcelDateSystem.NineteenFour
+                DateSystem = ExcelDateSystem.NineteenFour,
+                LeaveOpen = true
             };
 
             IEnumerable<int> Rows() {
@@ -42,7 +43,7 @@ namespace OfficeIMO.Tests {
             }
 
             ExcelDataSetImportResult result;
-            using (var workbookWriter = ExcelDocument.CreateWriter(output, options, leaveOpen: true)) {
+            using (var workbookWriter = ExcelDocument.CreateWriter(output, options)) {
                 result = asynchronous
                     ? await workbookWriter.WriteTableAsync("Data", AsyncRows(), ["Text", "Id", "When"], WriteRow)
                     : workbookWriter.WriteTable("Data", Rows(), ["Text", "Id", "When"], WriteRow);
@@ -88,10 +89,11 @@ namespace OfficeIMO.Tests {
 
             var writeOptions1 = new ExcelWriterOptions {
                 SharedStrings = false,
-                CreateTable = false
+                CreateTable = false,
+                LeaveOpen = true
             };
 
-            using (var workbookWriter1 = ExcelDocument.CreateWriter(destination1, writeOptions1, leaveOpen: true)) {
+            using (var workbookWriter1 = ExcelDocument.CreateWriter(destination1, writeOptions1)) {
                 workbookWriter1.WriteTable(writeOptions1.SheetName, new[] { "Alpha", "Alpha" }, ["Text"], static (writer, value) => writer.Write(value));
             }
 
@@ -110,9 +112,10 @@ namespace OfficeIMO.Tests {
             Assert.Throws<ArgumentException>(() => {
                 var destination2 = output;
                 var writeOptions2 = new ExcelWriterOptions {
-                    SharedStrings = false
+                    SharedStrings = false,
+                    LeaveOpen = true
                 };
-                using (var workbookWriter2 = ExcelDocument.CreateWriter(destination2, writeOptions2, leaveOpen: true)) {
+                using (var workbookWriter2 = ExcelDocument.CreateWriter(destination2, writeOptions2)) {
                     return workbookWriter2.WriteTable(writeOptions2.SheetName, new[] { new string('x', 32_768) }, ["Text"], static (writer, value) => writer.Write((object)value));
                 }
             });

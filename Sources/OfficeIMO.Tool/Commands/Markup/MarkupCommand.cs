@@ -37,7 +37,7 @@ internal static class MarkupCommand {
             }
 
             var markup = await ReadMarkupAsync(options, standardInput, cancellationToken).ConfigureAwait(false);
-            var result = OfficeMarkupParser.Parse(markup, new OfficeMarkupParserOptions {
+            var result = OfficeMarkupParser.Parse(markup, new OfficeMarkupLoadOptions {
                 Profile = options.Profile
             });
 

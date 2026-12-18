@@ -51,7 +51,6 @@ public sealed class ImportOfficeExcelCommand : AsyncPSCmdlet {
     /// <summary>Worksheet name, one-based position or native worksheet object. Native worksheet objects need -Document or an enclosing Excel content block. Multi-sheet commands also accept wildcard names.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
-    [Parameter(ParameterSetName = "Uri")]
     [Parameter(ParameterSetName = "Document")]
     [OfficeSheetTransformation]
     public OfficeSheetSelector[]? Sheet { get; set; }
@@ -89,14 +88,12 @@ public sealed class ImportOfficeExcelCommand : AsyncPSCmdlet {
     /// <summary>A1 cell range on the selected worksheet.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
-    [Parameter(ParameterSetName = "Uri")]
     [Parameter(ParameterSetName = "Document")]
     public string? Range { get; set; }
 
     /// <summary>Native Excel table used to resolve the source range or header.</summary>
     [Parameter(ParameterSetName = "PathTable", Mandatory = true)]
     [Parameter(ParameterSetName = "LiteralPathTable", Mandatory = true)]
-    [Parameter(ParameterSetName = "UriTable", Mandatory = true)]
     [Parameter(ParameterSetName = "DocumentTable", Mandatory = true)]
     public string Table { get; set; } = null!;
 
@@ -105,21 +102,6 @@ public sealed class ImportOfficeExcelCommand : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "LiteralPathTable", Mandatory = true, ValueFromPipelineByPropertyName = true)]
     [Alias("PSPath", "FullName")]
     public string[] LiteralPath { get; set; } = Array.Empty<string>();
-
-    /// <summary>Remote workbook URI to import.</summary>
-    [Parameter(ParameterSetName = "Uri", Mandatory = true, Position = 0)]
-    [Parameter(ParameterSetName = "UriTable", Mandatory = true, Position = 0)]
-    public Uri Uri { get; set; } = null!;
-
-    /// <summary>Allow HTTP workbook downloads in addition to HTTPS.</summary>
-    [Parameter(ParameterSetName = "Uri")]
-    [Parameter(ParameterSetName = "UriTable")]
-    public SwitchParameter AllowHttp { get; set; }
-
-    /// <summary>Allow a workbook on a loopback, private, link-local or other non-public network address. Use only for trusted internal sources.</summary>
-    [Parameter(ParameterSetName = "Uri")]
-    [Parameter(ParameterSetName = "UriTable")]
-    public SwitchParameter AllowPrivateNetworkAddresses { get; set; }
 
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ParameterSetName = "Document", ValueFromPipeline = true)]
@@ -130,16 +112,7 @@ public sealed class ImportOfficeExcelCommand : AsyncPSCmdlet {
     protected override async Task ProcessRecordAsync() {
         if (!ParameterSetName.StartsWith("Document", StringComparison.Ordinal) && Sheet?.Any(selector => selector.Sheet != null) == true) throw new PSArgumentException("Native worksheet objects require their caller-owned -Document or enclosing Excel content block.");
         if (Culture != null && ExcelHostHelpers.IsGlobalizationInvariant()) WriteWarning("Culture-aware Excel parsing is affected by globalization-invariant mode.");
-        if (ParameterSetName.StartsWith("Uri", StringComparison.Ordinal)) {
-            if (Table != null) {
-                var document = await ExcelDocumentService.LoadDocumentAsync(Uri!, readOnly: true, allowHttp: AllowHttp, allowPrivateNetworkAddresses: AllowPrivateNetworkAddresses, cancellationToken: CancelToken).ConfigureAwait(false);
-                await ImportDocument(document, ownsDocument: true).ConfigureAwait(false);
-            } else {
-                var options = Options();
-                options.Transport = ExcelHttpLoadService.CreateOptions(AllowHttp, AllowPrivateNetworkAddresses);
-                await Emit(await ExcelDocument.OpenReaderAsync(Uri!, options, CancelToken).ConfigureAwait(false), null).ConfigureAwait(false);
-            }
-        } else if (ParameterSetName.StartsWith("Document", StringComparison.Ordinal)) {
+        if (ParameterSetName.StartsWith("Document", StringComparison.Ordinal)) {
             await ImportDocument(ExcelCommandTargets.Document(Document)).ConfigureAwait(false);
         } else {
             bool literal = ParameterSetName.StartsWith("LiteralPath", StringComparison.Ordinal);

@@ -249,7 +249,7 @@ internal static class Program
             }
             using (DbDataReader arrowReader = OpenCsv(csvPath))
             using (RecordBatch arrowBatch = arrowReader
-                .ReadArrowBatches(new ArrowReadOptions { BatchSize = 1 })
+                .ReadArrowBatches(new ArrowReaderOptions { BatchSize = 1 })
                 .Single())
             {
                 if (arrowBatch.Length != 1 || arrowBatch.Schema.FieldsList.Count != 1)

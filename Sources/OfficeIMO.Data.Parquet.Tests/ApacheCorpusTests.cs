@@ -17,7 +17,7 @@ public sealed class ApacheCorpusTests {
     [InlineData("nested_structs.rust.parquet")]
     [InlineData("plain-dict-uncompressed-checksum.parquet")]
     public void AdmitsIndependentPagesAndReconstructsTheDeclaredRows(string name) {
-        using var reader = ParquetFile.Open(Fixture(name), new ParquetReadOptions { TemporalAsInteger = true });
+        using var reader = ParquetFile.Open(Fixture(name), new ParquetReaderOptions { TemporalAsInteger = true });
         long count = 0;
         while (reader.Read()) count++;
         Assert.Equal(reader.FileRowCount, count);
@@ -27,7 +27,7 @@ public sealed class ApacheCorpusTests {
     public void ReadsDeltaEncodedValuesMatchingTheIndependentCsv() {
         var headers = new[] { "c_customer_sk", "c_first_name", "c_last_name" };
         using var reader = ParquetFile.Open(Fixture("delta_encoding_optional_column.parquet"),
-            new ParquetReadOptions { Columns = headers });
+            new ParquetReaderOptions { Columns = headers });
         using var expected = OfficeIMO.Csv.CsvDocument.OpenReader(Fixture("delta_encoding_optional_column_expect.csv"));
         while (expected.Read()) {
             Assert.True(reader.Read());

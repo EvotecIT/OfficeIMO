@@ -100,8 +100,7 @@ public class ExcelCharacterReadBenchmarks {
     private void CreateFixture(string path) {
         string temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try {
-            using (var writer = ExcelDocument.CreateWriter(Format, temporary,
-                new ExcelWriterOptions { CreateTable = false, SharedStrings = false })) {
+            using (var writer = ExcelDocument.CreateWriter(temporary, new ExcelWriterOptions { CreateTable = false, SharedStrings = false, Format = Format })) {
                 writer.WriteTable("Data", Enumerable.Range(0, _values.Length), new[] { "Text", "Id" },
                     (row, index) => { row.Write(_values[index]); row.Write(index); });
             }

@@ -203,17 +203,18 @@ internal static class ConversionApiCompileContract {
         using var dataRows = OfficeIMO.Data.Conversions.StructuredDataReader.Open(stream, OfficeIMO.Data.Conversions.DataFormat.Json);
         using (DbfDataReader dbf = DbfDataReader.Open(source))
         using (StringWriter csvOutput = new StringWriter()) {
-            using (var csvWriter = new CsvRowWriter(csvOutput, null, leaveOpen: true)) csvWriter.WriteDataReader(dbf);
+            using (var csvWriter = CsvDocument.CreateWriter(csvOutput, new CsvWriterOptions { LeaveOpen = true })) csvWriter.WriteDataReader(dbf);
         }
         using (DbfDataReader dbf = DbfDataReader.Open(source)) {
             var destination1 = stream;
 
             var writeOptions1 = new ExcelWriterOptions {
                 SharedStrings = false,
-                CreateTable = false
+                CreateTable = false,
+                LeaveOpen = true
             };
 
-            using (var workbookWriter1 = ExcelDocument.CreateWriter(destination1, writeOptions1, leaveOpen: true)) {
+            using (var workbookWriter1 = ExcelDocument.CreateWriter(destination1, writeOptions1)) {
                 _ = workbookWriter1.WriteTable(writeOptions1.SheetName, dbf);
             }
 

@@ -158,15 +158,17 @@ namespace OfficeIMO.Tests {
         [InlineData(false)]
         [InlineData(true)]
         public void StreamedWorkbooksUseTheWriterThemeForTheNormalFont(bool declaredStyles) {
-            ExcelWriterOptions? options = declaredStyles
+            ExcelWriterOptions options = declaredStyles
                 ? new ExcelWriterOptions {
                     SharedStrings = false,
                     Styles = new Dictionary<string, ExcelStyleDefinition> { ["Total"] = new() { Bold = true } },
                     DefaultRowStyle = "Total"
                 }
-                : null;
+                : new ExcelWriterOptions { CreateTable = true };
+            options.Theme = OfficeTheme.Minimal;
+            options.LeaveOpen = true;
             using var output = new MemoryStream();
-            using (var writer = ExcelDocument.CreateWriter(output, options, OfficeTheme.Minimal, leaveOpen: true)) {
+            using (var writer = ExcelDocument.CreateWriter(output, options)) {
                 writer.WriteTable("Data", new[] { 1, 2 }, new[] { "Value" }, (row, value) => row.Write(value));
             }
 

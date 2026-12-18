@@ -312,11 +312,11 @@ public sealed class ConvertToOfficeCsvCommand : PSCmdlet
         if (bufferRecords)
         {
             _recordBuffer = new StringWriter(CultureInfo.InvariantCulture);
-            _csvWriter = new CsvRowWriter(_recordBuffer, options);
+            _csvWriter = CsvDocument.CreateWriter(_recordBuffer, options);
         }
         else
         {
-            _csvWriter = new CsvRowWriter(_lineWriter, options);
+            _csvWriter = CsvDocument.CreateWriter(_lineWriter, options);
         }
 
         _recordNewLine = options.NewLine;

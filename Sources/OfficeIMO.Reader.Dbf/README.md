@@ -70,7 +70,7 @@ using OfficeIMO.Csv;
 using OfficeIMO.Excel;
 
 using (var rows = DbfDataReader.Open("contacts.dbf"))
-using (var output = CsvRowWriter.CreateFile("contacts.csv", new CsvSaveOptions {
+using (var output = CsvDocument.CreateWriter("contacts.csv", new CsvWriterOptions {
     DateTimeFormat = "O",
     NullValue = "<null>"
 })) {
@@ -79,7 +79,7 @@ using (var output = CsvRowWriter.CreateFile("contacts.csv", new CsvSaveOptions {
 
 using (var rows = DbfDataReader.Open("contacts.dbf"))
 using (var output = File.Create("contacts.xlsx")) {
-    using var writer = ExcelDocument.CreateWriter(output, leaveOpen: true);
+    using var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { CreateTable = true, LeaveOpen = true });
     writer.WriteTable("Contacts", rows);
 }
 ```

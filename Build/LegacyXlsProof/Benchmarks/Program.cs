@@ -120,7 +120,7 @@ public class LegacyXlsStreamingBenchmarks {
 
     private static byte[] Write(OfficeTheme theme) {
         using var output = new MemoryStream();
-        using (ExcelWorkbookWriter writer = ExcelDocument.CreateWriter(ExcelFileFormat.Xls, output, theme: theme, leaveOpen: true)) {
+        using (ExcelWorkbookWriter writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { Format = ExcelFileFormat.Xls, Theme = theme, LeaveOpen = true })) {
             writer.WriteTable("Data", Data, Columns, static (row, value) => {
                 row.Write("Sample");
                 row.Write(value);

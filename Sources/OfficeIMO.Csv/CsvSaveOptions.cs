@@ -21,7 +21,7 @@ namespace OfficeIMO.Csv;
 /// caller's to bound. <see cref="OfficeFileConflictPolicy.Rename"/> is not supported. CSV writing reports no progress, so <see cref="OfficeOutputOptions.Progress"/> must stay null.</para>
 /// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed partial class CsvSaveOptions : OfficeOutputOptions
+public partial class CsvSaveOptions : OfficeOutputOptions
 {
     private string _newLine = "\r\n";
     private CsvQuoteMode _quoteMode = CsvQuoteMode.AsNeeded;
@@ -210,6 +210,11 @@ public sealed partial class CsvSaveOptions : OfficeOutputOptions
 
     /// <inheritdoc />
     protected override void ValidateCore()
+    {
+        ValidateSaveSettings();
+    }
+
+    private protected void ValidateSaveSettings()
     {
         if (NewLine is null) throw new ArgumentException("NewLine cannot be null.", nameof(NewLine));
         if (QuoteFields is null) throw new ArgumentException("QuoteFields cannot be null; clear it instead.", nameof(QuoteFields));

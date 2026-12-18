@@ -20,7 +20,7 @@ public sealed class ArrowUtf8ProjectionTests {
             new object?[] { "Zażółć 😀", "last", "present", "normalized:two", new Uri("https://example.test/two") },
         };
         using var reader = new BorrowedUtf8Reader(rows);
-        var options = new ArrowReadOptions {
+        var options = new ArrowReaderOptions {
             BatchSize = 1,
             ColumnNullability = new[] { false, false, true, false, false },
         };
@@ -56,7 +56,7 @@ public sealed class ArrowUtf8ProjectionTests {
             new object?[] { "Beta", "last", "present", "normalized:two", 2.50m },
         };
         using var reader = new BorrowedUtf8Reader(rows, typeof(decimal), CultureInfo.GetCultureInfo("de-DE"));
-        using RecordBatch batch = Assert.Single(reader.ReadArrowBatches(new ArrowReadOptions {
+        using RecordBatch batch = Assert.Single(reader.ReadArrowBatches(new ArrowReaderOptions {
             ColumnTypes = Enumerable.Repeat(typeof(string), reader.FieldCount).ToArray(),
         }));
 
@@ -88,7 +88,7 @@ public sealed class ArrowUtf8ProjectionTests {
             Headers = explicitHeader ? header : null, HasHeaderRow = !explicitHeader,
         });
         Assert.Equal(header, Enumerable.Range(0, reader.FieldCount).Select(reader.GetName).ToArray());
-        List<RecordBatch> batches = await ReadBatches(reader, new ArrowReadOptions { BatchSize = 17 }, asynchronous);
+        List<RecordBatch> batches = await ReadBatches(reader, new ArrowReaderOptions { BatchSize = 17 }, asynchronous);
         try {
             Assert.False(reader.IsClosed);
             reader.Close();
@@ -116,7 +116,7 @@ public sealed class ArrowUtf8ProjectionTests {
         const string csv = "Name,Empty,Optional\nplain,,value\n\"a\"\"b\nend\",\"\",NULL\nlast\n";
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(csv));
         using var reader = CsvDocument.OpenReader(stream, options: new CsvLoadOptions { NullValue = nullValue });
-        using RecordBatch batch = Assert.Single(reader.ReadArrowBatches(new ArrowReadOptions { BatchSize = 10 }));
+        using RecordBatch batch = Assert.Single(reader.ReadArrowBatches(new ArrowReaderOptions { BatchSize = 10 }));
 
         Assert.Equal(3, batch.Length);
         Assert.Equal(new[] { "plain", "a\"b\nend", "last" }, ReadStrings(batch, 0));
@@ -138,7 +138,7 @@ public sealed class ArrowUtf8ProjectionTests {
             (row + 0.25d).ToString(CultureInfo.InvariantCulture) + "\n"));
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(csv));
         using var reader = CsvDocument.OpenReader(stream);
-        List<RecordBatch> batches = await ReadBatches(reader, new ArrowReadOptions {
+        List<RecordBatch> batches = await ReadBatches(reader, new ArrowReaderOptions {
             BatchSize = 17,
             ColumnTypes = new[] { typeof(string), typeof(long), typeof(DateTime), typeof(double) },
             ColumnNullability = new[] { false, false, false, false },
@@ -168,7 +168,7 @@ public sealed class ArrowUtf8ProjectionTests {
         return Enumerable.Range(0, batch.Length).Select(index => array.GetString(index)).ToArray();
     }
 
-    private static async Task<List<RecordBatch>> ReadBatches(DbDataReader reader, ArrowReadOptions options, bool asynchronous) {
+    private static async Task<List<RecordBatch>> ReadBatches(DbDataReader reader, ArrowReaderOptions options, bool asynchronous) {
         var batches = new List<RecordBatch>();
         try {
             if (asynchronous) {

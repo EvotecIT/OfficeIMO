@@ -93,7 +93,7 @@ public class CsvSaveApiTests
             // .NET Framework buffers the row, so there the encoding refuses it when the writer closes.
             Assert.ThrowsAny<EncoderFallbackException>(() =>
             {
-                using CsvRowWriter writer = CsvRowWriter.CreateFile(path);
+                using CsvRowWriter writer = CsvDocument.CreateWriter(path);
                 if (dataReader)
                 {
                     var table = new System.Data.DataTable();
@@ -198,7 +198,7 @@ public class CsvSaveApiTests
             var options = new CsvSaveOptions { MaxOutputBytes = 16, CompressionType = compression };
             Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() =>
             {
-                using var writer = CsvRowWriter.CreateFile(path, options);
+                using var writer = CsvDocument.CreateWriter(path, options);
                 writer.WriteObject(new Dictionary<string, object?> { ["Name"] = Guid.NewGuid().ToString(), ["Value"] = Guid.NewGuid().ToString() });
             }).LimitName);
 

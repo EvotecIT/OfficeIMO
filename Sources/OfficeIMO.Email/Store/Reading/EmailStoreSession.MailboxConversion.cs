@@ -130,7 +130,7 @@ public sealed partial class EmailStoreSession {
             folderOptions.Selection.FolderId = folder.Id;
             folderOptions.Selection.MaxItems = remaining;
             // The conversion decides about loss once, over all folders, so a folder keeps its messages and diagnostics here.
-            EmailStoreMboxExportReport report = ExportToMbox(stagedFile, folderOptions, budget, rejectLoss: false, cancellationToken);
+            EmailStoreMboxExportReport report = SaveAsMbox(stagedFile, folderOptions, budget, rejectLoss: false, cancellationToken);
             remaining -= report.Entries.Count;
             if (budget.Exceeded) remaining = 0;
             attempted += report.Entries.Count;
@@ -211,7 +211,7 @@ public sealed partial class EmailStoreSession {
     private bool ConvertToMaildirTree(string staging, string destination,
         EmailStoreMailboxConversionOptions options, List<EmailStoreMailboxConversionFolder> results,
         List<EmailStoreDiagnostic> diagnostics, CancellationToken cancellationToken) {
-        EmailStoreExportReport report = ExportToNativeDirectory(staging, new EmailStoreNativeDirectoryExportOptions {
+        EmailStoreExportReport report = SaveAsDirectory(staging, new EmailStoreNativeDirectoryExportOptions {
             LossPolicy = options.LossPolicy,
             FileConflict = OfficeFileConflictPolicy.Fail,
             MaxOutputBytes = options.MaxOutputBytes,

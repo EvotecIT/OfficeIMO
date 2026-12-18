@@ -40,7 +40,7 @@ public class CsvDataReaderWriterRegressionTests
         table.Rows[12]["Amount"] = 99m;
         DataRow detached = table.NewRow();
         detached["Id"] = 200;
-        var options = new CsvSaveOptions
+        var options = new CsvWriterOptions
         {
             Delimiter = delimiter, NewLine = "\n", DateTimeFormat = dateFormat, NullValue = nullValue,
             Culture = cultureName.Length == 0 ? CultureInfo.InvariantCulture : CultureInfo.GetCultureInfo(cultureName)
@@ -82,7 +82,7 @@ public class CsvDataReaderWriterRegressionTests
         CsvDocument.WriteDataReader(
             writer,
             reader,
-            new CsvSaveOptions { Delimiter = delimiter, IncludeHeaderRow = false, NewLine = "\n" });
+            new CsvWriterOptions { Delimiter = delimiter, IncludeHeaderRow = false, NewLine = "\n" });
 
         Assert.Equal(expected, writer.ToString());
     }
@@ -104,7 +104,7 @@ public class CsvDataReaderWriterRegressionTests
 
         using var reader = table.CreateDataReader();
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
-        CsvDocument.WriteDataReader(writer, reader, new CsvSaveOptions {
+        CsvDocument.WriteDataReader(writer, reader, new CsvWriterOptions {
             DelimiterText = "||",
             NewLine = "\n",
             DateTimeFormat = "O",
@@ -149,14 +149,14 @@ public class CsvDataReaderWriterRegressionTests
             new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.FromHours(2)), new DateTime(2025, 12, 31, 23, 59, 59, DateTimeKind.Utc), 1.5m);
         table.Rows.Add(DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value, DBNull.Value);
         table.Rows.Add(3, "plain", new DateTime(2024, 2, 29), new DateTimeOffset(2024, 2, 29, 0, 0, 0, TimeSpan.Zero), "text", -2m);
-        var options = new CsvSaveOptions { NewLine = "\n", DateTimeFormat = format, ConvertToUtc = useUtc, NullValue = nullValue };
+        var options = new CsvWriterOptions { NewLine = "\n", DateTimeFormat = format, ConvertToUtc = useUtc, NullValue = nullValue };
 
         using var reader = table.CreateDataReader();
         using var typed = new StringWriter(CultureInfo.InvariantCulture);
         CsvDocument.WriteDataReader(typed, reader, options);
 
         using var rows = new StringWriter(CultureInfo.InvariantCulture);
-        using (var writer = new CsvRowWriter(rows, options, leaveOpen: true))
+        using (var writer = CsvDocument.CreateWriter(rows, CsvTestWriters.Writer(options, leaveOpen: true)))
         {
             string[] columns = table.Columns.Cast<DataColumn>().Select(column => column.ColumnName).ToArray();
             foreach (DataRow row in table.Rows) writer.WriteRow(columns, row.ItemArray);
@@ -207,7 +207,7 @@ public class CsvDataReaderWriterRegressionTests
                 Approved = empty ? null : index % 2 == 0
             });
         }
-        var options = new CsvSaveOptions {
+        var options = new CsvWriterOptions {
             NewLine = "\n", DateTimeFormat = format, ConvertToUtc = useUtc, NullValue = nullValue,
             Culture = cultureName.Length == 0 ? CultureInfo.InvariantCulture : CultureInfo.GetCultureInfo(cultureName)
         };
@@ -228,7 +228,7 @@ public class CsvDataReaderWriterRegressionTests
         }
 
         using var expected = new StringWriter(CultureInfo.InvariantCulture);
-        using (var writer = new CsvRowWriter(expected, options, leaveOpen: true))
+        using (var writer = CsvDocument.CreateWriter(expected, CsvTestWriters.Writer(options, leaveOpen: true)))
         {
             string[] columns = { "Id", "Name", "Created", "Due", "Offset", "Any", "Amount", "Count", "Enabled", "Approved" };
             foreach (var row in rows)
@@ -239,7 +239,7 @@ public class CsvDataReaderWriterRegressionTests
         if (utf8)
         {
             using var stream = new MemoryStream();
-            using (var rowWriter = CsvRowWriter.CreateStream(stream, options, leaveOpen: true))
+            using (var rowWriter = CsvDocument.CreateWriter(stream, CsvTestWriters.Writer(options, leaveOpen: true)))
                 foreach (var row in rows) rowWriter.WriteObject(row);
             Assert.Equal(expected.ToString(), Encoding.UTF8.GetString(stream.ToArray()));
         }
@@ -280,7 +280,7 @@ public class CsvDataReaderWriterRegressionTests
             for (int column = 0; column < values.Length; column++) if (random.Next(9) == 0) values[column] = DBNull.Value;
             table.Rows.Add(values);
         }
-        var options = new CsvSaveOptions {
+        var options = new CsvWriterOptions {
             LossPolicy = OfficeLossPolicy.Report,
             Delimiter = delimiter, NewLine = "\r\n",
             Culture = cultureName.Length == 0 ? CultureInfo.InvariantCulture : CultureInfo.GetCultureInfo(cultureName),
@@ -288,7 +288,7 @@ public class CsvDataReaderWriterRegressionTests
         };
 
         using var rows = new StringWriter(CultureInfo.InvariantCulture);
-        using (var writer = new CsvRowWriter(rows, options, leaveOpen: true))
+        using (var writer = CsvDocument.CreateWriter(rows, CsvTestWriters.Writer(options, leaveOpen: true)))
         {
             string[] columns = table.Columns.Cast<DataColumn>().Select(column => column.ColumnName).ToArray();
             foreach (DataRow row in table.Rows) writer.WriteRow(columns, row.ItemArray);
@@ -323,7 +323,7 @@ public class CsvDataReaderWriterRegressionTests
             },
             Enumerable.Repeat<object?>(DBNull.Value, headers.Length).ToArray()
         };
-        var options = new CsvSaveOptions {
+        var options = new CsvWriterOptions {
             IncludeHeaderRow = false, NewLine = "\n", DateTimeFormat = dateFormat, NullValue = nullValue,
             Culture = cultureName.Length == 0 ? CultureInfo.InvariantCulture : CultureInfo.GetCultureInfo(cultureName)
         };
@@ -385,10 +385,10 @@ public class CsvDataReaderWriterRegressionTests
             }
         }
         if (rejectTypedRead) rows[1700][1] = 5L;
-        var options = new CsvSaveOptions { LossPolicy = OfficeLossPolicy.Report, NewLine = "\r\n" };
+        var options = new CsvWriterOptions { LossPolicy = OfficeLossPolicy.Report, NewLine = "\r\n" };
 
         using var expected = new StringWriter(CultureInfo.InvariantCulture);
-        using (var writer = new CsvRowWriter(expected, options, leaveOpen: true))
+        using (var writer = CsvDocument.CreateWriter(expected, CsvTestWriters.Writer(options, leaveOpen: true)))
         {
             foreach (object?[] row in rows) writer.WriteRow(headers, row);
         }
@@ -426,7 +426,7 @@ public class CsvDataReaderWriterRegressionTests
         byte[] old = Encoding.UTF8.GetBytes(new string('o', 100_000));
         stream.Write(old, 0, old.Length);
 
-        Action write = () => CsvDocument.WriteDataReader(stream, reader, new CsvSaveOptions { NewLine = "\n" }, leaveOpen: true, cancellation.Token);
+        Action write = () => CsvDocument.WriteDataReader(stream, reader, new CsvWriterOptions { NewLine = "\n" }, leaveOpen: true, cancellation.Token);
         if (cancel) Assert.Throws<OperationCanceledException>(write);
         else Assert.Throws<InvalidOperationException>(write);
 
@@ -443,7 +443,7 @@ public class CsvDataReaderWriterRegressionTests
         table.Columns.Add("Name", typeof(string));
         table.Rows.Add("Alpha");
         using var reader = table.CreateDataReader();
-        var options = new CsvSaveOptions { NewLine = "\n", Encoding = new UTF8Encoding(true) };
+        var options = new CsvWriterOptions { NewLine = "\n", Encoding = new UTF8Encoding(true) };
         using var stream = new MemoryStream();
         stream.Write(new byte[5000], 0, 5000);
 
@@ -466,7 +466,7 @@ public class CsvDataReaderWriterRegressionTests
         using var reader = table.CreateDataReader();
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
 
-        CsvDocument.WriteDataReader(writer, reader, new CsvSaveOptions {
+        CsvDocument.WriteDataReader(writer, reader, new CsvWriterOptions {
             DelimiterText = "||", NewLine = "\n", DateTimeFormat = format
         });
 
@@ -483,7 +483,7 @@ public class CsvDataReaderWriterRegressionTests
         using var reader = table.CreateDataReader();
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
 
-        CsvDocument.WriteDataReader(writer, reader, new CsvSaveOptions {
+        CsvDocument.WriteDataReader(writer, reader, new CsvWriterOptions {
             DelimiterText = "||", IncludeHeaderRow = false, NewLine = "\n",
             QuoteMode = CsvQuoteMode.Never, QuoteFields = new[] { "Missing" }
         });
@@ -506,7 +506,7 @@ public class CsvDataReaderWriterRegressionTests
             afterRead: index => { if (index == 1) cancellation.Cancel(); },
             supportGetValues: textDelimiter);
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
-        var options = new CsvSaveOptions {
+        var options = new CsvWriterOptions {
             NewLine = "\n",
             DelimiterText = textDelimiter ? "||" : ",",
             DateTimeFormat = formatted ? "O" : null,
@@ -544,7 +544,7 @@ public class CsvDataReaderWriterRegressionTests
         string delimiter = textDelimiter ? "||" : ",";
         Assert.Throws<InvalidOperationException>(() => CsvDocument.WriteDataReader(
             writer, reader,
-            new CsvSaveOptions { DelimiterText = delimiter, DateTimeFormat = formatted ? "O" : null, NewLine = "\n",
+            new CsvWriterOptions { DelimiterText = delimiter, DateTimeFormat = formatted ? "O" : null, NewLine = "\n",
                 QuoteMode = alwaysQuoted ? CsvQuoteMode.Always : CsvQuoteMode.AsNeeded }));
 
         Assert.Equal(alwaysQuoted ? $"\"Name\"{delimiter}\"Value\"\n\"Alpha\"{delimiter}\"One\"\n"
@@ -573,7 +573,7 @@ public class CsvDataReaderWriterRegressionTests
         string delimiter = textDelimiter ? "||" : ",";
         Assert.Throws<OperationCanceledException>(() => CsvDocument.WriteDataReader(
             writer, reader,
-            new CsvSaveOptions { DelimiterText = delimiter, DateTimeFormat = formatted ? "O" : null, NewLine = "\n",
+            new CsvWriterOptions { DelimiterText = delimiter, DateTimeFormat = formatted ? "O" : null, NewLine = "\n",
                 QuoteMode = alwaysQuoted ? CsvQuoteMode.Always : CsvQuoteMode.AsNeeded },
             cancellation.Token));
 
@@ -589,7 +589,7 @@ public class CsvDataReaderWriterRegressionTests
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
         writer.Write("existing text\n");
         string delimiter = textDelimiter ? "||" : ",";
-        using var csv = new CsvRowWriter(writer, new CsvSaveOptions { NewLine = "\n", DelimiterText = delimiter }, leaveOpen: true);
+        using var csv = CsvDocument.CreateWriter(writer, new CsvWriterOptions { NewLine = "\n", DelimiterText = delimiter, LeaveOpen = true });
         string[] headers = { "Name", "Value" };
         using var first = new ThrowingGetValuesDataReader(headers,
             new[] { new object?[] { "First", "Before" } });

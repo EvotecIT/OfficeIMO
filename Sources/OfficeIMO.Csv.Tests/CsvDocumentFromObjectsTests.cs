@@ -97,7 +97,7 @@ public class CsvDocumentFromObjectsTests
     public void CsvRowWriter_StreamsRowsAndCanLeaveWriterOpen()
     {
         using var writer = new StringWriter();
-        using (var csvWriter = new CsvRowWriter(writer, new CsvSaveOptions { NewLine = "\n" }, leaveOpen: true))
+        using (var csvWriter = CsvDocument.CreateWriter(writer, new CsvWriterOptions { NewLine = "\n", LeaveOpen = true }))
         {
             csvWriter.WriteObject(new { Name = "A", Value = 1 });
             csvWriter.WriteObject(new { Name = "B", Value = 2 });
@@ -112,7 +112,7 @@ public class CsvDocumentFromObjectsTests
     public void CsvRowWriter_FlushesWhenLeavingWriterOpen()
     {
         using var writer = new FlushTrackingWriter();
-        using (var csvWriter = new CsvRowWriter(writer, new CsvSaveOptions { NewLine = "\n" }, leaveOpen: true))
+        using (var csvWriter = CsvDocument.CreateWriter(writer, new CsvWriterOptions { NewLine = "\n", LeaveOpen = true }))
         {
             csvWriter.WriteObject(new { Name = "A", Value = 1 });
         }
@@ -126,7 +126,7 @@ public class CsvDocumentFromObjectsTests
     public void CsvRowWriter_WritesProjectedRows()
     {
         using var writer = new StringWriter();
-        using (var csvWriter = new CsvRowWriter(writer, new CsvSaveOptions { NewLine = "\n" }, leaveOpen: true))
+        using (var csvWriter = CsvDocument.CreateWriter(writer, new CsvWriterOptions { NewLine = "\n", LeaveOpen = true }))
         {
             csvWriter.WriteRow(new[] { "Name", "Value" }, new object?[] { "A", 1 });
             csvWriter.WriteRow(new[] { "Name", "Value" }, new object?[] { "B", 2 });
@@ -139,7 +139,7 @@ public class CsvDocumentFromObjectsTests
     public void CsvRowWriter_WritesNarrowPlainTextRowsToGeneralTextWriter()
     {
         using var writer = new FlushTrackingWriter();
-        using (var csvWriter = new CsvRowWriter(writer, new CsvSaveOptions { NewLine = "\n" }, leaveOpen: true))
+        using (var csvWriter = CsvDocument.CreateWriter(writer, new CsvWriterOptions { NewLine = "\n", LeaveOpen = true }))
         {
             csvWriter.WriteTextRow(new[] { "Name", "Value" }, new string?[] { "Alpha", "1" });
             csvWriter.WriteTextRow(new string?[] { "Beta", "2" });
@@ -153,7 +153,7 @@ public class CsvDocumentFromObjectsTests
     {
         var created = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
-        using (var csvWriter = new CsvRowWriter(writer, new CsvSaveOptions { NewLine = "\n", QuoteMode = CsvQuoteMode.Always }, leaveOpen: true))
+        using (var csvWriter = CsvDocument.CreateWriter(writer, new CsvWriterOptions { NewLine = "\n", QuoteMode = CsvQuoteMode.Always, LeaveOpen = true }))
         {
             csvWriter.WriteRow(
                 new[] { "Id", "Amount", "Enabled", "Created", "Name", "Missing" },
@@ -177,7 +177,7 @@ public class CsvDocumentFromObjectsTests
         values[10] = "A\"B";
 
         using var writer = new StringWriter();
-        using (var csvWriter = new CsvRowWriter(writer, new CsvSaveOptions { NewLine = "\n" }, leaveOpen: true))
+        using (var csvWriter = CsvDocument.CreateWriter(writer, new CsvWriterOptions { NewLine = "\n", LeaveOpen = true }))
         {
             csvWriter.WriteTextRow(columns, values);
         }
@@ -194,7 +194,7 @@ public class CsvDocumentFromObjectsTests
     public void CsvRowWriter_RejectsProjectedRowsWithDifferentColumns()
     {
         using var writer = new StringWriter();
-        using var csvWriter = new CsvRowWriter(writer, new CsvSaveOptions { NewLine = "\n" }, leaveOpen: true);
+        using var csvWriter = CsvDocument.CreateWriter(writer, new CsvWriterOptions { NewLine = "\n", LeaveOpen = true });
         csvWriter.WriteRow(new[] { "Name", "Value" }, new object?[] { "A", 1 });
 
         Assert.Throws<CsvException>(() => csvWriter.WriteRow(new[] { "Value", "Name" }, new object?[] { 2, "B" }));
@@ -204,7 +204,7 @@ public class CsvDocumentFromObjectsTests
     public void CsvRowWriter_ValidatesProjectedRowWidthBeforeWritingHeader()
     {
         using var writer = new StringWriter();
-        using var csvWriter = new CsvRowWriter(writer, new CsvSaveOptions { NewLine = "\n" }, leaveOpen: true);
+        using var csvWriter = CsvDocument.CreateWriter(writer, new CsvWriterOptions { NewLine = "\n", LeaveOpen = true });
 
         Assert.Throws<CsvException>(() => csvWriter.WriteRow(new[] { "Name", "Value" }, new object?[] { "A" }));
         Assert.Equal(string.Empty, writer.ToString());
@@ -215,7 +215,7 @@ public class CsvDocumentFromObjectsTests
     {
         using var reader = CreateReader();
         using var writer = new StringWriter();
-        using (var csvWriter = new CsvRowWriter(writer, new CsvSaveOptions { NewLine = "\n", NullValue = "<null>" }, leaveOpen: true))
+        using (var csvWriter = CsvDocument.CreateWriter(writer, new CsvWriterOptions { NewLine = "\n", NullValue = "<null>", LeaveOpen = true }))
         {
             csvWriter.WriteDataReader(reader);
         }
@@ -227,7 +227,7 @@ public class CsvDocumentFromObjectsTests
     public void CsvRowWriter_TreatsDBNullAsNullValue()
     {
         using var writer = new StringWriter();
-        using (var csvWriter = new CsvRowWriter(writer, new CsvSaveOptions { NewLine = "\n", NullValue = "<null>" }, leaveOpen: true))
+        using (var csvWriter = CsvDocument.CreateWriter(writer, new CsvWriterOptions { NewLine = "\n", NullValue = "<null>", LeaveOpen = true }))
         {
             csvWriter.WriteRow(new[] { "Name", "Score" }, new object?[] { "Alpha", DBNull.Value });
         }

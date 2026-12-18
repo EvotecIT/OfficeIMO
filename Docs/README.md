@@ -58,7 +58,6 @@ The package README is the primary usage guide for its public API. These reposito
 - [Word and HTML support](officeimo.word-html-support-matrix.md)
 - [Legacy Word DOC compatibility](officeimo.word.legacy-doc-compatibility.md)
 - [Excel large-workbook guidance](officeimo.excel.large-workbook-guidance.md)
-- [Excel remote loading](officeimo.excel.remote-loading.md)
 - [OfficeIMO JavaScript package and public layers](../Sources/OfficeIMO.JavaScript/README.md), [architecture](officeimo.javascript-architecture.md), [.NET browser assets](../Sources/OfficeIMO.JavaScript.Assets/README.md), and [offline current-view example](../Sources/OfficeIMO.JavaScript.Examples/README.md)
 - [Legacy Excel XLS compatibility](officeimo.excel.legacy-xls-compatibility.md)
 - [Apple iWork reading and native creation support](officeimo.iwork-support-matrix.md) and [shared conversion workflows](../Sources/OfficeIMO.Workflows.IWork/README.md)

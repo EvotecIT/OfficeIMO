@@ -81,7 +81,7 @@ public partial class Excel {
     public void RowWriter_FailureInALaterLargeSheet_SurfacesTheCallersError() {
         var rows = Enumerable.Range(0, 20_000).ToArray();
         using var output = new MemoryStream();
-        var writer = ExcelDocument.CreateWriter(output, leaveOpen: true);
+        var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { CreateTable = true, LeaveOpen = true });
         writer.WriteTable("First", rows, ["Value", "Text"], static (row, value) => row.Write(value).Write("Row text " + value));
 
         var error = Assert.Throws<InvalidOperationException>(() => writer.WriteTable("Second", rows, ["Value", "Text"], static (row, value) => {

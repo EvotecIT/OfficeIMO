@@ -20,10 +20,11 @@ namespace OfficeIMO.Tests {
 
             var writeOptions1 = new ExcelWriterOptions {
                 SharedStrings = sharedStrings,
-                RequireStreaming = true
+                RequireStreaming = true,
+                LeaveOpen = true
             };
 
-            using (var workbookWriter1 = ExcelDocument.CreateWriter(destination1, writeOptions1, leaveOpen: true)) {
+            using (var workbookWriter1 = ExcelDocument.CreateWriter(destination1, writeOptions1)) {
                 result = workbookWriter1.WriteTable(writeOptions1.SheetName, input, ["Text", "Number"], static (writer, value) => writer.WriteUtf8(value).Write(42));
             }
 
@@ -58,10 +59,11 @@ namespace OfficeIMO.Tests {
 
             var writeOptions2 = new ExcelWriterOptions {
                 SharedStrings = false,
-                CreateTable = false
+                CreateTable = false,
+                LeaveOpen = true
             };
 
-            using (var workbookWriter2 = ExcelDocument.CreateWriter(destination2, writeOptions2, leaveOpen: true)) {
+            using (var workbookWriter2 = ExcelDocument.CreateWriter(destination2, writeOptions2)) {
                 workbookWriter2.WriteTable(writeOptions2.SheetName, new[] { invalid }, ["Text"], static (writer, value) => {
                     Assert.Throws<ArgumentException>(() => writer.WriteUtf8(value));
                     writer.WriteUtf8("valid"u8);

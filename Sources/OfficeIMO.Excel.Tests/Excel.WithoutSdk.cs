@@ -547,8 +547,9 @@ namespace OfficeIMO.Tests {
                 Styles = new Dictionary<string, ExcelStyleDefinition> {
                     ["Original"] = new ExcelStyleDefinition { NumberFormat = "0.00" }
                 },
-                DefaultRowStyle = "Original"
-            }, leaveOpen: true)) {
+                DefaultRowStyle = "Original",
+                LeaveOpen = true
+            })) {
                 writer.WriteTable("Data", new[] { 42 }, new[] { "Amount" }, (row, value) => row.Write(value));
             }
 

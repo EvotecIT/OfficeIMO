@@ -8,8 +8,6 @@ namespace OfficeIMO.Excel {
     public sealed class ExcelReaderOptions {
         /// <summary>Password used when opening an encrypted workbook.</summary>
         public string? Password { get; set; }
-        /// <summary>HTTP admission and transport settings for URI reader sources.</summary>
-        public ExcelLoadOptions? Transport { get; set; }
 
         private int _maxSharedStringItems = 1_000_000;
         private int _maxSharedStringItemCharacters = 32_767;
@@ -140,8 +138,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Maximum workbook bytes buffered by the Excel reader APIs. Default: 512 MiB.</summary>
-        /// <remarks>HTTP reader APIs apply the smaller of this value and ExcelLoadOptions.Remote.MaxResponseBytes while downloading.
-        /// Configured byte admission failures report the binding native limit through OfficeLimitExceededException.</remarks>
+        /// <remarks>Configured byte admission failures report the binding native limit through OfficeLimitExceededException.</remarks>
         public long MaxInputBytes {
             get => _maxInputBytes;
             set {
@@ -403,7 +400,6 @@ namespace OfficeIMO.Excel {
         /// </summary>
         public ExcelReaderOptions Clone() {
             var clone = (ExcelReaderOptions)MemberwiseClone();
-            clone.Transport = Transport?.Snapshot();
             clone.Execution = Execution.Clone();
             // The immutable singleton can be shared and retains invariant parsing eligibility.
             clone.Culture = ReferenceEquals(Culture, CultureInfo.InvariantCulture)

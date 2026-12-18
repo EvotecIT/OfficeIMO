@@ -13,7 +13,7 @@ search_terms:
 verified: 2026-11-14
 ---
 
-`CsvDocument` is the editable model for building a file in memory. For exports, write rows directly with `CsvRowWriter`: `WriteObject` writes objects, and `WriteDataReader` streams a database result to disk without materializing it.
+`CsvDocument` is the editable model for building a file in memory. For exports, write rows directly with the `CsvRowWriter` that `CsvDocument.CreateWriter` returns: `WriteObject` writes objects, and `WriteDataReader` streams a database result to disk without materializing it.
 
 ## Write objects
 
@@ -29,7 +29,7 @@ var rows = new[] {
 
 CsvDocument.FromObjects(rows).Save("summary.csv");
 
-using (var writer = CsvRowWriter.CreateFile("summary.csv.gz", new CsvSaveOptions {
+using (var writer = CsvDocument.CreateWriter("summary.csv.gz", new CsvWriterOptions {
     CompressionType = CsvCompressionType.Auto
 })) {
     foreach (var row in rows) writer.WriteObject(row);
@@ -56,7 +56,7 @@ using System.Data;
 using OfficeIMO.Csv;
 
 static void ExportOrders(IDataReader orders) {
-    using var writer = CsvRowWriter.CreateFile("orders.csv", new CsvSaveOptions {
+    using var writer = CsvDocument.CreateWriter("orders.csv", new CsvWriterOptions {
         NullValue = "",
         DateTimeFormat = "yyyy-MM-ddTHH:mm:ssZ",
         ConvertToUtc = true
@@ -100,6 +100,6 @@ object?[][] projected = {
 };
 
 using var output = File.CreateText("projected.csv");
-using var csv = new CsvRowWriter(output);
+using var csv = CsvDocument.CreateWriter(output);
 csv.WriteRows(new[] { "Name", "Count", "Active" }, projected);
 ```

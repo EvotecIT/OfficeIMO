@@ -337,7 +337,7 @@
         },
         {
           "old": "new ZipArchiveWriter(stream, options, leaveOpen)",
-          "new": "ArchiveWriter.Create(stream, ArchiveFormat.Zip, options, leaveOpen)"
+          "new": "ArchiveWriter.Create(stream, ArchiveFormat.Zip, new ArchiveWriterOptions { LeaveOpen = leaveOpen })"
         },
         {
           "old": "AddFile(path, content, ...)",
@@ -380,7 +380,7 @@
       "example": {
         "language": "csharp",
         "before": "using var writer = new ZipArchiveWriter(stream, options, leaveOpen: true);\nwriter.AddFile(\"readme.txt\", content);",
-        "after": "using ArchiveWriter writer = ArchiveWriter.Create(stream, ArchiveFormat.Zip, options, leaveOpen: true);\nwriter.Add(ArchiveWriteEntry.File(\"readme.txt\", content));\nwriter.Complete();"
+        "after": "using ArchiveWriter writer = ArchiveWriter.Create(stream, ArchiveFormat.Zip, new ArchiveWriterOptions { LeaveOpen = true });\nwriter.Add(ArchiveWriteEntry.File(\"readme.txt\", content));\nwriter.Complete();"
       }
     },
     {
@@ -435,7 +435,7 @@
         },
         {
           "old": "GZipArchive.CreateWriter(...)",
-          "new": "ArchiveCodec.CreateCompressionStream(destination, ArchiveCompression.GZip, options, leaveOpen)"
+          "new": "ArchiveCodec.CreateCompressionStream(destination, ArchiveCompression.GZip, new ArchiveCompressionOptions { LeaveOpen = leaveOpen })"
         },
         {
           "old": "GZipArchive.Decompress(source, destination, readOptions)",

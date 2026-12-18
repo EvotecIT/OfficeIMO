@@ -7,33 +7,11 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Csv;
 
 /// <summary>
-/// Streams typed, projected, or data-reader rows to CSV without materializing a <see cref="CsvDocument"/>.
+/// Streams typed, projected, or data-reader rows to CSV without materializing a <see cref="CsvDocument"/>. Create one with
+/// <see cref="CsvDocument.CreateWriter(string, CsvWriterOptions?)"/>.
 /// </summary>
 public sealed partial class CsvRowWriter : IDisposable
 {
-    /// <summary>
-    /// Creates a row writer for a file, applying the encoding, compression, append, and no-clobber settings.
-    /// </summary>
-    /// <remarks>
-    /// Rows are written to a temporary file beside the destination, which replaces the destination when the writer is
-    /// disposed. A failed write, such as one past <see cref="OfficeOutputOptions.MaxOutputBytes"/>, leaves an existing file
-    /// untouched. Appending writes to the destination directly.
-    /// </remarks>
-    /// <param name="path">Destination CSV path.</param>
-    /// <param name="options">Optional CSV serialization settings.</param>
-    /// <param name="append">Whether rows should be appended to an existing uncompressed file.</param>
-    /// <param name="bufferSize">File and text-writer buffer size.</param>
-    /// <returns>A writer that owns the destination file and releases it when disposed.</returns>
-    public static CsvRowWriter CreateFile(
-        string path,
-        CsvSaveOptions? options = null,
-        bool append = false,
-        int bufferSize = 256 * 1024)
-    {
-        options = CsvSaveOptions.Snapshot(options ?? CsvProfiles.CreateDefaultSaveOptions(path));
-        return new CsvRowWriter(CsvFile.CreateTextWriter(path, options, append, bufferSize), options);
-    }
-
     /// <summary>Resolves explicit or file-extension-inferred compression for a destination path.</summary>
     /// <param name="compressionType">Requested compression type.</param>
     /// <param name="path">Destination path used when <paramref name="compressionType"/> is <see cref="CsvCompressionType.Auto"/>.</param>
@@ -69,13 +47,8 @@ public sealed partial class CsvRowWriter : IDisposable
     private char[]? _textRowCharacters;
 #endif
 
-    /// <summary>
-    /// Initializes a streaming row writer.
-    /// </summary>
-    /// <param name="writer">Destination text writer.</param>
-    /// <param name="options">Optional CSV save options.</param>
-    /// <param name="leaveOpen">Whether to leave the destination writer open when this writer is disposed.</param>
-    public CsvRowWriter(TextWriter writer, CsvSaveOptions? options = null, bool leaveOpen = false)
+    /// <summary>Creates a row writer over a text writer; <see cref="CsvDocument.CreateWriter(TextWriter, CsvWriterOptions?)"/> is the public entry point.</summary>
+    internal CsvRowWriter(TextWriter writer, CsvSaveOptions? options, bool leaveOpen)
     {
         ArgumentNullException.ThrowIfNull(writer);
         _options = CsvSaveOptions.Snapshot(options);

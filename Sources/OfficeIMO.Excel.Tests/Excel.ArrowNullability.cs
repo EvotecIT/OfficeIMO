@@ -19,7 +19,7 @@ public partial class Excel {
         byte[] workbook = document.ToBytes();
 
         using (ExcelWorkbookDataReader nullableReader = ExcelDocument.OpenReader(workbook)) {
-            using RecordBatch batch = Assert.Single(nullableReader.ReadArrowBatches(new ArrowReadOptions {
+            using RecordBatch batch = Assert.Single(nullableReader.ReadArrowBatches(new ArrowReaderOptions {
                 ColumnTypes = [typeof(long), typeof(string)]
             }));
             Assert.Null(Assert.IsType<Int64Array>(batch.Column(0)).GetValue(0));
@@ -28,7 +28,7 @@ public partial class Excel {
 
         using ExcelWorkbookDataReader requiredReader = ExcelDocument.OpenReader(workbook);
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
-            requiredReader.ReadArrowBatches(new ArrowReadOptions {
+            requiredReader.ReadArrowBatches(new ArrowReaderOptions {
                 ColumnTypes = [typeof(long), typeof(string)],
                 ColumnNullability = [false, true]
             }).Single());

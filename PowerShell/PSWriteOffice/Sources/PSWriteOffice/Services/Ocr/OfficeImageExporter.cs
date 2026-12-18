@@ -136,7 +136,7 @@ internal static class OfficeImageExporter
     private static void WriteCsv(TextWriter writer, PdfLogicalTable table, CsvSaveOptions? options, CancellationToken token) {
         var settings = options?.Clone() ?? new CsvSaveOptions { FormulaInjectionPolicy = CsvFormulaInjectionPolicy.Escape };
         settings.IncludeHeaderRow = false;
-        using var csv = new CsvRowWriter(writer, settings);
+        using var csv = CsvDocument.CreateWriter(writer, settings);
         foreach (var row in table.Rows) {
             token.ThrowIfCancellationRequested();
             csv.WriteTextRow(table.Rows[0], row.Select(value => (string?)value).ToArray());

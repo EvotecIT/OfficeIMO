@@ -11,7 +11,7 @@ public sealed class CabArchiveWriterTests {
         Array.Clear(second, 33536, 32768);
         using var output = new MemoryStream();
         using (var writer = ArchiveWriter.Create(output, ArchiveFormat.Cab,
-            new ArchiveWriterOptions { CabCompression = ArchiveCompression.Lzx }, leaveOpen: true)) {
+            new ArchiveWriterOptions { CabCompression = ArchiveCompression.Lzx, LeaveOpen = true })) {
             writer.Add(ArchiveWriteEntry.File("first", first));
             writer.Add(ArchiveWriteEntry.File("second", second));
             writer.Complete();

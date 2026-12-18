@@ -73,7 +73,7 @@ public static class JupyterExcelExtensions {
         EnsureXlsx(options);
         var timer = Stopwatch.StartNew();
         JupyterTable table = JupyterTable.Read(output, cancellationToken);
-        using (ExcelWorkbookWriter workbook = ExcelDocument.CreateWriter(stream, leaveOpen: true)) {
+        using (ExcelWorkbookWriter workbook = ExcelDocument.CreateWriter(stream, new ExcelWriterOptions { CreateTable = true, LeaveOpen = true })) {
             workbook.WriteTable("Notebook data", table.Rows.EnumerateArray(), table.Headers, (writer, row) => {
                 foreach (object? value in table.ReadRow(row, excel: true)) {
                     if (value == null) writer.WriteBlank();

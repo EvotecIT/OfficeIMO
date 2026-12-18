@@ -21,7 +21,7 @@ public class ExcelWorkbookWriterRejectedCellTests {
     [InlineData(ExcelFileFormat.Xls)]
     public void RejectedCellKeepsTheRowPositionAfterASkippedCell(ExcelFileFormat format) {
         using var output = new MemoryStream();
-        using (var writer = ExcelDocument.CreateWriter(format, output, leaveOpen: true)) {
+        using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { Format = format, LeaveOpen = true })) {
             writer.WriteTable("Data", new[] { 1 }, new[] { "Skipped", "Text", "Number" }, (row, _) => {
                 row.WriteBlank();
                 Assert.Throws<ArgumentException>(() => row.Write(TooLong));
@@ -41,10 +41,11 @@ public class ExcelWorkbookWriterRejectedCellTests {
     [Fact]
     public void RejectedCellKeepsTheSelectedStyleForTheNextCell() {
         var options = new ExcelWriterOptions {
-            Styles = new Dictionary<string, ExcelStyleDefinition> { ["Mark"] = new() { Bold = true } }
+            Styles = new Dictionary<string, ExcelStyleDefinition> { ["Mark"] = new() { Bold = true } },
+            LeaveOpen = true
         };
         using var output = new MemoryStream();
-        using (var writer = ExcelDocument.CreateWriter(output, options, leaveOpen: true)) {
+        using (var writer = ExcelDocument.CreateWriter(output, options)) {
             writer.WriteTable("Data", new[] { 1, 2 }, new[] { "Skipped", "Text" }, (row, value) => {
                 row.WriteBlank().NextCellStyle("Mark");
                 if (value == 1) Assert.Throws<ArgumentException>(() => row.Write(TooLong));

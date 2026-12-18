@@ -65,9 +65,10 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             if (route == "workbookWriter") {
                 var options = new ExcelWriterOptions {
-                    DateTimeOffsetWriteMode = serialDateTimeOffsets ? ExcelDateTimeOffsetWriteMode.Serial : ExcelDateTimeOffsetWriteMode.Text
+                    DateTimeOffsetWriteMode = serialDateTimeOffsets ? ExcelDateTimeOffsetWriteMode.Serial : ExcelDateTimeOffsetWriteMode.Text,
+                    LeaveOpen = true
                 };
-                using (var writer = ExcelDocument.CreateWriter(stream, options, leaveOpen: true))
+                using (var writer = ExcelDocument.CreateWriter(stream, options))
                 using (var reader = table.CreateDataReader()) {
                     writer.WriteTable("Data", reader);
                 }

@@ -198,15 +198,6 @@ OfficeIMO.Markup.OfficeMarkupParseResult.Document.get -> OfficeIMO.Markup.Office
 OfficeIMO.Markup.OfficeMarkupParseResult.HasErrors.get -> bool
 OfficeIMO.Markup.OfficeMarkupParseResult.OfficeMarkupParseResult(OfficeIMO.Markup.OfficeMarkupDocument! document, System.Collections.Generic.IReadOnlyList<OfficeIMO.Markup.OfficeMarkupDiagnostic!>! diagnostics) -> void
 OfficeIMO.Markup.OfficeMarkupParser
-OfficeIMO.Markup.OfficeMarkupParserOptions
-OfficeIMO.Markup.OfficeMarkupParserOptions.MarkdownOptions.get -> OfficeIMO.Markdown.MarkdownLoadOptions?
-OfficeIMO.Markup.OfficeMarkupParserOptions.MarkdownOptions.set -> void
-OfficeIMO.Markup.OfficeMarkupParserOptions.OfficeMarkupParserOptions() -> void
-OfficeIMO.Markup.OfficeMarkupParserOptions.Profile.get -> OfficeIMO.Markup.OfficeMarkupProfile
-OfficeIMO.Markup.OfficeMarkupParserOptions.Profile.set -> void
-OfficeIMO.Markup.OfficeMarkupParserOptions.Validate.get -> bool
-OfficeIMO.Markup.OfficeMarkupParserOptions.Validate.set -> void
-OfficeIMO.Markup.OfficeMarkupParserOptionsFluent
 OfficeIMO.Markup.OfficeMarkupPlacement
 OfficeIMO.Markup.OfficeMarkupPlacement.HasValue.get -> bool
 OfficeIMO.Markup.OfficeMarkupPlacement.Height.get -> string?
@@ -373,11 +364,6 @@ static OfficeIMO.Markup.OfficeMarkupListItemFluent.Block(this OfficeIMO.Markup.O
 static OfficeIMO.Markup.OfficeMarkupListItemFluent.Blocks(this OfficeIMO.Markup.OfficeMarkupListItem! officeMarkupListItem, System.Collections.Generic.IEnumerable<OfficeIMO.Markup.OfficeMarkupBlock!>! items) -> OfficeIMO.Markup.OfficeMarkupListItem!
 static OfficeIMO.Markup.OfficeMarkupNamedTableBlockFluent.HasHeader(this OfficeIMO.Markup.OfficeMarkupNamedTableBlock! officeMarkupNamedTableBlock, bool value = true) -> OfficeIMO.Markup.OfficeMarkupNamedTableBlock!
 static OfficeIMO.Markup.OfficeMarkupNodeFluent.SourceText<TSelf>(this TSelf! officeMarkupNode, string? value) -> TSelf!
-static OfficeIMO.Markup.OfficeMarkupParser.Parse(string! text, OfficeIMO.Markup.OfficeMarkupParserOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Markup.OfficeMarkupParseResult!
-static OfficeIMO.Markup.OfficeMarkupParserOptionsFluent.MarkdownOptions(this OfficeIMO.Markup.OfficeMarkupParserOptions! officeMarkupParserOptions, OfficeIMO.Markdown.MarkdownLoadOptions? value) -> OfficeIMO.Markup.OfficeMarkupParserOptions!
-static OfficeIMO.Markup.OfficeMarkupParserOptionsFluent.MarkdownOptions(this OfficeIMO.Markup.OfficeMarkupParserOptions! officeMarkupParserOptions, System.Action<OfficeIMO.Markdown.MarkdownLoadOptions!>! configure) -> OfficeIMO.Markup.OfficeMarkupParserOptions!
-static OfficeIMO.Markup.OfficeMarkupParserOptionsFluent.Profile(this OfficeIMO.Markup.OfficeMarkupParserOptions! officeMarkupParserOptions, OfficeIMO.Markup.OfficeMarkupProfile value) -> OfficeIMO.Markup.OfficeMarkupParserOptions!
-static OfficeIMO.Markup.OfficeMarkupParserOptionsFluent.Validate(this OfficeIMO.Markup.OfficeMarkupParserOptions! officeMarkupParserOptions, bool value = true) -> OfficeIMO.Markup.OfficeMarkupParserOptions!
 static OfficeIMO.Markup.OfficeMarkupPlacementFluent.Height(this OfficeIMO.Markup.OfficeMarkupPlacement! officeMarkupPlacement, string? value) -> OfficeIMO.Markup.OfficeMarkupPlacement!
 static OfficeIMO.Markup.OfficeMarkupPlacementFluent.Width(this OfficeIMO.Markup.OfficeMarkupPlacement! officeMarkupPlacement, string? value) -> OfficeIMO.Markup.OfficeMarkupPlacement!
 static OfficeIMO.Markup.OfficeMarkupPlacementFluent.X(this OfficeIMO.Markup.OfficeMarkupPlacement! officeMarkupPlacement, string? value) -> OfficeIMO.Markup.OfficeMarkupPlacement!
@@ -413,3 +399,17 @@ static OfficeIMO.Markup.OfficeMarkupTextBoxBlockFluent.Placement(this OfficeIMO.
 static OfficeIMO.Markup.OfficeMarkupTextBoxBlockFluent.Placement(this OfficeIMO.Markup.OfficeMarkupTextBoxBlock! officeMarkupTextBoxBlock, System.Action<OfficeIMO.Markup.OfficeMarkupPlacement!>! configure) -> OfficeIMO.Markup.OfficeMarkupTextBoxBlock!
 static OfficeIMO.Markup.OfficeMarkupTextBoxBlockFluent.Style(this OfficeIMO.Markup.OfficeMarkupTextBoxBlock! officeMarkupTextBoxBlock, string? value) -> OfficeIMO.Markup.OfficeMarkupTextBoxBlock!
 static OfficeIMO.Markup.OfficeMarkupValidator.Validate(OfficeIMO.Markup.OfficeMarkupDocument! document) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Markup.OfficeMarkupDiagnostic!>!
+OfficeIMO.Markup.OfficeMarkupLoadOptions
+OfficeIMO.Markup.OfficeMarkupLoadOptions.MarkdownOptions.get -> OfficeIMO.Markdown.MarkdownLoadOptions?
+OfficeIMO.Markup.OfficeMarkupLoadOptions.MarkdownOptions.set -> void
+OfficeIMO.Markup.OfficeMarkupLoadOptions.OfficeMarkupLoadOptions() -> void
+OfficeIMO.Markup.OfficeMarkupLoadOptions.Profile.get -> OfficeIMO.Markup.OfficeMarkupProfile
+OfficeIMO.Markup.OfficeMarkupLoadOptions.Profile.set -> void
+OfficeIMO.Markup.OfficeMarkupLoadOptions.Validate.get -> bool
+OfficeIMO.Markup.OfficeMarkupLoadOptions.Validate.set -> void
+OfficeIMO.Markup.OfficeMarkupLoadOptionsFluent
+static OfficeIMO.Markup.OfficeMarkupLoadOptionsFluent.MarkdownOptions(this OfficeIMO.Markup.OfficeMarkupLoadOptions! officeMarkupLoadOptions, OfficeIMO.Markdown.MarkdownLoadOptions? value) -> OfficeIMO.Markup.OfficeMarkupLoadOptions!
+static OfficeIMO.Markup.OfficeMarkupLoadOptionsFluent.MarkdownOptions(this OfficeIMO.Markup.OfficeMarkupLoadOptions! officeMarkupLoadOptions, System.Action<OfficeIMO.Markdown.MarkdownLoadOptions!>! configure) -> OfficeIMO.Markup.OfficeMarkupLoadOptions!
+static OfficeIMO.Markup.OfficeMarkupLoadOptionsFluent.Profile(this OfficeIMO.Markup.OfficeMarkupLoadOptions! officeMarkupLoadOptions, OfficeIMO.Markup.OfficeMarkupProfile value) -> OfficeIMO.Markup.OfficeMarkupLoadOptions!
+static OfficeIMO.Markup.OfficeMarkupLoadOptionsFluent.Validate(this OfficeIMO.Markup.OfficeMarkupLoadOptions! officeMarkupLoadOptions, bool value = true) -> OfficeIMO.Markup.OfficeMarkupLoadOptions!
+static OfficeIMO.Markup.OfficeMarkupParser.Parse(string! text, OfficeIMO.Markup.OfficeMarkupLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Markup.OfficeMarkupParseResult!

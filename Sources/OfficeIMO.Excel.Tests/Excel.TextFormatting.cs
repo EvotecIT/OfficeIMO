@@ -82,10 +82,11 @@ public class ExcelTextFormattingTests {
             var options = new ExcelWriterOptions {
                 SharedStrings = false, CreateTable = false,
                 Styles = new Dictionary<string, ExcelStyleDefinition> { ["Physical"] = definition },
-                DefaultRowStyle = "Physical"
+                DefaultRowStyle = "Physical",
+                LeaveOpen = true
             };
             using var streamed = new MemoryStream();
-            using (var writer = ExcelDocument.CreateWriter(streamed, options, leaveOpen: true)) {
+            using (var writer = ExcelDocument.CreateWriter(streamed, options)) {
                 definition.FontSize = global::OfficeIMO.OfficeLength.Points(30);
                 writer.WriteTable("Text", new[] { 1 }, new[] { "Value" }, (row, _) => row.Write("Styled"));
             }

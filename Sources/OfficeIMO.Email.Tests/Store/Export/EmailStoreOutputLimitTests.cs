@@ -36,11 +36,11 @@ public sealed class EmailStoreOutputLimitTests {
         try {
             using var source = new MemoryStream(CreateMailbox());
             using EmailStoreSession session = EmailStoreSession.Open(source, "source.mbox");
-            EmailStoreExportReport all = session.ExportToDirectory(root, new EmailStoreExportOptions { LossPolicy = OfficeLossPolicy.Report });
+            EmailStoreExportReport all = session.SaveAsDirectory(root, new EmailStoreExportOptions { LossPolicy = OfficeLossPolicy.Report });
             blocked = all.Entries[0].DestinationPath!;
             File.SetAttributes(blocked, FileAttributes.ReadOnly);
 
-            EmailStoreExportReport limited = session.ExportToDirectory(root, new EmailStoreExportOptions {
+            EmailStoreExportReport limited = session.SaveAsDirectory(root, new EmailStoreExportOptions {
                 LossPolicy = OfficeLossPolicy.Report,
                 MaxOutputBytes = all.Entries.Sum(entry => entry.BytesWritten) - 1
             });
@@ -73,7 +73,7 @@ public sealed class EmailStoreOutputLimitTests {
     private static (int Succeeded, bool HasLoss) Export(EmailStoreSession session, string target, string destination,
         long maxOutputBytes, IProgress<OfficeProgress>? progress) {
         if (target == "mbox") {
-            EmailStoreMboxExportReport mbox = session.ExportToMbox(destination + ".mbox", new EmailStoreMboxExportOptions {
+            EmailStoreMboxExportReport mbox = session.SaveAsMbox(destination + ".mbox", new EmailStoreMboxExportOptions {
                 LossPolicy = OfficeLossPolicy.Report,
                 MaxOutputBytes = maxOutputBytes,
                 Progress = progress
@@ -81,12 +81,12 @@ public sealed class EmailStoreOutputLimitTests {
             return (mbox.SucceededCount, mbox.HasLoss);
         }
         EmailStoreExportReport report = target == "maildir"
-            ? session.ExportToNativeDirectory(destination, new EmailStoreNativeDirectoryExportOptions {
+            ? session.SaveAsDirectory(destination, new EmailStoreNativeDirectoryExportOptions {
                 LossPolicy = OfficeLossPolicy.Report,
                 MaxOutputBytes = maxOutputBytes,
                 Progress = progress
             })
-            : session.ExportToDirectory(destination, new EmailStoreExportOptions {
+            : session.SaveAsDirectory(destination, new EmailStoreExportOptions {
                 LossPolicy = OfficeLossPolicy.Report,
                 MaxOutputBytes = maxOutputBytes,
                 Progress = progress

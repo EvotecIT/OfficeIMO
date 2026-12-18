@@ -119,8 +119,8 @@ public sealed class SevenZipBranchFilterTests {
         byte[] expected = Fixture(reference + ".7z").Skip(32).Take(source.Length).ToArray();
         byte[] first = source.Take(5).ToArray(), second = source.Skip(5).ToArray();
         using var output = new MemoryStream();
-        var options = new SevenZipArchiveWriterOptions { BranchFilter = filter, Solid = true };
-        using (var writer = ArchiveWriter.Create(output, ArchiveFormat.SevenZip, options, leaveOpen: true)) {
+        var options = new SevenZipArchiveWriterOptions { BranchFilter = filter, Solid = true, LeaveOpen = true };
+        using (var writer = ArchiveWriter.Create(output, ArchiveFormat.SevenZip, options)) {
             writer.Add(ArchiveWriteEntry.File("first", first));
             writer.Add(ArchiveWriteEntry.File("second", second));
         }
@@ -140,9 +140,9 @@ public sealed class SevenZipBranchFilterTests {
         byte[] source = Enumerable.Range(0, 1700).SelectMany(_ => instructions).ToArray();
         using var output = new MemoryStream();
         var options = new SevenZipArchiveWriterOptions {
-            BranchFilter = ArchiveBranchFilter.RiscV, Compression = compression, Password = password, CompressHeader = true
+            BranchFilter = ArchiveBranchFilter.RiscV, Compression = compression, Password = password, CompressHeader = true, LeaveOpen = true
         };
-        using (var writer = ArchiveWriter.Create(output, ArchiveFormat.SevenZip, options, leaveOpen: true)) {
+        using (var writer = ArchiveWriter.Create(output, ArchiveFormat.SevenZip, options)) {
             writer.Add(ArchiveWriteEntry.File("one", source));
             writer.Add(ArchiveWriteEntry.File("two", source));
         }

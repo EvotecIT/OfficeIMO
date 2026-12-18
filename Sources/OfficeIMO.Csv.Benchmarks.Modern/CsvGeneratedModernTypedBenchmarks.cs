@@ -67,8 +67,7 @@ public class CsvGeneratedModernTypedBenchmarks {
     [Benchmark]
     public byte[] OfficeIMO_WriteStream() {
         using var output = new MemoryStream();
-        using (var writer = CsvRowWriter.CreateStream(output,
-            new CsvSaveOptions { NewLine = "\n", Culture = CultureInfo.InvariantCulture }, leaveOpen: true))
+        using (var writer = CsvDocument.CreateWriter(output, new CsvWriterOptions { NewLine = "\n", Culture = CultureInfo.InvariantCulture, LeaveOpen = true }))
             foreach (CsvBenchmarkRow row in _rows) writer.WriteObject(row);
         return output.ToArray();
     }

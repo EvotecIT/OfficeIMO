@@ -8,8 +8,7 @@ internal static class PipelinedReadSmoke {
 
     internal static void Run() {
         using var output = new MemoryStream();
-        using (var writer = ExcelDocument.CreateWriter(output,
-            new ExcelWriterOptions { IncludeCellReferences = false, SharedStrings = false, CreateTable = false }, leaveOpen: true)) {
+        using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { IncludeCellReferences = false, SharedStrings = false, CreateTable = false, LeaveOpen = true })) {
             writer.WriteTable("Large", Rows(), ["Name", "Id", "CreatedOn", "Amount"],
                 static (rowWriter, row) => rowWriter.Write(row.Name).Write(row.Id).Write(row.CreatedOn).Write(row.Amount));
         }
@@ -43,8 +42,7 @@ internal static class PipelinedReadSmoke {
 
     private static void RunLoadedPrefixedSnapshot() {
         using var output = new MemoryStream();
-        using (var writer = ExcelDocument.CreateWriter(output,
-            new ExcelWriterOptions { IncludeCellReferences = true, SharedStrings = false, CreateTable = false }, leaveOpen: true)) {
+        using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { IncludeCellReferences = true, SharedStrings = false, CreateTable = false, LeaveOpen = true })) {
             writer.WriteTable("Large", Rows(), ["Name", "Id", "CreatedOn", "Amount"],
                 static (rowWriter, row) => rowWriter.Write(row.Name).Write(row.Id).Write(row.CreatedOn).Write(row.Amount));
         }

@@ -97,7 +97,7 @@ public class CsvDbatoolsExportBenchmarks {
     [Benchmark(Baseline = true)]
     [BenchmarkCategory("library:OfficeIMO", "case:DataReader")]
     public long OfficeIMO_DataReader() {
-        using (var writer = CsvRowWriter.CreateFile(_writePath, CreateOfficeOptions(), append: false, bufferSize: WriteBufferSize)) {
+        using (var writer = CsvDocument.CreateWriter(_writePath, CreateOfficeOptions())) {
             writer.WriteDataReader(new ExportShapeDataReader(RowCount));
         }
 
@@ -108,9 +108,9 @@ public class CsvDbatoolsExportBenchmarks {
     [Benchmark]
     [BenchmarkCategory("library:OfficeIMO", "case:DataReaderDefaultFormat")]
     public long OfficeIMO_DataReaderDefaultFormat() {
-        CsvSaveOptions options = CreateOfficeOptions();
+        CsvWriterOptions options = CreateOfficeOptions();
         options.DateTimeFormat = null;
-        using (var writer = CsvRowWriter.CreateFile(_writePath, options, append: false, bufferSize: WriteBufferSize)) {
+        using (var writer = CsvDocument.CreateWriter(_writePath, options)) {
             writer.WriteDataReader(new ExportShapeDataReader(RowCount));
         }
 
@@ -121,7 +121,7 @@ public class CsvDbatoolsExportBenchmarks {
     [Benchmark]
     [BenchmarkCategory("library:OfficeIMO", "case:PassThroughDataReader")]
     public long OfficeIMO_PassThroughDataReader() {
-        using (var writer = CsvRowWriter.CreateFile(_writePath, CreateOfficeOptions(), append: false, bufferSize: WriteBufferSize)) {
+        using (var writer = CsvDocument.CreateWriter(_writePath, CreateOfficeOptions())) {
             writer.WriteDataReader(new PassThroughDataReader(new ExportShapeDataReader(RowCount)));
         }
 
@@ -233,7 +233,8 @@ public class CsvDbatoolsExportBenchmarks {
         return Consume(reader);
     }
 
-    private static CsvSaveOptions CreateOfficeOptions() => new() {
+    private static CsvWriterOptions CreateOfficeOptions() => new() {
+        BufferSize = WriteBufferSize,
         IncludeHeaderRow = false,
         Delimiter = ',',
         Culture = CultureInfo.InvariantCulture,

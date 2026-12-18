@@ -71,10 +71,11 @@ public class ExcelNumericXmlReadBenchmarks {
 
                 var writeOptions1 = new ExcelWriterOptions {
                     IncludeCellReferences = Coordinates != "ImplicitRowsAndCells",
-                    SharedStrings = false
+                    SharedStrings = false,
+                    LeaveOpen = true
                 };
 
-                using (var workbookWriter1 = ExcelDocument.CreateWriter(destination1, writeOptions1, leaveOpen: true)) {
+                using (var workbookWriter1 = ExcelDocument.CreateWriter(destination1, writeOptions1)) {
                     workbookWriter1.WriteTable(writeOptions1.SheetName, ExcelGeneratedRowStreamingBenchmarks.GenerateRows(RowCount), Headers, static (writer, row) => writer.Write(row.Id).Write(row.Amount));
                 }
 

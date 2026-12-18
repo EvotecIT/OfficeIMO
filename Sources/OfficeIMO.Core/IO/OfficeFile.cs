@@ -65,17 +65,17 @@ public static class OfficeFile {
 
     /// <summary>Writes a file through a writer that takes a path, such as a document's <c>Save(path)</c>.</summary>
     /// <param name="path">Destination file.</param>
-    /// <param name="save">Writes the complete file to the temporary path it is given, next to <paramref name="path"/>.</param>
+    /// <param name="write">Writes the complete file to the temporary path it is given, next to <paramref name="path"/>.</param>
     /// <param name="fileConflict">What to do when <paramref name="path"/> exists.</param>
     /// <returns>The full path written: <paramref name="path"/>, or the first free numbered name for <see cref="OfficeFileConflictPolicy.Rename"/>.</returns>
-    public static string Save(string path, Action<string> save, OfficeFileConflictPolicy fileConflict = OfficeFileConflictPolicy.Replace) {
+    public static string WriteViaPath(string path, Action<string> write, OfficeFileConflictPolicy fileConflict = OfficeFileConflictPolicy.Replace) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        ArgumentNullException.ThrowIfNull(save);
+        ArgumentNullException.ThrowIfNull(write);
         string full = Path.GetFullPath(path);
         OfficeFileCommit.EnsureTargetDirectory(full);
         string staged = OfficeFileCommit.CreateStagingPath(full);
         try {
-            save(staged);
+            write(staged);
             if (!File.Exists(staged)) throw new IOException("The writer did not create the file '" + staged + "'.");
             return Publish(staged, full, fileConflict);
         } finally {

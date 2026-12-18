@@ -219,7 +219,7 @@ public sealed class ArchiveLinkTests {
     [InlineData("cpio", true)]
     public void FormatsWithoutALinkKindRefuseItInAddWithoutWritingAPartialArchive(string format, bool hard) {
         using var output = new MemoryStream();
-        using (ArchiveWriter writer = ArchiveWriter.Create(output, Format(format), leaveOpen: true)) {
+        using (ArchiveWriter writer = ArchiveWriter.Create(output, Format(format), new ArchiveWriterOptions { LeaveOpen = true })) {
             writer.Add(ArchiveWriteEntry.File("kept.txt", new byte[] { 1 }));
             Assert.Throws<NotSupportedException>(() => writer.Add(hard
                 ? ArchiveWriteEntry.HardLink("link", "kept.txt")

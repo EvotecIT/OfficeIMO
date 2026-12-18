@@ -21,8 +21,7 @@ namespace OfficeIMO.Excel.Tests {
 
             using var output = new MemoryStream();
             if (compact) {
-                using var writer = ExcelDocument.CreateWriter(output,
-                    new ExcelWriterOptions { IncludeCellReferences = false }, leaveOpen: true);
+                using var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { IncludeCellReferences = false, LeaveOpen = true });
                 writer.WriteTable("Data", table);
             }
             else {

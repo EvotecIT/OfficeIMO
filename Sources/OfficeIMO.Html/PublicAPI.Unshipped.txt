@@ -603,8 +603,6 @@ OfficeIMO.Html.HtmlRenderArchiveResult
 OfficeIMO.Html.HtmlRenderArchiveResult.Bytes.get -> byte[]!
 OfficeIMO.Html.HtmlRenderArchiveResult.EncodedLength.get -> long
 OfficeIMO.Html.HtmlRenderArchiveResult.Manifest.get -> OfficeIMO.Html.HtmlRenderArchiveManifest!
-OfficeIMO.Html.HtmlRenderArchiveResult.Save(System.IO.Stream! stream, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Html.HtmlRenderArchiveResult!
-OfficeIMO.Html.HtmlRenderArchiveResult.SaveAsync(System.IO.Stream! stream, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Html.HtmlRenderArchiveResult!>!
 OfficeIMO.Html.HtmlRenderBookmarkAnchor
 OfficeIMO.Html.HtmlRenderBookmarkAnchor.SemanticNodeId.get -> int
 OfficeIMO.Html.HtmlRenderBookmarkAnchor.Text.get -> string!
@@ -2124,3 +2122,5 @@ static OfficeIMO.Html.OfficeHtmlText.Escape(string? value) -> string!
 static OfficeIMO.Html.OfficeHtmlText.EscapeAttribute(string? value) -> string!
 static OfficeIMO.Html.OfficeHtmlText.QuoteCssString(string? value) -> string!
 virtual OfficeIMO.Html.HtmlRenderResourceResolver.Invoke(OfficeIMO.Html.HtmlRenderResourceRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<OfficeIMO.Html.HtmlResolvedResource?>!
+OfficeIMO.Html.HtmlRenderArchiveResult.Save(System.IO.Stream! stream, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Html.HtmlRenderArchiveResult.SaveAsync(System.IO.Stream! stream, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!

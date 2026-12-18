@@ -17,7 +17,7 @@ public sealed class OfficeMarkupEmittedCSharpTests(ITestOutputHelper output) {
         Directory.CreateDirectory(root);
         try {
             string path = Path.Combine(root, "generated" + extension);
-            var parsed = OfficeMarkupParser.Parse(Source(profile), new OfficeMarkupParserOptions { Profile = profile });
+            var parsed = OfficeMarkupParser.Parse(Source(profile), new OfficeMarkupLoadOptions { Profile = profile });
             Assert.False(parsed.HasErrors);
             string code = new OfficeMarkupCSharpEmitter().Emit(parsed.Document,
                 new OfficeMarkupEmitterOptions { FilePathVariable = "@\"" + path.Replace("\"", "\"\"") + "\"" });

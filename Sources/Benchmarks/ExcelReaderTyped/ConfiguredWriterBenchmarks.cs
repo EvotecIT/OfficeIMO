@@ -53,8 +53,7 @@ namespace OfficeIMO.Excel.ReaderComparison.Benchmarks {
 
         private void WriteOfficeIMO(Stream stream, bool sharedStrings, bool includeReferences) {
             if (sharedStrings) throw new ArgumentException("The bounded writer uses inline text.", nameof(sharedStrings));
-            using var writer = ExcelDocument.CreateWriter(stream,
-                new ExcelWriterOptions { IncludeCellReferences = includeReferences }, leaveOpen: true);
+            using var writer = ExcelDocument.CreateWriter(stream, new ExcelWriterOptions { IncludeCellReferences = includeReferences, LeaveOpen = true });
             writer.WriteTable("Data", _records, ["Name", "Id", "Date", "Value"], static (row, record) => {
                 row.Write(record.Name).Write(record.Id).Write(record.Date).Write(record.Value);
             });
