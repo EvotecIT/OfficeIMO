@@ -162,7 +162,6 @@ override OfficeIMO.Adf.AdfConversionReport.HasLoss.get -> bool
 static OfficeIMO.Adf.AdfConversionExtensions.ToAdf(this OfficeIMO.Html.HtmlConversionDocument! document, OfficeIMO.Adf.HtmlAdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Adf.AdfDocument!
 static OfficeIMO.Adf.AdfConversionExtensions.ToAdf(this OfficeIMO.Markdown.MarkdownDocument! document, OfficeIMO.Adf.MarkdownAdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Adf.AdfDocument!
 static OfficeIMO.Adf.AdfConversionReport.Empty.get -> OfficeIMO.Adf.AdfConversionReport!
-static OfficeIMO.Adf.AdfDocument.Create(System.Collections.Generic.IEnumerable<OfficeIMO.Adf.AdfNode!>? content = null) -> OfficeIMO.Adf.AdfDocument!
 static OfficeIMO.Adf.AdfDocument.Parse(string! text, OfficeIMO.Adf.AdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Adf.AdfDocument!
 static OfficeIMO.Adf.AdfDocumentFluent.Content(this OfficeIMO.Adf.AdfDocument! adfDocument, OfficeIMO.Adf.AdfNode! item) -> OfficeIMO.Adf.AdfDocument!
 static OfficeIMO.Adf.AdfDocumentFluent.Content(this OfficeIMO.Adf.AdfDocument! adfDocument, System.Collections.Generic.IEnumerable<OfficeIMO.Adf.AdfNode!>! items) -> OfficeIMO.Adf.AdfDocument!
@@ -236,3 +235,33 @@ static OfficeIMO.Adf.MarkdownAdfExportOptionsFluent.Limits(this OfficeIMO.Adf.Ma
 static OfficeIMO.Adf.MarkdownAdfExportOptionsFluent.LossPolicy(this OfficeIMO.Adf.MarkdownAdfExportOptions! markdownAdfExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Adf.MarkdownAdfExportOptions!
 static OfficeIMO.Adf.MarkdownAdfExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Adf.MarkdownAdfExportOptions! markdownAdfExportOptions, long value) -> OfficeIMO.Adf.MarkdownAdfExportOptions!
 static OfficeIMO.Adf.MarkdownAdfExportOptionsFluent.Progress(this OfficeIMO.Adf.MarkdownAdfExportOptions! markdownAdfExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Adf.MarkdownAdfExportOptions!
+OfficeIMO.Adf.AdfCreateOptions
+OfficeIMO.Adf.AdfCreateOptions.AdfCreateOptions() -> void
+OfficeIMO.Adf.AdfCreateOptions.Version.get -> int
+OfficeIMO.Adf.AdfCreateOptions.Version.set -> void
+OfficeIMO.Adf.AdfCreateOptionsFluent
+OfficeIMO.Adf.AdfDocument.Dispose() -> void
+OfficeIMO.Adf.AdfDocument.FilePath.get -> string?
+OfficeIMO.Adf.AdfDocument.Save(OfficeIMO.Adf.AdfSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Adf.AdfDocument.Save(System.IO.Stream! stream, OfficeIMO.Adf.AdfSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Adf.AdfDocument.Save(string! path, OfficeIMO.Adf.AdfSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Adf.AdfDocument.SaveAsync(OfficeIMO.Adf.AdfSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Adf.AdfDocument.SaveAsync(System.IO.Stream! stream, OfficeIMO.Adf.AdfSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Adf.AdfDocument.SaveAsync(string! path, OfficeIMO.Adf.AdfSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Adf.AdfDocument.ToBytes(OfficeIMO.Adf.AdfSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+OfficeIMO.Adf.AdfLoadOptions.Limits.get -> OfficeIMO.Adf.AdfProcessingOptions!
+OfficeIMO.Adf.AdfLoadOptions.Limits.set -> void
+OfficeIMO.Adf.AdfLoadOptions.MaxInputBytes.get -> long
+OfficeIMO.Adf.AdfLoadOptions.MaxInputBytes.set -> void
+static OfficeIMO.Adf.AdfCreateOptionsFluent.Version(this OfficeIMO.Adf.AdfCreateOptions! adfCreateOptions, int value) -> OfficeIMO.Adf.AdfCreateOptions!
+static OfficeIMO.Adf.AdfDocument.Create(OfficeIMO.Adf.AdfCreateOptions? options = null) -> OfficeIMO.Adf.AdfDocument!
+static OfficeIMO.Adf.AdfDocument.Create(System.IO.Stream! stream, OfficeIMO.Adf.AdfCreateOptions? options = null) -> OfficeIMO.Adf.AdfDocument!
+static OfficeIMO.Adf.AdfDocument.Create(string! path, OfficeIMO.Adf.AdfCreateOptions? options = null) -> OfficeIMO.Adf.AdfDocument!
+static OfficeIMO.Adf.AdfDocument.Load(System.IO.Stream! stream, OfficeIMO.Adf.AdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Adf.AdfDocument!
+static OfficeIMO.Adf.AdfDocument.Load(System.ReadOnlyMemory<byte> bytes, OfficeIMO.Adf.AdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Adf.AdfDocument!
+static OfficeIMO.Adf.AdfDocument.Load(string! path, OfficeIMO.Adf.AdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Adf.AdfDocument!
+static OfficeIMO.Adf.AdfDocument.LoadAsync(System.IO.Stream! stream, OfficeIMO.Adf.AdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Adf.AdfDocument!>!
+static OfficeIMO.Adf.AdfDocument.LoadAsync(string! path, OfficeIMO.Adf.AdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Adf.AdfDocument!>!
+static OfficeIMO.Adf.AdfLoadOptionsFluent.Limits(this OfficeIMO.Adf.AdfLoadOptions! adfLoadOptions, OfficeIMO.Adf.AdfProcessingOptions! value) -> OfficeIMO.Adf.AdfLoadOptions!
+static OfficeIMO.Adf.AdfLoadOptionsFluent.Limits(this OfficeIMO.Adf.AdfLoadOptions! adfLoadOptions, System.Action<OfficeIMO.Adf.AdfProcessingOptions!>! configure) -> OfficeIMO.Adf.AdfLoadOptions!
+static OfficeIMO.Adf.AdfLoadOptionsFluent.MaxInputBytes(this OfficeIMO.Adf.AdfLoadOptions! adfLoadOptions, long value) -> OfficeIMO.Adf.AdfLoadOptions!

@@ -119,7 +119,7 @@ public sealed class AdfContractTests {
 
     [Fact]
     public void MarkdownProjection_ReportsExplicitEmptyParagraphLoss() {
-        var document = AdfDocument.Create(new[] { new AdfNode("paragraph") });
+        var document = AdfDocument.Create().Content(new[] { new AdfNode("paragraph") });
 
         AdfConverted<string> result = AdfCapture.ToMarkdown(document);
 
@@ -134,7 +134,7 @@ public sealed class AdfContractTests {
         var heading = new AdfNode("heading") { Content = { AdfNode.TextNode("Status") } };
         heading.SetAttribute("level", 2).SetAttribute("localId", "heading-1");
         heading.ExtensionData["vendorHeadingOption"] = JsonSerializer.SerializeToElement(true);
-        var document = AdfDocument.Create(new[] { heading });
+        var document = AdfDocument.Create().Content(new[] { heading });
 
         AdfConverted<string> result = AdfCapture.ToMarkdown(document);
 
@@ -271,7 +271,7 @@ public sealed class AdfContractTests {
     public void Validation_RejectsKnownNonTextPayloadsAndMarks() {
         var paragraph = new AdfNode("paragraph") { Text = "invalid" };
         paragraph.Marks.Add(new AdfMark("strong"));
-        var document = AdfDocument.Create(new[] { paragraph });
+        var document = AdfDocument.Create().Content(new[] { paragraph });
 
         AdfValidationResult result = document.Validate();
 
@@ -295,7 +295,7 @@ public sealed class AdfContractTests {
     public void Validation_ReportsNullNestedNodesWithoutThrowing() {
         var paragraph = new AdfNode("paragraph");
         paragraph.Content.Add(null!);
-        var document = AdfDocument.Create(new[] { paragraph });
+        var document = AdfDocument.Create().Content(new[] { paragraph });
 
         AdfValidationResult result = document.Validate();
 
@@ -328,7 +328,7 @@ public sealed class AdfContractTests {
     public void Validation_RejectsKnownInvalidParentChildPairs(string parentType, string childType) {
         var parent = new AdfNode(parentType);
         parent.Content.Add(childType == "text" ? AdfNode.TextNode("invalid") : new AdfNode(childType));
-        var document = AdfDocument.Create(new[] { parent });
+        var document = AdfDocument.Create().Content(new[] { parent });
 
         AdfValidationResult result = document.Validate();
 
@@ -355,7 +355,7 @@ public sealed class AdfContractTests {
     public void Validation_AcceptsKnownParentChildPairs(string parentType, string childType) {
         var parent = new AdfNode(parentType);
         parent.Content.Add(childType == "text" ? AdfNode.TextNode("valid") : new AdfNode(childType));
-        var document = AdfDocument.Create(new[] { parent });
+        var document = AdfDocument.Create().Content(new[] { parent });
 
         AdfValidationResult result = document.Validate();
 
@@ -555,7 +555,7 @@ public sealed class AdfContractTests {
         var codeBlock = new AdfNode("codeBlock") { Content = { AdfNode.TextNode("Get-Date") } };
         codeBlock.SetAttribute("uniqueId", "code-1");
         codeBlock.ExtensionData["vendorCodeOption"] = JsonSerializer.SerializeToElement(true);
-        var document = AdfDocument.Create(new[] { codeBlock });
+        var document = AdfDocument.Create().Content(new[] { codeBlock });
 
         AdfConverted<string> result = AdfCapture.ToMarkdown(document);
 
@@ -569,7 +569,7 @@ public sealed class AdfContractTests {
         var codeBlock = new AdfNode("codeBlock") {
             Content = { AdfNode.TextNode("Get-Date", new[] { new AdfMark("strong") }) }
         };
-        var document = AdfDocument.Create(new[] { codeBlock });
+        var document = AdfDocument.Create().Content(new[] { codeBlock });
 
         AdfValidationResult result = document.Validate();
 
@@ -735,7 +735,7 @@ public sealed class AdfContractTests {
         var table = new AdfNode("table").SetAttribute("layout", "wide");
         table.ExtensionData["vendorTableProperty"] = JsonSerializer.SerializeToElement(true);
         table.Content.Add(new AdfNode("tableRow") { Content = { TableCell("tableHeader", "Header") } });
-        var document = AdfDocument.Create(new[] { table });
+        var document = AdfDocument.Create().Content(new[] { table });
 
         AdfConverted<string> result = AdfCapture.ToMarkdown(document);
 

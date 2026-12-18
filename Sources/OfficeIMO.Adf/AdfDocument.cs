@@ -18,14 +18,9 @@ public sealed partial class AdfDocument {
     internal AdfDocument() {
     }
 
-    internal AdfDocument(IEnumerable<AdfNode>? content) {
-        if (content != null) {
-            foreach (AdfNode node in content) Content.Add(node);
-        }
+    internal AdfDocument(IEnumerable<AdfNode> content) {
+        foreach (AdfNode node in content) Content.Add(node);
     }
-
-    /// <summary>Creates an ADF document, empty or with the supplied top-level nodes.</summary>
-    public static AdfDocument Create(IEnumerable<AdfNode>? content = null) => new AdfDocument(content);
 
     /// <summary>ADF schema version.</summary>
     public int Version { get; set; } = 1;
@@ -53,7 +48,7 @@ public sealed partial class AdfDocument {
     /// <param name="options">Input, graph and text limits, or <see langword="null"/> for the defaults.</param>
     /// <param name="cancellationToken">Observed at ADF traversal boundaries.</param>
     public static AdfDocument Parse(string text, AdfLoadOptions? options = null, CancellationToken cancellationToken = default) {
-        AdfDocument document = AdfJsonSerializer.Parse(text, AdfProcessingOptions.Snapshot(options, cancellationToken));
+        AdfDocument document = AdfJsonSerializer.Parse(text, (options ?? new AdfLoadOptions()).ToProcessing(cancellationToken));
         options?.OnReport?.Invoke(new AdfConversionReport(Array.Empty<AdfConversionDiagnostic>()));
         return document;
     }

@@ -13,6 +13,8 @@ string html = document.ToHtml();
 AdfDocument fromMarkdown = MarkdownDocument.Parse("# Status\n\nReady.").ToAdf();
 ```
 
+`AdfDocument.Load` reads ADF JSON from a file, stream or UTF-8 bytes, and `Parse` takes a string. `Save` writes to a path or stream, or to the file or stream the document was loaded from or created with (`AdfDocument.Create(path)`), and returns an `OfficeConversionReport`; `ToBytes` and `ToJson` return the JSON in memory. A new document starts empty with `AdfDocument.Create()`; add top-level nodes to `Content`.
+
 Unknown ADF nodes, marks, attributes, and extension properties remain in the parsed model and survive JSON round trips. A projection to Markdown or HTML reports unsupported constructs through the `AdfConversionReport` delivered to the options' `OnReport` instead of silently claiming full fidelity.
 
 ## Install
@@ -64,7 +66,7 @@ Caller lists describe the destination capabilities the caller has qualified. The
 
 ## Bound processing
 
-`AdfProcessingOptions` bounds JSON input, model nodes/marks, nesting, text and output. `AdfLoadOptions` (for `Parse`) inherits these limits. `AdfSaveOptions` (for `ToJson`, which also sets `Indented`) and the conversion options (`AdfMarkdownExportOptions`, `AdfHtmlExportOptions`, `MarkdownAdfExportOptions` and `HtmlAdfExportOptions`) hold the same limits in `Limits`, and `AdfValidationOptions` inherits them. Defaults allow 16 MiB input, 64 node levels, 100,000 nodes/marks, 16 Mi characters of text, 32 MiB JSON output and 32 Mi characters of Markdown/HTML output. Explicit limits support larger trusted documents.
+`AdfProcessingOptions` bounds JSON input, model nodes/marks, nesting, text and output. `AdfLoadOptions` (for `Load` and `Parse`) sets `MaxInputBytes` directly and holds the other limits in `Limits`. `AdfSaveOptions` (for `Save`, `ToBytes` and `ToJson`, which also sets `Indented`) and the conversion options (`AdfMarkdownExportOptions`, `AdfHtmlExportOptions`, `MarkdownAdfExportOptions` and `HtmlAdfExportOptions`) hold the same limits in `Limits`, and `AdfValidationOptions` inherits them. Defaults allow 16 MiB input, 64 node levels, 100,000 nodes/marks, 16 Mi characters of text, 32 MiB JSON output and 32 Mi characters of Markdown/HTML output. Explicit limits support larger trusted documents.
 
 ```csharp
 AdfDocument bounded = AdfDocument.Parse(adfJson, new AdfLoadOptions { MaxInputBytes = 2 * 1024 * 1024 });
