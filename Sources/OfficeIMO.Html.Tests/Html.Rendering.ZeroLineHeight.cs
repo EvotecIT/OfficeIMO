@@ -21,7 +21,7 @@ public sealed class HtmlZeroLineHeightTests {
     public void ZeroLineHeightRetainsGlyphsWithoutMovingFollowingContent(string scenario) {
         string html = Source(scenario);
         var document = HtmlConversionDocument.Parse(html);
-        HtmlRenderDocument rendered = HtmlRenderEngine.Execute(document,
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(document,
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, options: Options())).Document;
         HtmlRenderVisual[] visuals = rendered.Pages.SelectMany(page => Enumerate(page.Scene)).ToArray();
         HtmlRenderText[] text = visuals.OfType<HtmlRenderText>().ToArray();

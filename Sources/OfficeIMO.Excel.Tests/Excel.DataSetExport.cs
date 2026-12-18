@@ -40,7 +40,7 @@ namespace OfficeIMO.Tests {
             table.Columns.Add("Id", typeof(Guid));
             table.Rows.Add(id);
             dataSet.Tables.Add(table);
-            using (var writer = ExcelDocument.CreateWriter(memory, leaveOpen: true))
+            using (var writer = ExcelDocument.CreateWriter(memory, new ExcelWriterOptions { CreateTable = true, LeaveOpen = true }))
             {
                 foreach (DataTable source in dataSet.Tables)
                     writer.WriteTable(source.TableName, source);
@@ -64,7 +64,7 @@ namespace OfficeIMO.Tests {
             dataSet.Tables.Add(table);
             var exception = Assert.Throws<ArgumentException>(() =>
             {
-                using (var writer = ExcelDocument.CreateWriter(memory, leaveOpen: true))
+                using (var writer = ExcelDocument.CreateWriter(memory, new ExcelWriterOptions { CreateTable = true, LeaveOpen = true }))
                 {
                     foreach (DataTable source in dataSet.Tables)
                         writer.WriteTable(source.TableName, source);
@@ -84,7 +84,7 @@ namespace OfficeIMO.Tests {
             dataSet.Tables.Add(table);
             var exception = Assert.Throws<ArgumentException>(() =>
             {
-                using (var writer = ExcelDocument.CreateWriter(memory, leaveOpen: true))
+                using (var writer = ExcelDocument.CreateWriter(memory, new ExcelWriterOptions { CreateTable = true, LeaveOpen = true }))
                 {
                     foreach (DataTable source in dataSet.Tables)
                         writer.WriteTable(source.TableName, source);
@@ -103,7 +103,7 @@ namespace OfficeIMO.Tests {
             table.Columns.Add("When", typeof(DateTimeOffset));
             table.Rows.Add(value);
             dataSet.Tables.Add(table);
-            using (var writer = ExcelDocument.CreateWriter(memory, leaveOpen: true))
+            using (var writer = ExcelDocument.CreateWriter(memory, new ExcelWriterOptions { CreateTable = true, LeaveOpen = true }))
             {
                 foreach (DataTable source in dataSet.Tables)
                     writer.WriteTable(source.TableName, source);
@@ -132,7 +132,7 @@ namespace OfficeIMO.Tests {
             }
 
             dataSet.Tables.Add(table);
-            using (var writer = ExcelDocument.CreateWriter(memory, leaveOpen: true))
+            using (var writer = ExcelDocument.CreateWriter(memory, new ExcelWriterOptions { CreateTable = true, LeaveOpen = true }))
             {
                 foreach (DataTable source in dataSet.Tables)
                     writer.WriteTable(source.TableName, source);
@@ -162,7 +162,7 @@ namespace OfficeIMO.Tests {
             }
 
             dataSet.Tables.Add(table);
-            using (var writer = ExcelDocument.CreateWriter(memory, leaveOpen: true))
+            using (var writer = ExcelDocument.CreateWriter(memory, new ExcelWriterOptions { CreateTable = true, LeaveOpen = true }))
             {
                 foreach (DataTable source in dataSet.Tables)
                     writer.WriteTable(source.TableName, source);
@@ -352,7 +352,7 @@ namespace OfficeIMO.Tests {
             table.Columns.Add("Time", typeof(TimeOnly));
             table.Rows.Add(new DateOnly(2026, 5, 17), new TimeOnly(14, 30, 0));
             dataSet.Tables.Add(table);
-            using (var writer = ExcelDocument.CreateWriter(memory, leaveOpen: true))
+            using (var writer = ExcelDocument.CreateWriter(memory, new ExcelWriterOptions { CreateTable = true, LeaveOpen = true }))
             {
                 foreach (DataTable source in dataSet.Tables)
                     writer.WriteTable(source.TableName, source);
@@ -377,7 +377,7 @@ namespace OfficeIMO.Tests {
             table.Rows.Add("When", new DateTime(2026, 5, 19, 8, 30, 0));
             table.Rows.Add("Duration", TimeSpan.FromMinutes(95));
             dataSet.Tables.Add(table);
-            using (var writer = ExcelDocument.CreateWriter(memory, leaveOpen: true))
+            using (var writer = ExcelDocument.CreateWriter(memory, new ExcelWriterOptions { CreateTable = true, LeaveOpen = true }))
             {
                 foreach (DataTable source in dataSet.Tables)
                     writer.WriteTable(source.TableName, source);
@@ -405,7 +405,7 @@ namespace OfficeIMO.Tests {
             dataSet.Tables.Add(table);
             var exception = Assert.Throws<ArgumentException>(() =>
             {
-                using (var writer = ExcelDocument.CreateWriter(memory, leaveOpen: true))
+                using (var writer = ExcelDocument.CreateWriter(memory, new ExcelWriterOptions { CreateTable = true, LeaveOpen = true }))
                 {
                     foreach (DataTable source in dataSet.Tables)
                         writer.WriteTable(source.TableName, source);
@@ -426,7 +426,7 @@ namespace OfficeIMO.Tests {
         [InlineData("Revenue", "Revenue")]
         public void TableNames_ThatReadAsCellReferencesArePrefixed(string requested, string expected) {
             using var memory = new MemoryStream();
-            using (var writer = ExcelDocument.CreateWriter(memory, leaveOpen: true)) {
+            using (var writer = ExcelDocument.CreateWriter(memory, new ExcelWriterOptions { CreateTable = true, LeaveOpen = true })) {
                 writer.WriteTable(requested, new[] { "x" }, new[] { "Value" }, (row, value) => row.Write(value));
             }
 
@@ -472,7 +472,7 @@ namespace OfficeIMO.Tests {
             Assert.Single(Directory.GetFiles(directory));
 
             using var memory = new MemoryStream();
-            Assert.Throws<InvalidOperationException>(() => ExcelDocument.CreateWriter(memory, leaveOpen: true).Dispose());
+            Assert.Throws<InvalidOperationException>(() => ExcelDocument.CreateWriter(memory, new ExcelWriterOptions { CreateTable = true, LeaveOpen = true }).Dispose());
             Assert.Equal(0, memory.Length);
             Assert.True(memory.CanWrite);
 
@@ -481,7 +481,7 @@ namespace OfficeIMO.Tests {
                 byte[] content = Encoding.UTF8.GetBytes("existing");
                 existing.Write(content, 0, content.Length);
                 existing.Position = 2;
-                var writer = ExcelDocument.CreateWriter(existing, leaveOpen: leaveOpen);
+                var writer = ExcelDocument.CreateWriter(existing, new ExcelWriterOptions { CreateTable = true, LeaveOpen = leaveOpen });
                 Assert.Equal(content, existing.ToArray());
                 Assert.Equal(2, existing.Position);
                 Assert.Throws<InvalidOperationException>(() => writer.Dispose());
@@ -492,7 +492,7 @@ namespace OfficeIMO.Tests {
             }
 
             using var nonSeekable = new NonSeekableWriteStream();
-            Assert.Throws<InvalidOperationException>(() => ExcelDocument.CreateWriter(nonSeekable, leaveOpen: true).Dispose());
+            Assert.Throws<InvalidOperationException>(() => ExcelDocument.CreateWriter(nonSeekable, new ExcelWriterOptions { CreateTable = true, LeaveOpen = true }).Dispose());
             Assert.Empty(nonSeekable.ToArray());
             Assert.True(nonSeekable.CanWrite);
         }

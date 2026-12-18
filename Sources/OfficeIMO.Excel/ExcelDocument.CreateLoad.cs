@@ -141,6 +141,7 @@ namespace OfficeIMO.Excel {
             }
             // XML Spreadsheet 2003 is one XML file, not a package: its reader admits no external or embedded content.
             if (IsSpreadsheetXml(bytes)) return LoadSpreadsheetXml(bytes, options, filePath);
+            if (TryLoadLegacySpreadsheet(bytes, options, filePath) is { } legacySpreadsheet) return legacySpreadsheet;
             if (options.PackageSecurity != null) {
                 OfficePackageSecurityInspector.Validate(bytes, options.PackageSecurity);
             }

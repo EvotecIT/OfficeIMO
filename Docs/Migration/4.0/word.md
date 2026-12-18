@@ -456,30 +456,12 @@ foreach (OfficeDiagnostic diagnostic in report.Diagnostics) Console.WriteLine(di
 
 ## Legacy Word types move to `OfficeIMO.Word.Legacy`
 
-Add `using OfficeIMO.Word.Legacy;`. Types for the binary Word format start with `Doc`; the importer for older word processors such as WordPerfect and WordStar starts with `WordProcessor`. Members are unchanged.
+Add `using OfficeIMO.Word.Legacy;`. Types for the binary Word format start with `Doc`; the format and options for older word processors such as WordPerfect and WordStar start with `WordProcessor`. Members are unchanged.
 
 | Before | After |
 | --- | --- |
 | `LegacyWordFormat` | `WordProcessorFormat` |
-| `LegacyWordNoteKind` | `WordProcessorNoteKind` |
-| `LegacyWordRunContent` | `WordProcessorRunContent` |
-| `LegacyWordImageContent` | `WordProcessorImageContent` |
-| `LegacyWordStyleContent` | `WordProcessorStyleContent` |
-| `LegacyWordParagraphContent` | `WordProcessorParagraphContent` |
-| `LegacyWordNoteContent` | `WordProcessorNoteContent` |
-| `LegacyWordResourceReference` | `WordProcessorResourceReference` |
-| `LegacyWordContent` | `WordProcessorContent` |
-| `LegacyWordDetection` | `WordProcessorDetection` |
 | `LegacyWordImportOptions` | `WordProcessorImportOptions` |
-| `LegacyWordImportResult` | `WordProcessorImportResult` |
-| `LegacyWordImporter` | `WordProcessorImporter` |
-| `LegacyWordBlockContent` | `WordProcessorBlockContent` |
-| `LegacyWordTableContent` | `WordProcessorTableContent` |
-| `LegacyWordTableRowContent` | `WordProcessorTableRowContent` |
-| `LegacyWordTableCellContent` | `WordProcessorTableCellContent` |
-| `LegacyWordHeaderFooterOccurrence` | `WordProcessorHeaderFooterOccurrence` |
-| `LegacyWordHeaderFooterContent` | `WordProcessorHeaderFooterContent` |
-| `LegacyWordSectionContent` | `WordProcessorSectionContent` |
 | `LegacyDocDiagnosticSeverity` | `DocDiagnosticSeverity` |
 | `LegacyDocImportDiagnostic` | `DocImportDiagnostic` |
 | `LegacyDocCompoundFeature` | `DocCompoundFeature` |
@@ -489,6 +471,21 @@ Add `using OfficeIMO.Word.Legacy;`. Types for the binary Word format start with 
 | `LegacyDocUnsupportedFeature` | `DocUnsupportedFeature` |
 | `LegacyDocUnsupportedFeatureKind` | `DocUnsupportedFeatureKind` |
 | `LegacyDocWriteAssessment` | `DocWriteAssessment` |
+
+## WordPerfect, WordStar and other word-processor files open with `WordDocument.Load`
+
+`WordDocument.Load` recognizes WordPerfect, WordStar, Ami Pro, Lotus Word Pro, Microsoft Works, Windows Write and Word for DOS files by their content and opens them as a new document. Put the importer settings (`FormatHint`, `RequireStructured`, `Limits`, `MaxInputBytes`) on `WordLoadOptions.LegacyImport`. The import quality, detected profile and findings come back in the load report through `OnReport`, and `LossPolicy = OfficeLossPolicy.Fail` refuses a lossy import. The document is not associated with the source file, so save it to a `.docx` path. Read the text with the document's own API instead of `PlainText`; the source-level content model and metadata are no longer public.
+
+```csharp
+// Before
+using LegacyWordImportResult imported = LegacyWordImporter.Import("archive.wpd");
+imported.ThrowIfLoss();
+imported.Value.Save("archive.docx");
+
+// After
+using WordDocument document = WordDocument.Load("archive.wpd", new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail });
+document.Save("archive.docx");
+```
 
 ## Word hyperlinks
 
@@ -1099,3 +1096,20 @@ Replace `section.ExtractValue()` with `section.TextItems` to read text in docume
 ## Preserve named frames and table dimensions
 
 Assign a string such as `"_blank"` or `"reportPane"` to `TargetFrame`. Use null to clear it. Use the plural dimension properties for row and column preferences. `GridColumnWidths` describes the logical grid. Formatted runs expose the exact underline and strike-through styles.
+
+## `WordDocument.CreateWriter` takes stream ownership from the options
+
+`leaveOpen` moves to `WordWriterOptions.LeaveOpen`. The factory no longer takes a cancellation token; pass it to the writer calls (`WriteParagraph`, `Complete` and the rest), which already accept one.
+
+```csharp
+// Before
+using var writer = WordDocument.CreateWriter(stream, options, leaveOpen: true, cancellationToken);
+
+// After
+options.LeaveOpen = true;
+using var writer = WordDocument.CreateWriter(stream, options);
+```
+
+## Image and embedded document saves return a report
+
+`Save` returns an `OfficeConversionReport` and `SaveAsync` a `Task<OfficeConversionReport>` instead of `void` and `Task`, like every other save. Calls that ignore the result compile unchanged; method groups passed as `Action` or `Func<Task>` need a lambda.

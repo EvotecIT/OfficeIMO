@@ -84,16 +84,7 @@ public static class CsvProfiles
     {
         Validate(profile);
         if (profile == CsvProfile.Compatibility) return new CsvSaveOptions();
-        if (profile == CsvProfile.Tsv)
-        {
-            return new CsvSaveOptions
-            {
-                Delimiter = '\t',
-                QuoteMode = CsvQuoteMode.Never,
-                Encoding = new UTF8Encoding(false, true),
-                NewLine = "\n"
-            };
-        }
+        if (profile == CsvProfile.Tsv) return ApplyTsv(new CsvSaveOptions());
 
         return new CsvSaveOptions
         {
@@ -107,6 +98,16 @@ public static class CsvProfiles
     // Path defaults apply only when the caller passes no options: explicit options always win.
     internal static CsvParsingSettings CreateDefaultParsingSettings(string path) =>
         IsTabSeparatedPath(path) ? CreateParsingSettings(CsvProfile.Tsv) : new CsvParsingSettings();
+
+    /// <summary>Applies the tab-separated output dialect.</summary>
+    internal static T ApplyTsv<T>(T options) where T : CsvSaveOptions
+    {
+        options.Delimiter = '\t';
+        options.QuoteMode = CsvQuoteMode.Never;
+        options.Encoding = new UTF8Encoding(false, true);
+        options.NewLine = "\n";
+        return options;
+    }
 
     internal static CsvSaveOptions CreateDefaultSaveOptions(string path) =>
         IsTabSeparatedPath(path) ? CreateSaveOptions(CsvProfile.Tsv) : new CsvSaveOptions();

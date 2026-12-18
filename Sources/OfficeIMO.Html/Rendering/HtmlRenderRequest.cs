@@ -130,6 +130,12 @@ public sealed class HtmlRenderRequest {
         HtmlRenderPageSet pageSet,
         bool forcePrintPaged = false) {
         HtmlRenderOptions resolved = options?.Clone() ?? new HtmlRenderOptions();
+        if (resolved.Profile is HtmlRenderIntentProfile explicitProfile) {
+            HtmlRenderRequest explicitRequest = Create(explicitProfile, encoder, resolved, resolved.DocumentState);
+            HtmlRenderPageSet selected = resolved.PageSet
+                ?? (HtmlRenderProfileContracts.Get(explicitProfile).PageSets.Contains(pageSet.Mode) ? pageSet : explicitRequest.PageSet);
+            return explicitRequest.WithPageSet(selected);
+        }
         HtmlRenderIntentProfile profile;
         if (forcePrintPaged) {
             profile = HtmlRenderIntentProfile.PrintPaged;
@@ -140,7 +146,7 @@ public sealed class HtmlRenderRequest {
         } else {
             profile = HtmlRenderIntentProfile.ScreenFullPage;
         }
-        return Create(profile, encoder, resolved).WithPageSet(pageSet);
+        return Create(profile, encoder, resolved, resolved.DocumentState).WithPageSet(resolved.PageSet ?? pageSet);
     }
 
     private void Validate() {

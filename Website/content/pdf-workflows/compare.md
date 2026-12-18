@@ -36,10 +36,10 @@ PDF comparison is useful for regression baselines, generated reports, invoices, 
 ```csharp
 using OfficeIMO.Pdf;
 
-byte[] expected = File.ReadAllBytes("approved.pdf");
-byte[] actual = File.ReadAllBytes("candidate.pdf");
+using PdfDocument expected = PdfDocument.Load("approved.pdf");
+using PdfDocument actual = PdfDocument.Load("candidate.pdf");
 
-PdfVisualComparisonReport report = PdfVisualComparer.Compare(expected, actual);
+PdfVisualComparisonReport report = expected.Proof.CompareVisual(actual);
 File.WriteAllText("comparison.html", report.ToHtmlGallery("Release comparison"));
 
 Console.WriteLine($"Match: {report.IsMatch}");

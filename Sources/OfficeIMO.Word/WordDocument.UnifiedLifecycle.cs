@@ -37,6 +37,7 @@ public partial class WordDocument {
 
     internal OfficeConversionReport CreateLoadReport(string source, TimeSpan elapsed) {
         var diagnostics = new List<OfficeDiagnostic>(_xmlSourceDiagnostics);
+        diagnostics.AddRange(_legacyWordProcessorDiagnostics);
         foreach (DocImportDiagnostic diagnostic in _legacyDocImportDiagnostics) {
             OfficeDiagnosticSeverity severity = diagnostic.Severity switch {
                 OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,

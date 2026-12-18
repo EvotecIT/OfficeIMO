@@ -23,7 +23,6 @@ OfficeIMO.Toml.TomlSaveOptions
 OfficeIMO.Toml.TomlSaveOptions.Clone() -> OfficeIMO.Toml.TomlSaveOptions!
 OfficeIMO.Toml.TomlSaveOptions.TomlSaveOptions() -> void
 OfficeIMO.Toml.TomlWriterOptions.Clone() -> OfficeIMO.Toml.TomlWriterOptions!
-static OfficeIMO.Toml.TomlDocument.Create(System.IO.Stream! stream) -> OfficeIMO.Toml.TomlDocument!
 static OfficeIMO.Toml.TomlDocument.Load(System.IO.Stream! stream, OfficeIMO.Toml.TomlLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Toml.TomlDocument!
 static OfficeIMO.Toml.TomlDocument.Load(string! path, OfficeIMO.Toml.TomlLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Toml.TomlDocument!
 *REMOVED*static OfficeIMO.Toml.TomlDocument.Parse(string! toml, OfficeIMO.Toml.TomlLoadOptions? options = null) -> OfficeIMO.Toml.TomlDocument!
@@ -72,3 +71,21 @@ static OfficeIMO.Toml.TomlWriterOptionsFluent.LossPolicy(this OfficeIMO.Toml.Tom
 static OfficeIMO.Toml.TomlWriterOptionsFluent.MaxOutputBytes(this OfficeIMO.Toml.TomlWriterOptions! tomlWriterOptions, long value) -> OfficeIMO.Toml.TomlWriterOptions!
 static OfficeIMO.Toml.TomlWriterOptionsFluent.NewLine(this OfficeIMO.Toml.TomlWriterOptions! tomlWriterOptions, string! value) -> OfficeIMO.Toml.TomlWriterOptions!
 static OfficeIMO.Toml.TomlWriterOptionsFluent.Progress(this OfficeIMO.Toml.TomlWriterOptions! tomlWriterOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Toml.TomlWriterOptions!
+*REMOVED*static OfficeIMO.Toml.TomlDocument.Create() -> OfficeIMO.Toml.TomlDocument!
+*REMOVED*static OfficeIMO.Toml.TomlDocument.Create(string! path) -> OfficeIMO.Toml.TomlDocument!
+OfficeIMO.Toml.TomlCreateOptions
+OfficeIMO.Toml.TomlCreateOptions.ByteOrderMark.get -> bool
+OfficeIMO.Toml.TomlCreateOptions.ByteOrderMark.set -> void
+OfficeIMO.Toml.TomlCreateOptions.TomlCreateOptions() -> void
+OfficeIMO.Toml.TomlCreateOptionsFluent
+static OfficeIMO.Toml.TomlCreateOptionsFluent.ByteOrderMark(this OfficeIMO.Toml.TomlCreateOptions! tomlCreateOptions, bool value = true) -> OfficeIMO.Toml.TomlCreateOptions!
+static OfficeIMO.Toml.TomlDocument.Create(OfficeIMO.Toml.TomlCreateOptions? options = null) -> OfficeIMO.Toml.TomlDocument!
+static OfficeIMO.Toml.TomlDocument.Create(System.IO.Stream! stream, OfficeIMO.Toml.TomlCreateOptions? options = null) -> OfficeIMO.Toml.TomlDocument!
+static OfficeIMO.Toml.TomlDocument.Create(string! path, OfficeIMO.Toml.TomlCreateOptions? options = null) -> OfficeIMO.Toml.TomlDocument!
+*REMOVED*OfficeIMO.Toml.TomlWriter.TomlWriter(System.IO.Stream! stream, OfficeIMO.Toml.TomlWriterOptions? options = null, bool leaveOpen = false) -> void
+*REMOVED*OfficeIMO.Toml.TomlWriter.TomlWriter(System.IO.TextWriter! writer, OfficeIMO.Toml.TomlWriterOptions? options = null, bool leaveOpen = false) -> void
+OfficeIMO.Toml.TomlWriter.TomlWriter(System.IO.Stream! stream, OfficeIMO.Toml.TomlWriterOptions? options = null) -> void
+OfficeIMO.Toml.TomlWriter.TomlWriter(System.IO.TextWriter! writer, OfficeIMO.Toml.TomlWriterOptions? options = null) -> void
+OfficeIMO.Toml.TomlWriterOptions.LeaveOpen.get -> bool
+OfficeIMO.Toml.TomlWriterOptions.LeaveOpen.set -> void
+static OfficeIMO.Toml.TomlWriterOptionsFluent.LeaveOpen(this OfficeIMO.Toml.TomlWriterOptions! tomlWriterOptions, bool value = true) -> OfficeIMO.Toml.TomlWriterOptions!

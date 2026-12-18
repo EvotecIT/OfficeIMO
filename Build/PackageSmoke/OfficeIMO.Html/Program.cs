@@ -106,7 +106,7 @@ HtmlRenderRequest imageRequest = HtmlRenderRequest.Create(
     HtmlRenderIntentProfile.ScreenFullPage,
     HtmlRenderEncoder.Png,
     new HtmlPdfExportOptions { ViewportWidth = 480D });
-HtmlRenderResult retained = HtmlRenderEngine.Execute(conversion, imageRequest);
+HtmlRenderResult retained = HtmlRenderEngine.Render(conversion, imageRequest);
 retained = retained.WithAdditionalDiagnostics(new[] {
     new HtmlDiagnostic("PackageSmoke", "RetainedBoundary", "Packed retained-result evidence",
         OfficeDiagnosticSeverity.Information, "package-smoke.html")
@@ -131,23 +131,23 @@ if (renderArchive.EncodedLength < 1 || renderArchive.Manifest.Pages.Count != 1 |
     string.IsNullOrWhiteSpace(renderArchive.Manifest.Pages[0].Sha256))
     throw new InvalidOperationException("Packed HTML render archive contract failed.");
 
-HtmlPdfRenderRequestResult explicitPdf = conversion.RenderPdf(HtmlRenderRequest.Create(
-    HtmlRenderIntentProfile.ScreenMediaPaged,
-    HtmlRenderEncoder.Pdf,
-    new HtmlPdfExportOptions()));
-using var explicitDocument = explicitPdf.Value;
+using var explicitDocument = conversion.ToPdf(new HtmlPdfExportOptions { Profile = HtmlRenderIntentProfile.ScreenMediaPaged });
 byte[] explicitPdfBytes = explicitDocument.ToBytes();
-if (explicitPdf.RenderResult.Request.CssMedia != HtmlCssMediaContext.Screen ||
-    explicitPdfBytes.Length < 4 || System.Text.Encoding.ASCII.GetString(explicitPdfBytes, 0, 4) != "%PDF")
+if (explicitPdfBytes.Length < 4 || System.Text.Encoding.ASCII.GetString(explicitPdfBytes, 0, 4) != "%PDF")
     throw new InvalidOperationException("Packed explicit HTML-to-PDF request contract failed.");
 
 var accessibilitySource = HtmlConversionDocument.Parse(
     "<html lang='en'><body><h1>Accessible package</h1><svg width='10' height='10'><rect width='10' height='10'/></svg></body></html>");
-var accessibilityOptions = new HtmlPdfExportOptions();
+OfficeConversionReport? accessibilityReport = null;
+var accessibilityOptions = new HtmlPdfExportOptions {
+    CheckAccessibility = true,
+    OnReport = report => accessibilityReport = report
+};
 accessibilityOptions.AdditionalStylesheets.Add("svg {display:none}");
-var accessiblePdf = accessibilitySource.RenderPdf(HtmlRenderRequest.Create(
-    HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, accessibilityOptions));
-if (!HtmlPdfAccessibilityValidator.Validate(accessiblePdf).IsValid)
+using (accessibilitySource.ToPdf(accessibilityOptions)) { }
+if (accessibilityReport == null || accessibilityReport.Diagnostics.Any(diagnostic =>
+        diagnostic.Code.StartsWith("HtmlPdfAccessibility", StringComparison.Ordinal)
+        && diagnostic.Severity == OfficeDiagnosticSeverity.Error))
     throw new InvalidOperationException("Packed PDF accessibility validation lost the operation's CSS context.");
 
 var tracedDocument = HtmlConversionDocument.Parse(

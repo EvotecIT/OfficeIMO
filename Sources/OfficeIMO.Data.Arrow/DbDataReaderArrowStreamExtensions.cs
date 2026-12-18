@@ -10,16 +10,16 @@ public static partial class DbDataReaderArrowExtensions {
     /// Opens the current result set as a bounded Apache Arrow record-batch stream.
     /// </summary>
     /// <remarks>
-    /// The stream reads at most <see cref="ArrowReadOptions.BatchSize"/> rows per call.
+    /// The stream reads at most <see cref="ArrowReaderOptions.BatchSize"/> rows per call.
     /// Disposing the stream does not dispose <paramref name="reader"/>; the caller retains
     /// ownership of the reader and of every returned <see cref="RecordBatch"/>.
     /// Reads are sequential and concurrent calls are rejected.
     /// </remarks>
     public static IArrowArrayStream OpenArrowStream(
         this DbDataReader reader,
-        ArrowReadOptions? options = null) {
+        ArrowReaderOptions? options = null) {
         ArgumentNullException.ThrowIfNull(reader);
-        ArrowReadOptions effectiveOptions = options ?? new ArrowReadOptions();
+        ArrowReaderOptions effectiveOptions = options ?? new ArrowReaderOptions();
         Type[]? columnTypes = effectiveOptions.ValidateAndSnapshotColumnTypes(reader.FieldCount);
         bool[]? columnNullability = effectiveOptions.ValidateAndSnapshotColumnNullability(reader.FieldCount);
         ArrowColumnFactory[] columns = CreateColumns(reader, effectiveOptions, columnTypes);
@@ -44,16 +44,16 @@ public static partial class DbDataReaderArrowExtensions {
     /// Acquire a lease from the returned owner for every native call sequence. Disposing
     /// the owner stops new leases and releases the unmanaged struct after active leases
     /// finish. The source reader remains caller-owned. Each native <c>get_next</c> call
-    /// produces at most <see cref="ArrowReadOptions.BatchSize"/> rows. Because the Arrow C
+    /// produces at most <see cref="ArrowReaderOptions.BatchSize"/> rows. Because the Arrow C
     /// stream ABI has no cancellation parameter, <paramref name="cancellationToken"/> is
     /// captured by the exported callbacks.
     /// </remarks>
     public static ArrowCArrayStreamOwner ExportArrowCStream(
         this DbDataReader reader,
-        ArrowReadOptions? options = null,
+        ArrowReaderOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(reader);
-        ArrowReadOptions effectiveOptions = options ?? new ArrowReadOptions();
+        ArrowReaderOptions effectiveOptions = options ?? new ArrowReaderOptions();
         Type[]? columnTypes = effectiveOptions.ValidateAndSnapshotColumnTypes(reader.FieldCount);
         bool[]? columnNullability = effectiveOptions.ValidateAndSnapshotColumnNullability(reader.FieldCount);
         ArrowColumnFactory[] columns = CreateColumns(reader, effectiveOptions, columnTypes);

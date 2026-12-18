@@ -74,6 +74,6 @@ public sealed class GetOfficePdfInteractionMapCommand : PSCmdlet {
             else if (value is System.Collections.IDictionary dictionary) settings = (PdfPageInteractionOptions)binder.ApplyTo((EngineIntrinsics)SessionState.PSVariable.GetValue("ExecutionContext"), settings, dictionary);
             else throw new PSArgumentException("Options accepts native PDF interaction settings and property overrides.");
         }
-        WriteObject(PdfPageInteractionMap.Create(document.ToBytes(), Page, settings));
+        WriteObject(document.Render.Interactions(Page, settings));
     }
 }

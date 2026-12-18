@@ -6,27 +6,28 @@ Changes from OfficeIMO 3.6.2 for `OfficeIMO.Html`, `OfficeIMO.Html.Pdf`, `Office
 
 ## HTML to PDF with a render request
 
-`RenderPdf` and `RenderPdfAsync` take an `HtmlRenderRequest` and return an `HtmlPdfRenderRequestResult`: the document in `Value`, the conversion report in `Report` and the retained surfaces in `RenderResult`. Each `...Async` form maps to `RenderPdfAsync` the same way. `ToPdf` takes `HtmlPdfExportOptions` only.
+`ToPdf`, `ToPdfAsync` and `SaveAsPdf` take `HtmlPdfExportOptions`, which carry what a render request expressed: `Profile` picks the render intent (and with it CSS media, surface, pagination and encoder defaults), `PageSet` the surfaces, `DocumentState` the document state. `ToPdfAsync` returns the document in `Value` and the conversion report in `Report`. Set `CheckAccessibility` to have the accessibility findings added to that report. `HtmlSiteBundle` and `MhtmlDocument` have the same methods.
 
 | Before | After | Notes |
 | --- | --- | --- |
-| `html.RenderToPdfBytes(request)` | `html.RenderPdf(request).Value.ToBytes()` |  |
-| `html.RenderToPdfResult(request)` | `html.RenderPdf(request)` |  |
-| `html.RenderToPdfDocumentResult(request)` | `html.RenderPdf(request)` |  |
-| `bundle.RenderToPdfResult(request)` | `bundle.RenderPdf(request)` | For an `HtmlSiteBundle`. |
-| `mhtml.RenderToPdfDocumentResultAsync(request)` | `await mhtml.RenderPdfAsync(request)` |  |
+| `html.RenderToPdfBytes(request)` | `html.ToPdf(options).ToBytes()` |  |
+| `html.RenderToPdfResult(request)` | `await html.ToPdfAsync(options)` |  |
+| `html.RenderToPdfDocumentResult(request)` | `await html.ToPdfAsync(options)` |  |
+| `bundle.RenderToPdfResult(request)` | `await bundle.ToPdfAsync(options)` | For an `HtmlSiteBundle`. |
+| `mhtml.RenderToPdfDocumentResultAsync(request)` | `await mhtml.ToPdfAsync(options)` |  |
+| `HtmlPdfAccessibilityValidator.Validate(result)` | `new HtmlPdfExportOptions { CheckAccessibility = true }` | The findings come back as `HtmlPdfAccessibility*` diagnostics in the conversion report. |
 
 ```csharp
 // Before
 byte[] pdf = html.RenderToPdfBytes(request);
 
 // After
-byte[] pdf = html.RenderPdf(request).Value.ToBytes();
+byte[] pdf = html.ToPdf(new HtmlPdfExportOptions { Profile = HtmlRenderIntentProfile.PrintPaged }).ToBytes();
 ```
 
 ## HTML images with a render request
 
-For an explicit render request use `html.RenderImages(request)` or `(await html.RenderImagesAsync(request)).Value`. The async result also carries the report. With export options use `html.ToImages(options)` or `html.ToImagesAsync(options)`.
+Images take `HtmlRenderOptions`: `html.ToImages(options)` or `(await html.ToImagesAsync(options)).Value`, with `Profile`, `PageSet` and `DocumentState` on the options. For a request with custom axes, render it with `HtmlRenderEngine.Render(html, request)` and encode the retained surfaces with `ToImages()` on the result.
 
 ## Browser PDF capture
 

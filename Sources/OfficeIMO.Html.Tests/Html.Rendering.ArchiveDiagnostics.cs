@@ -18,7 +18,7 @@ public sealed partial class HtmlRenderingTests {
             SystemFontFallback = false,
             PdfOptions = { ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic() }
         };
-        HtmlRenderResult retained = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+        HtmlRenderResult retained = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, encoder, options))
             .WithAdditionalDiagnostics(new[] {
                 new HtmlDiagnostic("source", "source-info", "Source was inspected.", OfficeDiagnosticSeverity.Information, source)

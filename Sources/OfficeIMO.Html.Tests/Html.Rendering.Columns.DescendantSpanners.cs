@@ -237,7 +237,7 @@ public sealed partial class HtmlRenderingTests {
             + "#columns{width:300px;column-count:2;column-gap:20px;column-fill:auto}"
             + ".spanner{column-span:all;margin:0;font-weight:700;background:#eee}" + extraCss + "</style>"
             + entry + "<section id='columns'>" + content + "</section><p id='after'>AFTER</p>");
-        return HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+        return HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
             HtmlRenderRequest.Create(profile, HtmlRenderEncoder.DisplayList, options)).Document;
     }
 

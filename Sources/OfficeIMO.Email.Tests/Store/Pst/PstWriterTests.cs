@@ -260,7 +260,7 @@ public sealed class PstWriterTests {
         try {
             using (EmailStoreSession sourceSession = EmailStoreSession.Open(
                 source, "mailbox.ost", leaveOpen: true)) {
-                EmailStorePstConversionReport report = sourceSession.ExportToPst(path);
+                EmailStorePstConversionReport report = sourceSession.SaveAsPst(path);
                 Assert.Equal(EmailStoreFormat.Ost, report.SourceFormat);
                 Assert.Equal(1, report.ConvertedItems);
                 Assert.Equal(0, report.SkippedItems);
@@ -318,7 +318,7 @@ public sealed class PstWriterTests {
             }
 
             using (EmailStoreSession source = EmailStoreSession.Open(sourcePath)) {
-                EmailStorePstConversionReport report = source.ExportToPst(destinationPath,
+                EmailStorePstConversionReport report = source.SaveAsPst(destinationPath,
                     new EmailStorePstConversionOptions { VerificationManifestPath = manifestPath });
                 Assert.NotNull(report.Verification);
                 Assert.True(report.Verification.IsSuccessful);
@@ -427,7 +427,7 @@ public sealed class PstWriterTests {
             byte[] key = Enumerable.Range(1, 32).Select(value => checked((byte)value)).ToArray();
 
             using EmailStoreSession source = EmailStoreSession.Open(sourcePath);
-            Assert.Throws<InvalidOperationException>(() => source.ExportToPst(destinationPath,
+            Assert.Throws<InvalidOperationException>(() => source.SaveAsPst(destinationPath,
                 new EmailStorePstConversionOptions {
                     VerificationOptions = new EmailSemanticComparisonOptions { DigestKey = key, MaxAttachmentBytes = 1 },
                     VerificationManifestPath = manifestPath
@@ -1024,7 +1024,7 @@ public sealed class PstWriterTests {
         using EmailStoreSession session = EmailStoreSession.Open(source, "source.mbox");
         string destination = TemporaryPstPath();
 
-        Assert.Throws<ArgumentException>(() => session.ExportToPst(destination,
+        Assert.Throws<ArgumentException>(() => session.SaveAsPst(destination,
             new EmailStorePstConversionOptions { VerifyAfterWrite = false, VerificationManifestPath = "verification.tsv" }));
 
         Assert.False(File.Exists(destination));

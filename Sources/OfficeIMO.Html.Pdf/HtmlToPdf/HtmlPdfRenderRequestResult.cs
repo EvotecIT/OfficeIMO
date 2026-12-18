@@ -3,7 +3,7 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.Html.Pdf;
 
 /// <summary>The PDF document and report of an explicit render request, with the retained surfaces that produced them.</summary>
-public sealed class HtmlPdfRenderRequestResult : OfficeConversionResult<PdfCore.PdfDocument> {
+internal sealed class HtmlPdfRenderRequestResult : OfficeConversionResult<PdfCore.PdfDocument> {
     internal HtmlPdfRenderRequestResult(HtmlRenderResult renderResult, PdfCore.PdfDocumentConversionResult output,
         OfficeConversionReport report) : base(output.Value, report) {
         RenderResult = renderResult ?? throw new ArgumentNullException(nameof(renderResult));

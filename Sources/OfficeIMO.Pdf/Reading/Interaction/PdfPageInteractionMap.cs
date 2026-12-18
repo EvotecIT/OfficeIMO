@@ -37,7 +37,7 @@ public sealed partial class PdfPageInteractionMap {
     public IReadOnlyList<PdfPageInteractionRegion> TextRegions { get; }
 
     /// <summary>Builds an interaction map from PDF bytes.</summary>
-    public static PdfPageInteractionMap Create(
+    internal static PdfPageInteractionMap Create(
         byte[] pdf,
         int pageNumber,
         PdfPageInteractionOptions? options = null,

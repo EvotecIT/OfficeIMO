@@ -79,8 +79,7 @@ public class ExcelMultiSheetReadBenchmarks {
 
     internal static byte[] Write(ExcelFileFormat format, int sheetCount, int rowsPerSheet, bool includeCellReferences) {
         using var output = new MemoryStream();
-        using (var writer = ExcelDocument.CreateWriter(format, output,
-            new ExcelWriterOptions { IncludeCellReferences = includeCellReferences, SharedStrings = false }, leaveOpen: true)) {
+        using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { IncludeCellReferences = includeCellReferences, SharedStrings = false, Format = format, LeaveOpen = true })) {
             for (int sheet = 0; sheet < sheetCount; sheet++) {
                 writer.WriteTable(SheetName(sheet), Generate(sheet, rowsPerSheet), ExcelReaderGeneratedBenchmarks.Headers,
                     static (row, value) => row.Write(value.Name).Write(value.Id).Write(value.CreatedOn).Write(value.Amount));

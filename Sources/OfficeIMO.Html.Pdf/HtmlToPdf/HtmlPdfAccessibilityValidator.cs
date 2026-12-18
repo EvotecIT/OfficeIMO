@@ -41,9 +41,9 @@ public static class HtmlPdfAccessibilityValidator {
     /// must remain diagnosable after conversion.
     /// </summary>
     /// <remarks>
-    /// Assumes default print CSS without caller or externally resolved stylesheets. For generated
-    /// documents, use <see cref="Validate(HtmlPdfRenderRequestResult, CancellationToken)"/> to inspect
-    /// the operation's retained source evidence instead of recomputing source styles.
+    /// Assumes default print CSS without caller or externally resolved stylesheets. To check a conversion with its
+    /// own stylesheets and media, set <see cref="HtmlPdfExportOptions.CheckAccessibility"/> instead; the issues then
+    /// come back in the conversion report.
     /// </remarks>
     public static HtmlPdfAccessibilityValidationResult Validate(HtmlConversionDocument sourceDocument, byte[] pdfBytes) {
         ArgumentNullException.ThrowIfNull(sourceDocument);
@@ -56,15 +56,26 @@ public static class HtmlPdfAccessibilityValidator {
         return new HtmlPdfAccessibilityValidationResult(issues.AsReadOnly());
     }
 
-    /// <summary>
-    /// Validates the PDF and source image-name evidence retained by its render operation.
-    /// Uses the effective media, viewport, caller and resolved stylesheets without fetching resources again.
-    /// </summary>
-    /// <remarks>
-    /// Source checks cover CSS-visible source images before output page selection and clipping.
-    /// Validate before modifying the returned PDF. This bounded check does not certify PDF/UA conformance.
-    /// </remarks>
-    public static HtmlPdfAccessibilityValidationResult Validate(HtmlPdfRenderRequestResult rendered,
+    // Validates the PDF and source image-name evidence retained by its render operation, using the effective media,
+    // viewport, caller and resolved stylesheets without fetching resources again. Validate before modifying the PDF.
+    internal static HtmlPdfAccessibilityValidationResult Validate(HtmlPdfRenderResult rendered,
+        CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(rendered);
+        cancellationToken.ThrowIfCancellationRequested();
+        HtmlRenderResult renderResult = rendered.RenderResult
+            ?? throw new InvalidOperationException("The render result does not retain source accessibility evidence.");
+        int missingNames = renderResult.Document.SourceImagesMissingNames
+            ?? throw new InvalidOperationException("The render result does not retain source accessibility evidence.");
+        HtmlPdfAccessibilityValidationResult artifactResult = Validate(rendered.Document.ToBytes(cancellationToken: cancellationToken));
+        cancellationToken.ThrowIfCancellationRequested();
+        var issues = new List<HtmlPdfAccessibilityIssue>(artifactResult.Issues);
+        AddMissingSourceLanguage(issues, renderResult.Document.Metadata.Language);
+        AddMissingImageNames(issues, missingNames);
+        return new HtmlPdfAccessibilityValidationResult(issues.AsReadOnly());
+    }
+
+    // Kept for tests that validate a retained request result.
+    internal static HtmlPdfAccessibilityValidationResult Validate(HtmlPdfRenderRequestResult rendered,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(rendered);
         cancellationToken.ThrowIfCancellationRequested();

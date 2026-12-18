@@ -148,7 +148,7 @@ internal static class ContainerLanes {
 
     private static byte[] OfficeWrite(ContainerInput input, OfficeArchiveFormat format, ArchiveWriterOptions? options = null) {
         using var output = new MemoryStream();
-        using (ArchiveWriter writer = ArchiveWriter.Create(output, format, options, leaveOpen: true)) {
+        using (ArchiveWriter writer = ArchiveWriter.Create(output, format, LeaveOpen(options))) {
             foreach ((string path, byte[] data) in input.Files) writer.Add(ArchiveWriteEntry.File(path, data, Timestamp));
             writer.Complete();
         }
@@ -330,5 +330,11 @@ internal static class ContainerLanes {
         var data = new byte[length];
         stream.ReadExactly(data);
         return data;
+    }
+
+    private static ArchiveWriterOptions LeaveOpen(ArchiveWriterOptions? options) {
+        ArchiveWriterOptions copy = options?.Clone() ?? new ArchiveWriterOptions();
+        copy.LeaveOpen = true;
+        return copy;
     }
 }

@@ -37,7 +37,7 @@ public sealed partial class OfficeWorkflowRunner {
                 htmlResourceSnapshots: new Dictionary<string, byte[]>()).Bytes!;
         }
         PdfDocument document = PdfDocument.Load(pdfBytes);
-        int pageCount = document.Inspect(null, cancellationToken).PageCount;
+        int pageCount = document.Inspect(cancellationToken).PageCount;
         if (pageCount == 0) throw new InvalidOperationException("The document contains no pages to preview.");
         var pages = document.Render.Pages(new PdfImageExportOptions {
             PageSelector = OfficePageSelector.Parse("1-" + Math.Min(3, pageCount).ToString(System.Globalization.CultureInfo.InvariantCulture)),

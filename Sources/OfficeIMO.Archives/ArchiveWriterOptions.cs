@@ -1,6 +1,6 @@
 namespace OfficeIMO.Archives;
 
-/// <summary>Settings for <see cref="ArchiveWriter.Create(Stream, ArchiveFormat, ArchiveWriterOptions?, bool)"/>. The defaults
+/// <summary>Settings for <see cref="ArchiveWriter.Create(Stream, ArchiveFormat, ArchiveWriterOptions?)"/>. The defaults
 /// produce identical bytes for identical input on every platform and target framework. ZIP, 7z, cpio and ISO 9660 have
 /// their own options classes for the settings only they use.</summary>
 /// <remarks>
@@ -60,6 +60,10 @@ public class ArchiveWriterOptions : OfficeOutputOptions {
     /// 1. It never changes the output bytes.</summary>
     public int MaxDegreeOfParallelism { get; set; } = 1;
 
+    /// <summary>Keeps the destination stream open after the writer is disposed. Applies to
+    /// <see cref="ArchiveWriter.Create(Stream, ArchiveFormat, ArchiveWriterOptions?)"/> only. Defaults to false.</summary>
+    public bool LeaveOpen { get; set; }
+
     /// <summary>Creates an independent copy.</summary>
     public ArchiveWriterOptions Clone() => (ArchiveWriterOptions)CloneCore();
 
@@ -85,6 +89,13 @@ public class ArchiveWriterOptions : OfficeOutputOptions {
         return copy;
     }
 
+    /// <summary>A copy that leaves the destination stream open, for writers the library disposes itself.</summary>
+    internal static ArchiveWriterOptions LeavingOpen(ArchiveWriterOptions? options) {
+        ArchiveWriterOptions copy = options?.Clone() ?? new ArchiveWriterOptions();
+        copy.LeaveOpen = true;
+        return copy;
+    }
+
     /// <summary>Copies the shared settings into a format's own options.</summary>
     internal T CopySharedTo<T>(T target) where T : ArchiveWriterOptions {
         CopyOutputOptionsTo(target);
@@ -97,6 +108,7 @@ public class ArchiveWriterOptions : OfficeOutputOptions {
         target.VolumeSize = VolumeSize;
         target.PartSize = PartSize;
         target.MaxDegreeOfParallelism = MaxDegreeOfParallelism;
+        target.LeaveOpen = LeaveOpen;
         return target;
     }
 

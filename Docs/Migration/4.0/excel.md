@@ -401,18 +401,12 @@ sheet.Cell(1, 1).Value(string.Empty);
 
 ## Legacy spreadsheet types move to `OfficeIMO.Excel.Legacy`
 
-Add `using OfficeIMO.Excel.Legacy;`. Types for the binary Excel format start with `Xls`; the importer for older spreadsheet programs starts with `Spreadsheet`. Members are unchanged.
+Add `using OfficeIMO.Excel.Legacy;`. Types for the binary Excel format start with `Xls`; the format and options for older spreadsheet programs start with `Spreadsheet`. Members are unchanged.
 
 | Before | After |
 | --- | --- |
 | `LegacySpreadsheetFormat` | `SpreadsheetFormat` |
-| `LegacySpreadsheetDetection` | `SpreadsheetDetection` |
 | `LegacySpreadsheetImportOptions` | `SpreadsheetImportOptions` |
-| `LegacySpreadsheetChartMetadata` | `SpreadsheetChartMetadata` |
-| `LegacySpreadsheetCellContent` | `SpreadsheetCellContent` |
-| `LegacySpreadsheetNameContent` | `SpreadsheetNameContent` |
-| `LegacySpreadsheetImportResult` | `SpreadsheetImportResult` |
-| `LegacySpreadsheetImporter` | `SpreadsheetImporter` |
 | `LegacyXlsDiagnosticSeverity` | `XlsDiagnosticSeverity` |
 | `LegacyXlsImportDiagnostic` | `XlsImportDiagnostic` |
 | `LegacyXlsChartPrintSize` | `XlsChartPrintSize` |
@@ -436,6 +430,20 @@ Add `using OfficeIMO.Excel.Legacy;`. Types for the binary Excel format start wit
 | `LegacyXlsUnsupportedSheetMetadataKind` | `XlsUnsupportedSheetMetadataKind` |
 | `LegacyXlsUnsupportedSheetMetadataRecord` | `XlsUnsupportedSheetMetadataRecord` |
 | `LegacyXlsWorkbookMetadataKind` | `XlsWorkbookMetadataKind` |
+
+## Lotus 1-2-3, Quattro Pro and other spreadsheet files open with `ExcelDocument.Load`
+
+`ExcelDocument.Load` recognizes Lotus 1-2-3, Quattro Pro, Multiplan, Microsoft Works, SYLK and DIF files by their content and opens them as a new workbook. Put the importer settings (`FormatHint`, `RequireStructured`, `Limits`, `MaxInputBytes`, `TextEncoding`) on `ExcelLoadOptions.LegacyImport`. The import quality, detected profile and findings come back in the load report through `OnReport`, and `LossPolicy = OfficeLossPolicy.Fail` refuses a lossy import. The workbook is not associated with the source file, so save it to an `.xlsx` path. Read cells, formulas, comments and defined names from the workbook; the separate source cell, name and chart lists are no longer public.
+
+```csharp
+// Before
+using LegacySpreadsheetImportResult imported = LegacySpreadsheetImporter.Import("archive.wk1");
+imported.Value.Save("archive.xlsx");
+
+// After
+using ExcelDocument workbook = ExcelDocument.Load("archive.wk1");
+workbook.Save("archive.xlsx");
+```
 
 ## Pivot table information types
 
@@ -716,10 +724,6 @@ sheet.ReplaceIgnoreCase("draft", "final");
 int count = sheet.ReplaceAll("draft", "final", new OfficeTextSearchOptions { MatchCase = false });
 ```
 
-## Remote workbook settings
-
-The HTTP settings of `ExcelHttpLoadOptions` move into `Remote`, an `OfficeRemoteLoadOptions` shared with the other formats. Defaults: 100 MiB, 100 seconds, 10 redirects.
-
 ## Excel load limits
 
 `MaxInputBytes` is a `long` that is never null (default 512 MiB) and also limits XLSB packages, so `MaxPackageBytes` is removed. `MaxLegacyInputBytes` still caps binary XLS and XML Spreadsheet 2003 input.
@@ -936,4 +940,35 @@ await writer.WriteTable("Events", GetEventsAsync());
 
 // After
 await writer.WriteTableAsync("Events", GetEventsAsync());
+```
+
+## Excel no longer downloads workbooks
+
+Loading a workbook from a URL is removed. Download it with your own `HttpClient` (or any client that applies your network policy), then pass the file or the response stream to `ExcelDocument.Load`, `LoadAsync` or `OpenReader`.
+
+```csharp
+// Before
+using var document = await ExcelDocument.LoadAsync(new Uri(url));
+
+// After
+await using Stream response = await httpClient.GetStreamAsync(url);
+using var document = await ExcelDocument.LoadAsync(response);
+```
+
+## `ExcelDocument.CreateWriter` takes the format, theme and stream ownership from the options
+
+The row writer has one path and one stream overload. The file format (`Format`, XLSX by default), the theme (`Theme`, Modern by default) and whether disposing the writer closes a caller stream (`LeaveOpen`) are set on `ExcelWriterOptions`. Without options the writer still creates an XLSX table; when you pass options, `CreateTable` comes from them.
+
+| Before | After |
+| --- | --- |
+| `CreateWriter(ExcelFileFormat.Xlsb, path)` | `CreateWriter(path, new ExcelWriterOptions { Format = ExcelFileFormat.Xlsb })` |
+| `CreateWriter(path, theme: OfficeTheme.Modern)` | `CreateWriter(path, new ExcelWriterOptions { CreateTable = true, Theme = OfficeTheme.Modern })` |
+| `CreateWriter(stream, options, leaveOpen: true)` | `options.LeaveOpen = true; CreateWriter(stream, options)` |
+
+```csharp
+// Before
+using var writer = ExcelDocument.CreateWriter(ExcelFileFormat.Xlsb, stream, leaveOpen: true);
+
+// After
+using var writer = ExcelDocument.CreateWriter(stream, new ExcelWriterOptions { Format = ExcelFileFormat.Xlsb, LeaveOpen = true });
 ```

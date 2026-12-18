@@ -36,7 +36,7 @@ public sealed partial class PdfProvenanceTests {
         byte[] pdf = CreateEncryptedPdfWithEncryptionDictionaryCandidate();
         var readOptions = new PdfLoadOptions { Password = "open" };
 
-        OfficeProvenanceReport report = PdfProvenance.Inspect(pdf, readOptions: readOptions);
+        OfficeProvenanceReport report = PdfProvenance.Inspect(pdf, null, readOptions);
         OfficeProvenanceEvidence evidence = Assert.Single(report.Evidence);
 
         Assert.False(evidence.IsStructurallyValid);

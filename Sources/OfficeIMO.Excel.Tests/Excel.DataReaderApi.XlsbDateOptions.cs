@@ -9,7 +9,7 @@ public partial class Excel {
     public void OpenReader_XlsbDateOptionChangesKeepCachedAndOrdinaryRowsConsistent(bool initiallyTreatDates) {
         DateTime firstDate = new(2024, 1, 1);
         using var output = new MemoryStream();
-        using (var writer = ExcelDocument.CreateWriter(ExcelFileFormat.Xlsb, output, leaveOpen: true)) {
+        using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { Format = ExcelFileFormat.Xlsb, LeaveOpen = true })) {
             writer.WriteTable("Data", Enumerable.Range(0, 6), new[] { "When", "Id" }, (row, index) => {
                 row.Write(firstDate.AddDays(index));
                 row.Write(index);

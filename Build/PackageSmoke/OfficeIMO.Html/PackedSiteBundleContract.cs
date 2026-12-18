@@ -25,8 +25,8 @@ internal static class PackedSiteBundleContract {
             HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Svg,
             HtmlPdfExportOptions.ForImageExport(new HtmlRenderOptions())));
         foreach (HtmlRenderResult result in new[] {
-            HtmlRenderEngine.Execute(bundle.HtmlDocument, svgRequest),
-            HtmlRenderEngine.ExecuteAsync(bundle.HtmlDocument, svgRequest).GetAwaiter().GetResult()
+            HtmlRenderEngine.Render(bundle.HtmlDocument, svgRequest),
+            HtmlRenderEngine.RenderAsync(bundle.HtmlDocument, svgRequest).GetAwaiter().GetResult()
         }) {
             HtmlRenderPage page = result.Document.Pages[0];
             HtmlRenderImage image = page.Visuals.OfType<HtmlRenderImage>().Single();
@@ -38,15 +38,15 @@ internal static class PackedSiteBundleContract {
                 throw new InvalidOperationException("Packed site-bundle SVG lost visible archive-image paint.");
         }
 
-        HtmlRenderRequest pdfRequest = HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged,
-            HtmlRenderEncoder.Pdf, new HtmlPdfExportOptions {
-                PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
-            });
-        foreach (HtmlPdfRenderRequestResult result in new[] {
-            bundle.RenderPdf(pdfRequest),
-            bundle.RenderPdfAsync(pdfRequest).GetAwaiter().GetResult()
+        var pdfOptions = new HtmlPdfExportOptions {
+            Profile = HtmlRenderIntentProfile.PrintPaged,
+            PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
+        };
+        foreach (Func<PdfDocument> convert in new Func<PdfDocument>[] {
+            () => bundle.ToPdf(pdfOptions),
+            () => bundle.ToPdfAsync(pdfOptions).GetAwaiter().GetResult().Value
         }) {
-            using var rendered = result.Value;
+            using PdfDocument rendered = convert();
             using var pdfInput = new MemoryStream(rendered.ToBytes());
             using var pdf = PdfDocument.Load(pdfInput);
             if (!pdf.ExtractText().Contains("Packed site") || !pdf.Images.Extract().Any(image => image.IsImageFile))

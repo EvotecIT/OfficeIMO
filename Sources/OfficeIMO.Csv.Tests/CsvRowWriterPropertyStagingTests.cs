@@ -10,8 +10,8 @@ public class CsvRowWriterPropertyStagingTests
     public void WriteObject_KeepsTheOptionsCapturedWhenTheWriterWasCreated()
     {
         using var output = new MemoryStream();
-        var options = new CsvSaveOptions { NewLine = "\n" };
-        using (var writer = CsvRowWriter.CreateStream(output, options, leaveOpen: true))
+        var options = new CsvWriterOptions { NewLine = "\n" };
+        using (var writer = CsvDocument.CreateWriter(output, CsvTestWriters.Writer(options, leaveOpen: true)))
         {
             writer.WriteObject(new PlainRow { Id = 1, Name = "a" });
             options.NewLine = "\r\n";
@@ -34,11 +34,11 @@ public class CsvRowWriterPropertyStagingTests
     {
         using var output = new MemoryStream();
         using var text = new StreamWriter(output, new UTF8Encoding(false), 1024, leaveOpen: true);
-        var options = new CsvSaveOptions { NewLine = "\n", Culture = CultureInfo.InvariantCulture };
+        var options = new CsvWriterOptions { NewLine = "\n", Culture = CultureInfo.InvariantCulture };
         var context = new RowContext(options);
         using (var writer = useStreamFactory
-            ? CsvRowWriter.CreateStream(output, options, leaveOpen: true)
-            : new CsvRowWriter(text, options, leaveOpen: true))
+            ? CsvDocument.CreateWriter(output, CsvTestWriters.Writer(options, leaveOpen: true))
+            : CsvDocument.CreateWriter(text, CsvTestWriters.Writer(options, leaveOpen: true)))
         {
             context.Label = "first";
             writer.WriteObject(new ScalarRow(context));
@@ -71,15 +71,15 @@ public class CsvRowWriterPropertyStagingTests
     {
         using var output = new MemoryStream();
         using var text = new StreamWriter(output, new UTF8Encoding(false), 1024, leaveOpen: true);
-        var options = new CsvSaveOptions { NewLine = "\n", Culture = CultureInfo.InvariantCulture };
+        var options = new CsvWriterOptions { NewLine = "\n", Culture = CultureInfo.InvariantCulture };
         var events = new List<string>();
         string large = new string('"', 7000) + ",\nzażółć🙂";
         string prefix = largePosition == 0 ? large : "prefix";
         string payload = largePosition == 1 ? large : "payload";
         string suffix = largePosition == 2 ? large : "suffix";
         using (var writer = useStreamFactory
-            ? CsvRowWriter.CreateStream(output, options, leaveOpen: true)
-            : new CsvRowWriter(text, options, leaveOpen: true))
+            ? CsvDocument.CreateWriter(output, CsvTestWriters.Writer(options, leaveOpen: true))
+            : CsvDocument.CreateWriter(text, CsvTestWriters.Writer(options, leaveOpen: true)))
         {
             writer.WriteObject(new FallbackRow(prefix, 1234.50m, payload, 42, 0.2500m, suffix, events));
             Exception? failure = Record.Exception(() => writer.WriteObject(
@@ -109,7 +109,7 @@ public class CsvRowWriterPropertyStagingTests
     {
         using var output = new MemoryStream();
         using var text = new StreamWriter(output, new UTF8Encoding(false), 1024, leaveOpen: true);
-        var options = new CsvSaveOptions { NewLine = "\n", Culture = CultureInfo.InvariantCulture };
+        var options = new CsvWriterOptions { NewLine = "\n", Culture = CultureInfo.InvariantCulture };
         var wide = new
         {
             A = new string('a', 500), B = new string('b', 250), C = new string('c', 125),
@@ -118,8 +118,8 @@ public class CsvRowWriterPropertyStagingTests
         };
         var next = new { A = "next", B = "b", C = "c", D = "d", E = "e", F = "f", G = "g", H = "h", Amount = 1m };
         using (var writer = useStreamFactory
-            ? CsvRowWriter.CreateStream(output, options, leaveOpen: true)
-            : new CsvRowWriter(text, options, leaveOpen: true))
+            ? CsvDocument.CreateWriter(output, CsvTestWriters.Writer(options, leaveOpen: true))
+            : CsvDocument.CreateWriter(text, CsvTestWriters.Writer(options, leaveOpen: true)))
         {
             writer.WriteObject(wide);
             writer.WriteObject(next);
@@ -139,19 +139,19 @@ public class CsvRowWriterPropertyStagingTests
         "🙂 emoji, quoted")]
     public void WriteObject_Utf8StreamWritesTheEncodedTextOutput(string first, string second)
     {
-        var options = new CsvSaveOptions { NewLine = "\r\n" };
+        var options = new CsvWriterOptions { NewLine = "\r\n" };
         var rows = new[]
         {
             new { Id = 1, First = first, Ratio = 0.1, Second = second, Amount = -12.50m },
             new { Id = -2, First = second, Ratio = 1e300, Second = first, Amount = 0m },
         };
         using var output = new MemoryStream();
-        using (var writer = CsvRowWriter.CreateStream(output, options, leaveOpen: true))
+        using (var writer = CsvDocument.CreateWriter(output, CsvTestWriters.Writer(options, leaveOpen: true)))
         {
             foreach (var row in rows) writer.WriteObject(row);
         }
         var text = new StringWriter(CultureInfo.InvariantCulture);
-        using (var writer = new CsvRowWriter(text, options, leaveOpen: true))
+        using (var writer = CsvDocument.CreateWriter(text, CsvTestWriters.Writer(options, leaveOpen: true)))
         {
             foreach (var row in rows) writer.WriteObject(row);
         }
@@ -161,12 +161,12 @@ public class CsvRowWriterPropertyStagingTests
         // Rows of text alone take the same staging.
         var textRows = new[] { new { First = first, Second = (string?)second }, new { First = second, Second = (string?)null } };
         output.SetLength(0);
-        using (var writer = CsvRowWriter.CreateStream(output, options, leaveOpen: true))
+        using (var writer = CsvDocument.CreateWriter(output, CsvTestWriters.Writer(options, leaveOpen: true)))
         {
             foreach (var row in textRows) writer.WriteObject(row);
         }
         text = new StringWriter(CultureInfo.InvariantCulture);
-        using (var writer = new CsvRowWriter(text, options, leaveOpen: true))
+        using (var writer = CsvDocument.CreateWriter(text, CsvTestWriters.Writer(options, leaveOpen: true)))
         {
             foreach (var row in textRows) writer.WriteObject(row);
         }
@@ -174,9 +174,9 @@ public class CsvRowWriterPropertyStagingTests
         Assert.Equal(new UTF8Encoding(false).GetBytes(text.ToString()), output.ToArray());
     }
 
-    private sealed class RowContext(CsvSaveOptions options)
+    private sealed class RowContext(CsvWriterOptions options)
     {
-        internal CsvSaveOptions Options { get; } = options;
+        internal CsvWriterOptions Options { get; } = options;
         internal CultureInfo French { get; } = CultureInfo.GetCultureInfo("fr-FR");
         internal List<string> Events { get; } = [];
         internal string Label { get; set; } = "";

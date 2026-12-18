@@ -8,7 +8,7 @@ public partial class Excel {
     /// <summary>Checks saved shared strings across sequential, overlapping and aborted writer lifetimes.</summary>
     [Fact]
     public void WorkbookWriter_XlsKeepsSharedStringsIsolatedAcrossWorkbookLifetimes() {
-        var sharedStrings = new ExcelWriterOptions { SharedStrings = true };
+        var sharedStrings = new ExcelWriterOptions { SharedStrings = true, Format = ExcelFileFormat.Xls, LeaveOpen = true };
         string[] warm = { "warm one", "warm two", "warm three", "warm four" };
         AssertStrings(WriteStrings(warm), warm);
 
@@ -16,9 +16,9 @@ public partial class Excel {
         string[] second = { "second one", "second two" };
         using var firstOutput = new MemoryStream();
         using var secondOutput = new MemoryStream();
-        using (var firstWriter = ExcelDocument.CreateWriter(ExcelFileFormat.Xls, firstOutput, sharedStrings, leaveOpen: true)) {
+        using (var firstWriter = ExcelDocument.CreateWriter(firstOutput, sharedStrings)) {
             firstWriter.WriteTable("Data", first, new[] { "Name" }, static (row, value) => row.Write(value));
-            using (var secondWriter = ExcelDocument.CreateWriter(ExcelFileFormat.Xls, secondOutput, sharedStrings, leaveOpen: true)) {
+            using (var secondWriter = ExcelDocument.CreateWriter(secondOutput, sharedStrings)) {
                 secondWriter.WriteTable("Data", second, new[] { "Name" }, static (row, value) => row.Write(value));
             }
         }
@@ -26,7 +26,7 @@ public partial class Excel {
         AssertStrings(secondOutput.ToArray(), second);
 
         using (var failedOutput = new MemoryStream())
-        using (var failedWriter = ExcelDocument.CreateWriter(ExcelFileFormat.Xls, failedOutput, sharedStrings, leaveOpen: true)) {
+        using (var failedWriter = ExcelDocument.CreateWriter(failedOutput, sharedStrings)) {
             var failure = new InvalidOperationException("Synthetic row callback failure.");
             Assert.Same(failure, Assert.Throws<InvalidOperationException>(() => failedWriter.WriteTable(
                 "Data", new[] { "aborted private text" }, new[] { "Name" }, (row, value) => {
@@ -40,7 +40,7 @@ public partial class Excel {
 
         static byte[] WriteStrings(string[] values) {
             using var output = new MemoryStream();
-            using (var writer = ExcelDocument.CreateWriter(ExcelFileFormat.Xls, output, new ExcelWriterOptions { SharedStrings = true }, leaveOpen: true)) {
+            using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { SharedStrings = true, Format = ExcelFileFormat.Xls, LeaveOpen = true })) {
                 writer.WriteTable("Data", values, new[] { "Name" }, static (row, value) => row.Write(value));
             }
             return output.ToArray();
@@ -76,7 +76,7 @@ public partial class Excel {
     public void WorkbookWriter_XlsWritesInlineLabelsUnlessTextNeedsTheSharedStringTable() {
         string[] values = { new string('é', 255), new string('x', 256), "Zażółć 日本" };
         using var output = new MemoryStream();
-        using (var writer = ExcelDocument.CreateWriter(ExcelFileFormat.Xls, output, leaveOpen: true)) {
+        using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { Format = ExcelFileFormat.Xls, LeaveOpen = true })) {
             writer.WriteTable("Data", values, new[] { "Name" }, static (row, value) => row.Write(value));
         }
         byte[] package = output.ToArray();
@@ -107,7 +107,7 @@ public partial class Excel {
         const int rows = 33;
         string[] headers = Enumerable.Range(0, columns).Select(column => "Column" + column).ToArray();
         using var output = new MemoryStream();
-        using (var writer = ExcelDocument.CreateWriter(ExcelFileFormat.Xls, output, leaveOpen: true)) {
+        using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { Format = ExcelFileFormat.Xls, LeaveOpen = true })) {
             var result = writer.WriteTable("FullWidth", Enumerable.Range(0, rows), headers, static (row, index) => {
                 for (int column = 0; column < columns; column++) row.Write(index * columns + column);
             });
@@ -144,7 +144,7 @@ public partial class Excel {
         string[] headers = { "Text", "Id", "Date", "Flag", "Blank", "Duration", "Decimal", "Offset" };
         int callbacks = 0;
         ExcelDocument.ExcelTabularRowWriter? retained = null;
-        using (var writer = ExcelDocument.CreateWriter(format, output, new ExcelWriterOptions { DateSystem = dateSystem }, leaveOpen: true)) {
+        using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { DateSystem = dateSystem, Format = format, LeaveOpen = true })) {
             void WriteRow(ExcelDocument.ExcelTabularRowWriter row, int index) {
                 if (!asynchronous) Assert.Equal(caller, System.Threading.Thread.CurrentThread.ManagedThreadId);
                 Assert.Equal(callbacks++, index);
@@ -204,7 +204,7 @@ public partial class Excel {
         using var output = new MemoryStream();
         var failure = new InvalidDataException("callback failed");
         ExcelDocument.ExcelTabularRowWriter? retained = null;
-        using (var writer = ExcelDocument.CreateWriter(format, output, leaveOpen: true)) {
+        using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { Format = format, LeaveOpen = true })) {
             Assert.Same(failure, Assert.Throws<InvalidDataException>(() => writer.WriteTable("Data", Enumerable.Range(1, rowCount),
                 new[] { "First", "Second" }, (row, value) => {
                     retained = row;
@@ -232,11 +232,12 @@ public partial class Excel {
             nameof(ExcelWriterOptions.FreezeFirstColumn) => new ExcelWriterOptions { FreezeFirstColumn = true },
             _ => throw new ArgumentOutOfRangeException(nameof(option))
         };
-        Assert.Throws<NotSupportedException>(() => ExcelDocument.CreateWriter(format, output,
-            options, leaveOpen: true));
+        options = options.Clone();
+        options.Format = format;
+        options.LeaveOpen = true;
+        Assert.Throws<NotSupportedException>(() => ExcelDocument.CreateWriter(output, options));
         if (format == ExcelFileFormat.Xls && option == nameof(ExcelWriterOptions.CreateTable)) {
-            Assert.Throws<NotSupportedException>(() => ExcelDocument.CreateWriter(format, output,
-                new ExcelWriterOptions { RequireStreaming = true }, leaveOpen: true));
+            Assert.Throws<NotSupportedException>(() => ExcelDocument.CreateWriter(output, new ExcelWriterOptions { RequireStreaming = true, Format = format, LeaveOpen = true }));
         }
         Assert.Equal(0, output.Length);
     }
@@ -262,7 +263,7 @@ public partial class Excel {
         string stem = suffix is "_'_" or "'   '" ? "" : new string('A', 30);
         string expected = suffix == "_'_" ? "_'_" : suffix == "'   '" ? "Sheet1" : suffix == "_x" ? stem + "_" : stem;
         using var output = new MemoryStream();
-        using (var writer = ExcelDocument.CreateWriter(format, output, new ExcelWriterOptions(), leaveOpen: true)) {
+        using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { Format = format, LeaveOpen = true })) {
             var first = writer.WriteTable(stem + suffix, new[] { 41 }, new[] { "Id" }, static (row, value) => row.Write(value));
             Assert.Equal(expected, first.SheetName);
             if (suffix == "_x") {
@@ -289,7 +290,7 @@ public partial class Excel {
     [InlineData(ExcelFileFormat.Xls)]
     public void WorkbookWriter_BinaryIncrementalTableUsesTheFinalUnionSchema(ExcelFileFormat format) {
         using var output = new MemoryStream();
-        using (var writer = ExcelDocument.CreateWriter(format, output, leaveOpen: true)) {
+        using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { Format = format, LeaveOpen = true })) {
             using var table = writer.BeginTable("Growing");
             table.WriteRow(new[] { "Id" }, new object?[] { 1 });
             table.WriteRow(new[] { "Name", "Id" }, new object?[] { "later", 2 });
@@ -315,7 +316,7 @@ public partial class Excel {
     public void WorkbookWriter_PreservesCallbackFailureWhenDestinationCleanupAlsoFails(ExcelFileFormat format) {
         using var output = new OfficeIMO.Tests.TestStreams.ThrowAfterBytesWriteStream(0);
         var failure = new InvalidDataException("Synthetic callback failure.");
-        var writer = ExcelDocument.CreateWriter(format, output, leaveOpen: true);
+        var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { Format = format, LeaveOpen = true });
         int callbacks = 0;
         ExcelDocument.ExcelTabularRowWriter? retained = null;
         try {
@@ -343,7 +344,7 @@ public partial class Excel {
         var random = new Random(42);
         bool disposed = false;
         int advances = 0;
-        var writer = ExcelDocument.CreateWriter(format, output, leaveOpen: true);
+        var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { Format = format, LeaveOpen = true });
         try {
             Assert.Throws<IOException>(() => writer.WriteTable("Data", Rows(), new[] { "Text" },
                 static (row, value) => row.Write(value)));

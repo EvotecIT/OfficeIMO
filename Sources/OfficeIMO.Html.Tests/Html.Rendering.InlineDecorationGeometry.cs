@@ -398,7 +398,7 @@ public sealed class HtmlInlineDecorationGeometryTests {
         return (program.LineHeight(16D), Assert.IsAssignableFrom<IOfficeFontBaselineMetrics>(program).BaselineOffset(16D));
     }
 
-    private static HtmlRenderDocument Render(string content, HtmlRenderOptions options) => HtmlRenderEngine.Execute(
+    private static HtmlRenderDocument Render(string content, HtmlRenderOptions options) => HtmlRenderEngine.Render(
         HtmlConversionDocument.Parse(WithPinnedStyle(content)),
         HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, options: options)).Document;
 

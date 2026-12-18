@@ -37,11 +37,11 @@ public sealed class PstMigrationCompletionTests {
         using EmailStoreSession input = EmailStoreSession.Open(source);
         Assert.Equal(EmailStoreFolderClassificationSource.SourceIdentifier,
             Assert.Single(input.Folders, folder => folder.SpecialFolderKind == EmailStoreSpecialFolderKind.Calendar).ClassificationSource);
-        Assert.Throws<InvalidOperationException>(() => input.ExportToPst(limited,
+        Assert.Throws<InvalidOperationException>(() => input.SaveAsPst(limited,
             new EmailStorePstConversionOptions { IncludeSearchFolders = false, MaxItems = 2 }));
         Assert.False(File.Exists(limited));
 
-        EmailStorePstConversionReport report = input.ExportToPst(complete,
+        EmailStorePstConversionReport report = input.SaveAsPst(complete,
             new EmailStorePstConversionOptions { IncludeSearchFolders = false, MaxItems = 3 });
         Assert.False(report.WasTruncated);
         Assert.Equal(3, report.InspectedItems);
@@ -142,11 +142,11 @@ public sealed class PstMigrationCompletionTests {
 
         using EmailStoreSession input = EmailStoreSession.Open(source);
         Assert.Contains(input.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_OLM_XML_INVALID");
-        Assert.Throws<InvalidOperationException>(() => input.ExportToPst(destination,
+        Assert.Throws<InvalidOperationException>(() => input.SaveAsPst(destination,
             new EmailStorePstConversionOptions()));
         Assert.False(File.Exists(destination));
 
-        EmailStorePstConversionReport report = input.ExportToPst(destination,
+        EmailStorePstConversionReport report = input.SaveAsPst(destination,
             new EmailStorePstConversionOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.Equal(0, report.ConvertedItems);
         Assert.Equal(EmailStoreMigrationDisposition.CompletedWithAcceptedLoss, report.Disposition);
@@ -212,7 +212,7 @@ public sealed class PstMigrationCompletionTests {
         EmailStoreFolderInfo original = Assert.Single(input.Folders, folder => folder.Name == "Trash");
         Assert.Equal(EmailStoreSpecialFolderKind.DeletedItems, original.SpecialFolderKind);
         Assert.Equal(EmailStoreFolderClassificationSource.DisplayName, original.ClassificationSource);
-        var report = input.ExportToPst(destination,
+        var report = input.SaveAsPst(destination,
             new EmailStorePstConversionOptions { IncludeSearchFolders = false });
         Assert.True(report.Verification?.IsSuccessful);
 
@@ -220,7 +220,7 @@ public sealed class PstMigrationCompletionTests {
         EmailStoreFolderInfo trash = Assert.Single(output.Folders, folder => folder.Name == "Trash");
         Assert.Equal("IPF.Appointment", trash.ContainerClass);
         Assert.Equal("Project archive", output.FolderCatalog.GetParent(trash.Key)?.Name);
-        EmailStoreItemReference item = Assert.Single(output.EnumerateItems(trash.Key));
+        EmailStoreItemReference item = Assert.Single(output.EnumerateItems(EmailStoreEnumerationOptions.ForFolder(trash.Key)));
         Assert.Equal("Kept item", output.ReadSummary(item).Subject);
     }
 
@@ -245,19 +245,19 @@ public sealed class PstMigrationCompletionTests {
         WriteLegacyCheckpoint(input, project, trash, destination, checkpoint, options, collapsedTrash);
 
         if (collapsedTrash) {
-            InvalidDataException failure = Assert.Throws<InvalidDataException>(() => input.ExportToPst(destination, options));
+            InvalidDataException failure = Assert.Throws<InvalidDataException>(() => input.SaveAsPst(destination, options));
             Assert.Contains(nameof(EmailStoreConverter.DeletePstConversionCheckpoint), failure.Message, StringComparison.Ordinal);
             Assert.True(File.Exists(checkpoint));
             Assert.False(File.Exists(destination));
             EmailStoreConverter.DeletePstConversionCheckpoint(checkpoint);
             Assert.False(File.Exists(checkpoint));
         } else {
-            var report = input.ExportToPst(destination, options);
+            var report = input.SaveAsPst(destination, options);
             Assert.True(report.WasResumed);
             using EmailStoreSession output = EmailStoreSession.Open(destination);
             EmailStoreFolderInfo copiedTrash = Assert.Single(output.Folders, folder => folder.Name == "Trash");
             Assert.Equal(project.Name, output.FolderCatalog.GetParent(copiedTrash.Key)?.Name);
-            Assert.Single(output.EnumerateItems(copiedTrash.Key));
+            Assert.Single(output.EnumerateItems(EmailStoreEnumerationOptions.ForFolder(copiedTrash.Key)));
             Assert.False(File.Exists(checkpoint));
         }
     }

@@ -214,7 +214,7 @@ and uncompressed, GZip, Deflate, Brotli and ZLib output. Document preparation is
 outside timing; serialization, compression, destination growth and disposal are
 inside it. This lane compares OfficeIMO APIs, not equivalent cross-library APIs.
 
-The same fixtures also cover `CsvRowWriter.CreateFile`, sequential data-reader
+The same fixtures also cover `CsvDocument.CreateWriter`, sequential data-reader
 exports to streams, and parallel exports with four workers and 512-row batches.
 
 Setup decompresses all eight binary outputs, compares their complete text with an independent

@@ -46,37 +46,37 @@ public sealed partial class PdfDocumentRedactions {
     }
 
     /// <summary>Builds a source-bound plan from standard PDF /Redact annotations already present in the document.</summary>
-    public PdfRedactionPlan PlanAnnotations(PdfTextLayoutOptions? layoutOptions = null, PdfLoadOptions? options = null) {
-        PdfRedactionArea[] areas = _document.Reader.AnnotationsBySubtype("Redact", options)
+    public PdfRedactionPlan PlanAnnotations(PdfTextLayoutOptions? layoutOptions = null) {
+        PdfRedactionArea[] areas = _document.Reader.AnnotationsBySubtype("Redact", null)
             .Where(static annotation => annotation.PageNumber.HasValue && (annotation.QuadPoints.Count >= 8 || annotation.Width > 0D && annotation.Height > 0D))
             .SelectMany(static annotation => PdfRedactionRegion.FromRedactAnnotation(annotation).Areas)
             .ToArray();
         if (areas.Length == 0) throw new InvalidOperationException("The PDF does not contain any readable /Redact annotations.");
-        return Plan(areas, layoutOptions, options);
+        return Plan(areas, layoutOptions);
     }
 
     /// <summary>Plans rich review regions with cooperative cancellation.</summary>
-    public PdfRedactionPlan Plan(IEnumerable<PdfRedactionRegion> regions, PdfTextLayoutOptions? layoutOptions = null, PdfLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public PdfRedactionPlan Plan(IEnumerable<PdfRedactionRegion> regions, PdfTextLayoutOptions? layoutOptions = null, CancellationToken cancellationToken = default) {
         Guard.NotNull(regions, nameof(regions));
         cancellationToken.ThrowIfCancellationRequested();
-        return Plan(regions.SelectMany(static region => region.Areas), layoutOptions, options, cancellationToken);
+        return Plan(regions.SelectMany(static region => region.Areas), layoutOptions, cancellationToken);
     }
 
     /// <summary>Plans rectangle-based redaction impact with cooperative cancellation.</summary>
-    public PdfRedactionPlan Plan(IEnumerable<PdfRedactionArea> areas, PdfTextLayoutOptions? layoutOptions = null, PdfLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-        _document.PlanRedactions(areas, layoutOptions, options, cancellationToken);
+    public PdfRedactionPlan Plan(IEnumerable<PdfRedactionArea> areas, PdfTextLayoutOptions? layoutOptions = null, CancellationToken cancellationToken = default) =>
+        _document.PlanRedactions(areas, layoutOptions, null, cancellationToken);
 
     /// <summary>Searches literal text, regex, logical kinds, and form-field names into a reviewable plan.</summary>
-    public PdfRedactionPlan Search(PdfRedactionSearchOptions search, PdfTextLayoutOptions? layoutOptions = null, PdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
+    public PdfRedactionPlan Search(PdfRedactionSearchOptions search, PdfTextLayoutOptions? layoutOptions = null, System.Threading.CancellationToken cancellationToken = default) {
         search = PdfOperationCancellation.Bind(search, createWhenNull: false, cancellationToken)!;
-        return _document.SearchRedactions(search, layoutOptions, options);
+        return _document.SearchRedactions(search, layoutOptions, null);
     }
 
     /// <summary>Permanently removes intersecting content and annotations from the supplied areas.</summary>
     /// <remarks>Text-show operations are rewritten at glyph granularity when the encoded mapping is safe; otherwise the complete PDF text object is removed.</remarks>
-    public void Apply(IEnumerable<PdfRedactionArea> areas, PdfRedactionApplyOptions? applyOptions = null, PdfTextLayoutOptions? layoutOptions = null, PdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
+    public void Apply(IEnumerable<PdfRedactionArea> areas, PdfRedactionApplyOptions? applyOptions = null, PdfTextLayoutOptions? layoutOptions = null, System.Threading.CancellationToken cancellationToken = default) {
         applyOptions = PdfOperationCancellation.Bind(applyOptions, createWhenNull: true, cancellationToken);
-        _document.Adopt(_document.ApplyRedactions(areas, applyOptions, layoutOptions, options));
+        _document.Adopt(_document.ApplyRedactions(areas, applyOptions, layoutOptions, null));
     }
 
     /// <summary>
@@ -88,12 +88,11 @@ public sealed partial class PdfDocumentRedactions {
         PdfRedactionPlan plan,
         PdfRedactionApplyOptions? applyOptions = null,
         PdfRedactionVerificationOptions? verificationOptions = null,
-        PdfTextLayoutOptions? layoutOptions = null,
-        PdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
+        PdfTextLayoutOptions? layoutOptions = null, System.Threading.CancellationToken cancellationToken = default) {
         applyOptions = PdfOperationCancellation.Bind(applyOptions, createWhenNull: true, cancellationToken);
         verificationOptions ??= new PdfRedactionVerificationOptions { RequireCompleteStreamInspection = true, CheckManagedRendering = true };
         verificationOptions = PdfOperationCancellation.Bind(verificationOptions, createWhenNull: true, cancellationToken);
-        return _document.ApplyEdit(ApplyWithEvidence(plan, applyOptions, verificationOptions, layoutOptions, options, cancellationToken), nameof(Apply), cancellationToken);
+        return _document.ApplyEdit(ApplyWithEvidence(plan, applyOptions, verificationOptions, layoutOptions, null, cancellationToken), nameof(Apply), cancellationToken);
     }
 
     /// <summary>Applies a reviewed plan to a copy of this document's bytes, leaving the document unchanged.</summary>

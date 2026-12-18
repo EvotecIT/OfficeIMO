@@ -105,7 +105,7 @@ public sealed partial class PdfDocumentReadResult {
     public bool IncludesImages { get; }
 
     /// <summary>True when secondary logical AcroForm widget objects were requested.
-    /// Source field facts are available from <see cref="PdfDocument.Inspect"/>.</summary>
+    /// Source field facts are available from <see cref="PdfDocument.Inspect(CancellationToken)"/>.</summary>
     public bool IncludesFormWidgets { get; }
 
     /// <summary>Logical pages in document order.</summary>

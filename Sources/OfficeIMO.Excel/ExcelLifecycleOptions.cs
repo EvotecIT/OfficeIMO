@@ -50,7 +50,7 @@ namespace OfficeIMO.Excel {
             copy.PackageSecurity = PackageSecurity?.Snapshot();
             copy.PackageOptions = PackageOptions?.Snapshot();
             copy._xlsbImportOptions = _xlsbImportOptions?.Snapshot();
-            if (_remote != null) copy._remote = CopyRemote(_remote);
+            copy._legacyImport = _legacyImport?.Clone();
             return copy;
         }
 
@@ -82,25 +82,27 @@ namespace OfficeIMO.Excel {
         /// </summary>
         public OfficeLossPolicy LossPolicy { get; set; }
 
-        private static OfficeRemoteLoadOptions CopyRemote(OfficeRemoteLoadOptions source) {
-            var copy = new OfficeRemoteLoadOptions {
-                MaxResponseBytes = source.MaxResponseBytes,
-                Timeout = source.Timeout,
-                MaxRedirects = source.MaxRedirects,
-                AllowPrivateNetworkAddresses = source.AllowPrivateNetworkAddresses,
-                UserAgent = source.UserAgent
-            };
-            foreach (string host in source.AllowedHosts) copy.AllowedHosts.Add(host);
-            foreach (KeyValuePair<string, string> header in source.Headers) copy.Headers[header.Key] = header.Value;
-            foreach (string type in source.AllowedContentTypes) copy.AllowedContentTypes.Add(type);
-            return copy;
-        }
-
         /// <summary>Allows native XLS and XLSB projection into an XML workbook model. Default: true. False rejects those source families before secondary payload projection, including mislabeled input.</summary>
         public bool AllowBinaryProjection { get; set; } = true;
 
         /// <summary>Provides optional low-level Open XML package settings.</summary>
         public OfficeOpenXmlPackageOptions? PackageOptions { get; set; }
+
+        private Legacy.SpreadsheetImportOptions? _legacyImport;
+
+        // The Reader keeps legacy spreadsheets behind their own handler registration.
+        internal bool ImportsLegacySpreadsheetFormats { get; set; } = true;
+
+        /// <summary>
+        /// Settings for Lotus 1-2-3, Quattro Pro, Multiplan, Microsoft Works, SYLK and DIF sources: a format hint for a weak or
+        /// damaged file, whether salvage-quality recovery is refused, resource limits and the SYLK/DIF text encoding.
+        /// Such a source opens as a new workbook that is not associated with the original file, so saving needs an
+        /// explicit XLSX destination. Its import findings come back in the load report.
+        /// </summary>
+        public Legacy.SpreadsheetImportOptions LegacyImport {
+            get => _legacyImport ??= new Legacy.SpreadsheetImportOptions();
+            set => _legacyImport = value ?? throw new ArgumentNullException(nameof(value));
+        }
 
         /// <summary>Provides optional resource limits and reporting controls for XLSB sources.</summary>
         private XlsbImportOptions? _xlsbImportOptions;

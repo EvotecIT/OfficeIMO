@@ -50,8 +50,7 @@ public class ExcelTextEscapingTests {
             document.Save(stream);
         }
         else {
-            using var writer = ExcelDocument.CreateWriter(stream,
-                new ExcelWriterOptions { IncludeCellReferences = cellReferences }, leaveOpen: true);
+            using var writer = ExcelDocument.CreateWriter(stream, new ExcelWriterOptions { IncludeCellReferences = cellReferences, LeaveOpen = true });
             writer.WriteTable("Data & '\"", table);
         }
         stream.Position = 0;

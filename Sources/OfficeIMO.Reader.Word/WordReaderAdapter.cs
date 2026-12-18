@@ -73,6 +73,7 @@ internal static class WordReaderAdapter {
 
     internal static WordDocument Load(string path, ReaderOptions options) {
         var loadOptions = new WordLoadOptions {
+            ImportsWordProcessorFormats = false,
             AccessMode = OfficeDocumentAccessMode.ReadOnly,
             AllowLegacyProjection = options.Projection == ReaderProjection.Full,
             CaptureSourcePackageSecurity = options.Inspection?.IncludePackageContent == true,
@@ -91,6 +92,7 @@ internal static class WordReaderAdapter {
 
     internal static WordDocument Load(Stream stream, ReaderOptions options, CancellationToken cancellationToken = default) {
         var loadOptions = new WordLoadOptions {
+            ImportsWordProcessorFormats = false,
             AccessMode = OfficeDocumentAccessMode.ReadOnly,
             AllowLegacyProjection = options.Projection == ReaderProjection.Full,
             CaptureSourcePackageSecurity = options.Inspection?.IncludePackageContent == true,

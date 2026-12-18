@@ -32,7 +32,7 @@ public sealed class AdfProjectionIntegrityTests {
     public void ProjectedNodeMetadataIsReportedAsOmission(string type) {
         var node = new AdfNode(type).SetAttribute("localId", "source-id");
         if (type == "paragraph") node.AddContent(AdfNode.TextNode("Visible"));
-        var result = AdfCapture.ToMarkdown(AdfDocument.Create(new[] { node }));
+        var result = AdfCapture.ToMarkdown(AdfDocuments.Of(new[] { node }));
         Assert.True(result.Report.HasLoss);
         Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "ADF_NODE_PROPERTIES_DROPPED" && diagnostic.LossKind == OfficeConversionLossKind.Omission);
         Assert.ThrowsAny<OfficeConversionException>(() => result.Report.ThrowIfLoss());
@@ -79,7 +79,7 @@ public sealed class AdfProjectionIntegrityTests {
             Assert.Equal(0, content[index].GetProperty("content").GetArrayLength());
             Assert.Equal(0, content[index].GetProperty("marks").GetArrayLength());
         }
-        using var created = JsonDocument.Parse(AdfDocument.Create(new[] { new AdfNode("tableRow") }).ToJson());
+        using var created = JsonDocument.Parse(AdfDocuments.Of(new[] { new AdfNode("tableRow") }).ToJson());
         Assert.Equal(0, created.RootElement.GetProperty("content")[0].GetProperty("content").GetArrayLength());
     }
 
@@ -90,7 +90,7 @@ public sealed class AdfProjectionIntegrityTests {
     [InlineData("tableCell")]
     [InlineData("panel")]
     public void KnownRequiredContentCannotBeEmpty(string type) {
-        var result = AdfDocument.Create(new[] { new AdfNode(type) }).Validate();
+        var result = AdfDocuments.Of(new[] { new AdfNode(type) }).Validate();
         Assert.False(result.IsValid);
         Assert.Contains(result.Issues, issue => issue.Code == "ADF_CONTENT_REQUIRED");
     }
@@ -101,10 +101,10 @@ public sealed class AdfProjectionIntegrityTests {
         var container = new AdfNode("mediaSingle");
         container.AddContent(media);
         container.AddMark(new AdfMark("link").SetAttribute("href", "https://example.com"));
-        Assert.True(AdfDocument.Create(new[] { container }).Validate().IsValid);
+        Assert.True(AdfDocuments.Of(new[] { container }).Validate().IsValid);
         var panel = new AdfNode("panel");
         panel.AddContent(new AdfNode("paragraph"));
-        var document = AdfDocument.Create(new[] { panel });
+        var document = AdfDocuments.Of(new[] { panel });
         Assert.Contains(document.Validate().Issues, issue => issue.Code == "ADF_PANEL_TYPE");
         panel.SetAttribute("panelType", "info");
         Assert.True(document.Validate().IsValid);
@@ -154,6 +154,6 @@ public sealed class AdfProjectionIntegrityTests {
     private static AdfDocument Paragraph(params AdfNode[] nodes) {
         var paragraph = new AdfNode("paragraph");
         foreach (AdfNode node in nodes) paragraph.AddContent(node);
-        return AdfDocument.Create(new[] { paragraph });
+        return AdfDocuments.Of(new[] { paragraph });
     }
 }

@@ -13,7 +13,7 @@ dotnet add package OfficeIMO.Data.Parquet
 ```csharp
 using OfficeIMO.Data.Parquet;
 
-using var reader = ParquetFile.Open("sales.parquet", new ParquetReadOptions
+using var reader = ParquetFile.Open("sales.parquet", new ParquetReaderOptions
 {
     Columns = new[] { "customer", "amount" },
     RowGroups = new[] { 0 }
@@ -27,12 +27,12 @@ while (reader.Read())
 
 Use Core's `RowsAs<T>(mapper => ...)` for typed row mapping. The reader
 also exposes schema, file metadata and row counts. A seekable input stream is
-required and is owned by the reader unless it is opened with `leaveOpen: true`.
+required and is owned by the reader unless `ParquetReaderOptions.LeaveOpen` is set.
 
 ## Read whole columns
 
 ```csharp
-using var columns = ParquetFile.OpenColumns("sales.parquet", new ParquetReadOptions
+using var columns = ParquetFile.OpenColumns("sales.parquet", new ParquetReaderOptions
 {
     Columns = new[] { "customer", "amount" }
 });
@@ -59,7 +59,7 @@ pages without boxing. Repeated and nested columns are read with
 
 ```csharp
 using var destination = File.Create("sales.parquet");
-ParquetFile.Write(destination, sourceReader, options: new ParquetWriteOptions
+ParquetFile.Write(destination, sourceReader, options: new ParquetWriterOptions
 {
     Compression = ParquetCompression.Snappy
 });

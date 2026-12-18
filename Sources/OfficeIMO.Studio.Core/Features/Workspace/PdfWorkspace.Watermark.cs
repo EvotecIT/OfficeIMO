@@ -23,7 +23,7 @@ internal sealed partial class PdfWorkspace {
             source.Stamp.Watermark(settings);
             PdfDocument candidate = source;
             cancellationToken.ThrowIfCancellationRequested();
-            var pages = candidate.GetPageLayouts(options: null, cancellationToken);
+            var pages = candidate.GetPageLayouts(cancellationToken);
             if (previewPage < 1 || previewPage > pages.Count)
                 throw new ArgumentOutOfRangeException(nameof(previewPage));
             int[] selected = settings.TargetPages?.Resolve(pages.Count).ToArray() ?? Enumerable.Range(1, pages.Count).ToArray();

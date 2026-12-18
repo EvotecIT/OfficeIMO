@@ -30,7 +30,7 @@ public sealed class PdfEditCancellationTests {
             () => target.Stamp.Content(_ => callbacks++, canvas, cancellationToken: token),
             () => target.Stamp.ContentResult((_, _) => callbacks++, PdfOperationCancellation.Bind(canvas, createWhenNull: true, token)!),
             () => target.Stamp.Watermark(new PdfWatermarkOptions(), cancellationToken: token),
-            () => target.Stamp.ReadWatermarks(null, token)
+            () => target.Stamp.ReadWatermarks(token)
         };
         foreach (Action route in routes) {
             OperationCanceledException error = Assert.ThrowsAny<OperationCanceledException>(route);

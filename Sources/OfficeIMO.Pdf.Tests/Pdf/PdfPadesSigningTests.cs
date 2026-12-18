@@ -83,29 +83,34 @@ public sealed class PdfPadesSigningTests {
             new PdfExternalSignatureOptions { SubFilter = PdfExternalSignatureSubFilter.CadesDetached }).ToDocument().ToBytes();
         var provider = Provider();
         int signature = Assert.Single(PdfSignatureValidator.Validate(signed, provider).Signatures).Signature.ObjectNumber;
-        var first = PdfLongTermValidationEnricher.Enrich(signed,
+        using PdfDocument document = PdfDocument.Load(signed);
+        var first = document.Security.EnrichLongTermValidation(
             new PdfLongTermValidationEvidence(signature, certificates: new[] { certificate.RawData }), provider);
+        Assert.Equal(first.Pdf, document.ToBytes());
         // A well-formed unsuccessful OCSP response is still caller-owned evidence, not a trust claim.
         byte[] ocsp = { 0x30, 0x03, 0x0A, 0x01, 0x06 };
         var supplied = new PdfLongTermValidationEvidence(signature, certificates: new[] { certificate.RawData },
             ocspResponses: new[] { ocsp });
-        var second = await PdfLongTermValidationEnricher.EnrichAsync(first.Pdf, supplied, provider,
+        var second = await document.Security.EnrichLongTermValidationAsync(supplied, provider,
             (target, token) => {
                 Assert.Equal(signature, target.Signature.ObjectNumber);
                 return Task.FromResult(new PdfLongTermValidationEvidence(signature, certificates: new[] { extra.RawData }));
             });
         Assert.True(second.IsVerifiedAppendOnlyEnrichment);
+        Assert.Equal(second.Pdf, document.ToBytes());
         Assert.True(second.Pdf.AsSpan(0, first.Pdf.Length).SequenceEqual(first.Pdf));
         Assert.Equal(2, second.Evidence.Certificates.Count);
         var enrichedObjects = PdfSyntax.ParseObjects(second.Pdf).Map;
         Assert.Equal(ocsp, Assert.IsType<PdfStream>(enrichedObjects[Assert.Single(second.OcspObjectNumbers)].Value).Data);
         Assert.Contains(first.CertificateObjectNumbers[0], second.ValidationAfter.Security.DocumentSecurityStore.CertificateObjectNumbers);
-        await Assert.ThrowsAsync<ArgumentException>(() => PdfLongTermValidationEnricher.EnrichAsync(signed, supplied, provider,
+        using PdfDocument unchanged = PdfDocument.Load(signed);
+        await Assert.ThrowsAsync<ArgumentException>(() => unchanged.Security.EnrichLongTermValidationAsync(supplied, provider,
             (_, _) => Task.FromResult(new PdfLongTermValidationEvidence(signature + 1, certificates: new[] { extra.RawData }))));
+        Assert.Equal(signed, unchanged.ToBytes());
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => PdfLongTermValidationEnricher.EnrichAsync(signed, supplied, provider,
-            cancellationToken: cancellation.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => unchanged.Security.EnrichLongTermValidationAsync(supplied, provider,
+            (_, _) => Task.FromResult(supplied), cancellation.Token));
     }
 
     private static PdfDocument Source() => PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("PAdES signature test"));

@@ -20,7 +20,7 @@ public partial class Word {
     public void StreamingWriterProducesAValidMixedDocumentOnAForwardOnlyStream() {
         using var buffer = new MemoryStream();
         using var forward = new ForwardOnlyWordStream(buffer);
-        using (var writer = WordDocument.CreateWriter(forward, leaveOpen: true)) WriteStreamingFixture(writer);
+        using (var writer = WordDocument.CreateWriter(forward, new WordWriterOptions { LeaveOpen = true })) WriteStreamingFixture(writer);
         Assert.True(forward.CanWrite);
         buffer.Position = 0;
         using var package = WordprocessingDocument.Open(buffer, false);

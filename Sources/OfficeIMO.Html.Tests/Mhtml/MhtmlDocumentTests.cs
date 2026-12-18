@@ -32,7 +32,7 @@ public sealed class MhtmlDocumentTests {
             HtmlRenderIntentProfile.ScreenSnapshotPaged,
             HtmlRenderEncoder.Pdf,
             new HtmlPdfExportOptions { ViewportWidth = 816, ViewportHeight = 900 });
-        HtmlRenderDocument rendered = HtmlRenderEngine.Execute(archive.HtmlDocument, request).Document;
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(archive.HtmlDocument, request).Document;
 
         double headingY = Assert.Single(rendered.Headings).Y;
         Assert.True(headingY < 0D, $"Heading Y was {headingY}.");

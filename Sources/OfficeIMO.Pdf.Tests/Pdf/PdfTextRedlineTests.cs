@@ -14,7 +14,7 @@ public sealed class PdfTextRedlineTests {
         byte[] oldPdf = Build(First, Second, Third);
         byte[] newPdf = Build(First, Second, Third);
 
-        PdfTextRedlineResult result = PdfTextRedline.Compare(oldPdf, newPdf);
+        PdfTextRedlineResult result = PdfTextRedline.Compare(PdfDocument.Load(oldPdf), PdfDocument.Load(newPdf));
 
         Assert.False(result.HasChanges);
         Assert.Equal(0, result.AnnotationCount);
@@ -28,7 +28,7 @@ public sealed class PdfTextRedlineTests {
         byte[] oldPdf = Build(First, Second, Third);
         byte[] newPdf = Build(First, Second.Replace("faster", "slower"), Third);
 
-        PdfTextRedlineResult result = PdfTextRedline.Compare(oldPdf, newPdf, new PdfTextRedlineOptions { OldName = "v1.pdf", NewName = "v2.pdf" });
+        PdfTextRedlineResult result = PdfTextRedline.Compare(PdfDocument.Load(oldPdf), PdfDocument.Load(newPdf), new PdfTextRedlineOptions { OldName = "v1.pdf", NewName = "v2.pdf" });
 
         OfficeChange change = Assert.Single(result.Changes.Changes);
         Assert.Equal(OfficeChangeKind.Replaced, change.Kind);
@@ -57,7 +57,7 @@ public sealed class PdfTextRedlineTests {
         byte[] oldPdf = Build(First, Second, Third);
         byte[] newPdf = Build(First.Replace("costs and hiring", "hiring"), Second.Replace("the spring", "the long spring"), Third);
 
-        PdfTextRedlineResult result = PdfTextRedline.Compare(oldPdf, newPdf, new PdfTextRedlineOptions { CreatePopups = false });
+        PdfTextRedlineResult result = PdfTextRedline.Compare(PdfDocument.Load(oldPdf), PdfDocument.Load(newPdf), new PdfTextRedlineOptions { CreatePopups = false });
 
         Assert.Contains(result.Changes.Changes, static change => change.Kind == OfficeChangeKind.Deleted && change.OldText == "costs and");
         Assert.Contains(result.Changes.Changes, static change => change.Kind == OfficeChangeKind.Inserted && change.NewText == "long");
@@ -75,7 +75,7 @@ public sealed class PdfTextRedlineTests {
         byte[] oldPdf = Build(First, Second, null, Third);
         byte[] newPdf = Build(First, null, Second, Third.Replace("October", "November"));
 
-        PdfTextRedlineResult result = PdfTextRedline.Compare(oldPdf, newPdf);
+        PdfTextRedlineResult result = PdfTextRedline.Compare(PdfDocument.Load(oldPdf), PdfDocument.Load(newPdf));
 
         OfficeChange change = Assert.Single(result.Changes.Changes);
         Assert.Equal(OfficeChangeKind.Replaced, change.Kind);
@@ -92,7 +92,7 @@ public sealed class PdfTextRedlineTests {
         byte[] oldPdf = Build(First, null, Second);
         byte[] newPdf = Build(First.Replace("all regions.", "every region in"), null, Second.Replace("Northern offices", "the north"));
 
-        PdfTextRedlineResult result = PdfTextRedline.Compare(oldPdf, newPdf, new PdfTextRedlineOptions { CreatePopups = false });
+        PdfTextRedlineResult result = PdfTextRedline.Compare(PdfDocument.Load(oldPdf), PdfDocument.Load(newPdf), new PdfTextRedlineOptions { CreatePopups = false });
 
         OfficeChange change = Assert.Single(result.Changes.Changes);
         Assert.Equal(new[] { 1, 2 }, change.New!.Regions.Select(static region => region.PageNumber).Distinct());
@@ -106,7 +106,7 @@ public sealed class PdfTextRedlineTests {
         byte[] oldPdf = Build(First, Second, Third);
         byte[] newPdf = Build(Second, First, Third);
 
-        PdfTextRedlineResult result = PdfTextRedline.Compare(oldPdf, newPdf);
+        PdfTextRedlineResult result = PdfTextRedline.Compare(PdfDocument.Load(oldPdf), PdfDocument.Load(newPdf));
 
         OfficeChange moved = Assert.Single(result.Changes.Changes);
         Assert.Equal(OfficeChangeKind.Moved, moved.Kind);
@@ -121,10 +121,10 @@ public sealed class PdfTextRedlineTests {
         byte[] withText = Build(First);
         byte[] blank = PdfDocument.Create().ToBytes();
 
-        ArgumentException newError = Assert.Throws<ArgumentException>(() => PdfTextRedline.Compare(withText, blank));
+        ArgumentException newError = Assert.Throws<ArgumentException>(() => PdfTextRedline.Compare(PdfDocument.Load(withText), PdfDocument.Load(blank)));
         Assert.Equal("newPdf", newError.ParamName);
         Assert.Contains("no extractable text", newError.Message, StringComparison.Ordinal);
-        ArgumentException oldError = Assert.Throws<ArgumentException>(() => PdfTextRedline.Compare(blank, withText));
+        ArgumentException oldError = Assert.Throws<ArgumentException>(() => PdfTextRedline.Compare(PdfDocument.Load(blank), PdfDocument.Load(withText)));
         Assert.Equal("oldPdf", oldError.ParamName);
     }
 
@@ -133,7 +133,7 @@ public sealed class PdfTextRedlineTests {
         byte[] oldPdf = Build(First, Second, Third);
         byte[] newPdf = Build(First.Replace("revenue", "income"), Second.Replace("faster", "slower"), Third.Replace("October", "November"));
 
-        PdfTextRedlineResult result = PdfTextRedline.Compare(oldPdf, newPdf, new PdfTextRedlineOptions { MaxAnnotatedChanges = 1 });
+        PdfTextRedlineResult result = PdfTextRedline.Compare(PdfDocument.Load(oldPdf), PdfDocument.Load(newPdf), new PdfTextRedlineOptions { MaxAnnotatedChanges = 1 });
 
         Assert.Equal(3, result.Changes.Changes.Count);
         Assert.Equal(1, result.AnnotationCount);
@@ -145,7 +145,7 @@ public sealed class PdfTextRedlineTests {
         byte[] oldPdf = Build(First, null, Second, Third);
         byte[] newPdf = Build(First.Replace("all regions.", "every region in"), null, Second.Replace("Northern offices", "the north"), Third.Replace("October", "November"));
 
-        PdfTextRedlineResult result = PdfTextRedline.Compare(oldPdf, newPdf, new PdfTextRedlineOptions { MaxAnnotatedChanges = 1, CreatePopups = false });
+        PdfTextRedlineResult result = PdfTextRedline.Compare(PdfDocument.Load(oldPdf), PdfDocument.Load(newPdf), new PdfTextRedlineOptions { MaxAnnotatedChanges = 1, CreatePopups = false });
 
         Assert.Equal(2, result.Changes.Changes.Count);
         Assert.Equal(2, result.AnnotationCount);
@@ -157,7 +157,7 @@ public sealed class PdfTextRedlineTests {
         byte[] oldPdf = Build(First, Second);
         byte[] newPdf = Build(First, Second.Replace("Northern", "NORTHERN"));
 
-        PdfTextRedlineResult result = PdfTextRedline.Compare(oldPdf, newPdf, new PdfTextRedlineOptions { IgnoreCase = true });
+        PdfTextRedlineResult result = PdfTextRedline.Compare(PdfDocument.Load(oldPdf), PdfDocument.Load(newPdf), new PdfTextRedlineOptions { IgnoreCase = true });
 
         Assert.False(result.HasChanges);
         Assert.DoesNotContain("<del>", result.ToHtml(), StringComparison.Ordinal);
@@ -168,7 +168,7 @@ public sealed class PdfTextRedlineTests {
         byte[] oldPdf = Build(First, Second);
         byte[] newPdf = Build(First, Second.Replace("faster", "slower"));
 
-        string html = PdfTextRedline.Compare(oldPdf, newPdf).ToHtml("Quarterly report");
+        string html = PdfTextRedline.Compare(PdfDocument.Load(oldPdf), PdfDocument.Load(newPdf)).ToHtml("Quarterly report");
 
         Assert.Contains("<title>Quarterly report</title>", html, StringComparison.Ordinal);
         Assert.Contains("<del>faster</del>", html, StringComparison.Ordinal);

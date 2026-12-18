@@ -246,7 +246,7 @@
       "example": {
         "language": "csharp",
         "before": "session.ExportToDirectory(\"mail\", new EmailStoreExportOptions(\n    format: EmailFileFormat.Eml, maxItems: 500, overwriteExisting: true));",
-        "after": "session.ExportToDirectory(\"mail\", new EmailStoreExportOptions {\n    LossPolicy = OfficeLossPolicy.Report,\n    Selection = { MaxItems = 500 }\n});"
+        "after": "session.SaveAsMessages(\"mail\", new EmailStoreExportOptions {\n    LossPolicy = OfficeLossPolicy.Report,\n    Selection = { MaxItems = 500 }\n});"
       }
     },
     {
@@ -297,7 +297,7 @@
       "example": {
         "language": "csharp",
         "before": "source.ExportToPst(\"mail.pst\", new EmailStorePstConversionOptions(\n    overwriteExisting: true, includeSearchFolders: false));",
-        "after": "source.ExportToPst(\"mail.pst\", new EmailStorePstConversionOptions {\n    LossPolicy = OfficeLossPolicy.Report,\n    IncludeAssociatedItems = true,\n    IncludeOrphanedItems = true\n});"
+        "after": "source.SaveAsPst(\"mail.pst\", new EmailStorePstConversionOptions {\n    LossPolicy = OfficeLossPolicy.Report,\n    IncludeAssociatedItems = true,\n    IncludeOrphanedItems = true\n});"
       }
     },
     {
@@ -920,9 +920,71 @@
       ],
       "new": [
         "EmailStorePstConversionOptions.Clone()",
-        "EmailStoreSession.ExportToPst"
+        "EmailStoreSession.SaveAsPst"
       ],
       "replacement": "Each clone now owns its verification settings, including the digest key. Set changes on the instance passed to the export. Resume checks now distinguish whether embedded messages participate in verification. If you used `IncludeEmbeddedMessageContent = false`, finish existing jobs with the original version or start a fresh export with a new checkpoint. The default policy keeps its previous fingerprint."
+    },
+    {
+      "id": "email-create-options",
+      "title": "`EmailDocument.Create` and `EmailMailbox.Create` take create options",
+      "action": "change",
+      "old": [
+        "EmailDocument.Create",
+        "EmailMailbox.Create"
+      ],
+      "new": [
+        "EmailDocument.Create",
+        "EmailCreateOptions",
+        "EmailMailbox.Create",
+        "EmailMailboxCreateOptions"
+      ],
+      "replacement": "`EmailDocument.Create` and `EmailMailbox.Create`, with their path and stream overloads, take an optional `EmailCreateOptions` or `EmailMailboxCreateOptions`, the same shape as every other document type. Neither has settings yet: the message format and mailbox variant are chosen when saving. Existing calls compile unchanged."
+    },
+    {
+      "id": "email-store-save-verbs",
+      "title": "Email store exports are `SaveAs*` methods, and item enumeration is synchronous",
+      "action": "rename",
+      "old": [
+        "EmailStoreSession.ExportToDirectory",
+        "EmailStoreSession.ExportToNativeDirectory",
+        "EmailStoreSession.ExportToMbox",
+        "EmailStoreSession.ExportToPst",
+        "EmailStoreSession.ExportRecoverableItemsToDirectory",
+        "EmailStoreReader.ExportRecoverableItemsToDirectory",
+        "EmailStoreSession.EnumerateItemsAsync"
+      ],
+      "new": [
+        "EmailStoreSession.SaveAsMessages",
+        "EmailStoreSession.SaveAsMailDirectory",
+        "EmailStoreSession.SaveAsMbox",
+        "EmailStoreSession.SaveAsPst",
+        "EmailStoreSession.SaveRecoverableItemsAsDirectory",
+        "EmailStoreReader.SaveRecoverableItemsAsDirectory",
+        "EmailStoreSession.EnumerateItems"
+      ],
+      "replacement": "Store exports use the same `SaveAs{Target}` verb as other formats and return the same reports. `SaveAsMessages` writes one EML, MSG, OFT or TNEF file per item; `SaveAsMailDirectory` writes a Maildir or EMLX tree. `EnumerateItemsAsync` only wrapped the synchronous reader, so it is gone: call `EnumerateItems` (pass the folder through `EmailStoreEnumerationOptions`) and run it on a worker thread when you need to keep a UI responsive.",
+      "renames": [
+        {
+          "old": "session.ExportToDirectory(path, options)",
+          "new": "session.SaveAsMessages(path, options)"
+        },
+        {
+          "old": "session.ExportToNativeDirectory(path, options)",
+          "new": "session.SaveAsMailDirectory(path, options)"
+        },
+        {
+          "old": "session.ExportToMbox(path, options)",
+          "new": "session.SaveAsMbox(path, options)"
+        },
+        {
+          "old": "session.ExportToPst(path, options)",
+          "new": "session.SaveAsPst(path, options)"
+        },
+        {
+          "old": "session.ExportRecoverableItemsToDirectory(path, options)",
+          "new": "session.SaveRecoverableItemsAsDirectory(path, options)"
+        }
+      ]
     }
   ]
 }

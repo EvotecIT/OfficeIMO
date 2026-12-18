@@ -119,7 +119,7 @@ public sealed class AdfContractTests {
 
     [Fact]
     public void MarkdownProjection_ReportsExplicitEmptyParagraphLoss() {
-        var document = AdfDocument.Create(new[] { new AdfNode("paragraph") });
+        var document = AdfDocuments.Of(new[] { new AdfNode("paragraph") });
 
         AdfConverted<string> result = AdfCapture.ToMarkdown(document);
 
@@ -134,7 +134,7 @@ public sealed class AdfContractTests {
         var heading = new AdfNode("heading", new[] { AdfNode.TextNode("Status") });
         heading.SetAttribute("level", 2).SetAttribute("localId", "heading-1");
         heading.SetExtensionData("vendorHeadingOption", JsonSerializer.SerializeToElement(true));
-        var document = AdfDocument.Create(new[] { heading });
+        var document = AdfDocuments.Of(new[] { heading });
 
         AdfConverted<string> result = AdfCapture.ToMarkdown(document);
 
@@ -271,7 +271,7 @@ public sealed class AdfContractTests {
     public void Validation_RejectsKnownNonTextPayloadsAndMarks() {
         var paragraph = new AdfNode("paragraph") { Text = "invalid" };
         paragraph.AddMark(new AdfMark("strong"));
-        var document = AdfDocument.Create(new[] { paragraph });
+        var document = AdfDocuments.Of(new[] { paragraph });
 
         AdfValidationResult result = document.Validate();
 
@@ -315,7 +315,7 @@ public sealed class AdfContractTests {
     public void Validation_RejectsKnownInvalidParentChildPairs(string parentType, string childType) {
         var parent = new AdfNode(parentType);
         parent.AddContent(childType == "text" ? AdfNode.TextNode("invalid") : new AdfNode(childType));
-        var document = AdfDocument.Create(new[] { parent });
+        var document = AdfDocuments.Of(new[] { parent });
 
         AdfValidationResult result = document.Validate();
 
@@ -342,7 +342,7 @@ public sealed class AdfContractTests {
     public void Validation_AcceptsKnownParentChildPairs(string parentType, string childType) {
         var parent = new AdfNode(parentType);
         parent.AddContent(childType == "text" ? AdfNode.TextNode("valid") : new AdfNode(childType));
-        var document = AdfDocument.Create(new[] { parent });
+        var document = AdfDocuments.Of(new[] { parent });
 
         AdfValidationResult result = document.Validate();
 
@@ -534,7 +534,7 @@ public sealed class AdfContractTests {
         var codeBlock = new AdfNode("codeBlock", new[] { AdfNode.TextNode("Get-Date") });
         codeBlock.SetAttribute("uniqueId", "code-1");
         codeBlock.SetExtensionData("vendorCodeOption", JsonSerializer.SerializeToElement(true));
-        var document = AdfDocument.Create(new[] { codeBlock });
+        var document = AdfDocuments.Of(new[] { codeBlock });
 
         AdfConverted<string> result = AdfCapture.ToMarkdown(document);
 
@@ -546,7 +546,7 @@ public sealed class AdfContractTests {
     [Fact]
     public void Validation_RejectsMarksInsideCodeBlockText() {
         var codeBlock = new AdfNode("codeBlock", new[] { AdfNode.TextNode("Get-Date", new[] { new AdfMark("strong") }) });
-        var document = AdfDocument.Create(new[] { codeBlock });
+        var document = AdfDocuments.Of(new[] { codeBlock });
 
         AdfValidationResult result = document.Validate();
 
@@ -686,7 +686,7 @@ public sealed class AdfContractTests {
         var table = new AdfNode("table").SetAttribute("layout", "wide");
         table.SetExtensionData("vendorTableProperty", JsonSerializer.SerializeToElement(true));
         table.AddContent(new AdfNode("tableRow", new[] { TableCell("tableHeader", "Header") }));
-        var document = AdfDocument.Create(new[] { table });
+        var document = AdfDocuments.Of(new[] { table });
 
         AdfConverted<string> result = AdfCapture.ToMarkdown(document);
 

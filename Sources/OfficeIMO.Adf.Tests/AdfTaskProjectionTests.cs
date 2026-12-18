@@ -114,7 +114,7 @@ public sealed class AdfTaskProjectionTests {
     public void TaskProjection_ReportsRegeneratedLocalIds() {
         var item = new AdfNode("taskItem", new[] { AdfNode.TextNode("Ready") }).SetAttribute("localId", "item-1").SetAttribute("state", "DONE");
         var list = new AdfNode("taskList", new[] { item }).SetAttribute("localId", "list-1");
-        var document = AdfDocument.Create(new[] { list });
+        var document = AdfDocuments.Of(new[] { list });
 
         Assert.True(document.Validate().IsValid);
 

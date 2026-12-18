@@ -19,7 +19,7 @@ public sealed class ArchivePartEncodingTests {
         // Four threads, written in odd-sized pieces through the stream API.
         using var threaded = new MemoryStream();
         using (Stream writer = ArchiveCodec.CreateCompressionStream(threaded, method,
-                   new() { CompressionLevel = level, PartSize = PartSize, MaxDegreeOfParallelism = 4 }, leaveOpen: true)) {
+                   new() { CompressionLevel = level, PartSize = PartSize, MaxDegreeOfParallelism = 4, LeaveOpen = true })) {
             for (int offset = 0; offset < input.Length; offset += 4099)
                 writer.Write(input, offset, Math.Min(4099, input.Length - offset));
         }

@@ -336,49 +336,6 @@
               "pipeline": "none"
             }
           ]
-        },
-        {
-          "name": "Uri",
-          "default": false,
-          "parameters": [
-            {
-              "name": "Uri",
-              "type": "uri",
-              "mandatory": true,
-              "position": 0,
-              "pipeline": "none"
-            },
-            {
-              "name": "AllowHttp",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "AllowPrivateNetworkAddresses",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ReadOnly",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Password",
-              "type": "SecureString",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "MaxDegreeOfParallelism",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            }
-          ]
         }
       ],
       "notes": "Replaces Get-OfficeExcel. A local content block saves and closes only after success; read-only input cannot run one. Without a block the workbook stays live. URI loads return detached live workbooks; save them with Save-OfficeExcel -Path. Opening preserves the workbook's theme.",
@@ -392,11 +349,6 @@
           "title": "Add the latest tickets to a tracker",
           "description": "Appends the tickets exported overnight to the Tickets table and adds a data bar to the age column, then saves the tracker in place.",
           "code": "$newTickets = Import-OfficeCsv -Path .\\Exports\\Tickets-2026-10-26.csv\nOpen-OfficeExcel -Path .\\Reports\\Helpdesk.xlsx {\n    ExcelSheet 'Tickets' {\n        Add-OfficeExcelTableRow -Table Tickets -InputObject $newTickets\n        ExcelConditionalFormat -Header AgeDays -Table Tickets -Color Accent2\n    }\n}"
-        },
-        {
-          "title": "Read a workbook from a web server",
-          "description": "Opens a published budget read-only from HTTPS, reads the IT rows and closes it without writing anything back.",
-          "code": "$book = Open-OfficeExcel -Uri https://intranet.example.com/finance/Budget-2027.xlsx -ReadOnly\nImport-OfficeExcel -Document $book -Sheet Budget | Where-Object Department -eq 'IT'\nClose-OfficeExcel -Document $book"
         }
       ]
     },
@@ -825,159 +777,6 @@
                 "PSPath",
                 "FullName"
               ]
-            },
-            {
-              "name": "Table",
-              "type": "string",
-              "mandatory": true,
-              "pipeline": "none"
-            },
-            {
-              "name": "NoHeader",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "As",
-              "type": "ExcelImportOutput",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NumericAsDecimal",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "FormulaMode",
-              "type": "OfficeExcelFormulaMode",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Culture",
-              "type": "CultureInfo",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "SchemaSampleRows",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ChunkRows",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            }
-          ]
-        },
-        {
-          "name": "Uri",
-          "default": false,
-          "parameters": [
-            {
-              "name": "Uri",
-              "type": "uri",
-              "mandatory": true,
-              "position": 0,
-              "pipeline": "none"
-            },
-            {
-              "name": "AllowHttp",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "AllowPrivateNetworkAddresses",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Sheet",
-              "type": "OfficeSheetSelector[]",
-              "mandatory": false,
-              "pipeline": "none",
-              "wildcards": true
-            },
-            {
-              "name": "NoHeader",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "As",
-              "type": "ExcelImportOutput",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "NumericAsDecimal",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "FormulaMode",
-              "type": "OfficeExcelFormulaMode",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Culture",
-              "type": "CultureInfo",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "SchemaSampleRows",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "ChunkRows",
-              "type": "int",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Range",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            }
-          ]
-        },
-        {
-          "name": "UriTable",
-          "default": false,
-          "parameters": [
-            {
-              "name": "Uri",
-              "type": "uri",
-              "mandatory": true,
-              "position": 0,
-              "pipeline": "none"
-            },
-            {
-              "name": "AllowHttp",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "AllowPrivateNetworkAddresses",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
             },
             {
               "name": "Table",
@@ -5086,46 +4885,9 @@
               "pipeline": "none"
             }
           ]
-        },
-        {
-          "name": "Uri",
-          "default": false,
-          "parameters": [
-            {
-              "name": "Uri",
-              "type": "uri",
-              "mandatory": true,
-              "position": 0,
-              "pipeline": "none"
-            },
-            {
-              "name": "AllowHttp",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "AllowPrivateNetworkAddresses",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Name",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Sheet",
-              "type": "OfficeSheetSelector",
-              "mandatory": false,
-              "pipeline": "none"
-            }
-          ]
         }
       ],
-      "notes": "Rows of a table are read with Import-OfficeExcel -Table. Preserves the existing remote workbook query through -Uri and explicit -AllowHttp admission.",
+      "notes": "Rows of a table are read with Import-OfficeExcel -Table.",
       "examples": [
         {
           "title": "List the tables in a workbook",
@@ -12152,43 +11914,6 @@
               "pipeline": "none"
             }
           ]
-        },
-        {
-          "name": "Uri",
-          "default": false,
-          "parameters": [
-            {
-              "name": "Uri",
-              "type": "uri",
-              "mandatory": true,
-              "position": 0,
-              "pipeline": "none"
-            },
-            {
-              "name": "AllowHttp",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "AllowPrivateNetworkAddresses",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Name",
-              "type": "string",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "Sheet",
-              "type": "OfficeSheetSelector",
-              "mandatory": false,
-              "pipeline": "none"
-            }
-          ]
         }
       ],
       "examples": [
@@ -12202,8 +11927,7 @@
           "description": "Lists the defined names that refer to #REF! after sheets were deleted, so they can be repaired or removed.",
           "code": "Get-OfficeExcelNamedRange -Path .\\Finance\\Budget-2027.xlsx |\n    Where-Object Reference -like '*#REF!*' |\n    Select-Object Name, SheetName, Reference"
         }
-      ],
-      "notes": " Preserves the existing remote workbook query through -Uri and explicit -AllowHttp admission."
+      ]
     },
     {
       "name": "Remove-OfficeExcelNamedRange",
@@ -17258,7 +16982,7 @@
         "Uri": null
       },
       "hint": "Get-OfficeExcelTable -Path .\\Book.xlsx",
-      "reason": "Lists tables; -Uri is removed (Open-OfficeExcel -Uri | Get-OfficeExcelTable)."
+      "reason": "Lists tables; -Uri is removed; download the workbook and pass -Path."
     },
     {
       "old": "Get-OfficeExcelTableStyle",
@@ -18064,7 +17788,7 @@
         "Uri": null
       },
       "hint": "Get-OfficeExcelNamedRange -Path .\\Book.xlsx",
-      "reason": "-Uri is removed (Open-OfficeExcel -Uri | Get-OfficeExcelNamedRange)."
+      "reason": "-Uri is removed; download the workbook and pass -Path."
     },
     {
       "old": "Remove-OfficeExcelNamedRange",

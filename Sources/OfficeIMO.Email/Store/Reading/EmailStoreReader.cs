@@ -1,6 +1,7 @@
 namespace OfficeIMO.Email.Store;
 
-/// <summary>Detects and reads supported mailbox-store artifacts without native or third-party parser dependencies.</summary>
+/// <summary>Detects mailbox-store formats and recovers readable items from damaged stores. <see cref="EmailStoreSession"/>
+/// opens and reads a store.</summary>
 public sealed class EmailStoreReader {
     private readonly EmailStoreReaderOptions _options;
 
@@ -68,21 +69,14 @@ public sealed class EmailStoreReader {
         return EmailStoreFormat.Unknown;
     }
 
-    /// <summary>Reads a file while keeping random-access parsing off the large-object heap.</summary>
-    public EmailStoreReadResult Read(string path, CancellationToken cancellationToken = default) {
+    /// <summary>Reads a whole file; <see cref="EmailStoreSession.ReadAll"/> is the public route.</summary>
+    internal EmailStoreReadResult Read(string path, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(path);
         cancellationToken.ThrowIfCancellationRequested();
         using (EmailStoreSession session = EmailStoreSession.Open(path, _options, cancellationToken)) {
             return session.ReadAll(cancellationToken);
         }
     }
-
-    /// <summary>
-    /// Reads a seekable stream and leaves it open. <see cref="EmailStoreReaderOptions.SourceName"/> names the source when the
-    /// format follows from the file name.
-    /// </summary>
-    public EmailStoreReadResult Read(Stream stream, CancellationToken cancellationToken = default) =>
-        Read(stream, _options.SourceName, cancellationToken);
 
     internal EmailStoreReadResult Read(Stream stream, string? sourceName,
         CancellationToken cancellationToken = default) {
@@ -103,14 +97,14 @@ public sealed class EmailStoreReader {
     /// <param name="options">Salvage options. When omitted, uses this reader's source bounds.</param>
     /// <param name="cancellationToken">Cancels recovery.</param>
     /// <returns>The recovered items, source damage, and export outcomes.</returns>
-    public EmailStoreSalvageReport ExportRecoverableItemsToDirectory(string sourcePath,
+    public EmailStoreSalvageReport SaveRecoverableItemsAsDirectory(string sourcePath,
         string destinationDirectory, EmailStoreSalvageOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(sourcePath);
         cancellationToken.ThrowIfCancellationRequested();
         using var source = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read,
             64 * 1024, FileOptions.RandomAccess);
-        return ExportRecoverableItemsToDirectory(source, destinationDirectory, options,
+        return SaveRecoverableItemsAsDirectory(source, destinationDirectory, options,
             Path.GetFileName(sourcePath), cancellationToken);
     }
 
@@ -121,7 +115,7 @@ public sealed class EmailStoreReader {
     /// <param name="sourceName">Source name. Use a .dbx or .olm extension when the header cannot identify the format.</param>
     /// <param name="cancellationToken">Cancels recovery.</param>
     /// <returns>The recovered items, source damage, and export outcomes.</returns>
-    public EmailStoreSalvageReport ExportRecoverableItemsToDirectory(Stream source,
+    public EmailStoreSalvageReport SaveRecoverableItemsAsDirectory(Stream source,
         string destinationDirectory, EmailStoreSalvageOptions? options = null,
         string? sourceName = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);

@@ -36,10 +36,11 @@ public class ExcelUsedRangeDiscoveryBenchmarks {
 
                 var writeOptions1 = new ExcelWriterOptions {
                     IncludeCellReferences = true,
-                    SharedStrings = false
+                    SharedStrings = false,
+                    LeaveOpen = true
                 };
 
-                using (var workbookWriter1 = ExcelDocument.CreateWriter(destination1, writeOptions1, leaveOpen: true)) {
+                using (var workbookWriter1 = ExcelDocument.CreateWriter(destination1, writeOptions1)) {
                     workbookWriter1.WriteTable(writeOptions1.SheetName, ExcelGeneratedRowStreamingBenchmarks.GenerateRows(RowCount), ["Id", "Amount"], static (writer, row) => writer.Write(row.Id).Write(row.Amount));
                 }
 

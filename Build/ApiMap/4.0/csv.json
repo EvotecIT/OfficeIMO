@@ -363,9 +363,9 @@
         "CsvDocument.WriteDataTable"
       ],
       "new": [
-        "CsvRowWriter.CreateStream"
+        "CsvDocument.CreateWriter"
       ],
-      "replacement": "The stream overloads of `WriteDataReader`, `WriteDataReaderParallel` and `WriteDataTable` now follow the rule of every other save: a stream that can seek holds only the new CSV afterwards and is rewound to the start, and it keeps its old content when the write fails or is canceled. They used to write at the current position and leave anything behind it. To add rows to a stream, use `CsvRowWriter.CreateStream`, which still writes at the current position."
+      "replacement": "The stream overloads of `WriteDataReader`, `WriteDataReaderParallel` and `WriteDataTable` now follow the rule of every other save: a stream that can seek holds only the new CSV afterwards and is rewound to the start, and it keeps its old content when the write fails or is canceled. They used to write at the current position and leave anything behind it. To add rows to a stream, use `CsvDocument.CreateWriter(stream, options)`, which still writes at the current position."
     },
     {
       "id": "data-conversions-cancellation",
@@ -398,11 +398,11 @@
         "CsvRowWriter.WriteDataTable",
         "CsvDocument.FromObjects"
       ],
-      "replacement": "The static `CsvDocument` writers are internal. Write a data reader or table with a `CsvRowWriter` (`CsvRowWriter.CreateFile` or `CreateStream`), and set `CsvSaveOptions.ParallelProcessing` to format rows on several threads instead of calling `WriteDataReaderParallel`. `CsvDocument.FromObjects(items, CsvSaveOptions? options = null)` takes the delimiter, culture and encoding from the save options.",
+      "replacement": "The static `CsvDocument` writers are internal. Write a data reader or table with the `CsvRowWriter` that `CsvDocument.CreateWriter` returns, and set `CsvSaveOptions.ParallelProcessing` to format rows on several threads instead of calling `WriteDataReaderParallel`. `CsvDocument.FromObjects(items, CsvSaveOptions? options = null)` takes the delimiter, culture and encoding from the save options.",
       "renames": [
         {
           "old": "CsvDocument.WriteDataReaderParallel(reader, path, options, parallel)",
-          "new": "using var writer = CsvRowWriter.CreateFile(path, new CsvSaveOptions { ParallelProcessing = parallel });\nwriter.WriteDataReader(reader);"
+          "new": "using var writer = CsvDocument.CreateWriter(path, new CsvWriterOptions { ParallelProcessing = parallel });\nwriter.WriteDataReader(reader);"
         }
       ]
     },
@@ -471,6 +471,24 @@
         "CsvDocument.Headers(...)"
       ],
       "replacement": "Use `document.Headers(\"Name\", \"Value\")` to replace all column names. CSV load, save and Excel bridge options support fluent setters. Converting skipped records reports the omissions. Use Report to accept those losses. MaxColumns also applies to structured output. An invalid formula-handling policy fails validation. Jupyter CSV output honors compression and append settings."
+    },
+    {
+      "id": "csv-create-options",
+      "title": "`CsvDocument.Create` takes `CsvCreateOptions`",
+      "action": "change",
+      "old": [
+        "CsvDocument.Create"
+      ],
+      "new": [
+        "CsvDocument.Create",
+        "CsvCreateOptions"
+      ],
+      "replacement": "`CsvDocument.Create`, `Create(path)` and `Create(stream)` take an optional `CsvCreateOptions` with the new document's `Delimiter` (or `DelimiterText`), `Culture` and `Encoding`. Existing calls compile unchanged; set the dialect at creation instead of on the document afterwards.",
+      "example": {
+        "language": "csharp",
+        "before": "var csv = CsvDocument.Create(\"orders.csv\");\ncsv.Delimiter = ';';",
+        "after": "var csv = CsvDocument.Create(\"orders.csv\", new CsvCreateOptions { Delimiter = ';' });"
+      }
     }
   ]
 }

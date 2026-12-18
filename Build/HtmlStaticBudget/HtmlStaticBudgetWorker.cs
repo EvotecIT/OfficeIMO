@@ -127,7 +127,7 @@ internal static class HtmlStaticBudgetWorker {
         ref long outputBytes,
         ref int outputCount) {
         foreach (HtmlRenderEncoder encoder in new[] { HtmlRenderEncoder.Png, HtmlRenderEncoder.Svg }) {
-            HtmlRenderResult result = HtmlRenderEngine.Execute(source, HtmlRenderRequest.Create(profile, encoder, new HtmlPdfExportOptions(options)));
+            HtmlRenderResult result = HtmlRenderEngine.Render(source, HtmlRenderRequest.Create(profile, encoder, new HtmlPdfExportOptions(options)));
             ValidateDocument(result.Document, scenario, profile == HtmlRenderIntentProfile.PrintPaged ? scenario.Manifest.ExpectedPrintPageCount : null);
             IReadOnlyList<OfficeImageExportResult> images = result.ToImages();
             if (images.Count != result.Document.Pages.Count) {

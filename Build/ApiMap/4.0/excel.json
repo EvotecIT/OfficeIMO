@@ -723,13 +723,7 @@
       "action": "move",
       "old": [
         "LegacySpreadsheetFormat",
-        "LegacySpreadsheetDetection",
         "LegacySpreadsheetImportOptions",
-        "LegacySpreadsheetChartMetadata",
-        "LegacySpreadsheetCellContent",
-        "LegacySpreadsheetNameContent",
-        "LegacySpreadsheetImportResult",
-        "LegacySpreadsheetImporter",
         "LegacyXlsDiagnosticSeverity",
         "LegacyXlsImportDiagnostic",
         "LegacyXlsChartPrintSize",
@@ -756,13 +750,7 @@
       ],
       "new": [
         "SpreadsheetFormat",
-        "SpreadsheetDetection",
         "SpreadsheetImportOptions",
-        "SpreadsheetChartMetadata",
-        "SpreadsheetCellContent",
-        "SpreadsheetNameContent",
-        "SpreadsheetImportResult",
-        "SpreadsheetImporter",
         "XlsDiagnosticSeverity",
         "XlsImportDiagnostic",
         "XlsChartPrintSize",
@@ -787,39 +775,15 @@
         "XlsUnsupportedSheetMetadataRecord",
         "XlsWorkbookMetadataKind"
       ],
-      "replacement": "Add `using OfficeIMO.Excel.Legacy;`. Types for the binary Excel format start with `Xls`; the importer for older spreadsheet programs starts with `Spreadsheet`. Members are unchanged.",
+      "replacement": "Add `using OfficeIMO.Excel.Legacy;`. Types for the binary Excel format start with `Xls`; the format and options for older spreadsheet programs start with `Spreadsheet`. Members are unchanged.",
       "renames": [
         {
           "old": "LegacySpreadsheetFormat",
           "new": "SpreadsheetFormat"
         },
         {
-          "old": "LegacySpreadsheetDetection",
-          "new": "SpreadsheetDetection"
-        },
-        {
           "old": "LegacySpreadsheetImportOptions",
           "new": "SpreadsheetImportOptions"
-        },
-        {
-          "old": "LegacySpreadsheetChartMetadata",
-          "new": "SpreadsheetChartMetadata"
-        },
-        {
-          "old": "LegacySpreadsheetCellContent",
-          "new": "SpreadsheetCellContent"
-        },
-        {
-          "old": "LegacySpreadsheetNameContent",
-          "new": "SpreadsheetNameContent"
-        },
-        {
-          "old": "LegacySpreadsheetImportResult",
-          "new": "SpreadsheetImportResult"
-        },
-        {
-          "old": "LegacySpreadsheetImporter",
-          "new": "SpreadsheetImporter"
         },
         {
           "old": "LegacyXlsDiagnosticSeverity",
@@ -914,6 +878,30 @@
           "new": "XlsWorkbookMetadataKind"
         }
       ]
+    },
+    {
+      "id": "legacy-spreadsheets-open-through-load",
+      "title": "Lotus 1-2-3, Quattro Pro and other spreadsheet files open with `ExcelDocument.Load`",
+      "action": "merge",
+      "old": [
+        "LegacySpreadsheetImporter.Import",
+        "LegacySpreadsheetImporter.Detect",
+        "LegacySpreadsheetImportResult",
+        "LegacySpreadsheetDetection",
+        "LegacySpreadsheetCellContent",
+        "LegacySpreadsheetNameContent",
+        "LegacySpreadsheetChartMetadata"
+      ],
+      "new": [
+        "ExcelDocument.Load",
+        "ExcelLoadOptions.LegacyImport"
+      ],
+      "replacement": "`ExcelDocument.Load` recognizes Lotus 1-2-3, Quattro Pro, Multiplan, Microsoft Works, SYLK and DIF files by their content and opens them as a new workbook. Put the importer settings (`FormatHint`, `RequireStructured`, `Limits`, `MaxInputBytes`, `TextEncoding`) on `ExcelLoadOptions.LegacyImport`. The import quality, detected profile and findings come back in the load report through `OnReport`, and `LossPolicy = OfficeLossPolicy.Fail` refuses a lossy import. The workbook is not associated with the source file, so save it to an `.xlsx` path. Read cells, formulas, comments and defined names from the workbook; the separate source cell, name and chart lists are no longer public.",
+      "example": {
+        "language": "csharp",
+        "before": "using LegacySpreadsheetImportResult imported = LegacySpreadsheetImporter.Import(\"archive.wk1\");\nimported.Value.Save(\"archive.xlsx\");",
+        "after": "using ExcelDocument workbook = ExcelDocument.Load(\"archive.wk1\");\nworkbook.Save(\"archive.xlsx\");"
+      }
     },
     {
       "id": "excel-pivot-info-constructors",
@@ -1536,18 +1524,6 @@
       }
     },
     {
-      "id": "excel-remote-load-options",
-      "title": "Remote workbook settings",
-      "action": "change",
-      "old": [
-        "ExcelHttpLoadOptions"
-      ],
-      "new": [
-        "ExcelLoadOptions.Remote"
-      ],
-      "replacement": "The HTTP settings of `ExcelHttpLoadOptions` move into `Remote`, an `OfficeRemoteLoadOptions` shared with the other formats. Defaults: 100 MiB, 100 seconds, 10 redirects."
-    },
-    {
       "id": "excel-load-limits",
       "title": "Excel load limits",
       "action": "change",
@@ -2100,6 +2076,70 @@
         "language": "csharp",
         "before": "await writer.WriteTable(\"Events\", GetEventsAsync());",
         "after": "await writer.WriteTableAsync(\"Events\", GetEventsAsync());"
+      }
+    },
+    {
+      "id": "excel-remote-loading-removed",
+      "title": "Excel no longer downloads workbooks",
+      "action": "remove",
+      "old": [
+        "ExcelDocument.LoadAsync(Uri, ...)",
+        "ExcelDocument.OpenReaderAsync(Uri, ...)",
+        "ExcelHttpLoadOptions",
+        "ExcelLoadOptions.Remote",
+        "ExcelLoadOptions.SchemePolicy",
+        "ExcelLoadOptions.Progress",
+        "ExcelReaderOptions.Transport",
+        "ExcelUriSchemePolicy",
+        "ExcelHttpLoadProgress"
+      ],
+      "new": [
+        "ExcelDocument.Load(Stream, ...)",
+        "ExcelDocument.OpenReader(Stream, ...)"
+      ],
+      "replacement": "Loading a workbook from a URL is removed. Download it with your own `HttpClient` (or any client that applies your network policy), then pass the file or the response stream to `ExcelDocument.Load`, `LoadAsync` or `OpenReader`.",
+      "example": {
+        "language": "csharp",
+        "before": "using var document = await ExcelDocument.LoadAsync(new Uri(url));",
+        "after": "await using Stream response = await httpClient.GetStreamAsync(url);\nusing var document = await ExcelDocument.LoadAsync(response);"
+      }
+    },
+    {
+      "id": "excel-writer-factory",
+      "title": "`ExcelDocument.CreateWriter` takes the format, theme and stream ownership from the options",
+      "action": "change",
+      "old": [
+        "ExcelDocument.CreateWriter(ExcelFileFormat, string, ExcelWriterOptions?, OfficeTheme?)",
+        "ExcelDocument.CreateWriter(ExcelFileFormat, Stream, ExcelWriterOptions?, OfficeTheme?, bool leaveOpen)",
+        "ExcelDocument.CreateWriter(string, ExcelWriterOptions?, OfficeTheme?)",
+        "ExcelDocument.CreateWriter(Stream, ExcelWriterOptions?, OfficeTheme?, bool leaveOpen)"
+      ],
+      "new": [
+        "ExcelDocument.CreateWriter(string, ExcelWriterOptions?)",
+        "ExcelDocument.CreateWriter(Stream, ExcelWriterOptions?)",
+        "ExcelWriterOptions.Format",
+        "ExcelWriterOptions.Theme",
+        "ExcelWriterOptions.LeaveOpen"
+      ],
+      "replacement": "The row writer has one path and one stream overload. The file format (`Format`, XLSX by default), the theme (`Theme`, Modern by default) and whether disposing the writer closes a caller stream (`LeaveOpen`) are set on `ExcelWriterOptions`. Without options the writer still creates an XLSX table; when you pass options, `CreateTable` comes from them.",
+      "renames": [
+        {
+          "old": "CreateWriter(ExcelFileFormat.Xlsb, path)",
+          "new": "CreateWriter(path, new ExcelWriterOptions { Format = ExcelFileFormat.Xlsb })"
+        },
+        {
+          "old": "CreateWriter(path, theme: OfficeTheme.Modern)",
+          "new": "CreateWriter(path, new ExcelWriterOptions { CreateTable = true, Theme = OfficeTheme.Modern })"
+        },
+        {
+          "old": "CreateWriter(stream, options, leaveOpen: true)",
+          "new": "options.LeaveOpen = true; CreateWriter(stream, options)"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "using var writer = ExcelDocument.CreateWriter(ExcelFileFormat.Xlsb, stream, leaveOpen: true);",
+        "after": "using var writer = ExcelDocument.CreateWriter(stream, new ExcelWriterOptions { Format = ExcelFileFormat.Xlsb, LeaveOpen = true });"
       }
     }
   ]

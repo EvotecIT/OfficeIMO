@@ -475,9 +475,9 @@ public sealed partial class ExportOfficeCsvCommand : PSCmdlet
         }
     }
 
-    private CsvSaveOptions CreateSaveOptions(bool? includeHeader = null)
+    private CsvWriterOptions CreateSaveOptions(bool? includeHeader = null)
     {
-        var options = new CsvSaveOptions
+        var options = new CsvWriterOptions
         {
             Delimiter = Delimiter.Length == 1 ? Delimiter[0] : ',',
             DelimiterText = Delimiter,
@@ -533,7 +533,7 @@ public sealed partial class ExportOfficeCsvCommand : PSCmdlet
 
     private string? GetTargetPathForErrors() => IsLiteralPathParameterSet() ? LiteralPath : Path;
 
-    private CsvRowWriter CreateRowWriter(bool append, CsvSaveOptions options)
+    private CsvRowWriter CreateRowWriter(bool append, CsvWriterOptions options)
     {
         var appendToContent = append && _appendToExistingFile;
         var compressionType = CsvRowWriter.ResolveCompression(options.CompressionType, _resolvedPath!);
@@ -550,7 +550,9 @@ public sealed partial class ExportOfficeCsvCommand : PSCmdlet
         }
 
         options.Encoding = encoding;
-        return CsvRowWriter.CreateFile(_resolvedPath!, options, append: appendToContent, bufferSize: StreamWriterBufferSize);
+        options.Append = appendToContent;
+        options.BufferSize = StreamWriterBufferSize;
+        return CsvDocument.CreateWriter(_resolvedPath!, options);
     }
 
     // A new file appears at its path only when its writer closes, so an open writer is judged by its settings.

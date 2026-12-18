@@ -101,10 +101,10 @@ public sealed partial class DbxStoreReaderTests {
 
         string root = Path.Combine(Path.GetTempPath(), "officeimo-dbx-native-metadata-" + Guid.NewGuid().ToString("N"));
         try {
-            var reports = new List<EmailStoreExportReport> { session.ExportToDirectory(Path.Combine(root, "eml")) };
+            var reports = new List<EmailStoreExportReport> { session.SaveAsMessages(Path.Combine(root, "eml")) };
             foreach (EmailStoreNativeDirectoryFormat format in new[] {
                          EmailStoreNativeDirectoryFormat.Maildir, EmailStoreNativeDirectoryFormat.Emlx }) {
-                reports.Add(session.ExportToNativeDirectory(Path.Combine(root, format.ToString()),
+                reports.Add(session.SaveAsMailDirectory(Path.Combine(root, format.ToString()),
                     new EmailStoreNativeDirectoryExportOptions { Format = format }));
             }
             foreach (EmailStoreExportReport report in reports) {
@@ -239,7 +239,7 @@ public sealed partial class DbxStoreReaderTests {
 
         string root = Path.Combine(Path.GetTempPath(), "officeimo-dbx-metadata-" + Guid.NewGuid().ToString("N"));
         try {
-            EmailStoreExportReport export = session.ExportToDirectory(Path.Combine(root, "eml"));
+            EmailStoreExportReport export = session.SaveAsMessages(Path.Combine(root, "eml"));
             AssertReceivedManifest(export, reference.Id, expected);
             using EmailReadResult reopened = new EmailDocumentReader().ReadDocument(export.Entries.Last().DestinationPath!);
             Assert.Equal(hasMimeReceived ? mimeReceived : null, reopened.Document.ReceivedDate);
@@ -247,11 +247,11 @@ public sealed partial class DbxStoreReaderTests {
             Assert.False(reopened.Document.MessageMetadata.IsRead);
             foreach (EmailStoreNativeDirectoryFormat format in new[] {
                          EmailStoreNativeDirectoryFormat.Maildir, EmailStoreNativeDirectoryFormat.Emlx }) {
-                EmailStoreExportReport native = session.ExportToNativeDirectory(Path.Combine(root, format.ToString()),
+                EmailStoreExportReport native = session.SaveAsMailDirectory(Path.Combine(root, format.ToString()),
                     new EmailStoreNativeDirectoryExportOptions { Format = format });
                 AssertReceivedManifest(native, reference.Id, expected);
             }
-            EmailStoreExportReport withoutManifest = session.ExportToDirectory(Path.Combine(root, "no-manifest"),
+            EmailStoreExportReport withoutManifest = session.SaveAsMessages(Path.Combine(root, "no-manifest"),
                 new EmailStoreExportOptions { Output = { WriteManifest = false } });
             Assert.Equal(!hasMimeReceived, withoutManifest.Entries.SelectMany(entry => entry.Diagnostics)
                 .Any(diagnostic => diagnostic.Code == "EMAIL_STORE_EXPORT_RECEIVED_TIME_OMITTED"));
@@ -261,11 +261,11 @@ public sealed partial class DbxStoreReaderTests {
             string kept = Path.Combine(root, "kept-manifest");
             Directory.CreateDirectory(kept);
             File.WriteAllText(Path.Combine(kept, "officeimo-email-store-export.tsv"), "older");
-            EmailStoreExportReport beside = session.ExportToDirectory(kept, new EmailStoreExportOptions { FileConflict = OfficeFileConflictPolicy.Fail });
+            EmailStoreExportReport beside = session.SaveAsMessages(kept, new EmailStoreExportOptions { FileConflict = OfficeFileConflictPolicy.Fail });
             Assert.Equal(hasMimeReceived, beside.Entries.Last().Succeeded);
 
             // mbox carries the exact native time in its own header.
-            EmailStoreMboxExportReport mbox = session.ExportToMbox(Path.Combine(root, "Inbox.mbox"));
+            EmailStoreMboxExportReport mbox = session.SaveAsMbox(Path.Combine(root, "Inbox.mbox"));
             string[] receivedCodes = mbox.Entries.SelectMany(entry => entry.Diagnostics)
                 .Select(diagnostic => diagnostic.Code)
                 .Where(code => code.StartsWith("EMAIL_STORE_EXPORT_RECEIVED_TIME", StringComparison.Ordinal))
@@ -298,7 +298,7 @@ public sealed partial class DbxStoreReaderTests {
         using EmailStoreSession session = EmailStoreSession.Open(input, "Inbox.dbx");
         string root = Path.Combine(Path.GetTempPath(), "officeimo-dbx-emlx-carriers-" + Guid.NewGuid().ToString("N"));
         try {
-            EmailStoreExportReport export = session.ExportToNativeDirectory(root,
+            EmailStoreExportReport export = session.SaveAsMailDirectory(root,
                 new EmailStoreNativeDirectoryExportOptions {
                     LossPolicy = OfficeLossPolicy.Report,
                     Format = EmailStoreNativeDirectoryFormat.Emlx,

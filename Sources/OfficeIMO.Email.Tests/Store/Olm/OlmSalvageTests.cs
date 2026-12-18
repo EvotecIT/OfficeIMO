@@ -47,7 +47,7 @@ public sealed class OlmSalvageTests {
             writable: false);
         source.Position = 7;
         DbxStoreReaderTests.WithDestination(destination => {
-            EmailStoreSalvageReport report = new EmailStoreReader().ExportRecoverableItemsToDirectory(
+            EmailStoreSalvageReport report = new EmailStoreReader().SaveRecoverableItemsAsDirectory(
                 source, destination, sourceName: "Outlook.olm");
 
             Assert.Equal(7, source.Position);

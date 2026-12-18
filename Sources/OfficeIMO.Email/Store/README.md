@@ -120,9 +120,8 @@ Continuation tokens include the query signature and stable folder/item tie-break
 different scope, filter, or sort. `Explain()` reports whether execution reads complete items. The current store
 backends evaluate lightweight summaries offline and materialize only matching rows for sorting.
 
-`EnumerateItemsAsync` supplies the `await foreach` pattern on every target without an async-interface compatibility
-package. It observes cancellation per item and does not hide a whole-store scan in `Task.Run`; individual backend
-reads remain ordered and synchronous.
+`EnumerateItems` streams items in order and observes cancellation per item. Backend reads are synchronous; run the
+loop on a worker when a caller must not block.
 
 ## Select item parts and stream attachments
 
@@ -152,12 +151,13 @@ foreach (OfficeIMO.Email.EmailAttachment attachment in item.Document.Attachments
 Opening a deferred attachment stream does not decode its payload. Bytes are pulled as the caller reads. The stream
 becomes invalid when its owning session is disposed.
 
-Use `EmailStoreReader` when the application explicitly wants the complete configured store scope in memory:
+Use `EmailStoreSession.ReadAll` when the application explicitly wants the complete configured store scope in memory:
 
 ```csharp
 using OfficeIMO.Email.Store;
 
-EmailStoreReadResult result = new EmailStoreReader().Read("archive.pst");
+using EmailStoreSession session = EmailStoreSession.Open("archive.pst");
+EmailStoreReadResult result = session.ReadAll();
 
 foreach (EmailStoreFolder folder in result.Store.Folders) {
     foreach (EmailStoreItem item in folder.Items) {
@@ -170,11 +170,11 @@ foreach (EmailStoreDiagnostic diagnostic in result.Diagnostics) {
 }
 ```
 
-The same reader detects the format from a bounded header plus the source name:
+`EmailStoreReader` detects the format from a bounded header plus the source name, and a session opens it the same way:
 
 ```csharp
 EmailStoreFormat format = EmailStoreReader.DetectFormat("export.olm");
-EmailStoreReadResult result = new EmailStoreReader().Read("export.olm");
+using EmailStoreSession session = EmailStoreSession.Open("export.olm");
 ```
 
 ## Supported inputs
@@ -238,22 +238,22 @@ preservation manifest. Streaming mbox export writes a same-directory temporary f
 selected sequence completes:
 
 ```csharp
-EmailStoreExportReport files = session.ExportToDirectory(
+EmailStoreExportReport files = session.SaveAsMessages(
     "exported-mail",
     new EmailStoreExportOptions { Format = OfficeIMO.Email.EmailFileFormat.OutlookMsg, Selection = { MaxItems = 50_000 } });
 
-EmailStoreMboxExportReport mailbox = session.ExportToMbox(
+EmailStoreMboxExportReport mailbox = session.SaveAsMbox(
     "exported-mail/archive.mbox",
     new EmailStoreMboxExportOptions { Selection = { MaxItems = 50_000 } });
 
-EmailStoreExportReport maildir = session.ExportToNativeDirectory(
+EmailStoreExportReport maildir = session.SaveAsMailDirectory(
     "exported-mail/maildir",
     new EmailStoreNativeDirectoryExportOptions {
         Format = EmailStoreNativeDirectoryFormat.Maildir,
         Selection = { MaxItems = 50_000 }
     });
 
-EmailStoreExportReport appleMail = session.ExportToNativeDirectory(
+EmailStoreExportReport appleMail = session.SaveAsMailDirectory(
     "exported-mail/apple-mail",
     new EmailStoreNativeDirectoryExportOptions {
         Format = EmailStoreNativeDirectoryFormat.Emlx,
@@ -580,7 +580,7 @@ or task lifecycle identifiers. Subject-only edges are marked heuristic rather th
 
 ## Recover, compact, and split PST data
 
-`ExportRecoverableItemsToDirectory` exports each readable indexed or orphaned item independently and writes a
+`SaveRecoverableItemsAsDirectory` exports each readable indexed or orphaned item independently and writes a
 provenance manifest, so one corrupt item does not invalidate earlier output when continuation is enabled.
 
 Compaction and split are plan-first operations:
@@ -615,10 +615,11 @@ var options = new EmailStoreReaderOptions(
     retainAttachmentContent: false,
     includeAssociatedItems: false);
 
-EmailStoreReadResult result = new EmailStoreReader(options).Read("archive.ost");
+using EmailStoreSession session = EmailStoreSession.Open("archive.ost", options);
+EmailStoreReadResult result = session.ReadAll();
 ```
 
-For the materializing `EmailStoreReader`, `retainAttachmentContent: false` omits attachment payloads so the returned
+For `ReadAll`, `retainAttachmentContent: false` omits attachment payloads so the returned
 model never contains a deferred source whose session has already closed. Use `EmailStoreSession.ReadItem` with
 `preferStreamingAttachmentContent: true` when the caller wants on-demand payload streams.
 

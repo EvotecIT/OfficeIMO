@@ -217,8 +217,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void OpenDataReader_XlsSelectedSheetMatchesTheSameSheetReadWithTheWholeWorkbook() {
             using var output = new MemoryStream();
-            using (var writer = ExcelDocument.CreateWriter(ExcelFileFormat.Xls, output,
-                       new ExcelWriterOptions { SharedStrings = true }, leaveOpen: true)) {
+            using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { SharedStrings = true, Format = ExcelFileFormat.Xls, LeaveOpen = true })) {
                 for (int sheet = 0; sheet < 3; sheet++) {
                     int rows = 200 + sheet * 1500;
                     writer.WriteTable("Data" + (sheet + 1), Enumerable.Range(0, rows), new[] { "Name", "Id", "Amount" },

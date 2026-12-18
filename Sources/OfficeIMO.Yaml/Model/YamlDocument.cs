@@ -47,8 +47,9 @@ public sealed partial class YamlDocument : IOfficeDocument {
     /// <summary>
     /// Creates an empty document in memory, with no YAML documents in its stream. Set <see cref="Root"/>, call
     /// <see cref="Set"/> with a path, or <see cref="AddDocument"/> to give it content; saving writes UTF-8 without a
-    /// byte-order mark.
+    /// byte-order mark unless <paramref name="options"/> asks for one.
     /// </summary>
+    /// <param name="options">How the document is written, or <see langword="null"/> for the defaults.</param>
     /// <example>
     /// <code>
     /// using var doc = YamlDocument.Create();
@@ -58,12 +59,14 @@ public sealed partial class YamlDocument : IOfficeDocument {
     /// doc.Save("service.yaml");
     /// </code>
     /// </example>
-    public static YamlDocument Create() => new YamlDocument(string.Empty, YamlTextEncoding.Utf8, byteOrderMark: false, YamlDuplicateKeyPolicy.LastWins, strict: false);
+    public static YamlDocument Create(YamlCreateOptions? options = null) => new YamlDocument(string.Empty, YamlTextEncoding.Utf8, options?.ByteOrderMark == true, YamlDuplicateKeyPolicy.LastWins, strict: false);
 
     /// <summary>Creates a document bound to a writable, seekable stream. Saving replaces its contents and leaves it open.</summary>
-    public static YamlDocument Create(System.IO.Stream stream) {
+    /// <param name="stream">The destination that saving replaces.</param>
+    /// <param name="options">How the document is written, or <see langword="null"/> for the defaults.</param>
+    public static YamlDocument Create(System.IO.Stream stream, YamlCreateOptions? options = null) {
         global::OfficeIMO.Core.Internal.OfficeDocumentLifecycle.EnsureAssociatedDestination(stream, nameof(stream));
-        var document = Create();
+        var document = Create(options);
         document._destinationStream = stream;
         return document;
     }
@@ -73,15 +76,16 @@ public sealed partial class YamlDocument : IOfficeDocument {
     /// it there.
     /// </summary>
     /// <param name="path">The file the document will be saved to.</param>
-    public static YamlDocument Create(string path) {
+    /// <param name="options">How the document is written, or <see langword="null"/> for the defaults.</param>
+    public static YamlDocument Create(string path, YamlCreateOptions? options = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        YamlDocument document = Create();
+        YamlDocument document = Create(options);
         document._path = System.IO.Path.GetFullPath(path);
         return document;
     }
 
     /// <summary>
-    /// Gets the full path that <see cref="Save(YamlSaveOptions?, System.Threading.CancellationToken)"/> writes to: the path of <see cref="Create(string)"/>, or of the last
+    /// Gets the full path that <see cref="Save(YamlSaveOptions?, System.Threading.CancellationToken)"/> writes to: the path of <see cref="Create(string, YamlCreateOptions?)"/>, or of the last
     /// file load or save. Documents parsed from text or loaded from a stream have none until they are saved to a path.
     /// </summary>
     public string? FilePath => _path;

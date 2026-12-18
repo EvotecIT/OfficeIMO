@@ -420,7 +420,7 @@ public sealed class EmailStoreMailboxConversionTests {
         try {
             using EmailStoreSession session = CreateSession(new SearchFolderBackend());
 
-            EmailStorePstConversionReport report = session.ExportToPst(Path.Combine(root, "out.pst"));
+            EmailStorePstConversionReport report = session.SaveAsPst(Path.Combine(root, "out.pst"));
 
             Assert.Equal(2, report.InspectedItems);
             Assert.Equal(1, report.ConvertedItems);

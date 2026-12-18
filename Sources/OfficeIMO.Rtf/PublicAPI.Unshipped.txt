@@ -1893,9 +1893,6 @@ static OfficeIMO.Rtf.RtfDestinationRegistry.IsKnown(string? destination) -> bool
 static OfficeIMO.Rtf.RtfDestinationRegistry.IsUnsupportedSemanticDestination(string? destination) -> bool
 static OfficeIMO.Rtf.RtfDestinationRegistry.ShouldSkipSemanticBinding(string? destination) -> bool
 static OfficeIMO.Rtf.RtfDestinationRegistry.ShouldSkipTextReplacement(string? destination) -> bool
-static OfficeIMO.Rtf.RtfDocument.Create() -> OfficeIMO.Rtf.RtfDocument!
-static OfficeIMO.Rtf.RtfDocument.Create(System.IO.Stream! stream) -> OfficeIMO.Rtf.RtfDocument!
-static OfficeIMO.Rtf.RtfDocument.Create(string! path) -> OfficeIMO.Rtf.RtfDocument!
 static OfficeIMO.Rtf.RtfDocument.InspectContentSafety(byte[]! rtf, OfficeIMO.ContentSafety.OfficeContentSafetyOptions? options = null, OfficeIMO.Rtf.RtfLoadOptions? readOptions = null) -> OfficeIMO.ContentSafety.OfficeContentSafetyReport!
 static OfficeIMO.Rtf.RtfDocument.InspectContentSafety(string! path, OfficeIMO.ContentSafety.OfficeContentSafetyOptions? options = null, OfficeIMO.Rtf.RtfLoadOptions? readOptions = null) -> OfficeIMO.ContentSafety.OfficeContentSafetyReport!
 static OfficeIMO.Rtf.RtfDocument.Load(System.IO.Stream! stream, OfficeIMO.Rtf.RtfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Rtf.RtfDocument!
@@ -2526,6 +2523,15 @@ static OfficeIMO.Rtf.RtfUserPropertyFluent.StaticValue(this OfficeIMO.Rtf.RtfUse
 static OfficeIMO.Rtf.RtfUserPropertyFluent.TypeCode(this OfficeIMO.Rtf.RtfUserProperty! rtfUserProperty, int? value) -> OfficeIMO.Rtf.RtfUserProperty!
 static OfficeIMO.Rtf.RtfXmlNamespaceFluent.Uri(this OfficeIMO.Rtf.RtfXmlNamespace! rtfXmlNamespace, string! value) -> OfficeIMO.Rtf.RtfXmlNamespace!
 static OfficeIMO.Rtf.Syntax.RtfSyntaxTree.Parse(string! text, OfficeIMO.Rtf.RtfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Rtf.Syntax.RtfSyntaxTree!
+OfficeIMO.Rtf.RtfCreateOptions
+OfficeIMO.Rtf.RtfCreateOptions.FontFamily.get -> string!
+OfficeIMO.Rtf.RtfCreateOptions.FontFamily.set -> void
+OfficeIMO.Rtf.RtfCreateOptions.RtfCreateOptions() -> void
+OfficeIMO.Rtf.RtfCreateOptionsFluent
+static OfficeIMO.Rtf.RtfCreateOptionsFluent.FontFamily(this OfficeIMO.Rtf.RtfCreateOptions! rtfCreateOptions, string! value) -> OfficeIMO.Rtf.RtfCreateOptions!
+static OfficeIMO.Rtf.RtfDocument.Create(OfficeIMO.Rtf.RtfCreateOptions? options = null) -> OfficeIMO.Rtf.RtfDocument!
+static OfficeIMO.Rtf.RtfDocument.Create(System.IO.Stream! stream, OfficeIMO.Rtf.RtfCreateOptions? options = null) -> OfficeIMO.Rtf.RtfDocument!
+static OfficeIMO.Rtf.RtfDocument.Create(string! path, OfficeIMO.Rtf.RtfCreateOptions? options = null) -> OfficeIMO.Rtf.RtfDocument!
 OfficeIMO.Rtf.RtfDocumentPropertyField.Description = 8 -> OfficeIMO.Rtf.RtfDocumentPropertyField
 OfficeIMO.Rtf.RtfDocumentPropertyField.LastModifiedBy = 5 -> OfficeIMO.Rtf.RtfDocumentPropertyField
 OfficeIMO.Rtf.RtfDocumentPropertyTimestampField.Modified = 1 -> OfficeIMO.Rtf.RtfDocumentPropertyTimestampField

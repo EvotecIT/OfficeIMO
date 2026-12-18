@@ -10,7 +10,7 @@ public sealed class EmailStoreRecoveryAndSplitTests {
             var backend = new RecoveryBackend();
             using EmailStoreSession session = CreateSession(backend);
 
-            EmailStoreRecoveryExportReport report = session.ExportRecoverableItemsToDirectory(
+            EmailStoreRecoveryExportReport report = session.SaveRecoverableItemsAsDirectory(
                 root,
                 new EmailStoreRecoveryExportOptions {
                     Format = EmailFileFormat.Eml,

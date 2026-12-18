@@ -31,6 +31,7 @@ namespace OfficeIMO.Word {
             var copy = (WordLoadOptions)MemberwiseClone();
             copy.PackageSecurity = PackageSecurity?.Snapshot();
             copy.PackageOptions = PackageOptions?.Snapshot();
+            copy._legacyImport = _legacyImport?.Clone();
             return copy;
         }
 
@@ -55,8 +56,24 @@ namespace OfficeIMO.Word {
         /// </summary>
         public long MaxInputBytes { get; set; } = DefaultMaxInputBytes;
 
-        /// <summary>Allows native binary DOC projection into an Open XML model. Default: true. False rejects that source family before picture projection, including mislabeled input.</summary>
+        /// <summary>Allows native binary DOC and legacy word-processor projection into an Open XML model. Default: true. False rejects those source families before picture projection, including mislabeled input.</summary>
         public bool AllowLegacyProjection { get; set; } = true;
+
+        private Legacy.WordProcessorImportOptions? _legacyImport;
+
+        // The Reader keeps legacy word processors behind their own handler registration.
+        internal bool ImportsWordProcessorFormats { get; set; } = true;
+
+        /// <summary>
+        /// Settings for WordPerfect, WordStar, Ami Pro, Lotus Word Pro, Microsoft Works, Windows Write and Word for DOS
+        /// sources: a format hint for a weak or damaged file, whether salvage-quality recovery is refused and resource limits.
+        /// Such a source opens as a new document that is not associated with the original file, so saving needs an
+        /// explicit DOCX destination. Its import findings come back in the load report.
+        /// </summary>
+        public Legacy.WordProcessorImportOptions LegacyImport {
+            get => _legacyImport ??= new Legacy.WordProcessorImportOptions();
+            set => _legacyImport = value ?? throw new ArgumentNullException(nameof(value));
+        }
 
         /// <summary>Replaces existing styles with OfficeIMO defaults when the document is editable.</summary>
         public bool OverrideStyles { get; set; }

@@ -25,9 +25,11 @@ public sealed partial record OfficeBatchReport {
     /// <param name="path">The report file to write.</param>
     /// <param name="fileConflict">What to do when the file exists: <see cref="OfficeFileConflictPolicy.Fail"/>, the default, keeps it;
     /// <see cref="OfficeFileConflictPolicy.Replace"/> replaces it atomically.</param>
-    public void Save(string path, OfficeFileConflictPolicy fileConflict = OfficeFileConflictPolicy.Fail) {
+    /// <returns>The save report.</returns>
+    public OfficeConversionReport Save(string path, OfficeFileConflictPolicy fileConflict = OfficeFileConflictPolicy.Fail) {
         if (fileConflict != OfficeFileConflictPolicy.Fail && fileConflict != OfficeFileConflictPolicy.Replace)
             throw new ArgumentOutOfRangeException(nameof(fileConflict), fileConflict, "A batch report is saved to the path it is given, so use Fail or Replace.");
+        var saved = new OfficeIMO.Core.Internal.OfficeSaveReport("Batch report");
         string fullPath = Path.GetFullPath(path);
         OfficeBatchExecutor.EnsureNoLinks(fullPath);
         byte[] bytes = System.Text.Encoding.UTF8.GetBytes(ToJson());
@@ -36,6 +38,7 @@ public sealed partial record OfficeBatchReport {
         }, conflictPolicy: fileConflict == OfficeFileConflictPolicy.Replace
             ? OfficeIMO.Core.Internal.OfficeFileCommit.ConflictPolicy.Replace
             : OfficeIMO.Core.Internal.OfficeFileCommit.ConflictPolicy.FailIfExists);
+        return saved.ToPath(fullPath, Items.Count);
     }
     /// <summary>Checks the local report writer lease without treating timestamps as activity evidence.</summary>
     public static bool IsActive(string path) => OfficeBatchReportStore.IsActive(path);

@@ -1,3 +1,5 @@
+using System.Text;
+using OfficeIMO.Core.Internal;
 using System.Collections;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
@@ -24,9 +26,6 @@ public sealed partial class AdfDocument {
             foreach (AdfNode node in content) AddContent(node);
         }
     }
-
-    /// <summary>Creates an ADF document, empty or with the supplied top-level nodes.</summary>
-    public static AdfDocument Create(IEnumerable<AdfNode>? content = null) => new AdfDocument(content);
 
     /// <summary>ADF schema version.</summary>
     public int Version { get; set; } = 1;
@@ -72,7 +71,7 @@ public sealed partial class AdfDocument {
     /// <param name="options">Input, graph and text limits, or <see langword="null"/> for the defaults.</param>
     /// <param name="cancellationToken">Observed at ADF traversal boundaries.</param>
     public static AdfDocument Parse(string text, AdfLoadOptions? options = null, CancellationToken cancellationToken = default) {
-        AdfDocument document = AdfJsonSerializer.Parse(text, AdfProcessingOptions.Snapshot(options, cancellationToken));
+        AdfDocument document = AdfJsonSerializer.Parse(text, (options ?? new AdfLoadOptions()).ToProcessing(cancellationToken));
         options?.OnReport?.Invoke(new AdfConversionReport(Array.Empty<AdfConversionDiagnostic>()));
         return document;
     }
@@ -81,6 +80,7 @@ public sealed partial class AdfDocument {
     /// <remarks>Default graph limits are 64 levels and 100,000 nodes and marks. Null values and ancestor cycles are rejected.</remarks>
     public string ToJson(AdfSaveOptions? options = null, CancellationToken cancellationToken = default) {
         string json = AdfJsonSerializer.Serialize(this, options?.Indented == true, AdfProcessingOptions.Snapshot(ValidatedLimits(options), cancellationToken));
+        if (options != null) json = OfficeOutputBytes.Check(json, new UTF8Encoding(false), options);
         options?.OnReport?.Invoke(new AdfConversionReport(Array.Empty<AdfConversionDiagnostic>()));
         return json;
     }

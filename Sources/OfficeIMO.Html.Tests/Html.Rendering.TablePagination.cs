@@ -217,10 +217,10 @@ public sealed partial class HtmlRenderingTests {
             diagnostic.Code == HtmlRenderDiagnosticCodes.ForcedFragment
             || diagnostic.Code == HtmlRenderDiagnosticCodes.VisualFragmentUnsupported);
 
-        HtmlRenderResult svgResult = HtmlRenderEngine.Execute(document,
+        HtmlRenderResult svgResult = HtmlRenderEngine.Render(document,
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Svg, HtmlPdfExportOptions.ForImageExport(options)));
         HtmlRenderArchiveResult svgArchive = svgResult.ExportArchive();
-        HtmlRenderResult pngResult = HtmlRenderEngine.Execute(document,
+        HtmlRenderResult pngResult = HtmlRenderEngine.Render(document,
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Png, HtmlPdfExportOptions.ForImageExport(options)));
         HtmlRenderArchiveResult pngArchive = pngResult.ExportArchive();
         using var svgZip = new ZipArchive(new MemoryStream(svgArchive.Bytes), ZipArchiveMode.Read);

@@ -27,7 +27,7 @@ public sealed partial class HtmlRenderingTests {
         string label = Assert.Single(svg.Descendants().Select(element => (string?)element.Attribute("aria-label")),
             value => value != null && value.Contains("Left", StringComparison.Ordinal) && value.Contains("שלום", StringComparison.Ordinal))!;
         Assert.Equal("Left שלום 42", label);
-        HtmlRenderResult raw = HtmlRenderEngine.Execute(source, HtmlRenderRequest.Create(
+        HtmlRenderResult raw = HtmlRenderEngine.Render(source, HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Png, options));
         raw.Document.ThrowIfLoss();
         Assert.Equal(raw.ToImages()[0].Bytes, reopened.Pages[0].ToImage(

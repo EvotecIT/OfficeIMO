@@ -115,25 +115,6 @@ public sealed class EmailStoreTableQueryTests {
         Assert.Null(page.NextToken);
     }
 
-    [Fact]
-    public async Task Dependency_free_async_sequence_supports_await_foreach_and_cancellation() {
-        using EmailStoreSession session = CreateSession(new TableBackend());
-        var ids = new List<string>();
-
-        await foreach (EmailStoreItemReference reference in session.EnumerateItemsAsync()) {
-            ids.Add(reference.Id);
-        }
-
-        Assert.Equal(6, ids.Count);
-        using var cancellation = new CancellationTokenSource();
-        cancellation.Cancel();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => {
-            await foreach (EmailStoreItemReference ignored in session.EnumerateItemsAsync(
-                cancellationToken: cancellation.Token)) {
-            }
-        });
-    }
-
     private static EmailStoreSession CreateSession(IEmailStoreSessionBackend backend) {
         System.Reflection.ConstructorInfo? constructor = typeof(EmailStoreSession).GetConstructor(
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,

@@ -12,15 +12,15 @@ public sealed class PstMailboxMigrationFolderTests {
         var archive = new EmailStoreFolderId("pst:00008042");
         session.SetPstMailboxMigrationFolders(new[] { root, inbox, archive }, CancellationToken.None);
 
-        Assert.Empty(session.EnumerateItems(root));
+        Assert.Empty(session.EnumerateItems(EmailStoreEnumerationOptions.ForFolder(root)));
         Assert.Equal(new[] { "pst:00008004", "pst:00008044" },
-            session.EnumerateItems(inbox).Select(item => item.Id));
-        Assert.Equal("pst:00008024", Assert.Single(session.EnumerateItems(archive)).Id);
+            session.EnumerateItems(EmailStoreEnumerationOptions.ForFolder(inbox)).Select(item => item.Id));
+        Assert.Equal("pst:00008024", Assert.Single(session.EnumerateItems(EmailStoreEnumerationOptions.ForFolder(archive))).Id);
 
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() =>
-            session.EnumerateItems(archive, cancellationToken: cancellation.Token).ToArray());
+            session.EnumerateItems(EmailStoreEnumerationOptions.ForFolder(archive), cancellation.Token).ToArray());
     }
 
     [Fact]
@@ -33,7 +33,7 @@ public sealed class PstMailboxMigrationFolderTests {
         var archive = new EmailStoreFolderId("pst:00008042");
         session.SetPstMailboxMigrationFolders(new[] { inbox, archive }, CancellationToken.None);
 
-        Assert.Equal("pst:00008004", session.EnumerateItems(inbox).First().Id);
+        Assert.Equal("pst:00008004", session.EnumerateItems(EmailStoreEnumerationOptions.ForFolder(inbox)).First().Id);
     }
 
     [Fact]
@@ -44,10 +44,10 @@ public sealed class PstMailboxMigrationFolderTests {
         var archive = new EmailStoreFolderId("pst:00008042");
         session.SetPstMailboxMigrationFolders(new[] { inbox, archive }, CancellationToken.None);
 
-        Assert.Equal("pst:00008004", session.EnumerateItems(inbox).First().Id);
+        Assert.Equal("pst:00008004", session.EnumerateItems(EmailStoreEnumerationOptions.ForFolder(inbox)).First().Id);
 
-        Assert.Equal("pst:00008024", Assert.Single(session.EnumerateItems(archive)).Id);
+        Assert.Equal("pst:00008024", Assert.Single(session.EnumerateItems(EmailStoreEnumerationOptions.ForFolder(archive))).Id);
         Assert.Equal(new[] { "pst:00008004", "pst:00008044" },
-            session.EnumerateItems(inbox).Select(item => item.Id));
+            session.EnumerateItems(EmailStoreEnumerationOptions.ForFolder(inbox)).Select(item => item.Id));
     }
 }

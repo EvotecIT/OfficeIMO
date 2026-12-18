@@ -25,7 +25,7 @@ public class PdfRepairArtifactTests {
     public void Create_PersistsRecoveredStructureAndProvesStrictReadback() {
         byte[] source = BuildStreamPdf("/Length 999");
 
-        PdfRepairArtifactResult result = PdfRepairArtifact.Create(source);
+        PdfRepairArtifactResult result = PdfRepairArtifact.Create(PdfDocument.Load(source));
 
         Assert.True(result.IsVerified);
         Assert.Contains(result.SourceRepairReport.Diagnostics, static diagnostic => diagnostic.Code == "incorrect-stream-length" && diagnostic.WasRecovered);
@@ -44,8 +44,8 @@ public class PdfRepairArtifactTests {
             "7 0 obj\n<< /Names [(dangling)] >>\nendobj\n" +
             "trailer\n<< /Root 1 0 R /Size 8 >>\nstartxref\n0\n%%EOF\n");
 
-        Assert.Throws<InvalidOperationException>(() => PdfRepairArtifact.Create(clean));
-        Assert.Throws<InvalidOperationException>(() => PdfRepairArtifact.Create(ambiguous, new PdfRepairArtifactOptions { RequireRecoveredDefects = false }));
+        Assert.Throws<InvalidOperationException>(() => PdfRepairArtifact.Create(PdfDocument.Load(clean)));
+        Assert.Throws<InvalidOperationException>(() => PdfRepairArtifact.Create(PdfDocument.Load(ambiguous), new PdfRepairArtifactOptions { RequireRecoveredDefects = false }));
     }
 
     [Fact]
@@ -56,7 +56,7 @@ public class PdfRepairArtifactTests {
         };
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            PdfRepairArtifact.Create(source, readOptions: readOptions));
+            PdfRepairArtifact.Create(PdfDocument.Load(source, readOptions)));
 
         Assert.Equal(nameof(PdfReadLimitKind.InputBytes), exception.LimitName);
     }
@@ -72,7 +72,7 @@ public class PdfRepairArtifactTests {
             }
         };
 
-        PdfRepairArtifactResult result = PdfRepairArtifact.Create(source, readOptions: readOptions);
+        PdfRepairArtifactResult result = PdfRepairArtifact.Create(PdfDocument.Load(source, readOptions));
 
         Assert.True(result.IsVerified);
         Assert.Single(result.ToDocument().Reader.Pages());

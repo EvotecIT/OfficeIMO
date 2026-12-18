@@ -24,11 +24,6 @@ Get-OfficeExcelNamedRange [-Path] <string[]> [-Name <string>] [-Sheet <OfficeShe
 Get-OfficeExcelNamedRange -LiteralPath <string[]> [-Name <string>] [-Sheet <OfficeSheetSelector>] [<CommonParameters>]
 ```
 
-### Uri
-```powershell
-Get-OfficeExcelNamedRange [-Uri] <uri> [-Name <string>] [-Sheet <OfficeSheetSelector>] [-AllowHttp] [-AllowPrivateNetworkAddresses] [<CommonParameters>]
-```
-
 ## DESCRIPTION
 Gets defined names from a workbook.
 
@@ -51,38 +46,6 @@ Get-OfficeExcelNamedRange -Path .\Finance\Budget-2027.xlsx |
 Lists the defined names that refer to #REF! after sheets were deleted, so they can be repaired or removed.
 
 ## PARAMETERS
-
-### -AllowHttp
-Allow HTTP workbook downloads in addition to HTTPS.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Uri
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -AllowPrivateNetworkAddresses
-Allow a workbook on a loopback, private, link-local or other non-public network address. Use only for trusted internal sources.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Uri
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
 
 ### -Document
 Caller-owned workbook; omission uses the enclosing Excel content block.
@@ -121,7 +84,7 @@ Optional named range to retrieve.
 
 ```yaml
 Type: String
-Parameter Sets: Document, Path, LiteralPath, Uri
+Parameter Sets: Document, Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -153,28 +116,12 @@ Worksheet name, one-based position or native worksheet object. Multi-sheet comma
 
 ```yaml
 Type: OfficeSheetSelector
-Parameter Sets: Document, Path, LiteralPath, Uri
+Parameter Sets: Document, Path, LiteralPath
 Aliases: None
 Possible values:
 
 Required: False
 Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Uri
-Remote workbook URI to inspect.
-
-```yaml
-Type: Uri
-Parameter Sets: Uri
-Aliases: None
-Possible values:
-
-Required: True
-Position: 0
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

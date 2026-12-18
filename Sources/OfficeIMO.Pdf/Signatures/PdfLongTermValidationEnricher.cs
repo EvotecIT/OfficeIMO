@@ -4,12 +4,12 @@ using System.Security.Cryptography;
 namespace OfficeIMO.Pdf;
 
 /// <summary>Creates append-only DSS/VRI revisions for cryptographically verified PDF signatures.</summary>
-public static class PdfLongTermValidationEnricher {
+internal static class PdfLongTermValidationEnricher {
     /// <summary>
     /// Appends DER-encoded validation material for one signature without changing any existing PDF byte.
     /// Signature math and the signed-content digest must first validate through <paramref name="cryptographyProvider"/>.
     /// </summary>
-    public static PdfLongTermValidationEnrichmentResult Enrich(
+    internal static PdfLongTermValidationEnrichmentResult Enrich(
         byte[] pdf,
         PdfLongTermValidationEvidence evidence,
         IPdfSignatureCryptographyProvider cryptographyProvider,
@@ -100,7 +100,8 @@ public static class PdfLongTermValidationEnricher {
             mutation,
             certificateObjects,
             ocspObjects,
-            crlObjects);
+            crlObjects,
+            outputReadOptions);
         PdfSignatureValidationResult targetAfter = FindVerifiedTarget(after, evidence.SignatureObjectNumber);
         _ = targetAfter;
         if (!result.IsVerifiedAppendOnlyEnrichment) {
@@ -115,7 +116,7 @@ public static class PdfLongTermValidationEnricher {
     /// evidence. Fetching is opt-in; endpoint selection, HTTP transport, validation and freshness belong to the caller.
     /// Embedding evidence does not by itself establish a complete trusted PAdES B-LT validation path.
     /// </summary>
-    public static async System.Threading.Tasks.Task<PdfLongTermValidationEnrichmentResult> EnrichAsync(
+    internal static async System.Threading.Tasks.Task<PdfLongTermValidationEnrichmentResult> EnrichAsync(
         byte[] pdf,
         PdfLongTermValidationEvidence evidence,
         IPdfSignatureCryptographyProvider cryptographyProvider,
@@ -153,7 +154,7 @@ public static class PdfLongTermValidationEnricher {
     /// Validating the result reports the level actually reached; fetch problems are in
     /// <see cref="PdfLongTermValidationEnrichmentResult.FetchFindings"/>.
     /// </summary>
-    public static async System.Threading.Tasks.Task<PdfLongTermValidationEnrichmentResult> FetchAndEnrichAsync(
+    internal static async System.Threading.Tasks.Task<PdfLongTermValidationEnrichmentResult> FetchAndEnrichAsync(
         byte[] pdf,
         int signatureObjectNumber,
         PdfCmsSignatureCryptographyProvider cryptographyProvider,
@@ -177,29 +178,6 @@ public static class PdfLongTermValidationEnricher {
             fetched.CertificateRevocationLists);
         PdfLongTermValidationEnrichmentResult result = Enrich(pdf, evidence, cryptographyProvider, readOptions);
         result.FetchFindings = fetched.Findings;
-        return result;
-    }
-
-    /// <summary>Enriches a readable PDF stream.</summary>
-    public static PdfLongTermValidationEnrichmentResult Enrich(
-        Stream input,
-        PdfLongTermValidationEvidence evidence,
-        IPdfSignatureCryptographyProvider cryptographyProvider,
-        PdfLoadOptions? readOptions = null) {
-        return Enrich(PdfDocumentSource.FromRemainingStream(input, readOptions).Bytes, evidence, cryptographyProvider, readOptions);
-    }
-
-    /// <summary>Enriches a PDF file and writes the verified append-only result.</summary>
-    public static PdfLongTermValidationEnrichmentResult Enrich(
-        string inputPath,
-        string outputPath,
-        PdfLongTermValidationEvidence evidence,
-        IPdfSignatureCryptographyProvider cryptographyProvider,
-        PdfLoadOptions? readOptions = null) {
-        Guard.NotNullOrWhiteSpace(inputPath, nameof(inputPath));
-        Guard.NotNullOrWhiteSpace(outputPath, nameof(outputPath));
-        PdfLongTermValidationEnrichmentResult result = Enrich(PdfDocumentSource.FromPath(inputPath, readOptions).Bytes, evidence, cryptographyProvider, readOptions);
-        OfficeFileCommit.WriteAllBytes(outputPath, result.Pdf);
         return result;
     }
 

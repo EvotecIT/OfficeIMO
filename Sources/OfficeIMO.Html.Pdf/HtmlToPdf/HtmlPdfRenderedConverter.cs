@@ -212,7 +212,9 @@ internal static partial class HtmlPdfRenderedConverter {
         CancellationToken cancellationToken) {
         HtmlRenderResult rendered = HtmlRenderEngine.ExecuteCore(
             document, prepared.Request, resolved, cancellationToken);
-        return CreatePdf(rendered.Document, (HtmlPdfExportOptions)resolved, cancellationToken).WithRenderResult(rendered);
+        return CheckAccessibility(
+            CreatePdf(rendered.Document, (HtmlPdfExportOptions)resolved, cancellationToken).WithRenderResult(rendered),
+            (HtmlPdfExportOptions)resolved, cancellationToken);
     }
 
     private static async Task<HtmlPdfRenderResult> ConvertCoreAsync(
@@ -222,7 +224,21 @@ internal static partial class HtmlPdfRenderedConverter {
         CancellationToken cancellationToken) {
         HtmlRenderResult rendered = await HtmlRenderEngine.ExecuteCoreAsync(
             document, prepared.Request, resolved, cancellationToken).ConfigureAwait(false);
-        return CreatePdf(rendered.Document, (HtmlPdfExportOptions)resolved, cancellationToken).WithRenderResult(rendered);
+        return CheckAccessibility(
+            CreatePdf(rendered.Document, (HtmlPdfExportOptions)resolved, cancellationToken).WithRenderResult(rendered),
+            (HtmlPdfExportOptions)resolved, cancellationToken);
+    }
+
+    // Opt-in: errors become failure diagnostics, so LossPolicy.Fail refuses an inaccessible PDF; warnings record no loss.
+    private static HtmlPdfRenderResult CheckAccessibility(HtmlPdfRenderResult rendered, HtmlPdfExportOptions options,
+        CancellationToken cancellationToken) {
+        if (!options.CheckAccessibility) return rendered;
+        HtmlPdfAccessibilityValidationResult validation = HtmlPdfAccessibilityValidator.Validate(rendered, cancellationToken);
+        foreach (HtmlPdfAccessibilityIssue issue in validation.Issues) {
+            rendered.ConversionReport.Add(new PdfCore.PdfConversionWarning(
+                "Html", issue.Code, "html-accessibility", issue.Message, issue.Severity, OfficeConversionLossKind.None));
+        }
+        return rendered;
     }
 
     private static void CopyAdapterOptions(HtmlPdfExportOptions source, HtmlPdfExportOptions target) {

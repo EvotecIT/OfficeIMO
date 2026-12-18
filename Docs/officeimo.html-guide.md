@@ -54,7 +54,7 @@ HtmlSiteBundle bundle = await HtmlSiteBundle.LoadAsync(source,
 
 HtmlRenderRequest request = bundle.CreateRenderRequest(HtmlRenderRequest.Create(
     HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Svg));
-HtmlRenderResult rendered = await HtmlRenderEngine.ExecuteAsync(bundle.HtmlDocument, request);
+HtmlRenderResult rendered = await HtmlRenderEngine.RenderAsync(bundle.HtmlDocument, request);
 rendered.ThrowIfLoss();
 int pageNumber = 1;
 foreach (var page in rendered.ToImages()) {
@@ -383,7 +383,10 @@ immutable options snapshot. The retained result records the exact profile, surfa
 source offsets, clipping, requested scale and background, declared providers, and
 loss diagnostics before an encoder consumes it. Layout loss checks do not include diagnostics
 produced later by an encoder. PDF conversion exposes the combined report through
-`HtmlPdfRenderRequestResult.Report`; each encoded image exposes its own `Diagnostics`.
+`ToPdfAsync(...).Report`; each encoded image exposes its own `Diagnostics`.
+For a named profile without custom axes, `Profile`, `PageSet` and `DocumentState`
+on `HtmlRenderOptions` or `HtmlPdfExportOptions` select the same contract for
+`ToPdf` and `ToImages`.
 Check the completed output when accepting an artifact.
 
 ```csharp
@@ -398,7 +401,7 @@ var request = HtmlRenderRequest.Create(
         HtmlRenderDocumentState.EditedSnapshot)
     .WithPageSet(HtmlRenderPageSet.Pages(firstPageIndex: 0, pageCount: 2));
 
-HtmlRenderResult retained = HtmlRenderEngine.Execute(source, request);
+HtmlRenderResult retained = HtmlRenderEngine.Render(source, request);
 IReadOnlyList<OfficeImageExportResult> pages = retained.ToImages();
 
 HtmlRenderSurface firstSurface = retained.GetSurface(0);

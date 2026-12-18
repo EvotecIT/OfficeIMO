@@ -12,10 +12,8 @@ public static class HtmlRenderEngine {
     internal static HtmlRenderDocument Render(string html, HtmlRenderOptions? options = null) =>
         Render(HtmlConversionDocument.Parse(html), options);
 
-    /// <summary>
-    /// Renders a parsed HTML source into a backend-neutral continuous or paged visual document.
-    /// </summary>
-    public static HtmlRenderDocument Render(
+    // Renders a parsed HTML source into a backend-neutral continuous or paged visual document.
+    internal static HtmlRenderDocument Render(
         HtmlConversionDocument document,
         HtmlRenderOptions? options = null) =>
         Render(document, options, CancellationToken.None);
@@ -24,7 +22,7 @@ public static class HtmlRenderEngine {
         HtmlConversionDocument document,
         HtmlRenderOptions? options,
         CancellationToken cancellationToken) =>
-        Execute(
+        Render(
             document,
             HtmlRenderRequest.FromLegacy(options, HtmlRenderEncoder.DisplayList, HtmlRenderPageSet.All()),
             cancellationToken).Document;
@@ -33,7 +31,7 @@ public static class HtmlRenderEngine {
     /// Resolves an explicit render request into a backend-neutral display list. The intended output
     /// adapter cannot change the request's CSS, layout, pagination, or page-set axes.
     /// </summary>
-    public static HtmlRenderResult Execute(
+    public static HtmlRenderResult Render(
         HtmlConversionDocument document,
         HtmlRenderRequest request,
         CancellationToken cancellationToken = default) {
@@ -224,11 +222,9 @@ public static class HtmlRenderEngine {
         return CompleteRender(rendered.WithSourceAccessibilityEvidence(imagesMissingNames), resolved);
     }
 
-    /// <summary>
-    /// Renders a parsed HTML source while asynchronously resolving policy-approved external resources through the configured resolver.
-    /// </summary>
-    public static async Task<HtmlRenderDocument> RenderAsync(HtmlConversionDocument document, HtmlRenderOptions? options = null, CancellationToken cancellationToken = default) =>
-        (await ExecuteAsync(
+    // Renders a parsed HTML source while asynchronously resolving policy-approved external resources through the configured resolver.
+    internal static async Task<HtmlRenderDocument> RenderAsync(HtmlConversionDocument document, HtmlRenderOptions? options = null, CancellationToken cancellationToken = default) =>
+        (await RenderAsync(
             document,
             HtmlRenderRequest.FromLegacy(options, HtmlRenderEncoder.DisplayList, HtmlRenderPageSet.All()),
             cancellationToken).ConfigureAwait(false)).Document;
@@ -237,7 +233,7 @@ public static class HtmlRenderEngine {
     /// Asynchronously resolves resources and prepares an explicit render request as one retained
     /// backend-neutral result.
     /// </summary>
-    public static async Task<HtmlRenderResult> ExecuteAsync(
+    public static async Task<HtmlRenderResult> RenderAsync(
         HtmlConversionDocument document,
         HtmlRenderRequest request,
         CancellationToken cancellationToken = default) {

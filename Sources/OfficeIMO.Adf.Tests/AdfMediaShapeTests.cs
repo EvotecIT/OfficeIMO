@@ -14,7 +14,7 @@ public sealed class AdfMediaShapeTests {
         var container = new AdfNode("mediaSingle");
         container.AddContent(Child(first));
         if (second != null) container.AddContent(Child(second));
-        var document = AdfDocument.Create(new[] { container });
+        var document = AdfDocuments.Of(new[] { container });
         var result = document.Validate();
 
         Assert.Equal(valid, result.IsValid);
@@ -26,7 +26,7 @@ public sealed class AdfMediaShapeTests {
     public void CaptionAllowsInlineContentButRejectsBlocks() {
         var caption = new AdfNode("caption", new[] { AdfNode.TextNode("caption", new[] { new AdfMark("strong") }), new AdfNode("hardBreak") });
         var container = new AdfNode("mediaSingle", new[] { Child("media"), caption });
-        var document = AdfDocument.Create(new[] { container });
+        var document = AdfDocuments.Of(new[] { container });
         Assert.Empty(document.Validate().Issues);
         Assert.Empty(AdfDocument.Parse(document.ToJson()).Validate().Issues);
 
@@ -42,10 +42,10 @@ public sealed class AdfMediaShapeTests {
     public void CaptionRejectsInlineExtensionsThatAreValidInParagraphs() {
         var extension = new AdfNode("inlineExtension").SetAttribute("extensionType", "com.example").SetAttribute("extensionKey", "widget");
         var caption = new AdfNode("caption", new[] { extension });
-        var document = AdfDocument.Create(new[] { new AdfNode("mediaSingle", new[] { Child("media"), caption }) });
+        var document = AdfDocuments.Of(new[] { new AdfNode("mediaSingle", new[] { Child("media"), caption }) });
         var result = document.Validate();
         Assert.False(result.IsValid);
         Assert.Contains(result.Issues, issue => issue.Code == "ADF_NODE_CHILD" && issue.Path == "$.content[0].content[1].content[0]");
-        Assert.Empty(AdfDocument.Create(new[] { new AdfNode("paragraph", new[] { extension }) }).Validate().Issues);
+        Assert.Empty(AdfDocuments.Of(new[] { new AdfNode("paragraph", new[] { extension }) }).Validate().Issues);
     }
 }

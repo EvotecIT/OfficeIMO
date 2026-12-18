@@ -12,7 +12,7 @@ internal sealed class Footer {
     internal readonly int Version;
     internal static readonly byte[] Magic = { 80, 65, 82, 49 };
 
-    private Footer(Compact metadata, long offset, ParquetReadOptions options) {
+    private Footer(Compact metadata, long offset, ParquetReaderOptions options) {
         Offset = offset;
         Version = metadata.Int(1);
         if (Version != 1 && Version != 2) throw new NotSupportedException($"Parquet metadata version {Version} is unsupported.");
@@ -39,7 +39,7 @@ internal sealed class Footer {
         return (roots, leaves.ToArray());
     }
 
-    internal static Footer Read(Stream input, ParquetReadOptions options, CancellationToken token) {
+    internal static Footer Read(Stream input, ParquetReaderOptions options, CancellationToken token) {
         if (!input.CanRead || !input.CanSeek) throw new ArgumentException("Parquet reading requires a readable, seekable stream.", nameof(input));
         if (input.Length < 12) throw Wire.Invalid("File is too short.");
         input.Position = 0;
@@ -53,7 +53,7 @@ internal sealed class Footer {
         using var section = new HeaderWindow(input, length, token);
         // Every item takes at least one byte, so a count above the footer length is damage rather than the configured limit.
         var metadata = Compact.Read(section, length, Math.Min(length, options.MaxMetadataItems),
-            options.MaxMetadataItems <= length ? nameof(ParquetReadOptions.MaxMetadataItems) : null);
+            options.MaxMetadataItems <= length ? nameof(ParquetReaderOptions.MaxMetadataItems) : null);
         if (section.Position != section.Length) throw Wire.Invalid("Trailing bytes in the file metadata.");
         return new Footer(metadata, offset, options);
     }

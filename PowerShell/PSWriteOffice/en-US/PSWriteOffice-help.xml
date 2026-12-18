@@ -107360,95 +107360,8 @@ and item limit match the original migration.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
       </command:syntaxItem>
-      <command:syntaxItem parameterSetName="Uri">
-        <maml:name>Get-OfficeExcelNamedRange</maml:name>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>AllowHttp</maml:name>
-          <maml:description>
-            <maml:para>Allow HTTP workbook downloads in addition to HTTPS.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>AllowPrivateNetworkAddresses</maml:name>
-          <maml:description>
-            <maml:para>Allow a workbook on a loopback, private, link-local or other non-public network address. Use only for trusted internal sources.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>Name</maml:name>
-          <maml:description>
-            <maml:para>Optional named range to retrieve.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
-          <dev:type>
-            <maml:name>String</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>Sheet</maml:name>
-          <maml:description>
-            <maml:para>Worksheet name, one-based position or native worksheet object. Multi-sheet commands also accept wildcard names.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">OfficeSheetSelector</command:parameterValue>
-          <dev:type>
-            <maml:name>OfficeSheetSelector</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
-          <maml:name>Uri</maml:name>
-          <maml:description>
-            <maml:para>Remote workbook URI to inspect.</maml:para>
-          </maml:description>
-          <command:parameterValue required="true" variableLength="false">Uri</command:parameterValue>
-          <dev:type>
-            <maml:name>Uri</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-      </command:syntaxItem>
     </command:syntax>
     <command:parameters>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>AllowHttp</maml:name>
-        <maml:description>
-          <maml:para>Allow HTTP workbook downloads in addition to HTTPS.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>AllowPrivateNetworkAddresses</maml:name>
-        <maml:description>
-          <maml:para>Allow a workbook on a loopback, private, link-local or other non-public network address. Use only for trusted internal sources.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
         <maml:name>Document</maml:name>
         <maml:description>
@@ -107505,18 +107418,6 @@ and item limit match the original migration.</maml:para>
         <command:parameterValue required="false" variableLength="false">OfficeSheetSelector</command:parameterValue>
         <dev:type>
           <maml:name>OfficeSheetSelector</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
-        <maml:name>Uri</maml:name>
-        <maml:description>
-          <maml:para>Remote workbook URI to inspect.</maml:para>
-        </maml:description>
-        <command:parameterValue required="true" variableLength="false">Uri</command:parameterValue>
-        <dev:type>
-          <maml:name>Uri</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -108765,95 +108666,8 @@ and item limit match the original migration.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
       </command:syntaxItem>
-      <command:syntaxItem parameterSetName="Uri">
-        <maml:name>Get-OfficeExcelTable</maml:name>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>AllowHttp</maml:name>
-          <maml:description>
-            <maml:para>Allow HTTP workbook downloads in addition to HTTPS.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>AllowPrivateNetworkAddresses</maml:name>
-          <maml:description>
-            <maml:para>Allow a workbook on a loopback, private, link-local or other non-public network address. Use only for trusted internal sources.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>Name</maml:name>
-          <maml:description>
-            <maml:para>Optional table name filter.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
-          <dev:type>
-            <maml:name>String</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>Sheet</maml:name>
-          <maml:description>
-            <maml:para>Worksheet name, one-based position or native worksheet object. Multi-sheet commands also accept wildcard names.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">OfficeSheetSelector</command:parameterValue>
-          <dev:type>
-            <maml:name>OfficeSheetSelector</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
-          <maml:name>Uri</maml:name>
-          <maml:description>
-            <maml:para>Remote workbook URI to inspect.</maml:para>
-          </maml:description>
-          <command:parameterValue required="true" variableLength="false">Uri</command:parameterValue>
-          <dev:type>
-            <maml:name>Uri</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-      </command:syntaxItem>
     </command:syntax>
     <command:parameters>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>AllowHttp</maml:name>
-        <maml:description>
-          <maml:para>Allow HTTP workbook downloads in addition to HTTPS.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>AllowPrivateNetworkAddresses</maml:name>
-        <maml:description>
-          <maml:para>Allow a workbook on a loopback, private, link-local or other non-public network address. Use only for trusted internal sources.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="named" aliases="none">
         <maml:name>Document</maml:name>
         <maml:description>
@@ -108910,18 +108724,6 @@ and item limit match the original migration.</maml:para>
         <command:parameterValue required="false" variableLength="false">OfficeSheetSelector</command:parameterValue>
         <dev:type>
           <maml:name>OfficeSheetSelector</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
-        <maml:name>Uri</maml:name>
-        <maml:description>
-          <maml:para>Remote workbook URI to inspect.</maml:para>
-        </maml:description>
-        <command:parameterValue required="true" variableLength="false">Uri</command:parameterValue>
-        <dev:type>
-          <maml:name>Uri</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -128131,164 +127933,6 @@ whole file into memory default to 256 MiB.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
       </command:syntaxItem>
-      <command:syntaxItem parameterSetName="Uri">
-        <maml:name>Import-OfficeExcel</maml:name>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>AllowHttp</maml:name>
-          <maml:description>
-            <maml:para>Allow HTTP workbook downloads in addition to HTTPS.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>AllowPrivateNetworkAddresses</maml:name>
-          <maml:description>
-            <maml:para>Allow a workbook on a loopback, private, link-local or other non-public network address. Use only for trusted internal sources.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>As</maml:name>
-          <maml:description>
-            <maml:para>Selects objects, hashtables, a DataTable, an owned IDataReader or column output.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">ExcelImportOutput</command:parameterValue>
-          <command:parameterValueGroup>
-            <command:parameterValue required="false" variableLength="false">Object</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Hashtable</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">DataTable</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">DataReader</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Column</command:parameterValue>
-          </command:parameterValueGroup>
-          <dev:type>
-            <maml:name>ExcelImportOutput</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>ChunkRows</maml:name>
-          <maml:description>
-            <maml:para>Worksheet row count requested from each streaming chunk when -As DataReader is used.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
-          <dev:type>
-            <maml:name>Int32</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>Culture</maml:name>
-          <maml:description>
-            <maml:para>Culture used for value conversion and number-format presets.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
-          <dev:type>
-            <maml:name>CultureInfo</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>FormulaMode</maml:name>
-          <maml:description>
-            <maml:para>Formula read mode. CachedValue returns workbook cached results; FormulaText returns formula expressions when present.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">OfficeExcelFormulaMode</command:parameterValue>
-          <command:parameterValueGroup>
-            <command:parameterValue required="false" variableLength="false">CachedValue</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">FormulaText</command:parameterValue>
-          </command:parameterValueGroup>
-          <dev:type>
-            <maml:name>OfficeExcelFormulaMode</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoHeader</maml:name>
-          <maml:description>
-            <maml:para>Writes data without a header row.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NumericAsDecimal</maml:name>
-          <maml:description>
-            <maml:para>Prefer decimals instead of doubles for numeric values.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>Range</maml:name>
-          <maml:description>
-            <maml:para>A1 cell range on the selected worksheet.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
-          <dev:type>
-            <maml:name>String</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>SchemaSampleRows</maml:name>
-          <maml:description>
-            <maml:para>Maximum row count inspected when -As DataReader infers the reader schema.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
-          <dev:type>
-            <maml:name>Int32</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="true" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>Sheet</maml:name>
-          <maml:description>
-            <maml:para>Worksheet name, one-based position or native worksheet object. Native worksheet objects need -Document or an enclosing Excel content block. Multi-sheet commands also accept wildcard names.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">OfficeSheetSelector[]</command:parameterValue>
-          <dev:type>
-            <maml:name>OfficeSheetSelector[]</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
-          <maml:name>Uri</maml:name>
-          <maml:description>
-            <maml:para>Remote workbook URI to import.</maml:para>
-          </maml:description>
-          <command:parameterValue required="true" variableLength="false">Uri</command:parameterValue>
-          <dev:type>
-            <maml:name>Uri</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-      </command:syntaxItem>
       <command:syntaxItem parameterSetName="LiteralPathTable">
         <maml:name>Import-OfficeExcel</maml:name>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
@@ -128406,152 +128050,6 @@ whole file into memory default to 256 MiB.</maml:para>
           <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-      </command:syntaxItem>
-      <command:syntaxItem parameterSetName="UriTable">
-        <maml:name>Import-OfficeExcel</maml:name>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>AllowHttp</maml:name>
-          <maml:description>
-            <maml:para>Allow HTTP workbook downloads in addition to HTTPS.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>AllowPrivateNetworkAddresses</maml:name>
-          <maml:description>
-            <maml:para>Allow a workbook on a loopback, private, link-local or other non-public network address. Use only for trusted internal sources.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>As</maml:name>
-          <maml:description>
-            <maml:para>Selects objects, hashtables, a DataTable, an owned IDataReader or column output.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">ExcelImportOutput</command:parameterValue>
-          <command:parameterValueGroup>
-            <command:parameterValue required="false" variableLength="false">Object</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Hashtable</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">DataTable</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">DataReader</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Column</command:parameterValue>
-          </command:parameterValueGroup>
-          <dev:type>
-            <maml:name>ExcelImportOutput</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>ChunkRows</maml:name>
-          <maml:description>
-            <maml:para>Worksheet row count requested from each streaming chunk when -As DataReader is used.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
-          <dev:type>
-            <maml:name>Int32</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>Culture</maml:name>
-          <maml:description>
-            <maml:para>Culture used for value conversion and number-format presets.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">CultureInfo</command:parameterValue>
-          <dev:type>
-            <maml:name>CultureInfo</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>FormulaMode</maml:name>
-          <maml:description>
-            <maml:para>Formula read mode. CachedValue returns workbook cached results; FormulaText returns formula expressions when present.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">OfficeExcelFormulaMode</command:parameterValue>
-          <command:parameterValueGroup>
-            <command:parameterValue required="false" variableLength="false">CachedValue</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">FormulaText</command:parameterValue>
-          </command:parameterValueGroup>
-          <dev:type>
-            <maml:name>OfficeExcelFormulaMode</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NoHeader</maml:name>
-          <maml:description>
-            <maml:para>Writes data without a header row.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>NumericAsDecimal</maml:name>
-          <maml:description>
-            <maml:para>Prefer decimals instead of doubles for numeric values.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>SchemaSampleRows</maml:name>
-          <maml:description>
-            <maml:para>Maximum row count inspected when -As DataReader infers the reader schema.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
-          <dev:type>
-            <maml:name>Int32</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>Table</maml:name>
-          <maml:description>
-            <maml:para>Native Excel table used to resolve the source range or header.</maml:para>
-          </maml:description>
-          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
-          <dev:type>
-            <maml:name>String</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
-          <maml:name>Uri</maml:name>
-          <maml:description>
-            <maml:para>Remote workbook URI to import.</maml:para>
-          </maml:description>
-          <command:parameterValue required="true" variableLength="false">Uri</command:parameterValue>
-          <dev:type>
-            <maml:name>Uri</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -128681,30 +128179,6 @@ whole file into memory default to 256 MiB.</maml:para>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>AllowHttp</maml:name>
-        <maml:description>
-          <maml:para>Allow HTTP workbook downloads in addition to HTTPS.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>AllowPrivateNetworkAddresses</maml:name>
-        <maml:description>
-          <maml:para>Allow a workbook on a loopback, private, link-local or other non-public network address. Use only for trusted internal sources.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>As</maml:name>
         <maml:description>
@@ -128868,18 +128342,6 @@ whole file into memory default to 256 MiB.</maml:para>
         <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
         <dev:type>
           <maml:name>String</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
-        <maml:name>Uri</maml:name>
-        <maml:description>
-          <maml:para>Remote workbook URI to import.</maml:para>
-        </maml:description>
-        <command:parameterValue required="true" variableLength="false">Uri</command:parameterValue>
-        <dev:type>
-          <maml:name>Uri</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -176403,7 +175865,7 @@ path in place of the dictionary.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Opening preserves the workbook's theme and encryption. A failed block leaves its source unchanged. Remote workbooks remain detached; save them with Save-OfficeExcel -Path.</maml:para>
+      <maml:para>Opening preserves the workbook's theme and encryption. A failed block leaves its source unchanged.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Path">
@@ -176720,133 +176182,12 @@ path in place of the dictionary.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
       </command:syntaxItem>
-      <command:syntaxItem parameterSetName="Uri">
-        <maml:name>Open-OfficeExcel</maml:name>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>AllowHttp</maml:name>
-          <maml:description>
-            <maml:para>Allow HTTP in addition to HTTPS for a remote workbook.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>AllowPrivateNetworkAddresses</maml:name>
-          <maml:description>
-            <maml:para>Allow a workbook on a loopback, private, link-local or other non-public network address. Use only for trusted internal sources.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>MaxDegreeOfParallelism</maml:name>
-          <maml:description>
-            <maml:para>Maximum parallel workers; omission preserves the native execution policy.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
-          <dev:type>
-            <maml:name>Int32</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>Password</maml:name>
-          <maml:description>
-            <maml:para>Source password as a SecureString, credential, or warned plaintext value.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SecureString</command:parameterValue>
-          <dev:type>
-            <maml:name>SecureString</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>ReadOnly</maml:name>
-          <maml:description>
-            <maml:para>Return a read-only live workbook; authoring blocks require writable input.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
-          <maml:name>Uri</maml:name>
-          <maml:description>
-            <maml:para>HTTP or HTTPS workbook loaded without a local save destination.</maml:para>
-          </maml:description>
-          <command:parameterValue required="true" variableLength="false">Uri</command:parameterValue>
-          <dev:type>
-            <maml:name>Uri</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>WhatIf</maml:name>
-          <maml:description>
-            <maml:para>Shows what would happen if the command runs.</maml:para>
-          </maml:description>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>Confirm</maml:name>
-          <maml:description>
-            <maml:para>Prompts for confirmation before running the command.</maml:para>
-          </maml:description>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-      </command:syntaxItem>
     </command:syntax>
     <command:parameters>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>AllowHttp</maml:name>
-        <maml:description>
-          <maml:para>Allow HTTP in addition to HTTPS for a remote workbook.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>AllowLoss</maml:name>
         <maml:description>
           <maml:para>Explicitly accept native-save reductions in a completed local content block.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>AllowPrivateNetworkAddresses</maml:name>
-        <maml:description>
-          <maml:para>Allow a workbook on a loopback, private, link-local or other non-public network address. Use only for trusted internal sources.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -176987,18 +176328,6 @@ path in place of the dictionary.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
-      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="0" aliases="none">
-        <maml:name>Uri</maml:name>
-        <maml:description>
-          <maml:para>HTTP or HTTPS workbook loaded without a local save destination.</maml:para>
-        </maml:description>
-        <command:parameterValue required="true" variableLength="false">Uri</command:parameterValue>
-        <dev:type>
-          <maml:name>Uri</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
     </command:parameters>
     <command:inputTypes>
       <command:inputType>
@@ -177043,15 +176372,6 @@ path in place of the dictionary.</maml:para>
         </dev:remarks>
       </command:example>
       <command:example>
-        <maml:title>Read a detached workbook from HTTPS.</maml:title>
-        <dev:code>$workbook = Open-OfficeExcel -Uri https://intranet.example.com/Budget.xlsx -ReadOnly
-            Import-OfficeExcel -Document $workbook -Sheet Budget
-            Close-OfficeExcel -Document $workbook</dev:code>
-        <dev:remarks>
-          <maml:para></maml:para>
-        </dev:remarks>
-      </command:example>
-      <command:example>
         <maml:title>Update a cell in an existing workbook</maml:title>
         <dev:code>Open-OfficeExcel -Path .\Reports\Q3-Sales.xlsx {
                 ExcelSheet 'Summary' {
@@ -177073,15 +176393,6 @@ path in place of the dictionary.</maml:para>
             }</dev:code>
         <dev:remarks>
           <maml:para>Appends the tickets exported overnight to the Tickets table and adds a data bar to the age column, then saves the tracker in place.</maml:para>
-        </dev:remarks>
-      </command:example>
-      <command:example>
-        <maml:title>Read a workbook from a web server</maml:title>
-        <dev:code>$book = Open-OfficeExcel -Uri https://intranet.example.com/finance/Budget-2027.xlsx -ReadOnly
-            Import-OfficeExcel -Document $book -Sheet Budget | Where-Object Department -eq 'IT'
-            Close-OfficeExcel -Document $book</dev:code>
-        <dev:remarks>
-          <maml:para>Opens a published budget read-only from HTTPS, reads the IT rows and closes it without writing anything back.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>

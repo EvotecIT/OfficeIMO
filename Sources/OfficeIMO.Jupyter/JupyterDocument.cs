@@ -55,18 +55,49 @@ public sealed partial class JupyterDocument : IOfficeDocument {
     public IReadOnlyList<OfficeDiagnostic> Diagnostics { get; private set; } = Array.Empty<OfficeDiagnostic>();
 
     /// <summary>Creates an in-memory nbformat 4.5 notebook.</summary>
-    public static JupyterDocument Create() => new(null, null, 4, CurrentMinor);
+    /// <param name="options">The kernel the notebook runs with, or <see langword="null"/> for a notebook without kernel metadata.</param>
+    public static JupyterDocument Create(JupyterCreateOptions? options = null) => ApplyCreateOptions(new(null, null, 4, CurrentMinor), options);
 
     /// <summary>Creates a document bound to a writable, seekable stream. Saving replaces its contents and leaves it open.</summary>
-    public static JupyterDocument Create(System.IO.Stream stream) {
+    /// <param name="stream">The destination that saving replaces.</param>
+    /// <param name="options">The kernel the notebook runs with, or <see langword="null"/> for none.</param>
+    public static JupyterDocument Create(System.IO.Stream stream, JupyterCreateOptions? options = null) {
         global::OfficeIMO.Core.Internal.OfficeDocumentLifecycle.EnsureAssociatedDestination(stream, nameof(stream));
-        var document = Create();
+        var document = Create(options);
         document._destinationStream = stream;
         return document;
     }
 
     /// <summary>Creates an nbformat 4.5 notebook whose default save destination is the given path.</summary>
-    public static JupyterDocument Create(string path) => new(GetPath(path), null, 4, CurrentMinor);
+    /// <param name="path">The file that saving writes.</param>
+    /// <param name="options">The kernel the notebook runs with, or <see langword="null"/> for none.</param>
+    public static JupyterDocument Create(string path, JupyterCreateOptions? options = null) => ApplyCreateOptions(new(GetPath(path), null, 4, CurrentMinor), options);
+
+    private static JupyterDocument ApplyCreateOptions(JupyterDocument document, JupyterCreateOptions? options) {
+        if (options is null || (options.KernelName is null && options.Language is null)) return document;
+        if (options.KernelName is { } kernelName) {
+            document.SetMetadata("kernelspec", JsonObject(writer => {
+                writer.WriteString("name", kernelName);
+                writer.WriteString("display_name", options.KernelDisplayName ?? kernelName);
+                if (options.Language is { } kernelLanguage) writer.WriteString("language", kernelLanguage);
+            }));
+        }
+        if (options.Language is { } language) {
+            document.SetMetadata("language_info", JsonObject(writer => writer.WriteString("name", language)));
+        }
+        return document;
+    }
+
+    private static JsonElement JsonObject(Action<Utf8JsonWriter> writeProperties) {
+        using var buffer = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(buffer)) {
+            writer.WriteStartObject();
+            writeProperties(writer);
+            writer.WriteEndObject();
+        }
+        using JsonDocument json = JsonDocument.Parse(buffer.ToArray());
+        return json.RootElement.Clone();
+    }
 
     /// <summary>Appends Markdown to the notebook and returns the new cell.</summary>
     public JupyterCell AddMarkdownCell(string source) => AddCell(JupyterCellKind.Markdown, "markdown", source);

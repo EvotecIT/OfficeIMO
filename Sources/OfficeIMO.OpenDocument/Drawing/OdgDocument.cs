@@ -9,18 +9,23 @@ public sealed partial class OdgDocument : OdfDocument {
     }
 
     /// <summary>Creates an empty ODF 1.4 drawing.</summary>
-    public static OdgDocument Create() => new OdgDocument(OdfPackage.Create(OdfDocumentKind.Graphics), null);
+    /// <param name="options">Creation settings, or <see langword="null"/> for ODF 1.4.</param>
+    public static OdgDocument Create(OdfCreateOptions? options = null) => new OdgDocument(OdfPackage.Create(OdfDocumentKind.Graphics, (options ?? new OdfCreateOptions()).Version), null);
 
     /// <summary>Creates a document bound to a writable, seekable stream. Saving replaces its contents and leaves it open.</summary>
-    public static OdgDocument Create(System.IO.Stream stream) {
+    /// <param name="stream">The destination that saving replaces.</param>
+    /// <param name="options">Creation settings, or <see langword="null"/> for ODF 1.4.</param>
+    public static OdgDocument Create(System.IO.Stream stream, OdfCreateOptions? options = null) {
         global::OfficeIMO.Core.Internal.OfficeDocumentLifecycle.EnsureAssociatedDestination(stream, nameof(stream));
-        var document = Create();
+        var document = Create(options);
         document._destinationStream = stream;
         return document;
     }
 
     /// <summary>Creates an empty ODF 1.4 drawing associated with a path, without writing the file. A flat XML extension saves flat XML.</summary>
-    public static OdgDocument Create(string path) => (OdgDocument)OdfDocument.CreateAt(path, OdfDocumentKind.Graphics);
+    /// <param name="path">The file that saving writes; a flat XML extension saves flat XML.</param>
+    /// <param name="options">Creation settings, or <see langword="null"/> for ODF 1.4.</param>
+    public static OdgDocument Create(string path, OdfCreateOptions? options = null) => (OdgDocument)OdfDocument.CreateAt(path, OdfDocumentKind.Graphics, options);
     /// <summary>Loads an ODG package or flat .fodg drawing from a path.</summary>
     public new static OdgDocument Load(string path, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.OpenDocument, options?.OnReport, () => {
         OdfPackage package = OdfPackage.Load(path, options, out string fullPath, cancellationToken);

@@ -123,8 +123,8 @@ internal sealed partial class StudioNativeDocument {
                         : string.Create(CultureInfo.InvariantCulture, $"Saved {result.SavedBytes} bytes."));
                 }
                 case "repair": {
-                    PdfRepairArtifactResult result = PdfRepairArtifact.Create(_workspace.CopyBytes(),
-                        new PdfRepairArtifactOptions(), _workspace.ReadOptions, cancellationToken: cancellationToken);
+                    using PdfDocument document = _workspace.CreateDocumentSnapshot(cancellationToken);
+                    PdfRepairArtifactResult result = PdfRepairArtifact.Create(document, new PdfRepairArtifactOptions(), cancellationToken);
                     if (!result.IsVerified) throw new InvalidOperationException("The repaired copy couldn't be verified, so it wasn't written.");
                     return (result.ToBytes(), string.Create(CultureInfo.InvariantCulture, $"Repaired {result.SourceRepairReport.RepairCount} structural problem(s)."));
                 }

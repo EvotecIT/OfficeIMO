@@ -31,7 +31,7 @@ public partial class Excel {
         }
 
         using ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(memory.ToArray());
-        RecordBatch batch = Assert.Single(reader.ReadArrowBatches(new ArrowReadOptions {
+        RecordBatch batch = Assert.Single(reader.ReadArrowBatches(new ArrowReaderOptions {
             BatchSize = 16,
             ColumnTypes = [typeof(string), typeof(long), typeof(double), typeof(DateTime)]
         }));
@@ -70,7 +70,7 @@ public partial class Excel {
         }
 
         using ExcelWorkbookDataReader arrowReader = ExcelDocument.OpenReader(workbook);
-        RecordBatch batch = Assert.Single(arrowReader.ReadArrowBatches(new ArrowReadOptions {
+        RecordBatch batch = Assert.Single(arrowReader.ReadArrowBatches(new ArrowReaderOptions {
             ColumnTypes = [typeof(string)]
         }));
         using (batch) {

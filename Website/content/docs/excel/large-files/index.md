@@ -28,7 +28,7 @@ using OfficeIMO.Excel;
 IEnumerable<LogEvent> events = Enumerable.Range(1, 200_000)
     .Select(i => new LogEvent(DateTime.UtcNow.AddSeconds(-i), i % 7 == 0 ? "Warning" : "Info", $"Event {i}"));
 
-using (ExcelWorkbookWriter writer = ExcelDocument.CreateWriter("Events.xlsx", theme: OfficeTheme.Modern)) {
+using (ExcelWorkbookWriter writer = ExcelDocument.CreateWriter("Events.xlsx", new ExcelWriterOptions { CreateTable = true, Theme = OfficeTheme.Modern })) {
     writer.WriteTable("Events", events);
 }
 
@@ -47,7 +47,7 @@ using OfficeIMO.Excel;
 IEnumerable<LogEvent> events = Enumerable.Range(1, 200_000)
     .Select(i => new LogEvent(DateTime.UtcNow.AddSeconds(-i), "Info", $"Event {i}"));
 
-using (var writer = ExcelDocument.CreateWriter(ExcelFileFormat.Xlsb, "Events.xlsb")) {
+using (var writer = ExcelDocument.CreateWriter("Events.xlsb", new ExcelWriterOptions { Format = ExcelFileFormat.Xlsb })) {
     writer.WriteTable("Events", events, new[] { "Time", "Level", "Message" },
         static (row, item) => row.Write(item.Time).Write(item.Level).Write(item.Message));
 }

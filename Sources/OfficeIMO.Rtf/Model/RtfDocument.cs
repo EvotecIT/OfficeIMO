@@ -120,9 +120,10 @@ public sealed partial class RtfDocument {
     }, semanticBaseline: true);
 
     /// <summary>Creates an empty RTF document.</summary>
-    public static RtfDocument Create() {
+    /// <param name="options">What the document starts with, or <see langword="null"/> for a Calibri default font.</param>
+    public static RtfDocument Create(RtfCreateOptions? options = null) {
         var document = new RtfDocument();
-        document._fonts.Add(new RtfFont(0, "Calibri"));
+        document._fonts.Add(new RtfFont(0, options?.FontFamily ?? "Calibri"));
         return document;
     }
 

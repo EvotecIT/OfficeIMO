@@ -241,9 +241,10 @@ internal static class ExcelEngineLanes {
             BoldHeaders = true,
             FreezeHeader = true,
             SharedStrings = false,
-            CellValueNumberFormats = true
+            CellValueNumberFormats = true,
+            LeaveOpen = true
         };
-        using (var writer = ExcelDocument.CreateWriter(stream, options, leaveOpen: true)) {
+        using (var writer = ExcelDocument.CreateWriter(stream, options)) {
             var rows = writer.BeginTable("Data");
             rows.DeclareColumns(ColumnNames);
             foreach (DataRow row in table.Rows) rows.WriteRow(ColumnNames, row.ItemArray);

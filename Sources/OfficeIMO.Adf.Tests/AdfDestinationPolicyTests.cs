@@ -29,7 +29,7 @@ public sealed class AdfDestinationPolicyTests {
         names.Clear();
         Assert.Equal(3, policy.AllowedNodeTypes!.Count);
         Assert.Throws<NotSupportedException>(() => ((IList<string>)policy.AllowedNodeTypes).Clear());
-        var document = AdfDocument.Create(new[] { new AdfNode("paragraph", new[] { new AdfNode("mention") }) });
+        var document = AdfDocuments.Of(new[] { new AdfNode("paragraph", new[] { new AdfNode("mention") }) });
         AdfValidationResult invalid = document.Validate(new AdfValidationOptions { Profile = AdfValidationProfile.FullSchema, DestinationPolicy = policy });
         Assert.False(invalid.IsValid);
         Assert.DoesNotContain(invalid.Issues, issue => issue.Code.StartsWith("ADF_DESTINATION", StringComparison.Ordinal));
@@ -43,7 +43,7 @@ public sealed class AdfDestinationPolicyTests {
 
     [Fact]
     public void CallerAllowedFutureNodesRemainForwardCompatibleButFailThePinnedSchema() {
-        var document = AdfDocument.Create(new[] { new AdfNode("vendorFuture") });
+        var document = AdfDocuments.Of(new[] { new AdfNode("vendorFuture") });
         var options = new AdfValidationOptions { DestinationPolicy = new AdfDestinationPolicy("Future target", new[] { "vendorFuture" }) };
         AdfValidationResult future = document.Validate(options);
         Assert.True(future.IsValid);
@@ -77,7 +77,7 @@ public sealed class AdfDestinationPolicyTests {
         var policy = new AdfDestinationPolicy("Empty target", Array.Empty<string>());
         var options = new AdfValidationOptions { DestinationPolicy = policy };
         var node = new AdfNode("paragraph"); node.AddContent(node);
-        var document = AdfDocument.Create(new[] { node });
+        var document = AdfDocuments.Of(new[] { node });
         Assert.Contains(document.Validate(options).Issues, issue => issue.Code == "ADF_CYCLIC_CONTENT");
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => document.Validate(options, cancellation.Token));

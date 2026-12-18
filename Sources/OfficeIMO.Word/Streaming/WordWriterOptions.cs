@@ -18,12 +18,15 @@ public sealed class WordWriterOptions : OfficeOutputOptions {
     /// <remarks>Paragraphs, runs, table rows and uses of the same image do not consume this budget.</remarks>
     public int MaxResources { get; set; } = 4096;
 
+    /// <summary>Keeps the destination stream open after the writer is disposed. Applies to the stream overload only. Defaults to false.</summary>
+    public bool LeaveOpen { get; set; }
+
     /// <summary>Creates an independent copy.</summary>
     public WordWriterOptions Clone() => (WordWriterOptions)CloneCore();
 
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
-        var copy = new WordWriterOptions { CompressionLevel = CompressionLevel, MaxResources = MaxResources };
+        var copy = new WordWriterOptions { CompressionLevel = CompressionLevel, MaxResources = MaxResources, LeaveOpen = LeaveOpen };
         CopyOutputOptionsTo(copy);
         return copy;
     }

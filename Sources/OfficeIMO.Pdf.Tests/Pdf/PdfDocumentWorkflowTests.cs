@@ -964,8 +964,7 @@ public class PdfDocumentWorkflowTests {
         Assert.True(preserved.IsPreserved);
         Assert.Empty(preserved.Issues);
 
-        using var rewrittenStream = new MemoryStream(updated.ToBytes());
-        Assert.True(PdfDocument.Load(new System.IO.MemoryStream(source)).AssertRewritePreserved(rewrittenStream, preservationOptions).IsPreserved);
+        Assert.True(PdfDocument.Load(new System.IO.MemoryStream(source)).AssertRewritePreserved(updated.ToBytes(), preservationOptions).IsPreserved);
 
         PdfDocument deleted = PdfDocument.Load(new System.IO.MemoryStream(source)).Edited(copy => copy.Pages.Remove(OfficePageSelector.From(2)));
         PdfRewritePreservationReport loss = PdfDocument.Load(new System.IO.MemoryStream(source)).AssessRewritePreservation(

@@ -886,7 +886,7 @@ public class CsvDocumentBasicsTests
     public void Formula_Injection_Policy_Preserves_Typed_Negative_Numbers()
     {
         using var writer = new StringWriter();
-        using (var csv = new CsvRowWriter(writer, new CsvSaveOptions {
+        using (var csv = CsvDocument.CreateWriter(writer, new CsvWriterOptions {
             NewLine = "\n",
             FormulaInjectionPolicy = CsvFormulaInjectionPolicy.Escape
         }))
@@ -917,7 +917,7 @@ public class CsvDocumentBasicsTests
     public void Formula_Injection_Policy_Escapes_Buffered_Null_Tokens()
     {
         using var writer = new StringWriter();
-        using (var csv = new CsvRowWriter(writer, new CsvSaveOptions {
+        using (var csv = CsvDocument.CreateWriter(writer, new CsvWriterOptions {
             NewLine = "\n",
             NullValue = "=NULL",
             FormulaInjectionPolicy = CsvFormulaInjectionPolicy.Escape
@@ -970,7 +970,7 @@ public class CsvDocumentBasicsTests
         var value = new DateTime(2026, 7, 15, 12, 34, 56);
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
 
-        using (var csv = new CsvRowWriter(writer, new CsvSaveOptions { DateTimeFormat = format, NewLine = "\n" }))
+        using (var csv = CsvDocument.CreateWriter(writer, new CsvWriterOptions { DateTimeFormat = format, NewLine = "\n" }))
         {
             csv.WriteRow(new[] { "Value" }, new object?[] { value });
         }
@@ -982,7 +982,7 @@ public class CsvDocumentBasicsTests
     public void Default_Writer_Quotes_Custom_Span_Formatted_Values_When_Needed()
     {
         using var writer = new StringWriter();
-        using (var csv = new CsvRowWriter(writer, new CsvSaveOptions { NewLine = "\n" }))
+        using (var csv = CsvDocument.CreateWriter(writer, new CsvWriterOptions { NewLine = "\n" }))
         {
             csv.WriteRow(new[] { "Value" }, new object?[] { new CommaSpanValue("A,B") });
         }

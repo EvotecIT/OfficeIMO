@@ -6,7 +6,7 @@ using ExcelReader.Core.Reader;
 using ExcelReader.Core.Reader.Schema;
 using OfficeIMO.Csv;
 using OfficeIMO.Data.Arrow;
-using ArrowReadOptions = OfficeIMO.Data.Arrow.ArrowReadOptions;
+using ArrowReaderOptions = OfficeIMO.Data.Arrow.ArrowReaderOptions;
 using System.Data.Common;
 using System.Globalization;
 using System.Text;
@@ -106,7 +106,7 @@ namespace OfficeIMO.Excel.ReaderComparison.Benchmarks {
             options: scenario == ArrowConversionScenario.CsvAllString
                         ? new CsvLoadOptions { HasHeaderRow = false, Header = WideHeaders }
                         : new CsvLoadOptions());
-            ArrowReadOptions options = new ArrowReadOptions {
+            ArrowReaderOptions options = new ArrowReaderOptions {
                 BatchSize = batchSize,
                 ColumnTypes = scenario == ArrowConversionScenario.CsvAllString ? StringTypes : TypedTypes,
                 ColumnNullability = new bool[scenario == ArrowConversionScenario.CsvAllString ? 8 : 4],
@@ -126,14 +126,14 @@ namespace OfficeIMO.Excel.ReaderComparison.Benchmarks {
             using MemoryStream source = new MemoryStream(_csvTyped, writable: false);
             using DbDataReader reader = CsvDocument.OpenReader(source,
             options: new CsvLoadOptions { InferSchema = true, SchemaSampleRows = 100 });
-            return ConsumeOfficeIMO(reader, new ArrowReadOptions {
+            return ConsumeOfficeIMO(reader, new ArrowReaderOptions {
                 BatchSize = Rows,
                 ColumnNullability = new bool[4],
                 TemporalUnit = TimeUnit.Microsecond
             }, validate);
         }
 
-        private long ConsumeOfficeIMO(DbDataReader reader, ArrowReadOptions options, Action<RecordBatch, int>? validate) {
+        private long ConsumeOfficeIMO(DbDataReader reader, ArrowReaderOptions options, Action<RecordBatch, int>? validate) {
             int rows = 0, batches = 0;
             foreach (RecordBatch batch in reader.ReadArrowBatches(options)) {
                 using (batch) {

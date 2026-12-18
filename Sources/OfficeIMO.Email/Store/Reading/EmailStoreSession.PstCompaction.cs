@@ -16,7 +16,7 @@ public sealed partial class EmailStoreSession {
         if (Format != EmailStoreFormat.Pst) {
             diagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_PST_COMPACT_SOURCE_FORMAT",
-                "Verified PST compaction requires a PST source. Use ExportToPst for other store formats.",
+                "Verified PST compaction requires a PST source. Use SaveAsPst for other store formats.",
                 OfficeDiagnosticSeverity.Error,
                 destination));
         }
@@ -124,7 +124,7 @@ public sealed partial class EmailStoreSession {
             VerificationOptions = effective.VerificationOptions,
             MaxVerificationIssues = effective.MaxVerificationIssues
         };
-        EmailStorePstConversionReport conversion = ExportToPst(
+        EmailStorePstConversionReport conversion = SaveAsPst(
             plan.DestinationPath, conversionOptions, cancellationToken);
         return new EmailStorePstCompactionReport(plan, conversion);
     }

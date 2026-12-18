@@ -14,12 +14,15 @@ public sealed class TomlWriterOptions : OfficeOutputOptions {
     /// <summary>Gets or sets the line break: <c>"\n"</c> (the default) or <c>"\r\n"</c>.</summary>
     public string NewLine { get; set; } = "\n";
 
+    /// <summary>Keeps the destination stream or text writer open when the writer is disposed. Defaults to false.</summary>
+    public bool LeaveOpen { get; set; }
+
     /// <summary>Creates an independent copy.</summary>
     public TomlWriterOptions Clone() => (TomlWriterOptions)CloneCore();
 
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
-        var copy = new TomlWriterOptions { NewLine = NewLine };
+        var copy = new TomlWriterOptions { NewLine = NewLine, LeaveOpen = LeaveOpen };
         CopyOutputOptionsTo(copy);
         return copy;
     }
@@ -74,25 +77,36 @@ public sealed class TomlWriter : IDisposable {
 
     /// <summary>Creates a writer over a text writer.</summary>
     /// <param name="writer">The destination.</param>
-    /// <param name="options">Writer settings, or <see langword="null"/> for the defaults.</param>
-    /// <param name="leaveOpen">Whether disposing the writer leaves <paramref name="writer"/> open.</param>
-    public TomlWriter(TextWriter writer, TomlWriterOptions? options = null, bool leaveOpen = false) {
-        _writer = writer ?? throw new ArgumentNullException(nameof(writer));
-        _leaveOpen = leaveOpen;
-        _newLine = TomlWriterOptions.Snapshot(options).NewLine;
+    /// <param name="options">Writer settings, or <see langword="null"/> for the defaults. <see cref="TomlWriterOptions.LeaveOpen"/>
+    /// keeps <paramref name="writer"/> open when the writer is disposed.</param>
+#pragma warning disable RS0026 // Overloads differ by the required destination type; optional parameters stay last.
+    public TomlWriter(TextWriter writer, TomlWriterOptions? options = null)
+#pragma warning restore RS0026
+        : this(writer ?? throw new ArgumentNullException(nameof(writer)), TomlWriterOptions.Snapshot(options), ownsWriter: false) {
     }
 
     /// <summary>Creates a writer that writes UTF-8 without a byte-order mark to a stream.</summary>
     /// <param name="stream">A writable stream.</param>
-    /// <param name="options">Writer settings, or <see langword="null"/> for the defaults.</param>
-    /// <param name="leaveOpen">Whether disposing the writer leaves <paramref name="stream"/> open.</param>
-    public TomlWriter(Stream stream, TomlWriterOptions? options = null, bool leaveOpen = false)
-        : this(OpenStream(stream, TomlWriterOptions.Snapshot(options), leaveOpen), options, leaveOpen: false) {
+    /// <param name="options">Writer settings, or <see langword="null"/> for the defaults. <see cref="TomlWriterOptions.LeaveOpen"/>
+    /// keeps <paramref name="stream"/> open when the writer is disposed.</param>
+#pragma warning disable RS0026 // Overloads differ by the required destination type; optional parameters stay last.
+    public TomlWriter(Stream stream, TomlWriterOptions? options = null)
+#pragma warning restore RS0026
+        : this(TomlWriterOptions.Snapshot(options), stream) {
     }
 
-    private static StreamWriter OpenStream(Stream stream, TomlWriterOptions options, bool leaveOpen) {
+    private TomlWriter(TomlWriterOptions settings, Stream stream) : this(OpenStream(stream, settings), settings, ownsWriter: true) {
+    }
+
+    private TomlWriter(TextWriter writer, TomlWriterOptions settings, bool ownsWriter) {
+        _writer = writer;
+        _leaveOpen = !ownsWriter && settings.LeaveOpen;
+        _newLine = settings.NewLine;
+    }
+
+    private static StreamWriter OpenStream(Stream stream, TomlWriterOptions options) {
         if (stream is null) throw new ArgumentNullException(nameof(stream));
-        var limited = new OfficeLimitedWriteStream(stream, options.MaxOutputBytes, leaveOpen);
+        var limited = new OfficeLimitedWriteStream(stream, options.MaxOutputBytes, options.LeaveOpen);
         return new StreamWriter(limited, new UTF8Encoding(false), 4096, leaveOpen: false);
     }
 

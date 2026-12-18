@@ -31,7 +31,8 @@ Buffer.BlockCopy(storePrefix, 0, emlx, 0, storePrefix.Length);
 Buffer.BlockCopy(storeMessage, 0, emlx, storePrefix.Length, storeMessage.Length);
 
 using (var stream = new MemoryStream(emlx, writable: false)) {
-    EmailStoreReadResult storeResult = new EmailStoreReader(new EmailStoreReaderOptions { SourceName = "package-smoke.emlx" }).Read(stream);
+    using EmailStoreSession storeSession = EmailStoreSession.Open(stream, new EmailStoreReaderOptions { SourceName = "package-smoke.emlx" });
+    EmailStoreReadResult storeResult = storeSession.ReadAll();
     EmailDocument storeDocument = storeResult.Store.Folders.Single().Items.Single().Document;
     if (!string.Equals(storeDocument.Subject, "Packed EMLX", StringComparison.Ordinal) ||
         !string.Equals(storeDocument.Body.Text?.Trim(), "Store body", StringComparison.Ordinal)) {

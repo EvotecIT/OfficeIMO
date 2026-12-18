@@ -14,7 +14,7 @@ try
     {
         using (var asyncRows = new MemoryStream())
         {
-            using (ExcelWorkbookWriter writer = ExcelDocument.CreateWriter(format, asyncRows, leaveOpen: true))
+            using (ExcelWorkbookWriter writer = ExcelDocument.CreateWriter(asyncRows, new ExcelWriterOptions { Format = format, LeaveOpen = true }))
             {
                 await writer.WriteTableAsync("Revenue", CreateRowsAsync(), ["Region", "Revenue"],
                     static (rowWriter, row) => rowWriter.Write(row.Region).Write(row.Revenue));
@@ -45,8 +45,7 @@ try
         using (var dataReaderPackage = new MemoryStream())
         {
             using var dataReader = sales.CreateDataReader();
-            using (ExcelWorkbookWriter writer = ExcelDocument.CreateWriter(dataReaderPackage,
-                new ExcelWriterOptions { CreateTable = true, IncludeCellReferences = false, SharedStrings = false }, leaveOpen: true))
+            using (ExcelWorkbookWriter writer = ExcelDocument.CreateWriter(dataReaderPackage, new ExcelWriterOptions { CreateTable = true, IncludeCellReferences = false, SharedStrings = false, LeaveOpen = true }))
             {
                 writer.WriteTable("AotDataReader", dataReader);
             }

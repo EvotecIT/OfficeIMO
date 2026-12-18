@@ -19,7 +19,7 @@ public sealed class ArchiveCodecContractTests {
         Assert.Equal(packed.ToArray(), asyncPacked.ToArray());
 
         using var viaStream = new MemoryStream();
-        using (Stream writer = ArchiveCodec.CreateCompressionStream(viaStream, method, leaveOpen: true)) writer.Write(Content, 0, Content.Length);
+        using (Stream writer = ArchiveCodec.CreateCompressionStream(viaStream, method, new ArchiveCompressionOptions { LeaveOpen = true })) writer.Write(Content, 0, Content.Length);
         Assert.Equal(packed.ToArray(), viaStream.ToArray());
 
         var options = new ArchiveDecompressionOptions { Method = method == ArchiveCompression.Brotli ? method : null };

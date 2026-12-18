@@ -228,7 +228,7 @@ public sealed partial class CsvDocument : IOfficeDocument
 
     /// <summary>
     /// Writes an open data reader to a CSV stream. A stream that can seek holds only this CSV afterwards and is rewound; when the
-    /// write fails or is canceled it keeps its old content. Use <see cref="CsvRowWriter.CreateStream"/> to add rows to a stream.
+    /// write fails or is canceled it keeps its old content. Use <see cref="CreateWriter(Stream, CsvWriterOptions?)"/> to add rows to a stream.
     /// </summary>
     /// <param name="destination">Writable destination stream.</param>
     /// <param name="reader">Open data reader positioned before the first row.</param>

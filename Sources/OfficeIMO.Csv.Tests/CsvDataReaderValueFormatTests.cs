@@ -21,7 +21,7 @@ public sealed class CsvDataReaderValueFormatTests {
     [InlineData("yyyy'年'MM'月'dd zzz", true, "∅")]
     public void TypedColumnsMatchObjectColumns(string? dateTimeFormat, bool useUtc, string? nullValue) {
         DataTable table = CreateTable();
-        var options = new CsvSaveOptions {
+        var options = new CsvWriterOptions {
             IncludeHeaderRow = true,
             Culture = CultureInfo.InvariantCulture,
             DateTimeFormat = dateTimeFormat,
@@ -48,7 +48,7 @@ public sealed class CsvDataReaderValueFormatTests {
         table.Columns.Add("Id", typeof(int));
         table.Rows.Add(1);
         table.Rows.Add(2);
-        var options = new CsvSaveOptions {
+        var options = new CsvWriterOptions {
             IncludeHeaderRow = false,
             Culture = CultureInfo.InvariantCulture,
             NullValue = "\uD800",
@@ -80,9 +80,9 @@ public sealed class CsvDataReaderValueFormatTests {
         return table;
     }
 
-    private static string WriteText(IDataReader reader, CsvSaveOptions options) {
+    private static string WriteText(IDataReader reader, CsvWriterOptions options) {
         using var text = new StringWriter(CultureInfo.InvariantCulture);
-        using (var writer = new CsvRowWriter(text, options, leaveOpen: true)) {
+        using (var writer = CsvDocument.CreateWriter(text, CsvTestWriters.Writer(options, leaveOpen: true))) {
             writer.WriteDataReader(reader);
         }
 
@@ -90,10 +90,10 @@ public sealed class CsvDataReaderValueFormatTests {
         return text.ToString();
     }
 
-    private static byte[] WriteFile(IDataReader reader, CsvSaveOptions options) {
+    private static byte[] WriteFile(IDataReader reader, CsvWriterOptions options) {
         string path = Path.Combine(Path.GetTempPath(), "officeimo-csv-" + Guid.NewGuid().ToString("N") + ".csv");
         try {
-            using (var writer = CsvRowWriter.CreateFile(path, options, append: false)) {
+            using (var writer = CsvDocument.CreateWriter(path, options)) {
                 writer.WriteDataReader(reader);
             }
 

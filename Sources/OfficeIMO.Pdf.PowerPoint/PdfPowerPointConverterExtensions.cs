@@ -46,7 +46,7 @@ public static partial class PdfPowerPointConverterExtensions {
         PdfPowerPointExportOptions options,
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        int pageCount = document.Inspect(options: null, cancellationToken).PageCount;
+        int pageCount = document.Inspect(cancellationToken).PageCount;
         int selectedPageCount = options.ReadOptions.PageSelector?.Resolve(pageCount).Count ?? pageCount;
         cancellationToken.ThrowIfCancellationRequested();
         if (selectedPageCount > options.MaxPages) {

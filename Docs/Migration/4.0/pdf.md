@@ -941,7 +941,7 @@ string text = pdf.Read().Text;
 
 ## PDF viewing inspection
 
-`InspectForViewing(options, cancellationToken)` returns page geometry, security and the extraction permissions without decoding page content, which is what `InspectGeometryForViewing` did. `PdfDocumentViewInfo.LogicalContent` is gone; when `CanExtractContent` is true, call `Inspect()` or `Read()` for catalog facts and content.
+`InspectForViewing(cancellationToken)` returns page geometry, security and the extraction permissions without decoding page content, which is what `InspectGeometryForViewing` did. `PdfDocumentViewInfo.LogicalContent` is gone; when `CanExtractContent` is true, call `Inspect()` or `Read()` for catalog facts and content.
 
 | Before | After |
 | --- | --- |
@@ -1069,13 +1069,13 @@ pdf.AddImage(bytes, width, height, new PdfImageStyle { Alignment = OfficeAlignme
 
 ## PDF image editor queries
 
-`Extract` and `GetPlacements` take an optional page selector, optional load options and a cancellation token. `Find` takes the region, optional load options and a cancellation token. The `readOptions` parameter is now `options`.
+`Extract` and `GetPlacements` take an optional page selector and a cancellation token. `Find` takes the region and a cancellation token. Load settings come from the document: pass them to `PdfDocument.Load`.
 
 | Before | After |
 | --- | --- |
 | `pdf.Images.Placements()` | `pdf.Images.GetPlacements()` |
 | `pdf.Images.Placements(selector)` | `pdf.Images.GetPlacements(selector)` |
-| `pdf.Images.Extract(readOptions: options)` | `pdf.Images.Extract(options: options)` |
+| `pdf.Images.Extract(readOptions: options)` | `PdfDocument.Load(path, options).Images.Extract()` |
 
 ## PDF alternate text
 
@@ -1249,3 +1249,45 @@ Use `result.Value` for a defensive copy or an empty array after failure. Use `re
 ## Construct PDF lists and read output warnings
 
 Pass text or a sequence of runs to the constructor. Read warnings through `result.Report`. Link runs inherit bold and italic defaults. Null entries in a run sequence are rejected. Use `document.ExtractText(new PdfTextLayoutOptions().CropBoxOnly())` to restrict extraction to complete text spans inside the displayed page bounds.
+
+## Run PDF comparisons, repair and LTV enrichment on loaded documents
+
+Operations on an existing PDF take a loaded `PdfDocument`; open each input with `PdfDocument.Load(source, options)` to set a password, limits or parsing mode. A redline takes the old and new documents, and its default old and new names come from the file names the documents were loaded from. Long-term validation enrichment appends the DSS/VRI revision to the document in place and returns the proof; save the document to keep the result. Stream and path inputs for rewrite proof and enrichment are gone, as are the redline `OldReadOptions` and `NewReadOptions`.
+
+| Before | After |
+| --- | --- |
+| `PdfTextRedline.CompareFiles(oldPath, newPath, options)` | `PdfTextRedline.Compare(PdfDocument.Load(oldPath), PdfDocument.Load(newPath), options)` |
+| `PdfTextRedline.Compare(oldBytes, newBytes, options)` | `PdfTextRedline.Compare(PdfDocument.Load(oldBytes), PdfDocument.Load(newBytes), options)` |
+| `PdfRepairArtifact.Create(bytes, options, readOptions)` | `PdfRepairArtifact.Create(PdfDocument.Load(bytes, readOptions), options)` |
+| `PdfVisualComparer.Compare(expected, actual, options)` | `PdfDocument.Load(expected).Proof.CompareVisual(PdfDocument.Load(actual), options: options)` |
+| `pdf.Proof.CompareVisual(actualBytes, options: options, actualReadOptions: read)` | `pdf.Proof.CompareVisual(PdfDocument.Load(actualBytes, read), options: options)` |
+| `pdf.Proof.AssessRewritePreservation(rewrittenPath, options)` | `pdf.Proof.AssessRewritePreservation(PdfDocument.Load(rewrittenPath), options)` |
+| `PdfLongTermValidationEnricher.Enrich(bytes, evidence, provider, readOptions)` | `PdfDocument.Load(bytes, readOptions).Security.EnrichLongTermValidation(evidence, provider)` |
+| `await PdfLongTermValidationEnricher.FetchAndEnrichAsync(bytes, signature, provider, fetcher, readOptions, token)` | `await pdf.Security.FetchAndEnrichLongTermValidationAsync(signature, provider, fetcher, token)` |
+
+## Use document members for annotation review and page interactions
+
+Load the PDF and use `pdf.Annotations` for the review catalog, replies and review states, and `pdf.Render.Interactions(page)` for text-selection and hit regions. Replies and states change the document in place.
+
+| Before | After |
+| --- | --- |
+| `PdfAnnotationReviewCatalog.Read(bytes)` | `PdfDocument.Load(bytes).Annotations.GetReviewCatalog()` |
+| `PdfAnnotationReviewEditor.AddReply(bytes, objectNumber, text, ...)` | `pdf.Annotations.AddReply(objectNumber, text, ...)` |
+| `PdfAnnotationReviewEditor.SetState(bytes, objectNumber, state, ...)` | `pdf.Annotations.SetReviewState(objectNumber, state, ...)` |
+| `PdfPageInteractionMap.Create(bytes, page, options)` | `PdfDocument.Load(bytes).Render.Interactions(page, options)` |
+
+## PDF provenance reads with default reader settings
+
+The PDF provenance methods match the other formats: they take the bounded input and the provenance options, and size limits come from `OfficeProvenanceOptions`. To inspect a password-protected PDF, call `OfficeDocument.Inspect(path, options)` with `options.Provenance` set and the password in `options.Formats.Pdf.LoadOptions`.
+
+## PDF document operations use the settings the document was loaded with
+
+Operations on an open `PdfDocument` read it with the password, limits, parsing mode and permission policy it was loaded with; the extra `PdfLoadOptions` parameters are gone. To read with different settings, load the document again with `PdfDocument.Load(source, options)`. `Read` and `ReadForInspection` still take options, because they also choose the extraction profile and page selection.
+
+| Before | After |
+| --- | --- |
+| `pdf.TextEditor.Find(text, search, readOptions)` | `PdfDocument.Load(source, readOptions).TextEditor.Find(text, search)` |
+| `pdf.Images.Move(placement, dx, dy, readOptions: options)` | `PdfDocument.Load(source, options).Images.Move(placement, dx, dy)` |
+| `pdf.Attachments.Extract(options)` | `PdfDocument.Load(source, options).Attachments.Extract()` |
+| `pdf.Stamp.ReadWatermarks(options, token)` | `PdfDocument.Load(source, options).Stamp.ReadWatermarks(token)` |
+| `pdf.Inspect(options, token)` | `PdfDocument.Load(source, options).Inspect(token)` |

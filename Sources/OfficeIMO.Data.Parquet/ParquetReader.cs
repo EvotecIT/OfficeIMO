@@ -8,7 +8,7 @@ namespace OfficeIMO.Data.Parquet;
 public sealed class ParquetReader : DbDataReader {
     private readonly Stream _source;
     private readonly Footer _footer;
-    private readonly ParquetReadOptions _options;
+    private readonly ParquetReaderOptions _options;
     private readonly bool _leaveOpen;
     private readonly SchemaNode[] _columns;
     private readonly int[] _groups;
@@ -30,7 +30,7 @@ public sealed class ParquetReader : DbDataReader {
     private int _groupRows;
     private bool _closed;
 
-    internal ParquetReader(Stream source, Footer footer, ParquetReadOptions options, bool leaveOpen, CancellationToken token) {
+    internal ParquetReader(Stream source, Footer footer, ParquetReaderOptions options, bool leaveOpen, CancellationToken token) {
         _leaveOpen = leaveOpen;
         _source = source;
         _footer = footer;

@@ -134,7 +134,7 @@ public sealed partial class DbxStoreReaderTests {
     [Fact]
     public void ExportsACompleteUnindexedDbxMessageAfterLosingAnIndexedBody() {
         WithDestination(destination => {
-            EmailStoreSalvageReport report = new EmailStoreReader().ExportRecoverableItemsToDirectory(
+            EmailStoreSalvageReport report = new EmailStoreReader().SaveRecoverableItemsAsDirectory(
                 DamagedFixture("Inbox-lost-body-with-unindexed.dbx"), destination);
 
             Assert.Equal(EmailStoreFormat.Dbx, report.SourceFormat);

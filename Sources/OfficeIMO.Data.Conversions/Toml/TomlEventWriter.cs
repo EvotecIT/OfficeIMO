@@ -65,7 +65,9 @@ internal sealed class TomlEventWriter : DataEventWriter {
     }
 
     public TomlEventWriter(Stream output, DataConversionContext context) : base(context) {
-        _toml = new TomlWriter(output, context.Options.TomlWriter, leaveOpen: true);
+        TomlWriterOptions settings = context.Options.TomlWriter?.Clone() ?? new TomlWriterOptions();
+        settings.LeaveOpen = true;
+        _toml = new TomlWriter(output, settings);
     }
 
     private static int[] CreateKeySlots() {

@@ -1,4 +1,3 @@
-#pragma warning disable RS0026 // The bytes and document comparisons share the optional selector, options and token.
 namespace OfficeIMO.Pdf;
 
 /// <summary>Visual and structural preservation proof operations for one PDF document.</summary>
@@ -41,11 +40,6 @@ public sealed class PdfDocumentProof {
         System.Threading.CancellationToken cancellationToken = default) =>
         PdfReviewComparer.Compare(_document, actualDocument, options, cancellationToken);
 
-    /// <summary>Compares this document with PDF bytes through the managed renderer; <paramref name="selector"/> picks a shared page set.</summary>
-    public PdfVisualComparisonReport CompareVisual(byte[] actualPdf, OfficePageSelector? selector = null, PdfVisualComparisonOptions? options = null,
-        PdfLoadOptions? actualReadOptions = null, System.Threading.CancellationToken cancellationToken = default) =>
-        _document.CompareVisual(actualPdf, selector, options, actualReadOptions, cancellationToken);
-
     /// <summary>Compares this document with another PDF through the managed renderer; <paramref name="selector"/> picks a shared page set.</summary>
     public PdfVisualComparisonReport CompareVisual(PdfDocument actualDocument, OfficePageSelector? selector = null, PdfVisualComparisonOptions? options = null,
         System.Threading.CancellationToken cancellationToken = default) =>
@@ -55,33 +49,9 @@ public sealed class PdfDocumentProof {
     public PdfRewritePreservationReport AssessRewritePreservation(PdfDocument rewrittenDocument, PdfRewritePreservationOptions? options = null) =>
         _document.AssessRewritePreservation(rewrittenDocument, options);
 
-    /// <summary>Assesses structural preservation against rewritten bytes.</summary>
-    public PdfRewritePreservationReport AssessRewritePreservation(byte[] rewrittenPdf, PdfRewritePreservationOptions? options = null) =>
-        _document.AssessRewritePreservation(rewrittenPdf, options);
-
-    /// <summary>Assesses structural preservation against a rewritten stream.</summary>
-    public PdfRewritePreservationReport AssessRewritePreservation(Stream rewrittenStream, PdfRewritePreservationOptions? options = null) =>
-        _document.AssessRewritePreservation(rewrittenStream, options);
-
-    /// <summary>Assesses structural preservation against a rewritten file.</summary>
-    public PdfRewritePreservationReport AssessRewritePreservation(string rewrittenPath, PdfRewritePreservationOptions? options = null) =>
-        _document.AssessRewritePreservation(rewrittenPath, options);
-
     /// <summary>Asserts structural preservation against a rewritten document.</summary>
     public PdfRewritePreservationReport AssertRewritePreserved(PdfDocument rewrittenDocument, PdfRewritePreservationOptions? options = null) =>
         _document.AssertRewritePreserved(rewrittenDocument, options);
-
-    /// <summary>Asserts structural preservation against rewritten bytes.</summary>
-    public PdfRewritePreservationReport AssertRewritePreserved(byte[] rewrittenPdf, PdfRewritePreservationOptions? options = null) =>
-        _document.AssertRewritePreserved(rewrittenPdf, options);
-
-    /// <summary>Asserts structural preservation against a rewritten stream.</summary>
-    public PdfRewritePreservationReport AssertRewritePreserved(Stream rewrittenStream, PdfRewritePreservationOptions? options = null) =>
-        _document.AssertRewritePreserved(rewrittenStream, options);
-
-    /// <summary>Asserts structural preservation against a rewritten file.</summary>
-    public PdfRewritePreservationReport AssertRewritePreserved(string rewrittenPath, PdfRewritePreservationOptions? options = null) =>
-        _document.AssertRewritePreserved(rewrittenPath, options);
 
     /// <summary>Assesses one rewrite scenario using the default rewrite-safe expectation.</summary>
     internal PdfRewritePreservationMatrixReport AssessRewritePreservationMatrix(string id, string operation, Func<PdfDocument, PdfDocument> rewrite, PdfRewritePreservationOptions? options = null) =>

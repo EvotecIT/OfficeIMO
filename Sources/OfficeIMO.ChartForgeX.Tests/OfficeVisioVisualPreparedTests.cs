@@ -27,7 +27,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         Assert.True(edge.ResolvedRoute.Count >= 2);
         Assert.NotNull(edge.ResolvedLabelBounds);
         var options = new OfficeVisioVisualOptions { Dpi = 144, LayoutMode = OfficeVisioVisualLayoutMode.Preserve };
-        var result = jsonIngress ? artifact.ToInterchangeUtf8Json().ToVisio(options) : artifact.ToVisio(options);
+        var result = jsonIngress ? VisualArtifactInterchangeEnvelope.FromUtf8Json(artifact.ToInterchangeUtf8Json()).ToVisio(options) : artifact.ToVisio(options);
         Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == OfficeDiagnosticCodes.LayoutRecomputed ||
             item.Feature() == "computedRoute" || item.Feature() == "selfRoute");
 
@@ -93,7 +93,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         }
         var artifact = prepared.ToArtifact(sequence ? "prepared-sequence" : "prepared-flow",
             sequence ? VisualArtifactKind.Sequence : VisualArtifactKind.Flow);
-        var result = artifact.ToInterchangeUtf8Json().ToVisio(new OfficeVisioVisualOptions { UseNaturalPageSize = true });
+        var result = VisualArtifactInterchangeEnvelope.FromUtf8Json(artifact.ToInterchangeUtf8Json()).ToVisio(new OfficeVisioVisualOptions { UseNaturalPageSize = true });
         Assert.True(result.Report.AllProjectedObjectsEditable);
         Assert.Contains(result.Report.Diagnostics, item => item.Code == OfficeDiagnosticCodes.LayoutRecomputed);
         Assert.Throws<NotSupportedException>(() => artifact.ToVisio(new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Preserve }));

@@ -603,8 +603,6 @@ OfficeIMO.Html.HtmlRenderArchiveResult
 OfficeIMO.Html.HtmlRenderArchiveResult.Bytes.get -> byte[]!
 OfficeIMO.Html.HtmlRenderArchiveResult.EncodedLength.get -> long
 OfficeIMO.Html.HtmlRenderArchiveResult.Manifest.get -> OfficeIMO.Html.HtmlRenderArchiveManifest!
-OfficeIMO.Html.HtmlRenderArchiveResult.Save(System.IO.Stream! stream, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Html.HtmlRenderArchiveResult!
-OfficeIMO.Html.HtmlRenderArchiveResult.SaveAsync(System.IO.Stream! stream, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Html.HtmlRenderArchiveResult!>!
 OfficeIMO.Html.HtmlRenderBookmarkAnchor
 OfficeIMO.Html.HtmlRenderBookmarkAnchor.SemanticNodeId.get -> int
 OfficeIMO.Html.HtmlRenderBookmarkAnchor.Text.get -> string!
@@ -1952,10 +1950,6 @@ static OfficeIMO.Html.HtmlRenderCapabilityCatalog.TryGet(string? id, out OfficeI
 static OfficeIMO.Html.HtmlRenderCapabilityCatalog.TryGetProfile(string? id, out OfficeIMO.Html.HtmlCapabilityProfileManifest! profile) -> bool
 static OfficeIMO.Html.HtmlRenderCapabilityCatalog.Validate() -> System.Collections.Generic.IReadOnlyList<string!>!
 static OfficeIMO.Html.HtmlRenderDiagnosticCodes.All.get -> System.Collections.Generic.IReadOnlyList<string!>!
-static OfficeIMO.Html.HtmlRenderEngine.Execute(OfficeIMO.Html.HtmlConversionDocument! document, OfficeIMO.Html.HtmlRenderRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Html.HtmlRenderResult!
-static OfficeIMO.Html.HtmlRenderEngine.ExecuteAsync(OfficeIMO.Html.HtmlConversionDocument! document, OfficeIMO.Html.HtmlRenderRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Html.HtmlRenderResult!>!
-static OfficeIMO.Html.HtmlRenderEngine.Render(OfficeIMO.Html.HtmlConversionDocument! document, OfficeIMO.Html.HtmlRenderOptions? options = null) -> OfficeIMO.Html.HtmlRenderDocument!
-static OfficeIMO.Html.HtmlRenderEngine.RenderAsync(OfficeIMO.Html.HtmlConversionDocument! document, OfficeIMO.Html.HtmlRenderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Html.HtmlRenderDocument!>!
 static OfficeIMO.Html.HtmlRenderFontFallbackPackExtensions.UseFontFallbackPack<TOptions>(this TOptions! options, OfficeIMO.Drawing.OfficeFontFallbackPack! pack, OfficeIMO.Drawing.OfficeRenderingProfileApplyMode mode = OfficeIMO.Drawing.OfficeRenderingProfileApplyMode.Replace) -> TOptions!
 static OfficeIMO.Html.HtmlRenderHitTestOptions.DefaultMaxPathSegments.get -> int
 static OfficeIMO.Html.HtmlRenderHitTestOptions.DefaultMaxResults.get -> int
@@ -2124,3 +2118,16 @@ static OfficeIMO.Html.OfficeHtmlText.Escape(string? value) -> string!
 static OfficeIMO.Html.OfficeHtmlText.EscapeAttribute(string? value) -> string!
 static OfficeIMO.Html.OfficeHtmlText.QuoteCssString(string? value) -> string!
 virtual OfficeIMO.Html.HtmlRenderResourceResolver.Invoke(OfficeIMO.Html.HtmlRenderResourceRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<OfficeIMO.Html.HtmlResolvedResource?>!
+OfficeIMO.Html.HtmlRenderOptions.DocumentState.get -> OfficeIMO.Html.HtmlRenderDocumentState
+OfficeIMO.Html.HtmlRenderOptions.DocumentState.set -> void
+OfficeIMO.Html.HtmlRenderOptions.PageSet.get -> OfficeIMO.Html.HtmlRenderPageSet?
+OfficeIMO.Html.HtmlRenderOptions.PageSet.set -> void
+OfficeIMO.Html.HtmlRenderOptions.Profile.get -> OfficeIMO.Html.HtmlRenderIntentProfile?
+OfficeIMO.Html.HtmlRenderOptions.Profile.set -> void
+static OfficeIMO.Html.HtmlRenderEngine.Render(OfficeIMO.Html.HtmlConversionDocument! document, OfficeIMO.Html.HtmlRenderRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Html.HtmlRenderResult!
+static OfficeIMO.Html.HtmlRenderEngine.RenderAsync(OfficeIMO.Html.HtmlConversionDocument! document, OfficeIMO.Html.HtmlRenderRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Html.HtmlRenderResult!>!
+static OfficeIMO.Html.HtmlRenderOptionsFluent.DocumentState<TSelf>(this TSelf! htmlRenderOptions, OfficeIMO.Html.HtmlRenderDocumentState value) -> TSelf!
+static OfficeIMO.Html.HtmlRenderOptionsFluent.PageSet<TSelf>(this TSelf! htmlRenderOptions, OfficeIMO.Html.HtmlRenderPageSet? value) -> TSelf!
+static OfficeIMO.Html.HtmlRenderOptionsFluent.Profile<TSelf>(this TSelf! htmlRenderOptions, OfficeIMO.Html.HtmlRenderIntentProfile? value) -> TSelf!
+OfficeIMO.Html.HtmlRenderArchiveResult.Save(System.IO.Stream! stream, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Html.HtmlRenderArchiveResult.SaveAsync(System.IO.Stream! stream, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!

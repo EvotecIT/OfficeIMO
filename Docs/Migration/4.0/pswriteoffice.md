@@ -641,3 +641,16 @@ Use the new names. `Find-OfficeExcelCell` takes the pattern first; the Google co
 ## `New-OfficeVisioGallery`
 
 The command generated the sample Visio gallery rather than documents of your own. Build diagrams with `New-OfficeVisio`, or call `[OfficeIMO.Visio.VisioGallery]::Create($directory, $options)` from a script.
+
+## Excel commands no longer download workbooks
+
+Download the workbook first, then pass the file with `-Path`. `Add-OfficeExcelImage -Uri` is unchanged.
+
+```powershell
+# Before
+Import-OfficeExcel -Uri 'https://example.com/report.xlsx'
+
+# After
+Invoke-WebRequest -Uri 'https://example.com/report.xlsx' -OutFile report.xlsx
+Import-OfficeExcel -Path report.xlsx
+```

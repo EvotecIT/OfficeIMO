@@ -16,7 +16,7 @@ namespace OfficeIMO.Excel.Benchmarks;
 [MemoryDiagnoser]
 public class ExcelMultiSheetWriteBenchmarks {
     private static readonly string[] Headers = ["Name", "Id", "CreatedOn", "Amount"];
-    private static readonly ExcelWriterOptions NoTable = new() { CreateTable = false };
+    private static readonly ExcelWriterOptions NoTable = new() { CreateTable = false, LeaveOpen = true };
     private static readonly XlsxStyle LargeXlsxDateStyle = XlsxStyle.Default.With(new XlsxNumberFormat("yyyy-mm-dd"));
 
     [Params(10, 50)]
@@ -45,7 +45,7 @@ public class ExcelMultiSheetWriteBenchmarks {
     [BenchmarkCategory("case:Typed")]
     public byte[] OfficeIMO_Typed() {
         using var output = new MemoryStream();
-        using (var writer = ExcelDocument.CreateWriter(ExcelFileFormat.Xlsx, output, leaveOpen: true)) {
+        using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { CreateTable = true, LeaveOpen = true })) {
             for (int sheet = 0; sheet < SheetCount; sheet++) {
                 writer.WriteTable(SheetName(sheet), _rows, Headers,
                     static (row, value) => row.Write(value.Name).Write(value.Id).Write(value.CreatedOn).Write(value.Amount));
@@ -59,7 +59,7 @@ public class ExcelMultiSheetWriteBenchmarks {
     [BenchmarkCategory("case:TypedNoTable")]
     public byte[] OfficeIMO_TypedNoTable() {
         using var output = new MemoryStream();
-        using (var writer = ExcelDocument.CreateWriter(ExcelFileFormat.Xlsx, output, NoTable, leaveOpen: true)) {
+        using (var writer = ExcelDocument.CreateWriter(output, NoTable)) {
             for (int sheet = 0; sheet < SheetCount; sheet++) {
                 writer.WriteTable(SheetName(sheet), _rows, Headers,
                     static (row, value) => row.Write(value.Name).Write(value.Id).Write(value.CreatedOn).Write(value.Amount));

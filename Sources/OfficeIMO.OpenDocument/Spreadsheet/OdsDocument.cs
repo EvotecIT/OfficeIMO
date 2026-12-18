@@ -10,18 +10,23 @@ public sealed partial class OdsDocument : OdfDocument {
     }
 
     /// <summary>Creates an empty ODF 1.4 spreadsheet.</summary>
-    public static OdsDocument Create() => new OdsDocument(OdfPackage.Create(OdfDocumentKind.Spreadsheet), null);
+    /// <param name="options">Creation settings, or <see langword="null"/> for ODF 1.4.</param>
+    public static OdsDocument Create(OdfCreateOptions? options = null) => new OdsDocument(OdfPackage.Create(OdfDocumentKind.Spreadsheet, (options ?? new OdfCreateOptions()).Version), null);
 
     /// <summary>Creates a document bound to a writable, seekable stream. Saving replaces its contents and leaves it open.</summary>
-    public static OdsDocument Create(System.IO.Stream stream) {
+    /// <param name="stream">The destination that saving replaces.</param>
+    /// <param name="options">Creation settings, or <see langword="null"/> for ODF 1.4.</param>
+    public static OdsDocument Create(System.IO.Stream stream, OdfCreateOptions? options = null) {
         global::OfficeIMO.Core.Internal.OfficeDocumentLifecycle.EnsureAssociatedDestination(stream, nameof(stream));
-        var document = Create();
+        var document = Create(options);
         document._destinationStream = stream;
         return document;
     }
 
     /// <summary>Creates an empty ODF 1.4 spreadsheet associated with a path, without writing the file. A flat XML extension saves flat XML.</summary>
-    public static OdsDocument Create(string path) => (OdsDocument)OdfDocument.CreateAt(path, OdfDocumentKind.Spreadsheet);
+    /// <param name="path">The file that saving writes; a flat XML extension saves flat XML.</param>
+    /// <param name="options">Creation settings, or <see langword="null"/> for ODF 1.4.</param>
+    public static OdsDocument Create(string path, OdfCreateOptions? options = null) => (OdsDocument)OdfDocument.CreateAt(path, OdfDocumentKind.Spreadsheet, options);
 
     /// <summary>Loads an ODS package or flat .fods document from a path.</summary>
     public new static OdsDocument Load(string path, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadDocument(OfficeLimitOwners.OpenDocument, options?.OnReport, () => {

@@ -83,7 +83,7 @@ exportedRows.Columns.Add("Enabled", typeof(bool));
 exportedRows.Rows.Add("Alice", 42.5m, new DateTime(2026, 8, 6, 14, 35, 12, DateTimeKind.Utc), true);
 using (var exportedReader = exportedRows.CreateDataReader())
 using (var exportedText = new StringWriter(CultureInfo.InvariantCulture)) {
-    using (var rowWriter = new CsvRowWriter(exportedText, new CsvSaveOptions { NewLine = "\n", DateTimeFormat = "yyyy-MM-dd HH:mm:ss" }, leaveOpen: true)) {
+    using (var rowWriter = CsvDocument.CreateWriter(exportedText, new CsvWriterOptions { NewLine = "\n", DateTimeFormat = "yyyy-MM-dd HH:mm:ss", LeaveOpen = true })) {
         rowWriter.WriteDataReader(exportedReader);
     }
     if (exportedText.ToString() != "Name,Score,Created,Enabled\nAlice,42.5,2026-08-06 14:35:12,True\n") {
@@ -93,9 +93,11 @@ using (var exportedText = new StringWriter(CultureInfo.InvariantCulture)) {
 
 using (var parallelExportedReader = exportedRows.CreateDataReader())
 using (var parallelExportedText = new StringWriter(CultureInfo.InvariantCulture)) {
-    using (var rowWriter = new CsvRowWriter(parallelExportedText, new CsvSaveOptions {
+    using (var rowWriter = CsvDocument.CreateWriter(parallelExportedText, new CsvWriterOptions {
         NewLine = "\n", DateTimeFormat = "yyyy-MM-dd HH:mm:ss",
-        ParallelProcessing = new CsvWriteParallelOptions { MaxDegreeOfParallelism = 2, BatchSize = 1 } }, leaveOpen: true)) {
+        ParallelProcessing = new CsvWriteParallelOptions { MaxDegreeOfParallelism = 2, BatchSize = 1 },
+        LeaveOpen = true
+    })) {
         rowWriter.WriteDataReader(parallelExportedReader);
     }
     if (parallelExportedText.ToString() != "Name,Score,Created,Enabled\nAlice,42.5,2026-08-06 14:35:12,True\n") {
@@ -106,7 +108,7 @@ using (var parallelExportedText = new StringWriter(CultureInfo.InvariantCulture)
 using var arrowReader = CsvDocument.OpenReader(new System.IO.StringReader("Id,Name\n1,Ada\n2,Grace\n"),
             options: new CsvLoadOptions { InferSchema = true });
 using ArrowCArrayStreamOwner arrowOwner = arrowReader.ExportArrowCStream(
-    new ArrowReadOptions { BatchSize = 1 });
+    new ArrowReaderOptions { BatchSize = 1 });
 IArrowArrayStream importedArrowStream = arrowOwner.ImportArrayStream();
 using (importedArrowStream) {
     using RecordBatch importedArrowBatch =
@@ -121,7 +123,7 @@ using (importedArrowStream) {
 using var nativeArrowReader = CsvDocument.OpenReader(new System.IO.StringReader("Id,Name\n1,Ada\n2,Grace\n"),
             options: new CsvLoadOptions { InferSchema = true });
 using ArrowCArrayStreamOwner nativeArrowOwner = nativeArrowReader.ExportArrowCStream(
-    new ArrowReadOptions { BatchSize = 1 });
+    new ArrowReaderOptions { BatchSize = 1 });
 using (ArrowCArrayStreamOwner.ArrowCArrayStreamLease nativeLease = nativeArrowOwner.AcquireLease()) {
     ConsumeArrowAbiDirectly(nativeLease.Address, expectedColumns: 2, expectedRows: 2, maximumBatchRows: 1);
 }

@@ -139,7 +139,7 @@ namespace OfficeIMO.Tests.Pdf
             Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() => document.Read()).Reason);
             Assert.Equal(OfficePasswordFailureReason.Incorrect, Assert.Throws<OfficePasswordException>(() => PdfInspector.Probe(bytes, incorrect)).Reason);
             PdfLoadOptions authorized = new PdfLoadOptions { Password = "open" };
-            Assert.True(document.PlanMutation(PdfMutationOperation.ExtractPages, options: authorized).CanExecute);
+            Assert.True(PdfDocument.Load(bytes, authorized).PlanMutation(PdfMutationOperation.ExtractPages).CanExecute);
         }
 
         [Theory]

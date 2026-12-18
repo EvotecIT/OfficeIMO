@@ -39,9 +39,10 @@ namespace OfficeIMO.Tests {
                     ["Short"] = new() { Bold = true, UnderlineStyle = OfficeTextDecorationStyle.None, BackgroundColor = OfficeColor.Yellow, NumberFormat = "0.0",
                         BottomBorder = border, Indent = 2, Locked = false },
                     ["Long"] = new() { Bold = true, BackgroundColor = OfficeColor.Yellow, NumberFormat = "0.000", BottomBorder = border }
-                }
+                },
+                LeaveOpen = true
             };
-            using (var writer = ExcelDocument.CreateWriter(output, options, leaveOpen: true)) {
+            using (var writer = ExcelDocument.CreateWriter(output, options)) {
                 writer.WriteTable("Data", new[] { 12.5 }, new[] { "Short", "Long" }, (row, value) => {
                     row.NextCellStyle("Short").Write(value);
                     row.NextCellStyle("Long").Write(value);
@@ -96,7 +97,9 @@ namespace OfficeIMO.Tests {
                 CreateTable = false
             };
 
-            using (var workbookWriter1 = ExcelDocument.CreateWriter(destination1, writeOptions1, leaveOpen: true)) {
+            writeOptions1 = writeOptions1.Clone();
+            writeOptions1.LeaveOpen = true;
+            using (var workbookWriter1 = ExcelDocument.CreateWriter(destination1, writeOptions1)) {
                 workbookWriter1.WriteTable(writeOptions1.SheetName, new[] { 1, 2 }, Headers, Write);
             }
 
@@ -110,7 +113,9 @@ namespace OfficeIMO.Tests {
                 CreateTable = false
             };
 
-            using (var workbookWriter2 = ExcelDocument.CreateWriter(destination2, writeOptions2, leaveOpen: true)) {
+            writeOptions2 = writeOptions2.Clone();
+            writeOptions2.LeaveOpen = true;
+            using (var workbookWriter2 = ExcelDocument.CreateWriter(destination2, writeOptions2)) {
                 await workbookWriter2.WriteTableAsync(writeOptions2.SheetName, Rows(), Headers, Write);
             }
 
@@ -173,7 +178,9 @@ namespace OfficeIMO.Tests {
                 CreateTable = false
             };
 
-            using (var workbookWriter3 = ExcelDocument.CreateWriter(destination3, writeOptions3, leaveOpen: true)) {
+            writeOptions3 = writeOptions3.Clone();
+            writeOptions3.LeaveOpen = true;
+            using (var workbookWriter3 = ExcelDocument.CreateWriter(destination3, writeOptions3)) {
                 workbookWriter3.WriteTable(writeOptions3.SheetName, new[] { 1 }, new[] { "Date", "Duration", "Explicit" }, (row, _) => row.Write(When).Write(TimeSpan.FromHours(30)).NextCellStyle("Amount").Write(When));
             }
 
@@ -212,7 +219,9 @@ namespace OfficeIMO.Tests {
                 CreateTable = false
             };
 
-            using (var workbookWriter4 = ExcelDocument.CreateWriter(destination4, writeOptions4, leaveOpen: true)) {
+            writeOptions4 = writeOptions4.Clone();
+            writeOptions4.LeaveOpen = true;
+            using (var workbookWriter4 = ExcelDocument.CreateWriter(destination4, writeOptions4)) {
                 result = workbookWriter4.WriteTable(writeOptions4.SheetName, source);
             }
 
@@ -245,7 +254,9 @@ namespace OfficeIMO.Tests {
                 CreateTable = false
             };
 
-            using (var workbookWriter6 = ExcelDocument.CreateWriter(destination6, writeOptions6, leaveOpen: true)) {
+            writeOptions6 = writeOptions6.Clone();
+            writeOptions6.LeaveOpen = true;
+            using (var workbookWriter6 = ExcelDocument.CreateWriter(destination6, writeOptions6)) {
                 workbookWriter6.WriteTable(writeOptions6.SheetName, Rows(), new[] { "Name", "Amount" }, (row, value) => {
                     callbacks++;
                     row.RowStyle(value == 1 ? "Emphasis" : null).Write("A").Write(value);
@@ -275,7 +286,9 @@ namespace OfficeIMO.Tests {
                     SharedStrings = false,
                     CreateTable = false
                 };
-                using (var workbookWriter7 = ExcelDocument.CreateWriter(destination7, writeOptions7, leaveOpen: true)) {
+                writeOptions7 = writeOptions7.Clone();
+                writeOptions7.LeaveOpen = true;
+                using (var workbookWriter7 = ExcelDocument.CreateWriter(destination7, writeOptions7)) {
                     await workbookWriter7.WriteTableAsync(writeOptions7.SheetName, Rows(), new[] { "A" }, (row, _) => row.Write(1));
                 }
             });
@@ -288,7 +301,9 @@ namespace OfficeIMO.Tests {
                     SharedStrings = false,
                     CreateTable = false
                 };
-                using (var workbookWriter8 = ExcelDocument.CreateWriter(destination8, writeOptions8, leaveOpen: true)) {
+                writeOptions8 = writeOptions8.Clone();
+                writeOptions8.LeaveOpen = true;
+                using (var workbookWriter8 = ExcelDocument.CreateWriter(destination8, writeOptions8)) {
                     return workbookWriter8.WriteTable(writeOptions8.SheetName, source);
                 }
             });
@@ -338,7 +353,9 @@ namespace OfficeIMO.Tests {
                     SharedStrings = false,
                     CreateTable = false
                 };
-                using (var workbookWriter9 = ExcelDocument.CreateWriter(destination9, writeOptions9, leaveOpen: true)) {
+                writeOptions9 = writeOptions9.Clone();
+                writeOptions9.LeaveOpen = true;
+                using (var workbookWriter9 = ExcelDocument.CreateWriter(destination9, writeOptions9)) {
                     return workbookWriter9.WriteTable(writeOptions9.SheetName, Rows(), Headers, (row, _) => row.Write(1));
                 }
             });
@@ -355,7 +372,9 @@ namespace OfficeIMO.Tests {
                 CreateTable = false
             };
 
-            using (var workbookWriter10 = ExcelDocument.CreateWriter(destination10, writeOptions10, leaveOpen: true)) {
+            writeOptions10 = writeOptions10.Clone();
+            writeOptions10.LeaveOpen = true;
+            using (var workbookWriter10 = ExcelDocument.CreateWriter(destination10, writeOptions10)) {
                 workbookWriter10.WriteTable(writeOptions10.SheetName, new[] { 1 }, new[] { "A", "B" }, (row, _) => {
                     Assert.Throws<KeyNotFoundException>(() => row.RowStyle("Missing"));
                     row.Write(1);
@@ -388,7 +407,9 @@ namespace OfficeIMO.Tests {
                     SharedStrings = false,
                     CreateTable = false
                 };
-                using (var workbookWriter11 = ExcelDocument.CreateWriter(destination11, writeOptions11, leaveOpen: true)) {
+                writeOptions11 = writeOptions11.Clone();
+                writeOptions11.LeaveOpen = true;
+                using (var workbookWriter11 = ExcelDocument.CreateWriter(destination11, writeOptions11)) {
                     await workbookWriter11.WriteTableAsync(writeOptions11.SheetName, AsyncRows(), new[] { "Id" }, Write, cancellation.Token);
                 }
             });
@@ -398,7 +419,9 @@ namespace OfficeIMO.Tests {
                     SharedStrings = false,
                     CreateTable = false
                 };
-                using (var workbookWriter12 = ExcelDocument.CreateWriter(destination12, writeOptions12, leaveOpen: true)) {
+                writeOptions12 = writeOptions12.Clone();
+                writeOptions12.LeaveOpen = true;
+                using (var workbookWriter12 = ExcelDocument.CreateWriter(destination12, writeOptions12)) {
                     return workbookWriter12.WriteTable(writeOptions12.SheetName, Rows(), new[] { "Id" }, Write, cancellation.Token);
                 }
             });
@@ -411,7 +434,9 @@ namespace OfficeIMO.Tests {
                 CreateTable = false
             };
 
-            using (var workbookWriter13 = ExcelDocument.CreateWriter(destination13, writeOptions13, leaveOpen: true)) {
+            writeOptions13 = writeOptions13.Clone();
+            writeOptions13.LeaveOpen = true;
+            using (var workbookWriter13 = ExcelDocument.CreateWriter(destination13, writeOptions13)) {
                 workbookWriter13.WriteTable(writeOptions13.SheetName, new[] { 3 }, new[] { "Id" }, (row, value) => row.Write(value));
             }
 
@@ -430,7 +455,9 @@ namespace OfficeIMO.Tests {
                     SharedStrings = false,
                     CreateTable = false
                 };
-                using (var workbookWriter14 = ExcelDocument.CreateWriter(destination14, writeOptions14, leaveOpen: true)) {
+                writeOptions14 = writeOptions14.Clone();
+                writeOptions14.LeaveOpen = true;
+                using (var workbookWriter14 = ExcelDocument.CreateWriter(destination14, writeOptions14)) {
                     return workbookWriter14.WriteTable(writeOptions14.SheetName, new[] { 1 }, new[] { "A" }, (row, _) => row.Write(1), cancellation.Token);
                 }
             });
@@ -445,7 +472,9 @@ namespace OfficeIMO.Tests {
                 CreateTable = false
             };
 
-            using (var workbookWriter15 = ExcelDocument.CreateWriter(destination15, writeOptions15, leaveOpen: true)) {
+            writeOptions15 = writeOptions15.Clone();
+            writeOptions15.LeaveOpen = true;
+            using (var workbookWriter15 = ExcelDocument.CreateWriter(destination15, writeOptions15)) {
                 workbookWriter15.WriteTable(writeOptions15.SheetName, Rows(), new[] { "A" }, (row, _) => row.Write(1));
             }
 
@@ -469,7 +498,9 @@ namespace OfficeIMO.Tests {
                 CreateTable = false
             };
 
-            using (var workbookWriter16 = ExcelDocument.CreateWriter(destination16, writeOptions16, leaveOpen: true)) {
+            writeOptions16 = writeOptions16.Clone();
+            writeOptions16.LeaveOpen = true;
+            using (var workbookWriter16 = ExcelDocument.CreateWriter(destination16, writeOptions16)) {
                 workbookWriter16.WriteTable(writeOptions16.SheetName, Rows(), new[] { "Text" }, (row, _) => row.WriteUtf8("A & β"u8));
             }
 

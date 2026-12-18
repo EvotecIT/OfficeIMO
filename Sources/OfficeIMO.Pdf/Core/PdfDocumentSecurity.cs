@@ -45,11 +45,11 @@ public sealed class PdfDocumentSecurity {
         _document.ReencryptResult(currentOwnerPassword, newEncryption, cancellationToken);
 
     /// <summary>Validates signature structure, byte ranges, and object changes since readable signed revisions.</summary>
-    public PdfSignatureValidationReport ValidateSignatures(PdfLoadOptions? options = null) => _document.ValidateSignatures(options);
+    public PdfSignatureValidationReport ValidateSignatures() => _document.ValidateSignatures(null);
 
     /// <summary>Validates signatures and revision changes with caller-provided CMS, trust, timestamp, and revocation policy.</summary>
-    public PdfSignatureValidationReport ValidateSignatures(IPdfSignatureCryptographyProvider cryptographyProvider, PdfLoadOptions? options = null) =>
-        _document.ValidateSignatures(cryptographyProvider, options);
+    public PdfSignatureValidationReport ValidateSignatures(IPdfSignatureCryptographyProvider cryptographyProvider) =>
+        _document.ValidateSignatures(cryptographyProvider, null);
 
     /// <summary>Adds a signature placeholder revision to this document and returns the byte ranges to sign externally.</summary>
     public PdfExternalSignaturePreparation PrepareExternalSignature(PdfExternalSignatureOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
@@ -78,4 +78,47 @@ public sealed class PdfDocumentSecurity {
     /// </summary>
     public PdfUnsignedDerivativeResult CreateUnsignedDerivative(System.Threading.CancellationToken cancellationToken = default) =>
         _document.CreateUnsignedDerivative(cancellationToken);
+
+    /// <summary>
+    /// Appends DER-encoded validation material for one signature as a DSS/VRI revision, without changing any existing PDF
+    /// byte. Signature math and the signed-content digest must first validate through <paramref name="cryptographyProvider"/>.
+    /// </summary>
+    public PdfLongTermValidationEnrichmentResult EnrichLongTermValidation(PdfLongTermValidationEvidence evidence,
+        IPdfSignatureCryptographyProvider cryptographyProvider, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        return _document.ApplyEdit(PdfLongTermValidationEnricher.Enrich(_document.GetBytesForOperation(cancellationToken), evidence,
+            cryptographyProvider, _document.ReadOptions), nameof(EnrichLongTermValidation), cancellationToken);
+    }
+
+    /// <summary>
+    /// Resolves more validation material through a caller-owned callback and appends it together with
+    /// <paramref name="evidence"/>. Endpoint selection, HTTP transport, validation and freshness belong to the caller.
+    /// Embedding evidence does not by itself establish a complete trusted PAdES B-LT validation path.
+    /// </summary>
+    public async Task<PdfLongTermValidationEnrichmentResult> EnrichLongTermValidationAsync(PdfLongTermValidationEvidence evidence,
+        IPdfSignatureCryptographyProvider cryptographyProvider,
+        Func<PdfSignatureValidationResult, CancellationToken, Task<PdfLongTermValidationEvidence>> fetchEvidence,
+        CancellationToken cancellationToken = default) {
+        Guard.NotNull(fetchEvidence, nameof(fetchEvidence));
+        PdfLongTermValidationEnrichmentResult result = await PdfLongTermValidationEnricher.EnrichAsync(
+            _document.GetBytesForOperation(cancellationToken), evidence, cryptographyProvider, fetchEvidence,
+            _document.ReadOptions, cancellationToken).ConfigureAwait(false);
+        return _document.ApplyEdit(result, nameof(EnrichLongTermValidationAsync), cancellationToken);
+    }
+
+    /// <summary>
+    /// Fetches OCSP responses or CRLs for the signer and signature time-stamp authority paths of one signature and
+    /// appends them, with the certificates of those paths, as a DSS/VRI revision for PAdES B-LT. Pass a document
+    /// time-stamp's object number to gather data for its authority before adding the next time-stamp. Validating the
+    /// result reports the level actually reached; fetch problems are in
+    /// <see cref="PdfLongTermValidationEnrichmentResult.FetchFindings"/>.
+    /// </summary>
+    public async Task<PdfLongTermValidationEnrichmentResult> FetchAndEnrichLongTermValidationAsync(int signatureObjectNumber,
+        PdfCmsSignatureCryptographyProvider cryptographyProvider, OfficeIMO.Security.ICertificateRevocationFetcher fetcher,
+        CancellationToken cancellationToken = default) {
+        PdfLongTermValidationEnrichmentResult result = await PdfLongTermValidationEnricher.FetchAndEnrichAsync(
+            _document.GetBytesForOperation(cancellationToken), signatureObjectNumber, cryptographyProvider, fetcher,
+            _document.ReadOptions, cancellationToken).ConfigureAwait(false);
+        return _document.ApplyEdit(result, nameof(FetchAndEnrichLongTermValidationAsync), cancellationToken);
+    }
 }

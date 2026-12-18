@@ -10,11 +10,10 @@ public sealed class PdfDocumentImageEditor {
 
     /// <summary>Extracts unique embedded image XObjects in page order, from every page or from the selected pages in selector order.</summary>
     /// <param name="pages">Optional document-relative page selector. Null extracts images from every page.</param>
-    /// <param name="options">Optional read options. Null uses the document read options.</param>
     /// <param name="cancellationToken">Cancels the extraction before it starts.</param>
-    public IReadOnlyList<PdfExtractedImage> Extract(OfficePageSelector? pages = null, PdfLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public IReadOnlyList<PdfExtractedImage> Extract(OfficePageSelector? pages = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
-        return pages == null ? _document.Reader.Images(options) : _document.Reader.Images(pages, options);
+        return pages == null ? _document.Reader.Images(null) : _document.Reader.Images(pages, null);
     }
 
     /// <summary>Visits each embedded image without retaining all extracted payloads.</summary>
@@ -28,9 +27,11 @@ public sealed class PdfDocumentImageEditor {
 
     /// <summary>Returns image placement invocations in page paint order, from every page or from the selected pages in selector order.</summary>
     /// <param name="pages">Optional document-relative page selector. Null returns placements from every page.</param>
-    /// <param name="options">Optional read options. Null uses the document read options.</param>
     /// <param name="cancellationToken">Cancels the inspection.</param>
-    public IReadOnlyList<PdfImagePlacement> GetPlacements(OfficePageSelector? pages = null, PdfLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public IReadOnlyList<PdfImagePlacement> GetPlacements(OfficePageSelector? pages = null, CancellationToken cancellationToken = default) =>
+        GetPlacements(pages, _document.ReadOptions, cancellationToken);
+
+    private IReadOnlyList<PdfImagePlacement> GetPlacements(OfficePageSelector? pages, PdfLoadOptions? options, CancellationToken cancellationToken) {
         PdfLoadOptions effective = options ?? _document.ReadOptions;
         if (pages == null) return GetAllPlacements(effective, cancellationToken);
         int pageCount = _document.GetReadDocument(effective, cancellationToken).Pages.Count;
@@ -49,46 +50,45 @@ public sealed class PdfDocumentImageEditor {
         _document.TryOperation(
             "Extract image placements",
             PdfPreflightCapability.ExtractImages,
-            () => GetPlacements(options: readOptions),
+            () => GetPlacements(null, readOptions, default),
             readOptions ?? _document.ReadOptions);
 
     /// <summary>Returns image placements whose page-space bounds intersect a region.</summary>
     /// <param name="region">Page region to intersect.</param>
-    /// <param name="options">Optional read options. Null uses the document read options.</param>
     /// <param name="cancellationToken">Cancels the search.</param>
-    public IReadOnlyList<PdfImagePlacement> Find(PdfPageRegion region, PdfLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public IReadOnlyList<PdfImagePlacement> Find(PdfPageRegion region, CancellationToken cancellationToken = default) {
         byte[] bytes = _document.GetBytesForOperation(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        return PdfImageEditor.Find(bytes, region, options ?? _document.ReadOptions);
+        return PdfImageEditor.Find(bytes, region, _document.ReadOptions);
     }
 
     /// <summary>Adds an image fitted to a page region.</summary>
-    public PdfImageEditResult Add(PdfPageRegion target, byte[] imageBytes, PdfImageEditOptions? options = null, PdfLoadOptions? readOptions = null) =>
-        Apply(input => PdfImageEditor.Add(input, target, imageBytes, options, readOptions ?? _document.ReadOptions), readOptions);
+    public PdfImageEditResult Add(PdfPageRegion target, byte[] imageBytes, PdfImageEditOptions? options = null) =>
+        Apply(input => PdfImageEditor.Add(input, target, imageBytes, options, _document.ReadOptions), _document.ReadOptions);
 
     /// <summary>Removes one exact image placement without removing text, paths, annotations, or other overlapping images.</summary>
-    public PdfImageEditResult Remove(PdfImagePlacement placement, PdfLoadOptions? readOptions = null) =>
-        Apply(input => PdfImageEditor.Remove(input, placement, readOptions ?? _document.ReadOptions), readOptions);
+    public PdfImageEditResult Remove(PdfImagePlacement placement) =>
+        Apply(input => PdfImageEditor.Remove(input, placement, _document.ReadOptions), _document.ReadOptions);
 
     /// <summary>
     /// Replaces one exact image placement while preserving portable position, size, and rotation. The selected
     /// <see cref="PdfImageEditOptions.Layer"/> controls its new relation to existing page content.
     /// </summary>
-    public PdfImageEditResult Replace(PdfImagePlacement placement, byte[] imageBytes, PdfImageEditOptions? options = null, PdfLoadOptions? readOptions = null) =>
-        Apply(input => PdfImageEditor.Replace(input, placement, imageBytes, options, readOptions ?? _document.ReadOptions), readOptions);
+    public PdfImageEditResult Replace(PdfImagePlacement placement, byte[] imageBytes, PdfImageEditOptions? options = null) =>
+        Apply(input => PdfImageEditor.Replace(input, placement, imageBytes, options, _document.ReadOptions), _document.ReadOptions);
 
     /// <summary>
     /// Moves one exact image placement by a PDF user-space offset. The source payload, portable size, and rotation
     /// are preserved; the selected <see cref="PdfImageEditOptions.Layer"/> controls its new page-content layer.
     /// </summary>
-    public PdfImageEditResult Move(PdfImagePlacement placement, double deltaX, double deltaY, PdfImageEditOptions? options = null, PdfLoadOptions? readOptions = null) =>
-        Apply(input => PdfImageEditor.Move(input, placement, deltaX, deltaY, options, readOptions ?? _document.ReadOptions), readOptions);
+    public PdfImageEditResult Move(PdfImagePlacement placement, double deltaX, double deltaY, PdfImageEditOptions? options = null) =>
+        Apply(input => PdfImageEditor.Move(input, placement, deltaX, deltaY, options, _document.ReadOptions), _document.ReadOptions);
 
     /// <summary>Scales an image proportionally around its center and translates that center in PDF user space.</summary>
     /// <remarks>Preserves the source payload and portable rotation. Clipped or non-portable placements are rejected by the same checks as movement.</remarks>
     public PdfImageEditResult Transform(PdfImagePlacement placement, double deltaX, double deltaY, double scale,
-        PdfImageEditOptions? options = null, PdfLoadOptions? readOptions = null) =>
-        Apply(input => PdfImageEditor.Transform(input, placement, deltaX, deltaY, scale, options, readOptions ?? _document.ReadOptions), readOptions);
+        PdfImageEditOptions? options = null) =>
+        Apply(input => PdfImageEditor.Transform(input, placement, deltaX, deltaY, scale, options, _document.ReadOptions), _document.ReadOptions);
 
     private PdfImageEditResult Apply(Func<byte[], PdfImageEditor.ImageMutationResult> operation, PdfLoadOptions? readOptions) {
         PdfImageEditor.ImageMutationResult? mutation = null;

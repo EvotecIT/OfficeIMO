@@ -1,8 +1,9 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Append-only DSS/VRI enrichment output and its validation proofs.</summary>
-public sealed class PdfLongTermValidationEnrichmentResult {
+public sealed class PdfLongTermValidationEnrichmentResult : IPdfEditOutput {
     private readonly byte[] _pdf;
+    private readonly PdfLoadOptions? _outputReadOptions;
 
     internal PdfLongTermValidationEnrichmentResult(
         byte[] pdf,
@@ -13,8 +14,10 @@ public sealed class PdfLongTermValidationEnrichmentResult {
         PdfSignatureMutationReport mutationReport,
         IReadOnlyList<int> certificateObjectNumbers,
         IReadOnlyList<int> ocspObjectNumbers,
-        IReadOnlyList<int> crlObjectNumbers) {
+        IReadOnlyList<int> crlObjectNumbers,
+        PdfLoadOptions? outputReadOptions = null) {
         _pdf = (byte[])pdf.Clone();
+        _outputReadOptions = outputReadOptions;
         VriKey = vriKey;
         Evidence = evidence;
         ValidationBefore = validationBefore;
@@ -27,6 +30,10 @@ public sealed class PdfLongTermValidationEnrichmentResult {
 
     /// <summary>PDF bytes with the appended DSS/VRI revision.</summary>
     public byte[] Pdf => (byte[])_pdf.Clone();
+
+    byte[] IPdfEditOutput.PdfBytes => _pdf;
+
+    PdfLoadOptions? IPdfEditOutput.EditReadOptions => _outputReadOptions;
 
     /// <summary>Uppercase SHA-1 VRI key derived from the signature's complete hexadecimal Contents value.</summary>
     public string VriKey { get; }

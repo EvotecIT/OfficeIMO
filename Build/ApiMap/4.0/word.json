@@ -687,25 +687,7 @@
       "action": "move",
       "old": [
         "LegacyWordFormat",
-        "LegacyWordNoteKind",
-        "LegacyWordRunContent",
-        "LegacyWordImageContent",
-        "LegacyWordStyleContent",
-        "LegacyWordParagraphContent",
-        "LegacyWordNoteContent",
-        "LegacyWordResourceReference",
-        "LegacyWordContent",
-        "LegacyWordDetection",
         "LegacyWordImportOptions",
-        "LegacyWordImportResult",
-        "LegacyWordImporter",
-        "LegacyWordBlockContent",
-        "LegacyWordTableContent",
-        "LegacyWordTableRowContent",
-        "LegacyWordTableCellContent",
-        "LegacyWordHeaderFooterOccurrence",
-        "LegacyWordHeaderFooterContent",
-        "LegacyWordSectionContent",
         "LegacyDocDiagnosticSeverity",
         "LegacyDocImportDiagnostic",
         "LegacyDocCompoundFeature",
@@ -718,25 +700,7 @@
       ],
       "new": [
         "WordProcessorFormat",
-        "WordProcessorNoteKind",
-        "WordProcessorRunContent",
-        "WordProcessorImageContent",
-        "WordProcessorStyleContent",
-        "WordProcessorParagraphContent",
-        "WordProcessorNoteContent",
-        "WordProcessorResourceReference",
-        "WordProcessorContent",
-        "WordProcessorDetection",
         "WordProcessorImportOptions",
-        "WordProcessorImportResult",
-        "WordProcessorImporter",
-        "WordProcessorBlockContent",
-        "WordProcessorTableContent",
-        "WordProcessorTableRowContent",
-        "WordProcessorTableCellContent",
-        "WordProcessorHeaderFooterOccurrence",
-        "WordProcessorHeaderFooterContent",
-        "WordProcessorSectionContent",
         "DocDiagnosticSeverity",
         "DocImportDiagnostic",
         "DocCompoundFeature",
@@ -747,87 +711,15 @@
         "DocUnsupportedFeatureKind",
         "DocWriteAssessment"
       ],
-      "replacement": "Add `using OfficeIMO.Word.Legacy;`. Types for the binary Word format start with `Doc`; the importer for older word processors such as WordPerfect and WordStar starts with `WordProcessor`. Members are unchanged.",
+      "replacement": "Add `using OfficeIMO.Word.Legacy;`. Types for the binary Word format start with `Doc`; the format and options for older word processors such as WordPerfect and WordStar start with `WordProcessor`. Members are unchanged.",
       "renames": [
         {
           "old": "LegacyWordFormat",
           "new": "WordProcessorFormat"
         },
         {
-          "old": "LegacyWordNoteKind",
-          "new": "WordProcessorNoteKind"
-        },
-        {
-          "old": "LegacyWordRunContent",
-          "new": "WordProcessorRunContent"
-        },
-        {
-          "old": "LegacyWordImageContent",
-          "new": "WordProcessorImageContent"
-        },
-        {
-          "old": "LegacyWordStyleContent",
-          "new": "WordProcessorStyleContent"
-        },
-        {
-          "old": "LegacyWordParagraphContent",
-          "new": "WordProcessorParagraphContent"
-        },
-        {
-          "old": "LegacyWordNoteContent",
-          "new": "WordProcessorNoteContent"
-        },
-        {
-          "old": "LegacyWordResourceReference",
-          "new": "WordProcessorResourceReference"
-        },
-        {
-          "old": "LegacyWordContent",
-          "new": "WordProcessorContent"
-        },
-        {
-          "old": "LegacyWordDetection",
-          "new": "WordProcessorDetection"
-        },
-        {
           "old": "LegacyWordImportOptions",
           "new": "WordProcessorImportOptions"
-        },
-        {
-          "old": "LegacyWordImportResult",
-          "new": "WordProcessorImportResult"
-        },
-        {
-          "old": "LegacyWordImporter",
-          "new": "WordProcessorImporter"
-        },
-        {
-          "old": "LegacyWordBlockContent",
-          "new": "WordProcessorBlockContent"
-        },
-        {
-          "old": "LegacyWordTableContent",
-          "new": "WordProcessorTableContent"
-        },
-        {
-          "old": "LegacyWordTableRowContent",
-          "new": "WordProcessorTableRowContent"
-        },
-        {
-          "old": "LegacyWordTableCellContent",
-          "new": "WordProcessorTableCellContent"
-        },
-        {
-          "old": "LegacyWordHeaderFooterOccurrence",
-          "new": "WordProcessorHeaderFooterOccurrence"
-        },
-        {
-          "old": "LegacyWordHeaderFooterContent",
-          "new": "WordProcessorHeaderFooterContent"
-        },
-        {
-          "old": "LegacyWordSectionContent",
-          "new": "WordProcessorSectionContent"
         },
         {
           "old": "LegacyDocDiagnosticSeverity",
@@ -866,6 +758,28 @@
           "new": "DocWriteAssessment"
         }
       ]
+    },
+    {
+      "id": "legacy-word-processors-open-through-load",
+      "title": "WordPerfect, WordStar and other word-processor files open with `WordDocument.Load`",
+      "action": "merge",
+      "old": [
+        "LegacyWordImporter.Import",
+        "LegacyWordImporter.Detect",
+        "LegacyWordImportResult",
+        "LegacyWordDetection",
+        "LegacyWordContent"
+      ],
+      "new": [
+        "WordDocument.Load",
+        "WordLoadOptions.LegacyImport"
+      ],
+      "replacement": "`WordDocument.Load` recognizes WordPerfect, WordStar, Ami Pro, Lotus Word Pro, Microsoft Works, Windows Write and Word for DOS files by their content and opens them as a new document. Put the importer settings (`FormatHint`, `RequireStructured`, `Limits`, `MaxInputBytes`) on `WordLoadOptions.LegacyImport`. The import quality, detected profile and findings come back in the load report through `OnReport`, and `LossPolicy = OfficeLossPolicy.Fail` refuses a lossy import. The document is not associated with the source file, so save it to a `.docx` path. Read the text with the document's own API instead of `PlainText`; the source-level content model and metadata are no longer public.",
+      "example": {
+        "language": "csharp",
+        "before": "using LegacyWordImportResult imported = LegacyWordImporter.Import(\"archive.wpd\");\nimported.ThrowIfLoss();\nimported.Value.Save(\"archive.docx\");",
+        "after": "using WordDocument document = WordDocument.Load(\"archive.wpd\", new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail });\ndocument.Save(\"archive.docx\");"
+      }
     },
     {
       "id": "word-hyperlink-spelling",
@@ -2476,6 +2390,41 @@
         "WordEffectiveFormatting.StrikethroughStyle"
       ],
       "replacement": "Assign a string such as `\"_blank\"` or `\"reportPane\"` to `TargetFrame`. Use null to clear it. Use the plural dimension properties for row and column preferences. `GridColumnWidths` describes the logical grid. Formatted runs expose the exact underline and strike-through styles."
+    },
+    {
+      "id": "word-writer-factory",
+      "title": "`WordDocument.CreateWriter` takes stream ownership from the options",
+      "action": "change",
+      "old": [
+        "WordDocument.CreateWriter(string, WordWriterOptions?, CancellationToken)",
+        "WordDocument.CreateWriter(Stream, WordWriterOptions?, bool leaveOpen, CancellationToken)"
+      ],
+      "new": [
+        "WordDocument.CreateWriter(string, WordWriterOptions?)",
+        "WordDocument.CreateWriter(Stream, WordWriterOptions?)",
+        "WordWriterOptions.LeaveOpen"
+      ],
+      "replacement": "`leaveOpen` moves to `WordWriterOptions.LeaveOpen`. The factory no longer takes a cancellation token; pass it to the writer calls (`WriteParagraph`, `Complete` and the rest), which already accept one.",
+      "example": {
+        "language": "csharp",
+        "before": "using var writer = WordDocument.CreateWriter(stream, options, leaveOpen: true, cancellationToken);",
+        "after": "options.LeaveOpen = true;\nusing var writer = WordDocument.CreateWriter(stream, options);"
+      }
+    },
+    {
+      "id": "word-part-saves-return-reports",
+      "title": "Image and embedded document saves return a report",
+      "action": "change",
+      "old": [
+        "WordImage.Save",
+        "WordImage.SaveAsync",
+        "WordEmbeddedDocument.Save",
+        "WordEmbeddedDocument.SaveAsync"
+      ],
+      "new": [
+        "OfficeConversionReport"
+      ],
+      "replacement": "`Save` returns an `OfficeConversionReport` and `SaveAsync` a `Task<OfficeConversionReport>` instead of `void` and `Task`, like every other save. Calls that ignore the result compile unchanged; method groups passed as `Action` or `Func<Task>` need a lambda."
     }
   ]
 }

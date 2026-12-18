@@ -361,3 +361,23 @@ The file-to-file overload has an optional `fileConflict` parameter, `OfficeFileC
 ## Async images and streamed output
 
 Read `(await source.ToImagesAsync(options)).Value` for rendered images and `.Report` for diagnostics. The same pattern applies to single images. This covers DjVu, EPUB, HTML, RTF, XPS, Project views and Access report pages. Use `SaveAsImages(folder, options)` or its async form for incremental folder output. For custom processing, iterate the returned images or render bounded selections instead of passing a consumer delegate.
+
+## Manuscripts load with `BookManuscriptImporter.LoadAsync` and convert with `ToEpubAsync`
+
+Load a manuscript file with `BookManuscriptImporter.LoadAsync(path, options)` and a host-owned snapshot with `LoadAsync(stream, sourceName, options)`; the extension of `sourceName` selects the format. A loaded `WordDocument` or `MarkdownDocument` converts with `document.ToEpubAsync(options)`. The input limit and the HTML parsing settings move onto `EpubManuscriptOptions` as `MaxInputBytes` and `HtmlLoad`. `LossPolicy = OfficeLossPolicy.Fail` now refuses a lossy import on every entry point.
+
+| Before | After |
+| --- | --- |
+| `await BookManuscriptImporter.ImportFileAsync(path, options, maxInputBytes)` | `await BookManuscriptImporter.LoadAsync(path, options /* MaxInputBytes = maxInputBytes */)` |
+| `await BookManuscriptImporter.ImportBytesAsync(bytes, ".md", options, htmlOptions)` | `await BookManuscriptImporter.LoadAsync(new MemoryStream(bytes), "manuscript.md", options /* HtmlLoad = htmlOptions */)` |
+| `await BookManuscriptImporter.ImportWordAsync(document, options, htmlOptions)` | `await document.ToEpubAsync(options /* HtmlLoad = htmlOptions */)` |
+| `await BookManuscriptImporter.ImportMarkdownAsync(document, options, htmlOptions)` | `await document.ToEpubAsync(options /* HtmlLoad = htmlOptions */)` |
+
+```csharp
+// Before
+var imported = await BookManuscriptImporter.ImportBytesAsync(bytes, ".docx", new EpubManuscriptOptions(), htmlOptions);
+
+// After
+using var source = new MemoryStream(bytes, writable: false);
+var imported = await BookManuscriptImporter.LoadAsync(source, "manuscript.docx", new EpubManuscriptOptions { HtmlLoad = htmlOptions });
+```

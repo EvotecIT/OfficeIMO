@@ -19,7 +19,7 @@ public partial class Excel {
         table.Rows.Add("Łódź");
         using var source = table.CreateDataReader();
         using var output = new MemoryStream();
-        using (var writer = ExcelDocument.CreateWriter(output, leaveOpen: true)) {
+        using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { CreateTable = true, LeaveOpen = true })) {
             if (readerSource) writer.WriteTable("Data", source);
             else writer.WriteTable("Data", table);
         }

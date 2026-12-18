@@ -26,7 +26,7 @@ public sealed class HtmlTrailingEmptyPageTests {
     private static HtmlRenderDocument Print(string html) {
         var options = new HtmlRenderOptions();
         options.UseBrowserUserAgentStyles();
-        return HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+        return HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.DisplayList, options)).Document;
     }
 

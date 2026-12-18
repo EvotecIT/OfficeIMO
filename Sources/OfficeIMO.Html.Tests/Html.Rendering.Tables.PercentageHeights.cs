@@ -17,7 +17,7 @@ public sealed partial class HtmlRenderingTests {
         var options = TableGeometryOptions();
         options.PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(600D / 96D), global::OfficeIMO.OfficeLength.Inches(300D / 96D));
         options.HonorCssPageRules = false;
-        HtmlRenderDocument rendered = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
             HtmlRenderRequest.Create(profile, options: options)).Document;
 
         Assert.Single(rendered.Pages);

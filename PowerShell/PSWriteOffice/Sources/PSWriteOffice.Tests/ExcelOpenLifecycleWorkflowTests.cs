@@ -60,15 +60,6 @@ public sealed class ExcelOpenLifecycleWorkflowTests {
         } finally { Directory.Delete(root, true); }
     }
 
-    [Fact]
-    public void RemoteInputRejectsAuthoringAtBindingBeforeAnyDownload() {
-        using var runspace = Open();
-        using var shell = PowerShell.Create();
-        shell.Runspace = runspace;
-        shell.AddScript("try { Open-OfficeExcel -Uri 'https://127.0.0.1:1/report.xlsx' -Content {} -ErrorAction Stop } catch { $_.FullyQualifiedErrorId }");
-        Assert.StartsWith("AmbiguousParameterSet", Assert.IsType<string>(Assert.Single(shell.Invoke()).BaseObject));
-    }
-
     private static Runspace Open() {
         var state = InitialSessionState.CreateDefault();
         state.ImportPSModule(new[] { typeof(OpenOfficeExcelCommand).Assembly.Location });

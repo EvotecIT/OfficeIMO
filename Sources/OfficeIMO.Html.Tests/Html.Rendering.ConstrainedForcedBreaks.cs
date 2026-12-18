@@ -32,7 +32,7 @@ public sealed partial class HtmlRenderingTests {
 
         foreach (HtmlRenderIntentProfile profile in new[] {
             HtmlRenderIntentProfile.PrintPaged, HtmlRenderIntentProfile.ScreenMediaPaged }) {
-            HtmlRenderDocument rendered = HtmlRenderEngine.Execute(
+            HtmlRenderDocument rendered = HtmlRenderEngine.Render(
                 HtmlConversionDocument.Parse(FixedHeightOverflowSource(content)),
                 HtmlRenderRequest.Create(profile, HtmlRenderEncoder.DisplayList, FixedHeightOverflowOptions())).Document;
 
@@ -58,7 +58,7 @@ public sealed partial class HtmlRenderingTests {
 
         foreach (HtmlRenderIntentProfile profile in new[] {
             HtmlRenderIntentProfile.PrintPaged, HtmlRenderIntentProfile.ScreenMediaPaged }) {
-            HtmlRenderDocument rendered = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+            HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
                 HtmlRenderRequest.Create(profile, HtmlRenderEncoder.DisplayList, FixedHeightOverflowOptions())).Document;
 
             Assert.Equal(pages, rendered.Pages.Count);
@@ -87,7 +87,7 @@ public sealed partial class HtmlRenderingTests {
 
         foreach (HtmlRenderIntentProfile profile in new[] {
             HtmlRenderIntentProfile.PrintPaged, HtmlRenderIntentProfile.ScreenMediaPaged }) {
-            HtmlRenderDocument rendered = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+            HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
                 HtmlRenderRequest.Create(profile, HtmlRenderEncoder.DisplayList, FixedHeightOverflowOptions())).Document;
 
             Assert.Equal(2, rendered.Pages.Count);
@@ -116,7 +116,7 @@ public sealed partial class HtmlRenderingTests {
 
         foreach (HtmlRenderIntentProfile profile in new[] {
             HtmlRenderIntentProfile.PrintPaged, HtmlRenderIntentProfile.ScreenMediaPaged }) {
-            HtmlRenderDocument rendered = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+            HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
                 HtmlRenderRequest.Create(profile, HtmlRenderEncoder.DisplayList, FixedHeightOverflowOptions())).Document;
 
             Assert.Equal(2, rendered.Pages.Count);
@@ -145,7 +145,7 @@ public sealed partial class HtmlRenderingTests {
 
         foreach (HtmlRenderIntentProfile profile in new[] {
             HtmlRenderIntentProfile.PrintPaged, HtmlRenderIntentProfile.ScreenMediaPaged }) {
-            HtmlRenderDocument rendered = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+            HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
                 HtmlRenderRequest.Create(profile, HtmlRenderEncoder.DisplayList, FixedHeightOverflowOptions())).Document;
 
             Assert.Equal(2, rendered.Pages.Count);
@@ -170,7 +170,7 @@ public sealed partial class HtmlRenderingTests {
 
         foreach (HtmlRenderIntentProfile profile in new[] {
             HtmlRenderIntentProfile.PrintPaged, HtmlRenderIntentProfile.ScreenMediaPaged }) {
-            HtmlRenderDocument rendered = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+            HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
                 HtmlRenderRequest.Create(profile, HtmlRenderEncoder.DisplayList, FixedHeightOverflowOptions())).Document;
 
             Assert.Equal(2, rendered.Pages.Count);
@@ -191,7 +191,7 @@ public sealed partial class HtmlRenderingTests {
 
         foreach (HtmlRenderIntentProfile profile in new[] {
             HtmlRenderIntentProfile.PrintPaged, HtmlRenderIntentProfile.ScreenMediaPaged }) {
-            HtmlRenderDocument rendered = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+            HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
                 HtmlRenderRequest.Create(profile, HtmlRenderEncoder.DisplayList, FixedHeightOverflowOptions())).Document;
 
             Assert.Contains(rendered.Diagnostics,
@@ -211,7 +211,7 @@ public sealed partial class HtmlRenderingTests {
 
         foreach (HtmlRenderIntentProfile profile in new[] {
             HtmlRenderIntentProfile.PrintPaged, HtmlRenderIntentProfile.ScreenMediaPaged }) {
-            HtmlRenderDocument rendered = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+            HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
                 HtmlRenderRequest.Create(profile, HtmlRenderEncoder.DisplayList, FixedHeightOverflowOptions())).Document;
 
             Assert.Equal(2, rendered.Pages.Count);
@@ -236,7 +236,7 @@ public sealed partial class HtmlRenderingTests {
 
         foreach (HtmlRenderIntentProfile profile in new[] {
             HtmlRenderIntentProfile.PrintPaged, HtmlRenderIntentProfile.ScreenMediaPaged }) {
-            HtmlRenderDocument rendered = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+            HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
                 HtmlRenderRequest.Create(profile, HtmlRenderEncoder.DisplayList, FixedHeightOverflowOptions())).Document;
 
             Assert.Equal(2, rendered.Pages.Count);
@@ -266,7 +266,7 @@ public sealed partial class HtmlRenderingTests {
             HtmlRenderIntentProfile.PrintPaged, HtmlRenderIntentProfile.ScreenMediaPaged }) {
             HtmlRenderOptions options = FixedHeightOverflowOptions();
             options.UserAgentStyles = userAgent;
-            HtmlRenderDocument rendered = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+            HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
                 HtmlRenderRequest.Create(profile, HtmlRenderEncoder.DisplayList, options)).Document;
 
             Assert.Equal(2, rendered.Pages.Count);

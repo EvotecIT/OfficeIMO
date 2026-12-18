@@ -28,7 +28,7 @@ public sealed class ColumnWriterTests {
     [InlineData(true)]
     [InlineData(false)]
     public void WritesTheSameFileAsTheRowWriterAndCopiesReadColumns(bool useDictionary) {
-        var options = new ParquetWriteOptions { RowsPerGroup = 300, DictionaryEncoding = useDictionary };
+        var options = new ParquetWriterOptions { RowsPerGroup = 300, DictionaryEncoding = useDictionary };
         using var rowFile = new MemoryStream();
         Assert.Equal(717, ParquetFile.Write(rowFile, Enumerable.Range(0, 717), Schema, Row, options).ItemsWritten);
 
@@ -57,7 +57,7 @@ public sealed class ColumnWriterTests {
         // Columns read back as typed arrays write the same file again.
         columnFile.Position = 0;
         using var copy = new MemoryStream();
-        using (var source = ParquetFile.OpenColumns(columnFile, leaveOpen: true))
+        using (var source = ParquetFile.OpenColumns(columnFile, new ParquetReaderOptions { LeaveOpen = true }))
         using (var writer = ParquetFile.CreateColumns(copy, source.Schema, options)) {
             for (int g = 0; g < source.RowGroupCount; g++) {
                 writer.WriteColumn(source.ReadColumn<long>(g, 0));
@@ -111,7 +111,7 @@ public sealed class ColumnWriterTests {
             Assert.Equal(new long[] { rows }, reader.RowGroupRowCounts);
 
         using var sized = new MemoryStream();
-        ParquetFile.Write(sized, Enumerable.Range(0, rows), schema, Item, new ParquetWriteOptions { RowGroupBytes = 128 * 1024 });
+        ParquetFile.Write(sized, Enumerable.Range(0, rows), schema, Item, new ParquetWriterOptions { RowGroupBytes = 128 * 1024 });
         sized.Position = 0;
         using var columns = ParquetFile.OpenColumns(sized);
         long[] counts = columns.RowGroupRowCounts.ToArray();

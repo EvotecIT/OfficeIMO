@@ -15,7 +15,7 @@ internal static class ArrowDecimalValue {
             if (normalized != value) {
                 throw new InvalidDataException(
                     $"Decimal value in column {ordinal} cannot be represented exactly with Arrow scale {scale}. " +
-                    "Increase ArrowReadOptions.DecimalScale to preserve the value.");
+                    "Increase ArrowReaderOptions.DecimalScale to preserve the value.");
             }
             value = normalized;
             decimal.GetBits(value, bits);

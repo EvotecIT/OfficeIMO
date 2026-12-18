@@ -53,8 +53,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
         int committed = state.FolderItems;
         int ordinal = 0;
         var seenIds = new HashSet<string>(StringComparer.Ordinal);
-        foreach (EmailStoreItemReference reference in session.EnumerateItems(folder.Info.Key,
-                     cancellationToken: cancellationToken)) {
+        foreach (EmailStoreItemReference reference in session.EnumerateItems(EmailStoreEnumerationOptions.ForFolder(folder.Info.Key), cancellationToken)) {
             cancellationToken.ThrowIfCancellationRequested();
             if (ordinal++ < committed) {
                 seenIds.Add(reference.Id);

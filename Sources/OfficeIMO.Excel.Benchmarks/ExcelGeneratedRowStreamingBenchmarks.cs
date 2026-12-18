@@ -38,7 +38,9 @@ public class ExcelGeneratedRowStreamingBenchmarks {
                     CreateTable = false
                 };
 
-                using (var workbookWriter1 = ExcelDocument.CreateWriter(destination1, writeOptions1, leaveOpen: true)) {
+                writeOptions1 = writeOptions1.Clone();
+                writeOptions1.LeaveOpen = true;
+                using (var workbookWriter1 = ExcelDocument.CreateWriter(destination1, writeOptions1)) {
                     result = workbookWriter1.WriteTable(writeOptions1.SheetName, GenerateRows(RowCount), Headers, static (writer, row) => writer.Write(row.Id).Write(row.Amount).Write(row.CreatedOn).Write(row.Active));
                 }
 
@@ -84,7 +86,9 @@ public class ExcelGeneratedRowStreamingBenchmarks {
                     CreateTable = false
                 };
 
-                using (var workbookWriter2 = ExcelDocument.CreateWriter(destination2, writeOptions2, leaveOpen: true)) {
+                writeOptions2 = writeOptions2.Clone();
+                writeOptions2.LeaveOpen = true;
+                using (var workbookWriter2 = ExcelDocument.CreateWriter(destination2, writeOptions2)) {
                     result = workbookWriter2.WriteTableAsync(writeOptions2.SheetName, GenerateRowsAsync(RowCount), Headers, static (writer, row) => writer.Write(row.Id).Write(row.Amount).Write(row.CreatedOn).Write(row.Active)).GetAwaiter().GetResult();
                 }
 
@@ -142,7 +146,9 @@ public class ExcelGeneratedRowStreamingBenchmarks {
             CreateTable = false
         };
 
-        using (var workbookWriter3 = ExcelDocument.CreateWriter(destination3, writeOptions3, leaveOpen: true)) {
+        writeOptions3 = writeOptions3.Clone();
+        writeOptions3.LeaveOpen = true;
+        using (var workbookWriter3 = ExcelDocument.CreateWriter(destination3, writeOptions3)) {
             result = workbookWriter3.WriteTable(writeOptions3.SheetName, GenerateRows(RowCount), Headers, static (writer, row) => writer.Write(row.Id).Write(row.Amount).Write(row.CreatedOn).Write(row.Active));
         }
 
@@ -168,7 +174,9 @@ public class ExcelGeneratedRowStreamingBenchmarks {
             CreateTable = false
         };
 
-        using (var workbookWriter4 = ExcelDocument.CreateWriter(destination4, writeOptions4, leaveOpen: true)) {
+        writeOptions4 = writeOptions4.Clone();
+        writeOptions4.LeaveOpen = true;
+        using (var workbookWriter4 = ExcelDocument.CreateWriter(destination4, writeOptions4)) {
             result = await workbookWriter4.WriteTableAsync(writeOptions4.SheetName, GenerateRowsAsync(RowCount), Headers, static (writer, row) => writer.Write(row.Id).Write(row.Amount).Write(row.CreatedOn).Write(row.Active));
         }
 

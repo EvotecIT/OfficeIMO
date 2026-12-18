@@ -2091,8 +2091,6 @@ OfficeIMO.Excel.ExcelLoadOptions.PackageOptions.get -> OfficeIMO.OfficeOpenXmlPa
 OfficeIMO.Excel.ExcelLoadOptions.PackageOptions.set -> void
 OfficeIMO.Excel.ExcelLoadOptions.PackageSecurity.get -> OfficeIMO.OfficePackageSecurityOptions?
 OfficeIMO.Excel.ExcelLoadOptions.PackageSecurity.set -> void
-OfficeIMO.Excel.ExcelLoadOptions.Remote.get -> OfficeIMO.OfficeRemoteLoadOptions!
-OfficeIMO.Excel.ExcelLoadOptions.Remote.set -> void
 OfficeIMO.Excel.ExcelMutationDiagnostic.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
 OfficeIMO.Excel.ExcelMutationPlanOptions.MaxAffectedCells.get -> int
 OfficeIMO.Excel.ExcelMutationPlanOptions.MaxAffectedCells.set -> void
@@ -2522,25 +2520,6 @@ OfficeIMO.Excel.ExcelWriterOptions.IncludeHeaderRow.set -> void
 OfficeIMO.Excel.ExcelWriterOptions.SaveOptions.get -> OfficeIMO.Excel.ExcelSaveOptions!
 OfficeIMO.Excel.ExcelWriterOptions.SharedStrings.get -> bool
 OfficeIMO.Excel.ExcelWriterOptions.SharedStrings.set -> void
-OfficeIMO.Excel.Legacy.SpreadsheetCellContent
-OfficeIMO.Excel.Legacy.SpreadsheetCellContent.Alignment.get -> OfficeIMO.Excel.ExcelHorizontalAlignment?
-OfficeIMO.Excel.Legacy.SpreadsheetCellContent.CachedValue.get -> object?
-OfficeIMO.Excel.Legacy.SpreadsheetCellContent.Column.get -> int
-OfficeIMO.Excel.Legacy.SpreadsheetCellContent.Comment.get -> string?
-OfficeIMO.Excel.Legacy.SpreadsheetCellContent.Formula.get -> string?
-OfficeIMO.Excel.Legacy.SpreadsheetCellContent.NumberFormat.get -> string?
-OfficeIMO.Excel.Legacy.SpreadsheetCellContent.Row.get -> int
-OfficeIMO.Excel.Legacy.SpreadsheetCellContent.SheetName.get -> string!
-OfficeIMO.Excel.Legacy.SpreadsheetCellContent.SourceFormat.get -> byte
-OfficeIMO.Excel.Legacy.SpreadsheetChartMetadata
-OfficeIMO.Excel.Legacy.SpreadsheetChartMetadata.PayloadLength.get -> int
-OfficeIMO.Excel.Legacy.SpreadsheetChartMetadata.SheetName.get -> string!
-OfficeIMO.Excel.Legacy.SpreadsheetChartMetadata.SourceRecord.get -> string!
-OfficeIMO.Excel.Legacy.SpreadsheetDetection
-OfficeIMO.Excel.Legacy.SpreadsheetDetection.Confidence.get -> int
-OfficeIMO.Excel.Legacy.SpreadsheetDetection.Format.get -> OfficeIMO.Excel.Legacy.SpreadsheetFormat
-OfficeIMO.Excel.Legacy.SpreadsheetDetection.ProfileId.get -> string!
-OfficeIMO.Excel.Legacy.SpreadsheetDetection.Reason.get -> string!
 OfficeIMO.Excel.Legacy.SpreadsheetFormat
 OfficeIMO.Excel.Legacy.SpreadsheetFormat.Dif = 5 -> OfficeIMO.Excel.Legacy.SpreadsheetFormat
 OfficeIMO.Excel.Legacy.SpreadsheetFormat.Lotus123 = 0 -> OfficeIMO.Excel.Legacy.SpreadsheetFormat
@@ -2561,27 +2540,6 @@ OfficeIMO.Excel.Legacy.SpreadsheetImportOptions.SpreadsheetImportOptions() -> vo
 OfficeIMO.Excel.Legacy.SpreadsheetImportOptions.TextEncoding.get -> System.Text.Encoding?
 OfficeIMO.Excel.Legacy.SpreadsheetImportOptions.TextEncoding.set -> void
 OfficeIMO.Excel.Legacy.SpreadsheetImportOptionsFluent
-OfficeIMO.Excel.Legacy.SpreadsheetImportResult
-OfficeIMO.Excel.Legacy.SpreadsheetImportResult.Cells.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.Legacy.SpreadsheetCellContent!>!
-OfficeIMO.Excel.Legacy.SpreadsheetImportResult.Charts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.Legacy.SpreadsheetChartMetadata!>!
-OfficeIMO.Excel.Legacy.SpreadsheetImportResult.Detection.get -> OfficeIMO.Excel.Legacy.SpreadsheetDetection!
-OfficeIMO.Excel.Legacy.SpreadsheetImportResult.Dispose() -> void
-OfficeIMO.Excel.Legacy.SpreadsheetImportResult.HasLoss.get -> bool
-OfficeIMO.Excel.Legacy.SpreadsheetImportResult.Metadata.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
-OfficeIMO.Excel.Legacy.SpreadsheetImportResult.Names.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.Legacy.SpreadsheetNameContent!>!
-OfficeIMO.Excel.Legacy.SpreadsheetImportResult.Report.get -> OfficeIMO.Legacy.LegacyImportReport!
-OfficeIMO.Excel.Legacy.SpreadsheetImportResult.RequireValue() -> OfficeIMO.Excel.ExcelDocument!
-OfficeIMO.Excel.Legacy.SpreadsheetImportResult.ThrowIfLoss() -> void
-OfficeIMO.Excel.Legacy.SpreadsheetImportResult.Value.get -> OfficeIMO.Excel.ExcelDocument!
-OfficeIMO.Excel.Legacy.SpreadsheetImporter
-OfficeIMO.Excel.Legacy.SpreadsheetNameContent
-OfficeIMO.Excel.Legacy.SpreadsheetNameContent.FirstColumn.get -> int
-OfficeIMO.Excel.Legacy.SpreadsheetNameContent.FirstRow.get -> int
-OfficeIMO.Excel.Legacy.SpreadsheetNameContent.LastColumn.get -> int
-OfficeIMO.Excel.Legacy.SpreadsheetNameContent.LastRow.get -> int
-OfficeIMO.Excel.Legacy.SpreadsheetNameContent.Name.get -> string!
-OfficeIMO.Excel.Legacy.SpreadsheetNameContent.ProjectedName.get -> string?
-OfficeIMO.Excel.Legacy.SpreadsheetNameContent.SheetName.get -> string!
 OfficeIMO.Excel.Legacy.XlsChartPrintSize
 OfficeIMO.Excel.Legacy.XlsChartPrintSize.DefaultsUnchanged = 0 -> OfficeIMO.Excel.Legacy.XlsChartPrintSize
 OfficeIMO.Excel.Legacy.XlsChartPrintSize.DefinedInChartRecord = 3 -> OfficeIMO.Excel.Legacy.XlsChartPrintSize
@@ -3025,8 +2983,6 @@ static OfficeIMO.Excel.ExcelLoadOptionsFluent.MaxXmlDepth(this OfficeIMO.Excel.E
 static OfficeIMO.Excel.ExcelLoadOptionsFluent.MaxXmlElements(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, int value) -> OfficeIMO.Excel.ExcelLoadOptions!
 static OfficeIMO.Excel.ExcelLoadOptionsFluent.PackageOptions(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, OfficeIMO.OfficeOpenXmlPackageOptions? value) -> OfficeIMO.Excel.ExcelLoadOptions!
 static OfficeIMO.Excel.ExcelLoadOptionsFluent.PackageOptions(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, System.Action<OfficeIMO.OfficeOpenXmlPackageOptions!>! configure) -> OfficeIMO.Excel.ExcelLoadOptions!
-static OfficeIMO.Excel.ExcelLoadOptionsFluent.Remote(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, OfficeIMO.OfficeRemoteLoadOptions! value) -> OfficeIMO.Excel.ExcelLoadOptions!
-static OfficeIMO.Excel.ExcelLoadOptionsFluent.Remote(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, System.Action<OfficeIMO.OfficeRemoteLoadOptions!>! configure) -> OfficeIMO.Excel.ExcelLoadOptions!
 static OfficeIMO.Excel.ExcelMutationPlanOptionsFluent.MaxAffectedCells(this OfficeIMO.Excel.ExcelMutationPlanOptions! excelMutationPlanOptions, int value) -> OfficeIMO.Excel.ExcelMutationPlanOptions!
 static OfficeIMO.Excel.ExcelMutationPlanOptionsFluent.MaxDiagnostics(this OfficeIMO.Excel.ExcelMutationPlanOptions! excelMutationPlanOptions, int value) -> OfficeIMO.Excel.ExcelMutationPlanOptions!
 static OfficeIMO.Excel.ExcelMutationPlanOptionsFluent.MaxScannedCharacters(this OfficeIMO.Excel.ExcelMutationPlanOptions! excelMutationPlanOptions, long value) -> OfficeIMO.Excel.ExcelMutationPlanOptions!
@@ -3167,12 +3123,6 @@ static OfficeIMO.Excel.Legacy.SpreadsheetImportOptionsFluent.Limits(this OfficeI
 static OfficeIMO.Excel.Legacy.SpreadsheetImportOptionsFluent.RequireStructured(this OfficeIMO.Excel.Legacy.SpreadsheetImportOptions! spreadsheetImportOptions, bool value = true) -> OfficeIMO.Excel.Legacy.SpreadsheetImportOptions!
 static OfficeIMO.Excel.Legacy.SpreadsheetImportOptionsFluent.SourceName(this OfficeIMO.Excel.Legacy.SpreadsheetImportOptions! spreadsheetImportOptions, string? value) -> OfficeIMO.Excel.Legacy.SpreadsheetImportOptions!
 static OfficeIMO.Excel.Legacy.SpreadsheetImportOptionsFluent.TextEncoding(this OfficeIMO.Excel.Legacy.SpreadsheetImportOptions! spreadsheetImportOptions, System.Text.Encoding? value) -> OfficeIMO.Excel.Legacy.SpreadsheetImportOptions!
-static OfficeIMO.Excel.Legacy.SpreadsheetImporter.Detect(System.IO.Stream! stream, OfficeIMO.Excel.Legacy.SpreadsheetImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Legacy.SpreadsheetDetection!
-static OfficeIMO.Excel.Legacy.SpreadsheetImporter.Detect(byte[]! data, OfficeIMO.Excel.Legacy.SpreadsheetImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Legacy.SpreadsheetDetection!
-static OfficeIMO.Excel.Legacy.SpreadsheetImporter.Detect(string! path, OfficeIMO.Excel.Legacy.SpreadsheetImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Legacy.SpreadsheetDetection!
-static OfficeIMO.Excel.Legacy.SpreadsheetImporter.Import(System.IO.Stream! stream, OfficeIMO.Excel.Legacy.SpreadsheetImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Legacy.SpreadsheetImportResult!
-static OfficeIMO.Excel.Legacy.SpreadsheetImporter.Import(byte[]! data, OfficeIMO.Excel.Legacy.SpreadsheetImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Legacy.SpreadsheetImportResult!
-static OfficeIMO.Excel.Legacy.SpreadsheetImporter.Import(string! path, OfficeIMO.Excel.Legacy.SpreadsheetImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Legacy.SpreadsheetImportResult!
 static OfficeIMO.Excel.Reports.ExcelDashboardOptionsFluent.IncludeChart(this OfficeIMO.Excel.Reports.ExcelDashboardOptions! excelDashboardOptions, bool value = true) -> OfficeIMO.Excel.Reports.ExcelDashboardOptions!
 OfficeIMO.Excel.ExcelChart.SetSeriesErrorBars(int seriesIndex, OfficeIMO.OfficeChartErrorBars? errorBars) -> OfficeIMO.Excel.ExcelChart!
 OfficeIMO.Excel.ExcelChart.SetSeriesErrorBars(string! seriesName, OfficeIMO.OfficeChartErrorBars? errorBars, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
@@ -3230,6 +3180,48 @@ static OfficeIMO.Excel.ExcelConnectorFluent.StrokeWidth(this OfficeIMO.Excel.Exc
 OfficeIMO.Excel.ExcelWorkbookWriter.WriteTableAsync<T>(string! name, System.Collections.Generic.IAsyncEnumerable<T>! rows, System.Collections.Generic.IReadOnlyList<string!>! headers, System.Action<OfficeIMO.Excel.ExcelDocument.ExcelTabularRowWriter!, T>! writeRow, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Excel.ExcelDataSetImportResult!>!
 *REMOVED*OfficeIMO.Excel.ExcelWorkbookWriter.WriteTable<T>(string! name, System.Collections.Generic.IAsyncEnumerable<T>! rows, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Excel.ExcelDataSetImportResult!>!
 OfficeIMO.Excel.ExcelWorkbookWriter.WriteTableAsync<T>(string! name, System.Collections.Generic.IAsyncEnumerable<T>! rows, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Excel.ExcelDataSetImportResult!>!
+OfficeIMO.Excel.ExcelLoadOptions.LegacyImport.get -> OfficeIMO.Excel.Legacy.SpreadsheetImportOptions!
+OfficeIMO.Excel.ExcelLoadOptions.LegacyImport.set -> void
+static OfficeIMO.Excel.ExcelLoadOptionsFluent.LegacyImport(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, OfficeIMO.Excel.Legacy.SpreadsheetImportOptions! value) -> OfficeIMO.Excel.ExcelLoadOptions!
+static OfficeIMO.Excel.ExcelLoadOptionsFluent.LegacyImport(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, System.Action<OfficeIMO.Excel.Legacy.SpreadsheetImportOptions!>! configure) -> OfficeIMO.Excel.ExcelLoadOptions!
+*REMOVED*OfficeIMO.Excel.ExcelHttpLoadProgress
+*REMOVED*OfficeIMO.Excel.ExcelHttpLoadProgress.BytesRead.get -> long
+*REMOVED*OfficeIMO.Excel.ExcelHttpLoadProgress.ContentLength.get -> long?
+*REMOVED*OfficeIMO.Excel.ExcelHttpLoadProgress.ExcelHttpLoadProgress() -> void
+*REMOVED*OfficeIMO.Excel.ExcelHttpLoadProgress.ExcelHttpLoadProgress(long bytesRead, long? contentLength) -> void
+*REMOVED*OfficeIMO.Excel.ExcelLoadOptions.Progress.get -> System.IProgress<OfficeIMO.Excel.ExcelHttpLoadProgress>?
+*REMOVED*OfficeIMO.Excel.ExcelLoadOptions.Progress.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelLoadOptions.SchemePolicy.get -> OfficeIMO.Excel.ExcelUriSchemePolicy
+*REMOVED*OfficeIMO.Excel.ExcelLoadOptions.SchemePolicy.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelLoadOptions.ValidateZipHeader.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelLoadOptions.ValidateZipHeader.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelReaderOptions.Transport.get -> OfficeIMO.Excel.ExcelLoadOptions?
+*REMOVED*OfficeIMO.Excel.ExcelReaderOptions.Transport.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelUriSchemePolicy
+*REMOVED*OfficeIMO.Excel.ExcelUriSchemePolicy.HttpAndHttps = 1 -> OfficeIMO.Excel.ExcelUriSchemePolicy
+*REMOVED*OfficeIMO.Excel.ExcelUriSchemePolicy.HttpsOnly = 0 -> OfficeIMO.Excel.ExcelUriSchemePolicy
+*REMOVED*static OfficeIMO.Excel.ExcelDocument.LoadAsync(System.Uri! uri, OfficeIMO.Excel.ExcelLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Excel.ExcelDocument!>!
+*REMOVED*static OfficeIMO.Excel.ExcelDocument.OpenReaderAsync(System.Uri! uri, OfficeIMO.Excel.ExcelReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Excel.ExcelWorkbookDataReader!>!
+*REMOVED*static OfficeIMO.Excel.ExcelLoadOptionsFluent.Progress(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, System.IProgress<OfficeIMO.Excel.ExcelHttpLoadProgress>? value) -> OfficeIMO.Excel.ExcelLoadOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelLoadOptionsFluent.SchemePolicy(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, OfficeIMO.Excel.ExcelUriSchemePolicy value) -> OfficeIMO.Excel.ExcelLoadOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelLoadOptionsFluent.ValidateZipHeader(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, bool value = true) -> OfficeIMO.Excel.ExcelLoadOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelReaderOptionsFluent.Transport(this OfficeIMO.Excel.ExcelReaderOptions! excelReaderOptions, OfficeIMO.Excel.ExcelLoadOptions? value) -> OfficeIMO.Excel.ExcelReaderOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelReaderOptionsFluent.Transport(this OfficeIMO.Excel.ExcelReaderOptions! excelReaderOptions, System.Action<OfficeIMO.Excel.ExcelLoadOptions!>! configure) -> OfficeIMO.Excel.ExcelReaderOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelDocument.CreateWriter(OfficeIMO.Excel.ExcelFileFormat format, System.IO.Stream! stream, OfficeIMO.Excel.ExcelWriterOptions? options = null, OfficeIMO.OfficeTheme? theme = null, bool leaveOpen = false) -> OfficeIMO.Excel.ExcelWorkbookWriter!
+*REMOVED*static OfficeIMO.Excel.ExcelDocument.CreateWriter(OfficeIMO.Excel.ExcelFileFormat format, string! path, OfficeIMO.Excel.ExcelWriterOptions? options = null, OfficeIMO.OfficeTheme? theme = null) -> OfficeIMO.Excel.ExcelWorkbookWriter!
+*REMOVED*static OfficeIMO.Excel.ExcelDocument.CreateWriter(System.IO.Stream! stream, OfficeIMO.Excel.ExcelWriterOptions? options = null, OfficeIMO.OfficeTheme? theme = null, bool leaveOpen = false) -> OfficeIMO.Excel.ExcelWorkbookWriter!
+*REMOVED*static OfficeIMO.Excel.ExcelDocument.CreateWriter(string! path, OfficeIMO.Excel.ExcelWriterOptions? options = null, OfficeIMO.OfficeTheme? theme = null) -> OfficeIMO.Excel.ExcelWorkbookWriter!
+OfficeIMO.Excel.ExcelWriterOptions.Format.get -> OfficeIMO.Excel.ExcelFileFormat
+OfficeIMO.Excel.ExcelWriterOptions.Format.set -> void
+OfficeIMO.Excel.ExcelWriterOptions.LeaveOpen.get -> bool
+OfficeIMO.Excel.ExcelWriterOptions.LeaveOpen.set -> void
+OfficeIMO.Excel.ExcelWriterOptions.Theme.get -> OfficeIMO.OfficeTheme?
+OfficeIMO.Excel.ExcelWriterOptions.Theme.set -> void
+static OfficeIMO.Excel.ExcelDocument.CreateWriter(System.IO.Stream! stream, OfficeIMO.Excel.ExcelWriterOptions? options = null) -> OfficeIMO.Excel.ExcelWorkbookWriter!
+static OfficeIMO.Excel.ExcelDocument.CreateWriter(string! path, OfficeIMO.Excel.ExcelWriterOptions? options = null) -> OfficeIMO.Excel.ExcelWorkbookWriter!
+static OfficeIMO.Excel.ExcelWriterOptionsFluent.Format(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, OfficeIMO.Excel.ExcelFileFormat value) -> OfficeIMO.Excel.ExcelWriterOptions!
+static OfficeIMO.Excel.ExcelWriterOptionsFluent.LeaveOpen(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, bool value = true) -> OfficeIMO.Excel.ExcelWriterOptions!
+static OfficeIMO.Excel.ExcelWriterOptionsFluent.Theme(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, OfficeIMO.OfficeTheme? value) -> OfficeIMO.Excel.ExcelWriterOptions!
 *REMOVED*OfficeIMO.Excel.ExcelDocument.ReadVbaProject(OfficeIMO.OfficeVbaReadOptions? options = null) -> OfficeIMO.OfficeVbaProject?
 *REMOVED*OfficeIMO.Excel.ExcelMacroProject
 *REMOVED*OfficeIMO.Excel.ExcelMacroProject.Document.get -> OfficeIMO.Excel.ExcelDocument!

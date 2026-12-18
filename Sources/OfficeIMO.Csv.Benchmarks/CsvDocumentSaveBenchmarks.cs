@@ -18,12 +18,11 @@ public class CsvDocumentSaveBenchmarks {
     private static readonly Type[] FieldTypes = [typeof(int), typeof(string), typeof(string), typeof(bool), typeof(decimal)];
     private static readonly Encoding Utf8 = new UTF8Encoding(false, true);
     private CsvDocument _document = null!;
-    private CsvSaveOptions _options = null!;
+    private CsvWriterOptions _options = null!;
     private object?[][] _rows = [];
     private string? _directory;
     private string _file = null!, _asyncFile = null!, _rowFile = null!;
     private readonly Dictionary<string, long> _expectedOutputLengths = [];
-    private int _rowWriterBufferSize;
 
     /// <summary>Identifies the independently formatted, uncompressed output validated by setup.</summary>
     public string ExpectedCsvSha256 { get; private set; } = "";
@@ -47,12 +46,8 @@ public class CsvDocumentSaveBenchmarks {
         if (!string.IsNullOrEmpty(priority)) BenchmarkProcessorAffinity.ApplyPriority(priority);
         if (Shape is not ("Plain" or "Quoted" or "MixedJson" or "LongUnicode"))
             throw new ArgumentOutOfRangeException(nameof(Shape));
-        // Resolve the loaded build's default during setup so snapshot comparisons
-        // use identical benchmark IL while measuring newly compiled callers.
-        _rowWriterBufferSize = (int)typeof(CsvRowWriter).GetMethod(nameof(CsvRowWriter.CreateFile))!
-            .GetParameters()[3].DefaultValue!;
 
-        _options = new CsvSaveOptions {
+        _options = new CsvWriterOptions {
             NewLine = "\n", Encoding = Utf8, CompressionType = Compression,
             CompressionLevel = CompressionLevel.Fastest
         };
@@ -154,7 +149,7 @@ public class CsvDocumentSaveBenchmarks {
     [Benchmark]
     [BenchmarkCategory("library:OfficeIMO", "case:RowWriterFile")]
     public long RowWriterFile() {
-        using (var writer = CsvRowWriter.CreateFile(_rowFile, _options, bufferSize: _rowWriterBufferSize)) {
+        using (var writer = CsvDocument.CreateWriter(_rowFile, _options)) {
             using var reader = new BenchmarkArrayDataReader(Headers, _rows, FieldTypes);
             writer.WriteDataReader(reader);
         }

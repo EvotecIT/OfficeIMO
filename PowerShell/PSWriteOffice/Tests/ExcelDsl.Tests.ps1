@@ -2108,43 +2108,6 @@ Describe 'Excel DSL surface' {
         } finally {
             Close-OfficeExcel -Document $doc
         }
-
-        $server = Start-TestHttpFileServer -FilePath $path -ContentType 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' -RequestCount 8
-        try {
-            $uri = [uri] $server.Url
-
-            $remoteRows = @(Import-OfficeExcel -Uri $uri -AllowHttp -AllowPrivateNetworkAddresses -Sheet 'Data' -Range 'A1:B3')
-            $remoteRows.Count | Should -Be 2
-            $remoteRows[1].Name | Should -Be 'Beta'
-
-            $remoteRange = @(Import-OfficeExcel -Uri $uri -AllowHttp -AllowPrivateNetworkAddresses -Sheet 'Data' -Range 'A1:B3')
-            $remoteRange.Count | Should -Be 2
-            $remoteRange[0].Value | Should -Be 10
-
-            $remoteUsedRange = Import-OfficeExcel -Uri $uri -AllowHttp -AllowPrivateNetworkAddresses -Sheet 'Data' -As DataTable
-            $remoteUsedRange.Rows.Count | Should -Be 6
-
-            $remoteTables = Get-OfficeExcelTable -Uri $uri -AllowHttp -AllowPrivateNetworkAddresses | Where-Object Name -eq 'Sales'
-            $remoteTableRows = @(Import-OfficeExcel -Uri $remoteTables.Uri -AllowHttp -AllowPrivateNetworkAddresses -Table $remoteTables.Name)
-            $remoteTableRows.Count | Should -Be 2
-
-            $remoteNamed = Get-OfficeExcelNamedRange -Uri $uri -AllowHttp -AllowPrivateNetworkAddresses -Sheet 'Data' | Where-Object Name -eq 'ManualRange'
-            $remoteNamedRows = @(Import-OfficeExcel -Uri $remoteNamed.Uri -AllowHttp -AllowPrivateNetworkAddresses -Sheet $remoteNamed.Sheet -Range $remoteNamed.Range)
-            $remoteNamedRows.Count | Should -Be 2
-
-            $remoteDoc = Open-OfficeExcel -Uri $uri -AllowHttp -AllowPrivateNetworkAddresses -ReadOnly
-            try {
-                $remoteDocRows = @($remoteDoc | Import-OfficeExcel -Sheet 'Data' -Range 'A1:B3')
-                $remoteDocRows.Count | Should -Be 2
-                $remoteSummary = Get-OfficeDocumentInfo -Document $remoteDoc -Detailed
-                $remoteSummary.SheetCount | Should -Be 1
-                $remoteSummary.Details.Worksheets[0].Name | Should -Be 'Data'
-            } finally {
-                Close-OfficeExcel -Document $remoteDoc
-            }
-        } finally {
-            Stop-TestHttpFileServer -Server $server
-        }
     }
 
     It 'applies gradient fills through the thin cell command' {

@@ -89,7 +89,9 @@ public sealed partial class PdfDocument {
     /// <summary>
     /// Inspects metadata, pages, annotations, fields, and catalog-level state.
     /// </summary>
-    public PdfDocumentInfo Inspect(PdfLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public PdfDocumentInfo Inspect(CancellationToken cancellationToken = default) => Inspect(ReadOptions, cancellationToken);
+
+    internal PdfDocumentInfo Inspect(PdfLoadOptions? options, CancellationToken cancellationToken = default) {
         var snapshot = GetReadSnapshot(options, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         snapshot.Document.DemandContentExtraction("logical object");
@@ -132,7 +134,10 @@ public sealed partial class PdfDocument {
     }
 
     /// <summary>Chooses a full-rewrite, append-only, or blocked path for an existing-document mutation.</summary>
-    public PdfMutationPlan PlanMutation(PdfMutationOperation operation, IEnumerable<string>? fieldNames = null, PdfLoadOptions? options = null, PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Auto, CancellationToken cancellationToken = default) {
+    public PdfMutationPlan PlanMutation(PdfMutationOperation operation, IEnumerable<string>? fieldNames = null, PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Auto, CancellationToken cancellationToken = default) =>
+        PlanMutation(operation, fieldNames, ReadOptions, executionPreference, signatureProfile: null, cancellationToken);
+
+    internal PdfMutationPlan PlanMutation(PdfMutationOperation operation, IEnumerable<string>? fieldNames, PdfLoadOptions? options, PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Auto, CancellationToken cancellationToken = default) {
         return PlanMutation(operation, fieldNames, options, executionPreference, signatureProfile: null, cancellationToken);
     }
 
@@ -166,7 +171,9 @@ public sealed partial class PdfDocument {
     /// <summary>
     /// Analyzes which append-only mutation actions OfficeIMO.Pdf can safely attempt for this PDF.
     /// </summary>
-    public PdfAppendOnlyMutationReport AnalyzeAppendOnlyMutation(PdfLoadOptions? options = null) {
+    public PdfAppendOnlyMutationReport AnalyzeAppendOnlyMutation() => AnalyzeAppendOnlyMutation(ReadOptions);
+
+    internal PdfAppendOnlyMutationReport AnalyzeAppendOnlyMutation(PdfLoadOptions? options) {
         return PdfIncrementalUpdater.AnalyzeAppendOnlyMutation(Inspect(options).Security);
     }
 
@@ -178,10 +185,12 @@ public sealed partial class PdfDocument {
     /// Type 3/CFF substitution, ICC, pattern, annotation-appearance, blend, mask, and resource gaps
     /// tied to one registry rather than a duplicate compatibility table.
     /// </remarks>
-    /// <param name="options">Load options.</param>
     /// <param name="renderOptions">Supplies the per-page diagnostic limits.</param>
-    public PdfRenderCompatibilityReport AssessRenderCompatibility(
-        PdfLoadOptions? options = null, PdfImageExportOptions? renderOptions = null) {
+    public PdfRenderCompatibilityReport AssessRenderCompatibility(PdfImageExportOptions? renderOptions = null) =>
+        AssessRenderCompatibility(ReadOptions, renderOptions);
+
+    internal PdfRenderCompatibilityReport AssessRenderCompatibility(
+        PdfLoadOptions? options, PdfImageExportOptions? renderOptions) {
         var diagnosticOptions = (renderOptions ?? new PdfImageExportOptions()).CreateEffectiveImageExportOptions<PdfImageExportOptions>();
         var snapshot = GetReadSnapshot(options);
         var pages = new PdfRenderCompatibilityPage[snapshot.Document.Pages.Count];
@@ -199,7 +208,9 @@ public sealed partial class PdfDocument {
     /// <summary>
     /// Builds a combined PDF diagnostic report for this document.
     /// </summary>
-    public PdfDiagnosticReport Diagnostics(PdfLoadOptions? options = null) {
+    public PdfDiagnosticReport Diagnostics() => Diagnostics(ReadOptions);
+
+    internal PdfDiagnosticReport Diagnostics(PdfLoadOptions? options) {
         var snapshot = GetReportSnapshot(options, CancellationToken.None);
         snapshot.Document.DemandContentExtraction("diagnostic report");
         PdfDocumentInfo info = PdfInspector.Inspect(snapshot.Bytes, snapshot.Document);
@@ -212,8 +223,8 @@ public sealed partial class PdfDocument {
     }
 
     /// <summary>Creates a bounded debugger projection of objects, revisions, pages, resources, and content operators.</summary>
-    public PdfDebuggerReport Debug(PdfDebuggerOptions? options = null, PdfLoadOptions? readOptions = null) {
-        return PdfDebugger.Dump(GetBytesForOperation(), options, readOptions ?? ReadOptions);
+    public PdfDebuggerReport Debug(PdfDebuggerOptions? options = null) {
+        return PdfDebugger.Dump(GetBytesForOperation(), options, ReadOptions);
     }
 
     /// <summary>

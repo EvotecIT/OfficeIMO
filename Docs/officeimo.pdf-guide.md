@@ -1702,22 +1702,19 @@ Copies stay on the source pages, retain supported appearances and styles, and re
 Read reply relationships as threads, add a reply, and record a standard review state through the same annotation mutation policy used by lower-level edits:
 
 ```csharp
-byte[] source = File.ReadAllBytes("review.pdf");
-PdfAnnotationReviewCatalog review = PdfAnnotationReviewCatalog.Read(source);
+using PdfDocument pdf = PdfDocument.Load("review.pdf");
+PdfAnnotationReviewCatalog review = pdf.Annotations.GetReviewCatalog();
 int rootObjectNumber = review.Threads[0].Root.Annotation.ObjectNumber!.Value;
 
-PdfAnnotationEditResult reply = PdfAnnotationReviewEditor.AddReply(
-    source,
+pdf.Annotations.AddReply(
     rootObjectNumber,
     "Confirmed against the source record.",
     new PdfAnnotationReplyOptions { Author = "Reviewer", Subject = "Evidence" });
 
-PdfAnnotationReviewCatalog updated = PdfAnnotationReviewCatalog.Read(reply.Bytes);
+PdfAnnotationReviewCatalog updated = pdf.Annotations.GetReviewCatalog();
 int replyObjectNumber = updated.Threads[0].Root.Replies[0].Annotation.ObjectNumber!.Value;
-PdfAnnotationEditResult accepted = PdfAnnotationReviewEditor.SetState(
-    reply.Bytes,
-    replyObjectNumber,
-    PdfAnnotationReviewState.Accepted);
+pdf.Annotations.SetReviewState(replyObjectNumber, PdfAnnotationReviewState.Accepted);
+pdf.Save("review-accepted.pdf");
 ```
 
 Replies expose raw `/IRT`, `/RT`, `/State`, `/StateModel`, `/Subj`, and `/IT` metadata alongside the typed standard state. Certified documents use an append-only revision only when the signature permission model allows the annotation change. Thread construction has explicit relationship and nesting limits so hostile reply chains fail closed.
@@ -1735,8 +1732,8 @@ Lossless optimization through `document.Optimization.Apply(...)` keeps XMP packe
 Lenient parsing can persist only explicitly recovered structural defects into a normalized artifact. The result must reopen in strict mode and pass the rewrite-preservation comparison:
 
 ```csharp
-PdfRepairArtifactResult repaired = PdfRepairArtifact.Create(
-    File.ReadAllBytes("recovered-input.pdf"));
+using PdfDocument damaged = PdfDocument.Load("recovered-input.pdf");
+PdfRepairArtifactResult repaired = PdfRepairArtifact.Create(damaged);
 
 if (repaired.IsVerified) {
     File.WriteAllBytes("repaired.pdf", repaired.ToBytes());
@@ -1991,7 +1988,7 @@ Text appearances require an explicit `PdfVisibleSignatureAppearanceOptions.Font`
 
 #### Long-term validation, revocation and PAdES levels
 
-`PdfLongTermValidationEnricher.FetchAndEnrichAsync` turns a B-T signature into B-LT. It builds the signer and signature time-stamp authority paths, fetches an OCSP response (or a CRL when no responder answers) for every issued certificate, and appends the responses and path certificates as a DSS/VRI revision. Adding a document time-stamp afterwards gives B-LTA.
+`pdf.Security.FetchAndEnrichLongTermValidationAsync` turns a B-T signature into B-LT. It builds the signer and signature time-stamp authority paths, fetches an OCSP response (or a CRL when no responder answers) for every issued certificate, and appends the responses and path certificates to the document as a DSS/VRI revision. Adding a document time-stamp afterwards gives B-LTA.
 
 ```csharp
 using OfficeIMO.Pdf;
@@ -2000,16 +1997,18 @@ using OfficeIMO.Security;
 var cryptography = new PdfCmsSignatureCryptographyProvider(OfficeSecurityProvider.Default, new CmsVerificationOptions());
 using var fetcher = new CertificateRevocationFetcher();
 
-int signature = PdfDocument.Load(signedPdf).Security.ValidateSignatures(cryptography).Signatures[0].Signature.ObjectNumber;
+using PdfDocument pdf = PdfDocument.Load(signedPdf);
+int signature = pdf.Security.ValidateSignatures(cryptography).Signatures[0].Signature.ObjectNumber;
 PdfLongTermValidationEnrichmentResult longTerm =
-    await PdfLongTermValidationEnricher.FetchAndEnrichAsync(signedPdf, signature, cryptography, fetcher);
+    await pdf.Security.FetchAndEnrichLongTermValidationAsync(signature, cryptography, fetcher);
+pdf.Save("signed-lt.pdf");
 
 foreach (PdfSignatureValidationResult result in longTerm.ValidationAfter.Signatures) {
     Console.WriteLine($"{result.Signature.FieldName}: {result.PadesLevel}, revocation {result.CryptographicResult?.RevocationStatus}");
 }
 ```
 
-`CertificateRevocationFetcher` uses only http and https locations from the certificates' authority information access and CRL distribution points, limits each exchange to `Timeout` (15 seconds) and `MaxResponseBytes` (32 MiB), and caches each response until its `nextUpdate`. Those locations come from the document being processed, so loopback, private, link-local and other non-public addresses are refused unless `AllowPrivateNetworkAddresses` is set for an internal PKI. While they are refused, connections go directly to the server without a proxy. On .NET 8 and later every resolved address is checked when the connection is made; older frameworks check the resolved addresses before each request, send http requests to the checked address and rely on certificate validation to bind https connections to the host name. Fetch problems are listed in `FetchFindings`. Any `ICertificateRevocationFetcher` can replace it, and `EnrichAsync` still accepts caller-supplied evidence.
+`CertificateRevocationFetcher` uses only http and https locations from the certificates' authority information access and CRL distribution points, limits each exchange to `Timeout` (15 seconds) and `MaxResponseBytes` (32 MiB), and caches each response until its `nextUpdate`. Those locations come from the document being processed, so loopback, private, link-local and other non-public addresses are refused unless `AllowPrivateNetworkAddresses` is set for an internal PKI. While they are refused, connections go directly to the server without a proxy. On .NET 8 and later every resolved address is checked when the connection is made; older frameworks check the resolved addresses before each request, send http requests to the checked address and rely on certificate validation to bind https connections to the host name. Fetch problems are listed in `FetchFindings`. Any `ICertificateRevocationFetcher` can replace it, and `EnrichLongTermValidation` and `EnrichLongTermValidationAsync` accept caller-supplied evidence.
 
 Validation reads revocation data from the document. `PdfCmsSignatureCryptographyProvider.RevocationPolicy` chooses the source:
 
@@ -2255,7 +2254,9 @@ The standalone HTML gallery includes selected scope, totals, pair links, render 
 `PdfTextRedline` compares the text of two PDFs and returns a copy of the newer PDF with review annotations, plus every change in a format-neutral list:
 
 ```csharp
-PdfTextRedlineResult redline = PdfTextRedline.CompareFiles("contract-v1.pdf", "contract-v2.pdf");
+using PdfDocument oldPdf = PdfDocument.Load("contract-v1.pdf");
+using PdfDocument newPdf = PdfDocument.Load("contract-v2.pdf");
+PdfTextRedlineResult redline = PdfTextRedline.Compare(oldPdf, newPdf);
 File.WriteAllBytes("contract-v2.redline.pdf", redline.Pdf);
 File.WriteAllText("contract-changes.json", redline.ToJson());
 File.WriteAllText("contract-changes.html", redline.ToHtml("Contract changes"));

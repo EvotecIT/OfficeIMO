@@ -4,7 +4,10 @@ public sealed partial class PdfDocument {
     /// <summary>
     /// Reads page geometry without extracting document content or requiring copy permission.
     /// </summary>
-    public IReadOnlyList<PdfPageLayoutInfo> GetPageLayouts(PdfLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public IReadOnlyList<PdfPageLayoutInfo> GetPageLayouts(CancellationToken cancellationToken = default) =>
+        GetPageLayouts(ReadOptions, cancellationToken);
+
+    internal IReadOnlyList<PdfPageLayoutInfo> GetPageLayouts(PdfLoadOptions? options, CancellationToken cancellationToken = default) {
         PdfReadDocument document = GetReadDocument(options ?? ReadOptions, cancellationToken);
         return CreatePageLayouts(document, cancellationToken);
     }
@@ -12,7 +15,10 @@ public sealed partial class PdfDocument {
     /// <summary>
     /// Reads page geometry for printing after enforcing the authenticated document permissions.
     /// </summary>
-    public IReadOnlyList<PdfPageLayoutInfo> GetPrintablePageLayouts(PdfLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public IReadOnlyList<PdfPageLayoutInfo> GetPrintablePageLayouts(CancellationToken cancellationToken = default) =>
+        GetPrintablePageLayouts(ReadOptions, cancellationToken);
+
+    internal IReadOnlyList<PdfPageLayoutInfo> GetPrintablePageLayouts(PdfLoadOptions? options, CancellationToken cancellationToken = default) {
         PdfLoadOptions effective = PdfLoadOptions.Resolve(options ?? ReadOptions);
         PdfReadDocument document = GetReadDocument(effective, cancellationToken);
         PdfPermissionAuthorization.DemandPrinting(document.Security, effective.PermissionPolicy);

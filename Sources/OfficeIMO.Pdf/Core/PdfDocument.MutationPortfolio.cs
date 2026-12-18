@@ -6,7 +6,10 @@ public sealed partial class PdfDocument {
     /// This is a portfolio view over the existing mutation planner, not a second capability table.
     /// It explains which workflows can be offered for one input before any mutation is attempted.
     /// </remarks>
-    public PdfMutationPortfolioReport AssessMutations(IEnumerable<PdfMutationOperation>? operations = null, IEnumerable<string>? fieldNames = null, PdfLoadOptions? options = null, PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Auto, CancellationToken cancellationToken = default) {
+    public PdfMutationPortfolioReport AssessMutations(IEnumerable<PdfMutationOperation>? operations = null, IEnumerable<string>? fieldNames = null, PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Auto, CancellationToken cancellationToken = default) =>
+        AssessMutations(operations, fieldNames, ReadOptions, executionPreference, cancellationToken);
+
+    internal PdfMutationPortfolioReport AssessMutations(IEnumerable<PdfMutationOperation>? operations, IEnumerable<string>? fieldNames, PdfLoadOptions? options, PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Auto, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var requestedSet = new HashSet<PdfMutationOperation>();
         if (operations is not null) {

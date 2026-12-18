@@ -130,18 +130,17 @@ claim conformance without passing external validator evidence.
             options.PdfOptions.PdfUa(PdfComplianceProfile.PdfUa1, arguments.PdfUaLanguage);
         }
 
-        HtmlPdfRenderRequestResult conversion;
-        HtmlRenderRequest request = HtmlRenderRequest.Create(arguments.RenderProfile, HtmlRenderEncoder.Pdf, options)
-            .WithPageSet(arguments.RenderPageSet);
+        OfficeConversionResult<PdfDocument> conversion;
+        options.Profile = arguments.RenderProfile;
+        options.PageSet = arguments.RenderPageSet;
         using var inputStream = new MemoryStream(input, writable: false);
         if (arguments.ResolveInputFormat() == HtmlInputFormat.SiteBundle) {
             HtmlSiteBundle bundle = await LoadBundleInputAsync(inputStream, arguments, cancellationToken).ConfigureAwait(false);
             options.BaseUri = bundle.BaseUri;
-            request = request.WithOptions(options);
-            conversion = await bundle.RenderPdfAsync(request, cancellationToken).ConfigureAwait(false);
+            conversion = await bundle.ToPdfAsync(options, cancellationToken).ConfigureAwait(false);
         } else if (arguments.ResolveInputFormat() == HtmlInputFormat.Mhtml) {
             MhtmlDocument document = await MhtmlDocument.LoadAsync(inputStream, cancellationToken: cancellationToken).ConfigureAwait(false);
-            conversion = await document.RenderPdfAsync(request, cancellationToken).ConfigureAwait(false);
+            conversion = await document.ToPdfAsync(options, cancellationToken).ConfigureAwait(false);
         } else {
             var documentOptions = new HtmlLoadOptions {
                 BaseUri = options.BaseUri
@@ -151,7 +150,7 @@ claim conformance without passing external validator evidence.
                 inputStream,
                 documentOptions,
                 cancellationToken: cancellationToken).ConfigureAwait(false);
-            conversion = await document.RenderPdfAsync(request, cancellationToken).ConfigureAwait(false);
+            conversion = await document.ToPdfAsync(options, cancellationToken).ConfigureAwait(false);
         }
 
         PdfComplianceArtifact? complianceArtifact = complianceProfile.HasValue
@@ -243,7 +242,7 @@ claim conformance without passing external validator evidence.
             .WithOptions(options)
             .WithPageSet(arguments.RenderPageSet);
         if (bundle != null) request = bundle.CreateRenderRequest(request);
-        HtmlRenderResult retained = await HtmlRenderEngine.ExecuteAsync(htmlDocument, request, cancellationToken).ConfigureAwait(false);
+        HtmlRenderResult retained = await HtmlRenderEngine.RenderAsync(htmlDocument, request, cancellationToken).ConfigureAwait(false);
         if (inputDiagnostics.Count > 0) retained = retained.WithAdditionalDiagnostics(inputDiagnostics);
         HtmlRenderArchiveResult archive = retained.ExportArchive(new HtmlRenderArchiveOptions {
             MaxArchiveBytes = arguments.MaxArchiveBytes,
@@ -350,7 +349,7 @@ claim conformance without passing external validator evidence.
     }
 
     private static async Task SaveAsync(
-        HtmlPdfRenderRequestResult conversion,
+        OfficeConversionResult<PdfDocument> conversion,
         byte[]? exactArtifact,
         string outputPath,
         Stream standardOutput,

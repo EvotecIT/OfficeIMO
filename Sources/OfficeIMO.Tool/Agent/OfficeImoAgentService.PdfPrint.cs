@@ -18,7 +18,7 @@ internal sealed partial class OfficeImoAgentService {
         PdfDocument document = await PdfDocument.LoadAsync(stream, new PdfLoadOptions {
             Password = PdfPassword(settings), MaxInputBytes = settings.MaxInputBytes
         }, cancellationToken).ConfigureAwait(false);
-        int pageCount = document.GetPrintablePageLayouts(options: null, cancellationToken).Count;
+        int pageCount = document.GetPrintablePageLayouts(cancellationToken).Count;
         var selector = settings.Selector();
         if (selector is not null) _ = selector.Resolve(pageCount, 10_000);
         else if (pageCount > 10_000) throw new AgentUsageException("Print-plan selection is limited to 10000 pages.");

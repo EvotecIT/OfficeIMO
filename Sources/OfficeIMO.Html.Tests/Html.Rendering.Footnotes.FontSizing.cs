@@ -29,7 +29,7 @@ public sealed partial class HtmlRenderingTests {
             string html = "<style>body{margin:0;font:16px/24px Helvetica}.note{float:footnote}"
                 + ".note::footnote-marker{content:none}.note::footnote-call{" + style + "}</style>"
                 + "<p style='margin:0'>BASE<span id='note' class='note'>Note text</span> AFTER</p>";
-            HtmlRenderDocument rendered = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
+            HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html),
                 HtmlRenderRequest.Create(profile, options: new HtmlRenderOptions {
                     Margins = HtmlRenderMargins.All(0D)
                 })).Document;

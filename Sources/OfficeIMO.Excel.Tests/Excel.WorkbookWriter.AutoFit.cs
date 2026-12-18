@@ -46,7 +46,7 @@ public class StreamingAutoFitTests {
         byte[] markerBytes = Encoding.UTF8.GetBytes(marker);
         using var output = new MemoryStream();
         if (incremental) {
-            using var writer = ExcelDocument.CreateWriter(output, leaveOpen: true);
+            using var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { CreateTable = true, LeaveOpen = true });
             using var table = writer.BeginTable("Data");
             string[] headers = { "Cell" };
             object?[] row = { marker };
@@ -122,8 +122,9 @@ public class StreamingAutoFitTests {
         using var output = new MemoryStream();
         var rows = new OnePassRows();
         using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions {
-            AutoFit = true, RequireStreaming = true, SharedStrings = false, CreateTable = true
-        }, leaveOpen: true)) {
+            AutoFit = true, RequireStreaming = true, SharedStrings = false, CreateTable = true,
+            LeaveOpen = true
+        })) {
             var result = writer.WriteTable("Data", rows, new[] { "Label", "Value" },
                 (row, value) => row.Write(value).Write(12345.67m));
             Assert.Equal(3, result.RowCount);
@@ -162,9 +163,10 @@ public class StreamingAutoFitTests {
                 ["Percent"] = new() { NumberFormat = "0.0000%" },
                 ["Large"] = new() { FontSize = OfficeIMO.OfficeLength.Points(28), Bold = true }
             },
-            ColumnStyles = new Dictionary<int, string> { [2] = "Money" }
+            ColumnStyles = new Dictionary<int, string> { [2] = "Money" },
+            LeaveOpen = true
         };
-        using (var writer = ExcelDocument.CreateWriter(output, options, leaveOpen: true)) {
+        using (var writer = ExcelDocument.CreateWriter(output, options)) {
             writer.WriteTable("Styled", new[] { 1, 2 }, new[] { "Percent", "Money", "Date", "Duration", "Small", "Large", "Lines", "Boolean", "Blank" }, (row, index) => {
                 row.RowStyle(null); // Exercise column inheritance as well as explicit cell and row styles.
                 row.NextCellStyle("Percent").Write(0.123456);
@@ -213,8 +215,9 @@ public class StreamingAutoFitTests {
         bool disposed = false;
         using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions {
             AutoFit = true, SharedStrings = false, IncludeHeaderRow = headers, CreateTable = headers,
-            IncludeCellReferences = false, RequireStreaming = true
-        }, leaveOpen: true)) {
+            IncludeCellReferences = false, RequireStreaming = true,
+            LeaveOpen = true
+        })) {
             var result = await writer.WriteTableAsync("Async", Rows(), new[] { "Number", "Text" }, (row, value) => row.Write(value[0]).Write(value[1]));
             Assert.Equal(100, result.RowCount);
             Assert.Equal(headers ? "A1:B101" : "A1:B100", result.Range);
@@ -308,8 +311,9 @@ public class StreamingAutoFitTests {
         using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions {
             AutoFit = true, SharedStrings = false, CreateTable = false,
             Styles = new Dictionary<string, ExcelStyleDefinition> { ["Large"] = new() { FontSize = OfficeIMO.OfficeLength.Points(28) } },
-            DefaultRowStyle = "Large"
-        }, leaveOpen: true)) {
+            DefaultRowStyle = "Large",
+            LeaveOpen = true
+        })) {
             writer.WriteTable("Long", Enumerable.Range(0, 128), new[] { "Text" }, (row, _) => row.Write(new string('W', 1024)));
         }
         using var package = SpreadsheetDocument.Open(new MemoryStream(output.ToArray()), false);
@@ -321,7 +325,7 @@ public class StreamingAutoFitTests {
     public void Writer_AutoFitOutputFailureRemovesSpool() {
         using var output = new OfficeIMO.Tests.TestStreams.ThrowAfterBytesWriteStream(0);
         var before = new HashSet<string>(Directory.GetFiles(Path.GetTempPath(), "OfficeIMO-Excel-AutoFit-*.xml"));
-        var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { AutoFit = true, SharedStrings = false }, leaveOpen: true);
+        var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { AutoFit = true, SharedStrings = false, LeaveOpen = true });
         try {
             Assert.ThrowsAny<IOException>(() => writer.WriteTable("Fail", new[] { "value" }, new[] { "Text" }, (row, value) => row.Write(value)));
             Assert.DoesNotContain(Directory.GetFiles(Path.GetTempPath(), "OfficeIMO-Excel-AutoFit-*.xml"), path => !before.Contains(path));

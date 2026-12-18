@@ -20,7 +20,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlConversionDocument source = HtmlConversionDocument.Parse(html);
         HtmlRenderRequest request = HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.ScreenSnapshotPaged, HtmlRenderEncoder.Pdf, options);
-        HtmlRenderDocument rendered = HtmlRenderEngine.Execute(source, request).Document;
+        HtmlRenderDocument rendered = HtmlRenderEngine.Render(source, request).Document;
         PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(source.RenderPdf(request).Value.ToBytes());
 
         Assert.Contains("Go", rendered.Text, StringComparison.Ordinal);

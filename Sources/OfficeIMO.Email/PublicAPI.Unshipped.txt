@@ -2686,12 +2686,6 @@ OfficeIMO.Email.Store.EmailStoreAssociatedItemKind.Other = 0 -> OfficeIMO.Email.
 OfficeIMO.Email.Store.EmailStoreAssociatedItemKind.RuleOrganizer = 4 -> OfficeIMO.Email.Store.EmailStoreAssociatedItemKind
 OfficeIMO.Email.Store.EmailStoreAssociatedItemKind.SearchFolderDefinition = 5 -> OfficeIMO.Email.Store.EmailStoreAssociatedItemKind
 OfficeIMO.Email.Store.EmailStoreAssociatedItemKind.ViewDefinition = 3 -> OfficeIMO.Email.Store.EmailStoreAssociatedItemKind
-OfficeIMO.Email.Store.EmailStoreAsyncEnumerable<T>
-OfficeIMO.Email.Store.EmailStoreAsyncEnumerable<T>.GetAsyncEnumerator(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStoreAsyncEnumerator<T>!
-OfficeIMO.Email.Store.EmailStoreAsyncEnumerator<T>
-OfficeIMO.Email.Store.EmailStoreAsyncEnumerator<T>.Current.get -> T
-OfficeIMO.Email.Store.EmailStoreAsyncEnumerator<T>.DisposeAsync() -> System.Threading.Tasks.Task!
-OfficeIMO.Email.Store.EmailStoreAsyncEnumerator<T>.MoveNextAsync() -> System.Threading.Tasks.Task<bool>!
 OfficeIMO.Email.Store.EmailStoreCategoryDefinition
 OfficeIMO.Email.Store.EmailStoreCategoryDefinition.Color.get -> int?
 OfficeIMO.Email.Store.EmailStoreCategoryDefinition.Id.get -> System.Guid?
@@ -3703,10 +3697,6 @@ OfficeIMO.Email.Store.EmailStoreReadResult.HasErrors.get -> bool
 OfficeIMO.Email.Store.EmailStoreReadResult.Store.get -> OfficeIMO.Email.Store.EmailStore!
 OfficeIMO.Email.Store.EmailStoreReader
 OfficeIMO.Email.Store.EmailStoreReader.EmailStoreReader(OfficeIMO.Email.Store.EmailStoreReaderOptions? options = null) -> void
-OfficeIMO.Email.Store.EmailStoreReader.ExportRecoverableItemsToDirectory(System.IO.Stream! source, string! destinationDirectory, OfficeIMO.Email.Store.EmailStoreSalvageOptions? options = null, string? sourceName = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStoreSalvageReport!
-OfficeIMO.Email.Store.EmailStoreReader.ExportRecoverableItemsToDirectory(string! sourcePath, string! destinationDirectory, OfficeIMO.Email.Store.EmailStoreSalvageOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStoreSalvageReport!
-OfficeIMO.Email.Store.EmailStoreReader.Read(System.IO.Stream! stream, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStoreReadResult!
-OfficeIMO.Email.Store.EmailStoreReader.Read(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStoreReadResult!
 OfficeIMO.Email.Store.EmailStoreReaderOptions
 OfficeIMO.Email.Store.EmailStoreReaderOptions.Clone() -> OfficeIMO.Email.Store.EmailStoreReaderOptions!
 OfficeIMO.Email.Store.EmailStoreReaderOptions.EmailStoreReaderOptions() -> void
@@ -3970,14 +3960,7 @@ OfficeIMO.Email.Store.EmailStoreSession.DiscoverRecoverableItems(OfficeIMO.Email
 OfficeIMO.Email.Store.EmailStoreSession.DisplayName.get -> string?
 OfficeIMO.Email.Store.EmailStoreSession.Dispose() -> void
 OfficeIMO.Email.Store.EmailStoreSession.EnumerateItems(OfficeIMO.Email.Store.EmailStoreEnumerationOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<OfficeIMO.Email.Store.EmailStoreItemReference!>!
-OfficeIMO.Email.Store.EmailStoreSession.EnumerateItems(OfficeIMO.Email.Store.EmailStoreFolderId folderId, bool includeDescendants = false, bool includeAssociatedItems = false, int maxItems = 2147483647, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<OfficeIMO.Email.Store.EmailStoreItemReference!>!
-OfficeIMO.Email.Store.EmailStoreSession.EnumerateItemsAsync(OfficeIMO.Email.Store.EmailStoreEnumerationOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStoreAsyncEnumerable<OfficeIMO.Email.Store.EmailStoreItemReference!>!
 OfficeIMO.Email.Store.EmailStoreSession.ExecutePstSplit(OfficeIMO.Email.Store.EmailStorePstSplitPlan! plan, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStorePstSplitReport!
-OfficeIMO.Email.Store.EmailStoreSession.ExportRecoverableItemsToDirectory(string! destinationDirectory, OfficeIMO.Email.Store.EmailStoreRecoveryExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStoreRecoveryExportReport!
-OfficeIMO.Email.Store.EmailStoreSession.ExportToDirectory(string! destinationDirectory, OfficeIMO.Email.Store.EmailStoreExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStoreExportReport!
-OfficeIMO.Email.Store.EmailStoreSession.ExportToMbox(string! destinationPath, OfficeIMO.Email.Store.EmailStoreMboxExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStoreMboxExportReport!
-OfficeIMO.Email.Store.EmailStoreSession.ExportToNativeDirectory(string! destinationDirectory, OfficeIMO.Email.Store.EmailStoreNativeDirectoryExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStoreExportReport!
-OfficeIMO.Email.Store.EmailStoreSession.ExportToPst(string! destinationPath, OfficeIMO.Email.Store.EmailStorePstConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStorePstConversionReport!
 OfficeIMO.Email.Store.EmailStoreSession.FolderCatalog.get -> OfficeIMO.Email.Store.EmailStoreFolderCatalog!
 OfficeIMO.Email.Store.EmailStoreSession.Folders.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.Store.EmailStoreFolderInfo!>!
 OfficeIMO.Email.Store.EmailStoreSession.Format.get -> OfficeIMO.Email.Store.EmailStoreFormat
@@ -4480,9 +4463,6 @@ static OfficeIMO.Email.EmailDkim.VerifyAsync(byte[]! rawMessage, OfficeIMO.Email
 static OfficeIMO.Email.EmailDkimKeyLookupResult.Found(System.Collections.Generic.IEnumerable<string!>! records) -> OfficeIMO.Email.EmailDkimKeyLookupResult!
 static OfficeIMO.Email.EmailDkimKeyLookupResult.NotFound(string? message = null) -> OfficeIMO.Email.EmailDkimKeyLookupResult!
 static OfficeIMO.Email.EmailDkimKeyLookupResult.TemporaryFailure(string? message = null) -> OfficeIMO.Email.EmailDkimKeyLookupResult!
-static OfficeIMO.Email.EmailDocument.Create() -> OfficeIMO.Email.EmailDocument!
-static OfficeIMO.Email.EmailDocument.Create(System.IO.Stream! stream) -> OfficeIMO.Email.EmailDocument!
-static OfficeIMO.Email.EmailDocument.Create(string! path) -> OfficeIMO.Email.EmailDocument!
 static OfficeIMO.Email.EmailDocument.DetectFormat(System.IO.Stream! stream, OfficeIMO.Email.EmailLoadOptions? options = null) -> OfficeIMO.Email.EmailFileFormat
 static OfficeIMO.Email.EmailDocument.DetectFormat(System.ReadOnlyMemory<byte> bytes) -> OfficeIMO.Email.EmailFileFormat
 static OfficeIMO.Email.EmailDocument.Load(System.IO.Stream! stream, OfficeIMO.Email.EmailLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.EmailDocument!
@@ -4547,9 +4527,6 @@ static OfficeIMO.Email.EmailLoadOptionsFluent.MaxTnefAttributeCount(this OfficeI
 static OfficeIMO.Email.EmailLoadOptionsFluent.MaxTotalAttachmentBytes(this OfficeIMO.Email.EmailLoadOptions! emailLoadOptions, long value) -> OfficeIMO.Email.EmailLoadOptions!
 static OfficeIMO.Email.EmailLoadOptionsFluent.PreserveRawSource(this OfficeIMO.Email.EmailLoadOptions! emailLoadOptions, bool value = true) -> OfficeIMO.Email.EmailLoadOptions!
 static OfficeIMO.Email.EmailLoadOptionsFluent.SourceName(this OfficeIMO.Email.EmailLoadOptions! emailLoadOptions, string? value) -> OfficeIMO.Email.EmailLoadOptions!
-static OfficeIMO.Email.EmailMailbox.Create() -> OfficeIMO.Email.EmailMailbox!
-static OfficeIMO.Email.EmailMailbox.Create(System.IO.Stream! stream) -> OfficeIMO.Email.EmailMailbox!
-static OfficeIMO.Email.EmailMailbox.Create(string! path) -> OfficeIMO.Email.EmailMailbox!
 static OfficeIMO.Email.EmailMailbox.Load(System.IO.Stream! stream, OfficeIMO.Email.EmailMailboxLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.EmailMailbox!
 static OfficeIMO.Email.EmailMailbox.Load(System.ReadOnlyMemory<byte> bytes, OfficeIMO.Email.EmailMailboxLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.EmailMailbox!
 static OfficeIMO.Email.EmailMailbox.Load(string! path, OfficeIMO.Email.EmailMailboxLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.EmailMailbox!
@@ -5819,3 +5796,20 @@ virtual OfficeIMO.Email.Store.EmailStoreFilter.ComparisonOperator.get -> OfficeI
 virtual OfficeIMO.Email.Store.EmailStoreFilter.Field.get -> OfficeIMO.Email.Store.EmailStoreField?
 virtual OfficeIMO.Email.Store.EmailStoreFilter.Operands.get -> System.Collections.Generic.IReadOnlyList<object?>!
 virtual OfficeIMO.Email.Store.EmailStoreFilter.StringOperator.get -> OfficeIMO.Email.Store.EmailStoreStringOperator?
+OfficeIMO.Email.EmailCreateOptions
+OfficeIMO.Email.EmailCreateOptions.EmailCreateOptions() -> void
+OfficeIMO.Email.EmailMailboxCreateOptions
+OfficeIMO.Email.EmailMailboxCreateOptions.EmailMailboxCreateOptions() -> void
+static OfficeIMO.Email.EmailDocument.Create(OfficeIMO.Email.EmailCreateOptions? options = null) -> OfficeIMO.Email.EmailDocument!
+static OfficeIMO.Email.EmailDocument.Create(System.IO.Stream! stream, OfficeIMO.Email.EmailCreateOptions? options = null) -> OfficeIMO.Email.EmailDocument!
+static OfficeIMO.Email.EmailDocument.Create(string! path, OfficeIMO.Email.EmailCreateOptions? options = null) -> OfficeIMO.Email.EmailDocument!
+static OfficeIMO.Email.EmailMailbox.Create(OfficeIMO.Email.EmailMailboxCreateOptions? options = null) -> OfficeIMO.Email.EmailMailbox!
+static OfficeIMO.Email.EmailMailbox.Create(System.IO.Stream! stream, OfficeIMO.Email.EmailMailboxCreateOptions? options = null) -> OfficeIMO.Email.EmailMailbox!
+static OfficeIMO.Email.EmailMailbox.Create(string! path, OfficeIMO.Email.EmailMailboxCreateOptions? options = null) -> OfficeIMO.Email.EmailMailbox!
+OfficeIMO.Email.Store.EmailStoreReader.SaveRecoverableItemsAsDirectory(System.IO.Stream! source, string! destinationDirectory, OfficeIMO.Email.Store.EmailStoreSalvageOptions? options = null, string? sourceName = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStoreSalvageReport!
+OfficeIMO.Email.Store.EmailStoreReader.SaveRecoverableItemsAsDirectory(string! sourcePath, string! destinationDirectory, OfficeIMO.Email.Store.EmailStoreSalvageOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStoreSalvageReport!
+OfficeIMO.Email.Store.EmailStoreSession.SaveAsMessages(string! destinationDirectory, OfficeIMO.Email.Store.EmailStoreExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStoreExportReport!
+OfficeIMO.Email.Store.EmailStoreSession.SaveAsMailDirectory(string! destinationDirectory, OfficeIMO.Email.Store.EmailStoreNativeDirectoryExportOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStoreExportReport!
+OfficeIMO.Email.Store.EmailStoreSession.SaveAsMbox(string! destinationPath, OfficeIMO.Email.Store.EmailStoreMboxExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStoreMboxExportReport!
+OfficeIMO.Email.Store.EmailStoreSession.SaveAsPst(string! destinationPath, OfficeIMO.Email.Store.EmailStorePstConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStorePstConversionReport!
+OfficeIMO.Email.Store.EmailStoreSession.SaveRecoverableItemsAsDirectory(string! destinationDirectory, OfficeIMO.Email.Store.EmailStoreRecoveryExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStoreRecoveryExportReport!

@@ -329,6 +329,47 @@
         "YamlDocument.Parse(text)"
       ],
       "replacement": "Named arguments `yaml:` become `text:`."
+    },
+    {
+      "id": "yaml-toml-create-options",
+      "title": "YAML and TOML `Create` take create options",
+      "action": "change",
+      "old": [
+        "YamlDocument.Create()",
+        "TomlDocument.Create()"
+      ],
+      "new": [
+        "YamlDocument.Create",
+        "YamlCreateOptions",
+        "TomlDocument.Create",
+        "TomlCreateOptions"
+      ],
+      "replacement": "`YamlDocument.Create` and `TomlDocument.Create` take an optional `YamlCreateOptions` or `TomlCreateOptions`, including the path and stream overloads; `ByteOrderMark` writes the new document with a UTF-8 byte order mark. The parameterless `Create()` is replaced by `Create(options = null)`, so source code compiles unchanged; rebuild code compiled against 3.x.",
+      "example": {
+        "language": "csharp",
+        "before": "var document = YamlDocument.Create();",
+        "after": "var document = YamlDocument.Create(new YamlCreateOptions { ByteOrderMark = true });"
+      }
+    },
+    {
+      "id": "toml-writer-leave-open",
+      "title": "`TomlWriter` takes stream ownership from the options",
+      "action": "change",
+      "old": [
+        "TomlWriter(Stream, TomlWriterOptions?, bool leaveOpen)",
+        "TomlWriter(TextWriter, TomlWriterOptions?, bool leaveOpen)"
+      ],
+      "new": [
+        "TomlWriter(Stream, TomlWriterOptions?)",
+        "TomlWriter(TextWriter, TomlWriterOptions?)",
+        "TomlWriterOptions.LeaveOpen"
+      ],
+      "replacement": "`leaveOpen` moves to `TomlWriterOptions.LeaveOpen`. The default is unchanged: disposing the writer closes the stream or text writer.",
+      "example": {
+        "language": "csharp",
+        "before": "using var writer = new TomlWriter(stream, options, leaveOpen: true);",
+        "after": "options.LeaveOpen = true;\nusing var writer = new TomlWriter(stream, options);"
+      }
     }
   ]
 }

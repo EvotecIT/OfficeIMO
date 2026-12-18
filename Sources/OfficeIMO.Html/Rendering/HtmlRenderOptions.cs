@@ -36,6 +36,19 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
     public HtmlRenderMode Mode { get; set; } = HtmlRenderMode.Paged;
 
     /// <summary>
+    /// Named render profile that fixes CSS media, layout surface and pagination together. When null, the profile follows
+    /// <see cref="Mode"/>: paged output uses print, continuous output uses a full screen page. PDF conversion uses print
+    /// unless a profile is set.
+    /// </summary>
+    public HtmlRenderIntentProfile? Profile { get; set; }
+
+    /// <summary>Pages or surfaces the render keeps. When null, the profile's default page set applies.</summary>
+    public HtmlRenderPageSet? PageSet { get; set; }
+
+    /// <summary>Where the rendered document came from: static source, an edited snapshot or a captured runtime state.</summary>
+    public HtmlRenderDocumentState DocumentState { get; set; } = HtmlRenderDocumentState.StaticSource;
+
+    /// <summary>
     /// Whether Chromium MHTML <c>template shadowmode</c> snapshots are projected into static render content.
     /// <see cref="HtmlSerializedShadowRoots.Auto"/> projects them for MHTML sources and leaves ordinary HTML unchanged.
     /// Projection is a diagnosed approximation of shadow DOM composition, not a live shadow tree.
@@ -307,6 +320,9 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
         ArgumentNullException.ThrowIfNull(target);
         CopyImageExportOptionsTo(target);
         target.Mode = Mode;
+        target.Profile = Profile;
+        target.PageSet = PageSet;
+        target.DocumentState = DocumentState;
         target.SerializedShadowRoots = SerializedShadowRoots;
         target.ViewportWidth = ViewportWidth;
         target.ViewportHeight = ViewportHeight;

@@ -996,9 +996,6 @@ static OfficeIMO.OneNote.OneNoteMediaFluent.Duration(this OfficeIMO.OneNote.OneN
 static OfficeIMO.OneNote.OneNoteMediaFluent.RecordingId(this OfficeIMO.OneNote.OneNoteMedia! oneNoteMedia, System.Guid? value) -> OfficeIMO.OneNote.OneNoteMedia!
 static OfficeIMO.OneNote.OneNoteMediaFluent.RecordingKind(this OfficeIMO.OneNote.OneNoteMedia! oneNoteMedia, OfficeIMO.OneNote.OneNoteMediaKind value) -> OfficeIMO.OneNote.OneNoteMedia!
 static OfficeIMO.OneNote.OneNoteMediaFluent.SourcePath(this OfficeIMO.OneNote.OneNoteMedia! oneNoteMedia, string? value) -> OfficeIMO.OneNote.OneNoteMedia!
-static OfficeIMO.OneNote.OneNoteNotebook.Create() -> OfficeIMO.OneNote.OneNoteNotebook!
-static OfficeIMO.OneNote.OneNoteNotebook.Create(System.IO.Stream! stream) -> OfficeIMO.OneNote.OneNoteNotebook!
-static OfficeIMO.OneNote.OneNoteNotebook.Create(string! path) -> OfficeIMO.OneNote.OneNoteNotebook!
 static OfficeIMO.OneNote.OneNoteNotebook.Load(System.IO.Stream! stream, OfficeIMO.OneNote.OneNoteLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OneNote.OneNoteNotebook!
 static OfficeIMO.OneNote.OneNoteNotebook.Load(string! path, OfficeIMO.OneNote.OneNoteLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OneNote.OneNoteNotebook!
 static OfficeIMO.OneNote.OneNoteNotebook.LoadAsync(System.IO.Stream! stream, OfficeIMO.OneNote.OneNoteLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OneNote.OneNoteNotebook!>!
@@ -1062,9 +1059,6 @@ static OfficeIMO.OneNote.OneNoteSaveOptionsFluent.PreserveUnknownData(this Offic
 static OfficeIMO.OneNote.OneNoteSaveOptionsFluent.Progress(this OfficeIMO.OneNote.OneNoteSaveOptions! oneNoteSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.OneNote.OneNoteSaveOptions!
 static OfficeIMO.OneNote.OneNoteSaveOptionsFluent.StorageFormat(this OfficeIMO.OneNote.OneNoteSaveOptions! oneNoteSaveOptions, OfficeIMO.OneNote.OneNoteStorageFormat value) -> OfficeIMO.OneNote.OneNoteSaveOptions!
 static OfficeIMO.OneNote.OneNoteSaveOptionsFluent.ValidateRoundTrip(this OfficeIMO.OneNote.OneNoteSaveOptions! oneNoteSaveOptions, bool value = true) -> OfficeIMO.OneNote.OneNoteSaveOptions!
-static OfficeIMO.OneNote.OneNoteSection.Create() -> OfficeIMO.OneNote.OneNoteSection!
-static OfficeIMO.OneNote.OneNoteSection.Create(System.IO.Stream! stream) -> OfficeIMO.OneNote.OneNoteSection!
-static OfficeIMO.OneNote.OneNoteSection.Create(string! path) -> OfficeIMO.OneNote.OneNoteSection!
 static OfficeIMO.OneNote.OneNoteSection.Load(System.IO.Stream! stream, OfficeIMO.OneNote.OneNoteLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OneNote.OneNoteSection!
 static OfficeIMO.OneNote.OneNoteSection.Load(string! path, OfficeIMO.OneNote.OneNoteLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OneNote.OneNoteSection!
 static OfficeIMO.OneNote.OneNoteSection.LoadAsync(System.IO.Stream! stream, OfficeIMO.OneNote.OneNoteLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OneNote.OneNoteSection!>!
@@ -1115,6 +1109,18 @@ static OfficeIMO.OneNote.OneNoteTextStyleFluent.Strikethrough(this OfficeIMO.One
 static OfficeIMO.OneNote.OneNoteTextStyleFluent.Subscript(this OfficeIMO.OneNote.OneNoteTextStyle! oneNoteTextStyle, bool? value = true) -> OfficeIMO.OneNote.OneNoteTextStyle!
 static OfficeIMO.OneNote.OneNoteTextStyleFluent.Superscript(this OfficeIMO.OneNote.OneNoteTextStyle! oneNoteTextStyle, bool? value = true) -> OfficeIMO.OneNote.OneNoteTextStyle!
 static OfficeIMO.OneNote.OneNoteTextStyleFluent.Underline(this OfficeIMO.OneNote.OneNoteTextStyle! oneNoteTextStyle, bool? value = true) -> OfficeIMO.OneNote.OneNoteTextStyle!
+OfficeIMO.OneNote.OneNoteCreateOptions
+OfficeIMO.OneNote.OneNoteCreateOptions.Name.get -> string?
+OfficeIMO.OneNote.OneNoteCreateOptions.Name.set -> void
+OfficeIMO.OneNote.OneNoteCreateOptions.OneNoteCreateOptions() -> void
+OfficeIMO.OneNote.OneNoteCreateOptionsFluent
+static OfficeIMO.OneNote.OneNoteCreateOptionsFluent.Name(this OfficeIMO.OneNote.OneNoteCreateOptions! oneNoteCreateOptions, string? value) -> OfficeIMO.OneNote.OneNoteCreateOptions!
+static OfficeIMO.OneNote.OneNoteNotebook.Create(OfficeIMO.OneNote.OneNoteCreateOptions? options = null) -> OfficeIMO.OneNote.OneNoteNotebook!
+static OfficeIMO.OneNote.OneNoteNotebook.Create(System.IO.Stream! stream, OfficeIMO.OneNote.OneNoteCreateOptions? options = null) -> OfficeIMO.OneNote.OneNoteNotebook!
+static OfficeIMO.OneNote.OneNoteNotebook.Create(string! path, OfficeIMO.OneNote.OneNoteCreateOptions? options = null) -> OfficeIMO.OneNote.OneNoteNotebook!
+static OfficeIMO.OneNote.OneNoteSection.Create(OfficeIMO.OneNote.OneNoteCreateOptions? options = null) -> OfficeIMO.OneNote.OneNoteSection!
+static OfficeIMO.OneNote.OneNoteSection.Create(System.IO.Stream! stream, OfficeIMO.OneNote.OneNoteCreateOptions? options = null) -> OfficeIMO.OneNote.OneNoteSection!
+static OfficeIMO.OneNote.OneNoteSection.Create(string! path, OfficeIMO.OneNote.OneNoteCreateOptions? options = null) -> OfficeIMO.OneNote.OneNoteSection!
 const OfficeIMO.OneNote.OneNoteListFormat.MaxLevel = 254 -> int
 OfficeIMO.OneNote.OneNoteListFormat
 OfficeIMO.OneNote.OneNoteListFormat.OneNoteListFormat() -> void

@@ -5,7 +5,7 @@ using ExcelReader.Arrow;
 using ExcelReader.Core.Reader;
 using OfficeIMO.Benchmarks;
 using OfficeIMO.Data.Arrow;
-using ArrowReadOptions = OfficeIMO.Data.Arrow.ArrowReadOptions;
+using ArrowReaderOptions = OfficeIMO.Data.Arrow.ArrowReaderOptions;
 using ExcelReaderApi = ExcelReader.Core.Reader.Excel;
 
 namespace OfficeIMO.Excel.Benchmarks;
@@ -166,7 +166,7 @@ public class ExcelArrowConversionBenchmarks {
                 SchemaSampleRows = SchemaSampleRows,
                 NumericAsDecimal = false
             });
-        var options = new ArrowReadOptions {
+        var options = new ArrowReaderOptions {
             BatchSize = batchSize,
             ColumnTypes = inferSchema ? null : ExplicitClrTypes
         };

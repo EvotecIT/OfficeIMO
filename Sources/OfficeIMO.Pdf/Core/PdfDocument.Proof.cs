@@ -37,20 +37,6 @@ public sealed partial class PdfDocument {
     }
 
     /// <summary>
-    /// Compares this PDF with a rewritten PDF stream and reports whether important document signals were preserved.
-    /// </summary>
-    internal PdfRewritePreservationReport AssessRewritePreservation(Stream rewrittenStream, PdfRewritePreservationOptions? options = null) {
-        return AssessRewritePreservation(PdfDocumentSource.FromRemainingStream(rewrittenStream, options?.RewrittenReadOptions).Bytes, options);
-    }
-
-    /// <summary>
-    /// Compares this PDF with a rewritten PDF file and reports whether important document signals were preserved.
-    /// </summary>
-    internal PdfRewritePreservationReport AssessRewritePreservation(string rewrittenPath, PdfRewritePreservationOptions? options = null) {
-        return AssessRewritePreservation(PdfDocumentSource.FromPath(rewrittenPath, options?.RewrittenReadOptions).Bytes, options);
-    }
-
-    /// <summary>
     /// Compares this PDF with a rewritten PDF and throws when important document signals were not preserved.
     /// </summary>
     internal PdfRewritePreservationReport AssertRewritePreserved(PdfDocument rewrittenDocument, PdfRewritePreservationOptions? options = null) {
@@ -68,20 +54,6 @@ public sealed partial class PdfDocument {
     /// </summary>
     internal PdfRewritePreservationReport AssertRewritePreserved(byte[] rewrittenPdf, PdfRewritePreservationOptions? options = null) {
         return PdfRewritePreservation.AssertPreserved(GetBytesForOperation(), rewrittenPdf, options, ReadOptions, rewrittenReadOptions: null);
-    }
-
-    /// <summary>
-    /// Compares this PDF with a rewritten PDF stream and throws when important document signals were not preserved.
-    /// </summary>
-    internal PdfRewritePreservationReport AssertRewritePreserved(Stream rewrittenStream, PdfRewritePreservationOptions? options = null) {
-        return AssertRewritePreserved(PdfDocumentSource.FromRemainingStream(rewrittenStream, options?.RewrittenReadOptions).Bytes, options);
-    }
-
-    /// <summary>
-    /// Compares this PDF with a rewritten PDF file and throws when important document signals were not preserved.
-    /// </summary>
-    internal PdfRewritePreservationReport AssertRewritePreserved(string rewrittenPath, PdfRewritePreservationOptions? options = null) {
-        return AssertRewritePreserved(PdfDocumentSource.FromPath(rewrittenPath, options?.RewrittenReadOptions).Bytes, options);
     }
 
     /// <summary>

@@ -57,7 +57,7 @@ public sealed partial class DbxStoreReaderTests {
         string destination = Path.Combine(Path.GetTempPath(), "officeimo-dbx-" + Guid.NewGuid().ToString("N"));
         try {
             using EmailStoreSession session = EmailStoreSession.Open(input, "Inbox.dbx");
-            EmailStoreExportReport report = session.ExportToDirectory(destination);
+            EmailStoreExportReport report = session.SaveAsMessages(destination);
             Assert.Equal(2, report.Entries.Count);
             Assert.All(report.Entries, entry => Assert.True(entry.Succeeded));
             using EmailReadResult exported = new EmailDocumentReader().ReadDocument(report.Entries[0].DestinationPath!);
@@ -150,7 +150,7 @@ public sealed partial class DbxStoreReaderTests {
             Assert.Equal(EmailStoreSpecialFolderKind.Inbox, archive.SpecialFolderKind);
             Assert.Equal(EmailStoreFolderClassificationSource.SourceIdentifier, archive.ClassificationSource);
             Assert.Equal(catalog.LongLength + mailbox.LongLength, session.SourceLength);
-            EmailStoreItemReference[] items = session.EnumerateItems(local.Key, includeDescendants: true).ToArray();
+            EmailStoreItemReference[] items = session.EnumerateItems(EmailStoreEnumerationOptions.ForFolder(local.Key, includeDescendants: true)).ToArray();
             Assert.Equal(2, items.Length);
             Assert.All(items, item => Assert.Equal(archive.Id, item.FolderId));
             EmailStoreItem selected = session.ReadItem(items[0],
@@ -159,7 +159,7 @@ public sealed partial class DbxStoreReaderTests {
             IEmailContentSource content = Assert.IsAssignableFrom<IEmailContentSource>(
                 Assert.Single(selected.Document.Attachments).ContentSource);
             Assert.Contains(session.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_DBX_NONLOCAL_FOLDER_SKIPPED");
-            Assert.Throws<InvalidOperationException>(() => session.ExportToMbox(mailboxPath));
+            Assert.Throws<InvalidOperationException>(() => session.SaveAsMbox(mailboxPath));
 
             string fingerprint = session.GetDurableSourceFingerprint();
             if (removeMailbox) {

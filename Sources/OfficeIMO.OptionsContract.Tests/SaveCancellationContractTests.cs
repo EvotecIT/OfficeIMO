@@ -36,6 +36,7 @@ namespace OfficeIMO.OptionsContract.Tests;
 public sealed class SaveCancellationContractTests {
     internal static readonly Dictionary<string, Func<object>> Documents = new(StringComparer.Ordinal) {
         ["Access"] = () => With(AccessDocument.Create(), database => database.Tables.Add("Reopened").Columns.Add("Name", AccessDataType.ShortText)),
+        ["Adf"] = () => OfficeIMO.Adf.AdfDocument.Parse("{\"version\":1,\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Reopened\"}]}]}"),
         ["AsciiDoc"] = () => AsciiDocDocument.Parse("= Title\n\nReopened"),
         ["Bibliography"] = () => BibliographyDocument.Parse("@book{one, title = {Reopened}}", new BibliographyLoadOptions { Format = BibliographyFormat.BibTex }),
         ["Csv"] = () => CsvDocument.Parse("Name,Value\nReopened,1\n"),

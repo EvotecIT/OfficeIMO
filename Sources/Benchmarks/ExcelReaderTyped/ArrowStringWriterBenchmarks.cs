@@ -73,7 +73,7 @@ namespace OfficeIMO.Excel.ReaderComparison.Benchmarks {
         [Benchmark]
         public long OfficeIMOPublicRowOrchestration() {
             _output.SetLength(0);
-            using (var writer = ExcelDocument.CreateWriter(_output, new ExcelWriterOptions(), leaveOpen: true)) {
+            using (var writer = ExcelDocument.CreateWriter(_output, new ExcelWriterOptions { LeaveOpen = true })) {
                 writer.WriteTable("Sheet1", Enumerable.Range(0, Rows), _headers, WriteOfficeIMORow);
             }
             return _output.Length;

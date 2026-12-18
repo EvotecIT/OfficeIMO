@@ -1,7 +1,7 @@
 namespace OfficeIMO.Word.Legacy;
 
 /// <summary>A recovered paragraph or table in source order.</summary>
-public abstract class WordProcessorBlockContent {
+internal abstract class WordProcessorBlockContent {
     internal WordProcessorBlockContent() { }
 
     internal static WordProcessorBlockContent From(LegacyWordBlock block) => block switch {
@@ -12,7 +12,7 @@ public abstract class WordProcessorBlockContent {
 }
 
 /// <summary>Describes a recovered table. Formatting outside the qualified profile is reported as loss.</summary>
-public sealed class WordProcessorTableContent : WordProcessorBlockContent {
+internal sealed class WordProcessorTableContent : WordProcessorBlockContent {
     internal WordProcessorTableContent(LegacyWordTable source) {
         ColumnWidths = source.ColumnWidthsPoints.ConvertAll(static width => global::OfficeIMO.OfficeLength.Points(width)).AsReadOnly();
         Rows = source.Rows.ConvertAll(row => new WordProcessorTableRowContent(row)).AsReadOnly();
@@ -24,7 +24,7 @@ public sealed class WordProcessorTableContent : WordProcessorBlockContent {
 }
 
 /// <summary>Describes a recovered table row.</summary>
-public sealed class WordProcessorTableRowContent {
+internal sealed class WordProcessorTableRowContent {
     internal WordProcessorTableRowContent(LegacyWordTableRow source) {
         IsHeader = source.IsHeader;
         Cells = source.Cells.ConvertAll(cell => new WordProcessorTableCellContent(cell)).AsReadOnly();
@@ -36,7 +36,7 @@ public sealed class WordProcessorTableRowContent {
 }
 
 /// <summary>Describes a recovered table cell and its formatted paragraphs.</summary>
-public sealed class WordProcessorTableCellContent {
+internal sealed class WordProcessorTableCellContent {
     internal WordProcessorTableCellContent(LegacyWordTableCell source) {
         ColumnSpan = source.ColumnSpan;
         Paragraphs = source.Paragraphs.ConvertAll(paragraph => new WordProcessorParagraphContent(paragraph)).AsReadOnly();
@@ -48,7 +48,7 @@ public sealed class WordProcessorTableCellContent {
 }
 
 /// <summary>Identifies pages to which a recovered header or footer applies.</summary>
-public enum WordProcessorHeaderFooterOccurrence {
+internal enum WordProcessorHeaderFooterOccurrence {
     /// <summary>All pages.</summary>
     All,
     /// <summary>Odd pages.</summary>
@@ -58,7 +58,7 @@ public enum WordProcessorHeaderFooterOccurrence {
 }
 
 /// <summary>Describes a recovered running header or footer.</summary>
-public sealed class WordProcessorHeaderFooterContent {
+internal sealed class WordProcessorHeaderFooterContent {
     internal WordProcessorHeaderFooterContent(LegacyWordHeaderFooter source) {
         IsFooter = source.IsFooter;
         Occurrence = source.Occurrence;
@@ -73,7 +73,7 @@ public sealed class WordProcessorHeaderFooterContent {
 }
 
 /// <summary>A source-ordered section with recovered page geometry and running stories.</summary>
-public sealed class WordProcessorSectionContent {
+internal sealed class WordProcessorSectionContent {
     internal WordProcessorSectionContent(LegacyWordSection source,
         Dictionary<LegacyWordHeaderFooter, WordProcessorHeaderFooterContent> sharedStories) {
         Blocks = Array.AsReadOnly(source.Blocks.Select(WordProcessorBlockContent.From).ToArray());

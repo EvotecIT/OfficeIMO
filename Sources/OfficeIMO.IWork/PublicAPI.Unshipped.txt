@@ -1050,9 +1050,6 @@ static OfficeIMO.IWork.IWorkNumberFormat.CreateCurrency(string! currencyCode, in
 static OfficeIMO.IWork.IWorkNumberFormat.CreateNumber(int decimalPlaces, bool thousandsSeparator = false, OfficeIMO.IWork.IWorkNegativeNumberStyle negativeStyle = OfficeIMO.IWork.IWorkNegativeNumberStyle.Minus) -> OfficeIMO.IWork.IWorkNumberFormat!
 static OfficeIMO.IWork.IWorkNumberFormat.CreatePercentage(int decimalPlaces, bool thousandsSeparator = false, OfficeIMO.IWork.IWorkNegativeNumberStyle negativeStyle = OfficeIMO.IWork.IWorkNegativeNumberStyle.Minus) -> OfficeIMO.IWork.IWorkNumberFormat!
 static OfficeIMO.IWork.IWorkNumberFormat.CreateScientific(int decimalPlaces) -> OfficeIMO.IWork.IWorkNumberFormat!
-static OfficeIMO.IWork.IWorkNumbersDocument.Create() -> OfficeIMO.IWork.IWorkNumbersDocument!
-static OfficeIMO.IWork.IWorkNumbersDocument.Create(System.IO.Stream! stream) -> OfficeIMO.IWork.IWorkNumbersDocument!
-static OfficeIMO.IWork.IWorkNumbersDocument.Create(string! path) -> OfficeIMO.IWork.IWorkNumbersDocument!
 static OfficeIMO.IWork.IWorkNumbersSaveOptionsFluent.Configure(this OfficeIMO.IWork.IWorkNumbersSaveOptions! iWorkNumbersSaveOptions, System.Action<OfficeIMO.IWork.IWorkNumbersSaveOptions!>! configure) -> OfficeIMO.IWork.IWorkNumbersSaveOptions!
 static OfficeIMO.IWork.IWorkNumbersSaveOptionsFluent.FileConflict(this OfficeIMO.IWork.IWorkNumbersSaveOptions! iWorkNumbersSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.IWork.IWorkNumbersSaveOptions!
 static OfficeIMO.IWork.IWorkNumbersSaveOptionsFluent.LossPolicy(this OfficeIMO.IWork.IWorkNumbersSaveOptions! iWorkNumbersSaveOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.IWork.IWorkNumbersSaveOptions!
@@ -1090,6 +1087,11 @@ static OfficeIMO.IWork.IWorkPagesSaveOptionsFluent.MaxTextRuns(this OfficeIMO.IW
 static OfficeIMO.IWork.IWorkPagesSaveOptionsFluent.Progress(this OfficeIMO.IWork.IWorkPagesSaveOptions! iWorkPagesSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.IWork.IWorkPagesSaveOptions!
 static OfficeIMO.IWork.IWorkTabStop.Create(OfficeIMO.OfficeLength position, OfficeIMO.OfficeTabAlignment alignment = OfficeIMO.OfficeTabAlignment.Left) -> OfficeIMO.IWork.IWorkTabStop!
 static OfficeIMO.IWork.IWorkTableData.Create(int rows, int columns) -> OfficeIMO.IWork.IWorkTableData!
+OfficeIMO.IWork.IWorkNumbersCreateOptions
+OfficeIMO.IWork.IWorkNumbersCreateOptions.IWorkNumbersCreateOptions() -> void
+static OfficeIMO.IWork.IWorkNumbersDocument.Create(OfficeIMO.IWork.IWorkNumbersCreateOptions? options = null) -> OfficeIMO.IWork.IWorkNumbersDocument!
+static OfficeIMO.IWork.IWorkNumbersDocument.Create(System.IO.Stream! stream, OfficeIMO.IWork.IWorkNumbersCreateOptions? options = null) -> OfficeIMO.IWork.IWorkNumbersDocument!
+static OfficeIMO.IWork.IWorkNumbersDocument.Create(string! path, OfficeIMO.IWork.IWorkNumbersCreateOptions? options = null) -> OfficeIMO.IWork.IWorkNumbersDocument!
 OfficeIMO.IWork.IWorkNumbersTable.FontFamily.get -> string!
 OfficeIMO.IWork.IWorkKeynoteTable.FontFamily.get -> string!
 OfficeIMO.IWork.IWorkPagesTable.FontFamily.get -> string!

@@ -24,11 +24,6 @@ Get-OfficeExcelTable [-Path] <string[]> [-Name <string>] [-Sheet <OfficeSheetSel
 Get-OfficeExcelTable -LiteralPath <string[]> [-Name <string>] [-Sheet <OfficeSheetSelector>] [<CommonParameters>]
 ```
 
-### Uri
-```powershell
-Get-OfficeExcelTable [-Uri] <uri> [-Name <string>] [-Sheet <OfficeSheetSelector>] [-AllowHttp] [-AllowPrivateNetworkAddresses] [<CommonParameters>]
-```
-
 ## DESCRIPTION
 Lists the tables defined in a workbook.
 
@@ -51,38 +46,6 @@ Get-ChildItem -Path .\Reports -Filter *.xlsx |
 Lists the tables of every workbook in the Reports folder with where they live, to plan which ones a dashboard should read.
 
 ## PARAMETERS
-
-### -AllowHttp
-Allow HTTP workbook downloads in addition to HTTPS.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Uri
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -AllowPrivateNetworkAddresses
-Allow a workbook on a loopback, private, link-local or other non-public network address. Use only for trusted internal sources.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Uri
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
 
 ### -Document
 Caller-owned workbook; omission uses the enclosing Excel content block.
@@ -121,7 +84,7 @@ Optional table name filter.
 
 ```yaml
 Type: String
-Parameter Sets: Document, Path, LiteralPath, Uri
+Parameter Sets: Document, Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -153,28 +116,12 @@ Worksheet name, one-based position or native worksheet object. Multi-sheet comma
 
 ```yaml
 Type: OfficeSheetSelector
-Parameter Sets: Document, Path, LiteralPath, Uri
+Parameter Sets: Document, Path, LiteralPath
 Aliases: None
 Possible values:
 
 Required: False
 Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Uri
-Remote workbook URI to inspect.
-
-```yaml
-Type: Uri
-Parameter Sets: Uri
-Aliases: None
-Possible values:
-
-Required: True
-Position: 0
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

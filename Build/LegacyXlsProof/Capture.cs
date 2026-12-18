@@ -11,8 +11,7 @@ namespace OfficeIMO.Tests {
             Directory.CreateDirectory(folder);
             foreach (bool sharedStrings in new[] { false, true }) {
                 using var output = new MemoryStream();
-                using (var writer = ExcelDocument.CreateWriter(ExcelFileFormat.Xls, output,
-                    new ExcelWriterOptions { SharedStrings = sharedStrings }, OfficeTheme.Modern.WithName("Legacy XLS proof"), leaveOpen: true)) {
+                using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { SharedStrings = sharedStrings, Format = ExcelFileFormat.Xls, Theme = OfficeTheme.Modern.WithName("Legacy XLS proof"), LeaveOpen = true })) {
                     writer.WriteTable("Data", new[] { 1, 2 }, new[] { "Text", "Number", "Date" }, static (row, index) => {
                         row.Write("Value " + index.ToString(System.Globalization.CultureInfo.InvariantCulture));
                         row.Write(index * 3);

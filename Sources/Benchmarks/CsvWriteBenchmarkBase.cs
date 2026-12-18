@@ -25,6 +25,7 @@ public abstract class CsvWriteBenchmarkBase {
 
     /// <summary>Only the date shape asks for a date format, as an export without dates would.</summary>
     protected CsvSaveOptions OfficeOptions { get; private set; } = null!;
+    protected CsvWriterOptions OfficeWriterOptions { get; private set; } = null!;
 
     internal CsvWriteSource Source { get; private set; } = null!;
 
@@ -37,6 +38,7 @@ public abstract class CsvWriteBenchmarkBase {
         if (!string.IsNullOrEmpty(priority)) BenchmarkProcessorAffinity.ApplyPriority(priority);
         Source = CsvWriteSource.Create(Shape);
         OfficeOptions = new CsvSaveOptions { NewLine = NewLine, DateTimeFormat = Shape == CsvWriteShape.Dates ? DateFormat : null };
+        OfficeWriterOptions = new CsvWriterOptions { NewLine = NewLine, DateTimeFormat = OfficeOptions.DateTimeFormat, LeaveOpen = true };
         PrepareCompetitors();
         _stream = new MemoryStream();
         byte[] reference = Capture(nameof(OfficeIMO_DataReaderUtf8), OfficeIMO_DataReaderUtf8);
@@ -76,7 +78,7 @@ public abstract class CsvWriteBenchmarkBase {
     [Benchmark]
     [BenchmarkCategory("library:OfficeIMO", "case:ObjectsUtf8")]
     public int OfficeIMO_ObjectsUtf8() {
-        using (CsvRowWriter csv = CsvRowWriter.CreateStream(ResetStream(), OfficeOptions, leaveOpen: true)) {
+        using (CsvRowWriter csv = CsvDocument.CreateWriter(ResetStream(), OfficeWriterOptions)) {
             foreach (ICsvWriteRecord record in Source.Records) csv.WriteObject(record);
         }
         return CompleteUtf8();
@@ -86,7 +88,7 @@ public abstract class CsvWriteBenchmarkBase {
     [BenchmarkCategory("library:OfficeIMO", "case:ObjectsText")]
     public int OfficeIMO_ObjectsText() {
         StringWriter writer = NewTextWriter();
-        using (var csv = new CsvRowWriter(writer, OfficeOptions, leaveOpen: true)) {
+        using (var csv = CsvDocument.CreateWriter(writer, OfficeWriterOptions)) {
             foreach (ICsvWriteRecord record in Source.Records) csv.WriteObject(record);
         }
         return CompleteText(writer);

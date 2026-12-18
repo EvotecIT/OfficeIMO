@@ -19,13 +19,8 @@ Open-OfficeExcel [-Path] <string> [[-Content] <scriptblock>] [-ReadOnly] [-Passw
 Open-OfficeExcel [[-Content] <scriptblock>] -LiteralPath <string> [-ReadOnly] [-Password <securestring>] [-SaveOptions <ExcelSaveOptions>] [-AllowLoss] [-LoadOptions <ExcelLoadOptions>] [-Untrusted] [-MaxDegreeOfParallelism <Int32>] [-PassThru] [-Show] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
-### Uri
-```powershell
-Open-OfficeExcel [-Uri] <uri> [-AllowHttp] [-AllowPrivateNetworkAddresses] [-ReadOnly] [-Password <securestring>] [-MaxDegreeOfParallelism <Int32>] [-WhatIf] [-Confirm] [<CommonParameters>]
-```
-
 ## DESCRIPTION
-Opening preserves the workbook's theme and encryption. A failed block leaves its source unchanged. Remote workbooks remain detached; save them with Save-OfficeExcel -Path.
+Opening preserves the workbook's theme and encryption. A failed block leaves its source unchanged.
 
 ## EXAMPLES
 
@@ -46,14 +41,6 @@ Open-OfficeExcel -Path ./Report.xlsx {
 
 ### EXAMPLE 3
 ```powershell
-$workbook = Open-OfficeExcel -Uri https://intranet.example.com/Budget.xlsx -ReadOnly
-Import-OfficeExcel -Document $workbook -Sheet Budget
-Close-OfficeExcel -Document $workbook
-```
-
-
-### EXAMPLE 4
-```powershell
 Open-OfficeExcel -Path .\Reports\Q3-Sales.xlsx {
     ExcelSheet 'Summary' {
         Set-OfficeExcelCell B1 (Get-Date)
@@ -63,7 +50,7 @@ Open-OfficeExcel -Path .\Reports\Q3-Sales.xlsx {
 
 Opens the Q3 sales workbook, stamps the review date on the Summary sheet and saves it back when the block ends.
 
-### EXAMPLE 5
+### EXAMPLE 4
 ```powershell
 $newTickets = Import-OfficeCsv -Path .\Exports\Tickets-2026-10-26.csv
 Open-OfficeExcel -Path .\Reports\Helpdesk.xlsx {
@@ -76,32 +63,7 @@ Open-OfficeExcel -Path .\Reports\Helpdesk.xlsx {
 
 Appends the tickets exported overnight to the Tickets table and adds a data bar to the age column, then saves the tracker in place.
 
-### EXAMPLE 6
-```powershell
-$book = Open-OfficeExcel -Uri https://intranet.example.com/finance/Budget-2027.xlsx -ReadOnly
-Import-OfficeExcel -Document $book -Sheet Budget | Where-Object Department -eq 'IT'
-Close-OfficeExcel -Document $book
-```
-
-Opens a published budget read-only from HTTPS, reads the IT rows and closes it without writing anything back.
-
 ## PARAMETERS
-
-### -AllowHttp
-Allow HTTP in addition to HTTPS for a remote workbook.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Uri
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
 
 ### -AllowLoss
 Explicitly accept native-save reductions in a completed local content block.
@@ -109,22 +71,6 @@ Explicitly accept native-save reductions in a completed local content block.
 ```yaml
 Type: SwitchParameter
 Parameter Sets: Path, LiteralPath
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -AllowPrivateNetworkAddresses
-Allow a workbook on a loopback, private, link-local or other non-public network address. Use only for trusted internal sources.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Uri
 Aliases: None
 Possible values:
 
@@ -188,7 +134,7 @@ Maximum parallel workers; omission preserves the native execution policy.
 
 ```yaml
 Type: Int32
-Parameter Sets: Path, LiteralPath, Uri
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -220,7 +166,7 @@ Source password as a SecureString, credential, or warned plaintext value.
 
 ```yaml
 Type: SecureString
-Parameter Sets: Path, LiteralPath, Uri
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -252,7 +198,7 @@ Return a read-only live workbook; authoring blocks require writable input.
 
 ```yaml
 Type: SwitchParameter
-Parameter Sets: Path, LiteralPath, Uri
+Parameter Sets: Path, LiteralPath
 Aliases: None
 Possible values:
 
@@ -306,22 +252,6 @@ Possible values:
 
 Required: False
 Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
-### -Uri
-HTTP or HTTPS workbook loaded without a local save destination.
-
-```yaml
-Type: Uri
-Parameter Sets: Uri
-Aliases: None
-Possible values:
-
-Required: True
-Position: 0
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

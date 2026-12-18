@@ -110,7 +110,7 @@ session.ExportToDirectory("mail", new EmailStoreExportOptions(
     format: EmailFileFormat.Eml, maxItems: 500, overwriteExisting: true));
 
 // After
-session.ExportToDirectory("mail", new EmailStoreExportOptions {
+session.SaveAsMessages("mail", new EmailStoreExportOptions {
     LossPolicy = OfficeLossPolicy.Report,
     Selection = { MaxItems = 500 }
 });
@@ -138,7 +138,7 @@ source.ExportToPst("mail.pst", new EmailStorePstConversionOptions(
     overwriteExisting: true, includeSearchFolders: false));
 
 // After
-source.ExportToPst("mail.pst", new EmailStorePstConversionOptions {
+source.SaveAsPst("mail.pst", new EmailStorePstConversionOptions {
     LossPolicy = OfficeLossPolicy.Report,
     IncludeAssociatedItems = true,
     IncludeOrphanedItems = true
@@ -362,3 +362,19 @@ Documents are created through a static `Create`, as in every other engine. The c
 ## Keep PST verification settings independent
 
 Each clone now owns its verification settings, including the digest key. Set changes on the instance passed to the export. Resume checks now distinguish whether embedded messages participate in verification. If you used `IncludeEmbeddedMessageContent = false`, finish existing jobs with the original version or start a fresh export with a new checkpoint. The default policy keeps its previous fingerprint.
+
+## `EmailDocument.Create` and `EmailMailbox.Create` take create options
+
+`EmailDocument.Create` and `EmailMailbox.Create`, with their path and stream overloads, take an optional `EmailCreateOptions` or `EmailMailboxCreateOptions`, the same shape as every other document type. Neither has settings yet: the message format and mailbox variant are chosen when saving. Existing calls compile unchanged.
+
+## Email store exports are `SaveAs*` methods, and item enumeration is synchronous
+
+Store exports use the same `SaveAs{Target}` verb as other formats and return the same reports. `SaveAsMessages` writes one EML, MSG, OFT or TNEF file per item; `SaveAsMailDirectory` writes a Maildir or EMLX tree. `EnumerateItemsAsync` only wrapped the synchronous reader, so it is gone: call `EnumerateItems` (pass the folder through `EmailStoreEnumerationOptions`) and run it on a worker thread when you need to keep a UI responsive.
+
+| Before | After |
+| --- | --- |
+| `session.ExportToDirectory(path, options)` | `session.SaveAsMessages(path, options)` |
+| `session.ExportToNativeDirectory(path, options)` | `session.SaveAsMailDirectory(path, options)` |
+| `session.ExportToMbox(path, options)` | `session.SaveAsMbox(path, options)` |
+| `session.ExportToPst(path, options)` | `session.SaveAsPst(path, options)` |
+| `session.ExportRecoverableItemsToDirectory(path, options)` | `session.SaveRecoverableItemsAsDirectory(path, options)` |

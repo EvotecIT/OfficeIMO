@@ -15,7 +15,7 @@ public sealed class TabularInteropTests {
 
         using var xlsx = new MemoryStream();
         using (var reader = ParquetFile.Open(parquet))
-        using (var writer = ExcelDocument.CreateWriter(xlsx, leaveOpen: true))
+        using (var writer = ExcelDocument.CreateWriter(xlsx, new ExcelWriterOptions { CreateTable = true, LeaveOpen = true }))
             writer.WriteTable("Data", reader);
 
         xlsx.Position = 0;
@@ -25,7 +25,7 @@ public sealed class TabularInteropTests {
 
         using var reconstructed = ParquetFile.Open(fromExcel);
         using var result = new StringWriter(System.Globalization.CultureInfo.InvariantCulture);
-        using (var csvWriter = new CsvRowWriter(result, null, leaveOpen: true)) csvWriter.WriteDataReader(reconstructed);
+        using (var csvWriter = CsvDocument.CreateWriter(result, new CsvWriterOptions { LeaveOpen = true })) csvWriter.WriteDataReader(reconstructed);
         var lines = result.ToString().Replace("\r\n", "\n").Trim().Split('\n');
         Assert.Equal(new[] { "Id,Label", "42,Słownik", "7,Różowy" }, lines);
     }
@@ -42,7 +42,7 @@ public sealed class TabularInteropTests {
         parquet.Position = 0;
         using var reader = ParquetFile.Open(parquet);
         using var result = new StringWriter(System.Globalization.CultureInfo.InvariantCulture);
-        using (var csvWriter = new CsvRowWriter(result, null, leaveOpen: true)) csvWriter.WriteDataReader(reader);
+        using (var csvWriter = CsvDocument.CreateWriter(result, new CsvWriterOptions { LeaveOpen = true })) csvWriter.WriteDataReader(reader);
         var lines = result.ToString().Replace("\r\n", "\n").Trim().Split('\n');
         Assert.Equal(new[] {
             "Amount",

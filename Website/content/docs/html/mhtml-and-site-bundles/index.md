@@ -149,8 +149,10 @@ officeimo html render saved-page.mhtml --profile screen-full-page --encoder png 
 ### C#
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Html;
 using OfficeIMO.Html.Pdf;
+using OfficeIMO.Pdf;
 
 HtmlSiteBundle bundle = await HtmlSiteBundle.LoadAsync("saved-site.zip",
     new HtmlSiteBundleOptions { EntryPath = "articles/report.html" });
@@ -160,8 +162,7 @@ Console.WriteLine($"{bundle.EntryPath}: {bundle.EntryNames.Count} entries");
 var options = new HtmlPdfExportOptions();
 options.PdfOptions.ResourcePolicy.AllowEmbeddedPackageResources = true;
 
-HtmlPdfRenderRequestResult result = await bundle.RenderPdfAsync(
-    HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, HtmlRenderEncoder.Pdf, options));
+OfficeConversionResult<PdfDocument> result = await bundle.ToPdfAsync(options);
 File.WriteAllBytes("saved-site.pdf", result.Value.ToBytes());
 ```
 

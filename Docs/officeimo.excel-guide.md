@@ -132,7 +132,7 @@ using OfficeIMO.Excel;
 IEnumerable<LogEvent> events = Enumerable.Range(1, 200_000)
     .Select(i => new LogEvent(DateTime.UtcNow.AddSeconds(-i), i % 7 == 0 ? "Warning" : "Info", $"Event {i}"));
 
-using (ExcelWorkbookWriter writer = ExcelDocument.CreateWriter("Events.xlsx", theme: OfficeTheme.Modern)) {
+using (ExcelWorkbookWriter writer = ExcelDocument.CreateWriter("Events.xlsx", new ExcelWriterOptions { CreateTable = true, Theme = OfficeTheme.Modern })) {
     writer.WriteTable("Events", events);
 }
 
@@ -144,7 +144,7 @@ record LogEvent(DateTime Time, string Level, string Message);
 The same writer supports binary formats with an explicit format argument. A typed callback writes scalar values directly to native records:
 
 ```csharp
-using (var writer = ExcelDocument.CreateWriter(ExcelFileFormat.Xlsb, "Events.xlsb")) {
+using (var writer = ExcelDocument.CreateWriter("Events.xlsb", new ExcelWriterOptions { Format = ExcelFileFormat.Xlsb })) {
     writer.WriteTable("Events", events, new[] { "Time", "Level", "Message" },
         static (row, item) => row.Write(item.Time).Write(item.Level).Write(item.Message));
 }
@@ -432,7 +432,7 @@ using OfficeIMO.Excel;
 using System.Linq;
 
 var events = Enumerable.Range(1, 1000).Select(id => new { Id = id, Name = $"Event {id}" });
-using var writer = ExcelDocument.CreateWriter("events.xlsx", theme: OfficeTheme.Modern);
+using var writer = ExcelDocument.CreateWriter("events.xlsx", new ExcelWriterOptions { CreateTable = true, Theme = OfficeTheme.Modern });
 ExcelDataSetImportResult written = writer.WriteTable("Events", events);
 Console.WriteLine($"{written.RowCount} rows written to {written.SheetName}!{written.Range}");
 ```
@@ -444,7 +444,7 @@ call creates another worksheet; each source is consumed once. Dispose completes
 the package. File destinations are replaced atomically after successful output;
 a failed or cancelled source discards the staged file. No table calls leave a
 file destination unchanged. Stream destinations support non-seekable output;
-use `leaveOpen: true` to retain the stream after completion.
+set `LeaveOpen = true` in `ExcelWriterOptions` to retain the stream after completion.
 
 The writer gives every row and cell an explicit `r` reference, as Excel does. Set
 `IncludeCellReferences = false` in `ExcelWriterOptions` to leave them out: the
@@ -721,25 +721,27 @@ This is separate from XML Spreadsheet 2003 workbook conversion above.
 
 ### Import additional legacy spreadsheet formats
 
-The `OfficeIMO.Excel` package also contains an explicit, read-only importer for selected Lotus 1-2-3, Quattro Pro, Multiplan, Microsoft Works, SYLK (`.slk`), and DIF (`.dif`) sources. No additional package is required, and these formats are only processed when the application calls `SpreadsheetImporter` or explicitly registers the corresponding Reader handler.
+`ExcelDocument.Load` also opens selected Lotus 1-2-3, Quattro Pro, Multiplan, Microsoft Works, SYLK (`.slk`), and DIF (`.dif`) sources. It recognizes them by content when the input is not an Excel package, XLS workbook or XML spreadsheet, so ordinary XLSX loads are unchanged. No additional package is required. Set `AllowBinaryProjection = false` to refuse these families.
 
 ```csharp
 using OfficeIMO;
-using OfficeIMO.Excel.Legacy;
+using OfficeIMO.Excel;
 
-using SpreadsheetImportResult imported = SpreadsheetImporter.Import("archive.wk1");
-Console.WriteLine(imported.Report.Quality);
-foreach (SpreadsheetCellContent cell in imported.Cells) {
-    Console.WriteLine($"{cell.SheetName}!R{cell.Row}C{cell.Column}: {cell.Formula ?? cell.CachedValue}");
-}
-foreach (OfficeCompatibilityFinding finding in imported.Report.Findings) {
-    Console.WriteLine($"{finding.Code}: {finding.Message}");
+using ExcelDocument workbook = ExcelDocument.Load("archive.wk1", new ExcelLoadOptions {
+    OnReport = report => {
+        foreach (OfficeDiagnostic diagnostic in report.Diagnostics) {
+            Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");
+        }
+    }
+});
+foreach (var cell in workbook.Inspect().Worksheets[0].Cells) {
+    Console.WriteLine($"R{cell.Row}C{cell.Column}: {cell.Formula ?? cell.Value}");
 }
 
-imported.Value.Save("archive.xlsx");
+workbook.Save("archive.xlsx");
 ```
 
-The importer never saves back to these source formats, executes macros, activates embedded objects, or resolves and refreshes external links. Each result identifies structured or salvage recovery and reports feature-level loss. Existing Excel converter packages can export the returned workbook to ODS, CSV, HTML, or PDF.
+The import never saves back to these source formats, executes macros, activates embedded objects, or resolves and refreshes external links. The workbook it returns is not associated with the source file, so saving needs an explicit `.xlsx` destination. The load report starts with a `legacy-spreadsheet-imported` diagnostic naming the detected profile and whether recovery was structured or salvage, followed by feature-level findings; `LossPolicy = OfficeLossPolicy.Fail` refuses a lossy import. Existing Excel converter packages can export the workbook to ODS, CSV, HTML, or PDF.
 
 #### Profile coverage
 
@@ -758,26 +760,27 @@ The importer never saves back to these source formats, executes macros, activate
 
 The later Lotus, WB1, and Windows WKS readers use separate record and formula layouts. `RequireStructured = true` accepts these selected profiles and rejects salvage-only generations. Independent upstream Lotus 98, Quattro WB1, and Works Windows fixtures exercise import and XLSX save/reopen; the older later-Lotus BOF variants also have specification-built numeric/formula checks. Text outside the qualified ASCII profile is replaced with a diagnostic. Review `Report.Findings` before using a converted workbook for calculations.
 
-Structured WK-derived profiles accept a valid BOF/EOF workbook with no cells and currently require ASCII text. Formula translation is allow-listed, bounded, charged against the import-wide text budget, and never evaluates the source expression. Unsupported tokens retain only a finite cached value with a loss diagnostic. `Structured` means the record stream passed the profile grammar, not that conversion is lossless; inspect `Report.Findings`, or call `imported.ThrowIfLoss()` when salvage recovery, inert content, or any known approximation must fail the workflow.
+Structured WK-derived profiles accept a valid BOF/EOF workbook with no cells and currently require ASCII text. Formula translation is allow-listed, bounded, charged against the import-wide text budget, and never evaluates the source expression. Unsupported tokens retain only a finite cached value with a loss diagnostic. `Structured` means the record stream passed the profile grammar, not that conversion is lossless; inspect the load report, or set `LossPolicy = OfficeLossPolicy.Fail` when salvage recovery, inert content, or any known approximation must fail the workflow.
 
-SYLK and DIF use the same file, byte-array, and caller-owned stream overloads. Detection checks the content signature; an extension alone is insufficient. Stream import starts at the current position and leaves the stream open. Input bytes, physical records, cell count, and retained text are bounded by `SpreadsheetImportOptions.Limits`; oversized cells, non-finite numbers, duplicate SYLK cell definitions, missing terminators, and data after a terminator are rejected. Source dimensions do not allocate blank grids. SYLK records accept at most 64 fields; omission reports retain at most 64 distinct record/topic kinds and an overflow notice.
+SYLK and DIF load from a path or a caller-owned stream like any other workbook. Detection checks the content signature; an extension alone is insufficient. Stream loading starts at the current position and leaves the stream open. Input bytes, physical records, cell count, and retained text are bounded by `ExcelLoadOptions.LegacyImport.Limits`; oversized cells, non-finite numbers, duplicate SYLK cell definitions, missing terminators, and data after a terminator are rejected. Source dimensions do not allocate blank grids. SYLK records accept at most 64 fields; omission reports retain at most 64 distinct record/topic kinds and an overflow notice.
 
 Text without a BOM uses Windows-1252. Set `TextEncoding` explicitly for a different source encoding; a Unicode BOM takes precedence, and invalid encoded text fails instead of being silently replaced. Quoted formula-looking text remains literal in the returned workbook. Numeric date values remain numbers because source formatting is omitted.
 
 ```csharp
 using OfficeIMO;
-using OfficeIMO.Excel.Legacy;
+using OfficeIMO.Excel;
+using OfficeIMO.Legacy;
 
-using var imported = SpreadsheetImporter.Import("archive.slk", new SpreadsheetImportOptions {
-    RequireStructured = true,
-    TextEncoding = System.Text.Encoding.UTF8,
-    MaxInputBytes = 16 * 1024 * 1024,
-    Limits = new LegacyImportLimits { MaxItems = 50_000 }
+using ExcelDocument workbook = ExcelDocument.Load("archive.slk", new ExcelLoadOptions {
+    LegacyImport = {
+        RequireStructured = true,
+        TextEncoding = System.Text.Encoding.UTF8,
+        MaxInputBytes = 16 * 1024 * 1024,
+        Limits = new LegacyImportLimits { MaxItems = 50_000 }
+    },
+    LossPolicy = OfficeLossPolicy.Fail
 });
-foreach (OfficeCompatibilityFinding finding in imported.Report.Findings) {
-    Console.WriteLine($"{finding.Code}: {finding.Message}");
-}
-imported.Value.Save("archive.xlsx"); // The same API accepts archive.dif.
+workbook.Save("archive.xlsx"); // The same API accepts archive.dif.
 ```
 
 The [interchange fixtures](../Sources/OfficeIMO.LegacyImport.Tests/Fixtures/TextSpreadsheets/README.md) include independently exported LibreOffice files. Their coverage is a bounded import profile, not a claim of every historical producer dialect.
@@ -861,13 +864,6 @@ and data-reader buffering ceilings as `OfficeLimitExceededException`.
 Its `Owner` is `excel`; `LimitName` and `Maximum` identify the effective native
 ceiling. Malformed package content retains its existing error contract. The
 bounded decrypted-package check uses the canonical `encryption` owner.
-
-URI reads and loads apply native input and package-security ceilings alongside
-`ExcelLoadOptions.MaxBytes`. HTTP and read-input byte failures identify the
-binding `MaxBytes` or `MaxInputBytes` property and effective maximum under the
-`excel` owner. A binding `PackageSecurity.MaxPackageBytes` policy retains the
-Core `OfficePackageSecurityException` and `PackageSize` rule, including ties with
-the input ceiling. Transport failures retain their existing exception identity.
 
 Input and metadata admission applies while opening package input. Readers over an
 already-loaded mutable model do not reapply those checks to its earlier load.
@@ -2533,8 +2529,7 @@ For a new workbook that only contains tabular data, use the bounded writer. It
 writes each source row once and keeps workbook metadata instead of source rows:
 
 ```csharp
-using (var writer = ExcelDocument.CreateWriter("large-export.xlsx",
-    new ExcelWriterOptions { CreateTable = true, IncludeCellReferences = false })) {
+using (var writer = ExcelDocument.CreateWriter("large-export.xlsx", new ExcelWriterOptions { CreateTable = true, IncludeCellReferences = false })) {
     writer.WriteTable("Events", rows);
 }
 ```
@@ -2544,7 +2539,7 @@ using (var writer = ExcelDocument.CreateWriter("large-export.xlsx",
 explicit schema and callback to select columns or avoid property reflection:
 
 ```csharp
-using (var writer = ExcelDocument.CreateWriter(output, leaveOpen: true)) {
+using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { CreateTable = true, LeaveOpen = true })) {
     await writer.WriteTableAsync("Events", GetRowsAsync(cancellationToken),
         new[] { "Id", "Name", "Created", "Active" },
         static (row, item) => row.Write(item.Id).Write(item.Name)
@@ -2568,9 +2563,10 @@ var options = new ExcelWriterOptions {
         ["Amount"] = new() { NumberFormat = "0.00" }
     },
     DefaultRowStyle = "Emphasis",
-    ColumnStyles = new Dictionary<int, string> { [2] = "Amount" }
+    ColumnStyles = new Dictionary<int, string> { [2] = "Amount" },
+    LeaveOpen = true
 };
-using (var writer = ExcelDocument.CreateWriter(output, options, leaveOpen: true)) {
+using (var writer = ExcelDocument.CreateWriter(output, options)) {
     writer.WriteTable("Data", rows, ["Name", "Amount", "Created", "Comment"],
         static (row, item) => row.Write(item.Name).Write(item.Amount)
             .Write(item.Created).Write(item.Comment));
@@ -2593,14 +2589,14 @@ and `sheet.ApplyNamedStyle(...)`.
 
 A file destination is published atomically when the writer is disposed after
 successful writes. A failed or canceled stream export may contain a partial
-package; discard or reset it before reuse. Pass `leaveOpen: true` when the caller
-owns the destination stream. Seek explicitly before reading it.
+package; discard or reset it before reuse. Set `LeaveOpen = true` in `ExcelWriterOptions` when the
+caller owns the destination stream. Seek explicitly before reading it.
 
 On .NET 8 and later, UTF-8 text can be written without creating a string:
 
 ```csharp
 byte[][] names = [System.Text.Encoding.UTF8.GetBytes("Zażółć 🚀")];
-using (var writer = ExcelDocument.CreateWriter(output, leaveOpen: true)) {
+using (var writer = ExcelDocument.CreateWriter(output, new ExcelWriterOptions { CreateTable = true, LeaveOpen = true })) {
     writer.WriteTable("Names", names, ["Name"],
         static (row, utf8) => row.WriteUtf8(utf8));
 }

@@ -29,14 +29,16 @@ public sealed partial class BookWorkbenchViewModel {
         else {
             var options = new EpubManuscriptOptions();
             string? local = OfficeStorageIdentity.GetLocalPath(location);
-            HtmlLoadOptions? htmlOptions = null;
             if (local != null) {
                 options.ResourceResolver = BookManuscriptImporter.CreateLocalResourceResolver(local);
                 var policy = new HtmlUrlPolicy { DisallowFileUrls = false, AllowDataUrls = true, RestrictUrlSchemes = true };
                 policy.AllowedUrlSchemes.Clear(); policy.AllowedUrlSchemes.Add("file"); policy.AllowedUrlSchemes.Add("data");
-                htmlOptions = new HtmlLoadOptions { BaseUri = new Uri(Path.GetFullPath(local)), ResourceUrlPolicy = policy };
+                options.HtmlLoad = new HtmlLoadOptions { BaseUri = new Uri(Path.GetFullPath(local)), ResourceUrlPolicy = policy };
             }
-            var imported = await Task.Run(() => BookManuscriptImporter.ImportBytesAsync(input.Bytes, extension, options, htmlOptions, token), token);
+            var imported = await Task.Run(async () => {
+                using var source = new MemoryStream(input.Bytes, writable: false);
+                return await BookManuscriptImporter.LoadAsync(source, "manuscript" + extension, options, token);
+            }, token);
             project = BookProject.FromImport(imported);
         }
         token.ThrowIfCancellationRequested();

@@ -240,7 +240,7 @@ public sealed class PdfPublicApiContractTests {
         PdfRedactionPlan redactions = document.Redactions.Search(
             new PdfRedactionSearchOptions().AddLiteral("Sensitive marker"));
         PdfOptimizationReport optimization = document.Optimization.Analyze();
-        PdfVisualComparisonReport visual = document.Proof.CompareVisual(bytes);
+        PdfVisualComparisonReport visual = document.Proof.CompareVisual(PdfDocument.Load(bytes));
 
         Assert.True(signatures.ObjectGraphParsed);
         Assert.NotEmpty(redactions.Areas);

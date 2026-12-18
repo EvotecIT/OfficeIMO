@@ -79,7 +79,7 @@ runs rather than store-cardinality managed collections. Integrity-checked checkp
 folder state, counters, named properties, and diagnostics; resume truncates every writer-owned artifact back to
 that committed boundary before continuing. The final PST still commits through a same-directory temporary file.
 
-`EmailStoreSession.ExportToPst` remains a thin orchestration surface:
+`EmailStoreSession.SaveAsPst` remains a thin orchestration surface:
 it enumerates the source, maps its folder tree, streams selected attachments, and reports source items that cannot
 be represented. All message and typed-item property projection stays in `OfficeIMO.Email` and is shared with MSG.
 A same-directory staging destination is reopened for versioned semantic comparison before the final atomic commit.

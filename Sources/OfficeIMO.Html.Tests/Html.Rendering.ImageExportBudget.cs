@@ -39,7 +39,7 @@ public sealed partial class HtmlRenderingTests {
         OfficeLimitExceededException explicitRequest = Assert.Throws<OfficeLimitExceededException>(() =>
             document.RenderImages(request));
         OfficeLimitExceededException retainedResult = Assert.Throws<OfficeLimitExceededException>(() =>
-            HtmlRenderEngine.Execute(document, request).ToImages());
+            HtmlRenderEngine.Render(document, request).ToImages());
         OfficeLimitExceededException asynchronous = await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
             document.ToImagesAsync(options.WithFormat(format)));
 
@@ -73,7 +73,7 @@ public sealed partial class HtmlRenderingTests {
         OfficeLimitExceededException explicitRequest = Assert.Throws<OfficeLimitExceededException>(() =>
             document.RenderImages(request));
         OfficeLimitExceededException retainedResult = Assert.Throws<OfficeLimitExceededException>(() =>
-            HtmlRenderEngine.Execute(document, request).ToImages());
+            HtmlRenderEngine.Render(document, request).ToImages());
         OfficeLimitExceededException asynchronous = await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
             document.ToImageAsync(options.WithFormat(OfficeImageExportFormat.Png)));
 

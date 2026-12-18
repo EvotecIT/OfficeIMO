@@ -7,10 +7,10 @@ namespace OfficeIMO.OpenDocument;
 public abstract partial class OdfDocument {
     private protected System.IO.Stream? _destinationStream;
 
-    internal static OdfDocument CreateAt(string path, OdfDocumentKind kind) {
+    internal static OdfDocument CreateAt(string path, OdfDocumentKind kind, OdfCreateOptions? options) {
         EnsurePath(path);
         RequireDestination(path, kind, null);
-        return CreateForPackage(OdfPackage.Create(kind), Path.GetFullPath(path));
+        return CreateForPackage(OdfPackage.Create(kind, (options ?? new OdfCreateOptions()).Version), Path.GetFullPath(path));
     }
 
     private string? _sourcePath;
