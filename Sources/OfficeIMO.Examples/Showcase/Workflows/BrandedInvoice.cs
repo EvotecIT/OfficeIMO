@@ -71,8 +71,8 @@ internal static class BrandedInvoice {
                 Contact = new InvoiceContact { Name = "Accounts payable", Email = "accounts@example.test" }
             }
         };
-        invoice.Seller.TaxRegistrations.Add(new InvoiceTaxRegistration("PL0000000000", InvoiceTaxRegistration.VatScheme));
-        invoice.Payments.Add(new InvoicePayment {
+        invoice.Seller.AddTaxRegistration(new InvoiceTaxRegistration("PL0000000000", InvoiceTaxRegistration.VatScheme));
+        invoice.AddPayment(new InvoicePayment {
             MeansCode = "58",
             MeansText = "SEPA credit transfer",
             Reference = invoice.Number,
@@ -82,13 +82,13 @@ internal static class BrandedInvoice {
         AddLine(invoice, "2", "Invoice automation implementation", "Typed model, PDF layout and embedded CII delivery", 18m, 145m);
         AddLine(invoice, "3", "Validation evidence", "Artifact inspection, semantic readback and release notes", 7.5m, 145m);
         AddLine(invoice, "4", "Team enablement", "Developer handover and API walkthrough", 4m, 145m);
-        invoice.Notes.Add(new InvoiceNote("Demonstration document. Seller identifiers, address and bank account are intentionally non-operational sample data."));
+        invoice.AddNote(new InvoiceNote("Demonstration document. Seller identifiers, address and bank account are intentionally non-operational sample data."));
         InvoiceCalculator.UpdateDeclaredAmounts(invoice);
         return invoice;
     }
 
     private static void AddLine(Invoice invoice, string id, string name, string description, decimal quantity, decimal unitPrice) =>
-        invoice.Lines.Add(new InvoiceLine {
+        invoice.AddLine(new InvoiceLine {
             Id = id,
             Name = name,
             Description = description,

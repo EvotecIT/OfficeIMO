@@ -5,9 +5,12 @@ namespace OfficeIMO.Invoicing;
 public sealed class Invoice {
     /// <summary>Adds a line, assigning an unused positive numeric identifier when its identifier is empty.</summary>
     /// <param name="line">Caller-created line. An explicit duplicate identifier is rejected before the collection changes.</param>
+    /// <param name="index">Zero-based position, or null to append.</param>
     /// <returns>The added line.</returns>
-    public InvoiceLine AddLine(InvoiceLine line) {
+    [PowerForge.Fluent.FluentMutator("Line")]
+    public InvoiceLine AddLine(InvoiceLine line, int? index = null) {
         ArgumentNullException.ThrowIfNull(line);
+        if (index is int position && (position < 0 || position > _lines.Count)) throw new ArgumentOutOfRangeException(nameof(index), position, "Index must be between 0 and the number of lines.");
         var identifiers = new HashSet<string>(Lines.Select(item => item.Id), StringComparer.Ordinal);
         if (string.IsNullOrWhiteSpace(line.Id)) {
             int number = 1;
@@ -16,14 +19,13 @@ public sealed class Invoice {
         } else if (identifiers.Contains(line.Id)) {
             throw new ArgumentException("An invoice line with this identifier already exists.", nameof(line));
         }
-        Lines.Add(line);
-        return line;
+        return InvoiceChildList.Add(_lines, line, index, nameof(line));
     }
 
     /// <summary>Removes source-declared amounts so subsequent validation and serialization use calculated line, tax and document amounts.</summary>
     public void ClearDeclaredAmounts() {
         DeclaredTotals = null;
-        DeclaredTaxes.Clear();
+        _declaredTaxes.Clear();
         TaxAmountInAccountingCurrency = null;
         foreach (var line in Lines) line.DeclaredNetAmount = null;
     }
@@ -78,18 +80,83 @@ public sealed class Invoice {
     public string? AccountingReference { get; set; }
     /// <summary>Invoiced object identifier (BT-18).</summary>
     public InvoiceIdentifier? ObjectIdentifier { get; set; }
+    private readonly List<InvoiceNote> _notes = new List<InvoiceNote>();
     /// <summary>Free text notes, optionally classified by subject (BG-1).</summary>
-    public IList<InvoiceNote> Notes { get; } = new List<InvoiceNote>();
+    public IReadOnlyList<InvoiceNote> Notes => _notes;
+    internal List<InvoiceNote> NoteList => _notes;
+
+    /// <summary>Adds an item to <see cref="Notes"/> at the end, or at <paramref name="index"/>.</summary>
+    /// <param name="note">The item to add.</param>
+    /// <param name="index">Zero-based position, or null to append.</param>
+    /// <returns>The added item.</returns>
+    [PowerForge.Fluent.FluentMutator("Note")]
+    public InvoiceNote AddNote(InvoiceNote note, int? index = null) => InvoiceChildList.Add(_notes, note, index, nameof(note));
+    /// <summary>Removes an item from <see cref="Notes"/>.</summary>
+    /// <returns>True when the item was found and removed.</returns>
+    public bool RemoveNote(InvoiceNote note) => InvoiceChildList.Remove(_notes, note, nameof(note));
+    private readonly List<InvoiceReference> _precedingInvoices = new List<InvoiceReference>();
     /// <summary>Preceding invoice references (BG-3).</summary>
-    public IList<InvoiceReference> PrecedingInvoices { get; } = new List<InvoiceReference>();
+    public IReadOnlyList<InvoiceReference> PrecedingInvoices => _precedingInvoices;
+    internal List<InvoiceReference> PrecedingInvoiceList => _precedingInvoices;
+
+    /// <summary>Adds an item to <see cref="PrecedingInvoices"/> at the end, or at <paramref name="index"/>.</summary>
+    /// <param name="precedingInvoice">The item to add.</param>
+    /// <param name="index">Zero-based position, or null to append.</param>
+    /// <returns>The added item.</returns>
+    [PowerForge.Fluent.FluentMutator("PrecedingInvoice")]
+    public InvoiceReference AddPrecedingInvoice(InvoiceReference precedingInvoice, int? index = null) => InvoiceChildList.Add(_precedingInvoices, precedingInvoice, index, nameof(precedingInvoice));
+    /// <summary>Removes an item from <see cref="PrecedingInvoices"/>.</summary>
+    /// <returns>True when the item was found and removed.</returns>
+    public bool RemovePrecedingInvoice(InvoiceReference precedingInvoice) => InvoiceChildList.Remove(_precedingInvoices, precedingInvoice, nameof(precedingInvoice));
+    private readonly List<InvoiceSupportingDocument> _supportingDocuments = new List<InvoiceSupportingDocument>();
     /// <summary>Additional supporting documents (BG-24).</summary>
-    public IList<InvoiceSupportingDocument> SupportingDocuments { get; } = new List<InvoiceSupportingDocument>();
+    public IReadOnlyList<InvoiceSupportingDocument> SupportingDocuments => _supportingDocuments;
+    internal List<InvoiceSupportingDocument> SupportingDocumentList => _supportingDocuments;
+
+    /// <summary>Adds an item to <see cref="SupportingDocuments"/> at the end, or at <paramref name="index"/>.</summary>
+    /// <param name="supportingDocument">The item to add.</param>
+    /// <param name="index">Zero-based position, or null to append.</param>
+    /// <returns>The added item.</returns>
+    [PowerForge.Fluent.FluentMutator("SupportingDocument")]
+    public InvoiceSupportingDocument AddSupportingDocument(InvoiceSupportingDocument supportingDocument, int? index = null) => InvoiceChildList.Add(_supportingDocuments, supportingDocument, index, nameof(supportingDocument));
+    /// <summary>Removes an item from <see cref="SupportingDocuments"/>.</summary>
+    /// <returns>True when the item was found and removed.</returns>
+    public bool RemoveSupportingDocument(InvoiceSupportingDocument supportingDocument) => InvoiceChildList.Remove(_supportingDocuments, supportingDocument, nameof(supportingDocument));
+    private readonly List<InvoiceLine> _lines = new List<InvoiceLine>();
     /// <summary>Invoice lines (BG-25).</summary>
-    public IList<InvoiceLine> Lines { get; } = new List<InvoiceLine>();
+    public IReadOnlyList<InvoiceLine> Lines => _lines;
+    internal List<InvoiceLine> LineList => _lines;
+    /// <summary>Removes a line.</summary>
+    /// <returns>True when the line was found and removed.</returns>
+    public bool RemoveLine(InvoiceLine line) => InvoiceChildList.Remove(_lines, line, nameof(line));
+    private readonly List<InvoiceAllowanceCharge> _allowancesAndCharges = new List<InvoiceAllowanceCharge>();
     /// <summary>Document-level allowances and charges (BG-20/BG-21).</summary>
-    public IList<InvoiceAllowanceCharge> AllowancesAndCharges { get; } = new List<InvoiceAllowanceCharge>();
+    public IReadOnlyList<InvoiceAllowanceCharge> AllowancesAndCharges => _allowancesAndCharges;
+    internal List<InvoiceAllowanceCharge> AllowanceChargeList => _allowancesAndCharges;
+
+    /// <summary>Adds an item to <see cref="AllowancesAndCharges"/> at the end, or at <paramref name="index"/>.</summary>
+    /// <param name="allowanceCharge">The item to add.</param>
+    /// <param name="index">Zero-based position, or null to append.</param>
+    /// <returns>The added item.</returns>
+    [PowerForge.Fluent.FluentMutator("AllowanceCharge")]
+    public InvoiceAllowanceCharge AddAllowanceCharge(InvoiceAllowanceCharge allowanceCharge, int? index = null) => InvoiceChildList.Add(_allowancesAndCharges, allowanceCharge, index, nameof(allowanceCharge));
+    /// <summary>Removes an item from <see cref="AllowancesAndCharges"/>.</summary>
+    /// <returns>True when the item was found and removed.</returns>
+    public bool RemoveAllowanceCharge(InvoiceAllowanceCharge allowanceCharge) => InvoiceChildList.Remove(_allowancesAndCharges, allowanceCharge, nameof(allowanceCharge));
+    private readonly List<InvoicePayment> _payments = new List<InvoicePayment>();
     /// <summary>Payment instruction occurrences (BG-16), retained independently so conflicting descriptions and references are not collapsed.</summary>
-    public IList<InvoicePayment> Payments { get; } = new List<InvoicePayment>();
+    public IReadOnlyList<InvoicePayment> Payments => _payments;
+    internal List<InvoicePayment> PaymentList => _payments;
+
+    /// <summary>Adds an item to <see cref="Payments"/> at the end, or at <paramref name="index"/>.</summary>
+    /// <param name="payment">The item to add.</param>
+    /// <param name="index">Zero-based position, or null to append.</param>
+    /// <returns>The added item.</returns>
+    [PowerForge.Fluent.FluentMutator("Payment")]
+    public InvoicePayment AddPayment(InvoicePayment payment, int? index = null) => InvoiceChildList.Add(_payments, payment, index, nameof(payment));
+    /// <summary>Removes an item from <see cref="Payments"/>.</summary>
+    /// <returns>True when the item was found and removed.</returns>
+    public bool RemovePayment(InvoicePayment payment) => InvoiceChildList.Remove(_payments, payment, nameof(payment));
     /// <summary>Invoice-level remittance reference retained when no payment instruction is present.</summary>
     public string? PaymentReference { get; set; }
     /// <summary>Bank-assigned creditor identifier retained independently of payment instructions.</summary>
@@ -113,6 +180,18 @@ public sealed class Invoice {
     public decimal? TaxAmountInAccountingCurrency { get; set; }
     /// <summary>Totals declared by a source document, retained for validation rather than silently recalculated on import.</summary>
     public InvoiceDeclaredTotals? DeclaredTotals { get; set; }
+    private readonly List<InvoiceDeclaredTax> _declaredTaxes = new List<InvoiceDeclaredTax>();
     /// <summary>VAT breakdowns declared by a source document (BG-23).</summary>
-    public IList<InvoiceDeclaredTax> DeclaredTaxes { get; } = new List<InvoiceDeclaredTax>();
+    public IReadOnlyList<InvoiceDeclaredTax> DeclaredTaxes => _declaredTaxes;
+    internal List<InvoiceDeclaredTax> DeclaredTaxList => _declaredTaxes;
+
+    /// <summary>Adds an item to <see cref="DeclaredTaxes"/> at the end, or at <paramref name="index"/>.</summary>
+    /// <param name="declaredTax">The item to add.</param>
+    /// <param name="index">Zero-based position, or null to append.</param>
+    /// <returns>The added item.</returns>
+    [PowerForge.Fluent.FluentMutator("DeclaredTax")]
+    public InvoiceDeclaredTax AddDeclaredTax(InvoiceDeclaredTax declaredTax, int? index = null) => InvoiceChildList.Add(_declaredTaxes, declaredTax, index, nameof(declaredTax));
+    /// <summary>Removes an item from <see cref="DeclaredTaxes"/>.</summary>
+    /// <returns>True when the item was found and removed.</returns>
+    public bool RemoveDeclaredTax(InvoiceDeclaredTax declaredTax) => InvoiceChildList.Remove(_declaredTaxes, declaredTax, nameof(declaredTax));
 }

@@ -33,7 +33,7 @@ public class InvoiceDiagnosticLimitTests {
     [Fact]
     public void ManyMalformedModelItemsRetainBoundedErrorsAndException() {
         Invoice invoice = InvoiceFixture.Create();
-        for (int i = 0; i < 49000; i++) invoice.Lines[0].Classifications.Add(new InvoiceItemClassification());
+        for (int i = 0; i < 49000; i++) invoice.Lines[0].AddClassification(new InvoiceItemClassification());
         InvoiceModelValidationResult result = InvoiceModelValidator.Validate(invoice);
         Assert.False(result.IsValid);
         AssertBounded(result.Diagnostics);
@@ -60,16 +60,13 @@ public class InvoiceDiagnosticLimitTests {
     }
 
     [Fact]
-    public void TargetDiagnosticsAreBoundedAndNullItemsAreReported() {
+    public void TargetDiagnosticsAreBounded() {
         Invoice invoice = InvoiceFixture.Create();
-        for (int i = 0; i < 49000; i++) invoice.Payments.Add(new InvoicePayment {
+        for (int i = 0; i < 49000; i++) invoice.AddPayment(new InvoicePayment {
             MeansCode = "30",
             Account = new InvoiceBankAccount { Identifier = "DE89370400440532013000", IsIban = false }
         });
         AssertBounded(InvoiceSerializer.InspectTarget(invoice, InvoiceTestContracts.En16931(InvoiceSyntax.Ubl)));
-        invoice.Payments.Clear();
-        invoice.Payments.Add(null!);
-        Assert.Contains(InvoiceSerializer.InspectTarget(invoice, InvoiceTestContracts.En16931()), d => d.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     private static void AssertBounded(IReadOnlyList<InvoiceDiagnostic> diagnostics) {

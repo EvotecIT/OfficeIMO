@@ -56,13 +56,13 @@ var invoice = new Invoice {
     Seller = new InvoiceParty { Name = "Example Seller", Address = new InvoiceAddress { CountryCode = "DE" } },
     Buyer = new InvoiceParty { Name = "Example Buyer", Address = new InvoiceAddress { CountryCode = "DE" } }
 };
-invoice.Seller.TaxRegistrations.Add(new InvoiceTaxRegistration("DE123456789", InvoiceTaxRegistration.VatScheme));
-invoice.Payments.Add(new InvoicePayment {
+invoice.Seller.AddTaxRegistration(new InvoiceTaxRegistration("DE123456789", InvoiceTaxRegistration.VatScheme));
+invoice.AddPayment(new InvoicePayment {
     MeansCode = "58",
     Reference = invoice.Number,
     Account = new InvoiceBankAccount { Identifier = "DE79000000001234567890" }
 });
-invoice.Lines.Add(new InvoiceLine {
+invoice.AddLine(new InvoiceLine {
     Id = "1",
     Name = "Consulting",
     Quantity = 1m,
@@ -171,9 +171,9 @@ var polish = new Invoice {
     }
 };
 // Fictional identifiers; use the real NIP numbers of the parties.
-polish.Seller.TaxRegistrations.Add(new InvoiceTaxRegistration("9999999999", "NIP", InvoiceTaxRegistrationKind.Fiscal));
-polish.Buyer.TaxRegistrations.Add(new InvoiceTaxRegistration("1111111111", "NIP", InvoiceTaxRegistrationKind.Fiscal));
-polish.Lines.Add(new InvoiceLine {
+polish.Seller.AddTaxRegistration(new InvoiceTaxRegistration("9999999999", "NIP", InvoiceTaxRegistrationKind.Fiscal));
+polish.Buyer.AddTaxRegistration(new InvoiceTaxRegistration("1111111111", "NIP", InvoiceTaxRegistrationKind.Fiscal));
+polish.AddLine(new InvoiceLine {
     Id = "1",
     Name = "Consulting",
     Quantity = 1,

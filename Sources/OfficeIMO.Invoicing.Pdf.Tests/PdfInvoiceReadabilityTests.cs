@@ -106,7 +106,7 @@ public class PdfInvoiceReadabilityTests {
     [Fact]
     public void InvoicesCarryPageNumbersLanguageAndDisplayedTitle() {
         Invoice invoice = InvoiceFixture.Create();
-        for (int index = 2; index <= 40; index++) invoice.Lines.Add(new InvoiceLine {
+        for (int index = 2; index <= 40; index++) invoice.AddLine(new InvoiceLine {
             Id = index.ToString(System.Globalization.CultureInfo.InvariantCulture), Name = "Service line " + index,
             Quantity = 1m, UnitPrice = 5m, Tax = new InvoiceTaxCategory { Code = "S", Rate = 19m }
         });

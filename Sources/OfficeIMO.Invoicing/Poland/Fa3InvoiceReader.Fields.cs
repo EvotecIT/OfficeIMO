@@ -8,9 +8,9 @@ internal static partial class Fa3InvoiceReader {
         XElement id = c.Require(party, Ns + "DaneIdentyfikacyjne");
         var result = new InvoiceParty { Name = c.Text(id, Ns + "Nazwa") ?? string.Empty };
         string? nip = c.Text(id, Ns + "NIP");
-        if (nip != null) c.AddTo(result.TaxRegistrations, new InvoiceTaxRegistration(nip, "NIP", InvoiceTaxRegistrationKind.Fiscal));
+        if (nip != null) c.AddTo(result.TaxRegistrationList, new InvoiceTaxRegistration(nip, "NIP", InvoiceTaxRegistrationKind.Fiscal));
         string? country = c.Text(id, Ns + "KodUE"), vat = c.Text(id, Ns + "NrVatUE");
-        if (country != null && vat != null) c.AddTo(result.TaxRegistrations, new InvoiceTaxRegistration(country + vat, InvoiceTaxRegistration.VatScheme));
+        if (country != null && vat != null) c.AddTo(result.TaxRegistrationList, new InvoiceTaxRegistration(country + vat, InvoiceTaxRegistration.VatScheme));
         string? foreignCountry = c.Text(id, Ns + "KodKraju"), foreignId = c.Text(id, Ns + "NrID");
         if (foreignId != null || foreignCountry != null)
             c.Loss(id, "Foreign national tax identification requires an explicit fiscal-identifier mapping; it is not a buyer business identifier or VAT registration.");
@@ -56,7 +56,7 @@ internal static partial class Fa3InvoiceReader {
             projection.Add("FA3-LINE-PROJECTION", "Row is retained nationally but cannot be used as a complete common billed line (national document kind, previous state, missing fields, unsupported unit/rate or negative price).", location);
             return;
         }
-        c.AddTo(invoice.Lines, new InvoiceLine {
+        c.AddTo(invoice.LineList, new InvoiceLine {
             Id = number, Name = name, Quantity = quantity.Value, UnitPrice = price.Value,
             UnitCode = unitCode, Tax = tax, DeclaredNetAmount = net, SellerItemIdentifier = c.Text(element, Ns + "Indeks")
         });
@@ -75,10 +75,10 @@ internal static partial class Fa3InvoiceReader {
         string? commonMeans = means switch { "1" => "10", "2" => "48", "4" => "20", "6" => "30", _ => null };
         XElement[] accounts = c.Children(payment, Ns + "RachunekBankowy").ToArray();
         if (commonMeans != null) {
-            if (accounts.Length == 0) c.AddTo(invoice.Payments, new InvoicePayment { MeansCode = commonMeans });
+            if (accounts.Length == 0) c.AddTo(invoice.PaymentList, new InvoicePayment { MeansCode = commonMeans });
             foreach (XElement account in accounts) {
                 string identifier = c.Required(account, Ns + "NrRB");
-                c.AddTo(invoice.Payments, new InvoicePayment {
+                c.AddTo(invoice.PaymentList, new InvoicePayment {
                     MeansCode = commonMeans,
                     Account = new InvoiceBankAccount {
                         Identifier = identifier, IsIban = FinancialSchemes.Iban.IsValid(identifier),

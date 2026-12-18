@@ -48,7 +48,7 @@ public partial class InvoiceStandardsTests {
         Invoice invoice = InvoiceFixture.Create();
         invoice.BusinessProcessId = null;
         invoice.Lines[0].UnitPrice = 0.1m;
-        invoice.Lines.Add(new InvoiceLine { Id = "2", Name = "Second service", Quantity = 1m,
+        invoice.AddLine(new InvoiceLine { Id = "2", Name = "Second service", Quantity = 1m,
             UnitPrice = 0.2m, Tax = new InvoiceTaxCategory { Code = "S", Rate = 19m } });
         XDocument document = XDocument.Parse(Encoding.UTF8.GetString(
             InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.FacturX(InvoiceProfile.Extended))));

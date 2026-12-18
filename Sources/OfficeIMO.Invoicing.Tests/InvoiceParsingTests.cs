@@ -32,11 +32,11 @@ public class InvoiceParsingTests {
     [InlineData(InvoiceSyntax.Ubl)]
     public void WrittenInvoicesCanBeEditedAndConvertedWithoutLosingBusinessFields(InvoiceSyntax syntax) {
         Invoice invoice = InvoiceCalculationTests.Example();
-        invoice.Notes.Add(new InvoiceNote("Contract terms apply", "ADU"));
+        invoice.AddNote(new InvoiceNote("Contract terms apply", "ADU"));
         invoice.Period = new InvoicePeriod { Start = invoice.IssueDate, End = invoice.IssueDate.AddDays(10) };
-        invoice.Lines[0].Classifications.Add(new InvoiceItemClassification { Value = "123", ListId = "ZZZ", ListVersion = "1" });
-        invoice.Lines[0].Attributes.Add(new InvoiceItemAttribute { Name = "Colour", Value = "Blue" });
-        invoice.SupportingDocuments.Add(new InvoiceSupportingDocument { Reference = "terms", Description = "Terms", Bytes = new byte[] { 1, 2, 3 }, FileName = "terms.bin", ContentType = "application/octet-stream" });
+        invoice.Lines[0].AddClassification(new InvoiceItemClassification { Value = "123", ListId = "ZZZ", ListVersion = "1" });
+        invoice.Lines[0].AddAttribute(new InvoiceItemAttribute { Name = "Colour", Value = "Blue" });
+        invoice.AddSupportingDocument(new InvoiceSupportingDocument { Reference = "terms", Description = "Terms", Bytes = new byte[] { 1, 2, 3 }, FileName = "terms.bin", ContentType = "application/octet-stream" });
         byte[] original = InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(syntax));
         InvoiceReadResult read = InvoiceParser.Read(original);
         Assert.True(read.HasCompleteMapping, string.Join("\n", read.UnmappedData.Select(d => d.Location + ": " + d.Message)));

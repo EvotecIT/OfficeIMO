@@ -20,10 +20,10 @@ public class InvoiceEntityTests {
     public void ModelReportsInvalidAndUnknownSchemesWithoutRewritingValues() {
         var invoice = InvoiceFixture.Create();
         invoice.Seller.TaxRegistrations[0].Identifier = "PL5260001247";
-        invoice.Buyer.TaxRegistrations.Add(new InvoiceTaxRegistration("local-123", "LOCAL"));
-        invoice.Buyer.TaxRegistrations.Add(new InvoiceTaxRegistration("5260001247", "PL.NIP"));
+        invoice.Buyer.AddTaxRegistration(new InvoiceTaxRegistration("local-123", "LOCAL"));
+        invoice.Buyer.AddTaxRegistration(new InvoiceTaxRegistration("5260001247", "PL.NIP"));
         invoice.Buyer.Address.CountryCode = "PL";
-        invoice.Buyer.TaxRegistrations.Add(new InvoiceTaxRegistration("5260001247", InvoiceTaxRegistration.TaxScheme));
+        invoice.Buyer.AddTaxRegistration(new InvoiceTaxRegistration("5260001247", InvoiceTaxRegistration.TaxScheme));
         invoice.Payments[0].Account!.ProviderIdentifier = "BANKZZ22";
         var result = InvoiceModelValidator.Validate(invoice);
         Assert.True(result.IsValid);
@@ -48,7 +48,8 @@ public class InvoiceEntityTests {
         var party = seller ? invoice.Seller : invoice.Buyer;
         var registration = seller ? new InvoiceTaxRegistration("PL5260001246", "VAT")
             : new InvoiceTaxRegistration("5260001246", "NIP", InvoiceTaxRegistrationKind.Fiscal);
-        party.TaxRegistrations[0] = registration;
+        party.RemoveTaxRegistration(party.TaxRegistrations[0]);
+        party.AddTaxRegistration(registration, 0);
         var options = Fa3InvoiceFixture.Options();
         var valid = InvoiceSerializer.ToBytes(invoice, Fa3InvoiceFixture.Target(options));
         var source = Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(valid).Replace("5260001246", "5260001247"));
@@ -63,7 +64,7 @@ public class InvoiceEntityTests {
     [Fact]
     public void Fa3RejectsUnassignedBicCountry() {
         var invoice = Fa3InvoiceFixture.Create();
-        invoice.Payments.Add(new InvoicePayment { MeansCode = "30", Account = new InvoiceBankAccount {
+        invoice.AddPayment(new InvoicePayment { MeansCode = "30", Account = new InvoiceBankAccount {
             Identifier = "PL61109010140000071219812874", ProviderIdentifier = "BANKZZ22"
         } });
         Assert.Contains(InvoiceSerializer.InspectTarget(invoice, Fa3InvoiceFixture.Target(Fa3InvoiceFixture.Options())), d => d.Location == "Payments[0].Account.ProviderIdentifier");

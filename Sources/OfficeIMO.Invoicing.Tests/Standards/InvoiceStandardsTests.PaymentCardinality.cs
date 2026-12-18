@@ -13,10 +13,10 @@ public partial class InvoiceStandardsTests {
     [InlineData(InvoiceSyntax.Ubl, InvoiceProfile.PeppolBis)]
     public async Task PartyIdentifierCardinalityFollowsTheSelectedSyntax(InvoiceSyntax syntax, InvoiceProfile profile) {
         Invoice invoice = PaymentProfileFixture();
-        invoice.Seller.Identifiers.Add(new InvoiceIdentifier("seller-1"));
-        invoice.Seller.Identifiers.Add(new InvoiceIdentifier("seller-2"));
-        invoice.Buyer.Identifiers.Add(new InvoiceIdentifier("buyer-1"));
-        if (syntax == InvoiceSyntax.Cii) invoice.Buyer.Identifiers.Add(new InvoiceIdentifier("buyer-2"));
+        invoice.Seller.AddIdentifier(new InvoiceIdentifier("seller-1"));
+        invoice.Seller.AddIdentifier(new InvoiceIdentifier("seller-2"));
+        invoice.Buyer.AddIdentifier(new InvoiceIdentifier("buyer-1"));
+        if (syntax == InvoiceSyntax.Cii) invoice.Buyer.AddIdentifier(new InvoiceIdentifier("buyer-2"));
         var options = InvoiceTestContracts.For(syntax, profile);
         var validator = new InvoiceValidator(Bundle(), Runner());
         byte[] xml = InvoiceSerializer.ToBytes(invoice, options);
@@ -55,8 +55,8 @@ public partial class InvoiceStandardsTests {
         if (!german) {
             invoice.Seller.Address!.CountryCode = "FR";
             invoice.Buyer.Address!.CountryCode = "FR";
-            invoice.Seller.TaxRegistrations.Clear();
-            invoice.Seller.TaxRegistrations.Add(new InvoiceTaxRegistration("FR40303265045", InvoiceTaxRegistration.VatScheme));
+            foreach (var removed in invoice.Seller.TaxRegistrations.ToArray()) invoice.Seller.RemoveTaxRegistration(removed);
+            invoice.Seller.AddTaxRegistration(new InvoiceTaxRegistration("FR40303265045", InvoiceTaxRegistration.VatScheme));
         }
         invoice.Payments[0].MeansCode = "59";
         invoice.Payments[0].Account = null;

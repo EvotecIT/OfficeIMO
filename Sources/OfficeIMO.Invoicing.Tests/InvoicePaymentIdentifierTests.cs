@@ -6,7 +6,7 @@ public class InvoicePaymentIdentifierTests {
     [Fact]
     public void ConflictingUblPaymentReferencesRemainIndependentAndBlockCiiConversion() {
         Invoice invoice = InvoiceFixture.Create();
-        invoice.Payments.Add(new InvoicePayment {
+        invoice.AddPayment(new InvoicePayment {
             MeansCode = invoice.Payments[0].MeansCode,
             MeansText = "Second route",
             Reference = "second-reference",
@@ -61,7 +61,7 @@ public class InvoicePaymentIdentifierTests {
     [Fact]
     public void ConflictingPaymentMeansCodesAreReportedPerOccurrence() {
         Invoice invoice = InvoiceFixture.Create();
-        invoice.Payments.Add(new InvoicePayment { MeansCode = "30", Account = new InvoiceBankAccount { Identifier = "DE79000000001234567890" } });
+        invoice.AddPayment(new InvoicePayment { MeansCode = "30", Account = new InvoiceBankAccount { Identifier = "DE79000000001234567890" } });
         foreach (InvoiceSyntax syntax in new[] { InvoiceSyntax.Cii, InvoiceSyntax.Ubl }) {
             IReadOnlyList<InvoiceDiagnostic> diagnostics = InvoiceSerializer.InspectTarget(invoice, InvoiceTestContracts.En16931(syntax));
             Assert.Contains(diagnostics, d => d.Location == "Payments[1].MeansCode" && d.Message.IndexOf("30", StringComparison.Ordinal) >= 0);
@@ -74,7 +74,7 @@ public class InvoicePaymentIdentifierTests {
     [InlineData(InvoiceSyntax.Ubl)]
     public void MultiplePaymentOccurrencesAndTheirAccountsRoundTrip(InvoiceSyntax syntax) {
         Invoice invoice = InvoiceFixture.Create();
-        invoice.Payments.Add(new InvoicePayment {
+        invoice.AddPayment(new InvoicePayment {
             MeansCode = invoice.Payments[0].MeansCode,
             Account = new InvoiceBankAccount { Identifier = "DE79000000001234567890", Name = "Second account" }
         });
@@ -96,7 +96,7 @@ public class InvoicePaymentIdentifierTests {
         first.MandateReference = "mandate-1";
         first.CreditorIdentifier = "DE98ZZZ09999999999";
         first.DebitedAccount = "DE89370400440532013000";
-        invoice.Payments.Add(new InvoicePayment {
+        invoice.AddPayment(new InvoicePayment {
             MeansCode = first.MeansCode,
             Reference = first.Reference,
             MandateReference = first.MandateReference,
@@ -145,7 +145,7 @@ public class InvoicePaymentIdentifierTests {
     [InlineData("0721-880X", " ", "ListId")]
     public void ClassificationsRequireBothValueAndListIdentifier(string? value, string? list, string missing) {
         Invoice invoice = InvoiceFixture.Create();
-        invoice.Lines[0].Classifications.Add(new InvoiceItemClassification { Value = value!, ListId = list! });
+        invoice.Lines[0].AddClassification(new InvoiceItemClassification { Value = value!, ListId = list! });
         Assert.Contains(InvoiceModelValidator.Validate(invoice).Diagnostics, d => d.Location == "Lines[0].Classifications." + missing);
         foreach (InvoiceSyntax syntax in new[] { InvoiceSyntax.Cii, InvoiceSyntax.Ubl })
             Assert.Throws<InvalidDataException>(() => InvoiceSerializer.ToBytes(invoice, InvoiceTestContracts.En16931(syntax)));

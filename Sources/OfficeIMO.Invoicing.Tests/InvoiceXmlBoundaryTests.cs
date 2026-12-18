@@ -11,7 +11,7 @@ public class InvoiceXmlBoundaryTests {
         Invoice invoice = InvoiceFixture.Create();
         invoice.Payments[0].MeansText = new string('D', 65536);
         invoice.Payments[0].Reference = new string('R', 65536);
-        for (int index = 1; index < 40; index++) invoice.Payments.Add(new InvoicePayment {
+        for (int index = 1; index < 40; index++) invoice.AddPayment(new InvoicePayment {
             MeansCode = invoice.Payments[0].MeansCode,
             Account = new InvoiceBankAccount { Identifier = "DE79000000001234567890" }
         });
