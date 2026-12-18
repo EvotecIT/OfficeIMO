@@ -1135,8 +1135,8 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).Value(1);
             sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
                 Range = "A1",
-                Type = "CellIs",
-                Operator = "GreaterThan",
+                Type = ExcelConditionalFormatType.CellIs,
+                Operator = ExcelConditionalFormattingOperator.GreaterThan,
                 Formulas = new[] { "0" },
                 DifferentialFontStrikethrough = true
             });
@@ -1354,7 +1354,7 @@ namespace OfficeIMO.Tests {
                 ExcelRangeVisualInfo snapshot = sheet.Range("A1:A4").CreateVisualSnapshot();
 
                 ExcelConditionalFormat info = Assert.Single(sheet.GetConditionalFormattingRules("A1:A4"));
-                Assert.Equal("percentile", info.IconSetThresholds[1].Type, ignoreCase: true);
+                Assert.Equal(ExcelConditionalFormatThresholdType.Percentile, info.IconSetThresholds[1].Type);
                 Assert.Contains(snapshot.ConditionalIcons, icon => icon.Row == 2 && icon.Kind == OfficeConditionalIconKind.RedCircle);
                 Assert.Contains(snapshot.ConditionalIcons, icon => icon.Row == 3 && icon.Kind == OfficeConditionalIconKind.YellowCircle);
                 Assert.Contains(snapshot.ConditionalIcons, icon => icon.Row == 4 && icon.Kind == OfficeConditionalIconKind.GreenCircle);
@@ -1618,12 +1618,12 @@ namespace OfficeIMO.Tests {
             string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(new ExcelImageExportOptions { Format = OfficeIMO.OfficeImageExportFormat.Svg, Gridlines = null }).Bytes);
 
             IReadOnlyList<ExcelConditionalFormat> rules = sheet.GetConditionalFormattingRules("A1:B3");
-            ExcelConditionalFormat cellIsRule = Assert.Single(rules, rule => rule.Type == "CellIs");
-            ExcelConditionalFormat formulaRule = Assert.Single(rules, rule => rule.Type == "Expression");
+            ExcelConditionalFormat cellIsRule = Assert.Single(rules, rule => rule.Type == ExcelConditionalFormatType.CellIs);
+            ExcelConditionalFormat formulaRule = Assert.Single(rules, rule => rule.Type == ExcelConditionalFormatType.Expression);
             Assert.NotNull(cellIsRule.DifferentialFormatId);
-            Assert.Equal("FFC6EFCE", cellIsRule.DifferentialFillColorArgb);
+            Assert.Equal(OfficeColor.Parse("#C6EFCE"), cellIsRule.DifferentialFillColor);
             Assert.True(formulaRule.StopIfTrue);
-            Assert.Equal("FFFEE2E2", formulaRule.DifferentialFillColorArgb);
+            Assert.Equal(OfficeColor.Parse("#FEE2E2"), formulaRule.DifferentialFillColor);
             Assert.Null(snapshot.Cells.Single(cell => cell.Row == 1 && cell.Column == 1).Style.FillColorArgb);
             Assert.Equal("FFC6EFCE", snapshot.Cells.Single(cell => cell.Row == 2 && cell.Column == 1).Style.FillColorArgb);
             Assert.Equal("FFC6EFCE", snapshot.Cells.Single(cell => cell.Row == 3 && cell.Column == 1).Style.FillColorArgb);
@@ -1678,7 +1678,7 @@ namespace OfficeIMO.Tests {
             string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(new ExcelImageExportOptions { Format = OfficeIMO.OfficeImageExportFormat.Svg, Gridlines = null }).Bytes);
 
             ExcelConditionalFormat rule = Assert.Single(sheet.GetConditionalFormattingRules("A1:A3"));
-            Assert.Equal("FFFF0000", rule.DifferentialFontColorArgb);
+            Assert.Equal(OfficeColor.Parse("#FF0000"), rule.DifferentialFontColor);
             Assert.True(rule.DifferentialFontBold);
             Assert.True(rule.DifferentialFontItalic);
             Assert.True(rule.DifferentialFontUnderline);

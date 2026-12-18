@@ -679,7 +679,7 @@ namespace OfficeIMO.Tests {
                 var snapshot = reloadedDocument.Inspect();
                 var summarySheet = Assert.Single(snapshot.Worksheets, worksheet => worksheet.Name == "Summary");
                 var validation = Assert.Single(summarySheet.Validations);
-                Assert.Equal("list", validation.Type);
+                Assert.Equal(ExcelDataValidationType.List, validation.Type);
                 Assert.Equal("B2:B3", Assert.Single(validation.Ranges));
                 Assert.Equal("\"Open,Closed,Pending\"", validation.Formula1);
 
@@ -743,7 +743,7 @@ namespace OfficeIMO.Tests {
                 var snapshot = reloadedDocument.Inspect();
                 var summarySheet = Assert.Single(snapshot.Worksheets, worksheet => worksheet.Name == "Summary");
                 var validation = Assert.Single(summarySheet.Validations);
-                Assert.Equal("list", validation.Type);
+                Assert.Equal(ExcelDataValidationType.List, validation.Type);
                 Assert.Equal("=StatusOptions", validation.Formula1);
 
                 var batch = reloadedDocument.BuildGoogleSheetsBatch(new GoogleSheetsSaveOptions {
@@ -801,7 +801,7 @@ namespace OfficeIMO.Tests {
                 var snapshot = reloadedDocument.Inspect();
                 var summarySheet = Assert.Single(snapshot.Worksheets, worksheet => worksheet.Name == "Summary");
                 var validation = Assert.Single(summarySheet.Validations);
-                Assert.Equal("list", validation.Type);
+                Assert.Equal(ExcelDataValidationType.List, validation.Type);
                 Assert.Equal("'Options'!A1:A3", validation.Formula1);
 
                 var batch = reloadedDocument.BuildGoogleSheetsBatch(new GoogleSheetsSaveOptions {
@@ -858,7 +858,7 @@ namespace OfficeIMO.Tests {
                 var snapshot = reloadedDocument.Inspect();
                 var summarySheet = Assert.Single(snapshot.Worksheets, worksheet => worksheet.Name == "Summary");
                 var validation = Assert.Single(summarySheet.Validations);
-                Assert.Equal("list", validation.Type);
+                Assert.Equal(ExcelDataValidationType.List, validation.Type);
                 Assert.Equal("=D2:D4", validation.Formula1);
 
                 var batch = reloadedDocument.BuildGoogleSheetsBatch(new GoogleSheetsSaveOptions {
@@ -912,14 +912,14 @@ namespace OfficeIMO.Tests {
                 var dataSheet = Assert.Single(snapshot.Worksheets, worksheet => worksheet.Name == "Data");
                 Assert.Equal(2, dataSheet.Validations.Count);
                 Assert.Contains(dataSheet.Validations, validation =>
-                    validation.Type == "whole"
-                    && validation.Operator == "between"
+                    validation.Type == ExcelDataValidationType.Whole
+                    && validation.Operator == ExcelDataValidationOperator.Between
                     && validation.Formula1 == "1"
                     && validation.Formula2 == "10"
                     && validation.Ranges.SequenceEqual(new[] { "A2:A3" }));
                 Assert.Contains(dataSheet.Validations, validation =>
-                    validation.Type == "decimal"
-                    && validation.Operator == "greaterThanOrEqual"
+                    validation.Type == ExcelDataValidationType.Decimal
+                    && validation.Operator == ExcelDataValidationOperator.GreaterThanOrEqual
                     && validation.Formula1 == "5.5"
                     && validation.Ranges.SequenceEqual(new[] { "B2:B3" }));
 
@@ -990,8 +990,8 @@ namespace OfficeIMO.Tests {
                 var snapshot = reloadedDocument.Inspect();
                 var dataSheet = Assert.Single(snapshot.Worksheets, worksheet => worksheet.Name == "Data");
                 var validation = Assert.Single(dataSheet.Validations);
-                Assert.Equal("date", validation.Type);
-                Assert.Equal("between", validation.Operator);
+                Assert.Equal(ExcelDataValidationType.Date, validation.Type);
+                Assert.Equal(ExcelDataValidationOperator.Between, validation.Operator);
                 Assert.Equal(new[] { "A2:A3" }, validation.Ranges);
 
                 var batch = reloadedDocument.BuildGoogleSheetsBatch(new GoogleSheetsSaveOptions {
@@ -1051,8 +1051,8 @@ namespace OfficeIMO.Tests {
                 var snapshot = reloadedDocument.Inspect();
                 var dataSheet = Assert.Single(snapshot.Worksheets, worksheet => worksheet.Name == "Data");
                 var validation = Assert.Single(dataSheet.Validations);
-                Assert.Equal("textLength", validation.Type);
-                Assert.Equal("equal", validation.Operator);
+                Assert.Equal(ExcelDataValidationType.TextLength, validation.Type);
+                Assert.Equal(ExcelDataValidationOperator.Equal, validation.Operator);
                 Assert.Equal("4", validation.Formula1);
                 Assert.Equal(new[] { "A2:A3" }, validation.Ranges);
 

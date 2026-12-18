@@ -38,7 +38,7 @@ public partial class Excel {
         ExcelImage image = sheet.AddImage(2, 2, svg, new ExcelImageOptions { ContentType = "image/svg+xml", AltText = "Order code",
             Width = global::OfficeIMO.OfficeLength.Points(80), Height = global::OfficeIMO.OfficeLength.Points(40) });
         image.Crop = new OfficeImageSourceCrop(.5D, 0D, 0D, 0D);
-        image.HyperlinkUri = new Uri("https://example.com/order/42");
+        image.Hyperlink = new Uri("https://example.com/order/42");
 
         byte[] pdf = document.ToPdf(new ExcelPdfExportOptions { WorksheetLayout = layout, IncludeSheetHeadings = false,
             PageSize = new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(200)),
@@ -77,7 +77,7 @@ public partial class Excel {
         using var document = ExcelDocument.Create();
         ExcelImage image = document.AddSheet("Data").AddImage(2, 2, svg, new ExcelImageOptions { ContentType = "image/svg+xml",
             Width = global::OfficeIMO.OfficeLength.Points(80), Height = global::OfficeIMO.OfficeLength.Points(40) });
-        image.HyperlinkUri = new Uri("../orders/42.html", UriKind.Relative);
+        image.Hyperlink = new Uri("../orders/42.html", UriKind.Relative);
 
         byte[] pdf = document.ToPdf(null, out OfficeConversionReport report).ToBytes();
 

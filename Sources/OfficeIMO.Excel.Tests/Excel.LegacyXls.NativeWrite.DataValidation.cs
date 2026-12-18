@@ -59,18 +59,18 @@ namespace OfficeIMO.Tests {
 
                 ExcelSheet projectedSheet = result.Document.Sheets[0];
                 ExcelDataValidation projectedDate = Assert.Single(projectedSheet.GetDataValidations("B2:B5"));
-                Assert.Equal("date", projectedDate.Type);
-                Assert.Equal("between", projectedDate.Operator);
+                Assert.Equal(ExcelDataValidationType.Date, projectedDate.Type);
+                Assert.Equal(ExcelDataValidationOperator.Between, projectedDate.Operator);
                 Assert.Equal(expectedMinimumDate, projectedDate.Formula1);
                 Assert.Equal(expectedMaximumDate, projectedDate.Formula2);
 
                 ExcelDataValidation projectedTextLength = Assert.Single(projectedSheet.GetDataValidations("C2:C5"));
-                Assert.Equal("textLength", projectedTextLength.Type);
-                Assert.Equal("lessThanOrEqual", projectedTextLength.Operator);
+                Assert.Equal(ExcelDataValidationType.TextLength, projectedTextLength.Type);
+                Assert.Equal(ExcelDataValidationOperator.LessThanOrEqual, projectedTextLength.Operator);
                 Assert.Equal("12", projectedTextLength.Formula1);
 
                 ExcelDataValidation projectedCustom = Assert.Single(projectedSheet.GetDataValidations("A2:A5"));
-                Assert.Equal("custom", projectedCustom.Type);
+                Assert.Equal(ExcelDataValidationType.Custom, projectedCustom.Type);
                 Assert.Equal("A2>0", projectedCustom.Formula1);
             } finally {
                 TryDelete(openXmlPath);
@@ -125,15 +125,15 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("C2:C5", Assert.Single(namedRange.Ranges));
 
                 ExcelDataValidation projectedSameSheet = Assert.Single(result.Document.Sheets[0].GetDataValidations("B1:B3"));
-                Assert.Equal("list", projectedSameSheet.Type);
+                Assert.Equal(ExcelDataValidationType.List, projectedSameSheet.Type);
                 Assert.Equal("=A1:A3", projectedSameSheet.Formula1);
 
                 ExcelDataValidation projectedCrossSheet = Assert.Single(result.Document.Sheets[1].GetDataValidations("B2:B5"));
-                Assert.Equal("list", projectedCrossSheet.Type);
+                Assert.Equal(ExcelDataValidationType.List, projectedCrossSheet.Type);
                 Assert.Equal("='Options'!A1:A3", projectedCrossSheet.Formula1);
 
                 ExcelDataValidation projectedNamedRange = Assert.Single(result.Document.Sheets[1].GetDataValidations("C2:C5"));
-                Assert.Equal("list", projectedNamedRange.Type);
+                Assert.Equal(ExcelDataValidationType.List, projectedNamedRange.Type);
                 Assert.Equal("=StatusOptions", projectedNamedRange.Formula1);
             } finally {
                 TryDelete(openXmlPath);
@@ -242,7 +242,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("A1:A5", Assert.Single(validation.Ranges));
 
                 ExcelDataValidation projectedValidation = Assert.Single(result.Document.Sheets[0].GetDataValidations("A1:A5"));
-                Assert.Equal("list", projectedValidation.Type);
+                Assert.Equal(ExcelDataValidationType.List, projectedValidation.Type);
                 Assert.Equal("='Region 1:Region 2'!A1:A2", projectedValidation.Formula1);
             } finally {
                 TryDelete(openXmlPath);

@@ -286,8 +286,8 @@ public partial class Excel {
             sheet.Range("A2:A4").ConditionalFormat().ColorScale(global::OfficeIMO.OfficeColor.FromRgba(0xFF, 0x00, 0x00, 0xFF), global::OfficeIMO.OfficeColor.FromRgba(0x00, 0xFF, 0x00, 0xFF));
 
             ExcelConditionalFormat rule = Assert.Single(sheet.GetConditionalFormattingRules("A2:A4"));
-            Assert.Equal("ColorScale", rule.Type);
-            Assert.Equal(new[] { "FFFF0000", "FF00FF00" }, rule.ColorScaleColors);
+            Assert.Equal(ExcelConditionalFormatType.ColorScale, rule.Type);
+            Assert.Equal(new OfficeColor?[] { OfficeColor.Parse("#FF0000"), OfficeColor.Parse("#00FF00") }, rule.ColorScaleColors);
 
             document.Save();
 
@@ -337,8 +337,8 @@ public partial class Excel {
             sheet.Range("A2:A4").ConditionalFormat().DataBar(global::OfficeIMO.OfficeColor.FromRgba(0x5B, 0x9B, 0xD5, 0xFF));
 
             ExcelConditionalFormat rule = Assert.Single(sheet.GetConditionalFormattingRules("A2:A4"));
-            Assert.Equal("DataBar", rule.Type);
-            Assert.Equal("FF5B9BD5", rule.DataBarColor);
+            Assert.Equal(ExcelConditionalFormatType.DataBar, rule.Type);
+            Assert.Equal(OfficeColor.Parse("#5B9BD5"), rule.DataBarColor);
 
             document.Save();
 
@@ -411,8 +411,8 @@ public partial class Excel {
             sheet.Range("A2:A4").ConditionalFormat().IconSet(ExcelIconSet.ThreeTrafficLights1, showValue: true, reverseIconOrder: false);
 
             ExcelConditionalFormat rule = Assert.Single(sheet.GetConditionalFormattingRules("A2:A4"));
-            Assert.Equal("IconSet", rule.Type);
-            Assert.Equal("ThreeTrafficLights1", rule.IconSet);
+            Assert.Equal(ExcelConditionalFormatType.IconSet, rule.Type);
+            Assert.Equal(ExcelIconSet.ThreeTrafficLights1, rule.IconSet);
             Assert.True(rule.IconSetShowValue);
             Assert.False(rule.IconSetReverse);
 

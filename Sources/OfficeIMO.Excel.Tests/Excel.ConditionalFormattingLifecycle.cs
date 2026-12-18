@@ -86,27 +86,27 @@ namespace OfficeIMO.Tests {
                     new ExcelConditionalFormat {
                         Source = ExcelConditionalFormattingSource.Office2010Extension,
                         Range = "A1:A3",
-                        Type = "DataBar",
+                        Type = ExcelConditionalFormatType.DataBar,
                         Priority = 2,
-                        DataBarColor = "FF4472C4",
-                        DataBarBorderColor = "FF203864",
-                        DataBarNegativeColor = "FFC00000",
-                        DataBarAxisColor = "FF000000",
+                        DataBarColor = OfficeColor.Parse("#4472C4"),
+                        DataBarBorderColor = OfficeColor.Parse("#203864"),
+                        DataBarNegativeColor = OfficeColor.Parse("#C00000"),
+                        DataBarAxisColor = OfficeColor.Parse("#000000"),
                         DataBarMinimumLength = 5,
                         DataBarMaximumLength = 95,
                         DataBarBorder = true,
                         DataBarGradient = false,
-                        DataBarDirection = "LeftToRight",
-                        DataBarAxisPosition = "Middle",
+                        DataBarDirection = ExcelDataBarDirection.LeftToRight,
+                        DataBarAxisPosition = ExcelDataBarAxisPosition.Middle,
                         DataBarThresholds = new[] {
-                            new ExcelConditionalFormatThreshold { Type = "AutoMin" },
-                            new ExcelConditionalFormatThreshold { Type = "AutoMax" }
+                            new ExcelConditionalFormatThreshold { Type = ExcelConditionalFormatThresholdType.AutoMinimum },
+                            new ExcelConditionalFormatThreshold { Type = ExcelConditionalFormatThresholdType.AutoMaximum }
                         }
                     });
                 ExcelConditionalFormat standard = sheet.AddConditionalFormattingRule(
                     new ExcelConditionalFormat {
                         Range = "A1:A3",
-                        Type = "Expression",
+                        Type = ExcelConditionalFormatType.Expression,
                         Priority = 1,
                         StopIfTrue = true,
                         Formulas = new[] { "A1<0" }
@@ -116,11 +116,11 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(2, rules.Count);
                 ExcelConditionalFormat inspectedExtension = Assert.Single(rules, item =>
                     item.Source == ExcelConditionalFormattingSource.Office2010Extension);
-                Assert.Equal("DataBar", inspectedExtension.Type);
-                Assert.Equal("FF4472C4", inspectedExtension.DataBarColor);
-                Assert.Equal("FFC00000", inspectedExtension.DataBarNegativeColor);
+                Assert.Equal(ExcelConditionalFormatType.DataBar, inspectedExtension.Type);
+                Assert.Equal(OfficeColor.Parse("#4472C4"), inspectedExtension.DataBarColor);
+                Assert.Equal(OfficeColor.Parse("#C00000"), inspectedExtension.DataBarNegativeColor);
                 Assert.Equal((uint)5, inspectedExtension.DataBarMinimumLength);
-                Assert.Equal("middle", inspectedExtension.DataBarAxisPosition, ignoreCase: true);
+                Assert.Equal(ExcelDataBarAxisPosition.Middle, inspectedExtension.DataBarAxisPosition);
 
                 extension.Range = "B1:B3";
                 extension.DataBarMaximumLength = 90;
@@ -225,7 +225,7 @@ namespace OfficeIMO.Tests {
             Assert.Throws<ArgumentException>(() => authored.AddConditionalFormattingRule(
                 new ExcelConditionalFormat {
                     Range = "A1",
-                    Type = "futureRule"
+                    Type = null
                 }));
             Assert.Empty(authored.GetConditionalFormattingRules());
 
@@ -245,7 +245,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.Sheets.Single(candidate => candidate.Name == "Imported");
 
             ExcelConditionalFormat imported = Assert.Single(sheet.GetConditionalFormattingRules());
-            Assert.Equal("futureRule", imported.Type);
+            Assert.Null(imported.Type);
             imported.Range = "B2";
             imported.Priority = 2;
             sheet.UpdateConditionalFormattingRule(imported);
@@ -265,7 +265,7 @@ namespace OfficeIMO.Tests {
             created.AddSheet("Extensions").AddConditionalFormattingRule(new ExcelConditionalFormat {
                 Source = ExcelConditionalFormattingSource.Office2010Extension,
                 Range = "A1",
-                Type = "Expression",
+                Type = ExcelConditionalFormatType.Expression,
                 Formulas = new[] { "A1>0" }
             });
             using ExcelDocument document = ReloadWithWorksheetEdit(created, "Extensions", worksheet => {
@@ -293,7 +293,7 @@ namespace OfficeIMO.Tests {
                 sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
                     Source = ExcelConditionalFormattingSource.Office2010Extension,
                     Range = "A1",
-                    Type = "Expression",
+                    Type = ExcelConditionalFormatType.Expression,
                     Formulas = new[] { "A1>0" }
                 });
             });
@@ -309,30 +309,30 @@ namespace OfficeIMO.Tests {
                 sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
                     Source = ExcelConditionalFormattingSource.Office2010Extension,
                     Range = "A1:A4",
-                    Type = "ColorScale",
+                    Type = ExcelConditionalFormatType.ColorScale,
                     ColorScaleThresholds = new[] {
-                        new ExcelConditionalFormatThreshold { Type = "Min" },
-                        new ExcelConditionalFormatThreshold { Type = "Percentile", Value = "50" },
-                        new ExcelConditionalFormatThreshold { Type = "Max" }
+                        new ExcelConditionalFormatThreshold { Type = ExcelConditionalFormatThresholdType.Minimum },
+                        new ExcelConditionalFormatThreshold { Type = ExcelConditionalFormatThresholdType.Percentile, Value = "50" },
+                        new ExcelConditionalFormatThreshold { Type = ExcelConditionalFormatThresholdType.Maximum }
                     },
-                    ColorScaleColors = new[] { "FFF8696B", "FFFFEB84", "FF63BE7B" }
+                    ColorScaleColors = new OfficeColor?[] { OfficeColor.Parse("#F8696B"), OfficeColor.Parse("#FFEB84"), OfficeColor.Parse("#63BE7B") }
                 });
                 sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
                     Source = ExcelConditionalFormattingSource.Office2010Extension,
                     Range = "A1:A4",
-                    Type = "IconSet",
-                    IconSet = "ThreeStars",
+                    Type = ExcelConditionalFormatType.IconSet,
+                    IconSet = ExcelIconSet.ThreeStars,
                     IconSetCustom = true,
                     IconSetShowValue = false,
                     IconSetThresholds = new[] {
-                        new ExcelConditionalIconSetThreshold { Type = "Percent", Value = "0" },
-                        new ExcelConditionalIconSetThreshold { Type = "Percent", Value = "33" },
-                        new ExcelConditionalIconSetThreshold { Type = "Percent", Value = "67" }
+                        new ExcelConditionalIconSetThreshold { Type = ExcelConditionalFormatThresholdType.Percent, Value = "0" },
+                        new ExcelConditionalIconSetThreshold { Type = ExcelConditionalFormatThresholdType.Percent, Value = "33" },
+                        new ExcelConditionalIconSetThreshold { Type = ExcelConditionalFormatThresholdType.Percent, Value = "67" }
                     },
                     CustomIcons = new[] {
-                        new ExcelConditionalFormatIcon { IconSet = "ThreeSymbols", IconId = 0 },
-                        new ExcelConditionalFormatIcon { IconSet = "ThreeSymbols", IconId = 1 },
-                        new ExcelConditionalFormatIcon { IconSet = "ThreeSymbols", IconId = 2 }
+                        new ExcelConditionalFormatIcon { IconSet = ExcelIconSet.ThreeSymbols, IconId = 0 },
+                        new ExcelConditionalFormatIcon { IconSet = ExcelIconSet.ThreeSymbols, IconId = 1 },
+                        new ExcelConditionalFormatIcon { IconSet = ExcelIconSet.ThreeSymbols, IconId = 2 }
                     }
                 });
                 document.Save();
@@ -340,10 +340,10 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Load(path)) {
                 IReadOnlyList<ExcelConditionalFormat> rules = document.Sheets[0].GetConditionalFormattingRules();
-                ExcelConditionalFormat scale = Assert.Single(rules, item => item.Type == "ColorScale");
+                ExcelConditionalFormat scale = Assert.Single(rules, item => item.Type == ExcelConditionalFormatType.ColorScale);
                 Assert.Equal(3, scale.ColorScaleColors.Count);
                 Assert.Equal("50", scale.ColorScaleThresholds[1].Value);
-                ExcelConditionalFormat icons = Assert.Single(rules, item => item.Type == "IconSet");
+                ExcelConditionalFormat icons = Assert.Single(rules, item => item.Type == ExcelConditionalFormatType.IconSet);
                 Assert.True(icons.IconSetCustom);
                 Assert.False(icons.IconSetShowValue);
                 Assert.Equal(3, icons.CustomIcons.Count);
@@ -445,19 +445,19 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 1).Value(1);
                 sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
                     Range = "A1",
-                    Type = "Expression",
+                    Type = ExcelConditionalFormatType.Expression,
                     Formulas = new[] { "A1>0" },
-                    DifferentialFillColorArgb = "FFFFC000",
-                    DifferentialFontColorArgb = "FF9C0006",
+                    DifferentialFillColor = OfficeColor.Parse("#FFC000"),
+                    DifferentialFontColor = OfficeColor.Parse("#9C0006"),
                     DifferentialFontBold = true
                 });
                 sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
                     Source = ExcelConditionalFormattingSource.Office2010Extension,
                     Range = "A1",
-                    Type = "Expression",
+                    Type = ExcelConditionalFormatType.Expression,
                     Formulas = new[] { "A1<0" },
-                    DifferentialFillColorArgb = "FFC6EFCE",
-                    DifferentialFontColorArgb = "FF006100",
+                    DifferentialFillColor = OfficeColor.Parse("#C6EFCE"),
+                    DifferentialFontColor = OfficeColor.Parse("#006100"),
                     DifferentialFontItalic = true
                 });
                 document.Save();
@@ -467,13 +467,13 @@ namespace OfficeIMO.Tests {
                 IReadOnlyList<ExcelConditionalFormat> rules = document.Sheets[0].GetConditionalFormattingRules();
                 ExcelConditionalFormat standard = Assert.Single(rules, rule => rule.Source == ExcelConditionalFormattingSource.Standard);
                 Assert.NotNull(standard.DifferentialFormatId);
-                Assert.Equal("FFFFC000", standard.DifferentialFillColorArgb);
-                Assert.Equal("FF9C0006", standard.DifferentialFontColorArgb);
+                Assert.Equal(OfficeColor.Parse("#FFC000"), standard.DifferentialFillColor);
+                Assert.Equal(OfficeColor.Parse("#9C0006"), standard.DifferentialFontColor);
                 Assert.True(standard.DifferentialFontBold);
                 ExcelConditionalFormat extension = Assert.Single(rules, rule => rule.Source == ExcelConditionalFormattingSource.Office2010Extension);
                 Assert.Null(extension.DifferentialFormatId);
-                Assert.Equal("FFC6EFCE", extension.DifferentialFillColorArgb);
-                Assert.Equal("FF006100", extension.DifferentialFontColorArgb);
+                Assert.Equal(OfficeColor.Parse("#C6EFCE"), extension.DifferentialFillColor);
+                Assert.Equal(OfficeColor.Parse("#006100"), extension.DifferentialFontColor);
                 Assert.True(extension.DifferentialFontItalic);
                 Assert.Empty(document.ValidateDocument());
             }
@@ -493,8 +493,8 @@ namespace OfficeIMO.Tests {
                         ? ExcelConditionalFormattingSource.Office2010Extension
                         : ExcelConditionalFormattingSource.Standard,
                     Range = "A1",
-                    Type = "CellIs",
-                    Operator = "GreaterThan",
+                    Type = ExcelConditionalFormatType.CellIs,
+                    Operator = ExcelConditionalFormattingOperator.GreaterThan,
                     Formulas = new[] { "0" },
                     DifferentialFontBold = false,
                     DifferentialFontItalic = false,
@@ -553,7 +553,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).Value(1);
             var rule = new ExcelConditionalFormat {
                 Source = extension ? ExcelConditionalFormattingSource.Office2010Extension : ExcelConditionalFormattingSource.Standard,
-                Range = "A1", Type = "CellIs", Operator = "GreaterThan", Formulas = new[] { "0" }
+                Range = "A1", Type = ExcelConditionalFormatType.CellIs, Operator = ExcelConditionalFormattingOperator.GreaterThan, Formulas = new[] { "0" }
             };
             rule.DifferentialFontUnderlineStyle(style).DifferentialFontUnderline(true);
             sheet.AddConditionalFormattingRule(rule);
@@ -579,8 +579,8 @@ namespace OfficeIMO.Tests {
                         ? ExcelConditionalFormattingSource.Office2010Extension
                         : ExcelConditionalFormattingSource.Standard,
                     Range = "A1",
-                    Type = "CellIs",
-                    Operator = "GreaterThan",
+                    Type = ExcelConditionalFormatType.CellIs,
+                    Operator = ExcelConditionalFormattingOperator.GreaterThan,
                     Formulas = new[] { "0" },
                     DifferentialFontStrikethrough = true
                 });
@@ -608,8 +608,8 @@ namespace OfficeIMO.Tests {
                     ? ExcelConditionalFormattingSource.Office2010Extension
                     : ExcelConditionalFormattingSource.Standard,
                 Range = "A1",
-                Type = "CellIs",
-                Operator = "GreaterThan",
+                Type = ExcelConditionalFormatType.CellIs,
+                Operator = ExcelConditionalFormattingOperator.GreaterThan,
                 Formulas = new[] { "0" },
                 DifferentialFontSize = global::OfficeIMO.OfficeLength.Points(fontSize)
             };

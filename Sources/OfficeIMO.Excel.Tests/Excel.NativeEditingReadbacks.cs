@@ -40,7 +40,7 @@ public sealed class ExcelNativeEditingReadbacks {
             var native = LegacyXlsWorkbook.Load(path); Assert.Equal(4, native.ChartSheets.Count);
             var storage = OfficeCompoundStorage.Extract(native.SourceCompoundFile!, "_VBA_PROJECT_CUR");
             project = OfficeVbaProject.Load(OfficeCompoundFileWriter.Rewrite(storage, new Dictionary<string, byte[]>()));
-        } else { Assert.Equal(4, ExcelPartRef.ChartsheetParts(document).Count()); project = document.ReadVbaProject()!; }
+        } else { Assert.Equal(4, ExcelPartRef.ChartsheetParts(document).Count()); project = document.GetVbaProject()!; }
         Assert.DoesNotContain(project.Modules, module => module.Name == "DataCode2");
         Assert.Contains(project.Modules, module => module.Name == "DataCode1");
         Assert.Contains(project.Modules, module => module.Name == addedCodeName && module.Kind == OfficeVbaModuleKind.Document);

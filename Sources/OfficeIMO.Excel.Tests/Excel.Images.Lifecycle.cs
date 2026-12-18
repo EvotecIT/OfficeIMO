@@ -84,7 +84,7 @@ public sealed class ExcelImageLifecycleTests {
             Assert.Equal((0.1, 0.2, 0.05, 0d), (picture.Crop.Left, picture.Crop.Top, picture.Crop.Right, picture.Crop.Bottom));
             Assert.Equal(25, picture.TransparencyPercent);
             Assert.Equal(("Company logo", "Logo"), (picture.AltText, picture.AltTextTitle));
-            Assert.Equal(link, picture.HyperlinkUri);
+            Assert.Equal(link, picture.Hyperlink);
             Assert.Equal(Png, reopened.Sheets[0].GetImage("Keeper")!.ToBytes());
         }
 

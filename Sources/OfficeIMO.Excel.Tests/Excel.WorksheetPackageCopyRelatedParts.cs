@@ -414,7 +414,7 @@ namespace OfficeIMO.Tests {
                 sheet.AddComment("D1", "Check the totals", "Reviewer");
                 ExcelThreadedCommentResult thread = sheet.AddThreadedComment("E1", "Is this final?", "Asker");
                 sheet.AddThreadedComment("E1", "Yes", "Answerer", parentId: thread.Id);
-                sheet.SetHyperlink("F1", new Uri("https://example.com/report"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "Report link" });
+                sheet.AddHyperlink("F1", new Uri("https://example.com/report"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "Report link" });
                 document.Save();
             }
 

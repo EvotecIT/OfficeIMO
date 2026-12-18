@@ -72,7 +72,7 @@ namespace OfficeIMO.Tests {
                 });
                 ExcelSheet sheet = document.Sheets[0];
                 void AddLinks(ExcelSheet target) {
-                    target.SetHyperlink(1, 1, new Uri("https://example.org"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "Two\nlines" });
+                    target.AddHyperlink(1, 1, new Uri("https://example.org"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "Two\nlines" });
                     target.SetHyperlinkReference(2, 1, "https://example.org");
                     target.SetInternalLink(3, 1, "'Links'!B1", "Two\nlines");
                 }
@@ -116,8 +116,8 @@ namespace OfficeIMO.Tests {
                         target.Cell(row, 1).GradientFill(global::OfficeIMO.OfficeColor.Parse("#FF0000"), global::OfficeIMO.OfficeColor.Parse("#0000FF"));
                         target.DefineNamedStyle("Row" + row, row, 1);
                         target.AddConditionalFormattingRule(new ExcelConditionalFormat {
-                            Range = "A" + row, Type = "Expression", Formulas = new[] { "TRUE" },
-                            DifferentialFillColorArgb = row % 2 == 0 ? "FF00FF00" : "FFFF0000"
+                            Range = "A" + row, Type = ExcelConditionalFormatType.Expression, Formulas = new[] { "TRUE" },
+                            DifferentialFillColor = row % 2 == 0 ? OfficeColor.Parse("#00FF00") : OfficeColor.Parse("#FF0000")
                         });
                     }
                     document.DefineNamedStyle("Declared", new ExcelStyleDefinition { Bold = true, WrapText = true });

@@ -126,13 +126,13 @@ public sealed class ExcelConditionalIconFidelityTests {
             sheet.Cell(3, 1).Value(1);
             sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
                 Source = ExcelConditionalFormattingSource.Office2010Extension,
-                Range = "A1:A3", Type = "IconSet", IconSet = "ThreeSymbols2", IconSetCustom = true, IconSetShowValue = showValue, Priority = 1,
+                Range = "A1:A3", Type = ExcelConditionalFormatType.IconSet, IconSet = ExcelIconSet.ThreeSymbols2, IconSetCustom = true, IconSetShowValue = showValue, Priority = 1,
                 IconSetThresholds = new[] {
-                    new ExcelConditionalIconSetThreshold { Type = "Percent", Value = "0" },
-                    new ExcelConditionalIconSetThreshold { Type = "Number", Value = "0" },
-                    new ExcelConditionalIconSetThreshold { Type = "Number", Value = "1" }
+                    new ExcelConditionalIconSetThreshold { Type = ExcelConditionalFormatThresholdType.Percent, Value = "0" },
+                    new ExcelConditionalIconSetThreshold { Type = ExcelConditionalFormatThresholdType.Number, Value = "0" },
+                    new ExcelConditionalIconSetThreshold { Type = ExcelConditionalFormatThresholdType.Number, Value = "1" }
                 },
-                CustomIcons = Enumerable.Range(0, 3).Select(index => new ExcelConditionalFormatIcon { IconSet = "ThreeSymbols2", IconId = (uint)index }).ToArray()
+                CustomIcons = Enumerable.Range(0, 3).Select(index => new ExcelConditionalFormatIcon { IconSet = ExcelIconSet.ThreeSymbols2, IconId = (uint)index }).ToArray()
             });
             // A lower-priority icon set must not paint through a higher-priority NoIcons rule.
             sheet.Range("A1:A3").ConditionalFormat().IconSet(ExcelIconSet.ThreeArrows, showValue: true, reverseIconOrder: false);

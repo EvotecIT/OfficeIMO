@@ -17,9 +17,9 @@ public sealed class ExcelAddedRuleObjectTests {
         var scale = sheet.Range("B2:B4").ConditionalFormat().ColorScale(global::OfficeIMO.OfficeColor.Parse("FF0000"), global::OfficeIMO.OfficeColor.Parse("00FF00"));
         var bar = sheet.Range("C2:C4").ConditionalFormat().DataBar(global::OfficeIMO.OfficeColor.Parse("0000FF"));
         var icons = sheet.Range("D2:D4").ConditionalFormat().IconSet();
-        Assert.Equal("ColorScale", scale.Type);
-        Assert.Equal("DataBar", bar.Type);
-        Assert.Equal("IconSet", icons.Type);
+        Assert.Equal(ExcelConditionalFormatType.ColorScale, scale.Type);
+        Assert.Equal(ExcelConditionalFormatType.DataBar, bar.Type);
+        Assert.Equal(ExcelConditionalFormatType.IconSet, icons.Type);
         first.Range = "A2:A8";
         first.Formulas = new[] { "7" };
         first.StopIfTrue = true;
@@ -33,7 +33,7 @@ public sealed class ExcelAddedRuleObjectTests {
             Assert.Empty(new OpenXmlValidator().Validate(package));
         output.Position = 0;
         using var loaded = ExcelDocument.Load(output);
-        var restored = loaded.Sheets.Single().GetConditionalFormattingRules().Single(rule => rule.Type == "CellIs");
+        var restored = loaded.Sheets.Single().GetConditionalFormattingRules().Single(rule => rule.Type == ExcelConditionalFormatType.CellIs);
         Assert.Equal("A2:A8", restored.Range);
         Assert.Equal(new[] { "7" }, restored.Formulas);
         Assert.True(restored.StopIfTrue);

@@ -2364,9 +2364,9 @@ namespace OfficeIMO.Tests
 
                 IReadOnlyList<ExcelConditionalFormat> rules = sheet.GetConditionalFormattingRules("A2:A4");
                 Assert.Equal(3, rules.Count);
-                Assert.Contains(rules, rule => rule.Type == "Expression" && rule.StopIfTrue);
-                Assert.Contains(rules, rule => rule.Type == "DuplicateValues");
-                Assert.Contains(rules, rule => rule.Type == "Top10");
+                Assert.Contains(rules, rule => rule.Type == ExcelConditionalFormatType.Expression && rule.StopIfTrue);
+                Assert.Contains(rules, rule => rule.Type == ExcelConditionalFormatType.DuplicateValues);
+                Assert.Contains(rules, rule => rule.Type == ExcelConditionalFormatType.Top10);
 
                 sheet.Range("B2:B4").Validation().WholeNumber(ExcelDataValidationOperator.Between, 1, 30);
                 sheet.SetDataValidationMessages("B2:B4", new ExcelDataValidationMessageOptions {

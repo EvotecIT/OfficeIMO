@@ -104,8 +104,8 @@ namespace OfficeIMO.Tests
             sheet.Cell(1, 1).Value(1);
             sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
                 Range = "A1",
-                Type = "CellIs",
-                Operator = "GreaterThan",
+                Type = ExcelConditionalFormatType.CellIs,
+                Operator = ExcelConditionalFormattingOperator.GreaterThan,
                 Formulas = new[] { "0" },
                 DifferentialFontStrikethrough = strike
             });

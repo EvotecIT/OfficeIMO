@@ -384,7 +384,7 @@ public static partial class HtmlExcelConverterExtensions {
     private static void ApplyImageHyperlink(ExcelImage image, string? target, HtmlToExcelResult result) {
         if (string.IsNullOrWhiteSpace(target)) return;
         if (Uri.TryCreate(target, UriKind.RelativeOrAbsolute, out Uri? uri)) {
-            image.HyperlinkUri = uri;
+            image.Hyperlink = uri;
             return;
         }
         AddImportDiagnostic(result, HtmlConversionDiagnosticCodes.ContentOmitted,

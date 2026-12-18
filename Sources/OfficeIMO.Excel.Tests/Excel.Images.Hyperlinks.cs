@@ -28,23 +28,23 @@ public sealed class ExcelPictureHyperlinkTests {
                 Height = OfficeIMO.OfficeLength.Pixels(16)
             });
         var target = new Uri("../photos/control.png?item=1&view=full", UriKind.Relative);
-        original.HyperlinkUri = target;
+        original.Hyperlink = target;
 
         if (transpose) sheet.Range("A1:B2").TransposeTo("D4");
         else sheet.Range("A1:B2").CopyTo("D4");
 
         ExcelImage copy = sheet.Images.Single(image => image.RowIndex == 4 && image.ColumnIndex == 4);
-        Assert.Equal(target.OriginalString, copy.HyperlinkUri?.OriginalString);
+        Assert.Equal(target.OriginalString, copy.Hyperlink?.OriginalString);
         Assert.Equal(png, copy.ToBytes());
         Assert.Equal(twoCellAnchor, copy.HasTwoCellAnchor);
-        original.HyperlinkUri = null;
-        Assert.Equal(target.OriginalString, copy.HyperlinkUri?.OriginalString);
+        original.Hyperlink = null;
+        Assert.Equal(target.OriginalString, copy.Hyperlink?.OriginalString);
 
         using var stream = new MemoryStream();
         document.Save(stream);
         using var reopened = ExcelDocument.Load(new MemoryStream(stream.ToArray()));
         ExcelImage reopenedCopy = reopened.Sheets.Single().Images.Single(image => image.RowIndex == 4 && image.ColumnIndex == 4);
-        Assert.Equal(target.OriginalString, reopenedCopy.HyperlinkUri?.OriginalString);
+        Assert.Equal(target.OriginalString, reopenedCopy.Hyperlink?.OriginalString);
         Assert.Equal(png, reopenedCopy.ToBytes());
         using var native = SpreadsheetDocument.Open(new MemoryStream(stream.ToArray()), false);
         Assert.Empty(new OpenXmlValidator().Validate(native));
@@ -56,7 +56,7 @@ public sealed class ExcelPictureHyperlinkTests {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Pictures", "PictureExternalLink.xlsx");
         using var document = ExcelDocument.Load(path, new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         ExcelImage image = document.Sheets.Single().Images.Single();
-        Assert.Equal("https://example.org/photos/control?item=1&view=full", image.HyperlinkUri!.OriginalString);
+        Assert.Equal("https://example.org/photos/control?item=1&view=full", image.Hyperlink!.OriginalString);
         Assert.Equal(32, image.Width.ToPixels());
         Assert.Equal(16, image.Height.ToPixels());
         using var native = SpreadsheetDocument.Open(path, false);
@@ -79,28 +79,28 @@ public sealed class ExcelPictureHyperlinkTests {
             Height = OfficeIMO.OfficeLength.Pixels(16)
         });
         var shared = new Uri("https://example.org/shared?item=1&view=full");
-        first.HyperlinkUri = shared;
-        second.HyperlinkUri = shared;
-        Assert.Equal(shared, first.HyperlinkUri);
-        Assert.Equal(shared, second.HyperlinkUri);
+        first.Hyperlink = shared;
+        second.Hyperlink = shared;
+        Assert.Equal(shared, first.Hyperlink);
+        Assert.Equal(shared, second.Hyperlink);
         Assert.Equal(png, first.ToBytes());
         Assert.Equal(32, first.Width.ToPixels());
         Assert.Equal(16, first.Height.ToPixels());
 
         var changed = new Uri("../photos/changed.png", UriKind.Relative);
-        first.HyperlinkUri = changed;
-        Assert.Equal(changed, first.HyperlinkUri);
-        Assert.Equal(shared, second.HyperlinkUri);
-        first.HyperlinkUri = null;
-        Assert.Null(first.HyperlinkUri);
-        Assert.Equal(shared, second.HyperlinkUri);
+        first.Hyperlink = changed;
+        Assert.Equal(changed, first.Hyperlink);
+        Assert.Equal(shared, second.Hyperlink);
+        first.Hyperlink = null;
+        Assert.Null(first.Hyperlink);
+        Assert.Equal(shared, second.Hyperlink);
 
         using var stream = new MemoryStream();
         document.Save(stream);
         using var reopened = ExcelDocument.Load(new MemoryStream(stream.ToArray()));
         ExcelImage[] images = reopened.Sheets.Single().Images.ToArray();
-        Assert.Null(images[0].HyperlinkUri);
-        Assert.Equal(shared, images[1].HyperlinkUri);
+        Assert.Null(images[0].Hyperlink);
+        Assert.Equal(shared, images[1].Hyperlink);
         Assert.All(images, image => Assert.Equal(png, image.ToBytes()));
         using var native = SpreadsheetDocument.Open(new MemoryStream(stream.ToArray()), false);
         Assert.Empty(new OpenXmlValidator().Validate(native));
@@ -117,7 +117,7 @@ public sealed class ExcelPictureHyperlinkTests {
             ContentType = "image/png",
             Width = OfficeIMO.OfficeLength.Pixels(32),
             Height = OfficeIMO.OfficeLength.Pixels(16)
-        }).HyperlinkUri = new Uri("https://example.org/shared");
+        }).Hyperlink = new Uri("https://example.org/shared");
         string id = string.Empty;
         string unrelatedId = string.Empty;
         using var document = SdkPackageSnapshot.EditAndLoad(original, package => {
@@ -129,7 +129,7 @@ public sealed class ExcelPictureHyperlinkTests {
         });
         ExcelImage image = document.Sheets.Single().Images.Single();
 
-        image.HyperlinkUri = null;
+        image.Hyperlink = null;
 
         Assert.Equal(png, image.ToBytes());
         using (var snapshot = SdkPackageSnapshot.Open(document)) {
@@ -150,31 +150,31 @@ public sealed class ExcelPictureHyperlinkTests {
             Height = OfficeIMO.OfficeLength.Pixels(16)
         });
         var target = new Uri("https://example.org/current");
-        original.HyperlinkUri = target;
+        original.Hyperlink = target;
         using var stream = new MemoryStream();
         document.Save(stream);
-        Assert.Equal(target, original.HyperlinkUri);
+        Assert.Equal(target, original.Hyperlink);
         string path = Path.Combine(Path.GetTempPath(), "OfficeIMO-PictureLink-" + Guid.NewGuid().ToString("N") + ".xlsx");
         try {
             document.Save(path);
-            Assert.Equal(target, original.HyperlinkUri);
-            Assert.Equal(target, document.Sheets.Single().Images.Single().HyperlinkUri);
+            Assert.Equal(target, original.Hyperlink);
+            Assert.Equal(target, document.Sheets.Single().Images.Single().Hyperlink);
             var updatedTarget = new Uri("https://example.org/updated");
-            original.HyperlinkUri = updatedTarget;
+            original.Hyperlink = updatedTarget;
             document.Save(path);
-            Assert.Equal(updatedTarget, original.HyperlinkUri);
+            Assert.Equal(updatedTarget, original.Hyperlink);
             using var reopened = ExcelDocument.Load(path);
             ExcelImage persisted = reopened.Sheets.Single().Images.Single();
-            Assert.Equal(updatedTarget, persisted.HyperlinkUri);
+            Assert.Equal(updatedTarget, persisted.Hyperlink);
             Assert.Equal(png, persisted.ToBytes());
         } finally {
             if (File.Exists(path)) File.Delete(path);
         }
         using var readOnly = ExcelDocument.Load(new MemoryStream(stream.ToArray()), new ExcelLoadOptions { AccessMode = OfficeDocumentAccessMode.ReadOnly });
         ExcelImage image = readOnly.Sheets.Single().Images.Single();
-        Assert.Equal(target, image.HyperlinkUri);
-        Assert.Throws<InvalidOperationException>(() => image.HyperlinkUri = null);
-        Assert.Equal(target, image.HyperlinkUri);
+        Assert.Equal(target, image.Hyperlink);
+        Assert.Throws<InvalidOperationException>(() => image.Hyperlink = null);
+        Assert.Equal(target, image.Hyperlink);
     }
 
     [Fact]
@@ -187,11 +187,11 @@ public sealed class ExcelPictureHyperlinkTests {
             Width = OfficeIMO.OfficeLength.Pixels(32),
             Height = OfficeIMO.OfficeLength.Pixels(16)
         });
-        image.HyperlinkUri = new Uri("https://example.org/old");
+        image.Hyperlink = new Uri("https://example.org/old");
         document.RemoveSheet("Pictures");
         document.AddSheet("Pictures");
-        Assert.Throws<InvalidOperationException>(() => image.HyperlinkUri);
-        Assert.Throws<InvalidOperationException>(() => image.HyperlinkUri = null);
+        Assert.Throws<InvalidOperationException>(() => image.Hyperlink);
+        Assert.Throws<InvalidOperationException>(() => image.Hyperlink = null);
     }
 
     [Fact]
@@ -209,15 +209,15 @@ public sealed class ExcelPictureHyperlinkTests {
             Width = OfficeIMO.OfficeLength.Pixels(32),
             Height = OfficeIMO.OfficeLength.Pixels(16)
         });
-        first.HyperlinkUri = new Uri("https://example.org/photos#first");
-        second.HyperlinkUri = new Uri("https://example.org/photos#second");
+        first.Hyperlink = new Uri("https://example.org/photos#first");
+        second.Hyperlink = new Uri("https://example.org/photos#second");
         using var artifact = new System.IO.MemoryStream(document.ToBytes());
         using var reopened = ExcelDocument.Load(new MemoryStream(artifact.ToArray()));
         ExcelImage[] images = reopened.Sheets[0].Images.ToArray();
-        Assert.Equal("https://example.org/photos#first", images[0].HyperlinkUri!.OriginalString);
-        Assert.Equal("https://example.org/photos#second", images[1].HyperlinkUri!.OriginalString);
-        images[0].HyperlinkUri = null;
-        Assert.Equal("https://example.org/photos#second", images[1].HyperlinkUri!.OriginalString);
+        Assert.Equal("https://example.org/photos#first", images[0].Hyperlink!.OriginalString);
+        Assert.Equal("https://example.org/photos#second", images[1].Hyperlink!.OriginalString);
+        images[0].Hyperlink = null;
+        Assert.Equal("https://example.org/photos#second", images[1].Hyperlink!.OriginalString);
     }
 
     [Fact]
@@ -237,8 +237,8 @@ public sealed class ExcelPictureHyperlinkTests {
             Width = OfficeIMO.OfficeLength.Pixels(32),
             Height = OfficeIMO.OfficeLength.Pixels(16)
         });
-        first.HyperlinkUri = target;
-        second.HyperlinkUri = target;
+        first.Hyperlink = target;
+        second.Hyperlink = target;
         using var document = SdkPackageSnapshot.EditAndLoad(original, package => {
             DrawingsPart drawing = package.WorkbookPart!.WorksheetParts.Single().DrawingsPart!;
             string originalId = drawing.HyperlinkRelationships.Single().Id;
@@ -263,7 +263,7 @@ public sealed class ExcelPictureHyperlinkTests {
         foreach (ExcelSheet sheet in reopened.Sheets) {
             Assert.Equal(2, sheet.Images.Count());
             Assert.All(sheet.Images, image => {
-                Assert.Equal(target.OriginalString, image.HyperlinkUri!.OriginalString);
+                Assert.Equal(target.OriginalString, image.Hyperlink!.OriginalString);
                 Assert.Equal(png, image.ToBytes());
                 Assert.Equal(32, image.Width.ToPixels()); Assert.Equal(16, image.Height.ToPixels());
             });
@@ -291,12 +291,12 @@ public sealed class ExcelPictureHyperlinkTests {
             ContentType = "image/png",
             Width = OfficeIMO.OfficeLength.Pixels(32),
             Height = OfficeIMO.OfficeLength.Pixels(16)
-        }).HyperlinkUri = target;
+        }).Hyperlink = target;
         template.AddImage(5, 1, red, new OfficeIMO.Excel.ExcelImageOptions {
             ContentType = "image/png",
             Width = OfficeIMO.OfficeLength.Pixels(32),
             Height = OfficeIMO.OfficeLength.Pixels(16)
-        }).HyperlinkUri = target;
+        }).Hyperlink = target;
         using var serialized = new System.IO.MemoryStream(original.ToBytes());
         using var edited = new MemoryStream();
         serialized.CopyTo(edited);
@@ -344,7 +344,7 @@ public sealed class ExcelPictureHyperlinkTests {
             ExcelImage[] images = sheet.Images.ToArray();
             Assert.Equal(blue, images[0].ToBytes());
             Assert.Equal(red, images[1].ToBytes());
-            Assert.All(images, image => Assert.Equal(target.OriginalString, image.HyperlinkUri!.OriginalString));
+            Assert.All(images, image => Assert.Equal(target.OriginalString, image.Hyperlink!.OriginalString));
         }
         using var saved = new System.IO.MemoryStream(document.ToBytes());
         byte[] clonedBytes = saved.ToArray();
@@ -355,7 +355,7 @@ public sealed class ExcelPictureHyperlinkTests {
         foreach (ExcelSheet sheet in reopened.Sheets) {
             Assert.Equal(blue, sheet.Images.First().ToBytes());
             Assert.Equal(red, sheet.Images.Last().ToBytes());
-            Assert.All(sheet.Images, image => Assert.Equal(target.OriginalString, image.HyperlinkUri!.OriginalString));
+            Assert.All(sheet.Images, image => Assert.Equal(target.OriginalString, image.Hyperlink!.OriginalString));
         }
     }
 

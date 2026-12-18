@@ -14,25 +14,25 @@ namespace OfficeIMO.Tests {
             sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
                 Source = ExcelConditionalFormattingSource.Office2010Extension,
                 Range = "A1:A3",
-                Type = "Expression",
+                Type = ExcelConditionalFormatType.Expression,
                 Formulas = new[] { "A1>0" },
-                DifferentialFillColorArgb = "FFFFC000"
+                DifferentialFillColor = OfficeColor.Parse("#FFC000")
             });
             sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
                 Source = ExcelConditionalFormattingSource.Office2010Extension,
                 Range = "B1:B3",
-                Type = "IconSet",
-                IconSet = "ThreeStars",
+                Type = ExcelConditionalFormatType.IconSet,
+                IconSet = ExcelIconSet.ThreeStars,
                 IconSetCustom = true,
                 IconSetThresholds = new[] {
-                    new ExcelConditionalIconSetThreshold { Type = "Percent", Value = "0" },
-                    new ExcelConditionalIconSetThreshold { Type = "Percent", Value = "33" },
-                    new ExcelConditionalIconSetThreshold { Type = "Percent", Value = "67" }
+                    new ExcelConditionalIconSetThreshold { Type = ExcelConditionalFormatThresholdType.Percent, Value = "0" },
+                    new ExcelConditionalIconSetThreshold { Type = ExcelConditionalFormatThresholdType.Percent, Value = "33" },
+                    new ExcelConditionalIconSetThreshold { Type = ExcelConditionalFormatThresholdType.Percent, Value = "67" }
                 },
                 CustomIcons = new[] {
-                    new ExcelConditionalFormatIcon { IconSet = "ThreeSymbols", IconId = 0 },
-                    new ExcelConditionalFormatIcon { IconSet = "ThreeSymbols", IconId = 1 },
-                    new ExcelConditionalFormatIcon { IconSet = "ThreeSymbols", IconId = 2 }
+                    new ExcelConditionalFormatIcon { IconSet = ExcelIconSet.ThreeSymbols, IconId = 0 },
+                    new ExcelConditionalFormatIcon { IconSet = ExcelIconSet.ThreeSymbols, IconId = 1 },
+                    new ExcelConditionalFormatIcon { IconSet = ExcelIconSet.ThreeSymbols, IconId = 2 }
                 }
             });
 
@@ -81,17 +81,17 @@ namespace OfficeIMO.Tests {
 
             ExcelConditionalFormat top = sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
                 Range = "D1:D3",
-                Type = "Top10",
+                Type = ExcelConditionalFormatType.Top10,
                 TopBottomRank = 1
             });
-            top.Type = "Expression";
+            top.Type = ExcelConditionalFormatType.Expression;
             Assert.Throws<ArgumentException>(() => sheet.UpdateConditionalFormattingRule(top));
-            top.Type = "futureRule";
+            top.Type = null;
             Assert.Throws<ArgumentException>(() => sheet.UpdateConditionalFormattingRule(top));
             Assert.Throws<ArgumentException>(() => sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
                 Range = "E1:E3",
-                Type = "CellIs",
-                Operator = "Between",
+                Type = ExcelConditionalFormatType.CellIs,
+                Operator = ExcelConditionalFormattingOperator.Between,
                 Formulas = new[] { "1" }
             }));
         }
@@ -251,8 +251,8 @@ namespace OfficeIMO.Tests {
             ExcelConditionalFormat standardScaleInfo = rules.Single(rule => rule.Range == "B1:B3");
             ExcelConditionalFormat extensionBarInfo = rules.Single(rule => rule.Range == "C1:C3");
             ExcelConditionalFormat extensionScaleInfo = rules.Single(rule => rule.Range == "D1:D3");
-            Assert.Equal(new[] { "FFFF0000", string.Empty, "FF00FF00" }, standardScaleInfo.ColorScaleColors);
-            Assert.Equal(new[] { "FF0000FF", string.Empty, "FFFFFF00" }, extensionScaleInfo.ColorScaleColors);
+            Assert.Equal(new OfficeColor?[] { OfficeColor.Parse("#FF0000"), null, OfficeColor.Parse("#00FF00") }, standardScaleInfo.ColorScaleColors);
+            Assert.Equal(new OfficeColor?[] { OfficeColor.Parse("#0000FF"), null, OfficeColor.Parse("#FFFF00") }, extensionScaleInfo.ColorScaleColors);
 
             standardBarInfo.DataBarShowValue = false;
             standardScaleInfo.ColorScaleThresholds[1].Value = "60";
@@ -289,17 +289,17 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Styles");
             ExcelConditionalFormat rule = sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
                 Range = "A1",
-                Type = "Expression",
+                Type = ExcelConditionalFormatType.Expression,
                 Formulas = new[] { "A1>0" },
-                DifferentialFillColorArgb = "FFFFC000"
+                DifferentialFillColor = OfficeColor.Parse("#FFC000")
             });
-            rule.DifferentialFillColorArgb = null;
+            rule.DifferentialFillColor = null;
             rule.DifferentialBorder = new ExcelCellBorderInfo(
                 left: ExcelBorderSideInfo.FromArgb("Thin", "FFFF0000"));
             sheet.UpdateConditionalFormattingRule(rule);
 
             ExcelConditionalFormat bordered = Assert.Single(sheet.GetConditionalFormattingRules());
-            Assert.Null(bordered.DifferentialFillColorArgb);
+            Assert.Null(bordered.DifferentialFillColor);
             Assert.Equal("thin", bordered.DifferentialBorder!.Left!.Style, ignoreCase: true);
             Assert.Equal("FFFF0000", bordered.DifferentialBorder.Left.ColorArgb);
             bordered.DifferentialBorder = null;
@@ -310,7 +310,7 @@ namespace OfficeIMO.Tests {
 
             ExcelConditionalFormat invalid = sheet.AddConditionalFormattingRule(new ExcelConditionalFormat {
                 Range = "B1",
-                Type = "Expression",
+                Type = ExcelConditionalFormatType.Expression,
                 Formulas = new[] { "B1>0" }
             });
             invalid.DifferentialBorder = new ExcelCellBorderInfo(

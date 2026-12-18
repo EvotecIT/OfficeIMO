@@ -9,17 +9,17 @@ namespace OfficeIMO.Tests;
 /// <summary>Data validations written by the native XLSB writer, read back and rewritten in loaded XLSB files.</summary>
 public sealed class ExcelXlsbDataValidationTests {
     [Theory]
-    [InlineData("explicit-list", "list", null, "\"Red,Green,Blue\"", null)]
-    [InlineData("same-sheet-list", "list", null, "$H$1:$H$3", null)]
-    [InlineData("other-sheet-list", "list", null, "'Lists'!$A$1:$A$3", null)]
-    [InlineData("named-list", "list", null, "Colors", null)]
-    [InlineData("whole-between", "whole", "between", "1", "10")]
-    [InlineData("decimal-greater", "decimal", "greaterThan", "1.5", null)]
-    [InlineData("date-before", "date", "lessThanOrEqual", "46053", null)]
-    [InlineData("time-between", "time", "between", "0.5", "0.75")]
-    [InlineData("text-length", "textLength", "notEqual", "5", null)]
-    [InlineData("custom-relative", "custom", null, "ISNUMBER(B2)", null)]
-    public void Data_validation_survives_native_xlsb_save(string shape, string type, string? @operator, string formula1, string? formula2) {
+    [InlineData("explicit-list", ExcelDataValidationType.List, null, "\"Red,Green,Blue\"", null)]
+    [InlineData("same-sheet-list", ExcelDataValidationType.List, null, "$H$1:$H$3", null)]
+    [InlineData("other-sheet-list", ExcelDataValidationType.List, null, "'Lists'!$A$1:$A$3", null)]
+    [InlineData("named-list", ExcelDataValidationType.List, null, "Colors", null)]
+    [InlineData("whole-between", ExcelDataValidationType.Whole, ExcelDataValidationOperator.Between, "1", "10")]
+    [InlineData("decimal-greater", ExcelDataValidationType.Decimal, ExcelDataValidationOperator.GreaterThan, "1.5", null)]
+    [InlineData("date-before", ExcelDataValidationType.Date, ExcelDataValidationOperator.LessThanOrEqual, "46053", null)]
+    [InlineData("time-between", ExcelDataValidationType.Time, ExcelDataValidationOperator.Between, "0.5", "0.75")]
+    [InlineData("text-length", ExcelDataValidationType.TextLength, ExcelDataValidationOperator.NotEqual, "5", null)]
+    [InlineData("custom-relative", ExcelDataValidationType.Custom, null, "ISNUMBER(B2)", null)]
+    public void Data_validation_survives_native_xlsb_save(string shape, ExcelDataValidationType type, ExcelDataValidationOperator? @operator, string formula1, string? formula2) {
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet lists = document.AddSheet("Lists");
             lists.Cell(1, 1).Value("Red");
@@ -80,7 +80,7 @@ public sealed class ExcelXlsbDataValidationTests {
         Assert.Equal("A1:A3", list.Range);
         Assert.False(list.AllowBlank);
         Assert.True(list.SuppressDropDown);
-        Assert.Equal("warning", list.ErrorStyle);
+        Assert.Equal(ExcelDataValidationErrorStyle.Warning, list.ErrorStyle);
         Assert.True(list.ShowInputMessage);
         Assert.True(list.ShowErrorMessage);
         Assert.Equal("Answer", list.PromptTitle);
@@ -90,7 +90,7 @@ public sealed class ExcelXlsbDataValidationTests {
         ExcelDataValidation custom = validations[1];
         Assert.Equal("D4 F6:G7", custom.Range);
         Assert.Equal("LEN($D$4)<10", custom.Formula1);
-        Assert.Equal("information", custom.ErrorStyle);
+        Assert.Equal(ExcelDataValidationErrorStyle.Information, custom.ErrorStyle);
         Assert.False(custom.ShowInputMessage);
         DataValidation customElement = reloaded["Data"].SdkWorksheetPart().Worksheet!.GetFirstChild<DataValidations>()!.Elements<DataValidation>().Last();
         Assert.Equal(DataValidationImeModeValues.Hiragana, customElement.ImeMode!.Value);
@@ -126,7 +126,7 @@ public sealed class ExcelXlsbDataValidationTests {
         Assert.Equal("\"a,b\"", validations[0].Formula1);
         Assert.Equal("Choose", validations[0].Prompt);
         Assert.Equal("C1", validations[1].Range);
-        Assert.Equal("greaterThan", validations[1].Operator);
+        Assert.Equal(ExcelDataValidationOperator.GreaterThan, validations[1].Operator);
         Assert.Equal("0", validations[1].Formula1);
         Assert.Equal(new[] { 10 }, reloaded["Data"].GetManualRowPageBreaks());
         Assert.Equal(ReadRecords(source, 392, 393), ReadRecords(validationEdit, 392, 393));
