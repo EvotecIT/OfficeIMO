@@ -1,7 +1,10 @@
 {
   "$schema": "../changes.schema.json",
+  "pr": 4577,
   "kind": "changed",
-  "packages": ["OfficeIMO.Pdf"],
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
   "description": "PDF operations on an existing file take a loaded `PdfDocument` and read it with the settings it was loaded with. `PdfTextRedline.Compare` takes the old and new documents, `PdfRepairArtifact.Create` takes a document, and long-term validation enrichment is `pdf.Security.EnrichLongTermValidation`, `EnrichLongTermValidationAsync` and `FetchAndEnrichLongTermValidationAsync`, which append the DSS/VRI revision in place. Text, image, redaction, stamp, attachment, renderer, resource, security, optimization and inspection members no longer take a separate `PdfLoadOptions` parameter. PDF provenance methods take the input and provenance options only.",
   "breaking": [
     "pdf/pdf-operations-take-documents",
