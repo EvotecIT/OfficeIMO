@@ -197,20 +197,20 @@ public static partial class OfficeVisioVisualConversionExtensions {
             FillColor = MapNativeColor(node.BackgroundColor, "Node background", node.Id, report)
         };
         if (options.IncludeShapeData) {
-            AddCommonShapeData(record.ShapeData, node.Kind, node.Status, node.GroupId, node.Extensions, report, "node '" + node.Id + "'");
-            AddValue(record.ShapeData, "CFX.Role", node.Role.ToString());
-            AddValue(record.ShapeData, flow ? "CFX.FlowStepKind" : "CFX.TopologyNodeKind", flow ? node.Flow!.Kind.ToString() : node.Topology!.Kind.ToString());
-            AddMetricData(record.ShapeData, node.Metrics, report, "node '" + node.Id + "'");
-            AddValue(record.ShapeData, "CFX.Icon", node.IconId);
-            AddValue(record.ShapeData, "CFX.Symbol", node.Symbol);
-            AddValue(record.ShapeData, "CFX.Badge", node.Badge);
-            AddValue(record.ShapeData, "CFX.Color", node.Color);
-            AddValue(record.ShapeData, "CFX.BackgroundColor", node.BackgroundColor);
-            AddDetailData(record.ShapeData, node.Details, report, "node '" + node.Id + "'");
-            AddPortData(record.ShapeData, node.Ports, report, "node '" + node.Id + "'");
+            AddCommonShapeData(record.ShapeDataMap, node.Kind, node.Status, node.GroupId, node.Extensions, report, "node '" + node.Id + "'");
+            AddValue(record.ShapeDataMap, "CFX.Role", node.Role.ToString());
+            AddValue(record.ShapeDataMap, flow ? "CFX.FlowStepKind" : "CFX.TopologyNodeKind", flow ? node.Flow!.Kind.ToString() : node.Topology!.Kind.ToString());
+            AddMetricData(record.ShapeDataMap, node.Metrics, report, "node '" + node.Id + "'");
+            AddValue(record.ShapeDataMap, "CFX.Icon", node.IconId);
+            AddValue(record.ShapeDataMap, "CFX.Symbol", node.Symbol);
+            AddValue(record.ShapeDataMap, "CFX.Badge", node.Badge);
+            AddValue(record.ShapeDataMap, "CFX.Color", node.Color);
+            AddValue(record.ShapeDataMap, "CFX.BackgroundColor", node.BackgroundColor);
+            AddDetailData(record.ShapeDataMap, node.Details, report, "node '" + node.Id + "'");
+            AddPortData(record.ShapeDataMap, node.Ports, report, "node '" + node.Id + "'");
         }
-        PreserveHyperlinkFidelity(record.ShapeData, node.Href, options, report, "Node", node.Id);
-        PreserveTooltipFidelity(record.ShapeData, node.Tooltip, node.Href, options, report, "Node", node.Id);
+        PreserveHyperlinkFidelity(record.ShapeDataMap, node.Href, options, report, "Node", node.Id);
+        PreserveTooltipFidelity(record.ShapeDataMap, node.Tooltip, node.Href, options, report, "Node", node.Id);
         return record;
     }
 
@@ -247,25 +247,25 @@ public static partial class OfficeVisioVisualConversionExtensions {
                     : $"Edge '{edge.Id}' endpoint labels remain only in the CFX envelope because Shape Data projection was disabled and native Visio graph connectors do not render endpoint labels.");
         }
         if (options.IncludeShapeData) {
-            AddCommonShapeData(record.ShapeData, edge.Kind, edge.Status, null, edge.Extensions, report, "edge '" + edge.Id + "'");
-            AddValue(record.ShapeData, "CFX.Role", edge.Role.ToString());
-            AddValue(record.ShapeData, flow ? "CFX.FlowConnectorKind" : "CFX.TopologyEdgeKind", flow ? edge.Flow!.Kind.ToString() : edge.Topology!.Kind.ToString());
-            AddMetricData(record.ShapeData, edge.Metrics, report, "edge '" + edge.Id + "'");
-            AddValue(record.ShapeData, "CFX.Direction", EdgeDirection(edge));
-            AddValue(record.ShapeData, "CFX.LineStyle", EdgeLineStyle(edge));
+            AddCommonShapeData(record.ShapeDataMap, edge.Kind, edge.Status, null, edge.Extensions, report, "edge '" + edge.Id + "'");
+            AddValue(record.ShapeDataMap, "CFX.Role", edge.Role.ToString());
+            AddValue(record.ShapeDataMap, flow ? "CFX.FlowConnectorKind" : "CFX.TopologyEdgeKind", flow ? edge.Flow!.Kind.ToString() : edge.Topology!.Kind.ToString());
+            AddMetricData(record.ShapeDataMap, edge.Metrics, report, "edge '" + edge.Id + "'");
+            AddValue(record.ShapeDataMap, "CFX.Direction", EdgeDirection(edge));
+            AddValue(record.ShapeDataMap, "CFX.LineStyle", EdgeLineStyle(edge));
             if (!flow) {
-                AddValue(record.ShapeData, "CFX.SourcePort", edge.Topology!.SourcePort.ToString());
-                AddValue(record.ShapeData, "CFX.TargetPort", edge.Topology.TargetPort.ToString());
+                AddValue(record.ShapeDataMap, "CFX.SourcePort", edge.Topology!.SourcePort.ToString());
+                AddValue(record.ShapeDataMap, "CFX.TargetPort", edge.Topology.TargetPort.ToString());
             }
-            AddValue(record.ShapeData, "CFX.SourcePortId", edge.SourcePortId);
-            AddValue(record.ShapeData, "CFX.TargetPortId", edge.TargetPortId);
-            AddValue(record.ShapeData, "CFX.SourceLabel", edge.SourceLabel);
-            AddValue(record.ShapeData, "CFX.TargetLabel", edge.TargetLabel);
-            AddValue(record.ShapeData, "CFX.Order", edge.Order.ToString(CultureInfo.InvariantCulture));
-            AddValue(record.ShapeData, "CFX.Color", edge.Color);
+            AddValue(record.ShapeDataMap, "CFX.SourcePortId", edge.SourcePortId);
+            AddValue(record.ShapeDataMap, "CFX.TargetPortId", edge.TargetPortId);
+            AddValue(record.ShapeDataMap, "CFX.SourceLabel", edge.SourceLabel);
+            AddValue(record.ShapeDataMap, "CFX.TargetLabel", edge.TargetLabel);
+            AddValue(record.ShapeDataMap, "CFX.Order", edge.Order.ToString(CultureInfo.InvariantCulture));
+            AddValue(record.ShapeDataMap, "CFX.Color", edge.Color);
         }
-        PreserveHyperlinkFidelity(record.ShapeData, edge.Href, options, report, "Edge", edge.Id);
-        PreserveTooltipFidelity(record.ShapeData, edge.Tooltip, edge.Href, options, report, "Edge", edge.Id);
+        PreserveHyperlinkFidelity(record.ShapeDataMap, edge.Href, options, report, "Edge", edge.Id);
+        PreserveTooltipFidelity(record.ShapeDataMap, edge.Tooltip, edge.Href, options, report, "Edge", edge.Id);
         return record;
     }
 
@@ -298,12 +298,12 @@ public static partial class OfficeVisioVisualConversionExtensions {
                 StrokeColor = MapNativeColor(group.Color, "Group", group.Id, report)
             };
             if (options.IncludeShapeData) {
-                AddCommonShapeData(record.ShapeData, group.Kind, group.Status, null, group.Extensions, report, "group '" + group.Id + "'");
-                AddValue(record.ShapeData, "CFX.Role", group.Role.ToString());
-                AddValue(record.ShapeData, "CFX.Color", group.Color);
+                AddCommonShapeData(record.ShapeDataMap, group.Kind, group.Status, null, group.Extensions, report, "group '" + group.Id + "'");
+                AddValue(record.ShapeDataMap, "CFX.Role", group.Role.ToString());
+                AddValue(record.ShapeDataMap, "CFX.Color", group.Color);
             }
-            PreserveHyperlinkFidelity(record.ShapeData, group.Href, options, report, "Group", group.Id);
-            PreserveTooltipFidelity(record.ShapeData, group.Tooltip, group.Href, options, report, "Group", group.Id);
+            PreserveHyperlinkFidelity(record.ShapeDataMap, group.Href, options, report, "Group", group.Id);
+            PreserveTooltipFidelity(record.ShapeDataMap, group.Tooltip, group.Href, options, report, "Group", group.Id);
             groups.Add(record);
         }
         return groups;

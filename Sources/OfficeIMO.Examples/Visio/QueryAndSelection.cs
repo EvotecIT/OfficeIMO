@@ -39,7 +39,7 @@ namespace OfficeIMO.Examples.Visio {
                 .Arrows(null, OfficeLineMarkerKind.Triangle)
                 .Label("handoff");
 
-            page.SelectConnectors(connector => connector.EndShape is { } target && target.Data.TryGetValue("Owner", out string? owner) && owner == "Records")
+            page.SelectConnectors(connector => connector.EndShape is { } target && target.GetShapeDataValue("Owner") == "Records")
                 .Stroke(Color.FromRgb(91, 155, 213), dashStyle: OfficeStrokeDashStyle.Dash);
 
             document.Save();

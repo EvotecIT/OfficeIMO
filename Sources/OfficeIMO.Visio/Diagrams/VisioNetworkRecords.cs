@@ -35,6 +35,8 @@ namespace OfficeIMO.Visio.Diagrams {
         /// <summary>Shape Data rows to apply to the generated zone background.</summary>
         public IReadOnlyDictionary<string, string?> ShapeData => _shapeData;
 
+        internal IDictionary<string, string?> ShapeDataMap => _shapeData;
+
         private readonly Dictionary<string, string?> _shapeData = new Dictionary<string, string?>(StringComparer.Ordinal);
 
         /// <summary>Sets or replaces a Shape Data value.</summary>
@@ -92,6 +94,8 @@ namespace OfficeIMO.Visio.Diagrams {
         /// <summary>Shape Data rows to apply to the generated node.</summary>
         public IReadOnlyDictionary<string, string?> ShapeData => _shapeData;
 
+        internal IDictionary<string, string?> ShapeDataMap => _shapeData;
+
         private readonly Dictionary<string, string?> _shapeData = new Dictionary<string, string?>(StringComparer.Ordinal);
 
         /// <summary>Sets or replaces a Shape Data value.</summary>
@@ -148,6 +152,8 @@ namespace OfficeIMO.Visio.Diagrams {
 
         /// <summary>Shape Data rows to apply to the generated connector.</summary>
         public IReadOnlyDictionary<string, string?> ShapeData => _shapeData;
+
+        internal IDictionary<string, string?> ShapeDataMap => _shapeData;
 
         private readonly Dictionary<string, string?> _shapeData = new Dictionary<string, string?>(StringComparer.Ordinal);
 
