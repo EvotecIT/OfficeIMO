@@ -257,9 +257,12 @@ function Get-BaselineFrom([object] $Version) { Get-MajorMinor ([string]$Version.
 $upgradeByVersion = @{}
 foreach ($version in $versions) { $upgradeByVersion[$version.version] = $version }
 
+# Older release data names a package by an earlier label; show it under the published package ID.
+$packageAliases = @{ 'OfficeIMO.Reader' = 'OfficeIMO.Reader.Core' }
+
 function ConvertTo-Change([object] $Change, [string] $MapVersion) {
     $pr = Get-Optional $Change 'pr'
-    $packages = @($Change.packages)
+    $packages = @($Change.packages | ForEach-Object { if ($packageAliases.ContainsKey([string]$_)) { $packageAliases[[string]$_] } else { $_ } } | Select-Object -Unique)
     $breaking = @(Get-Optional $Change 'breaking' | Where-Object { $_ })
     $upgrade = $null
     $areaAnchor = $null

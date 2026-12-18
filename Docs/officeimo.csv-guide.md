@@ -958,7 +958,7 @@ and row-width validation still apply.
 `CsvDocument.CreateWriter` takes a path, a stream or a `TextWriter`. A stream
 writer starts at the stream's current position and leaves the stream or text
 writer open when it is disposed; set `CsvWriterOptions.LeaveOpen = false` to
-close it too. Disposal completes any compression wrapper. `CompressionType.Auto` means no compression for a stream. A path writer
+close it too. Disposal completes any compression wrapper the writer created; a compression stream you pass in is yours to finish. `CompressionType.Auto` means no compression for a stream. A path writer
 applies file encoding, compression, append, and no-clobber options.
 
 On .NET 8 and later, `WriteUtf8Row` accepts already-formatted UTF-8 fields:

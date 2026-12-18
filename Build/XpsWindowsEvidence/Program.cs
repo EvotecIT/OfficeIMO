@@ -38,7 +38,7 @@ internal static class Program {
                     .ToRasterImage(new OfficeImageExportOptions { BackgroundColor = OfficeColor.White });
                 byte[] pdf = reopened.ToPdf().ToBytes();
                 OfficeRasterImage pdfRaster = PdfDocument.Load(new MemoryStream(pdf, writable: false)).Pages[fixture.PageIndex].ToDrawing()
-                    .ToRasterImage(new OfficeImageExportOptions { BackgroundColor = OfficeColor.White });
+                    .ToRasterImage(new OfficeImageExportOptions { Scale = 4D / 3D, BackgroundColor = OfficeColor.White });
                 File.WriteAllBytes(Path.Combine(directory, "native.png"), native.ToBytes(OfficeImageExportFormat.Png));
                 File.WriteAllBytes(Path.Combine(directory, "managed.png"), managed.ToBytes(OfficeImageExportFormat.Png));
                 File.WriteAllBytes(Path.Combine(directory, "pdf.png"), pdfRaster.ToBytes(OfficeImageExportFormat.Png));
