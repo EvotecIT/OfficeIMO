@@ -57,7 +57,7 @@ namespace OfficeIMO.Examples.Word {
             }
 
             // Compare documents loaded from streams so the published reports carry no local paths.
-            var readOnly = new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly };
+            var readOnly = new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly };
             using FileStream sourceStream = File.OpenRead(sourcePath);
             using FileStream targetStream = File.OpenRead(targetPath);
             using WordDocument sourceDocument = WordDocument.Load(sourceStream, readOnly);
@@ -100,8 +100,8 @@ namespace OfficeIMO.Examples.Word {
                     TrackFormattingFindings = false
                 });
 
-            using var redline = WordDocument.Load(redlinePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
-            using var savedInPlace = WordDocument.Load(inPlaceRedlinePath, new WordLoadOptions { AccessMode = OfficeIMO.OfficeDocumentAccessMode.ReadOnly });
+            using var redline = WordDocument.Load(redlinePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            using var savedInPlace = WordDocument.Load(inPlaceRedlinePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
             if (redline.Paragraphs.Count == 0 || savedInPlace.Paragraphs.Count == 0)
                 throw new InvalidOperationException("The generated redline is empty.");
 
