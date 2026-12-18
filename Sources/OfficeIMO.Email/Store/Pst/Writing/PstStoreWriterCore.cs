@@ -329,7 +329,9 @@ internal sealed partial class PstStoreWriterCore : IDisposable {
     private void Report(EmailStoreDiagnostic diagnostic) {
         // Diagnostics of an item count once the item is kept.
         if (_pendingDiagnostics != null) {
-            _pendingDiagnostics.Add(diagnostic);
+            // Held within the same bound; a loss that does not fit still marks the report as truncated.
+            if (_pendingDiagnostics.Count < _options.MaxDiagnostics) _pendingDiagnostics.Add(diagnostic);
+            else if (EmailStoreFidelityProjection.HasLoss(diagnostic)) _pendingLossDropped = true;
             return;
         }
         if (_diagnostics.Count < _options.MaxDiagnostics) {

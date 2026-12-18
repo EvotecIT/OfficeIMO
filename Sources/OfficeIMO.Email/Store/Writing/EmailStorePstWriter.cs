@@ -62,7 +62,8 @@ public sealed class EmailStorePstWriter : IDisposable {
     /// <remarks>
     /// The writer keeps this at or below <see cref="OfficeOutputOptions.MaxOutputBytes"/>. An item or folder that would
     /// take it past the limit is taken back and the add throws <see cref="OfficeLimitExceededException"/>; the writer
-    /// stays usable, so the caller can complete this file and continue in a new one.
+    /// stays usable, so the caller can complete this file and continue in a new one. The limit has to leave room for
+    /// an empty PST, about 272 KB; below that every add and <see cref="Complete"/> throw.
     /// </remarks>
     public long ProjectedLength {
         get { ThrowIfUnavailable(); return _core.ProjectedLength; }
