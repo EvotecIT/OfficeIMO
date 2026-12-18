@@ -20,8 +20,8 @@ OneNoteSection section = OneNoteSection.Load("Projects.one");
 OneNotePage page = section.Pages[0];
 
 var paragraph = new OneNoteParagraph();
-paragraph.Runs.Add(new OneNoteTextRun { Text = "Added offline" });
-page.DirectContent.Add(paragraph);
+paragraph.AddRun(new OneNoteTextRun { Text = "Added offline" });
+page.AddDirectContent(paragraph);
 
 section.Save("Projects-updated.one");
 ```

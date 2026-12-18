@@ -6,7 +6,7 @@ internal sealed partial class OneNoteWriteGraphBuilder {
         Guid fileId) {
         foreach (OneNoteOpaqueObject item in objects) {
             OneNoteOpaqueProperty? identity = FindOpaqueProperty(item, OneNoteSchema.FileIdentityGuid);
-            byte[]? data = identity?.GetRawData();
+            byte[]? data = identity?.ToBytes();
             if (data != null && data.Length == 16 && new Guid(data) == fileId) return item;
         }
         return null;

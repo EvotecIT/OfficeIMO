@@ -15,7 +15,7 @@ internal static partial class OneNoteSemanticMapper {
                 continue;
             }
 
-            List<OneNoteTextRun> nativeRuns = ReadOneNativeMathExpression(paragraph.Runs, ref index);
+            List<OneNoteTextRun> nativeRuns = ReadOneNativeMathExpression(paragraph.RunList, ref index);
             OfficeIMO.Drawing.OfficeMathExpression expression = OneNoteMathNativeCodec.Decode(nativeRuns, maximumNativeMathDepth);
             var semantic = new OneNoteTextRun {
                 Hyperlink = nativeRuns[0].Hyperlink,
@@ -26,13 +26,13 @@ internal static partial class OneNoteSemanticMapper {
             semantic.PreservedMathExpression = expression;
             semantic.PreservedNativeMathRuns = nativeRuns.Select(OneNoteMathRunPreservation.Clone).ToArray();
             foreach (OneNoteTextRun native in nativeRuns) {
-                foreach (OneNoteOpaqueProperty property in native.UnknownProperties) semantic.UnknownProperties.Add(property);
+                foreach (OneNoteOpaqueProperty property in native.UnknownProperties) semantic.UnknownPropertyList.Add(property);
             }
             semanticRuns.Add(semantic);
         }
 
-        paragraph.Runs.Clear();
-        foreach (OneNoteTextRun run in semanticRuns) paragraph.Runs.Add(run);
+        paragraph.RunList.Clear();
+        foreach (OneNoteTextRun run in semanticRuns) paragraph.RunList.Add(run);
     }
 
     private static bool IsNativeMathRun(OneNoteTextRun run) => run.Style.IsMath == true || run.MathDescriptor != null;

@@ -34,10 +34,10 @@ Describe 'OfficeIMO 3.4 PowerShell surfaces' {
         $paragraph = & $newOneNoteObject 'OfficeIMO.OneNote.OneNoteParagraph'
         $run = & $newOneNoteObject 'OfficeIMO.OneNote.OneNoteTextRun'
         $run.Text = 'Review backup status'
-        $paragraph.Runs.Add($run)
-        $outline.Children.Add($paragraph)
-        $page.Outlines.Add($outline)
-        $section.Pages.Add($page)
+        $null = $paragraph.AddRun($run)
+        $null = $outline.AddChild($paragraph)
+        $null = $page.AddOutline($outline)
+        $null = $section.AddPage($page)
 
         $onePath = Join-Path $TestDrive 'operations.one'
         $section.Save($onePath)
@@ -84,7 +84,7 @@ Describe 'OfficeIMO 3.4 PowerShell surfaces' {
         $section = $oneNoteSectionType::Create()
         $page = $oneNotePageType::new()
         $page.Title = 'Projection options'
-        $section.Pages.Add($page)
+        $null = $section.AddPage($page)
         $section.Save($source)
         $projection = $oneNoteMarkdownOptionsType::new()
         $pdf = $oneNotePdfOptionsType::new()
@@ -104,7 +104,7 @@ Describe 'OfficeIMO 3.4 PowerShell surfaces' {
         $section = $oneNoteSectionType::Create()
         $page = $oneNotePageType::new()
         $page.Title = 'Renderer options'
-        $section.Pages.Add($page)
+        $null = $section.AddPage($page)
         $section.Save($source)
         $optionsType = Get-TestPSWriteOfficeType -AssemblyName ($Type -replace '\.[^.]+$', '') -TypeName $Type
         $options = [Activator]::CreateInstance($optionsType)

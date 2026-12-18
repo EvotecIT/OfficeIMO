@@ -41,16 +41,16 @@ public static partial class HtmlOneNoteConverterExtensions {
                 }
                 if (cellElement != null) {
                     OneNoteParagraph? paragraph = CreateParagraph(cellElement.Text, cellElement.Runs, 0, cellElement.Style, result, budget);
-                    if (paragraph != null) cell.Content.Add(paragraph);
+                    if (paragraph != null) cell.ContentList.Add(paragraph);
                 }
                 if (cellElement != null && options.IncludeImages) {
                     foreach (HtmlSemanticResource resource in cellElement.Resources.Where(item => item.Kind == HtmlResourceKind.Image)) {
-                        ImportImage(resource, cell.Content, result, budget);
+                        ImportImage(resource, cell.ContentList, result, budget);
                     }
                 }
-                row.Cells.Add(cell);
+                row.CellList.Add(cell);
             }
-            table.Rows.Add(row);
+            table.RowList.Add(row);
         }
         if (approximatedGrid) {
             Add(result, HtmlConversionDiagnosticCodes.ContentApproximated,

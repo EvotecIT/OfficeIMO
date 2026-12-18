@@ -6,18 +6,18 @@ internal static partial class OneNoteSemanticMapper {
     private const uint ListFont = 0x1C001C52;
     private const uint ListRestart = 0x14001CB7;
 
-    private static OneNoteListInfo? BuildListInfo(OneNoteMaterializedObjectSpace space, OneNoteRevisionStoreObject outlineElement) {
+    private static OneNoteListFormat? BuildListInfo(OneNoteMaterializedObjectSpace space, OneNoteRevisionStoreObject outlineElement) {
         OneNoteRevisionStoreObject? listNode = GetReferences(outlineElement, ListNodes)
             .Select(space.GetObject)
             .LastOrDefault(item => item?.Jcid.Value == JcidNumberListNode);
         if (listNode == null) return null;
         int level = Math.Max(0, (ReadByte(outlineElement, OutlineElementChildLevel) ?? 1) - 1);
-        OneNoteListInfo list = MapListInfo(listNode, level);
+        OneNoteListFormat list = MapListInfo(listNode, level);
         list.SpacingHalfInches = ReadFloat(outlineElement, OneNoteSchema.ListSpacingMu);
         return list;
     }
 
-    internal static OneNoteListInfo MapListInfo(OneNoteRevisionStoreObject listNode, int level) {
+    internal static OneNoteListFormat MapListInfo(OneNoteRevisionStoreObject listNode, int level) {
         ArgumentNullException.ThrowIfNull(listNode);
         ArgumentOutOfRangeException.ThrowIfNegative(level);
 
@@ -25,7 +25,7 @@ internal static partial class OneNoteSemanticMapper {
         int marker = format.IndexOf('\uFFFD');
         uint? numberingFormat = marker >= 0 && marker + 1 < format.Length ? format[marker + 1] : (uint?)null;
         uint? restart = ReadUInt32(listNode, ListRestart);
-        return new OneNoteListInfo {
+        return new OneNoteListFormat {
             ObjectId = listNode.Id,
             Ordered = marker >= 0,
             Format = numberingFormat,

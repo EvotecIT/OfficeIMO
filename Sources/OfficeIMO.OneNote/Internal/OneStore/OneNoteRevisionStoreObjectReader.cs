@@ -281,7 +281,7 @@ internal static class OneNoteRevisionStoreObjectReader {
                 roleOffset = 4;
             }
             uint role = OneNoteBinary.ReadUInt32(data, roleOffset);
-            revision.RootObjects.Add(new OneNoteRootObjectReference(objectId, role));
+            revision.RootObjectList.Add(new OneNoteRootObjectReference(objectId, role));
         }
 
         private void ReadObject(

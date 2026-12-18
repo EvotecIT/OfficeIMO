@@ -54,7 +54,7 @@ public sealed class SectionReaderTests {
         OneNoteEmbeddedFile embedded = Assert.Single(section.Pages.SelectMany(page => page.DirectContent).OfType<OneNoteEmbeddedFile>());
         Assert.Equal("Dude this is a super cool embedded doc.docx", embedded.FileName);
         Assert.NotNull(embedded.Bytes);
-        byte[] payload = embedded.Bytes!.ToArray(OneNoteLoadOptions.DefaultMaxAssetBytes);
+        byte[] payload = embedded.Bytes!.ToBytes(OneNoteLoadOptions.DefaultMaxAssetBytes);
         Assert.True(payload.Length > 4);
         Assert.Equal((byte)'P', payload[0]);
         Assert.Equal((byte)'K', payload[1]);

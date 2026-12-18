@@ -862,8 +862,8 @@ public class HtmlTextFormattingConversionTests {
         authored.Style.Underline = true;
         authored.Style.Strikethrough = true;
         authored.Style.Subscript = true;
-        paragraph.Runs.Add(authored);
-        page.DirectContent.Add(paragraph);
+        paragraph.AddRun(authored);
+        page.AddDirectContent(paragraph);
         source.AddPage(page);
 
         HtmlTextConversionResult exported = source.ConvertToHtmlWithEvidence();

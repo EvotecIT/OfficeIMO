@@ -171,7 +171,7 @@ internal static partial class OneNotePackageStoreReader {
             OneNoteExtendedGuid rootId = rootCursor.ReadExtendedGuid();
             OneNoteExtendedGuid objectId = rootCursor.ReadExtendedGuid();
             rootCursor.EnsureEnd("revision root declaration");
-            manifest.RootObjects.Add(new OneNoteRootObjectReference(objectId, rootId.Value));
+            manifest.RootObjectList.Add(new OneNoteRootObjectReference(objectId, rootId.Value));
         }
         foreach (FssHttpStreamObject group in element.Node.Children.Where(item => item.Type == 0x19)) {
             byte[] groupData = FssHttpStreamObjectReader.ReadData(stream, group, 32, "revision object-group reference");

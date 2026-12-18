@@ -110,8 +110,8 @@ internal sealed record PdfExtendedFormatConversionScenario(
             int first = (pageIndex * 10) + 1;
             for (int index = first; index < first + 10; index++) {
                 var paragraph = new OneNoteParagraph();
-                paragraph.Runs.Add(new OneNoteTextRun { Text = PdfFormatConversionRecordManifest.RecordLine(index) });
-                page.DirectContent.Add(paragraph);
+                paragraph.AddRun(new OneNoteTextRun { Text = PdfFormatConversionRecordManifest.RecordLine(index) });
+                page.AddDirectContent(paragraph);
             }
             section.AddPage(page);
         }

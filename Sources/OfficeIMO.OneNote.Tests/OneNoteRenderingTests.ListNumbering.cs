@@ -14,18 +14,18 @@ public sealed partial class OneNoteRenderingTests {
         var row = new OneNoteTableRow();
         var cell = new OneNoteTableCell();
         var first = new OneNoteParagraph {
-            List = new OneNoteListInfo { Ordered = true, Restart = true, DisplayIndex = 9 }
+            List = new OneNoteListFormat { Ordered = true, Restart = true, DisplayIndex = 9 }
         };
-        first.Runs.Add(new OneNoteTextRun { Text = "X" });
+        first.AddRun(new OneNoteTextRun { Text = "X" });
         var second = new OneNoteParagraph {
-            List = new OneNoteListInfo { Ordered = true }
+            List = new OneNoteListFormat { Ordered = true }
         };
-        second.Runs.Add(new OneNoteTextRun { Text = "X" });
-        cell.Content.Add(first);
-        cell.Content.Add(second);
-        row.Cells.Add(cell);
-        table.Rows.Add(row);
-        page.DirectContent.Add(table);
+        second.AddRun(new OneNoteTextRun { Text = "X" });
+        cell.AddContent(first);
+        cell.AddContent(second);
+        row.AddCell(cell);
+        table.AddRow(row);
+        page.AddDirectContent(table);
 
         OfficeDrawing drawing = page.ToDrawing(new OneNoteImageExportOptions { Content = OneNotePageContent.All & ~OneNotePageContent.Title });
         OfficeDrawingShape frame = Assert.Single(
@@ -49,15 +49,15 @@ public sealed partial class OneNoteRenderingTests {
         var page = new OneNotePage { PageSize = OneNotePageSize.IndexCard };
         var culled = new OneNoteParagraph {
             Layout = new OneNoteLayout { XHalfInches = x, YHalfInches = y },
-            List = new OneNoteListInfo { Ordered = true, Level = 1, Restart = true, DisplayIndex = 1 }
+            List = new OneNoteListFormat { Ordered = true, Level = 1, Restart = true, DisplayIndex = 1 }
         };
-        culled.Runs.Add(new OneNoteTextRun { Text = "Culled" });
+        culled.AddRun(new OneNoteTextRun { Text = "Culled" });
         var following = new OneNoteParagraph {
-            List = new OneNoteListInfo { Ordered = true, Level = 1 }
+            List = new OneNoteListFormat { Ordered = true, Level = 1 }
         };
-        following.Runs.Add(new OneNoteTextRun { Text = "Following" });
-        page.DirectContent.Add(culled);
-        page.DirectContent.Add(following);
+        following.AddRun(new OneNoteTextRun { Text = "Following" });
+        page.AddDirectContent(culled);
+        page.AddDirectContent(following);
 
         OfficeDrawing drawing = page.ToDrawing(new OneNoteImageExportOptions { Content = OneNotePageContent.All & ~OneNotePageContent.Title });
         OfficeDrawingRichText followingText = Assert.Single(

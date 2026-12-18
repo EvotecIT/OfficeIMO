@@ -230,12 +230,12 @@ internal static partial class OneNotePackageStoreReader {
         if (!record.Jcid.IsFileData || record.PropertySet == null) return;
         OneNotePropertyValue? guidProperty = record.PropertySet.Find(0x1C00343E);
         if (guidProperty?.Data != null) {
-            byte[] bytes = guidProperty.Data.ToArray(64);
+            byte[] bytes = guidProperty.Data.ToBytes(64);
             if (bytes.Length == 16) record.FileDataReference = "<ifndf>" + new Guid(bytes).ToString("B");
         }
         OneNotePropertyValue? extensionProperty = record.PropertySet.Find(0x1C003424);
         if (extensionProperty?.Data != null) {
-            byte[] bytes = extensionProperty.Data.ToArray(4096);
+            byte[] bytes = extensionProperty.Data.ToBytes(4096);
             if ((bytes.Length & 1) == 0) record.FileExtension = System.Text.Encoding.Unicode.GetString(bytes).TrimEnd('\0');
         }
     }

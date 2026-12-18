@@ -18,7 +18,7 @@ OfficeIMO.OneNote.OneNoteBinaryElementFluent
 OfficeIMO.OneNote.OneNoteBinaryPayload
 OfficeIMO.OneNote.OneNoteBinaryPayload.Length.get -> long?
 OfficeIMO.OneNote.OneNoteBinaryPayload.OpenRead() -> System.IO.Stream!
-OfficeIMO.OneNote.OneNoteBinaryPayload.ToArray(long maxBytes) -> byte[]!
+OfficeIMO.OneNote.OneNoteBinaryPayload.ToBytes(long maxBytes) -> byte[]!
 OfficeIMO.OneNote.OneNoteDiagnostic
 OfficeIMO.OneNote.OneNoteDiagnostic.Code.get -> string!
 OfficeIMO.OneNote.OneNoteDiagnostic.Code.init -> void
@@ -38,8 +38,6 @@ OfficeIMO.OneNote.OneNoteElement.Id.set -> void
 OfficeIMO.OneNote.OneNoteElement.Layout.get -> OfficeIMO.OneNote.OneNoteLayout?
 OfficeIMO.OneNote.OneNoteElement.Layout.set -> void
 OfficeIMO.OneNote.OneNoteElement.OneNoteElement() -> void
-OfficeIMO.OneNote.OneNoteElement.Tags.get -> System.Collections.Generic.IList<OfficeIMO.OneNote.OneNoteTag!>!
-OfficeIMO.OneNote.OneNoteElement.UnknownProperties.get -> System.Collections.Generic.IList<OfficeIMO.OneNote.OneNoteOpaqueProperty!>!
 OfficeIMO.OneNote.OneNoteElementFluent
 OfficeIMO.OneNote.OneNoteElementKind
 OfficeIMO.OneNote.OneNoteElementKind.EmbeddedFile = 5 -> OfficeIMO.OneNote.OneNoteElementKind
@@ -283,23 +281,6 @@ OfficeIMO.OneNote.OneNoteLayout.X.set -> void
 OfficeIMO.OneNote.OneNoteLayout.Y.get -> OfficeIMO.OfficeLength?
 OfficeIMO.OneNote.OneNoteLayout.Y.set -> void
 OfficeIMO.OneNote.OneNoteLayoutFluent
-OfficeIMO.OneNote.OneNoteListInfo
-OfficeIMO.OneNote.OneNoteListInfo.DisplayIndex.get -> int?
-OfficeIMO.OneNote.OneNoteListInfo.DisplayIndex.set -> void
-OfficeIMO.OneNote.OneNoteListInfo.FontFamily.get -> string?
-OfficeIMO.OneNote.OneNoteListInfo.FontFamily.set -> void
-OfficeIMO.OneNote.OneNoteListInfo.Format.get -> uint?
-OfficeIMO.OneNote.OneNoteListInfo.Format.set -> void
-OfficeIMO.OneNote.OneNoteListInfo.Level.get -> int
-OfficeIMO.OneNote.OneNoteListInfo.Level.set -> void
-OfficeIMO.OneNote.OneNoteListInfo.OneNoteListInfo() -> void
-OfficeIMO.OneNote.OneNoteListInfo.Ordered.get -> bool
-OfficeIMO.OneNote.OneNoteListInfo.Ordered.set -> void
-OfficeIMO.OneNote.OneNoteListInfo.Restart.get -> bool
-OfficeIMO.OneNote.OneNoteListInfo.Restart.set -> void
-OfficeIMO.OneNote.OneNoteListInfo.Spacing.get -> OfficeIMO.OfficeLength?
-OfficeIMO.OneNote.OneNoteListInfo.Spacing.set -> void
-OfficeIMO.OneNote.OneNoteListInfoFluent
 OfficeIMO.OneNote.OneNoteLoadOptions
 OfficeIMO.OneNote.OneNoteLoadOptions.ContinueOnSectionError.get -> bool
 OfficeIMO.OneNote.OneNoteLoadOptions.ContinueOnSectionError.set -> void
@@ -429,7 +410,6 @@ OfficeIMO.OneNote.OneNoteNotebook.ToBytes(OfficeIMO.OneNote.OneNoteSaveOptions? 
 OfficeIMO.OneNote.OneNoteNotebook.UnknownObjects.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OneNote.OneNoteOpaqueObject!>!
 OfficeIMO.OneNote.OneNoteNotebookFluent
 OfficeIMO.OneNote.OneNoteOpaqueObject
-OfficeIMO.OneNote.OneNoteOpaqueObject.GetRawData() -> byte[]!
 OfficeIMO.OneNote.OneNoteOpaqueObject.Id.get -> OfficeIMO.OneNote.OneNoteExtendedGuid?
 OfficeIMO.OneNote.OneNoteOpaqueObject.Id.set -> void
 OfficeIMO.OneNote.OneNoteOpaqueObject.Jcid.get -> uint
@@ -437,28 +417,19 @@ OfficeIMO.OneNote.OneNoteOpaqueObject.Jcid.set -> void
 OfficeIMO.OneNote.OneNoteOpaqueObject.OneNoteOpaqueObject() -> void
 OfficeIMO.OneNote.OneNoteOpaqueObject.Ordinal.get -> int
 OfficeIMO.OneNote.OneNoteOpaqueObject.Ordinal.set -> void
-OfficeIMO.OneNote.OneNoteOpaqueObject.Properties.get -> System.Collections.Generic.IList<OfficeIMO.OneNote.OneNoteOpaqueProperty!>!
-OfficeIMO.OneNote.OneNoteOpaqueObject.SetRawData(byte[]! rawData) -> void
-OfficeIMO.OneNote.OneNoteOpaqueObjectFluent
 OfficeIMO.OneNote.OneNoteOpaqueProperty
 OfficeIMO.OneNote.OneNoteOpaqueProperty.BooleanValue.get -> bool?
 OfficeIMO.OneNote.OneNoteOpaqueProperty.BooleanValue.set -> void
-OfficeIMO.OneNote.OneNoteOpaqueProperty.GetRawData() -> byte[]!
 OfficeIMO.OneNote.OneNoteOpaqueProperty.OneNoteOpaqueProperty() -> void
 OfficeIMO.OneNote.OneNoteOpaqueProperty.Ordinal.get -> int
 OfficeIMO.OneNote.OneNoteOpaqueProperty.Ordinal.set -> void
 OfficeIMO.OneNote.OneNoteOpaqueProperty.PropertyId.get -> uint
 OfficeIMO.OneNote.OneNoteOpaqueProperty.PropertyId.set -> void
-OfficeIMO.OneNote.OneNoteOpaqueProperty.ReferencedIds.get -> System.Collections.Generic.IList<OfficeIMO.OneNote.OneNoteExtendedGuid!>!
 OfficeIMO.OneNote.OneNoteOpaqueProperty.ScalarValue.get -> ulong?
 OfficeIMO.OneNote.OneNoteOpaqueProperty.ScalarValue.set -> void
-OfficeIMO.OneNote.OneNoteOpaqueProperty.SetRawData(byte[]! rawData) -> void
 OfficeIMO.OneNote.OneNoteOpaqueProperty.ValueType.get -> OfficeIMO.OneNote.OneNotePropertyValueType
 OfficeIMO.OneNote.OneNoteOpaqueProperty.ValueType.set -> void
-OfficeIMO.OneNote.OneNoteOpaquePropertyFluent
 OfficeIMO.OneNote.OneNoteOutline
-OfficeIMO.OneNote.OneNoteOutline.Children.get -> System.Collections.Generic.IList<OfficeIMO.OneNote.OneNoteElement!>!
-OfficeIMO.OneNote.OneNoteOutline.IndentDistances.get -> System.Collections.Generic.IList<OfficeIMO.OfficeLength>!
 OfficeIMO.OneNote.OneNoteOutline.ListSpacing.get -> OfficeIMO.OfficeLength?
 OfficeIMO.OneNote.OneNoteOutline.ListSpacing.set -> void
 OfficeIMO.OneNote.OneNoteOutline.OneNoteOutline() -> void
@@ -467,11 +438,8 @@ OfficeIMO.OneNote.OneNotePackageCompression
 OfficeIMO.OneNote.OneNotePackageCompression.MsZip = 1 -> OfficeIMO.OneNote.OneNotePackageCompression
 OfficeIMO.OneNote.OneNotePackageCompression.None = 0 -> OfficeIMO.OneNote.OneNotePackageCompression
 OfficeIMO.OneNote.OneNotePage
-OfficeIMO.OneNote.OneNotePage.ConflictPages.get -> System.Collections.Generic.IList<OfficeIMO.OneNote.OneNotePage!>!
 OfficeIMO.OneNote.OneNotePage.CreatedUtc.get -> System.DateTime?
 OfficeIMO.OneNote.OneNotePage.CreatedUtc.set -> void
-OfficeIMO.OneNote.OneNotePage.Diagnostics.get -> System.Collections.Generic.IList<OfficeIMO.OneNote.OneNoteDiagnostic!>!
-OfficeIMO.OneNote.OneNotePage.DirectContent.get -> System.Collections.Generic.IList<OfficeIMO.OneNote.OneNoteElement!>!
 OfficeIMO.OneNote.OneNotePage.Height.get -> OfficeIMO.OfficeLength?
 OfficeIMO.OneNote.OneNotePage.Height.set -> void
 OfficeIMO.OneNote.OneNotePage.Id.get -> OfficeIMO.OneNote.OneNoteExtendedGuid?
@@ -496,20 +464,16 @@ OfficeIMO.OneNote.OneNotePage.Orientation.get -> OfficeIMO.OfficePageOrientation
 OfficeIMO.OneNote.OneNotePage.Orientation.set -> void
 OfficeIMO.OneNote.OneNotePage.OriginalAuthor.get -> string?
 OfficeIMO.OneNote.OneNotePage.OriginalAuthor.set -> void
-OfficeIMO.OneNote.OneNotePage.Outlines.get -> System.Collections.Generic.IList<OfficeIMO.OneNote.OneNoteOutline!>!
 OfficeIMO.OneNote.OneNotePage.PageSize.get -> OfficeIMO.OneNote.OneNotePageSize?
 OfficeIMO.OneNote.OneNotePage.PageSize.set -> void
 OfficeIMO.OneNote.OneNotePage.ResolveChildCollisions.get -> bool?
 OfficeIMO.OneNote.OneNotePage.ResolveChildCollisions.set -> void
 OfficeIMO.OneNote.OneNotePage.RevisionContextId.get -> OfficeIMO.OneNote.OneNoteExtendedGuid?
 OfficeIMO.OneNote.OneNotePage.RevisionContextId.set -> void
-OfficeIMO.OneNote.OneNotePage.Revisions.get -> System.Collections.Generic.IList<OfficeIMO.OneNote.OneNoteRevision!>!
 OfficeIMO.OneNote.OneNotePage.RightToLeft.get -> bool?
 OfficeIMO.OneNote.OneNotePage.RightToLeft.set -> void
 OfficeIMO.OneNote.OneNotePage.Title.get -> string!
 OfficeIMO.OneNote.OneNotePage.Title.set -> void
-OfficeIMO.OneNote.OneNotePage.UnknownObjects.get -> System.Collections.Generic.IList<OfficeIMO.OneNote.OneNoteOpaqueObject!>!
-OfficeIMO.OneNote.OneNotePage.VersionHistory.get -> System.Collections.Generic.IList<OfficeIMO.OneNote.OneNotePage!>!
 OfficeIMO.OneNote.OneNotePage.Width.get -> OfficeIMO.OfficeLength?
 OfficeIMO.OneNote.OneNotePage.Width.set -> void
 OfficeIMO.OneNote.OneNotePageContent
@@ -560,11 +524,8 @@ OfficeIMO.OneNote.OneNotePageSize.Statement = 1 -> OfficeIMO.OneNote.OneNotePage
 OfficeIMO.OneNote.OneNotePageSize.Tabloid = 3 -> OfficeIMO.OneNote.OneNotePageSize
 OfficeIMO.OneNote.OneNoteParagraph
 OfficeIMO.OneNote.OneNoteParagraph.AddMath(OfficeIMO.Drawing.OfficeMathExpression! expression) -> OfficeIMO.OneNote.OneNoteTextRun!
-OfficeIMO.OneNote.OneNoteParagraph.Children.get -> System.Collections.Generic.IList<OfficeIMO.OneNote.OneNoteElement!>!
-OfficeIMO.OneNote.OneNoteParagraph.List.get -> OfficeIMO.OneNote.OneNoteListInfo?
 OfficeIMO.OneNote.OneNoteParagraph.List.set -> void
 OfficeIMO.OneNote.OneNoteParagraph.OneNoteParagraph() -> void
-OfficeIMO.OneNote.OneNoteParagraph.Runs.get -> System.Collections.Generic.IList<OfficeIMO.OneNote.OneNoteTextRun!>!
 OfficeIMO.OneNote.OneNoteParagraph.Style.get -> OfficeIMO.OneNote.OneNoteParagraphStyle!
 OfficeIMO.OneNote.OneNoteParagraphFluent
 OfficeIMO.OneNote.OneNoteParagraphStyle
@@ -646,8 +607,6 @@ OfficeIMO.OneNote.OneNoteRevision.IsCurrent.set -> void
 OfficeIMO.OneNote.OneNoteRevision.IsVersionHistory.get -> bool
 OfficeIMO.OneNote.OneNoteRevision.IsVersionHistory.set -> void
 OfficeIMO.OneNote.OneNoteRevision.OneNoteRevision() -> void
-OfficeIMO.OneNote.OneNoteRevision.UnknownObjects.get -> System.Collections.Generic.IList<OfficeIMO.OneNote.OneNoteOpaqueObject!>!
-OfficeIMO.OneNote.OneNoteRevisionFluent
 OfficeIMO.OneNote.OneNoteRevisionManifest
 OfficeIMO.OneNote.OneNoteRevisionManifest.ContextId.get -> OfficeIMO.OneNote.OneNoteExtendedGuid?
 OfficeIMO.OneNote.OneNoteRevisionManifest.DependencyId.get -> OfficeIMO.OneNote.OneNoteExtendedGuid?
@@ -656,7 +615,6 @@ OfficeIMO.OneNote.OneNoteRevisionManifest.IsEncrypted.get -> bool
 OfficeIMO.OneNote.OneNoteRevisionManifest.ObjectSpaceId.get -> OfficeIMO.OneNote.OneNoteExtendedGuid?
 OfficeIMO.OneNote.OneNoteRevisionManifest.Role.get -> uint
 OfficeIMO.OneNote.OneNoteRevisionManifest.RoleAssociations.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OneNote.OneNoteRevisionRoleAssociation!>!
-OfficeIMO.OneNote.OneNoteRevisionManifest.RootObjects.get -> System.Collections.Generic.IList<OfficeIMO.OneNote.OneNoteRootObjectReference!>!
 OfficeIMO.OneNote.OneNoteRevisionRoleAssociation
 OfficeIMO.OneNote.OneNoteRevisionRoleAssociation.ContextId.get -> OfficeIMO.OneNote.OneNoteExtendedGuid?
 OfficeIMO.OneNote.OneNoteRevisionRoleAssociation.Role.get -> uint
@@ -710,7 +668,6 @@ OfficeIMO.OneNote.OneNoteSaveOptions.ValidateRoundTrip.get -> bool
 OfficeIMO.OneNote.OneNoteSaveOptions.ValidateRoundTrip.set -> void
 OfficeIMO.OneNote.OneNoteSaveOptionsFluent
 OfficeIMO.OneNote.OneNoteSection
-OfficeIMO.OneNote.OneNoteSection.AddPage(OfficeIMO.OneNote.OneNotePage! page) -> OfficeIMO.OneNote.OneNotePage!
 OfficeIMO.OneNote.OneNoteSection.Color.get -> OfficeIMO.OfficeColor?
 OfficeIMO.OneNote.OneNoteSection.Color.set -> void
 OfficeIMO.OneNote.OneNoteSection.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OneNote.OneNoteDiagnostic!>!
@@ -720,7 +677,6 @@ OfficeIMO.OneNote.OneNoteSection.GetPageReferences() -> System.Collections.Gener
 OfficeIMO.OneNote.OneNoteSection.GetPageRevisions(OfficeIMO.OneNote.OneNotePage! page) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OneNote.OneNoteRevision!>!
 OfficeIMO.OneNote.OneNoteSection.Id.get -> System.Guid?
 OfficeIMO.OneNote.OneNoteSection.Id.set -> void
-OfficeIMO.OneNote.OneNoteSection.InsertPage(int index, OfficeIMO.OneNote.OneNotePage! page) -> OfficeIMO.OneNote.OneNotePage!
 OfficeIMO.OneNote.OneNoteSection.IsContentComplete.get -> bool
 OfficeIMO.OneNote.OneNoteSection.LoadPageRevision(OfficeIMO.OneNote.OneNotePage! page, OfficeIMO.OneNote.OneNoteRevision! revision) -> OfficeIMO.OneNote.OneNotePage!
 OfficeIMO.OneNote.OneNoteSection.Name.get -> string!
@@ -773,21 +729,14 @@ OfficeIMO.OneNote.OneNoteStorageFormat.Unknown = 0 -> OfficeIMO.OneNote.OneNoteS
 OfficeIMO.OneNote.OneNoteTable
 OfficeIMO.OneNote.OneNoteTable.BordersVisible.get -> bool
 OfficeIMO.OneNote.OneNoteTable.BordersVisible.set -> void
-OfficeIMO.OneNote.OneNoteTable.ColumnWidths.get -> System.Collections.Generic.IList<OfficeIMO.OfficeLength>!
-OfficeIMO.OneNote.OneNoteTable.LockedColumns.get -> System.Collections.Generic.IList<bool>!
 OfficeIMO.OneNote.OneNoteTable.OneNoteTable() -> void
-OfficeIMO.OneNote.OneNoteTable.Rows.get -> System.Collections.Generic.IList<OfficeIMO.OneNote.OneNoteTableRow!>!
 OfficeIMO.OneNote.OneNoteTableCell
-OfficeIMO.OneNote.OneNoteTableCell.Content.get -> System.Collections.Generic.IList<OfficeIMO.OneNote.OneNoteElement!>!
-OfficeIMO.OneNote.OneNoteTableCell.IndentDistances.get -> System.Collections.Generic.IList<OfficeIMO.OfficeLength>!
 OfficeIMO.OneNote.OneNoteTableCell.OneNoteTableCell() -> void
 OfficeIMO.OneNote.OneNoteTableCell.ShadingColor.get -> OfficeIMO.OfficeColor?
 OfficeIMO.OneNote.OneNoteTableCell.ShadingColor.set -> void
-OfficeIMO.OneNote.OneNoteTableCell.UnknownProperties.get -> System.Collections.Generic.IList<OfficeIMO.OneNote.OneNoteOpaqueProperty!>!
 OfficeIMO.OneNote.OneNoteTableCellFluent
 OfficeIMO.OneNote.OneNoteTableFluent
 OfficeIMO.OneNote.OneNoteTableRow
-OfficeIMO.OneNote.OneNoteTableRow.Cells.get -> System.Collections.Generic.IList<OfficeIMO.OneNote.OneNoteTableCell!>!
 OfficeIMO.OneNote.OneNoteTableRow.OneNoteTableRow() -> void
 OfficeIMO.OneNote.OneNoteTableRowFluent
 OfficeIMO.OneNote.OneNoteTag
@@ -870,7 +819,6 @@ OfficeIMO.OneNote.OneNoteTextRun.Style.get -> OfficeIMO.OneNote.OneNoteTextStyle
 OfficeIMO.OneNote.OneNoteTextRun.Text.get -> string!
 OfficeIMO.OneNote.OneNoteTextRun.Text.set -> void
 OfficeIMO.OneNote.OneNoteTextRun.TransformTextCase(OfficeIMO.Drawing.OfficeTextCase textCase, System.Globalization.CultureInfo? culture = null) -> OfficeIMO.OneNote.OneNoteTextRun!
-OfficeIMO.OneNote.OneNoteTextRun.UnknownProperties.get -> System.Collections.Generic.IList<OfficeIMO.OneNote.OneNoteOpaqueProperty!>!
 OfficeIMO.OneNote.OneNoteTextRunFluent
 OfficeIMO.OneNote.OneNoteTextStyle
 OfficeIMO.OneNote.OneNoteTextStyle.Bold.get -> bool?
@@ -903,7 +851,6 @@ OfficeIMO.OneNote.OneNoteTextStyle.Underline.set -> void
 OfficeIMO.OneNote.OneNoteTextStyleFluent
 abstract OfficeIMO.OneNote.OneNoteElement.Kind.get -> OfficeIMO.OneNote.OneNoteElementKind
 const OfficeIMO.OneNote.OneNoteFileExtractionOptions.DefaultMaxFileBytes = 536870912 -> long
-const OfficeIMO.OneNote.OneNoteListInfo.MaxLevel = 254 -> int
 const OfficeIMO.OneNote.OneNoteLoadOptions.DefaultMaxSectionGroupDepth = 32 -> int
 override OfficeIMO.OneNote.OneNoteEmbeddedFile.Kind.get -> OfficeIMO.OneNote.OneNoteElementKind
 override OfficeIMO.OneNote.OneNoteExtendedGuid.Equals(object? obj) -> bool
@@ -930,12 +877,6 @@ static OfficeIMO.OneNote.OneNoteElementFluent.Author<TSelf>(this TSelf! oneNoteE
 static OfficeIMO.OneNote.OneNoteElementFluent.Id<TSelf>(this TSelf! oneNoteElement, OfficeIMO.OneNote.OneNoteExtendedGuid? value) -> TSelf!
 static OfficeIMO.OneNote.OneNoteElementFluent.Layout<TSelf>(this TSelf! oneNoteElement, OfficeIMO.OneNote.OneNoteLayout? value) -> TSelf!
 static OfficeIMO.OneNote.OneNoteElementFluent.Layout<TSelf>(this TSelf! oneNoteElement, System.Action<OfficeIMO.OneNote.OneNoteLayout!>! configure) -> TSelf!
-static OfficeIMO.OneNote.OneNoteElementFluent.Tag<TSelf>(this TSelf! oneNoteElement, OfficeIMO.OneNote.OneNoteTag! item) -> TSelf!
-static OfficeIMO.OneNote.OneNoteElementFluent.Tag<TSelf>(this TSelf! oneNoteElement, System.Action<OfficeIMO.OneNote.OneNoteTag!>! configure) -> TSelf!
-static OfficeIMO.OneNote.OneNoteElementFluent.Tags<TSelf>(this TSelf! oneNoteElement, System.Collections.Generic.IEnumerable<OfficeIMO.OneNote.OneNoteTag!>! items) -> TSelf!
-static OfficeIMO.OneNote.OneNoteElementFluent.UnknownProperties<TSelf>(this TSelf! oneNoteElement, System.Collections.Generic.IEnumerable<OfficeIMO.OneNote.OneNoteOpaqueProperty!>! items) -> TSelf!
-static OfficeIMO.OneNote.OneNoteElementFluent.UnknownProperty<TSelf>(this TSelf! oneNoteElement, OfficeIMO.OneNote.OneNoteOpaqueProperty! item) -> TSelf!
-static OfficeIMO.OneNote.OneNoteElementFluent.UnknownProperty<TSelf>(this TSelf! oneNoteElement, System.Action<OfficeIMO.OneNote.OneNoteOpaqueProperty!>! configure) -> TSelf!
 static OfficeIMO.OneNote.OneNoteEmbeddedFileFluent.Icon(this OfficeIMO.OneNote.OneNoteEmbeddedFile! oneNoteEmbeddedFile, OfficeIMO.OneNote.OneNoteImage? value) -> OfficeIMO.OneNote.OneNoteEmbeddedFile!
 static OfficeIMO.OneNote.OneNoteEmbeddedFileFluent.Icon(this OfficeIMO.OneNote.OneNoteEmbeddedFile! oneNoteEmbeddedFile, System.Action<OfficeIMO.OneNote.OneNoteImage!>! configure) -> OfficeIMO.OneNote.OneNoteEmbeddedFile!
 static OfficeIMO.OneNote.OneNoteEmbeddedFileFluent.SourcePath(this OfficeIMO.OneNote.OneNoteEmbeddedFile! oneNoteEmbeddedFile, string? value) -> OfficeIMO.OneNote.OneNoteEmbeddedFile!
@@ -1001,13 +942,6 @@ static OfficeIMO.OneNote.OneNoteLayoutFluent.TightAlignment(this OfficeIMO.OneNo
 static OfficeIMO.OneNote.OneNoteLayoutFluent.Width(this OfficeIMO.OneNote.OneNoteLayout! oneNoteLayout, OfficeIMO.OfficeLength? value) -> OfficeIMO.OneNote.OneNoteLayout!
 static OfficeIMO.OneNote.OneNoteLayoutFluent.X(this OfficeIMO.OneNote.OneNoteLayout! oneNoteLayout, OfficeIMO.OfficeLength? value) -> OfficeIMO.OneNote.OneNoteLayout!
 static OfficeIMO.OneNote.OneNoteLayoutFluent.Y(this OfficeIMO.OneNote.OneNoteLayout! oneNoteLayout, OfficeIMO.OfficeLength? value) -> OfficeIMO.OneNote.OneNoteLayout!
-static OfficeIMO.OneNote.OneNoteListInfoFluent.DisplayIndex(this OfficeIMO.OneNote.OneNoteListInfo! oneNoteListInfo, int? value) -> OfficeIMO.OneNote.OneNoteListInfo!
-static OfficeIMO.OneNote.OneNoteListInfoFluent.FontFamily(this OfficeIMO.OneNote.OneNoteListInfo! oneNoteListInfo, string? value) -> OfficeIMO.OneNote.OneNoteListInfo!
-static OfficeIMO.OneNote.OneNoteListInfoFluent.Format(this OfficeIMO.OneNote.OneNoteListInfo! oneNoteListInfo, uint? value) -> OfficeIMO.OneNote.OneNoteListInfo!
-static OfficeIMO.OneNote.OneNoteListInfoFluent.Level(this OfficeIMO.OneNote.OneNoteListInfo! oneNoteListInfo, int value) -> OfficeIMO.OneNote.OneNoteListInfo!
-static OfficeIMO.OneNote.OneNoteListInfoFluent.Ordered(this OfficeIMO.OneNote.OneNoteListInfo! oneNoteListInfo, bool value = true) -> OfficeIMO.OneNote.OneNoteListInfo!
-static OfficeIMO.OneNote.OneNoteListInfoFluent.Restart(this OfficeIMO.OneNote.OneNoteListInfo! oneNoteListInfo, bool value = true) -> OfficeIMO.OneNote.OneNoteListInfo!
-static OfficeIMO.OneNote.OneNoteListInfoFluent.Spacing(this OfficeIMO.OneNote.OneNoteListInfo! oneNoteListInfo, OfficeIMO.OfficeLength? value) -> OfficeIMO.OneNote.OneNoteListInfo!
 static OfficeIMO.OneNote.OneNoteLoadOptions.DefaultMaxAssetBytes.get -> long
 static OfficeIMO.OneNote.OneNoteLoadOptions.DefaultMaxFileNodeListFragments.get -> int
 static OfficeIMO.OneNote.OneNoteLoadOptions.DefaultMaxFileNodes.get -> int
@@ -1074,35 +1008,10 @@ static OfficeIMO.OneNote.OneNoteNotebookFluent.HistoryEnabled(this OfficeIMO.One
 static OfficeIMO.OneNote.OneNoteNotebookFluent.Id(this OfficeIMO.OneNote.OneNoteNotebook! oneNoteNotebook, System.Guid? value) -> OfficeIMO.OneNote.OneNoteNotebook!
 static OfficeIMO.OneNote.OneNoteNotebookFluent.Name(this OfficeIMO.OneNote.OneNoteNotebook! oneNoteNotebook, string! value) -> OfficeIMO.OneNote.OneNoteNotebook!
 static OfficeIMO.OneNote.OneNoteNotebookFluent.SourcePath(this OfficeIMO.OneNote.OneNoteNotebook! oneNoteNotebook, string? value) -> OfficeIMO.OneNote.OneNoteNotebook!
-static OfficeIMO.OneNote.OneNoteOpaqueObjectFluent.Id(this OfficeIMO.OneNote.OneNoteOpaqueObject! oneNoteOpaqueObject, OfficeIMO.OneNote.OneNoteExtendedGuid? value) -> OfficeIMO.OneNote.OneNoteOpaqueObject!
-static OfficeIMO.OneNote.OneNoteOpaqueObjectFluent.Jcid(this OfficeIMO.OneNote.OneNoteOpaqueObject! oneNoteOpaqueObject, uint value) -> OfficeIMO.OneNote.OneNoteOpaqueObject!
-static OfficeIMO.OneNote.OneNoteOpaqueObjectFluent.Ordinal(this OfficeIMO.OneNote.OneNoteOpaqueObject! oneNoteOpaqueObject, int value) -> OfficeIMO.OneNote.OneNoteOpaqueObject!
-static OfficeIMO.OneNote.OneNoteOpaqueObjectFluent.Properties(this OfficeIMO.OneNote.OneNoteOpaqueObject! oneNoteOpaqueObject, System.Collections.Generic.IEnumerable<OfficeIMO.OneNote.OneNoteOpaqueProperty!>! items) -> OfficeIMO.OneNote.OneNoteOpaqueObject!
-static OfficeIMO.OneNote.OneNoteOpaqueObjectFluent.Property(this OfficeIMO.OneNote.OneNoteOpaqueObject! oneNoteOpaqueObject, OfficeIMO.OneNote.OneNoteOpaqueProperty! item) -> OfficeIMO.OneNote.OneNoteOpaqueObject!
-static OfficeIMO.OneNote.OneNoteOpaqueObjectFluent.Property(this OfficeIMO.OneNote.OneNoteOpaqueObject! oneNoteOpaqueObject, System.Action<OfficeIMO.OneNote.OneNoteOpaqueProperty!>! configure) -> OfficeIMO.OneNote.OneNoteOpaqueObject!
-static OfficeIMO.OneNote.OneNoteOpaquePropertyFluent.BooleanValue(this OfficeIMO.OneNote.OneNoteOpaqueProperty! oneNoteOpaqueProperty, bool? value = true) -> OfficeIMO.OneNote.OneNoteOpaqueProperty!
-static OfficeIMO.OneNote.OneNoteOpaquePropertyFluent.Ordinal(this OfficeIMO.OneNote.OneNoteOpaqueProperty! oneNoteOpaqueProperty, int value) -> OfficeIMO.OneNote.OneNoteOpaqueProperty!
-static OfficeIMO.OneNote.OneNoteOpaquePropertyFluent.PropertyId(this OfficeIMO.OneNote.OneNoteOpaqueProperty! oneNoteOpaqueProperty, uint value) -> OfficeIMO.OneNote.OneNoteOpaqueProperty!
-static OfficeIMO.OneNote.OneNoteOpaquePropertyFluent.ReferencedId(this OfficeIMO.OneNote.OneNoteOpaqueProperty! oneNoteOpaqueProperty, OfficeIMO.OneNote.OneNoteExtendedGuid! item) -> OfficeIMO.OneNote.OneNoteOpaqueProperty!
-static OfficeIMO.OneNote.OneNoteOpaquePropertyFluent.ReferencedIds(this OfficeIMO.OneNote.OneNoteOpaqueProperty! oneNoteOpaqueProperty, System.Collections.Generic.IEnumerable<OfficeIMO.OneNote.OneNoteExtendedGuid!>! items) -> OfficeIMO.OneNote.OneNoteOpaqueProperty!
-static OfficeIMO.OneNote.OneNoteOpaquePropertyFluent.ScalarValue(this OfficeIMO.OneNote.OneNoteOpaqueProperty! oneNoteOpaqueProperty, ulong? value) -> OfficeIMO.OneNote.OneNoteOpaqueProperty!
-static OfficeIMO.OneNote.OneNoteOpaquePropertyFluent.ValueType(this OfficeIMO.OneNote.OneNoteOpaqueProperty! oneNoteOpaqueProperty, OfficeIMO.OneNote.OneNotePropertyValueType value) -> OfficeIMO.OneNote.OneNoteOpaqueProperty!
-static OfficeIMO.OneNote.OneNoteOutlineFluent.Child(this OfficeIMO.OneNote.OneNoteOutline! oneNoteOutline, OfficeIMO.OneNote.OneNoteElement! item) -> OfficeIMO.OneNote.OneNoteOutline!
-static OfficeIMO.OneNote.OneNoteOutlineFluent.Children(this OfficeIMO.OneNote.OneNoteOutline! oneNoteOutline, System.Collections.Generic.IEnumerable<OfficeIMO.OneNote.OneNoteElement!>! items) -> OfficeIMO.OneNote.OneNoteOutline!
-static OfficeIMO.OneNote.OneNoteOutlineFluent.IndentDistance(this OfficeIMO.OneNote.OneNoteOutline! oneNoteOutline, OfficeIMO.OfficeLength item) -> OfficeIMO.OneNote.OneNoteOutline!
-static OfficeIMO.OneNote.OneNoteOutlineFluent.IndentDistances(this OfficeIMO.OneNote.OneNoteOutline! oneNoteOutline, System.Collections.Generic.IEnumerable<OfficeIMO.OfficeLength>! items) -> OfficeIMO.OneNote.OneNoteOutline!
 static OfficeIMO.OneNote.OneNoteOutlineFluent.ListSpacing(this OfficeIMO.OneNote.OneNoteOutline! oneNoteOutline, OfficeIMO.OfficeLength? value) -> OfficeIMO.OneNote.OneNoteOutline!
-static OfficeIMO.OneNote.OneNotePageFluent.AddConflictPage(this OfficeIMO.OneNote.OneNotePage! oneNotePage, OfficeIMO.OneNote.OneNotePage! item) -> OfficeIMO.OneNote.OneNotePage!
-static OfficeIMO.OneNote.OneNotePageFluent.AddConflictPage(this OfficeIMO.OneNote.OneNotePage! oneNotePage, System.Action<OfficeIMO.OneNote.OneNotePage!>! configure) -> OfficeIMO.OneNote.OneNotePage!
 static OfficeIMO.OneNote.OneNotePageFluent.ConflictPage(this OfficeIMO.OneNote.OneNotePage! oneNotePage, bool value = true) -> OfficeIMO.OneNote.OneNotePage!
-static OfficeIMO.OneNote.OneNotePageFluent.ConflictPages(this OfficeIMO.OneNote.OneNotePage! oneNotePage, System.Collections.Generic.IEnumerable<OfficeIMO.OneNote.OneNotePage!>! items) -> OfficeIMO.OneNote.OneNotePage!
 static OfficeIMO.OneNote.OneNotePageFluent.CreatedUtc(this OfficeIMO.OneNote.OneNotePage! oneNotePage, System.DateTime? value) -> OfficeIMO.OneNote.OneNotePage!
 static OfficeIMO.OneNote.OneNotePageFluent.Deleted(this OfficeIMO.OneNote.OneNotePage! oneNotePage, bool value = true) -> OfficeIMO.OneNote.OneNotePage!
-static OfficeIMO.OneNote.OneNotePageFluent.Diagnostic(this OfficeIMO.OneNote.OneNotePage! oneNotePage, OfficeIMO.OneNote.OneNoteDiagnostic! item) -> OfficeIMO.OneNote.OneNotePage!
-static OfficeIMO.OneNote.OneNotePageFluent.Diagnostic(this OfficeIMO.OneNote.OneNotePage! oneNotePage, System.Action<OfficeIMO.OneNote.OneNoteDiagnostic!>! configure) -> OfficeIMO.OneNote.OneNotePage!
-static OfficeIMO.OneNote.OneNotePageFluent.Diagnostics(this OfficeIMO.OneNote.OneNotePage! oneNotePage, System.Collections.Generic.IEnumerable<OfficeIMO.OneNote.OneNoteDiagnostic!>! items) -> OfficeIMO.OneNote.OneNotePage!
-static OfficeIMO.OneNote.OneNotePageFluent.DirectContent(this OfficeIMO.OneNote.OneNotePage! oneNotePage, OfficeIMO.OneNote.OneNoteElement! item) -> OfficeIMO.OneNote.OneNotePage!
-static OfficeIMO.OneNote.OneNotePageFluent.DirectContent(this OfficeIMO.OneNote.OneNotePage! oneNotePage, System.Collections.Generic.IEnumerable<OfficeIMO.OneNote.OneNoteElement!>! items) -> OfficeIMO.OneNote.OneNotePage!
 static OfficeIMO.OneNote.OneNotePageFluent.Height(this OfficeIMO.OneNote.OneNotePage! oneNotePage, OfficeIMO.OfficeLength? value) -> OfficeIMO.OneNote.OneNotePage!
 static OfficeIMO.OneNote.OneNotePageFluent.Id(this OfficeIMO.OneNote.OneNotePage! oneNotePage, OfficeIMO.OneNote.OneNoteExtendedGuid? value) -> OfficeIMO.OneNote.OneNotePage!
 static OfficeIMO.OneNote.OneNotePageFluent.LastModifiedUtc(this OfficeIMO.OneNote.OneNotePage! oneNotePage, System.DateTime? value) -> OfficeIMO.OneNote.OneNotePage!
@@ -1111,24 +1020,12 @@ static OfficeIMO.OneNote.OneNotePageFluent.Margins(this OfficeIMO.OneNote.OneNot
 static OfficeIMO.OneNote.OneNotePageFluent.MostRecentAuthor(this OfficeIMO.OneNote.OneNotePage! oneNotePage, string? value) -> OfficeIMO.OneNote.OneNotePage!
 static OfficeIMO.OneNote.OneNotePageFluent.Orientation(this OfficeIMO.OneNote.OneNotePage! oneNotePage, OfficeIMO.OfficePageOrientation? value) -> OfficeIMO.OneNote.OneNotePage!
 static OfficeIMO.OneNote.OneNotePageFluent.OriginalAuthor(this OfficeIMO.OneNote.OneNotePage! oneNotePage, string? value) -> OfficeIMO.OneNote.OneNotePage!
-static OfficeIMO.OneNote.OneNotePageFluent.Outline(this OfficeIMO.OneNote.OneNotePage! oneNotePage, OfficeIMO.OneNote.OneNoteOutline! item) -> OfficeIMO.OneNote.OneNotePage!
-static OfficeIMO.OneNote.OneNotePageFluent.Outline(this OfficeIMO.OneNote.OneNotePage! oneNotePage, System.Action<OfficeIMO.OneNote.OneNoteOutline!>! configure) -> OfficeIMO.OneNote.OneNotePage!
-static OfficeIMO.OneNote.OneNotePageFluent.Outlines(this OfficeIMO.OneNote.OneNotePage! oneNotePage, System.Collections.Generic.IEnumerable<OfficeIMO.OneNote.OneNoteOutline!>! items) -> OfficeIMO.OneNote.OneNotePage!
 static OfficeIMO.OneNote.OneNotePageFluent.PageSize(this OfficeIMO.OneNote.OneNotePage! oneNotePage, OfficeIMO.OneNote.OneNotePageSize? value) -> OfficeIMO.OneNote.OneNotePage!
 static OfficeIMO.OneNote.OneNotePageFluent.ReadOnly(this OfficeIMO.OneNote.OneNotePage! oneNotePage, bool? value = true) -> OfficeIMO.OneNote.OneNotePage!
 static OfficeIMO.OneNote.OneNotePageFluent.ResolveChildCollisions(this OfficeIMO.OneNote.OneNotePage! oneNotePage, bool? value = true) -> OfficeIMO.OneNote.OneNotePage!
-static OfficeIMO.OneNote.OneNotePageFluent.Revision(this OfficeIMO.OneNote.OneNotePage! oneNotePage, OfficeIMO.OneNote.OneNoteRevision! item) -> OfficeIMO.OneNote.OneNotePage!
-static OfficeIMO.OneNote.OneNotePageFluent.Revision(this OfficeIMO.OneNote.OneNotePage! oneNotePage, System.Action<OfficeIMO.OneNote.OneNoteRevision!>! configure) -> OfficeIMO.OneNote.OneNotePage!
 static OfficeIMO.OneNote.OneNotePageFluent.RevisionContextId(this OfficeIMO.OneNote.OneNotePage! oneNotePage, OfficeIMO.OneNote.OneNoteExtendedGuid? value) -> OfficeIMO.OneNote.OneNotePage!
-static OfficeIMO.OneNote.OneNotePageFluent.Revisions(this OfficeIMO.OneNote.OneNotePage! oneNotePage, System.Collections.Generic.IEnumerable<OfficeIMO.OneNote.OneNoteRevision!>! items) -> OfficeIMO.OneNote.OneNotePage!
 static OfficeIMO.OneNote.OneNotePageFluent.RightToLeft(this OfficeIMO.OneNote.OneNotePage! oneNotePage, bool? value = true) -> OfficeIMO.OneNote.OneNotePage!
 static OfficeIMO.OneNote.OneNotePageFluent.Title(this OfficeIMO.OneNote.OneNotePage! oneNotePage, string! value) -> OfficeIMO.OneNote.OneNotePage!
-static OfficeIMO.OneNote.OneNotePageFluent.UnknownObject(this OfficeIMO.OneNote.OneNotePage! oneNotePage, OfficeIMO.OneNote.OneNoteOpaqueObject! item) -> OfficeIMO.OneNote.OneNotePage!
-static OfficeIMO.OneNote.OneNotePageFluent.UnknownObject(this OfficeIMO.OneNote.OneNotePage! oneNotePage, System.Action<OfficeIMO.OneNote.OneNoteOpaqueObject!>! configure) -> OfficeIMO.OneNote.OneNotePage!
-static OfficeIMO.OneNote.OneNotePageFluent.UnknownObjects(this OfficeIMO.OneNote.OneNotePage! oneNotePage, System.Collections.Generic.IEnumerable<OfficeIMO.OneNote.OneNoteOpaqueObject!>! items) -> OfficeIMO.OneNote.OneNotePage!
-static OfficeIMO.OneNote.OneNotePageFluent.VersionHistory(this OfficeIMO.OneNote.OneNotePage! oneNotePage, OfficeIMO.OneNote.OneNotePage! item) -> OfficeIMO.OneNote.OneNotePage!
-static OfficeIMO.OneNote.OneNotePageFluent.VersionHistory(this OfficeIMO.OneNote.OneNotePage! oneNotePage, System.Action<OfficeIMO.OneNote.OneNotePage!>! configure) -> OfficeIMO.OneNote.OneNotePage!
-static OfficeIMO.OneNote.OneNotePageFluent.VersionHistory(this OfficeIMO.OneNote.OneNotePage! oneNotePage, System.Collections.Generic.IEnumerable<OfficeIMO.OneNote.OneNotePage!>! items) -> OfficeIMO.OneNote.OneNotePage!
 static OfficeIMO.OneNote.OneNotePageFluent.VersionHistoryPage(this OfficeIMO.OneNote.OneNotePage! oneNotePage, bool value = true) -> OfficeIMO.OneNote.OneNotePage!
 static OfficeIMO.OneNote.OneNotePageFluent.Width(this OfficeIMO.OneNote.OneNotePage! oneNotePage, OfficeIMO.OfficeLength? value) -> OfficeIMO.OneNote.OneNotePage!
 static OfficeIMO.OneNote.OneNotePageMarginsFluent.Bottom(this OfficeIMO.OneNote.OneNotePageMargins! oneNotePageMargins, OfficeIMO.OfficeLength? value) -> OfficeIMO.OneNote.OneNotePageMargins!
@@ -1137,28 +1034,12 @@ static OfficeIMO.OneNote.OneNotePageMarginsFluent.OriginX(this OfficeIMO.OneNote
 static OfficeIMO.OneNote.OneNotePageMarginsFluent.OriginY(this OfficeIMO.OneNote.OneNotePageMargins! oneNotePageMargins, OfficeIMO.OfficeLength? value) -> OfficeIMO.OneNote.OneNotePageMargins!
 static OfficeIMO.OneNote.OneNotePageMarginsFluent.Right(this OfficeIMO.OneNote.OneNotePageMargins! oneNotePageMargins, OfficeIMO.OfficeLength? value) -> OfficeIMO.OneNote.OneNotePageMargins!
 static OfficeIMO.OneNote.OneNotePageMarginsFluent.Top(this OfficeIMO.OneNote.OneNotePageMargins! oneNotePageMargins, OfficeIMO.OfficeLength? value) -> OfficeIMO.OneNote.OneNotePageMargins!
-static OfficeIMO.OneNote.OneNoteParagraphFluent.Child(this OfficeIMO.OneNote.OneNoteParagraph! oneNoteParagraph, OfficeIMO.OneNote.OneNoteElement! item) -> OfficeIMO.OneNote.OneNoteParagraph!
-static OfficeIMO.OneNote.OneNoteParagraphFluent.Children(this OfficeIMO.OneNote.OneNoteParagraph! oneNoteParagraph, System.Collections.Generic.IEnumerable<OfficeIMO.OneNote.OneNoteElement!>! items) -> OfficeIMO.OneNote.OneNoteParagraph!
-static OfficeIMO.OneNote.OneNoteParagraphFluent.List(this OfficeIMO.OneNote.OneNoteParagraph! oneNoteParagraph, OfficeIMO.OneNote.OneNoteListInfo? value) -> OfficeIMO.OneNote.OneNoteParagraph!
-static OfficeIMO.OneNote.OneNoteParagraphFluent.List(this OfficeIMO.OneNote.OneNoteParagraph! oneNoteParagraph, System.Action<OfficeIMO.OneNote.OneNoteListInfo!>! configure) -> OfficeIMO.OneNote.OneNoteParagraph!
-static OfficeIMO.OneNote.OneNoteParagraphFluent.Run(this OfficeIMO.OneNote.OneNoteParagraph! oneNoteParagraph, OfficeIMO.OneNote.OneNoteTextRun! item) -> OfficeIMO.OneNote.OneNoteParagraph!
-static OfficeIMO.OneNote.OneNoteParagraphFluent.Run(this OfficeIMO.OneNote.OneNoteParagraph! oneNoteParagraph, System.Action<OfficeIMO.OneNote.OneNoteTextRun!>! configure) -> OfficeIMO.OneNote.OneNoteParagraph!
-static OfficeIMO.OneNote.OneNoteParagraphFluent.Runs(this OfficeIMO.OneNote.OneNoteParagraph! oneNoteParagraph, System.Collections.Generic.IEnumerable<OfficeIMO.OneNote.OneNoteTextRun!>! items) -> OfficeIMO.OneNote.OneNoteParagraph!
 static OfficeIMO.OneNote.OneNoteParagraphFluent.Style(this OfficeIMO.OneNote.OneNoteParagraph! oneNoteParagraph, System.Action<OfficeIMO.OneNote.OneNoteParagraphStyle!>! configure) -> OfficeIMO.OneNote.OneNoteParagraph!
 static OfficeIMO.OneNote.OneNoteParagraphStyleFluent.Alignment(this OfficeIMO.OneNote.OneNoteParagraphStyle! oneNoteParagraphStyle, OfficeIMO.OfficeAlignment? value) -> OfficeIMO.OneNote.OneNoteParagraphStyle!
 static OfficeIMO.OneNote.OneNoteParagraphStyleFluent.ExactLineSpacing(this OfficeIMO.OneNote.OneNoteParagraphStyle! oneNoteParagraphStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.OneNote.OneNoteParagraphStyle!
 static OfficeIMO.OneNote.OneNoteParagraphStyleFluent.SpacingAfter(this OfficeIMO.OneNote.OneNoteParagraphStyle! oneNoteParagraphStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.OneNote.OneNoteParagraphStyle!
 static OfficeIMO.OneNote.OneNoteParagraphStyleFluent.SpacingBefore(this OfficeIMO.OneNote.OneNoteParagraphStyle! oneNoteParagraphStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.OneNote.OneNoteParagraphStyle!
 static OfficeIMO.OneNote.OneNoteParagraphStyleFluent.StyleId(this OfficeIMO.OneNote.OneNoteParagraphStyle! oneNoteParagraphStyle, string? value) -> OfficeIMO.OneNote.OneNoteParagraphStyle!
-static OfficeIMO.OneNote.OneNoteRevisionFluent.Author(this OfficeIMO.OneNote.OneNoteRevision! oneNoteRevision, string? value) -> OfficeIMO.OneNote.OneNoteRevision!
-static OfficeIMO.OneNote.OneNoteRevisionFluent.BaseRevisionId(this OfficeIMO.OneNote.OneNoteRevision! oneNoteRevision, OfficeIMO.OneNote.OneNoteExtendedGuid? value) -> OfficeIMO.OneNote.OneNoteRevision!
-static OfficeIMO.OneNote.OneNoteRevisionFluent.CreatedUtc(this OfficeIMO.OneNote.OneNoteRevision! oneNoteRevision, System.DateTime? value) -> OfficeIMO.OneNote.OneNoteRevision!
-static OfficeIMO.OneNote.OneNoteRevisionFluent.Current(this OfficeIMO.OneNote.OneNoteRevision! oneNoteRevision, bool value = true) -> OfficeIMO.OneNote.OneNoteRevision!
-static OfficeIMO.OneNote.OneNoteRevisionFluent.Id(this OfficeIMO.OneNote.OneNoteRevision! oneNoteRevision, OfficeIMO.OneNote.OneNoteExtendedGuid? value) -> OfficeIMO.OneNote.OneNoteRevision!
-static OfficeIMO.OneNote.OneNoteRevisionFluent.UnknownObject(this OfficeIMO.OneNote.OneNoteRevision! oneNoteRevision, OfficeIMO.OneNote.OneNoteOpaqueObject! item) -> OfficeIMO.OneNote.OneNoteRevision!
-static OfficeIMO.OneNote.OneNoteRevisionFluent.UnknownObject(this OfficeIMO.OneNote.OneNoteRevision! oneNoteRevision, System.Action<OfficeIMO.OneNote.OneNoteOpaqueObject!>! configure) -> OfficeIMO.OneNote.OneNoteRevision!
-static OfficeIMO.OneNote.OneNoteRevisionFluent.UnknownObjects(this OfficeIMO.OneNote.OneNoteRevision! oneNoteRevision, System.Collections.Generic.IEnumerable<OfficeIMO.OneNote.OneNoteOpaqueObject!>! items) -> OfficeIMO.OneNote.OneNoteRevision!
-static OfficeIMO.OneNote.OneNoteRevisionFluent.VersionHistory(this OfficeIMO.OneNote.OneNoteRevision! oneNoteRevision, bool value = true) -> OfficeIMO.OneNote.OneNoteRevision!
 static OfficeIMO.OneNote.OneNoteRevisionStore.Load(System.IO.Stream! stream, OfficeIMO.OneNote.OneNoteLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OneNote.OneNoteRevisionStore!
 static OfficeIMO.OneNote.OneNoteRevisionStore.Load(string! path, OfficeIMO.OneNote.OneNoteLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OneNote.OneNoteRevisionStore!
 static OfficeIMO.OneNote.OneNoteSaveOptions.DefaultMaxContentDepth.get -> int
@@ -1199,25 +1080,8 @@ static OfficeIMO.OneNote.OneNoteSectionGroupFluent.Name(this OfficeIMO.OneNote.O
 static OfficeIMO.OneNote.OneNoteSectionGroupFluent.RecycleBin(this OfficeIMO.OneNote.OneNoteSectionGroup! oneNoteSectionGroup, bool value = true) -> OfficeIMO.OneNote.OneNoteSectionGroup!
 static OfficeIMO.OneNote.OneNoteSectionGroupFluent.RelativePath(this OfficeIMO.OneNote.OneNoteSectionGroup! oneNoteSectionGroup, string? value) -> OfficeIMO.OneNote.OneNoteSectionGroup!
 static OfficeIMO.OneNote.OneNoteSectionGroupFluent.TableOfContentsOrder(this OfficeIMO.OneNote.OneNoteSectionGroup! oneNoteSectionGroup, uint? value) -> OfficeIMO.OneNote.OneNoteSectionGroup!
-static OfficeIMO.OneNote.OneNoteTableCellFluent.Content(this OfficeIMO.OneNote.OneNoteTableCell! oneNoteTableCell, OfficeIMO.OneNote.OneNoteElement! item) -> OfficeIMO.OneNote.OneNoteTableCell!
-static OfficeIMO.OneNote.OneNoteTableCellFluent.Content(this OfficeIMO.OneNote.OneNoteTableCell! oneNoteTableCell, System.Collections.Generic.IEnumerable<OfficeIMO.OneNote.OneNoteElement!>! items) -> OfficeIMO.OneNote.OneNoteTableCell!
-static OfficeIMO.OneNote.OneNoteTableCellFluent.IndentDistance(this OfficeIMO.OneNote.OneNoteTableCell! oneNoteTableCell, OfficeIMO.OfficeLength item) -> OfficeIMO.OneNote.OneNoteTableCell!
-static OfficeIMO.OneNote.OneNoteTableCellFluent.IndentDistances(this OfficeIMO.OneNote.OneNoteTableCell! oneNoteTableCell, System.Collections.Generic.IEnumerable<OfficeIMO.OfficeLength>! items) -> OfficeIMO.OneNote.OneNoteTableCell!
 static OfficeIMO.OneNote.OneNoteTableCellFluent.ShadingColor(this OfficeIMO.OneNote.OneNoteTableCell! oneNoteTableCell, OfficeIMO.OfficeColor? value) -> OfficeIMO.OneNote.OneNoteTableCell!
-static OfficeIMO.OneNote.OneNoteTableCellFluent.UnknownProperties(this OfficeIMO.OneNote.OneNoteTableCell! oneNoteTableCell, System.Collections.Generic.IEnumerable<OfficeIMO.OneNote.OneNoteOpaqueProperty!>! items) -> OfficeIMO.OneNote.OneNoteTableCell!
-static OfficeIMO.OneNote.OneNoteTableCellFluent.UnknownProperty(this OfficeIMO.OneNote.OneNoteTableCell! oneNoteTableCell, OfficeIMO.OneNote.OneNoteOpaqueProperty! item) -> OfficeIMO.OneNote.OneNoteTableCell!
-static OfficeIMO.OneNote.OneNoteTableCellFluent.UnknownProperty(this OfficeIMO.OneNote.OneNoteTableCell! oneNoteTableCell, System.Action<OfficeIMO.OneNote.OneNoteOpaqueProperty!>! configure) -> OfficeIMO.OneNote.OneNoteTableCell!
 static OfficeIMO.OneNote.OneNoteTableFluent.BordersVisible(this OfficeIMO.OneNote.OneNoteTable! oneNoteTable, bool value = true) -> OfficeIMO.OneNote.OneNoteTable!
-static OfficeIMO.OneNote.OneNoteTableFluent.ColumnWidth(this OfficeIMO.OneNote.OneNoteTable! oneNoteTable, OfficeIMO.OfficeLength item) -> OfficeIMO.OneNote.OneNoteTable!
-static OfficeIMO.OneNote.OneNoteTableFluent.ColumnWidths(this OfficeIMO.OneNote.OneNoteTable! oneNoteTable, System.Collections.Generic.IEnumerable<OfficeIMO.OfficeLength>! items) -> OfficeIMO.OneNote.OneNoteTable!
-static OfficeIMO.OneNote.OneNoteTableFluent.LockedColumn(this OfficeIMO.OneNote.OneNoteTable! oneNoteTable, bool item) -> OfficeIMO.OneNote.OneNoteTable!
-static OfficeIMO.OneNote.OneNoteTableFluent.LockedColumns(this OfficeIMO.OneNote.OneNoteTable! oneNoteTable, System.Collections.Generic.IEnumerable<bool>! items) -> OfficeIMO.OneNote.OneNoteTable!
-static OfficeIMO.OneNote.OneNoteTableFluent.Row(this OfficeIMO.OneNote.OneNoteTable! oneNoteTable, OfficeIMO.OneNote.OneNoteTableRow! item) -> OfficeIMO.OneNote.OneNoteTable!
-static OfficeIMO.OneNote.OneNoteTableFluent.Row(this OfficeIMO.OneNote.OneNoteTable! oneNoteTable, System.Action<OfficeIMO.OneNote.OneNoteTableRow!>! configure) -> OfficeIMO.OneNote.OneNoteTable!
-static OfficeIMO.OneNote.OneNoteTableFluent.Rows(this OfficeIMO.OneNote.OneNoteTable! oneNoteTable, System.Collections.Generic.IEnumerable<OfficeIMO.OneNote.OneNoteTableRow!>! items) -> OfficeIMO.OneNote.OneNoteTable!
-static OfficeIMO.OneNote.OneNoteTableRowFluent.Cell(this OfficeIMO.OneNote.OneNoteTableRow! oneNoteTableRow, OfficeIMO.OneNote.OneNoteTableCell! item) -> OfficeIMO.OneNote.OneNoteTableRow!
-static OfficeIMO.OneNote.OneNoteTableRowFluent.Cell(this OfficeIMO.OneNote.OneNoteTableRow! oneNoteTableRow, System.Action<OfficeIMO.OneNote.OneNoteTableCell!>! configure) -> OfficeIMO.OneNote.OneNoteTableRow!
-static OfficeIMO.OneNote.OneNoteTableRowFluent.Cells(this OfficeIMO.OneNote.OneNoteTableRow! oneNoteTableRow, System.Collections.Generic.IEnumerable<OfficeIMO.OneNote.OneNoteTableCell!>! items) -> OfficeIMO.OneNote.OneNoteTableRow!
 static OfficeIMO.OneNote.OneNoteTagFluent.ActionItemType(this OfficeIMO.OneNote.OneNoteTag! oneNoteTag, uint? value) -> OfficeIMO.OneNote.OneNoteTag!
 static OfficeIMO.OneNote.OneNoteTagFluent.Checkable(this OfficeIMO.OneNote.OneNoteTag! oneNoteTag, bool value = true) -> OfficeIMO.OneNote.OneNoteTag!
 static OfficeIMO.OneNote.OneNoteTagFluent.Completed(this OfficeIMO.OneNote.OneNoteTag! oneNoteTag, bool value = true) -> OfficeIMO.OneNote.OneNoteTag!
@@ -1238,9 +1102,6 @@ static OfficeIMO.OneNote.OneNoteTextRunFluent.HyperlinkProtected(this OfficeIMO.
 static OfficeIMO.OneNote.OneNoteTextRunFluent.MathExpression(this OfficeIMO.OneNote.OneNoteTextRun! oneNoteTextRun, OfficeIMO.Drawing.OfficeMathExpression! expression) -> OfficeIMO.OneNote.OneNoteTextRun!
 static OfficeIMO.OneNote.OneNoteTextRunFluent.Style(this OfficeIMO.OneNote.OneNoteTextRun! oneNoteTextRun, System.Action<OfficeIMO.OneNote.OneNoteTextStyle!>! configure) -> OfficeIMO.OneNote.OneNoteTextRun!
 static OfficeIMO.OneNote.OneNoteTextRunFluent.Text(this OfficeIMO.OneNote.OneNoteTextRun! oneNoteTextRun, string! value) -> OfficeIMO.OneNote.OneNoteTextRun!
-static OfficeIMO.OneNote.OneNoteTextRunFluent.UnknownProperties(this OfficeIMO.OneNote.OneNoteTextRun! oneNoteTextRun, System.Collections.Generic.IEnumerable<OfficeIMO.OneNote.OneNoteOpaqueProperty!>! items) -> OfficeIMO.OneNote.OneNoteTextRun!
-static OfficeIMO.OneNote.OneNoteTextRunFluent.UnknownProperty(this OfficeIMO.OneNote.OneNoteTextRun! oneNoteTextRun, OfficeIMO.OneNote.OneNoteOpaqueProperty! item) -> OfficeIMO.OneNote.OneNoteTextRun!
-static OfficeIMO.OneNote.OneNoteTextRunFluent.UnknownProperty(this OfficeIMO.OneNote.OneNoteTextRun! oneNoteTextRun, System.Action<OfficeIMO.OneNote.OneNoteOpaqueProperty!>! configure) -> OfficeIMO.OneNote.OneNoteTextRun!
 static OfficeIMO.OneNote.OneNoteTextStyleFluent.Bold(this OfficeIMO.OneNote.OneNoteTextStyle! oneNoteTextStyle, bool? value = true) -> OfficeIMO.OneNote.OneNoteTextStyle!
 static OfficeIMO.OneNote.OneNoteTextStyleFluent.Color(this OfficeIMO.OneNote.OneNoteTextStyle! oneNoteTextStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.OneNote.OneNoteTextStyle!
 static OfficeIMO.OneNote.OneNoteTextStyleFluent.FontFamily(this OfficeIMO.OneNote.OneNoteTextStyle! oneNoteTextStyle, string? value) -> OfficeIMO.OneNote.OneNoteTextStyle!
@@ -1254,3 +1115,102 @@ static OfficeIMO.OneNote.OneNoteTextStyleFluent.Strikethrough(this OfficeIMO.One
 static OfficeIMO.OneNote.OneNoteTextStyleFluent.Subscript(this OfficeIMO.OneNote.OneNoteTextStyle! oneNoteTextStyle, bool? value = true) -> OfficeIMO.OneNote.OneNoteTextStyle!
 static OfficeIMO.OneNote.OneNoteTextStyleFluent.Superscript(this OfficeIMO.OneNote.OneNoteTextStyle! oneNoteTextStyle, bool? value = true) -> OfficeIMO.OneNote.OneNoteTextStyle!
 static OfficeIMO.OneNote.OneNoteTextStyleFluent.Underline(this OfficeIMO.OneNote.OneNoteTextStyle! oneNoteTextStyle, bool? value = true) -> OfficeIMO.OneNote.OneNoteTextStyle!
+const OfficeIMO.OneNote.OneNoteListFormat.MaxLevel = 254 -> int
+OfficeIMO.OneNote.OneNoteListFormat
+OfficeIMO.OneNote.OneNoteListFormat.OneNoteListFormat() -> void
+static OfficeIMO.OneNote.OneNoteTableFluent.ColumnWidths(this OfficeIMO.OneNote.OneNoteTable! oneNoteTable, System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeLength>! value) -> OfficeIMO.OneNote.OneNoteTable!
+static OfficeIMO.OneNote.OneNoteTableFluent.LockedColumns(this OfficeIMO.OneNote.OneNoteTable! oneNoteTable, System.Collections.Generic.IReadOnlyList<bool>! value) -> OfficeIMO.OneNote.OneNoteTable!
+static OfficeIMO.OneNote.OneNoteParagraphFluent.List(this OfficeIMO.OneNote.OneNoteParagraph! oneNoteParagraph, OfficeIMO.OneNote.OneNoteListFormat? value) -> OfficeIMO.OneNote.OneNoteParagraph!
+static OfficeIMO.OneNote.OneNoteParagraphFluent.List(this OfficeIMO.OneNote.OneNoteParagraph! oneNoteParagraph, System.Action<OfficeIMO.OneNote.OneNoteListFormat!>! configure) -> OfficeIMO.OneNote.OneNoteParagraph!
+static OfficeIMO.OneNote.OneNoteOutlineFluent.Child(this OfficeIMO.OneNote.OneNoteOutline! oneNoteOutline, OfficeIMO.OneNote.OneNoteElement! child, int? index = null) -> OfficeIMO.OneNote.OneNoteOutline!
+OfficeIMO.OneNote.OneNoteListFormatFluent
+static OfficeIMO.OneNote.OneNoteOutlineFluent.IndentDistances(this OfficeIMO.OneNote.OneNoteOutline! oneNoteOutline, System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeLength>! value) -> OfficeIMO.OneNote.OneNoteOutline!
+static OfficeIMO.OneNote.OneNoteTableRowFluent.Cell(this OfficeIMO.OneNote.OneNoteTableRow! oneNoteTableRow, OfficeIMO.OneNote.OneNoteTableCell! cell, int? index = null) -> OfficeIMO.OneNote.OneNoteTableRow!
+static OfficeIMO.OneNote.OneNoteTableCellFluent.Content(this OfficeIMO.OneNote.OneNoteTableCell! oneNoteTableCell, OfficeIMO.OneNote.OneNoteElement! content, int? index = null) -> OfficeIMO.OneNote.OneNoteTableCell!
+static OfficeIMO.OneNote.OneNoteTableCellFluent.IndentDistances(this OfficeIMO.OneNote.OneNoteTableCell! oneNoteTableCell, System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeLength>! value) -> OfficeIMO.OneNote.OneNoteTableCell!
+static OfficeIMO.OneNote.OneNotePageFluent.DirectContent(this OfficeIMO.OneNote.OneNotePage! oneNotePage, OfficeIMO.OneNote.OneNoteElement! directContent, int? index = null) -> OfficeIMO.OneNote.OneNotePage!
+static OfficeIMO.OneNote.OneNotePageFluent.ConflictPage(this OfficeIMO.OneNote.OneNotePage! oneNotePage, OfficeIMO.OneNote.OneNotePage! conflictPage, int? index = null) -> OfficeIMO.OneNote.OneNotePage!
+static OfficeIMO.OneNote.OneNoteListFormatFluent.Ordered(this OfficeIMO.OneNote.OneNoteListFormat! oneNoteListFormat, bool value = true) -> OfficeIMO.OneNote.OneNoteListFormat!
+static OfficeIMO.OneNote.OneNoteListFormatFluent.Format(this OfficeIMO.OneNote.OneNoteListFormat! oneNoteListFormat, uint? value) -> OfficeIMO.OneNote.OneNoteListFormat!
+static OfficeIMO.OneNote.OneNoteListFormatFluent.Level(this OfficeIMO.OneNote.OneNoteListFormat! oneNoteListFormat, int value) -> OfficeIMO.OneNote.OneNoteListFormat!
+static OfficeIMO.OneNote.OneNoteListFormatFluent.Restart(this OfficeIMO.OneNote.OneNoteListFormat! oneNoteListFormat, bool value = true) -> OfficeIMO.OneNote.OneNoteListFormat!
+static OfficeIMO.OneNote.OneNoteListFormatFluent.DisplayIndex(this OfficeIMO.OneNote.OneNoteListFormat! oneNoteListFormat, int? value) -> OfficeIMO.OneNote.OneNoteListFormat!
+static OfficeIMO.OneNote.OneNoteListFormatFluent.FontFamily(this OfficeIMO.OneNote.OneNoteListFormat! oneNoteListFormat, string? value) -> OfficeIMO.OneNote.OneNoteListFormat!
+static OfficeIMO.OneNote.OneNoteListFormatFluent.Spacing(this OfficeIMO.OneNote.OneNoteListFormat! oneNoteListFormat, OfficeIMO.OfficeLength? value) -> OfficeIMO.OneNote.OneNoteListFormat!
+static OfficeIMO.OneNote.OneNoteElementFluent.Tag<TSelf>(this TSelf! oneNoteElement, OfficeIMO.OneNote.OneNoteTag! tag, int? index = null) -> TSelf!
+OfficeIMO.OneNote.OneNoteElement.Tags.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OneNote.OneNoteTag!>!
+OfficeIMO.OneNote.OneNoteElement.AddTag(OfficeIMO.OneNote.OneNoteTag! tag, int? index = null) -> OfficeIMO.OneNote.OneNoteTag!
+OfficeIMO.OneNote.OneNoteElement.RemoveTag(OfficeIMO.OneNote.OneNoteTag! tag) -> bool
+OfficeIMO.OneNote.OneNoteElement.UnknownProperties.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OneNote.OneNoteOpaqueProperty!>!
+OfficeIMO.OneNote.OneNoteOutline.Children.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OneNote.OneNoteElement!>!
+OfficeIMO.OneNote.OneNoteParagraph.Runs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OneNote.OneNoteTextRun!>!
+OfficeIMO.OneNote.OneNoteParagraph.AddRun(OfficeIMO.OneNote.OneNoteTextRun! run, int? index = null) -> OfficeIMO.OneNote.OneNoteTextRun!
+OfficeIMO.OneNote.OneNoteOutline.AddChild(OfficeIMO.OneNote.OneNoteElement! child, int? index = null) -> OfficeIMO.OneNote.OneNoteElement!
+OfficeIMO.OneNote.OneNoteParagraph.RemoveRun(OfficeIMO.OneNote.OneNoteTextRun! run) -> bool
+OfficeIMO.OneNote.OneNoteOutline.RemoveChild(OfficeIMO.OneNote.OneNoteElement! child) -> bool
+OfficeIMO.OneNote.OneNoteOutline.IndentDistances.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeLength>!
+OfficeIMO.OneNote.OneNoteOutline.IndentDistances.set -> void
+OfficeIMO.OneNote.OneNoteTextRun.UnknownProperties.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OneNote.OneNoteOpaqueProperty!>!
+OfficeIMO.OneNote.OneNoteListFormat.Ordered.get -> bool
+OfficeIMO.OneNote.OneNoteListFormat.Ordered.set -> void
+OfficeIMO.OneNote.OneNoteListFormat.Format.get -> uint?
+OfficeIMO.OneNote.OneNoteListFormat.Format.set -> void
+OfficeIMO.OneNote.OneNoteListFormat.Level.get -> int
+OfficeIMO.OneNote.OneNoteListFormat.Level.set -> void
+OfficeIMO.OneNote.OneNoteListFormat.Restart.get -> bool
+OfficeIMO.OneNote.OneNoteListFormat.Restart.set -> void
+OfficeIMO.OneNote.OneNoteListFormat.DisplayIndex.get -> int?
+OfficeIMO.OneNote.OneNoteListFormat.FontFamily.get -> string?
+OfficeIMO.OneNote.OneNoteListFormat.DisplayIndex.set -> void
+OfficeIMO.OneNote.OneNoteListFormat.FontFamily.set -> void
+OfficeIMO.OneNote.OneNoteListFormat.Spacing.get -> OfficeIMO.OfficeLength?
+OfficeIMO.OneNote.OneNoteListFormat.Spacing.set -> void
+OfficeIMO.OneNote.OneNoteTable.ColumnWidths.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeLength>!
+OfficeIMO.OneNote.OneNoteTable.ColumnWidths.set -> void
+OfficeIMO.OneNote.OneNoteTable.LockedColumns.get -> System.Collections.Generic.IReadOnlyList<bool>!
+OfficeIMO.OneNote.OneNoteTableRow.Cells.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OneNote.OneNoteTableCell!>!
+OfficeIMO.OneNote.OneNoteTable.LockedColumns.set -> void
+OfficeIMO.OneNote.OneNoteTable.Rows.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OneNote.OneNoteTableRow!>!
+OfficeIMO.OneNote.OneNoteTableCell.Content.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OneNote.OneNoteElement!>!
+OfficeIMO.OneNote.OneNoteTableRow.AddCell(OfficeIMO.OneNote.OneNoteTableCell! cell, int? index = null) -> OfficeIMO.OneNote.OneNoteTableCell!
+OfficeIMO.OneNote.OneNoteTable.AddRow(OfficeIMO.OneNote.OneNoteTableRow! row, int? index = null) -> OfficeIMO.OneNote.OneNoteTableRow!
+OfficeIMO.OneNote.OneNoteTableRow.RemoveCell(OfficeIMO.OneNote.OneNoteTableCell! cell) -> bool
+OfficeIMO.OneNote.OneNoteTable.RemoveRow(OfficeIMO.OneNote.OneNoteTableRow! row) -> bool
+OfficeIMO.OneNote.OneNoteTableCell.AddContent(OfficeIMO.OneNote.OneNoteElement! content, int? index = null) -> OfficeIMO.OneNote.OneNoteElement!
+OfficeIMO.OneNote.OneNoteTableCell.RemoveContent(OfficeIMO.OneNote.OneNoteElement! content) -> bool
+OfficeIMO.OneNote.OneNoteTableCell.IndentDistances.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeLength>!
+OfficeIMO.OneNote.OneNoteTableCell.IndentDistances.set -> void
+OfficeIMO.OneNote.OneNoteTableCell.UnknownProperties.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OneNote.OneNoteOpaqueProperty!>!
+OfficeIMO.OneNote.OneNoteSection.AddPage(OfficeIMO.OneNote.OneNotePage! page, int? index = null) -> OfficeIMO.OneNote.OneNotePage!
+OfficeIMO.OneNote.OneNoteRevision.UnknownObjects.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OneNote.OneNoteOpaqueObject!>!
+OfficeIMO.OneNote.OneNoteOpaqueProperty.ReferencedIds.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OneNote.OneNoteExtendedGuid!>!
+OfficeIMO.OneNote.OneNoteOpaqueProperty.ReferencedIds.set -> void
+OfficeIMO.OneNote.OneNoteOpaqueProperty.Length.get -> long
+OfficeIMO.OneNote.OneNoteOpaqueObject.Properties.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OneNote.OneNoteOpaqueProperty!>!
+OfficeIMO.OneNote.OneNoteOpaqueObject.Length.get -> long
+OfficeIMO.OneNote.OneNoteOpaqueObject.ReplaceData(byte[]! data) -> void
+OfficeIMO.OneNote.OneNoteOpaqueObject.ToBytes() -> byte[]!
+OfficeIMO.OneNote.OneNoteParagraph.List.get -> OfficeIMO.OneNote.OneNoteListFormat?
+OfficeIMO.OneNote.OneNoteParagraph.Children.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OneNote.OneNoteElement!>!
+OfficeIMO.OneNote.OneNoteParagraph.AddChild(OfficeIMO.OneNote.OneNoteElement! child, int? index = null) -> OfficeIMO.OneNote.OneNoteElement!
+OfficeIMO.OneNote.OneNoteParagraph.RemoveChild(OfficeIMO.OneNote.OneNoteElement! child) -> bool
+OfficeIMO.OneNote.OneNotePage.Outlines.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OneNote.OneNoteOutline!>!
+OfficeIMO.OneNote.OneNotePage.AddOutline(OfficeIMO.OneNote.OneNoteOutline! outline, int? index = null) -> OfficeIMO.OneNote.OneNoteOutline!
+OfficeIMO.OneNote.OneNotePage.RemoveOutline(OfficeIMO.OneNote.OneNoteOutline! outline) -> bool
+OfficeIMO.OneNote.OneNotePage.DirectContent.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OneNote.OneNoteElement!>!
+OfficeIMO.OneNote.OneNotePage.AddDirectContent(OfficeIMO.OneNote.OneNoteElement! directContent, int? index = null) -> OfficeIMO.OneNote.OneNoteElement!
+OfficeIMO.OneNote.OneNotePage.RemoveDirectContent(OfficeIMO.OneNote.OneNoteElement! directContent) -> bool
+OfficeIMO.OneNote.OneNotePage.ConflictPages.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OneNote.OneNotePage!>!
+OfficeIMO.OneNote.OneNotePage.AddConflictPage(OfficeIMO.OneNote.OneNotePage! conflictPage, int? index = null) -> OfficeIMO.OneNote.OneNotePage!
+OfficeIMO.OneNote.OneNotePage.RemoveConflictPage(OfficeIMO.OneNote.OneNotePage! conflictPage) -> bool
+OfficeIMO.OneNote.OneNotePage.VersionHistory.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OneNote.OneNotePage!>!
+OfficeIMO.OneNote.OneNotePage.Revisions.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OneNote.OneNoteRevision!>!
+OfficeIMO.OneNote.OneNotePage.UnknownObjects.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OneNote.OneNoteOpaqueObject!>!
+OfficeIMO.OneNote.OneNotePage.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OneNote.OneNoteDiagnostic!>!
+OfficeIMO.OneNote.OneNoteRevisionManifest.RootObjects.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OneNote.OneNoteRootObjectReference!>!
+OfficeIMO.OneNote.OneNoteOpaqueProperty.ReplaceData(byte[]! data) -> void
+OfficeIMO.OneNote.OneNoteOpaqueProperty.ToBytes() -> byte[]!
+static OfficeIMO.OneNote.OneNoteTableFluent.Row(this OfficeIMO.OneNote.OneNoteTable! oneNoteTable, OfficeIMO.OneNote.OneNoteTableRow! row, int? index = null) -> OfficeIMO.OneNote.OneNoteTable!
+static OfficeIMO.OneNote.OneNoteParagraphFluent.Run(this OfficeIMO.OneNote.OneNoteParagraph! oneNoteParagraph, OfficeIMO.OneNote.OneNoteTextRun! run, int? index = null) -> OfficeIMO.OneNote.OneNoteParagraph!
+static OfficeIMO.OneNote.OneNoteParagraphFluent.Child(this OfficeIMO.OneNote.OneNoteParagraph! oneNoteParagraph, OfficeIMO.OneNote.OneNoteElement! child, int? index = null) -> OfficeIMO.OneNote.OneNoteParagraph!
+static OfficeIMO.OneNote.OneNotePageFluent.Outline(this OfficeIMO.OneNote.OneNotePage! oneNotePage, OfficeIMO.OneNote.OneNoteOutline! outline, int? index = null) -> OfficeIMO.OneNote.OneNotePage!

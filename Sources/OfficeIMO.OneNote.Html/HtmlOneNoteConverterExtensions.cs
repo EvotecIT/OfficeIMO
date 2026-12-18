@@ -101,9 +101,9 @@ public static partial class HtmlOneNoteConverterExtensions {
             var page = new OneNotePage { Title = CleanName(projection.Title, "Imported") };
             var outline = new OneNoteOutline();
             foreach (HtmlSemanticBlock block in projection.Blocks) {
-                ImportBlock(block, outline.Children, options, result, budget);
+                ImportBlock(block, outline.ChildList, options, result, budget);
             }
-            if (outline.Children.Count > 0) page.Outlines.Add(outline);
+            if (outline.Children.Count > 0) page.OutlineList.Add(outline);
             target.AddPage(page);
             result.Pages++;
         }
@@ -158,7 +158,7 @@ public static partial class HtmlOneNoteConverterExtensions {
                     if (shouldRestart) displayIndex = ordinal;
                     previousOrdinal = ordinal;
                 }
-                paragraph.List = new OneNoteListInfo {
+                paragraph.List = new OneNoteListFormat {
                     Ordered = list.Ordered,
                     Level = level,
                     DisplayIndex = displayIndex,
@@ -248,9 +248,9 @@ public static partial class HtmlOneNoteConverterExtensions {
             if (TryParseColor(sourceRun.BackgroundColor, out OfficeColor highlight)) {
                 run.Style.HighlightColor = highlight;
             }
-            paragraph.Runs.Add(run);
+            paragraph.RunList.Add(run);
         }
-        if (paragraph.Runs.Count == 0) paragraph.Runs.Add(new OneNoteTextRun { Text = plainText });
+        if (paragraph.Runs.Count == 0) paragraph.RunList.Add(new OneNoteTextRun { Text = plainText });
         TrimRuns(paragraph);
         if (headingLevel > 0) paragraph.Style.StyleId = "Heading" + Math.Min(6, headingLevel);
         result.Elements++;
@@ -326,8 +326,8 @@ public static partial class HtmlOneNoteConverterExtensions {
     }
 
     private static void TrimRuns(OneNoteParagraph paragraph) {
-        while (paragraph.Runs.Count > 0 && string.IsNullOrWhiteSpace(paragraph.Runs[0].Text)) paragraph.Runs.RemoveAt(0);
-        while (paragraph.Runs.Count > 0 && string.IsNullOrWhiteSpace(paragraph.Runs[paragraph.Runs.Count - 1].Text)) paragraph.Runs.RemoveAt(paragraph.Runs.Count - 1);
+        while (paragraph.Runs.Count > 0 && string.IsNullOrWhiteSpace(paragraph.Runs[0].Text)) paragraph.RunList.RemoveAt(0);
+        while (paragraph.Runs.Count > 0 && string.IsNullOrWhiteSpace(paragraph.Runs[paragraph.Runs.Count - 1].Text)) paragraph.RunList.RemoveAt(paragraph.Runs.Count - 1);
         if (paragraph.Runs.Count > 0) paragraph.Runs[0].Text = paragraph.Runs[0].Text.TrimStart();
         if (paragraph.Runs.Count > 0) paragraph.Runs[paragraph.Runs.Count - 1].Text = paragraph.Runs[paragraph.Runs.Count - 1].Text.TrimEnd();
     }

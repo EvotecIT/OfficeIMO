@@ -13,10 +13,10 @@ public sealed class OneNotePdfVisualScenarioTests {
             Layout = new OneNoteLayout { XHalfInches = 96, YHalfInches = 72, WidthHalfInches = 360, HeightHalfInches = 160 }
         };
         var paragraph = new OneNoteParagraph();
-        paragraph.Runs.Add(new OneNoteTextRun { Text = "Positioned note body" });
-        outline.Children.Add(paragraph);
-        page.Outlines.Add(outline);
-        page.DirectContent.Add(new OneNoteImage {
+        paragraph.AddRun(new OneNoteTextRun { Text = "Positioned note body" });
+        outline.AddChild(paragraph);
+        page.AddOutline(outline);
+        page.AddDirectContent(new OneNoteImage {
             FileName = "diagram.png",
             AltText = "Unresolved planning diagram",
             MediaType = "image/png",

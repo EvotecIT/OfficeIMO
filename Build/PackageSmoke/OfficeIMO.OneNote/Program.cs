@@ -10,10 +10,10 @@ var page = new OneNotePage { Title = "Packed page" };
 var paragraph = new OneNoteParagraph();
 var bold = new OneNoteTextRun { Text = "Packed OneNote content" };
 bold.Style.Bold = true;
-paragraph.Runs.Add(bold);
-paragraph.Tags.Add(new OneNoteTag { Label = "To Do", IsCheckable = true });
-page.DirectContent.Add(paragraph);
-page.DirectContent.Add(new OneNoteEmbeddedFile {
+paragraph.AddRun(bold);
+paragraph.AddTag(new OneNoteTag { Label = "To Do", IsCheckable = true });
+page.AddDirectContent(paragraph);
+page.AddDirectContent(new OneNoteEmbeddedFile {
     FileName = "proof.txt",
     MediaType = "text/plain",
     Bytes = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3, 4 })

@@ -189,7 +189,7 @@ public sealed partial class OneNoteSection : IDisposable {
     public string? SensitivityLabelInfo { get; set; }
 
     /// <summary>
-    /// Ordered top-level pages and subpages. Use <see cref="AddPage"/>, <see cref="InsertPage"/> and <see cref="RemovePage"/> to change them.
+    /// Ordered top-level pages and subpages. Use <see cref="AddPage"/> and <see cref="RemovePage"/> to change them.
     /// </summary>
     public IReadOnlyList<OneNotePage> Pages => PageList;
 
@@ -207,19 +207,10 @@ public sealed partial class OneNoteSection : IDisposable {
     internal List<OneNoteOpaqueObject> UnknownObjectList { get; } = new List<OneNoteOpaqueObject>();
     internal List<OneNoteDiagnostic> DiagnosticList { get; } = new List<OneNoteDiagnostic>();
 
-    /// <summary>Appends a page or subpage and returns it. A subpage follows its parent and uses a higher <see cref="OneNotePage.Level"/>.</summary>
-    public OneNotePage AddPage(OneNotePage page) {
-        ArgumentNullException.ThrowIfNull(page);
-        PageList.Add(page);
-        return page;
-    }
-
-    /// <summary>Inserts a page or subpage at a zero-based position and returns it.</summary>
-    public OneNotePage InsertPage(int index, OneNotePage page) {
-        ArgumentNullException.ThrowIfNull(page);
-        PageList.Insert(index, page);
-        return page;
-    }
+    /// <summary>Adds a page or subpage at the end, or at <paramref name="index"/>, and returns it. A subpage follows its parent and uses a higher <see cref="OneNotePage.Level"/>.</summary>
+    /// <param name="page">The page to add.</param>
+    /// <param name="index">Zero-based position, or null to append.</param>
+    public OneNotePage AddPage(OneNotePage page, int? index = null) => OneNoteChildList.Add(PageList, page, index, nameof(page));
 
     /// <summary>Removes a page. Returns false when the page is not in the section.</summary>
     public bool RemovePage(OneNotePage page) => PageList.Remove(page);
@@ -249,5 +240,7 @@ public sealed class OneNoteRevision {
     public bool IsVersionHistory { get; set; }
 
     /// <summary>Opaque revision data preserved for loss-aware writing.</summary>
-    public IList<OneNoteOpaqueObject> UnknownObjects { get; } = new List<OneNoteOpaqueObject>();
+    public IReadOnlyList<OneNoteOpaqueObject> UnknownObjects => UnknownObjectList;
+
+    internal List<OneNoteOpaqueObject> UnknownObjectList { get; } = new List<OneNoteOpaqueObject>();
 }

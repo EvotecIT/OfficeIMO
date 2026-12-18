@@ -254,13 +254,13 @@ internal static partial class OneNoteSemanticMapper {
             page.PreservationIds.PageNodeId = pageNode.Id;
             CaptureTitleIds(page, space, pageNode);
             foreach (OneNoteRevisionManifest revision in materializer.GetRevisionChain(space.Revision)) {
-                page.Revisions.Add(MapRevision(revision, revision == space.Revision));
+                page.RevisionList.Add(MapRevision(revision, revision == space.Revision));
             }
 
             foreach (OneNoteExtendedGuid childId in GetReferences(pageNode, ElementChildNodes)) {
                 OneNoteElement? element = BuildElement(space, childId, materializer, options, 0, new HashSet<OneNoteExtendedGuid>());
-                if (element is OneNoteOutline outline && !outline.IsOutlineElementWrapper) page.Outlines.Add(outline);
-                else if (element != null) page.DirectContent.Add(element);
+                if (element is OneNoteOutline outline && !outline.IsOutlineElementWrapper) page.OutlineList.Add(outline);
+                else if (element != null) page.DirectContentList.Add(element);
             }
             ApplyInkRecognition(page, ReadInkRecognition(space, pageNode));
 
@@ -277,13 +277,13 @@ internal static partial class OneNoteSemanticMapper {
                 }
             }
 
-            PreserveUnknownObjects(page.UnknownObjects, space);
+            PreserveUnknownObjects(page.UnknownObjectList, space);
             if (selectedRevision != null) return page;
             foreach (OneNoteExtendedGuid conflictSpaceId in GetReferences(manifest, ChildGraphSpaceElementNodes)) {
                 OneNotePage? conflict = MapPage(materializer, conflictSpaceId, options, pageMapping);
                 if (conflict != null) {
                     conflict.IsConflictPage = true;
-                    page.ConflictPages.Add(conflict);
+                    page.ConflictPageList.Add(conflict);
                 }
             }
             if (!isVersionHistoryPage) MapVersionHistory(page, materializer, objectSpaceId, manifest, metadata, options, pageMapping);
@@ -311,7 +311,7 @@ internal static partial class OneNoteSemanticMapper {
                     ReadIndentDistances(item, outline.IndentDistancesHalfInches);
                     foreach (OneNoteExtendedGuid childId in GetReferences(item, ElementChildNodes)) {
                         OneNoteElement? child = BuildElement(space, childId, materializer, options, depth + 1, path);
-                        if (child != null) outline.Children.Add(child);
+                        if (child != null) outline.ChildList.Add(child);
                     }
                     return outline;
                 }
@@ -353,7 +353,7 @@ internal static partial class OneNoteSemanticMapper {
         paragraph.List = BuildListInfo(space, item);
         foreach (OneNoteExtendedGuid childId in GetReferences(item, ElementChildNodes)) {
             OneNoteElement? child = BuildElement(space, childId, materializer, options, depth + 1, path);
-            if (child != null) paragraph.Children.Add(child);
+            if (child != null) paragraph.ChildList.Add(child);
         }
         if (primary != null && !(primary is OneNoteParagraph)) {
             var wrapper = new OneNoteOutline {
@@ -363,8 +363,8 @@ internal static partial class OneNoteSemanticMapper {
                 IsOutlineElementWrapper = true,
                 WrapperList = paragraph.List
             };
-            wrapper.Children.Add(primary);
-            foreach (OneNoteElement child in paragraph.Children) wrapper.Children.Add(child);
+            wrapper.ChildList.Add(primary);
+            foreach (OneNoteElement child in paragraph.Children) wrapper.ChildList.Add(child);
             ApplyTags(wrapper, item, space);
             return wrapper;
         }
@@ -386,10 +386,10 @@ internal static partial class OneNoteSemanticMapper {
             if (end < start) end = start;
             var run = new OneNoteTextRun { Text = text.Substring(start, end - start) };
             if (index < styles.Count) ApplyTextStyle(run, space.GetObject(styles[index]));
-            paragraph.Runs.Add(run);
+            paragraph.RunList.Add(run);
             start = end;
         }
-        if (paragraph.Runs.Count == 0) paragraph.Runs.Add(new OneNoteTextRun { Text = text });
+        if (paragraph.Runs.Count == 0) paragraph.RunList.Add(new OneNoteTextRun { Text = text });
         IReadOnlyList<OneNotePropertySet> mathDescriptors = FindProperty(item.PropertySet, OneNoteSchema.MathInlineObjects)?.ChildPropertySets ?? Array.Empty<OneNotePropertySet>();
         for (int index = 0; index < paragraph.Runs.Count && index < mathDescriptors.Count; index++) {
             paragraph.Runs[index].MathDescriptor = ReadMathDescriptor(mathDescriptors[index]);
@@ -503,7 +503,7 @@ internal static partial class OneNoteSemanticMapper {
             int count = Math.Min(widths[0], (byte)((widths.Length - 1) / 4));
             for (int index = 0; index < count; index++) table.ColumnWidthsHalfInches.Add(BitConverter.ToSingle(widths, 1 + index * 4));
         }
-        ReadLockedColumns(item, table.LockedColumns);
+        ReadLockedColumns(item, table.LockedColumnList);
         foreach (OneNoteExtendedGuid rowId in GetReferences(item, ElementChildNodes)) {
             OneNoteRevisionStoreObject? rowObject = space.GetObject(rowId);
             if (rowObject?.Jcid.Value != JcidTableRowNode) continue;
@@ -515,11 +515,11 @@ internal static partial class OneNoteSemanticMapper {
                 ReadIndentDistances(cellObject, cell.IndentDistancesHalfInches);
                 foreach (OneNoteExtendedGuid contentId in GetReferences(cellObject, ElementChildNodes)) {
                     OneNoteElement? content = BuildElement(space, contentId, materializer, options, depth + 1, path);
-                    if (content != null) cell.Content.Add(content);
+                    if (content != null) cell.ContentList.Add(content);
                 }
-                row.Cells.Add(cell);
+                row.CellList.Add(cell);
             }
-            table.Rows.Add(row);
+            table.RowList.Add(row);
         }
         ApplyTags(table, item, space);
         return table;
@@ -614,8 +614,8 @@ internal static partial class OneNoteSemanticMapper {
                     Buffer.BlockCopy(data, offset, copy, 0, count);
                     opaque.SetOwnedRawData(copy);
                 }
-                foreach (OneNoteExtendedGuid reference in property.ReferencedIds) opaque.ReferencedIds.Add(reference);
-                result.Properties.Add(opaque);
+                foreach (OneNoteExtendedGuid reference in property.ReferencedIds) opaque.ReferencedIdList.Add(reference);
+                result.PropertyList.Add(opaque);
             }
         }
         return result;

@@ -62,7 +62,7 @@ public sealed class OneNoteBinaryPayload {
             int count = (int)Length!.Value;
             // .NET Framework's MemoryStream.Seek reports buffer-absolute positions for a nonzero start index,
             // so a range past the start of a shared buffer gets its own copy.
-            if (_offset != 0) return new MemoryStream(ToArray(int.MaxValue), false);
+            if (_offset != 0) return new MemoryStream(ToBytes(int.MaxValue), false);
             // A shared buffer also backs other values, so its stream must not hand out the array.
             return new MemoryStream(_bytes, 0, count, false, !_shared);
         }
@@ -77,7 +77,7 @@ public sealed class OneNoteBinaryPayload {
     }
 
     /// <summary>Materializes a defensive copy of the payload with a caller-provided size bound.</summary>
-    public byte[] ToArray(long maxBytes) =>
+    public byte[] ToBytes(long maxBytes) =>
         ToArray(maxBytes, static () => new IOException("The OneNote payload exceeds the requested materialization limit."));
 
     /// <summary>Copies the payload for a writer, whose limit is the size of its output.</summary>

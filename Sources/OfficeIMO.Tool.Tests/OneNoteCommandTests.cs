@@ -71,7 +71,7 @@ public sealed class OneNoteCommandTests {
             byte[] payload = Enumerable.Range(0, 4096).Select(index => (byte)index).ToArray();
             var section = OneNoteSection.Create().Name("Files");
             var page = new OneNotePage { Title = "Attachments" };
-            page.DirectContent.Add(new OneNoteEmbeddedFile { FileName = "large.bin", Bytes = OneNoteBinaryPayload.FromBytes(payload) });
+            page.AddDirectContent(new OneNoteEmbeddedFile { FileName = "large.bin", Bytes = OneNoteBinaryPayload.FromBytes(payload) });
             section.AddPage(page);
             string input = Path.Combine(allowed, "Files.one");
             section.Save(input, new OneNoteSaveOptions { ExternalFileMinimumBytes = 1024 });
@@ -110,7 +110,7 @@ public sealed class OneNoteCommandTests {
             byte[] secret = Encoding.ASCII.GetBytes("outside the allowed root");
             var section = OneNoteSection.Create().Name("Files");
             var page = new OneNotePage { Title = "Attachments" };
-            page.DirectContent.Add(new OneNoteEmbeddedFile { FileName = "large.bin", Bytes = OneNoteBinaryPayload.FromBytes(inside) });
+            page.AddDirectContent(new OneNoteEmbeddedFile { FileName = "large.bin", Bytes = OneNoteBinaryPayload.FromBytes(inside) });
             section.AddPage(page);
             string input = Path.Combine(allowed, "Files.one");
             section.Save(input, new OneNoteSaveOptions { ExternalFileMinimumBytes = 1024 });
@@ -143,7 +143,7 @@ public sealed class OneNoteCommandTests {
         try {
             var section = OneNoteSection.Create().Name("Files");
             var page = new OneNotePage { Title = "Attachments" };
-            page.DirectContent.Add(new OneNoteEmbeddedFile { FileName = "large.bin", Bytes = OneNoteBinaryPayload.FromBytes(new byte[4096]) });
+            page.AddDirectContent(new OneNoteEmbeddedFile { FileName = "large.bin", Bytes = OneNoteBinaryPayload.FromBytes(new byte[4096]) });
             section.AddPage(page);
             string input = Path.Combine(directory, "Files.one");
             section.Save(input, new OneNoteSaveOptions { ExternalFileMinimumBytes = 1024 });

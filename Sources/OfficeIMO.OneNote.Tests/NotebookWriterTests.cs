@@ -256,7 +256,7 @@ public sealed class NotebookWriterTests {
         }).LongLength;
         bool opened = false;
         OneNoteSection second = CreateSection("Second", "Second page");
-        second.Pages[0].DirectContent.Add(new OneNoteEmbeddedFile {
+        second.Pages[0].AddDirectContent(new OneNoteEmbeddedFile {
             FileName = "bounded.bin",
             Bytes = OneNoteBinaryPayload.FromStreamFactory(() => {
                 opened = true;
@@ -455,8 +455,8 @@ public sealed class NotebookWriterTests {
         var section = OneNoteSection.Create().Name(name);
         var page = new OneNotePage { Title = title };
         var paragraph = new OneNoteParagraph();
-        paragraph.Runs.Add(new OneNoteTextRun { Text = title + " content" });
-        page.DirectContent.Add(paragraph);
+        paragraph.AddRun(new OneNoteTextRun { Text = title + " content" });
+        page.AddDirectContent(paragraph);
         section.AddPage(page);
         return section;
     }
@@ -468,12 +468,12 @@ public sealed class NotebookWriterTests {
     private static OneNoteOpaqueObject FindEntry(IEnumerable<OneNoteOpaqueObject> objects, Guid fileId) =>
         Assert.Single(objects, item => item.Properties.Any(property => {
             if ((property.PropertyId & 0x03FFFFFFU) != (OneNoteSchema.FileIdentityGuid & 0x03FFFFFFU)) return false;
-            byte[] data = property.GetRawData();
+            byte[] data = property.ToBytes();
             return data.Length == 16 && new Guid(data) == fileId;
         }));
 
     private static void AddOpaqueScalar(OneNoteOpaqueObject target, uint propertyId, ulong value) {
-        target.Properties.Add(new OneNoteOpaqueProperty {
+        target.PropertyList.Add(new OneNoteOpaqueProperty {
             PropertyId = propertyId,
             ValueType = OneNotePropertyValueType.UInt32,
             Ordinal = target.Properties.Count,

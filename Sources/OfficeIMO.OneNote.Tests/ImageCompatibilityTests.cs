@@ -28,18 +28,18 @@ public sealed class ImageCompatibilityTests {
         OneNoteSection loaded = OneNoteSection.Load(new MemoryStream(OneNoteRevisionStoreWriter.Write(graph)));
         OneNoteImage image = GetImage(loaded);
 
-        Assert.Equal(webPayload, image.Bytes!.ToArray(16));
+        Assert.Equal(webPayload, image.Bytes!.ToBytes(16));
         Assert.Equal(primaryId, image.PictureContainerObjectId);
         Assert.Equal(webId, image.WebPictureContainerObjectId);
         Assert.True(image.PayloadUsesWebPictureContainer);
 
         byte[] rewritten = loaded.ToBytes();
         AssertPreservedReferences(rewritten, primaryId, webId, webPayload);
-        Assert.Equal(webPayload, GetImage(OneNoteSection.Load(new MemoryStream(rewritten))).Bytes!.ToArray(16));
+        Assert.Equal(webPayload, GetImage(OneNoteSection.Load(new MemoryStream(rewritten))).Bytes!.ToBytes(16));
 
         byte[] canonical = loaded.ToBytes(new OneNoteSaveOptions { PreserveUnknownData = false });
         OneNoteImage canonicalImage = GetImage(OneNoteSection.Load(new MemoryStream(canonical)));
-        Assert.Equal(webPayload, canonicalImage.Bytes!.ToArray(16));
+        Assert.Equal(webPayload, canonicalImage.Bytes!.ToBytes(16));
         Assert.False(canonicalImage.PayloadUsesWebPictureContainer);
     }
 
@@ -92,7 +92,7 @@ public sealed class ImageCompatibilityTests {
     private static OneNoteWriteGraph CreateImageGraph() {
         var section = OneNoteSection.Create().Name("Images");
         var page = new OneNotePage { Title = "Web fallback" };
-        page.DirectContent.Add(new OneNoteImage {
+        page.AddDirectContent(new OneNoteImage {
             FileName = "preview.png",
             WidthHalfInches = 21.3333339691162,
             HeightHalfInches = 10.6666669845581,
@@ -133,7 +133,7 @@ public sealed class ImageCompatibilityTests {
         Assert.False(materializer.TryResolveFileData(primary, out _, out _));
         OneNoteRevisionStoreObject web = Assert.IsType<OneNoteRevisionStoreObject>(pageSpace.GetObject(webId));
         Assert.True(materializer.TryResolveFileData(web, out _, out OneNoteBinaryPayload? payload));
-        Assert.Equal(expectedWebPayload, payload!.ToArray(16));
+        Assert.Equal(expectedWebPayload, payload!.ToBytes(16));
     }
 
     private static OneNoteExtendedGuid PictureReference(byte[] data) {

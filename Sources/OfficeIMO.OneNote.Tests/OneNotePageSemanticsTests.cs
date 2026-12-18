@@ -77,7 +77,7 @@ public sealed class OneNotePageSemanticsTests {
             Layout = new OneNoteLayout { XHalfInches = 0, YHalfInches = 0, WidthHalfInches = 22, HeightHalfInches = 17 },
             Bytes = OneNoteBinaryPayload.FromBytes(OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.White)))
         };
-        page.DirectContent.Add(background);
+        page.AddDirectContent(background);
         var outline = new OneNoteOutline {
             Layout = new OneNoteLayout {
                 XHalfInches = 1.5,
@@ -92,9 +92,9 @@ public sealed class OneNotePageSemanticsTests {
             }
         };
         var paragraph = new OneNoteParagraph();
-        paragraph.Runs.Add(new OneNoteTextRun { Text = "Overlay" });
-        outline.Children.Add(paragraph);
-        page.Outlines.Add(outline);
+        paragraph.AddRun(new OneNoteTextRun { Text = "Overlay" });
+        outline.AddChild(paragraph);
+        page.AddOutline(outline);
         section.AddPage(page);
 
         OneNoteWriteObjectSpace pageSpace = new OneNoteWriteGraphBuilder().BuildSection(section).ObjectSpaces[1];

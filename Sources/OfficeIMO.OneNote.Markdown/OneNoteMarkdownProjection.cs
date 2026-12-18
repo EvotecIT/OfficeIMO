@@ -212,7 +212,7 @@ internal static class OneNoteMarkdownProjection {
             if (!string.IsNullOrWhiteSpace(content) || paragraph.Tags.Count > 0) {
                 OneNoteTag? task = TaskTag(paragraph);
                 if (paragraph.List != null) {
-                    int level = Math.Min(OneNoteListInfo.MaxLevel, Math.Max(0, paragraph.List.Level));
+                    int level = Math.Min(OneNoteListFormat.MaxLevel, Math.Max(0, paragraph.List.Level));
                     builder.Append(new string(' ', level * 2));
                     builder.Append(paragraph.List.Ordered ? "1. " : "- ");
                 } else if (task != null) {

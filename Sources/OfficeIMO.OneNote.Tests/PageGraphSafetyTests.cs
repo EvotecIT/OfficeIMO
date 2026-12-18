@@ -8,9 +8,9 @@ public sealed class PageGraphSafetyTests {
         var first = new OneNotePage { Title = "First", IsConflictPage = true };
         var second = new OneNotePage { Title = "Second", IsConflictPage = true };
         var shared = new OneNotePage { Title = "Shared", IsConflictPage = true };
-        first.ConflictPages.Add(shared);
-        current.ConflictPages.Add(first);
-        current.ConflictPages.Add(second);
+        first.AddConflictPage(shared);
+        current.AddConflictPage(first);
+        current.AddConflictPage(second);
         section.AddPage(current);
 
         OneNoteWriteGraph graph = new OneNoteWriteGraphBuilder().BuildSection(section);
@@ -36,7 +36,7 @@ public sealed class PageGraphSafetyTests {
         var section = OneNoteSection.Create().Name("Cyclic conflicts");
         var current = new OneNotePage { Title = "Current" };
         var conflict = new OneNotePage { Title = "Conflict", IsConflictPage = true };
-        current.ConflictPages.Add(conflict);
+        current.AddConflictPage(conflict);
         section.AddPage(current);
         OneNoteWriteGraph graph = new OneNoteWriteGraphBuilder().BuildSection(section);
         AddConflictReferences(graph, conflict, current.Id!);
@@ -56,7 +56,7 @@ public sealed class PageGraphSafetyTests {
     public void DuplicateVersionContextReferenceIsPrunedAndCanBeRewritten() {
         var section = OneNoteSection.Create().Name("Duplicate history");
         var current = new OneNotePage { Title = "Current" };
-        current.VersionHistory.Add(new OneNotePage { Title = "Earlier", IsVersionHistoryPage = true });
+        current.VersionHistoryList.Add(new OneNotePage { Title = "Earlier", IsVersionHistoryPage = true });
         section.AddPage(current);
         OneNoteWriteGraph graph = new OneNoteWriteGraphBuilder().BuildSection(section);
         ReplaceProxyVersionContexts(graph, context => new[] { context, context });
@@ -102,7 +102,7 @@ public sealed class PageGraphSafetyTests {
         var source = OneNoteSection.Create().Name("Related pages");
         var current = new OneNotePage { Title = "Current" };
         if (missing != "conflict page") {
-            current.VersionHistory.Add(new OneNotePage { Title = "Earlier", IsVersionHistoryPage = true });
+            current.VersionHistoryList.Add(new OneNotePage { Title = "Earlier", IsVersionHistoryPage = true });
         }
         source.AddPage(current);
         OneNoteWriteGraph graph = new OneNoteWriteGraphBuilder().BuildSection(source);
@@ -205,7 +205,7 @@ public sealed class PageGraphSafetyTests {
     public void InvalidVersionHistoryContextsConsumePageGraphBudgetBeforeMaterialization() {
         var section = OneNoteSection.Create().Name("Invalid history");
         var current = new OneNotePage { Title = "Current" };
-        current.VersionHistory.Add(new OneNotePage { Title = "Earlier", IsVersionHistoryPage = true });
+        current.VersionHistoryList.Add(new OneNotePage { Title = "Earlier", IsVersionHistoryPage = true });
         section.AddPage(current);
         OneNoteWriteGraph graph = new OneNoteWriteGraphBuilder().BuildSection(section);
         ReplaceVersionHistoryContexts(
@@ -229,7 +229,7 @@ public sealed class PageGraphSafetyTests {
         OneNotePage parent = root;
         for (int index = 1; index < pageCount; index++) {
             var child = new OneNotePage { Title = "Page " + index, IsConflictPage = true };
-            parent.ConflictPages.Add(child);
+            parent.AddConflictPage(child);
             parent = child;
         }
         section.AddPage(root);

@@ -57,7 +57,7 @@ internal static class OneNoteWriteRoundTripValidator {
         for (int index = 0; index < expected.Outlines.Count; index++) {
             ValidateElement(expected.Outlines[index], actual.Outlines[index], path + "/outline[" + index + "]");
         }
-        ValidateElementList(expected.DirectContent, actual.DirectContent, path + "/direct");
+        ValidateElementList(expected.DirectContentList, actual.DirectContentList, path + "/direct");
         ValidatePageList(expected.ConflictPages.ToList(), actual.ConflictPages.ToList(), path + "/conflicts", PageRole.Conflict);
         ValidatePageList(expected.VersionHistory.ToList(), actual.VersionHistory.ToList(), path + "/versions", PageRole.Version);
     }
@@ -92,7 +92,7 @@ internal static class OneNoteWriteRoundTripValidator {
         if (!NormalizedStringEquals(expected.Author?.Name, actual.Author?.Name)) Fail(path + " author");
 
         if (expected is OneNoteOutline expectedOutline && actual is OneNoteOutline actualOutline) {
-            ValidateElementList(expectedOutline.Children, actualOutline.Children, path + "/children");
+            ValidateElementList(expectedOutline.ChildList, actualOutline.ChildList, path + "/children");
             return;
         }
         if (expected is OneNoteParagraph expectedParagraph && actual is OneNoteParagraph actualParagraph) {
@@ -171,10 +171,10 @@ internal static class OneNoteWriteRoundTripValidator {
         }
         ValidateList(expected.List, actual.List, path + " list");
         ValidateParagraphStyle(expected.Style, actual.Style, path + " paragraph style");
-        ValidateElementList(expected.Children, actual.Children, path + "/children");
+        ValidateElementList(expected.ChildList, actual.ChildList, path + "/children");
     }
 
-    private static void ValidateList(OneNoteListInfo? expected, OneNoteListInfo? actual, string path) {
+    private static void ValidateList(OneNoteListFormat? expected, OneNoteListFormat? actual, string path) {
         if (expected == null || actual == null) {
             if (expected != null || actual != null) Fail(path);
             return;
@@ -212,8 +212,8 @@ internal static class OneNoteWriteRoundTripValidator {
                     Fail(path + "/row[" + rowIndex + "]/cell[" + cellIndex + "] shading");
                 }
                 ValidateElementList(
-                    expectedCell.Content,
-                    actualCell.Content,
+                    expectedCell.ContentList,
+                    actualCell.ContentList,
                     path + "/row[" + rowIndex + "]/cell[" + cellIndex + "]");
             }
         }

@@ -55,12 +55,12 @@ public sealed class PreservationWriterTests {
             var page = new OneNotePage { Title = "Page " + index };
             var outline = new OneNoteOutline();
             var paragraph = new OneNoteParagraph();
-            paragraph.Runs.Add(new OneNoteTextRun { Text = "Content " + index });
-            outline.Children.Add(paragraph);
-            page.Outlines.Add(outline);
+            paragraph.AddRun(new OneNoteTextRun { Text = "Content " + index });
+            outline.AddChild(paragraph);
+            page.AddOutline(outline);
             section.AddPage(page);
         }
-        section.Pages[1].VersionHistory.Add(new OneNotePage { Title = "Page 1 previous" });
+        section.Pages[1].VersionHistoryList.Add(new OneNotePage { Title = "Page 1 previous" });
 
         OneNoteWriteGraph graph = new OneNoteWriteGraphBuilder().BuildSection(section);
         OneNoteWriteObjectSpace sectionSpace = graph.ObjectSpaces[0];
@@ -118,7 +118,7 @@ public sealed class PreservationWriterTests {
         AssertNativeSeriesLayout(rewritten, new[] { 3 });
 
         OneNoteSection edited = OneNoteSection.Load(new MemoryStream(native));
-        edited.InsertPage(1, new OneNotePage { Title = "Inserted" });
+        edited.AddPage(new OneNotePage { Title = "Inserted" }, 1);
         byte[] editedBytes = edited.ToBytes();
         OneNoteSection editedRoundTrip = OneNoteSection.Load(new MemoryStream(editedBytes));
         Assert.Equal(
@@ -141,8 +141,8 @@ public sealed class PreservationWriterTests {
     public void RelationshipMembershipDefinesConflictAndVersionSemanticsDuringDefaultValidation() {
         var section = OneNoteSection.Create().Name("Relationships");
         var current = new OneNotePage { Title = "Current" };
-        current.ConflictPages.Add(new OneNotePage { Title = "Conflict without flag" });
-        current.VersionHistory.Add(new OneNotePage { Title = "Version without flag" });
+        current.AddConflictPage(new OneNotePage { Title = "Conflict without flag" });
+        current.VersionHistoryList.Add(new OneNotePage { Title = "Version without flag" });
         section.AddPage(current);
 
         OneNoteSection roundTrip = OneNoteSection.Load(
@@ -160,11 +160,11 @@ public sealed class PreservationWriterTests {
         var expectedOutline = new OneNoteOutline();
         var expectedTable = new OneNoteTable();
         var expectedRow = new OneNoteTableRow();
-        expectedRow.Cells.Add(new OneNoteTableCell());
-        expectedRow.Cells.Add(new OneNoteTableCell());
-        expectedTable.Rows.Add(expectedRow);
-        expectedOutline.Children.Add(expectedTable);
-        expectedPage.Outlines.Add(expectedOutline);
+        expectedRow.AddCell(new OneNoteTableCell());
+        expectedRow.AddCell(new OneNoteTableCell());
+        expectedTable.AddRow(expectedRow);
+        expectedOutline.AddChild(expectedTable);
+        expectedPage.AddOutline(expectedOutline);
         expected.AddPage(expectedPage);
 
         var actual = OneNoteSection.Create().Name("Topology");
@@ -172,10 +172,10 @@ public sealed class PreservationWriterTests {
         var actualOutline = new OneNoteOutline();
         var actualTable = new OneNoteTable();
         var actualRow = new OneNoteTableRow();
-        actualRow.Cells.Add(new OneNoteTableCell());
-        actualTable.Rows.Add(actualRow);
-        actualOutline.Children.Add(actualTable);
-        actualPage.Outlines.Add(actualOutline);
+        actualRow.AddCell(new OneNoteTableCell());
+        actualTable.AddRow(actualRow);
+        actualOutline.AddChild(actualTable);
+        actualPage.AddOutline(actualOutline);
         actual.AddPage(actualPage);
 
         OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(
@@ -217,7 +217,7 @@ public sealed class PreservationWriterTests {
         Assert.Single(loadedOutline.Children.OfType<OneNoteParagraph>());
         Assert.Contains(loadedPage.UnknownObjects, item => unknownId.Equals(item.Id));
 
-        loadedOutline.Children.Clear();
+        loadedOutline.ChildList.Clear();
         loadedPage.Title = "Edited while preserving opaque data";
         byte[] rewritten = loaded.ToBytes();
 
@@ -243,9 +243,9 @@ public sealed class PreservationWriterTests {
         var page = new OneNotePage { Title = "Before" };
         var outline = new OneNoteOutline();
         var paragraph = new OneNoteParagraph();
-        paragraph.Runs.Add(new OneNoteTextRun { Text = "Typed content to delete" });
-        outline.Children.Add(paragraph);
-        page.Outlines.Add(outline);
+        paragraph.AddRun(new OneNoteTextRun { Text = "Typed content to delete" });
+        outline.AddChild(paragraph);
+        page.AddOutline(outline);
         section.AddPage(page);
         return section;
     }
@@ -307,7 +307,7 @@ public sealed class PreservationWriterTests {
         OneNotePropertyValue? property = item.PropertySet?.Properties.LastOrDefault(
             value => value.Id == (propertyId & 0x03FFFFFFU));
         if (property?.Data == null) return null;
-        byte[] data = property.Data.ToArray(1024 * 1024);
+        byte[] data = property.Data.ToBytes(1024 * 1024);
         return System.Text.Encoding.Unicode.GetString(data).TrimEnd('\0');
     }
 

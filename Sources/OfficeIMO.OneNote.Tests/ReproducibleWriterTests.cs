@@ -61,8 +61,8 @@ public sealed class ReproducibleWriterTests {
         Assert.Equal(first, independent.ToBytes(Options(storageFormat)));
         using OneNoteSection reopened = OneNoteSection.Load(new MemoryStream(first));
         var outline = Assert.Single(Assert.Single(reopened.Pages).Outlines);
-        Assert.Equal(new byte[] { 1, 2, 3, 4 }, Assert.Single(outline.Children.OfType<OneNoteImage>()).Bytes!.ToArray(16));
-        Assert.Equal(new byte[] { 5, 6, 7 }, Assert.Single(outline.Children.OfType<OneNoteEmbeddedFile>()).Bytes!.ToArray(16));
+        Assert.Equal(new byte[] { 1, 2, 3, 4 }, Assert.Single(outline.Children.OfType<OneNoteImage>()).Bytes!.ToBytes(16));
+        Assert.Equal(new byte[] { 5, 6, 7 }, Assert.Single(outline.Children.OfType<OneNoteEmbeddedFile>()).Bytes!.ToBytes(16));
         Assert.Equal("Cell", Assert.Single(Assert.Single(Assert.Single(outline.Children.OfType<OneNoteTable>()).Rows).Cells).Content.OfType<OneNoteParagraph>().Single().Runs.Single().Text);
     }
 
@@ -75,8 +75,8 @@ public sealed class ReproducibleWriterTests {
         section.ToBytes(options);
         var original = Assert.IsType<OneNoteParagraph>(section.Pages[0].Outlines[0].Children[0]);
         var originalId = original.ContentObjectId;
-        var inserted = new OneNoteParagraph(); inserted.Runs.Add(new OneNoteTextRun { Text = "Inserted" });
-        section.Pages[0].Outlines[0].Children.Insert(0, inserted);
+        var inserted = new OneNoteParagraph(); inserted.AddRun(new OneNoteTextRun { Text = "Inserted" });
+        section.Pages[0].Outlines[0].AddChild(inserted, 0);
         byte[] changed = section.ToBytes(options);
         Assert.Equal(originalId, original.ContentObjectId);
         Assert.NotEqual(original.ContentObjectId, inserted.ContentObjectId);
@@ -143,8 +143,8 @@ public sealed class ReproducibleWriterTests {
         var section = OneNoteSection.Create().Name("Reproducible section");
         var page = new OneNotePage { Title = "Reproducible page" };
         var paragraph = new OneNoteParagraph();
-        paragraph.Runs.Add(new OneNoteTextRun { Text = "Stable content" });
-        page.DirectContent.Add(paragraph);
+        paragraph.AddRun(new OneNoteTextRun { Text = "Stable content" });
+        page.AddDirectContent(paragraph);
         section.AddPage(page);
         return section;
     }

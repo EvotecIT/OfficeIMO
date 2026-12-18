@@ -67,8 +67,8 @@ public sealed class CabinetWriterTests {
         var section = OneNoteSection.Create().Name("Notes");
         var page = new OneNotePage { Title = "Compressed" };
         var outline = new OneNoteOutline();
-        outline.Children.Add(new OneNoteParagraph { Runs = { new OneNoteTextRun { Text = string.Concat(Enumerable.Repeat("repeated text ", 2_000)) } } });
-        page.Outlines.Add(outline);
+        outline.AddChild(new OneNoteParagraph().Run(new OneNoteTextRun { Text = string.Concat(Enumerable.Repeat("repeated text ", 2_000)) }));
+        page.AddOutline(outline);
         section.AddPage(page);
         notebook.AddSection(section);
 

@@ -41,8 +41,8 @@ using OneNoteSection section = OneNoteSection.Load("Projects.one");
 OneNotePage page = section.Pages[0];
 
 var paragraph = new OneNoteParagraph();
-paragraph.Runs.Add(new OneNoteTextRun { Text = "Added offline by OfficeIMO" });
-page.DirectContent.Add(paragraph);
+paragraph.AddRun(new OneNoteTextRun { Text = "Added offline by OfficeIMO" });
+page.AddDirectContent(paragraph);
 
 section.Save("Projects-updated.one");
 ```
@@ -54,10 +54,10 @@ using var section = OneNoteSection.Create("Planning.one");
 section.Name = "Planning";
 var page = new OneNotePage { Title = "Release checklist" };
 var item = new OneNoteParagraph {
-    List = new OneNoteListInfo { Ordered = false, Level = 0 }
+    List = new OneNoteListFormat { Ordered = false, Level = 0 }
 };
-item.Runs.Add(new OneNoteTextRun { Text = "Validate the packaged artifact" });
-page.DirectContent.Add(item);
+item.AddRun(new OneNoteTextRun { Text = "Validate the packaged artifact" });
+page.AddDirectContent(item);
 section.AddPage(page);
 
 section.Save();
@@ -138,14 +138,14 @@ stroke.AddPoint(0.1, 0.2, 0.4)
       .AddPoint(0.8, 0.5, 1.0)
       .AddPoint(1.6, 0.25, 0.6);
 ink.Ink.Add(stroke);
-page.DirectContent.Add(ink);
+page.AddDirectContent(ink);
 
 var equation = OfficeMath.Fraction(
     OfficeMath.Row(OfficeMath.Identifier("x"), OfficeMath.Operator("+"), OfficeMath.Number("1")),
     OfficeMath.Radical(OfficeMath.Identifier("y")));
 var mathParagraph = new OneNoteParagraph();
 mathParagraph.AddMath(equation);
-page.DirectContent.Add(mathParagraph);
+page.AddDirectContent(mathParagraph);
 ```
 
 The writer emits native stroke, pressure, pen-style, transparency, language, and handwriting-recognition objects. Loaded nested ink containers and unsupported packet dimensions are retained exactly while unchanged; edited supported strokes are re-encoded without applying native container scaling twice. Drawing owns highlighter effective opacity, so rendering and native transparency use the same visual result. When direct ink also contains undecodable strokes, its preserved native bounding box is retained and unioned with authored strokes; writing fails closed if that complete bound is unavailable. An edit that would relocate undecodable nested ink also fails closed. Structured math remains editable and can be projected to MathML, LaTeX, plain text, or the shared Drawing renderer. Native descriptor character fields reject multi-character or surrogate values rather than truncating them. A standalone `OneNoteMath` is an authoring convenience; its native canonical read shape is a paragraph containing one inline math run.
@@ -227,7 +227,7 @@ These fail-closed boundaries distinguish preservation from authoring support.
 
 Conflict and version-history object spaces are traversed once per section. Repeated or cyclic references in malformed page graphs are pruned to a bounded spanning tree so the loaded model remains safe to convert and rewrite.
 
-Before writing or projecting, caller-created section-group, conflict/version, and nested-content relationships are checked for cycles, shared instances, and excessive depth. `MaxSectionGroupDepth` defaults to 32; `MaxPageRelationshipDepth` and `MaxContentDepth` default to 128. Writer and Markdown options accept values up to the hard safety ceiling of 256, and configured writer bounds are propagated into read-back validation. Direct Markdown, HTML, and PDF conversion validates conflict/version branches only when requested; Reader validates them unconditionally because it reports their counts in metadata. The required `Open Notebook.onetoc2` filename is reserved when section-group directories are allocated. Native list levels are limited to 0 through `OneNoteListInfo.MaxLevel` (254); the shared Markdown projection clamps out-of-range caller values to that representable range so Markdown, HTML, PDF, and Reader conversion cannot allocate arbitrary indentation.
+Before writing or projecting, caller-created section-group, conflict/version, and nested-content relationships are checked for cycles, shared instances, and excessive depth. `MaxSectionGroupDepth` defaults to 32; `MaxPageRelationshipDepth` and `MaxContentDepth` default to 128. Writer and Markdown options accept values up to the hard safety ceiling of 256, and configured writer bounds are propagated into read-back validation. Direct Markdown, HTML, and PDF conversion validates conflict/version branches only when requested; Reader validates them unconditionally because it reports their counts in metadata. The required `Open Notebook.onetoc2` filename is reserved when section-group directories are allocated. Native list levels are limited to 0 through `OneNoteListFormat.MaxLevel` (254); the shared Markdown projection clamps out-of-range caller values to that representable range so Markdown, HTML, PDF, and Reader conversion cannot allocate arbitrary indentation.
 
 `OneNoteSaveOptions.ValidateRoundTrip` is enabled by default. Section writes, including sections emitted inside `.onepkg`, are read back before bytes are returned. Validation covers page identity, order, conflict/version relationships, titles and core page metadata, outline and table hierarchy, rich-text run boundaries and formatting, and supported layout, media, and math metadata. It checks binary payload availability and known lengths. The external fixture tests compare SHA-256 hashes of resolved current-page payloads after a native edit and save.
 
