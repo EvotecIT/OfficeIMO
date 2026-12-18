@@ -183,9 +183,13 @@ byte[] bytes = doc.ToBytes();
 
 - The document type is `{Format}Document` in every format: `WordDocument`, `ExcelDocument`, `PowerPointDocument`, `PdfDocument`, `MarkdownDocument`, `VisioDocument`, `ProjectDocument`, `RtfDocument`, `EpubDocument`, `JupyterDocument`. `OneNoteNotebook` and `EmailMailbox` follow the same shape.
 - `Create(options)`, `Create(path, options)` and `Create(stream, options)` take no cancellation token. Format parameters such as title, language, version, page size or product ID live on the options.
+- Every `Create` overload takes the format's `{Format}CreateOptions` as its last parameter, also when the format has nothing to choose yet, so a setting can be added later without another overload. There is no parameterless `Create()` next to it. Create options derive from `OfficeCreateOptions` only when the document honors its `PersistenceMode`; a format that cannot save on dispose does not inherit a setting it would ignore.
 - A factory that binds a path also accepts a stream with the same creation options. A bound stream stays open and supports replacing the complete document. For a one-time export to a non-seekable destination, use the format's `Save(stream)` where supported. Content-only factories, such as MHTML creation from HTML text, have no path to bind.
-- `Load` has one overload per source: path, `Stream`, and at most one in-memory overload, `Load(ReadOnlyMemory<byte> bytes, options = null, cancellationToken = default)`; `byte[]` converts to it implicitly. `LoadAsync` covers path and stream. Text formats add `Parse(string text, options = null, cancellationToken = default)`.
+- `Load` has one overload per source: path, `Stream`, and at most one in-memory overload, `Load(ReadOnlyMemory<byte> bytes, options = null, cancellationToken = default)`; `byte[]` converts to it implicitly. `LoadAsync` covers path and stream. Text formats add `Parse(string text, options = null, cancellationToken = default)`. There is no `Uri` overload: download the file first and load the stream or bytes, so the network policy (hosts, proxies, credentials, private addresses) stays with the caller.
 - `Save`, `SaveAsync` and `ToBytes` write the document's own format. Conversions use `To{Target}` and `SaveAs{Target}` (see [Conversion](#conversion)).
+- Every public `Save` and `SaveAsync` returns `OfficeConversionReport` or a type derived from it, including saves of a payload taken out of a document (an image, an embedded file, a VBA project), a raster, and settings or run logs stored as JSON.
+- An operation on an existing document takes the open document, never the file's bytes, path or stream together with a second load options object: `pdf.Proof.CompareVisual(other)`, not `Compare(bytes, otherBytes, options, readOptions, otherReadOptions)`. The document already carries the options it was loaded with. Methods that produce a new document from a result, such as `ToDocument(loadOptions)`, keep their load options.
+- Streaming writers and readers are created on the document type: `{Format}Document.CreateWriter(path or stream, {Format}WriterOptions? options = null)` and `{Format}Document.OpenReader(path or stream, {Format}ReaderOptions? options = null, cancellationToken)`. `LeaveOpen`, `Theme`, buffer size, append mode and the file format variant are properties of the options, never extra parameters. A type that writes several container formats keeps the format as an argument (`ArchiveWriter.Create(stream, ArchiveFormat.Zip, options)`).
 - The cancellation token is always the last argument of the call and never a property of an options object, because options are reused between calls and a token belongs to one.
 - A public method that returns `Task` or `ValueTask` ends in `Async`, so a call that has to be awaited never looks like its synchronous counterpart.
 - Document types have no public constructors; `Create`, `Load` and `Parse` are the entry points.
@@ -197,7 +201,7 @@ byte[] bytes = doc.ToBytes();
 
 ### Options
 
-- Options are `{Format}CreateOptions`, `{Format}LoadOptions` and `{Format}SaveOptions`. Conversions use `{Source}{Target}ExportOptions` (`WordPdfExportOptions`).
+- Options are `{Format}CreateOptions`, `{Format}LoadOptions` and `{Format}SaveOptions`. Conversions use `{Source}{Target}ExportOptions` (`WordPdfExportOptions`). Streaming reader and writer objects use `{Format}ReaderOptions` and `{Format}WriterOptions`. Loading text through `Parse` uses the same `{Format}LoadOptions` as `Load`; there are no `Read`, `Open`, `Parse` or `Parser` options for a document load. Options for one method of a type are named `{Type}{Operation}Options` (`EmailStoreItemReadOptions`).
 - Options types have a parameterless constructor and settable properties. There are no constructor-only or `init`-only options, and no static `Default` instance to share.
 - An options type may group related settings in a nested options object (`HtmlLoadOptions.NormalizationOptions`, `OfficeImageExportOptions.RasterEncoding`). There is no options class whose only job is to wrap another.
 - Every load options type is bounded by default. Where the normal defaults allow more than is safe for files from outside, such as following external content or reading larger inputs, the type also has a static `UntrustedDefaults` with tighter settings.
@@ -239,7 +243,7 @@ doc.AddChart(OfficeChartType.ColumnClustered,
 The object model keeps the whole workbook editable until `Save()`. Very large exports use an explicit streaming writer instead, which writes rows as they arrive and returns no live table:
 
 ```csharp
-using var writer = ExcelDocument.CreateWriter("Big.xlsx", theme: OfficeTheme.Modern);
+using var writer = ExcelDocument.CreateWriter("Big.xlsx", new ExcelWriterOptions { Theme = OfficeTheme.Modern });
 writer.WriteTable("Events", events);   // IEnumerable<T>, bounded memory; WriteTableAsync takes IAsyncEnumerable<T>
 ```
 
@@ -259,6 +263,7 @@ Two forms, the same in every format, always called on the source document:
 - `To{Target}` and `Load` return the plain value and deliver the report through `OnReport`. No public method has an `out OfficeConversionReport` parameter. Async forms (`To{Target}Async`) return `Task<OfficeConversionResult<T>>`, which carries the value and the report, and do not call `OnReport`.
 - `ToHtml()` returns a string. HTML is the one target whose model users rarely want; `HtmlConversionDocument.Parse(html).Document` gives the DOM when needed.
 - Text serializers that are not conversions to another document keep their own names: `BibliographyDocument.ToText(options)` writes the citation style the options select, and `ProjectDocument.ToXml(options)` returns MSPDI XML.
+- What `To{Format}` returns depends on the target, by one rule. When OfficeIMO has a document model for the target, `To{Format}` returns that model (`ToWord()`, `ToMarkdown()`, `ToPdf()`, `ToExcel()`). When the target is text that users rarely edit as a model, it returns the text (`ToHtml()`, `ToSvg()`). When the target is the document's own file format and that format is text, it returns the text in that format (`AdfDocument.ToJson()`, `ProjectDocument.ToXml()`); binary formats return their own file through `ToBytes()`. `ToJson()` on a data document that is not itself JSON follows [Results and diagnostics](#results-and-diagnostics).
 - Structured data converts through `DataConversion.Convert(input, source, output, target)` in `OfficeIMO.Data.Conversions`, the hub described under [Packages](#packages); the path-based `Convert` stays there because the hub sits below `OfficeConverter`.
 
 ### Images
