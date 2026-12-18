@@ -125,7 +125,7 @@ public sealed class CslPageRangeContractTests {
             (format == null ? string.Empty : " page-range-format=\"" + format + "\"") + ">" + locale +
             "<citation><layout>" + element + "</layout></citation></style>");
         var citation = new CslCitation("c");
-        citation.Items.Add(new CslCitationItem("a"));
+        citation.AddItem(new CslCitationItem("a"));
         return new CslProcessor(data, style, new CslRenderOptions { OutputFormat = output }).Render(new[] { citation }).Citations.Single().Content;
     }
 }

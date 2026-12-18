@@ -47,18 +47,78 @@ public sealed class BibliographyItem {
     public string? Language { get; set; }
     /// <summary>Resource URL.</summary>
     public string? Url { get; set; }
+    private readonly List<BibliographyContributor> _contributors = new List<BibliographyContributor>();
+    private readonly List<BibliographyDate> _dates = new List<BibliographyDate>();
+    private readonly List<BibliographyIdentifier> _identifiers = new List<BibliographyIdentifier>();
+    private List<string> _keywords = new List<string>();
+    private List<string> _notes = new List<string>();
+    private readonly List<BibliographyNativeField> _nativeFields = new List<BibliographyNativeField>();
+
     /// <summary>Contributors in source order.</summary>
-    public IList<BibliographyContributor> Contributors { get; } = new List<BibliographyContributor>();
+    public IReadOnlyList<BibliographyContributor> Contributors => _contributors;
     /// <summary>Dates in source order.</summary>
-    public IList<BibliographyDate> Dates { get; } = new List<BibliographyDate>();
+    public IReadOnlyList<BibliographyDate> Dates => _dates;
     /// <summary>Typed identifiers in source order.</summary>
-    public IList<BibliographyIdentifier> Identifiers { get; } = new List<BibliographyIdentifier>();
-    /// <summary>Keywords in source order.</summary>
-    public IList<string> Keywords { get; } = new List<string>();
-    /// <summary>Notes in source order.</summary>
-    public IList<string> Notes { get; } = new List<string>();
+    public IReadOnlyList<BibliographyIdentifier> Identifiers => _identifiers;
+    /// <summary>Keywords in source order. Setting the property copies the values.</summary>
+    public IReadOnlyList<string> Keywords {
+        get => _keywords;
+        set => _keywords = new List<string>(BibliographyChildList.CopyValues(value, nameof(value)));
+    }
+    /// <summary>Notes in source order. Setting the property copies the values.</summary>
+    public IReadOnlyList<string> Notes {
+        get => _notes;
+        set => _notes = new List<string>(BibliographyChildList.CopyValues(value, nameof(value)));
+    }
     /// <summary>Unknown or not-yet-typed native fields in source order.</summary>
-    public IList<BibliographyNativeField> NativeFields { get; } = new List<BibliographyNativeField>();
+    public IReadOnlyList<BibliographyNativeField> NativeFields => _nativeFields;
+
+    internal List<string> KeywordList => _keywords;
+    internal List<string> NoteList => _notes;
+    internal List<BibliographyContributor> ContributorList => _contributors;
+    internal List<BibliographyDate> DateList => _dates;
+    internal List<BibliographyIdentifier> IdentifierList => _identifiers;
+    internal List<BibliographyNativeField> NativeFieldList => _nativeFields;
+
+    /// <summary>Adds a contributor at the end, or at <paramref name="index"/>.</summary>
+    /// <param name="contributor">The contributor to add.</param>
+    /// <param name="index">Zero-based position, or null to append.</param>
+    /// <returns>The added contributor.</returns>
+    [PowerForge.Fluent.FluentMutator("Contributor")]
+    public BibliographyContributor AddContributor(BibliographyContributor contributor, int? index = null) => BibliographyChildList.Add(_contributors, contributor, index, nameof(contributor));
+    /// <summary>Removes a contributor.</summary>
+    /// <returns>True when the contributor was found and removed.</returns>
+    public bool RemoveContributor(BibliographyContributor contributor) => BibliographyChildList.Remove(_contributors, contributor, nameof(contributor));
+
+    /// <summary>Adds a date at the end, or at <paramref name="index"/>.</summary>
+    /// <param name="date">The date to add.</param>
+    /// <param name="index">Zero-based position, or null to append.</param>
+    /// <returns>The added date.</returns>
+    [PowerForge.Fluent.FluentMutator("Date")]
+    public BibliographyDate AddDate(BibliographyDate date, int? index = null) => BibliographyChildList.Add(_dates, date, index, nameof(date));
+    /// <summary>Removes a date.</summary>
+    /// <returns>True when the date was found and removed.</returns>
+    public bool RemoveDate(BibliographyDate date) => BibliographyChildList.Remove(_dates, date, nameof(date));
+
+    /// <summary>Adds an identifier at the end, or at <paramref name="index"/>, keeping any other identifier with the same scheme.</summary>
+    /// <param name="identifier">The identifier to add.</param>
+    /// <param name="index">Zero-based position, or null to append.</param>
+    /// <returns>The added identifier.</returns>
+    [PowerForge.Fluent.FluentMutator("Identifier")]
+    public BibliographyIdentifier AddIdentifier(BibliographyIdentifier identifier, int? index = null) => BibliographyChildList.Add(_identifiers, identifier, index, nameof(identifier));
+    /// <summary>Removes an identifier.</summary>
+    /// <returns>True when the identifier was found and removed.</returns>
+    public bool RemoveIdentifier(BibliographyIdentifier identifier) => BibliographyChildList.Remove(_identifiers, identifier, nameof(identifier));
+
+    /// <summary>Adds a native field at the end, or at <paramref name="index"/>.</summary>
+    /// <param name="field">The native field to add.</param>
+    /// <param name="index">Zero-based position, or null to append.</param>
+    /// <returns>The added field.</returns>
+    [PowerForge.Fluent.FluentMutator("NativeField")]
+    public BibliographyNativeField AddNativeField(BibliographyNativeField field, int? index = null) => BibliographyChildList.Add(_nativeFields, field, index, nameof(field));
+    /// <summary>Removes a native field.</summary>
+    /// <returns>True when the field was found and removed.</returns>
+    public bool RemoveNativeField(BibliographyNativeField field) => BibliographyChildList.Remove(_nativeFields, field, nameof(field));
 
     /// <summary>Gets the first identifier matching a scheme, ignoring case.</summary>
     public string? GetIdentifier(string scheme) {
@@ -72,9 +132,9 @@ public sealed class BibliographyItem {
         string normalizedScheme = scheme.Trim();
         BibliographyIdentifier? existing = Identifiers.FirstOrDefault(identifier => string.Equals(identifier.Scheme, normalizedScheme, StringComparison.OrdinalIgnoreCase));
         if (string.IsNullOrWhiteSpace(value)) {
-            if (existing != null) Identifiers.Remove(existing);
+            if (existing != null) _identifiers.Remove(existing);
         } else if (existing == null) {
-            Identifiers.Add(new BibliographyIdentifier(normalizedScheme, value!));
+            _identifiers.Add(new BibliographyIdentifier(normalizedScheme, value!));
         } else {
             existing!.Value = value!;
         }

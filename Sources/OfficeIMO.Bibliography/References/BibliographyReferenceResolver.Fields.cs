@@ -39,8 +39,8 @@ internal sealed partial class BibliographyReferenceResolver {
         MergeContributors(reference, overwrite);
         MergeDates(reference, overwrite);
         MergeIdentifiers(reference, overwrite);
-        MergeStrings(reference, "keywords", child.Keywords, parent.Keywords, overwrite);
-        MergeStrings(reference, "notes", child.Notes, parent.Notes, overwrite);
+        MergeStrings(reference, "keywords", child.KeywordList, parent.KeywordList, overwrite);
+        MergeStrings(reference, "notes", child.NoteList, parent.NoteList, overwrite);
         MergeNativeFields(reference, overwrite, containerTitle);
     }
 
@@ -52,19 +52,19 @@ internal sealed partial class BibliographyReferenceResolver {
 
     private void MergeContributors(Reference reference, bool overwrite) {
         BibliographyItem child = _items[reference.Child], parent = _items[reference.Parent];
-        foreach (IGrouping<BibliographyContributorRole, BibliographyContributor> group in parent.Contributors.GroupBy(contributor => contributor.Role)) {
+        foreach (IGrouping<BibliographyContributorRole, BibliographyContributor> group in parent.ContributorList.GroupBy(contributor => contributor.Role)) {
             _cancellationToken.ThrowIfCancellationRequested();
-            if (!overwrite && child.Contributors.Any(contributor => contributor.Role == group.Key)) continue;
-            for (int index = child.Contributors.Count - 1; index >= 0; index--) {
+            if (!overwrite && child.ContributorList.Any(contributor => contributor.Role == group.Key)) continue;
+            for (int index = child.ContributorList.Count - 1; index >= 0; index--) {
                 _cancellationToken.ThrowIfCancellationRequested();
-                BibliographyContributor contributor = child.Contributors[index];
+                BibliographyContributor contributor = child.ContributorList[index];
                 if (contributor.Role != group.Key) continue;
                 child.TaggedContributorTags.Remove(contributor);
-                child.Contributors.RemoveAt(index);
+                child.ContributorList.RemoveAt(index);
             }
             foreach (BibliographyContributor contributor in group) {
                 BibliographyContributor copy = _copy.Contributor(contributor);
-                child.Contributors.Add(copy);
+                child.ContributorList.Add(copy);
                 if (parent.TaggedContributorTags.TryGetValue(contributor, out string? tag)) child.TaggedContributorTags[copy] = _copy.Value(tag)!;
             }
             string field = "contributors." + group.Key.ToString().ToLowerInvariant();
@@ -74,19 +74,19 @@ internal sealed partial class BibliographyReferenceResolver {
 
     private void MergeDates(Reference reference, bool overwrite) {
         BibliographyItem child = _items[reference.Child], parent = _items[reference.Parent];
-        foreach (IGrouping<BibliographyDateRole, BibliographyDate> group in parent.Dates.GroupBy(date => date.Role)) {
+        foreach (IGrouping<BibliographyDateRole, BibliographyDate> group in parent.DateList.GroupBy(date => date.Role)) {
             _cancellationToken.ThrowIfCancellationRequested();
-            if (!overwrite && child.Dates.Any(date => date.Role == group.Key)) continue;
-            for (int index = child.Dates.Count - 1; index >= 0; index--) {
+            if (!overwrite && child.DateList.Any(date => date.Role == group.Key)) continue;
+            for (int index = child.DateList.Count - 1; index >= 0; index--) {
                 _cancellationToken.ThrowIfCancellationRequested();
-                BibliographyDate date = child.Dates[index];
+                BibliographyDate date = child.DateList[index];
                 if (date.Role != group.Key) continue;
                 child.TaggedDateTags.Remove(date);
-                child.Dates.RemoveAt(index);
+                child.DateList.RemoveAt(index);
             }
             foreach (BibliographyDate date in group) {
                 BibliographyDate copy = _copy.Date(date);
-                child.Dates.Add(copy);
+                child.DateList.Add(copy);
                 if (parent.TaggedDateTags.TryGetValue(date, out string? tag)) child.TaggedDateTags[copy] = _copy.Value(tag)!;
             }
             if (group.Key == BibliographyDateRole.Issued) child.BibMonthWasNumeric = parent.BibMonthWasNumeric;
@@ -97,19 +97,19 @@ internal sealed partial class BibliographyReferenceResolver {
 
     private void MergeIdentifiers(Reference reference, bool overwrite) {
         BibliographyItem child = _items[reference.Child], parent = _items[reference.Parent];
-        foreach (IGrouping<string, BibliographyIdentifier> group in parent.Identifiers.GroupBy(identifier => identifier.Scheme, StringComparer.OrdinalIgnoreCase)) {
+        foreach (IGrouping<string, BibliographyIdentifier> group in parent.IdentifierList.GroupBy(identifier => identifier.Scheme, StringComparer.OrdinalIgnoreCase)) {
             _cancellationToken.ThrowIfCancellationRequested();
-            if (!overwrite && child.Identifiers.Any(identifier => string.Equals(identifier.Scheme, group.Key, StringComparison.OrdinalIgnoreCase))) continue;
-            for (int index = child.Identifiers.Count - 1; index >= 0; index--) {
+            if (!overwrite && child.IdentifierList.Any(identifier => string.Equals(identifier.Scheme, group.Key, StringComparison.OrdinalIgnoreCase))) continue;
+            for (int index = child.IdentifierList.Count - 1; index >= 0; index--) {
                 _cancellationToken.ThrowIfCancellationRequested();
-                BibliographyIdentifier identifier = child.Identifiers[index];
+                BibliographyIdentifier identifier = child.IdentifierList[index];
                 if (!string.Equals(identifier.Scheme, group.Key, StringComparison.OrdinalIgnoreCase)) continue;
                 child.TaggedIdentifierTags.Remove(identifier);
-                child.Identifiers.RemoveAt(index);
+                child.IdentifierList.RemoveAt(index);
             }
             foreach (BibliographyIdentifier identifier in group) {
                 BibliographyIdentifier copy = _copy.Identifier(identifier);
-                child.Identifiers.Add(copy);
+                child.IdentifierList.Add(copy);
                 if (parent.TaggedIdentifierTags.TryGetValue(identifier, out string? tag)) child.TaggedIdentifierTags[copy] = _copy.Value(tag)!;
             }
             string field = "identifiers." + group.Key.ToLowerInvariant();
@@ -128,7 +128,7 @@ internal sealed partial class BibliographyReferenceResolver {
     private void MergeNativeFields(Reference reference, bool overwrite, bool containerTitle) {
         BibliographyItem child = _items[reference.Child], parent = _items[reference.Parent];
         var groups = new List<IGrouping<string, BibliographyNativeField>>();
-        foreach (IGrouping<string, BibliographyNativeField> group in parent.NativeFields.GroupBy(NativeKey, StringComparer.Ordinal)) {
+        foreach (IGrouping<string, BibliographyNativeField> group in parent.NativeFieldList.GroupBy(NativeKey, StringComparer.Ordinal)) {
             _cancellationToken.ThrowIfCancellationRequested();
             BibliographyNativeField first = group.First();
             if (IsBib(first.Format) && (ControlFields.Contains(first.Name) || containerTitle &&
@@ -138,7 +138,7 @@ internal sealed partial class BibliographyReferenceResolver {
         }
 
         var childKeys = new HashSet<string>(StringComparer.Ordinal);
-        foreach (BibliographyNativeField field in child.NativeFields) {
+        foreach (BibliographyNativeField field in child.NativeFieldList) {
             _cancellationToken.ThrowIfCancellationRequested();
             childKeys.Add(NativeKey(field));
         }
@@ -146,22 +146,22 @@ internal sealed partial class BibliographyReferenceResolver {
         if (overwrite) {
             var replacedKeys = new HashSet<string>(groups.Select(group => group.Key), StringComparer.Ordinal);
             int retained = 0;
-            for (int index = 0; index < child.NativeFields.Count; index++) {
+            for (int index = 0; index < child.NativeFieldList.Count; index++) {
                 _cancellationToken.ThrowIfCancellationRequested();
-                BibliographyNativeField field = child.NativeFields[index];
+                BibliographyNativeField field = child.NativeFieldList[index];
                 if (replacedKeys.Contains(NativeKey(field))) {
                     if (ReferenceEquals(child.NbibTypeBinding, field)) child.NbibTypeBinding = null;
                     continue;
                 }
-                child.NativeFields[retained++] = field;
+                child.NativeFieldList[retained++] = field;
             }
-            while (child.NativeFields.Count > retained) child.NativeFields.RemoveAt(child.NativeFields.Count - 1);
+            while (child.NativeFieldList.Count > retained) child.NativeFieldList.RemoveAt(child.NativeFieldList.Count - 1);
         }
 
         foreach (IGrouping<string, BibliographyNativeField> group in groups) {
             _cancellationToken.ThrowIfCancellationRequested();
             if (!overwrite && childKeys.Contains(group.Key)) continue;
-            foreach (BibliographyNativeField field in group) child.NativeFields.Add(_copy.Field(field));
+            foreach (BibliographyNativeField field in group) child.NativeFieldList.Add(_copy.Field(field));
             string name = "native." + group.Key;
             Record(reference, name, name);
         }

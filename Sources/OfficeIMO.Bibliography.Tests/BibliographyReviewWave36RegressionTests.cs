@@ -6,8 +6,8 @@ public sealed class BibliographyReviewWave36RegressionTests {
     [InlineData(BibliographyFormat.BibLatex)]
     public void Normalized_Bib_keys_remain_unique_and_are_reported(BibliographyFormat format) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
-        document.Items.Add(new BibliographyItem { Key = "a b", Type = BibliographyItemType.Book, Title = "First" });
-        document.Items.Add(new BibliographyItem { Key = "a_b", Type = BibliographyItemType.Book, Title = "Second" });
+        document.AddItem(new BibliographyItem { Key = "a b", Type = BibliographyItemType.Book, Title = "First" });
+        document.AddItem(new BibliographyItem { Key = "a_b", Type = BibliographyItemType.Book, Title = "Second" });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
         BibliographyDocument reopened = BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = format });
@@ -37,8 +37,8 @@ public sealed class BibliographyReviewWave36RegressionTests {
         }
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "name", Type = BibliographyItemType.Book };
-        item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, name));
-        document.Items.Add(item);
+        item.AddContributor(new BibliographyContributor(BibliographyContributorRole.Author, name));
+        document.AddItem(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -88,7 +88,7 @@ public sealed class BibliographyReviewWave36RegressionTests {
     [Fact]
     public void CSL_conversion_reopens_unknown_native_types_without_loss() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.Ris });
-        document.Items.Add(new BibliographyItem { Key = "custom", Type = BibliographyItemType.Unknown, NativeType = "custom-article", Title = "Title" });
+        document.AddItem(new BibliographyItem { Key = "custom", Type = BibliographyItemType.Unknown, NativeType = "custom-article", Title = "Title" });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Format = BibliographyFormat.CslJson, Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }).Items);

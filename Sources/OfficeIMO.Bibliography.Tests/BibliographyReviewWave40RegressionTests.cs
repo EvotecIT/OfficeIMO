@@ -4,7 +4,7 @@ public sealed class BibliographyReviewWave40RegressionTests {
     [Fact]
     public void Recognized_CSL_native_type_cannot_retype_an_unknown_item_during_strict_reopen() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
-        document.Items.Add(new BibliographyItem { Key = "x", Type = BibliographyItemType.Unknown, NativeType = "article-journal" });
+        document.AddItem(new BibliographyItem { Key = "x", Type = BibliographyItemType.Unknown, NativeType = "article-journal" });
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -16,7 +16,7 @@ public sealed class BibliographyReviewWave40RegressionTests {
     public void Additional_EndNote_record_attribute_carriers_are_diagnosed_and_omitted() {
         const string source = "<xml><records><record first=\"1\"><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type></record></records></xml>";
         BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
-        document.Items[0].NativeFields.Add(new BibliographyNativeField(BibliographyFormat.EndNoteXml, "@record-attributes", "<record second=\"2\" />"));
+        document.Items[0].AddNativeField(new BibliographyNativeField(BibliographyFormat.EndNoteXml, "@record-attributes", "<record second=\"2\" />"));
 
         BibliographyWriteResult permissive = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
         BibliographyConversionLossException strict = Assert.Throws<BibliographyConversionLossException>(() =>
@@ -66,10 +66,10 @@ public sealed class BibliographyReviewWave40RegressionTests {
         switch (container) {
             case "titles": item.Title = null; item.ContainerTitle = null; item.CollectionTitle = null; break;
             case "periodical": item.ContainerTitle = null; break;
-            case "contributors": item.Contributors.Clear(); break;
-            case "dates": item.Dates.Clear(); break;
+            case "contributors": foreach (BibliographyContributor contributor in item.Contributors.ToArray()) item.RemoveContributor(contributor); break;
+            case "dates": foreach (BibliographyDate date in item.Dates.ToArray()) item.RemoveDate(date); break;
             case "urls": item.Url = null; break;
-            case "keywords": item.Keywords.Clear(); break;
+            case "keywords": item.Keywords = Array.Empty<string>(); break;
             default: throw new ArgumentOutOfRangeException(nameof(container));
         }
     }

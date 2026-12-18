@@ -7,7 +7,7 @@ public sealed class BibliographyReviewWave59RegressionTests {
     [InlineData(BibliographyFormat.BibLatex)]
     public void Bib_keyword_wrappers_diagnose_terminal_backslash_normalization(BibliographyFormat format) {
         BibliographyDocument document = CreateBibDocument(format);
-        document.Items[0].Keywords.Add("alpha,beta\\");
+        document.Items[0].Keywords = document.Items[0].Keywords.Append("alpha,beta\\").ToArray();
 
         BibliographyConversionLossException strict = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -20,7 +20,7 @@ public sealed class BibliographyReviewWave59RegressionTests {
     [InlineData("records-element")]
     public void EndNote_extension_elements_diagnose_literal_attribute_whitespace(string kind) {
         BibliographyDocument document = CreateEndNoteDocument();
-        document.NativeEntries.Add(new BibliographyNativeEntry(BibliographyFormat.EndNoteXml, kind, "<extra label=\"A\tB\"/>", "extra"));
+        document.AddNativeEntry(new BibliographyNativeEntry(BibliographyFormat.EndNoteXml, kind, "<extra label=\"A\tB\"/>", "extra"));
 
         BibliographyConversionLossException strict = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -36,7 +36,7 @@ public sealed class BibliographyReviewWave59RegressionTests {
         BibliographyDocument document = CreateEndNoteDocument();
         var field = new BibliographyNativeField(BibliographyFormat.EndNoteXml, "custom", originalValue, "<custom>" + originalValue + "</custom>");
         field.Value = "edited";
-        document.Items[0].NativeFields.Add(field);
+        document.Items[0].AddNativeField(field);
         using var cancellation = new CancellationTokenSource();
         var cancellationThread = new Thread(() => { Thread.Sleep(1); cancellation.Cancel(); });
         cancellationThread.Start();
@@ -61,8 +61,8 @@ public sealed class BibliographyReviewWave59RegressionTests {
     public void EndNote_attribute_carriers_require_the_owner_name_and_attributes_only(string owner, string carrierName, string diagnosticCode) {
         BibliographyDocument document = CreateEndNoteDocument();
         string carrier = "<" + carrierName + " custom=\"kept\"><lost/></" + carrierName + ">";
-        if (owner == "@record-attributes") document.Items[0].NativeFields.Add(new BibliographyNativeField(BibliographyFormat.EndNoteXml, owner, carrier));
-        else document.NativeEntries.Add(new BibliographyNativeEntry(BibliographyFormat.EndNoteXml, "attributes", carrier, owner));
+        if (owner == "@record-attributes") document.Items[0].AddNativeField(new BibliographyNativeField(BibliographyFormat.EndNoteXml, owner, carrier));
+        else document.AddNativeEntry(new BibliographyNativeEntry(BibliographyFormat.EndNoteXml, "attributes", carrier, owner));
 
         BibliographyWriteResult permissive = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
         BibliographyConversionLossException strict = Assert.Throws<BibliographyConversionLossException>(() =>
@@ -81,8 +81,8 @@ public sealed class BibliographyReviewWave59RegressionTests {
         BibliographyDocument document = CreateEndNoteDocument();
         string carrierName = owner == "@record-attributes" ? "record" : owner;
         string carrier = "<" + carrierName + " custom=\"kept\"/>";
-        if (owner == "@record-attributes") document.Items[0].NativeFields.Add(new BibliographyNativeField(BibliographyFormat.EndNoteXml, owner, carrier));
-        else document.NativeEntries.Add(new BibliographyNativeEntry(BibliographyFormat.EndNoteXml, "attributes", carrier, owner));
+        if (owner == "@record-attributes") document.Items[0].AddNativeField(new BibliographyNativeField(BibliographyFormat.EndNoteXml, owner, carrier));
+        else document.AddNativeEntry(new BibliographyNativeEntry(BibliographyFormat.EndNoteXml, "attributes", carrier, owner));
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
 
@@ -91,13 +91,13 @@ public sealed class BibliographyReviewWave59RegressionTests {
 
     private static BibliographyDocument CreateBibDocument(BibliographyFormat format) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
-        document.Items.Add(new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Title" });
+        document.AddItem(new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Title" });
         return document;
     }
 
     private static BibliographyDocument CreateEndNoteDocument() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.EndNoteXml });
-        document.Items.Add(new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Title" });
+        document.AddItem(new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Title" });
         return document;
     }
 }

@@ -5,7 +5,7 @@ public sealed class CslDocumentFlowTests {
     private static BibliographyDocument Data(string json) => BibliographyDocument.Parse(json, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
     private static CslCitation Citation(params string[] keys) {
         var cite = new CslCitation("cluster");
-        foreach (string key in keys) cite.Items.Add(new CslCitationItem(key));
+        foreach (string key in keys) cite.AddItem(new CslCitationItem(key));
         return cite;
     }
 
@@ -91,7 +91,7 @@ public sealed class CslDocumentFlowTests {
         BibliographyDocument data = Data("[{\"id\":\"a\",\"type\":\"book\"},{\"id\":\"b\",\"type\":\"book\"}]");
         CslStyle style = CslStyle.Parse(Header.Replace("in-text", "note") + "<citation><layout delimiter=\"; \"><choose><if position=\"ibid-with-locator\"><text value=\"changed\"/></if><else-if position=\"ibid\"><text value=\"ibid\"/></else-if><else><text value=\"full\"/></else></choose><text variable=\"first-reference-note-number\" prefix=\"@\"/></layout></citation></style>");
         CslCitation first = Citation("a"); first.NoteIndex = 1;
-        CslCitation second = new CslCitation("second") { NoteIndex = 2 }; second.Items.Add(new CslCitationItem("a")); second.Items.Add(new CslCitationItem("a") { Locator = "15" }); second.Items.Add(new CslCitationItem("b"));
+        CslCitation second = new CslCitation("second") { NoteIndex = 2 }; second.AddItem(new CslCitationItem("a")); second.AddItem(new CslCitationItem("a") { Locator = "15" }); second.AddItem(new CslCitationItem("b"));
         Assert.Equal(new[] { "Full", "Ibid@1; changed@1; full" }, new CslProcessor(data, style).Render(new[] { first, second }).Citations.Select(entry => entry.Content));
     }
 }

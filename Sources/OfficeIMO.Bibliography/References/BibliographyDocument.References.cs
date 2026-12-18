@@ -11,8 +11,8 @@ public sealed partial class BibliographyDocument {
     internal BibliographyDocument(BibliographyDocument source, IList<BibliographyItem> items, IList<BibliographyNativeEntry> entries,
         CancellationToken cancellationToken) {
         SourceFormat = source.SourceFormat;
-        Items = items;
-        NativeEntries = entries;
+        _items.AddRange(items);
+        _nativeEntries.AddRange(entries);
         Diagnostics = Array.AsReadOnly(source.Diagnostics.ToArray());
         CslJsonSingleObjectRoot = source.CslJsonSingleObjectRoot;
         EndNoteRecordsRoot = source.EndNoteRecordsRoot;

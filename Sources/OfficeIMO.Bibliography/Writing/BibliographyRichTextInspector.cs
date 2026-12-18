@@ -10,7 +10,7 @@ internal static class BibliographyRichTextInspector {
             token.ThrowIfCancellationRequested();
             if (values[index] != null) InspectValue(values[index]!, fields[index]);
         }
-        foreach (string note in item.Notes) { token.ThrowIfCancellationRequested(); InspectValue(note, "notes"); }
+        foreach (string note in item.NoteList) { token.ThrowIfCancellationRequested(); InspectValue(note, "notes"); }
 
         void InspectValue(string value, string field) {
             bool semantic = source == BibliographyFormat.CslJson ? HasCslMarkup(value, token) : HasBibMarkup(value, token);

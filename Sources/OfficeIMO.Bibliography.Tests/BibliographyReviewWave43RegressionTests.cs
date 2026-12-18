@@ -29,9 +29,9 @@ public sealed class BibliographyReviewWave43RegressionTests {
     public void Positive_source_years_above_9999_round_trip(BibliographyFormat format) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Long year" };
-        item.Dates.Add(new BibliographyDate { Role = BibliographyDateRole.Issued, Year = 10000 });
-        if (format == BibliographyFormat.Nbib) item.Identifiers.Add(new BibliographyIdentifier("PMID", "1"));
-        document.Items.Add(item);
+        item.AddDate(new BibliographyDate { Role = BibliographyDateRole.Issued, Year = 10000 });
+        if (format == BibliographyFormat.Nbib) item.AddIdentifier(new BibliographyIdentifier("PMID", "1"));
+        document.AddItem(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyDate reopened = Assert.Single(Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = format }).Items).Dates);

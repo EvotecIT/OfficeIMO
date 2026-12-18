@@ -40,13 +40,13 @@ public sealed class BibliographyReviewWave45RegressionTests {
         const string invalid = "before\uD800after";
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
         var item = new BibliographyItem { Key = "item", Type = BibliographyItemType.Book, Title = "Valid" };
-        document.Items.Add(item);
+        document.AddItem(item);
         switch (owner) {
             case "title": item.Title = invalid; break;
-            case "contributor": item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Family = invalid })); break;
-            case "date": item.Dates.Add(new BibliographyDate { Role = BibliographyDateRole.Issued, Literal = invalid }); break;
-            case "native-value": item.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.CslJson, "custom", invalid)); break;
-            case "native-name": item.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.CslJson, invalid, "value")); break;
+            case "contributor": item.AddContributor(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Family = invalid })); break;
+            case "date": item.AddDate(new BibliographyDate { Role = BibliographyDateRole.Issued, Literal = invalid }); break;
+            case "native-value": item.AddNativeField(new BibliographyNativeField(BibliographyFormat.CslJson, "custom", invalid)); break;
+            case "native-name": item.AddNativeField(new BibliographyNativeField(BibliographyFormat.CslJson, invalid, "value")); break;
             case "type": item.Type = BibliographyItemType.Unknown; item.NativeType = invalid; break;
         }
 

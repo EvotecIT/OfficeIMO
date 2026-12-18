@@ -81,7 +81,7 @@ public sealed class CslValueContractTests {
     private static string Render(string fields, string layout, string styleOptions = "", string locale = "", CslRenderOptions? options = null) {
         BibliographyDocument data = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\"," + fields + "}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         CslStyle style = CslStyle.Parse(Header.Replace("class=\"in-text\"", "class=\"in-text\" " + styleOptions) + locale + "<citation><layout>" + layout + "</layout></citation></style>");
-        var cite = new CslCitation("cluster"); cite.Items.Add(new CslCitationItem("a"));
+        var cite = new CslCitation("cluster"); cite.AddItem(new CslCitationItem("a"));
         return new CslProcessor(data, style, options).Render(new[] { cite }).Citations.Single().Content;
     }
 

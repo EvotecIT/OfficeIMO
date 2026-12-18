@@ -12,9 +12,9 @@ public sealed class BibliographyRoundTripIntegrityTests {
             Type = format == BibliographyFormat.Nbib ? BibliographyItemType.ArticleJournal : BibliographyItemType.Book,
             Title = "Corporate author"
         };
-        if (format == BibliographyFormat.Nbib) item.Identifiers.Add(new BibliographyIdentifier("PMID", "12345"));
-        item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Literal = "World Health Organization" }));
-        document.Items.Add(item);
+        if (format == BibliographyFormat.Nbib) item.AddIdentifier(new BibliographyIdentifier("PMID", "12345"));
+        item.AddContributor(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Literal = "World Health Organization" }));
+        document.AddItem(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyContributor reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = format }).Items[0].Contributors);
@@ -70,8 +70,8 @@ public sealed class BibliographyRoundTripIntegrityTests {
     public void Unsupported_Bib_identifier_scheme_is_omitted_and_blocks_strict_output() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibLatex });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Identifiers" };
-        item.Identifiers.Add(new BibliographyIdentifier("arXiv", "2401.00001"));
-        document.Items.Add(item);
+        item.AddIdentifier(new BibliographyIdentifier("arXiv", "2401.00001"));
+        document.AddItem(item);
 
         BibliographyWriteResult canonical = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
         BibliographyConversionLossException strict = Assert.Throws<BibliographyConversionLossException>(() => document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -97,8 +97,8 @@ public sealed class BibliographyRoundTripIntegrityTests {
     public void Ambiguous_EndNote_serial_identifier_reopens_with_its_declared_scheme(string scheme) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.EndNoteXml });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Serial" };
-        item.Identifiers.Add(new BibliographyIdentifier(scheme, "catalogue-value (print)"));
-        document.Items.Add(item);
+        item.AddIdentifier(new BibliographyIdentifier(scheme, "catalogue-value (print)"));
+        document.AddItem(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyIdentifier reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items[0].Identifiers);
@@ -162,7 +162,7 @@ public sealed class BibliographyRoundTripIntegrityTests {
     [InlineData("line-comment", null, "first\n@book{injected,title={x}}")]
     public void Unsafe_Bib_document_directives_are_omitted_and_block_strict_output(string kind, string? name, string value) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibLatex });
-        document.NativeEntries.Add(new BibliographyNativeEntry(BibliographyFormat.BibLatex, kind, value, name));
+        document.AddNativeEntry(new BibliographyNativeEntry(BibliographyFormat.BibLatex, kind, value, name));
 
         BibliographyWriteResult canonical = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
         BibliographyConversionLossException strict = Assert.Throws<BibliographyConversionLossException>(() => document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));

@@ -37,8 +37,8 @@ public sealed class BibliographyReviewWave51RegressionTests {
         string value = new string('x', 64 * 1024 * 1024);
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = native ? "Title" : value };
-        if (native) item.NativeFields.Add(new BibliographyNativeField(format, "ZZ", value));
-        document.Items.Add(item);
+        if (native) item.AddNativeField(new BibliographyNativeField(format, "ZZ", value));
+        document.AddItem(item);
         using var cancellation = new CancellationTokenSource();
         var cancellationThread = new Thread(() => { Thread.Sleep(1); cancellation.Cancel(); });
         cancellationThread.Start();
@@ -67,8 +67,8 @@ public sealed class BibliographyReviewWave51RegressionTests {
     public void Blank_RIS_native_name_and_date_tags_block_strict_output(string tag) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.Ris });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Title" };
-        item.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.Ris, tag, string.Empty));
-        document.Items.Add(item);
+        item.AddNativeField(new BibliographyNativeField(BibliographyFormat.Ris, tag, string.Empty));
+        document.AddItem(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));

@@ -59,7 +59,7 @@ public sealed class CslShortFieldAliasContractTests {
 
     private static string Citation(BibliographyDocument data, string fields, bool html = false) {
         var cite = new CslCitation("cluster");
-        cite.Items.Add(new CslCitationItem("a"));
+        cite.AddItem(new CslCitationItem("a"));
         var style = CslStyle.Parse(Header + "<citation><layout>" + fields + "</layout></citation></style>");
         return new CslProcessor(data, style, new CslRenderOptions { OutputFormat = html ? CslOutputFormat.Html : CslOutputFormat.PlainText })
             .Render(new[] { cite }).Citations.Single().Content;

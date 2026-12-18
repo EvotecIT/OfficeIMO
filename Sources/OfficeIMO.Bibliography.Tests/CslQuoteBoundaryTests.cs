@@ -91,7 +91,7 @@ public sealed class CslQuoteBoundaryTests {
         string json = JsonSerializer.Serialize(new[] { new { id = "one", type = "book", title, @abstract = body } });
         var document = BibliographyDocument.Parse(json, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         var style = CslStyle.Parse("<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"in-text\"><locale><style-options punctuation-in-quote=\"" + (inside ? "true" : "false") + "\"/>" + locale + "</locale><citation><layout>" + fields + "</layout></citation></style>");
-        var citation = new CslCitation("one"); citation.Items.Add(new CslCitationItem("one"));
+        var citation = new CslCitation("one"); citation.AddItem(new CslCitationItem("one"));
         return new CslProcessor(document, style, new CslRenderOptions { OutputFormat = format }).Render(new[] { citation }).Citations.Single().Content;
     }
 }

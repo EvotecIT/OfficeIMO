@@ -42,8 +42,8 @@ public sealed class BibliographyReviewWave22RegressionTests {
     public void Parseable_retained_CSL_contributors_and_dates_cannot_change_owners() {
         const string source = "[{\"id\":\"x\",\"type\":\"book\",\"author\":[{\"family\":\"First\"}],\"author\":[{\"family\":\"Second\"}],\"issued\":{\"date-parts\":[[2020]]},\"issued\":{\"date-parts\":[[2021]]}}]";
         BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
-        document.Items[0].Contributors.Clear();
-        document.Items[0].Dates.Clear();
+        foreach (BibliographyContributor contributor in document.Items[0].Contributors.ToArray()) document.Items[0].RemoveContributor(contributor);
+        foreach (BibliographyDate date in document.Items[0].Dates.ToArray()) document.Items[0].RemoveDate(date);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));

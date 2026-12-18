@@ -8,7 +8,7 @@ public sealed class CslPositionContractTests {
         "<citation " + citationOptions + "><layout delimiter=\"; \">" + body + "</layout></citation></style>");
     private static CslCitation Cite(string id, int note, params string[] keys) {
         var cite = new CslCitation(id) { NoteIndex = note };
-        foreach (string key in keys) cite.Items.Add(new CslCitationItem(key));
+        foreach (string key in keys) cite.AddItem(new CslCitationItem(key));
         return cite;
     }
     private static string[] Render(CslStyle style, params CslCitation[] cites) => new CslProcessor(Data, style).Render(cites).Citations.Select(entry => entry.Content).ToArray();

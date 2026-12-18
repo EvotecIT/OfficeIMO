@@ -78,8 +78,8 @@ public sealed class BibliographyReviewWave24RegressionTests {
     public void Bib_contributor_serialization_observes_cancellation() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibLatex });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book };
-        for (int index = 0; index < 200_000; index++) item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Family = "Family" + index }));
-        document.Items.Add(item);
+        for (int index = 0; index < 200_000; index++) item.AddContributor(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Family = "Family" + index }));
+        document.AddItem(item);
         BibliographyCancellationTest.AssertObserved(token =>
             BibCodec.Write(document, BibliographyFormat.BibLatex, new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical }, new BibliographyConversionReport(), token));
     }

@@ -142,7 +142,7 @@ public sealed class CslSubstitutionContractTests {
         BibliographyDocument document = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\"" + (fields.Length == 0 ? "" : "," + fields) + "}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         CslStyle style = CslStyle.Parse(Header + macros + "<citation><layout>" + layout + "</layout></citation></style>");
         var citation = new CslCitation("citation");
-        citation.Items.Add(new CslCitationItem("one"));
+        citation.AddItem(new CslCitationItem("one"));
         return new CslProcessor(document, style).Render(new[] { citation }).Citations.Single().Content;
     }
 }

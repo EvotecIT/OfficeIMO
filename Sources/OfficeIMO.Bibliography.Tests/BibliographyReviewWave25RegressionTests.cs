@@ -45,9 +45,9 @@ public sealed class BibliographyReviewWave25RegressionTests {
         string scalar = char.ConvertFromUtf32(0x10437);
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.Nbib });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.ArticleJournal, Title = "Unicode" };
-        item.Identifiers.Add(new BibliographyIdentifier("PMID", "1"));
-        item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Family = "Smith", Given = scalar + " Name" }));
-        document.Items.Add(item);
+        item.AddIdentifier(new BibliographyIdentifier("PMID", "1"));
+        item.AddContributor(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Family = "Smith", Given = scalar + " Name" }));
+        document.AddItem(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyContributor reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.Nbib }).Items[0].Contributors);
@@ -66,9 +66,9 @@ public sealed class BibliographyReviewWave25RegressionTests {
     public void Family_only_multiword_names_reopen_as_family_only(BibliographyFormat format, string family) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "1", Type = format == BibliographyFormat.Nbib ? BibliographyItemType.ArticleJournal : BibliographyItemType.Book, Title = "Names" };
-        if (format == BibliographyFormat.Nbib) item.Identifiers.Add(new BibliographyIdentifier("PMID", "1"));
-        item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Family = family }));
-        document.Items.Add(item);
+        if (format == BibliographyFormat.Nbib) item.AddIdentifier(new BibliographyIdentifier("PMID", "1"));
+        item.AddContributor(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Family = family }));
+        document.AddItem(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyContributor reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = format }).Items[0].Contributors);

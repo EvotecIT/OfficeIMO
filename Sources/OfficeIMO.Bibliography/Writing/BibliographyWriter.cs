@@ -8,7 +8,7 @@ internal static class BibliographyWriter {
         options = BibliographySaveOptions.Snapshot(options);
         cancellationToken.ThrowIfCancellationRequested();
         BibliographyFormat format = options.Format ?? document.SourceFormat;
-        var report = new BibliographyConversionReport(document.SourceFormat, format, document.Items.Count);
+        var report = new BibliographyConversionReport(document.SourceFormat, format, document.ItemList.Count);
 
         if (options.Mode == BibliographyWriterMode.Preserve && format == document.SourceFormat && !document.IsModifiedWithCancellation(cancellationToken) && document.OriginalText != null) {
             Encoding preservedEncoding = document.OriginalBytes == null ? ResolvePreservedEncoding(document.OriginalText, format, options.Encoding, cancellationToken) : options.Encoding;
@@ -67,7 +67,7 @@ internal static class BibliographyConversionInspector {
         }
         InspectKeys(document, format, report, cancellationToken);
         InspectDocumentStructure(document, format, report, cancellationToken);
-        foreach (BibliographyItem item in Cancellable(document.Items, cancellationToken)) {
+        foreach (BibliographyItem item in Cancellable(document.ItemList, cancellationToken)) {
             BibliographyRichTextInspector.Inspect(item, document.SourceFormat, format, report, cancellationToken);
             InspectType(item, document.SourceFormat, format, report, cancellationToken); InspectContributors(item, format, report, cancellationToken); InspectDates(item, format, report, cancellationToken); InspectNestedNativeFields(item, format, report, cancellationToken); InspectProperties(item, format, report, cancellationToken); InspectIdentifiers(item, format, report, cancellationToken); InspectRepeatableValues(item, format, report); InspectTextEncoding(item, format, report, cancellationToken); InspectNativeStructure(item, format, report, cancellationToken);
         }
@@ -77,19 +77,19 @@ internal static class BibliographyConversionInspector {
         diagnostic.Severity == OfficeDiagnosticSeverity.Error || diagnostic.Code == "BIBBIB001" || diagnostic.Code == "BIBTAG001" || diagnostic.Code == "BIBTAG004" || diagnostic.Code == "BIBCSL003" || diagnostic.Code == "BIBEND004" || diagnostic.Code == "BIBEND005";
 
     private static void InspectKeys(BibliographyDocument document, BibliographyFormat format, BibliographyConversionReport report, CancellationToken cancellationToken) {
-        foreach (BibliographyItem item in Cancellable(document.Items, cancellationToken).Where(item => IsNullOrWhiteSpaceKey(item.Key, format, cancellationToken) && !(format == BibliographyFormat.CslJson && string.IsNullOrEmpty(item.Key) && CslJsonCodec.HasNativeProperty(item, "id", cancellationToken))))
+        foreach (BibliographyItem item in Cancellable(document.ItemList, cancellationToken).Where(item => IsNullOrWhiteSpaceKey(item.Key, format, cancellationToken) && !(format == BibliographyFormat.CslJson && string.IsNullOrEmpty(item.Key) && CslJsonCodec.HasNativeProperty(item, "id", cancellationToken))))
             Loss(report, item, "key", "BIBCONV215", $"A missing citation key is replaced with a deterministic generated identifier in {format}.", BibliographyConversionAction.Approximated);
         StringComparer keyComparer = format == BibliographyFormat.CslJson ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase;
-        foreach (IGrouping<string, BibliographyItem> duplicate in Cancellable(document.Items, cancellationToken).Where(item => !IsNullOrWhiteSpaceKey(item.Key, format, cancellationToken)).GroupBy(item => CodecMappings.NormalizeOutputKey(item.Key, format, cancellationToken), keyComparer).Where(group => Cancellable(group, cancellationToken).Skip(1).Any())) {
+        foreach (IGrouping<string, BibliographyItem> duplicate in Cancellable(document.ItemList, cancellationToken).Where(item => !IsNullOrWhiteSpaceKey(item.Key, format, cancellationToken)).GroupBy(item => CodecMappings.NormalizeOutputKey(item.Key, format, cancellationToken), keyComparer).Where(group => Cancellable(group, cancellationToken).Skip(1).Any())) {
             foreach (BibliographyItem item in Cancellable(duplicate, cancellationToken)) Loss(report, item, "key", "BIBCONV216", $"Duplicate citation key '{duplicate.Key}' is not unique in {format} output.", BibliographyConversionAction.Approximated);
         }
         if (format == BibliographyFormat.BibTex || format == BibliographyFormat.BibLatex) {
-            foreach (BibliographyItem item in Cancellable(document.Items, cancellationToken).Where(item => !BibCodec.IsNullOrWhiteSpace(item.Key, cancellationToken) && BibCodec.HasUnsafeKeyCharacter(item.Key, cancellationToken)))
+            foreach (BibliographyItem item in Cancellable(document.ItemList, cancellationToken).Where(item => !BibCodec.IsNullOrWhiteSpace(item.Key, cancellationToken) && BibCodec.HasUnsafeKeyCharacter(item.Key, cancellationToken)))
                 Loss(report, item, "key", "BIBCONV217", "The citation key contains characters that must be normalized for BibTeX output.", BibliographyConversionAction.Approximated);
         }
         if (format == BibliographyFormat.Nbib) {
-            foreach (BibliographyItem item in Cancellable(document.Items, cancellationToken)) {
-                BibliographyIdentifier[] pmids = Cancellable(item.Identifiers, cancellationToken).Where(static identifier => string.Equals(identifier.Scheme, "PMID", StringComparison.OrdinalIgnoreCase)).ToArray();
+            foreach (BibliographyItem item in Cancellable(document.ItemList, cancellationToken)) {
+                BibliographyIdentifier[] pmids = Cancellable(item.IdentifierList, cancellationToken).Where(static identifier => string.Equals(identifier.Scheme, "PMID", StringComparison.OrdinalIgnoreCase)).ToArray();
                 string? pmid = pmids.FirstOrDefault()?.Value;
                 if (string.IsNullOrWhiteSpace(pmid)) Loss(report, item, "identifiers.PMID", "BIBCONV223", "NBIB output uses the citation key as a PMID because the item has no PMID identifier.", BibliographyConversionAction.Approximated);
                 else if (!string.Equals(item.Key, pmid, StringComparison.Ordinal)) Loss(report, item, "key", "BIBCONV224", "NBIB represents PMID as its record identifier, so the distinct citation key is omitted.", BibliographyConversionAction.Omitted);
@@ -124,7 +124,7 @@ internal static class BibliographyConversionInspector {
             case BibliographyFormat.Nbib:
                 exact = TaggedCodec.CanRoundTripNbibType(item.Type) ||
                     item.Type != BibliographyItemType.Unknown && sourceFormat == BibliographyFormat.Nbib &&
-                    Cancellable(item.NativeFields, cancellationToken).Any(field => field.Format == BibliographyFormat.Nbib && string.Equals(field.Name, "PT", StringComparison.OrdinalIgnoreCase) && CodecMappings.ParseType(field.Value) == item.Type);
+                    Cancellable(item.NativeFieldList, cancellationToken).Any(field => field.Format == BibliographyFormat.Nbib && string.Equals(field.Name, "PT", StringComparison.OrdinalIgnoreCase) && CodecMappings.ParseType(field.Value) == item.Type);
                 break;
             case BibliographyFormat.EndNoteXml:
                 exact = EndNoteXmlCodec.CanPreserveNativeType(sourceFormat, item) ||
@@ -148,7 +148,7 @@ internal static class BibliographyConversionInspector {
     }
 
     private static void InspectContributors(BibliographyItem item, BibliographyFormat format, BibliographyConversionReport report, CancellationToken cancellationToken) {
-        foreach (BibliographyContributorRole role in Cancellable(item.Contributors, cancellationToken).Select(static value => value.Role).Distinct()) {
+        foreach (BibliographyContributorRole role in Cancellable(item.ContributorList, cancellationToken).Select(static value => value.Role).Distinct()) {
             bool exact;
             switch (format) {
                 case BibliographyFormat.BibTex: exact = role == BibliographyContributorRole.Author || role == BibliographyContributorRole.Editor; break;
@@ -162,20 +162,20 @@ internal static class BibliographyConversionInspector {
             if (!exact) Loss(report, item, "contributors." + role, "BIBCONV201", $"Contributor role '{role}' is not represented exactly in {format}.", format == BibliographyFormat.EndNoteXml ? BibliographyConversionAction.Approximated : BibliographyConversionAction.Omitted);
         }
         if (format == BibliographyFormat.BibTex || format == BibliographyFormat.BibLatex) {
-            foreach (BibliographyContributor contributor in Cancellable(item.Contributors, cancellationToken).Where(contributor => !BibCodec.CanRoundTripStructuredName(contributor.Name, cancellationToken)))
+            foreach (BibliographyContributor contributor in Cancellable(item.ContributorList, cancellationToken).Where(contributor => !BibCodec.CanRoundTripStructuredName(contributor.Name, cancellationToken)))
                 Loss(report, item, "contributors", "BIBCONV226", "A structured contributor name cannot be reopened exactly through BibTeX name syntax.", BibliographyConversionAction.Approximated);
         } else if (format == BibliographyFormat.Ris || format == BibliographyFormat.Nbib || format == BibliographyFormat.EndNoteXml) {
-            foreach (BibliographyContributor contributor in Cancellable(item.Contributors, cancellationToken).Where(static contributor => !string.IsNullOrWhiteSpace(contributor.Name.DroppingParticle) || !string.IsNullOrWhiteSpace(contributor.Name.NonDroppingParticle)))
+            foreach (BibliographyContributor contributor in Cancellable(item.ContributorList, cancellationToken).Where(static contributor => !string.IsNullOrWhiteSpace(contributor.Name.DroppingParticle) || !string.IsNullOrWhiteSpace(contributor.Name.NonDroppingParticle)))
                 Loss(report, item, "contributors", "BIBCONV229", $"Structured contributor particles are flattened in {format} output and cannot be reopened exactly.", BibliographyConversionAction.Approximated);
-            foreach (BibliographyContributor contributor in Cancellable(item.Contributors, cancellationToken).Where(static contributor => !string.IsNullOrWhiteSpace(contributor.Name.Literal) && (!string.IsNullOrWhiteSpace(contributor.Name.Given) || !string.IsNullOrWhiteSpace(contributor.Name.Family) || !string.IsNullOrWhiteSpace(contributor.Name.Suffix))))
+            foreach (BibliographyContributor contributor in Cancellable(item.ContributorList, cancellationToken).Where(static contributor => !string.IsNullOrWhiteSpace(contributor.Name.Literal) && (!string.IsNullOrWhiteSpace(contributor.Name.Given) || !string.IsNullOrWhiteSpace(contributor.Name.Family) || !string.IsNullOrWhiteSpace(contributor.Name.Suffix))))
                 Loss(report, item, "contributors", "BIBCONV231", $"A literal contributor also has personal-name components that are omitted in {format} output.", BibliographyConversionAction.Omitted);
-            foreach (BibliographyContributor contributor in Cancellable(item.Contributors, cancellationToken).Where(static contributor => ContainsComma(contributor.Name.Given) || ContainsComma(contributor.Name.Family) || ContainsComma(contributor.Name.Suffix)))
+            foreach (BibliographyContributor contributor in Cancellable(item.ContributorList, cancellationToken).Where(static contributor => ContainsComma(contributor.Name.Given) || ContainsComma(contributor.Name.Family) || ContainsComma(contributor.Name.Suffix)))
                 Loss(report, item, "contributors", "BIBCONV236", $"A structured contributor name contains a comma that is indistinguishable from {format} name-component separators.", BibliographyConversionAction.Approximated);
-            foreach (BibliographyContributor contributor in Cancellable(item.Contributors, cancellationToken).Where(static contributor => HasSurroundingWhitespace(contributor.Name.Given) || HasSurroundingWhitespace(contributor.Name.Family) || HasSurroundingWhitespace(contributor.Name.Suffix) || HasSurroundingWhitespace(contributor.Name.DroppingParticle) || HasSurroundingWhitespace(contributor.Name.NonDroppingParticle) || HasLeadingWhitespace(contributor.Name.Literal)))
+            foreach (BibliographyContributor contributor in Cancellable(item.ContributorList, cancellationToken).Where(static contributor => HasSurroundingWhitespace(contributor.Name.Given) || HasSurroundingWhitespace(contributor.Name.Family) || HasSurroundingWhitespace(contributor.Name.Suffix) || HasSurroundingWhitespace(contributor.Name.DroppingParticle) || HasSurroundingWhitespace(contributor.Name.NonDroppingParticle) || HasLeadingWhitespace(contributor.Name.Literal)))
                 Loss(report, item, "contributors", "BIBCONV243", $"A contributor name contains whitespace that is trimmed by {format} name parsing.", BibliographyConversionAction.Approximated);
         }
         if (format != BibliographyFormat.CslJson) {
-            foreach (BibliographyContributor contributor in Cancellable(item.Contributors, cancellationToken).Where(static contributor => HasEmptyNameComponent(contributor.Name)))
+            foreach (BibliographyContributor contributor in Cancellable(item.ContributorList, cancellationToken).Where(static contributor => HasEmptyNameComponent(contributor.Name)))
                 Loss(report, item, "contributors", "BIBCONV244", $"An empty or entirely unset contributor name cannot reopen exactly in {format}.", BibliographyConversionAction.Approximated);
         }
         if (ReordersContributors(item, format, cancellationToken))
@@ -185,7 +185,7 @@ internal static class BibliographyConversionInspector {
     private static bool ReordersContributors(BibliographyItem item, BibliographyFormat format, CancellationToken cancellationToken) {
         if (format == BibliographyFormat.CslJson) {
             int previous = -1;
-            foreach (BibliographyContributor contributor in Cancellable(item.Contributors, cancellationToken)) {
+            foreach (BibliographyContributor contributor in Cancellable(item.ContributorList, cancellationToken)) {
                 if (!CslVocabulary.TryContributorOrder(contributor.Role, out int order)) continue;
                 if (order < previous) return true;
                 previous = order;
@@ -197,16 +197,16 @@ internal static class BibliographyConversionInspector {
         switch (format) {
             case BibliographyFormat.BibTex: case BibliographyFormat.BibLatex:
                 BibliographyContributorRole[] bibRoles = { BibliographyContributorRole.Author, BibliographyContributorRole.Editor, BibliographyContributorRole.Translator };
-                source = Cancellable(item.Contributors, cancellationToken).Where(contributor => bibRoles.Contains(contributor.Role)).ToArray();
+                source = Cancellable(item.ContributorList, cancellationToken).Where(contributor => bibRoles.Contains(contributor.Role)).ToArray();
                 output = bibRoles.SelectMany(role => Cancellable(source, cancellationToken).Where(contributor => contributor.Role == role)).ToArray();
                 break;
             case BibliographyFormat.EndNoteXml:
                 BibliographyContributorRole[] endNoteRoles = { BibliographyContributorRole.Author, BibliographyContributorRole.Editor, BibliographyContributorRole.CollectionEditor, BibliographyContributorRole.Translator };
-                source = Cancellable(item.Contributors, cancellationToken).Where(contributor => endNoteRoles.Contains(contributor.Role)).ToArray();
+                source = Cancellable(item.ContributorList, cancellationToken).Where(contributor => endNoteRoles.Contains(contributor.Role)).ToArray();
                 output = Cancellable(source, cancellationToken).GroupBy(static contributor => contributor.Role).SelectMany(group => Cancellable(group, cancellationToken)).ToArray();
                 break;
             case BibliographyFormat.Nbib:
-                source = Cancellable(item.Contributors, cancellationToken).Where(static contributor => contributor.Role == BibliographyContributorRole.Author).ToArray();
+                source = Cancellable(item.ContributorList, cancellationToken).Where(static contributor => contributor.Role == BibliographyContributorRole.Author).ToArray();
                 output = Cancellable(source, cancellationToken).Where(static contributor => string.IsNullOrWhiteSpace(contributor.Name.Literal)).Concat(Cancellable(source, cancellationToken).Where(static contributor => !string.IsNullOrWhiteSpace(contributor.Name.Literal))).ToArray();
                 break;
             default:
@@ -238,7 +238,7 @@ internal static class BibliographyConversionInspector {
             report.Add("BIBCONV248", OfficeDiagnosticSeverity.Warning, $"Additional EndNote XML attribute metadata for '{rootElementName}' is omitted by canonical output.", BibliographyConversionAction.Omitted, field: rootElementName);
         if (!string.Equals(recordsElementName, rootElementName, StringComparison.OrdinalIgnoreCase) && EndNoteXmlCodec.CoalescesRecordsContainerMetadata(document, cancellationToken))
             report.Add("BIBCONV238", OfficeDiagnosticSeverity.Warning, "Separate EndNote XML records-container metadata is coalesced into one canonical records container.", BibliographyConversionAction.Approximated, field: "records");
-        foreach (BibliographyNativeEntry entry in Cancellable(document.NativeEntries, cancellationToken)) {
+        foreach (BibliographyNativeEntry entry in Cancellable(document.NativeEntryList, cancellationToken)) {
             bool isWrittenElement = entry.Format == BibliographyFormat.EndNoteXml &&
                 (entry.Kind == "records-element" || entry.Kind == "element" && !document.EndNoteRecordsRoot);
             bool isAttributesCarrier = entry.Format == BibliographyFormat.EndNoteXml && string.Equals(entry.Kind, "attributes", StringComparison.Ordinal) &&
@@ -253,19 +253,19 @@ internal static class BibliographyConversionInspector {
     }
 
     private static void InspectDates(BibliographyItem item, BibliographyFormat format, BibliographyConversionReport report, CancellationToken cancellationToken) {
-        foreach (BibliographyDateRole role in Cancellable(item.Dates, cancellationToken).Select(static value => value.Role).Distinct()) {
+        foreach (BibliographyDateRole role in Cancellable(item.DateList, cancellationToken).Select(static value => value.Role).Distinct()) {
             bool exact = format == BibliographyFormat.CslJson ? CslVocabulary.DateProperty(role) != null
                 : (format == BibliographyFormat.BibLatex || format == BibliographyFormat.Ris) ? role == BibliographyDateRole.Issued || role == BibliographyDateRole.Accessed
                 : format == BibliographyFormat.BibTex ? role == BibliographyDateRole.Issued
                 : role == BibliographyDateRole.Issued;
             if (!exact) Loss(report, item, "dates." + role, "BIBCONV202", $"Date role '{role}' is not represented in {format}.", BibliographyConversionAction.Omitted);
-            if (Cancellable(item.Dates, cancellationToken).Count(date => date.Role == role) > 1) Loss(report, item, "dates." + role, "BIBCONV205", $"Multiple '{role}' dates collapse to the first value in {format}.", BibliographyConversionAction.Approximated);
+            if (Cancellable(item.DateList, cancellationToken).Count(date => date.Role == role) > 1) Loss(report, item, "dates." + role, "BIBCONV205", $"Multiple '{role}' dates collapse to the first value in {format}.", BibliographyConversionAction.Approximated);
         }
         BibliographyDate? issued = item.GetDate(BibliographyDateRole.Issued);
         if (format == BibliographyFormat.BibTex && issued?.Day != null) Loss(report, item, "dates.Issued.day", "BIBCONV212", "Classic BibTeX output omits issued-day precision.", BibliographyConversionAction.Omitted);
         if (format == BibliographyFormat.BibTex && issued != null && !issued.Year.HasValue && !issued.Month.HasValue && !issued.Day.HasValue && issued.Literal == null)
             Loss(report, item, "dates.Issued", "BIBCONV241", "Classic BibTeX output omits an issued date with no representable year, month, day, or literal value.", BibliographyConversionAction.Omitted);
-        foreach (BibliographyDate date in Cancellable(item.Dates, cancellationToken)) {
+        foreach (BibliographyDate date in Cancellable(item.DateList, cancellationToken)) {
             if ((format == BibliographyFormat.BibLatex || format == BibliographyFormat.Ris || format == BibliographyFormat.Nbib || format == BibliographyFormat.EndNoteXml) &&
                 !date.Year.HasValue && !date.Month.HasValue && !date.Day.HasValue && !date.EndYear.HasValue && !date.EndMonth.HasValue && !date.EndDay.HasValue && date.Literal == null)
                 Loss(report, item, "dates." + date.Role, "BIBCONV242", $"A null-valued empty date reopens with an empty literal in {format}.", BibliographyConversionAction.Approximated);
@@ -315,15 +315,15 @@ internal static class BibliographyConversionInspector {
         if (format == BibliographyFormat.Nbib) {
             Check(item.Publisher, "publisher"); Check(item.PublisherPlace, "publisher-place"); Check(item.Edition, "edition"); Check(item.Url, "URL"); Check(item.CollectionTitle, "collection-title");
         } else if (format == BibliographyFormat.Ris) Check(item.CollectionTitle, "collection-title");
-        else if (format == BibliographyFormat.EndNoteXml && item.Url != null && item.Url.Length == 0 && Cancellable(item.NativeFields, cancellationToken).Any(static field => field.Format == BibliographyFormat.EndNoteXml && string.Equals(field.Name, "url", StringComparison.OrdinalIgnoreCase)))
+        else if (format == BibliographyFormat.EndNoteXml && item.Url != null && item.Url.Length == 0 && Cancellable(item.NativeFieldList, cancellationToken).Any(static field => field.Format == BibliographyFormat.EndNoteXml && string.Equals(field.Name, "url", StringComparison.OrdinalIgnoreCase)))
             Loss(report, item, "URL", "BIBCONV237", "An empty primary EndNote URL with additional URL roles reopens as a missing primary URL.", BibliographyConversionAction.Approximated);
         void Check(string? value, string field) { if (value != null) Loss(report, item, field, "BIBCONV203", $"Field '{field}' is not represented in {format}.", BibliographyConversionAction.Omitted); }
     }
 
     private static void InspectNestedNativeFields(BibliographyItem item, BibliographyFormat format, BibliographyConversionReport report, CancellationToken cancellationToken) {
         if (format == BibliographyFormat.CslJson) return;
-        foreach (BibliographyContributor contributor in Cancellable(item.Contributors, cancellationToken)) foreach (BibliographyNativeField field in Cancellable(contributor.Name.NativeFields, cancellationToken)) Loss(report, item, "contributors." + field.Name, "BIBCONV213", $"Native name property '{field.Name}' cannot be represented in {format}.", BibliographyConversionAction.Omitted);
-        foreach (BibliographyDate date in Cancellable(item.Dates, cancellationToken)) foreach (BibliographyNativeField field in Cancellable(date.NativeFields, cancellationToken)) {
+        foreach (BibliographyContributor contributor in Cancellable(item.ContributorList, cancellationToken)) foreach (BibliographyNativeField field in Cancellable(contributor.Name.NativeFieldList, cancellationToken)) Loss(report, item, "contributors." + field.Name, "BIBCONV213", $"Native name property '{field.Name}' cannot be represented in {format}.", BibliographyConversionAction.Omitted);
+        foreach (BibliographyDate date in Cancellable(item.DateList, cancellationToken)) foreach (BibliographyNativeField field in Cancellable(date.NativeFieldList, cancellationToken)) {
             if (format == BibliographyFormat.EndNoteXml && (EndNoteXmlCodec.CanPreserveNativeDateField(date, field, cancellationToken) || EndNoteXmlCodec.CanPreserveNativePublicationDateField(date, field, cancellationToken))) continue;
             Loss(report, item, "dates." + field.Name, "BIBCONV214", $"Native date property '{field.Name}' cannot be represented in {format}.", BibliographyConversionAction.Omitted);
         }
@@ -331,23 +331,23 @@ internal static class BibliographyConversionInspector {
 
     private static void InspectIdentifiers(BibliographyItem item, BibliographyFormat format, BibliographyConversionReport report, CancellationToken cancellationToken) {
         if (format == BibliographyFormat.CslJson) {
-            foreach (IGrouping<string, BibliographyIdentifier> group in Cancellable(item.Identifiers, cancellationToken).GroupBy(static identifier => identifier.Scheme, StringComparer.OrdinalIgnoreCase)) {
+            foreach (IGrouping<string, BibliographyIdentifier> group in Cancellable(item.IdentifierList, cancellationToken).GroupBy(static identifier => identifier.Scheme, StringComparer.OrdinalIgnoreCase)) {
                 if (!CodecMappings.IsCslIdentifierScheme(group.Key)) Loss(report, item, "identifiers." + group.Key, "BIBCONV225", $"Identifier scheme '{group.Key}' is not represented by the typed CSL JSON model.", BibliographyConversionAction.Omitted);
                 else if (group.Count() > 1) Loss(report, item, "identifiers." + group.Key, "BIBCONV206", $"Multiple '{group.Key}' identifiers collapse into one destination value in {format}.", BibliographyConversionAction.Approximated);
             }
-            foreach (BibliographyIdentifier identifier in Cancellable(item.Identifiers, cancellationToken).Where(static identifier => CodecMappings.IsCslIdentifierScheme(identifier.Scheme) && !CodecMappings.IsCanonicalCslIdentifierScheme(identifier.Scheme)))
+            foreach (BibliographyIdentifier identifier in Cancellable(item.IdentifierList, cancellationToken).Where(static identifier => CodecMappings.IsCslIdentifierScheme(identifier.Scheme) && !CodecMappings.IsCanonicalCslIdentifierScheme(identifier.Scheme)))
                 Loss(report, item, "identifiers." + identifier.Scheme, "BIBCONV245", $"Identifier scheme '{identifier.Scheme}' is normalized to uppercase CSL JSON property spelling.", BibliographyConversionAction.Approximated);
         }
         if (format == BibliographyFormat.Ris) {
-            foreach (BibliographyIdentifier identifier in Cancellable(item.Identifiers, cancellationToken).Where(static identifier => !TaggedCodec.CanRoundTripRisIdentifier(identifier)))
+            foreach (BibliographyIdentifier identifier in Cancellable(item.IdentifierList, cancellationToken).Where(static identifier => !TaggedCodec.CanRoundTripRisIdentifier(identifier)))
                 Loss(report, item, "identifiers." + identifier.Scheme, "BIBCONV228", $"Identifier scheme '{identifier.Scheme}' cannot be represented unambiguously in RIS AN output.", BibliographyConversionAction.Approximated);
         }
         if (format == BibliographyFormat.Nbib) {
-            foreach (BibliographyIdentifier identifier in Cancellable(item.Identifiers, cancellationToken).Where(static identifier => !TaggedCodec.CanRoundTripNbibIdentifier(identifier)))
+            foreach (BibliographyIdentifier identifier in Cancellable(item.IdentifierList, cancellationToken).Where(static identifier => !TaggedCodec.CanRoundTripNbibIdentifier(identifier)))
                 Loss(report, item, "identifiers." + identifier.Scheme, "BIBCONV232", $"Identifier scheme '{identifier.Scheme}' cannot be represented unambiguously in NBIB output.", BibliographyConversionAction.Omitted);
         }
         if (format != BibliographyFormat.EndNoteXml) return;
-        foreach (BibliographyIdentifier identifier in Cancellable(item.Identifiers, cancellationToken)) {
+        foreach (BibliographyIdentifier identifier in Cancellable(item.IdentifierList, cancellationToken)) {
             bool exactSerial = string.Equals(identifier.Scheme, "ISBN", StringComparison.OrdinalIgnoreCase) || string.Equals(identifier.Scheme, "ISSN", StringComparison.OrdinalIgnoreCase);
             bool exactDoi = string.Equals(identifier.Scheme, "DOI", StringComparison.Ordinal);
             bool exactAccession = string.Equals(identifier.Scheme, "accession", StringComparison.Ordinal);
@@ -357,8 +357,8 @@ internal static class BibliographyConversionInspector {
     }
 
     private static void InspectRepeatableValues(BibliographyItem item, BibliographyFormat format, BibliographyConversionReport report) {
-        if (item.Notes.Count > 1 && format != BibliographyFormat.Ris && format != BibliographyFormat.Nbib) Loss(report, item, "notes", "BIBCONV207", $"Multiple notes collapse into one destination value in {format}.", BibliographyConversionAction.Approximated);
-        if (item.Keywords.Count > 1 && format == BibliographyFormat.CslJson) Loss(report, item, "keywords", "BIBCONV208", $"Multiple keywords collapse into one destination value in {format}.", BibliographyConversionAction.Approximated);
+        if (item.NoteList.Count > 1 && format != BibliographyFormat.Ris && format != BibliographyFormat.Nbib) Loss(report, item, "notes", "BIBCONV207", $"Multiple notes collapse into one destination value in {format}.", BibliographyConversionAction.Approximated);
+        if (item.KeywordList.Count > 1 && format == BibliographyFormat.CslJson) Loss(report, item, "keywords", "BIBCONV208", $"Multiple keywords collapse into one destination value in {format}.", BibliographyConversionAction.Approximated);
     }
 
     private static void InspectTextEncoding(BibliographyItem item, BibliographyFormat format, BibliographyConversionReport report, CancellationToken cancellationToken) {
@@ -377,31 +377,31 @@ internal static class BibliographyConversionInspector {
                 Loss(report, item, text.Key, "BIBCONV211", $"Unbalanced braces in '{text.Key}' are escaped for safe BibTeX output.", BibliographyConversionAction.Approximated);
         }
         if (format == BibliographyFormat.Ris || format == BibliographyFormat.Nbib) {
-            foreach (BibliographyNativeField field in Cancellable(item.NativeFields, cancellationToken).Where(field => field.Format == format && (field.Value.IndexOf('\r') >= 0 || field.Value.IndexOf('\n') >= 0)))
+            foreach (BibliographyNativeField field in Cancellable(item.NativeFieldList, cancellationToken).Where(field => field.Format == format && (field.Value.IndexOf('\r') >= 0 || field.Value.IndexOf('\n') >= 0)))
                 Loss(report, item, "native." + field.Name, "BIBCONV209", $"Line breaks in native field '{field.Name}' normalize to tagged-format continuations in {format}.", BibliographyConversionAction.Approximated);
-            foreach (BibliographyNativeField field in Cancellable(item.NativeFields, cancellationToken).Where(field => field.Format == format && field.Value.Length > 0 && char.IsWhiteSpace(field.Value[0])))
+            foreach (BibliographyNativeField field in Cancellable(item.NativeFieldList, cancellationToken).Where(field => field.Format == format && field.Value.Length > 0 && char.IsWhiteSpace(field.Value[0])))
                 Loss(report, item, "native." + field.Name, "BIBCONV239", $"Leading whitespace in native field '{field.Name}' is normalized by {format} tagged-value parsing.", BibliographyConversionAction.Approximated);
         }
         if (format == BibliographyFormat.EndNoteXml) {
-            foreach (BibliographyNativeField field in Cancellable(item.NativeFields, cancellationToken).Where(field => field.Format == BibliographyFormat.EndNoteXml && string.Equals(field.Name, "@record-attributes", StringComparison.Ordinal) && EndNoteXmlCodec.ContainsLiteralAttributeWhitespace(field.Value, cancellationToken)))
+            foreach (BibliographyNativeField field in Cancellable(item.NativeFieldList, cancellationToken).Where(field => field.Format == BibliographyFormat.EndNoteXml && string.Equals(field.Name, "@record-attributes", StringComparison.Ordinal) && EndNoteXmlCodec.ContainsLiteralAttributeWhitespace(field.Value, cancellationToken)))
                 Loss(report, item, field.Name, "BIBCONV251", "Literal whitespace in EndNote XML record attributes normalizes to spaces.", BibliographyConversionAction.Approximated);
-            foreach (BibliographyNativeField field in Cancellable(item.NativeFields, cancellationToken).Where(static field => field.Format == BibliographyFormat.EndNoteXml && !string.Equals(field.Name, "@record-attributes", StringComparison.Ordinal) && field.Value.IndexOf('\r') >= 0))
+            foreach (BibliographyNativeField field in Cancellable(item.NativeFieldList, cancellationToken).Where(static field => field.Format == BibliographyFormat.EndNoteXml && !string.Equals(field.Name, "@record-attributes", StringComparison.Ordinal) && field.Value.IndexOf('\r') >= 0))
                 Loss(report, item, "native." + field.Name, "BIBCONV235", $"Carriage returns in native field '{field.Name}' normalize to line feeds in EndNote XML.", BibliographyConversionAction.Approximated);
         }
         if (format == BibliographyFormat.BibTex || format == BibliographyFormat.BibLatex) {
-            foreach (BibliographyNativeField field in Cancellable(item.NativeFields, cancellationToken).Where(field => (field.Format == BibliographyFormat.BibTex || field.Format == BibliographyFormat.BibLatex) && !HasBalancedBraces(field.Value, cancellationToken)))
+            foreach (BibliographyNativeField field in Cancellable(item.NativeFieldList, cancellationToken).Where(field => (field.Format == BibliographyFormat.BibTex || field.Format == BibliographyFormat.BibLatex) && !HasBalancedBraces(field.Value, cancellationToken)))
                 Loss(report, item, "native." + field.Name, "BIBCONV233", $"Unbalanced braces in native field '{field.Name}' are escaped for safe BibTeX output.", BibliographyConversionAction.Approximated);
         }
     }
 
     private static void InspectNativeStructure(BibliographyItem item, BibliographyFormat format, BibliographyConversionReport report, CancellationToken cancellationToken) {
-        foreach (BibliographyNativeField field in Cancellable(item.NativeFields, cancellationToken)) InspectRaw(field, "native." + field.Name);
-        foreach (BibliographyContributor contributor in Cancellable(item.Contributors, cancellationToken))
-            foreach (BibliographyNativeField field in Cancellable(contributor.Name.NativeFields, cancellationToken)) InspectRaw(field, "contributors." + field.Name);
-        foreach (BibliographyDate date in Cancellable(item.Dates, cancellationToken))
-            foreach (BibliographyNativeField field in Cancellable(date.NativeFields, cancellationToken)) InspectRaw(field, "dates." + field.Name);
+        foreach (BibliographyNativeField field in Cancellable(item.NativeFieldList, cancellationToken)) InspectRaw(field, "native." + field.Name);
+        foreach (BibliographyContributor contributor in Cancellable(item.ContributorList, cancellationToken))
+            foreach (BibliographyNativeField field in Cancellable(contributor.Name.NativeFieldList, cancellationToken)) InspectRaw(field, "contributors." + field.Name);
+        foreach (BibliographyDate date in Cancellable(item.DateList, cancellationToken))
+            foreach (BibliographyNativeField field in Cancellable(date.NativeFieldList, cancellationToken)) InspectRaw(field, "dates." + field.Name);
         if (format == BibliographyFormat.EndNoteXml) {
-            foreach (BibliographyNativeField field in Cancellable(item.NativeFields, cancellationToken)) {
+            foreach (BibliographyNativeField field in Cancellable(item.NativeFieldList, cancellationToken)) {
                 if (EndNoteXmlCodec.EditedNativeFieldFlattensStructure(field, cancellationToken))
                     Loss(report, item, "native." + field.Name, "BIBCONV234", $"Editing native EndNote field '{field.Name}' flattens its retained XML child structure.", BibliographyConversionAction.Approximated);
                 if (field.RawValue != null && field.RawValueRepresentedOriginalValue && EndNoteXmlCodec.ContainsLiteralAttributeWhitespace(field.RawValue, cancellationToken))
@@ -421,7 +421,7 @@ internal static class BibliographyConversionInspector {
 
     private static bool IsProtectedRisIdentifierWhitespace(BibliographyItem item, KeyValuePair<string, string> text, BibliographyFormat format, CancellationToken cancellationToken) {
         if (format != BibliographyFormat.Ris || !text.Key.StartsWith("identifiers.", StringComparison.Ordinal)) return false;
-        return Cancellable(item.Identifiers, cancellationToken).Any(identifier =>
+        return Cancellable(item.IdentifierList, cancellationToken).Any(identifier =>
             string.Equals(text.Key, "identifiers." + identifier.Scheme, StringComparison.Ordinal) &&
             string.Equals(text.Value, identifier.Value, StringComparison.Ordinal) &&
             TaggedCodec.ProtectsLeadingWhitespaceInRisIdentifier(identifier));
@@ -431,11 +431,11 @@ internal static class BibliographyConversionInspector {
         string?[] values = { item.Key, item.Title, item.ContainerTitle, item.CollectionTitle, item.Publisher, item.PublisherPlace, item.Edition, item.Volume, item.Issue, item.Pages, item.Abstract, item.Language, item.Url };
         string[] names = { "key", "title", "container-title", "collection-title", "publisher", "publisher-place", "edition", "volume", "issue", "pages", "abstract", "language", "URL" };
         for (int index = 0; index < values.Length; index++) if (!string.IsNullOrEmpty(values[index])) yield return new KeyValuePair<string, string>(names[index], values[index]!);
-        foreach (BibliographyContributor contributor in Cancellable(item.Contributors, cancellationToken)) foreach (string? value in new[] { contributor.Name.Given, contributor.Name.Family, contributor.Name.Literal, contributor.Name.Suffix, contributor.Name.DroppingParticle, contributor.Name.NonDroppingParticle }) if (!string.IsNullOrEmpty(value)) yield return new KeyValuePair<string, string>("contributors", value!);
-        foreach (BibliographyIdentifier identifier in Cancellable(item.Identifiers, cancellationToken)) yield return new KeyValuePair<string, string>("identifiers." + identifier.Scheme, identifier.Value);
-        foreach (BibliographyDate date in Cancellable(item.Dates, cancellationToken)) if (!string.IsNullOrEmpty(date.Literal)) yield return new KeyValuePair<string, string>("dates." + date.Role + ".literal", date.Literal!);
-        foreach (string value in Cancellable(item.Keywords, cancellationToken)) yield return new KeyValuePair<string, string>("keywords", value);
-        foreach (string value in Cancellable(item.Notes, cancellationToken)) yield return new KeyValuePair<string, string>("notes", value);
+        foreach (BibliographyContributor contributor in Cancellable(item.ContributorList, cancellationToken)) foreach (string? value in new[] { contributor.Name.Given, contributor.Name.Family, contributor.Name.Literal, contributor.Name.Suffix, contributor.Name.DroppingParticle, contributor.Name.NonDroppingParticle }) if (!string.IsNullOrEmpty(value)) yield return new KeyValuePair<string, string>("contributors", value!);
+        foreach (BibliographyIdentifier identifier in Cancellable(item.IdentifierList, cancellationToken)) yield return new KeyValuePair<string, string>("identifiers." + identifier.Scheme, identifier.Value);
+        foreach (BibliographyDate date in Cancellable(item.DateList, cancellationToken)) if (!string.IsNullOrEmpty(date.Literal)) yield return new KeyValuePair<string, string>("dates." + date.Role + ".literal", date.Literal!);
+        foreach (string value in Cancellable(item.KeywordList, cancellationToken)) yield return new KeyValuePair<string, string>("keywords", value);
+        foreach (string value in Cancellable(item.NoteList, cancellationToken)) yield return new KeyValuePair<string, string>("notes", value);
     }
 
     private static bool HasBalancedBraces(string value, CancellationToken cancellationToken) {

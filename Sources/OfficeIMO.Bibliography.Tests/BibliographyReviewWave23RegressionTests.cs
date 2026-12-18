@@ -18,8 +18,8 @@ public sealed class BibliographyReviewWave23RegressionTests {
         for (int index = 0; index < pairs; index++) {
             var full = new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Family = "Full" + index.ToString(CultureInfo.InvariantCulture), Given = "Person" });
             var compact = new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Family = "Other" + index.ToString(CultureInfo.InvariantCulture), Given = "P" });
-            item.Contributors.Add(full);
-            item.Contributors.Add(compact);
+            item.AddContributor(full);
+            item.AddContributor(compact);
             item.TaggedContributorTags[full] = "FAU";
             item.TaggedContributorTags[compact] = "AU";
         }
@@ -80,8 +80,8 @@ public sealed class BibliographyReviewWave23RegressionTests {
     public void Empty_classic_BibTeX_dates_are_reported_before_they_disappear() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibTex });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book };
-        item.Dates.Add(new BibliographyDate { Role = BibliographyDateRole.Issued });
-        document.Items.Add(item);
+        item.AddDate(new BibliographyDate { Role = BibliographyDateRole.Issued });
+        document.AddItem(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));

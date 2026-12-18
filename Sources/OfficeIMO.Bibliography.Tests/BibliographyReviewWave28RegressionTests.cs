@@ -4,7 +4,7 @@ public sealed class BibliographyReviewWave28RegressionTests {
     [Fact]
     public void EndNote_writer_honors_precanceled_tokens() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.EndNoteXml });
-        document.Items.Add(new BibliographyItem { Key = "1", Type = BibliographyItemType.Book });
+        document.AddItem(new BibliographyItem { Key = "1", Type = BibliographyItemType.Book });
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
 
@@ -22,7 +22,7 @@ public sealed class BibliographyReviewWave28RegressionTests {
     public void Empty_unsupported_tagged_properties_are_diagnosed_before_strict_output(BibliographyFormat format, string field) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "1", Type = format == BibliographyFormat.Nbib ? BibliographyItemType.ArticleJournal : BibliographyItemType.Book };
-        if (format == BibliographyFormat.Nbib) item.Identifiers.Add(new BibliographyIdentifier("PMID", "1"));
+        if (format == BibliographyFormat.Nbib) item.AddIdentifier(new BibliographyIdentifier("PMID", "1"));
         switch (field) {
             case "publisher": item.Publisher = string.Empty; break;
             case "publisher-place": item.PublisherPlace = string.Empty; break;
@@ -30,7 +30,7 @@ public sealed class BibliographyReviewWave28RegressionTests {
             case "URL": item.Url = string.Empty; break;
             case "collection-title": item.CollectionTitle = string.Empty; break;
         }
-        document.Items.Add(item);
+        document.AddItem(item);
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));

@@ -16,10 +16,10 @@ internal sealed class CslPositionHistory {
     internal CslCitationItem? Preceding(CslCitation citation) {
         Sequence sequence = citation.NoteIndex > 0 ? _notes : _body;
         CslCitation? previous = sequence.Previous;
-        if (previous == null || previous.Items.Count != 1) return null;
+        if (previous == null || previous.ItemList.Count != 1) return null;
         if (citation.NoteIndex > 0 && previous.NoteIndex != citation.NoteIndex &&
             (citation.NoteIndex - previous.NoteIndex != 1 || sequence.NoteKeys.Count != 1)) return null;
-        return previous.Items[0];
+        return previous.ItemList[0];
     }
 
     internal void SetPosition(CslContext context, CslCitation citation, CslCitationItem? preceding) {
@@ -43,10 +43,10 @@ internal sealed class CslPositionHistory {
     }
 
     internal void Complete(CslCitation citation) {
-        if (citation.Items.Count == 0) return;
+        if (citation.ItemList.Count == 0) return;
         Sequence sequence = citation.NoteIndex > 0 ? _notes : _body;
         if (sequence.Previous?.NoteIndex != citation.NoteIndex) sequence.NoteKeys.Clear();
-        foreach (CslCitationItem item in citation.Items) sequence.NoteKeys.Add(item.Key);
+        foreach (CslCitationItem item in citation.ItemList) sequence.NoteKeys.Add(item.Key);
         sequence.Previous = citation;
     }
 

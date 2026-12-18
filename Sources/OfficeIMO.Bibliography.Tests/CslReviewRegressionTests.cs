@@ -25,7 +25,7 @@ public sealed class CslReviewRegressionTests {
             </style>
             """);
         BibliographyDocument data = Data("[{\"id\":\"a\",\"type\":\"book\",\"issued\":{\"date-parts\":[[2024]]}},{\"id\":\"b\",\"type\":\"book\",\"issued\":{\"date-parts\":[[2024]]}}]");
-        var citation = new CslCitation("cite"); citation.Items.Add(new CslCitationItem("a")); citation.Items.Add(new CslCitationItem("b"));
+        var citation = new CslCitation("cite"); citation.AddItem(new CslCitationItem("a")); citation.AddItem(new CslCitationItem("b"));
         Assert.Equal("2024aa2024bb", new CslProcessor(data, style).Render(new[] { citation }).Citations.Single().Content);
     }
 
@@ -37,7 +37,7 @@ public sealed class CslReviewRegressionTests {
         CslStyle style = CslStyle.Parse(Header + "<citation><layout><date variable=\"issued\" form=\"text\"/></layout></citation></style>");
         var options = new CslRenderOptions { OutputFormat = CslOutputFormat.Html };
         options.Locales.Add("en-US", "<locale xmlns=\"http://purl.org/net/xbiblio/csl\"><date form=\"text\"><date-part name=\"year\" " + attribute + "/></date></locale>");
-        var citation = new CslCitation("cite"); citation.Items.Add(new CslCitationItem("a"));
+        var citation = new CslCitation("cite"); citation.AddItem(new CslCitationItem("a"));
         var processor = new CslProcessor(Data("[{\"id\":\"a\",\"type\":\"book\",\"issued\":{\"date-parts\":[[2024]]}}]"), style, options);
         Assert.Throws<InvalidDataException>(() => processor.Render(new[] { citation }));
     }
@@ -70,7 +70,7 @@ public sealed class CslReviewRegressionTests {
     public void LanguageOnlySelectionsUseThePrimaryDialectOverride(string defaultLocale, string? requestedLocale, string expected) {
         CslStyle style = CslStyle.Parse(Header.Replace("class=\"in-text\"", "class=\"in-text\" default-locale=\"" + defaultLocale + "\"") +
             "<locale xml:lang=\"de-DE\"><terms><term name=\"and\">dialect</term></terms></locale><locale xml:lang=\"de\"><terms><term name=\"and\">generic</term></terms></locale><citation><layout><text term=\"and\"/></layout></citation></style>");
-        var citation = new CslCitation("cite"); citation.Items.Add(new CslCitationItem("a"));
+        var citation = new CslCitation("cite"); citation.AddItem(new CslCitationItem("a"));
         Assert.Equal(expected, new CslProcessor(Data("[{\"id\":\"a\",\"type\":\"book\"}]"), style, new CslRenderOptions { Locale = requestedLocale }).Render(new[] { citation }).Citations.Single().Content);
     }
 
@@ -82,7 +82,7 @@ public sealed class CslReviewRegressionTests {
         var options = new CslRenderOptions { Locale = "de" };
         options.Locales.Add("de-DE", "<locale xmlns=\"http://purl.org/net/xbiblio/csl\"><terms><term name=\"and\">primary</term></terms></locale>");
         options.Locales.Add("de", "<locale xmlns=\"http://purl.org/net/xbiblio/csl\"><terms><term name=\"and\">generic</term></terms></locale>");
-        var citation = new CslCitation("cite"); citation.Items.Add(new CslCitationItem("a"));
+        var citation = new CslCitation("cite"); citation.AddItem(new CslCitationItem("a"));
         Assert.Equal("primary", new CslProcessor(Data("[{\"id\":\"a\",\"type\":\"book\"}]"), style, options).Render(new[] { citation }).Citations.Single().Content);
     }
 
@@ -91,7 +91,7 @@ public sealed class CslReviewRegressionTests {
         CslStyle style = CslStyle.Parse(Header + "<citation><layout><date variable=\"issued\" form=\"text\"/></layout></citation></style>");
         var options = new CslRenderOptions { OutputFormat = CslOutputFormat.Html };
         options.Locales.Add("en-US", "<locale xmlns=\"http://purl.org/net/xbiblio/csl\"><date form=\"text\"><date-part name=\"year\" font-style=\"italic\"/></date></locale>");
-        var citation = new CslCitation("cite"); citation.Items.Add(new CslCitationItem("a"));
+        var citation = new CslCitation("cite"); citation.AddItem(new CslCitationItem("a"));
         Assert.Equal("<i>2024</i>", new CslProcessor(Data("[{\"id\":\"a\",\"type\":\"book\",\"issued\":{\"date-parts\":[[2024]]}}]"), style, options).Render(new[] { citation }).Citations.Single().Content);
     }
 }

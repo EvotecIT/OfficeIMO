@@ -6,7 +6,7 @@ public sealed class BibliographyReviewWave58RegressionTests {
     [InlineData("records-element")]
     public void EndNote_native_entries_reject_trailing_XML_content(string kind) {
         var document = CreateDocument();
-        document.NativeEntries.Add(new BibliographyNativeEntry(BibliographyFormat.EndNoteXml, kind, "<extra>kept</extra><lost>discarded</lost>", "extra"));
+        document.AddNativeEntry(new BibliographyNativeEntry(BibliographyFormat.EndNoteXml, kind, "<extra>kept</extra><lost>discarded</lost>", "extra"));
 
         BibliographyWriteResult permissive = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
         BibliographyConversionLossException strict = Assert.Throws<BibliographyConversionLossException>(() =>
@@ -25,8 +25,8 @@ public sealed class BibliographyReviewWave58RegressionTests {
         var document = CreateDocument();
         string elementName = owner == "@record-attributes" ? "record" : owner;
         string carrier = "<" + elementName + " custom=\"kept\"/><lost/>";
-        if (owner == "@record-attributes") document.Items[0].NativeFields.Add(new BibliographyNativeField(BibliographyFormat.EndNoteXml, owner, carrier));
-        else document.NativeEntries.Add(new BibliographyNativeEntry(BibliographyFormat.EndNoteXml, "attributes", carrier, owner));
+        if (owner == "@record-attributes") document.Items[0].AddNativeField(new BibliographyNativeField(BibliographyFormat.EndNoteXml, owner, carrier));
+        else document.AddNativeEntry(new BibliographyNativeEntry(BibliographyFormat.EndNoteXml, "attributes", carrier, owner));
 
         BibliographyWriteResult permissive = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
         BibliographyConversionLossException strict = Assert.Throws<BibliographyConversionLossException>(() =>
@@ -42,7 +42,7 @@ public sealed class BibliographyReviewWave58RegressionTests {
         var document = CreateDocument();
         var field = new BibliographyNativeField(BibliographyFormat.EndNoteXml, "expected", "old", "<other custom=\"retained\">old</other>");
         field.Value = "new";
-        document.Items[0].NativeFields.Add(field);
+        document.Items[0].AddNativeField(field);
 
         BibliographyWriteResult permissive = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
         BibliographyConversionLossException strict = Assert.Throws<BibliographyConversionLossException>(() =>
@@ -62,7 +62,7 @@ public sealed class BibliographyReviewWave58RegressionTests {
         var document = CreateDocument();
         var field = new BibliographyNativeField(BibliographyFormat.EndNoteXml, "expected", "old", "<m:expected xmlns:m=\"urn:metadata\" custom=\"retained\">old</m:expected>");
         field.Value = "new";
-        document.Items[0].NativeFields.Add(field);
+        document.Items[0].AddNativeField(field);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
 
@@ -74,7 +74,7 @@ public sealed class BibliographyReviewWave58RegressionTests {
 
     private static BibliographyDocument CreateDocument() {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.EndNoteXml });
-        document.Items.Add(new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Title" });
+        document.AddItem(new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Title" });
         return document;
     }
 }

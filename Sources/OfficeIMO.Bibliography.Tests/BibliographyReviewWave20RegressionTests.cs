@@ -7,8 +7,8 @@ public sealed class BibliographyReviewWave20RegressionTests {
     public void Blank_CSL_keywords_remain_distinct_from_an_absent_list(string keyword) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Keywords" };
-        item.Keywords.Add(keyword);
-        document.Items.Add(item);
+        item.Keywords = item.Keywords.Append(keyword).ToArray();
+        document.AddItem(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }).Items);
@@ -78,8 +78,8 @@ public sealed class BibliographyReviewWave20RegressionTests {
     public void Blank_EndNote_dates_remain_distinct_from_an_absent_date(string literal) {
         var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.EndNoteXml });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Date" };
-        item.Dates.Add(new BibliographyDate { Role = BibliographyDateRole.Issued, Literal = literal });
-        document.Items.Add(item);
+        item.AddDate(new BibliographyDate { Role = BibliographyDateRole.Issued, Literal = literal });
+        document.AddItem(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         BibliographyDate reopened = Assert.Single(Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items).Dates);
