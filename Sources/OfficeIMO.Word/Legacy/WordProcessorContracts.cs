@@ -22,7 +22,7 @@ public enum WordProcessorFormat {
 }
 
 /// <summary>Classifies a recovered note-like source object.</summary>
-public enum WordProcessorNoteKind {
+internal enum WordProcessorNoteKind {
     /// <summary>A footnote.</summary>
     Footnote,
     /// <summary>An endnote.</summary>
@@ -34,7 +34,7 @@ public enum WordProcessorNoteKind {
 }
 
 /// <summary>Describes recovered character formatting without exposing parser internals.</summary>
-public sealed class WordProcessorRunContent {
+internal sealed class WordProcessorRunContent {
     internal WordProcessorRunContent(LegacyWordRun source) {
         Text = source.Text;
         Bold = source.Bold;
@@ -73,7 +73,7 @@ public sealed class WordProcessorRunContent {
 }
 
 /// <summary>A recovered graphic with its original WPG1 bytes and a bounded PNG projection.</summary>
-public sealed class WordProcessorImageContent {
+internal sealed class WordProcessorImageContent {
     private readonly byte[] _source, _png;
     internal WordProcessorImageContent(LegacyWordImage source) {
         _source = source.SourceBytes; _png = source.PngBytes;
@@ -91,7 +91,7 @@ public sealed class WordProcessorImageContent {
 }
 
 /// <summary>Describes one recovered source paragraph-style definition.</summary>
-public sealed class WordProcessorStyleContent {
+internal sealed class WordProcessorStyleContent {
     internal WordProcessorStyleContent(LegacyWordStyle source) {
         Name = source.Name;
         Bold = source.Bold;
@@ -139,7 +139,7 @@ public sealed class WordProcessorStyleContent {
 }
 
 /// <summary>Describes one recovered source paragraph.</summary>
-public sealed class WordProcessorParagraphContent : WordProcessorBlockContent {
+internal sealed class WordProcessorParagraphContent : WordProcessorBlockContent {
     internal WordProcessorParagraphContent(LegacyWordParagraph source) {
         Text = source.Text;
         Runs = source.Runs.ConvertAll(static run => new WordProcessorRunContent(run)).AsReadOnly();
@@ -181,7 +181,7 @@ public sealed class WordProcessorParagraphContent : WordProcessorBlockContent {
 }
 
 /// <summary>Describes a recovered note.</summary>
-public sealed class WordProcessorNoteContent {
+internal sealed class WordProcessorNoteContent {
     internal WordProcessorNoteContent(LegacyWordNote source) {
         Kind = source.Kind; Text = source.Text; IsAnchored = source.IsAnchored;
         Paragraphs = source.Paragraphs.ConvertAll(paragraph => new WordProcessorParagraphContent(paragraph)).AsReadOnly();
@@ -197,7 +197,7 @@ public sealed class WordProcessorNoteContent {
 }
 
 /// <summary>Describes an inert source resource reference. Import never resolves it.</summary>
-public sealed class WordProcessorResourceReference {
+internal sealed class WordProcessorResourceReference {
     internal WordProcessorResourceReference(LegacyWordResource source) { Kind = source.Kind; Reference = source.Reference; }
     /// <summary>Gets the source resource kind.</summary>
     public string Kind { get; }
@@ -206,7 +206,7 @@ public sealed class WordProcessorResourceReference {
 }
 
 /// <summary>Provides a source-oriented snapshot alongside the projected DOCX model.</summary>
-public sealed class WordProcessorContent {
+internal sealed class WordProcessorContent {
     internal WordProcessorContent(LegacyWordModel source) {
         var sharedStories = new Dictionary<LegacyWordHeaderFooter, WordProcessorHeaderFooterContent>();
         Paragraphs = source.Paragraphs.ConvertAll(static paragraph => new WordProcessorParagraphContent(paragraph)).AsReadOnly();
@@ -234,7 +234,7 @@ public sealed class WordProcessorContent {
 }
 
 /// <summary>The result of checking whether a file is a WordPerfect, WordStar, Ami Pro, Lotus Word Pro, Microsoft Works, Windows Write or Word for DOS document. Word 97-2003 <c>.doc</c> files open through <c>WordDocument.Load</c> instead.</summary>
-public sealed class WordProcessorDetection {
+internal sealed class WordProcessorDetection {
     internal WordProcessorDetection(WordProcessorFormat format, string profileId, int confidence, string reason) {
         Format = format;
         ProfileId = profileId;
@@ -252,7 +252,11 @@ public sealed class WordProcessorDetection {
     public string Reason { get; }
 }
 
-/// <summary>Options for reading WordPerfect, WordStar, Ami Pro, Lotus Word Pro, Microsoft Works, Windows Write and Word for DOS documents. Word 97-2003 <c>.doc</c> files open through <c>WordDocument.Load</c> instead.</summary>
+/// <summary>
+/// Settings <c>WordDocument.Load</c> uses for WordPerfect, WordStar, Ami Pro, Lotus Word Pro, Microsoft Works, Windows Write
+/// and Word for DOS sources, set through <c>WordLoadOptions.LegacyImport</c>. Their import findings, including salvage
+/// quality and inert content, come back in the load report.
+/// </summary>
 [PowerForge.Fluent.Fluent]
 public sealed class WordProcessorImportOptions {
     /// <summary>Gets or sets the maximum source size in bytes. The default is 64 MiB.</summary>
@@ -265,10 +269,18 @@ public sealed class WordProcessorImportOptions {
     public string? SourceName { get; set; }
     /// <summary>Gets or sets whether salvage-quality output must be rejected.</summary>
     public bool RequireStructured { get; set; }
+
+    internal WordProcessorImportOptions Clone() => new() {
+        MaxInputBytes = MaxInputBytes,
+        Limits = (Limits ?? new LegacyImportLimits()).Clone(),
+        FormatHint = FormatHint,
+        SourceName = SourceName,
+        RequireStructured = RequireStructured
+    };
 }
 
 /// <summary>An editable Word document imported from a WordPerfect, WordStar, Ami Pro, Lotus Word Pro, Microsoft Works, Windows Write or Word for DOS file, with its source-loss report. Word 97-2003 <c>.doc</c> files open through <c>WordDocument.Load</c> instead.</summary>
-public sealed class WordProcessorImportResult : IDisposable {
+internal sealed class WordProcessorImportResult : IDisposable {
     internal WordProcessorImportResult(WordDocument document, WordProcessorDetection detection, LegacyImportReport report, string plainText, IReadOnlyDictionary<string, string> metadata, WordProcessorContent content) {
         Value = document;
         Detection = detection;

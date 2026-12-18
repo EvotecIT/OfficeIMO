@@ -171,6 +171,7 @@ internal static partial class ExcelReaderAdapter {
 
     internal static ExcelDocument Load(string path, ReaderOptions options, CancellationToken cancellationToken = default) {
         var loadOptions = new ExcelLoadOptions {
+            ImportsLegacySpreadsheetFormats = false,
             AccessMode = OfficeDocumentAccessMode.ReadOnly,
             AllowBinaryProjection = options.Projection == ReaderProjection.Full,
             CaptureSourcePackageSecurity = options.Inspection?.IncludePackageContent == true,
@@ -189,6 +190,7 @@ internal static partial class ExcelReaderAdapter {
 
     internal static ExcelDocument Load(Stream stream, string? sourceName, ReaderOptions options, CancellationToken cancellationToken = default) {
         var loadOptions = new ExcelLoadOptions {
+            ImportsLegacySpreadsheetFormats = false,
             AccessMode = OfficeDocumentAccessMode.ReadOnly,
             AllowBinaryProjection = options.Projection == ReaderProjection.Full,
             CaptureSourcePackageSecurity = options.Inspection?.IncludePackageContent == true,

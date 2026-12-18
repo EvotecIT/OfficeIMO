@@ -1,7 +1,8 @@
-using System.Reflection;
+using System.Text;
+using OfficeIMO.Excel;
 using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Legacy;
-using OfficeIMO.Reader.Excel;
+using OfficeIMO.Word;
 using OfficeIMO.Word.Legacy;
 
 namespace OfficeIMO.LegacyImport.Tests;
@@ -12,9 +13,6 @@ public sealed class LegacyPublicApiContracts {
         Assert.True(typeof(OfficeConversionReport).IsAssignableFrom(typeof(LegacyImportReport)));
         Assert.NotNull(typeof(LegacyImportReport).GetMethod("ThrowIfLoss", Type.EmptyTypes));
         Assert.Null(typeof(LegacyImportReport).GetMethod("RequireStructuredNoLoss", Type.EmptyTypes));
-
-        AssertImportResult(typeof(WordProcessorImportResult));
-        AssertImportResult(typeof(SpreadsheetImportResult));
     }
 
     [Theory]
@@ -43,32 +41,53 @@ public sealed class LegacyPublicApiContracts {
     }
 
     [Fact]
-    public void LegacyDetectionAndImportSupportTheSameInputKinds() {
-        AssertImporterInputMatrix(typeof(WordProcessorImporter));
-        AssertImporterInputMatrix(typeof(SpreadsheetImporter));
-        Assert.NotNull(typeof(OfficeDocumentReaderBuilderExcelExtensions)
-            .GetMethod("AddExcelAndLegacyHandlers", BindingFlags.Public | BindingFlags.Static));
-    }
+    public void WordDocumentLoadOpensLegacyWordProcessorFilesAsDetachedDocuments() {
+        string path = Path.Combine(Path.GetTempPath(), "OfficeIMO-WordProcessor-" + Guid.NewGuid().ToString("N") + ".wpd");
+        File.WriteAllBytes(path, LegacyFixtureFactory.WordPerfect());
+        try {
+            OfficeConversionReport? report = null;
+            using (WordDocument document = WordDocument.Load(path, new WordLoadOptions { OnReport = completed => report = completed })) {
+                Assert.Contains(document.Paragraphs, paragraph => paragraph.Text.Contains("Recovered WordPerfect text"));
+                Assert.Null(document.FilePath);
+            }
+            OfficeDiagnostic imported = Assert.Single(report!.Diagnostics, diagnostic => diagnostic.Code == "LegacyWordProcessorImported");
+            Assert.Contains("WordPerfect", imported.Message);
+            Assert.True(report.HasLoss);
 
-    private static void AssertImportResult(Type resultType) {
-        Assert.NotNull(resultType.GetProperty("Value"));
-        Assert.NotNull(resultType.GetProperty("Report"));
-        Assert.NotNull(resultType.GetProperty("HasLoss"));
-        Assert.NotNull(resultType.GetMethod("RequireValue", Type.EmptyTypes));
-        Assert.NotNull(resultType.GetMethod("ThrowIfLoss", Type.EmptyTypes));
-        Assert.Null(resultType.GetProperty("Document"));
-    }
+            using (var stream = new MemoryStream(LegacyFixtureFactory.WordPerfect(), writable: false))
+            using (WordDocument fromStream = WordDocument.Load(stream)) {
+                Assert.Contains(fromStream.Paragraphs, paragraph => paragraph.Text.Contains("Second paragraph"));
+            }
 
-    private static void AssertImporterInputMatrix(Type importerType) {
-        MethodInfo[] methods = importerType.GetMethods(BindingFlags.Public | BindingFlags.Static);
-        Type[] inputTypes = { typeof(string), typeof(Stream), typeof(byte[]) };
-        foreach (Type inputType in inputTypes) {
-            Assert.Contains(methods, method => HasFirstParameter(method, "Detect", inputType));
-            Assert.Contains(methods, method => HasFirstParameter(method, "Import", inputType));
+            Assert.ThrowsAny<Exception>(() => WordDocument.Load(path, new WordLoadOptions { LegacyImport = { RequireStructured = true } }));
+            Assert.ThrowsAny<OfficeConversionException>(() => WordDocument.Load(path, new WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            Assert.ThrowsAny<Exception>(() => WordDocument.Load(path, new WordLoadOptions { AllowLegacyProjection = false }));
+        } finally {
+            File.Delete(path);
         }
     }
 
-    private static bool HasFirstParameter(MethodInfo method, string name, Type parameterType) =>
-        method.Name == name
-        && method.GetParameters().FirstOrDefault()?.ParameterType == parameterType;
+    [Fact]
+    public void ExcelDocumentLoadOpensLegacySpreadsheetFilesAsDetachedWorkbooks() {
+        string path = Path.Combine(Path.GetTempPath(), "OfficeIMO-Spreadsheet-" + Guid.NewGuid().ToString("N") + ".wk1");
+        File.WriteAllBytes(path, LegacyFixtureFactory.Wk());
+        try {
+            OfficeConversionReport? report = null;
+            using (ExcelDocument workbook = ExcelDocument.Load(path, new ExcelLoadOptions { OnReport = completed => report = completed })) {
+                Assert.NotEmpty(workbook.Inspect().Worksheets);
+                Assert.Null(workbook.FilePath);
+            }
+            OfficeDiagnostic imported = Assert.Single(report!.Diagnostics, diagnostic => diagnostic.Code == "LegacySpreadsheetImported");
+            Assert.Contains("Lotus123", imported.Message);
+        } finally {
+            File.Delete(path);
+        }
+
+        using var sylk = new MemoryStream(Encoding.ASCII.GetBytes("ID;PTEST\nC;X1;Y1;K42\nE\n"), writable: false);
+        using ExcelDocument fromStream = ExcelDocument.Load(sylk, new ExcelLoadOptions {
+            LegacyImport = { RequireStructured = true, TextEncoding = Encoding.UTF8 }
+        });
+        var cell = Assert.Single(Assert.Single(fromStream.Inspect().Worksheets).Cells);
+        Assert.Equal(42D, Convert.ToDouble(cell.Value, System.Globalization.CultureInfo.InvariantCulture));
+    }
 }

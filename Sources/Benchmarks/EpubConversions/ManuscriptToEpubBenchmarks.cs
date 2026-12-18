@@ -46,10 +46,11 @@ public class ManuscriptToEpubBenchmarks {
 
     private byte[] ConvertImporter() {
         var options = new EpubManuscriptOptions { Title = BookCorpus.Title };
-        var imported = BookManuscriptImporter.ImportBytesAsync(_source, Format switch {
-            OfficeDocumentFormat.Word => ".docx",
-            OfficeDocumentFormat.Markdown => ".md",
-            _ => ".html"
+        using var input = new MemoryStream(_source, writable: false);
+        var imported = BookManuscriptImporter.LoadAsync(input, Format switch {
+            OfficeDocumentFormat.Word => "manuscript.docx",
+            OfficeDocumentFormat.Markdown => "manuscript.md",
+            _ => "manuscript.html"
         }, options).GetAwaiter().GetResult();
         return imported.Value.ToBytes();
     }

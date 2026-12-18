@@ -37,6 +37,16 @@ public sealed class EpubManuscriptOptions : OfficeOutputOptions {
     public long MaxTotalResourceBytes { get; set; } = 50L * 1024 * 1024;
     /// <summary>Maximum distinct resources accepted for one manuscript.</summary>
     public int MaxResourceCount { get; set; } = 256;
+    /// <summary>
+    /// How HTML produced from a Word, Markdown or HTML manuscript source is parsed: base URI, URL policies and limits.
+    /// Null uses the HTML defaults; loading a manuscript file sets its base URI to the file and allows only local and data resources.
+    /// A prepared <see cref="HtmlConversionDocument"/> is already parsed, so its conversion ignores this setting.
+    /// </summary>
+    public HtmlLoadOptions? HtmlLoad { get; set; }
+    /// <summary>Maximum bytes read from a manuscript file or stream, at most 64 MiB.</summary>
+    public long MaxInputBytes { get; set; } = MaxAllowedInputBytes;
+    /// <summary>The largest manuscript source accepted, 64 MiB.</summary>
+    public const long MaxAllowedInputBytes = 64L * 1024 * 1024;
     /// <summary>Copies these settings without checking them. The import checks them when it starts.</summary>
     public EpubManuscriptOptions Clone() => (EpubManuscriptOptions)CloneCore();
 
@@ -46,6 +56,7 @@ public sealed class EpubManuscriptOptions : OfficeOutputOptions {
         Title = Title, Language = Language, Identifier = Identifier, Creator = Creator, ChapterHeadingLevel = ChapterHeadingLevel, ChapterStarts = ChapterStarts,
         IncludeDefaultStyles = IncludeDefaultStyles, TypographyProfile = TypographyProfile, ResourceResolver = ResourceResolver, MaxResourceBytes = MaxResourceBytes,
         MaxTotalResourceBytes = MaxTotalResourceBytes, MaxResourceCount = MaxResourceCount,
+        HtmlLoad = HtmlLoad?.Clone(), MaxInputBytes = MaxInputBytes,
         RetentionLimits = RetentionLimits == null ? null! : new EpubPublicationLoadOptions {
             OnReport = RetentionLimits.OnReport,
             MaxInputBytes = RetentionLimits.MaxInputBytes, MaxExpandedBytes = RetentionLimits.MaxExpandedBytes,
@@ -60,6 +71,8 @@ public sealed class EpubManuscriptOptions : OfficeOutputOptions {
     protected override void ValidateCore() {
         RejectCulture("EPUB manuscript");
         if (Progress != null) throw new ArgumentException("EPUB manuscript import reports no progress, so Progress must stay null.", nameof(Progress));
+        if (MaxInputBytes <= 0 || MaxInputBytes > MaxAllowedInputBytes)
+            throw new ArgumentOutOfRangeException(nameof(MaxInputBytes), MaxInputBytes, "The manuscript input limit must be between 1 byte and 64 MiB.");
     }
 
     /// <summary>The checked copy one publishing operation works on.</summary>

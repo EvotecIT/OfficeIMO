@@ -391,7 +391,7 @@ chapter level, typography profile or title in .NET.
 using OfficeIMO.Epub;
 using OfficeIMO.Workflows;
 
-var imported = await BookManuscriptImporter.ImportFileAsync("manuscript.md",
+var imported = await BookManuscriptImporter.LoadAsync("manuscript.md",
     new EpubManuscriptOptions { ChapterHeadingLevel = 1 });
 BookProject project = BookProject.FromImport(imported);
 imported.Report.ThrowIfLoss();
@@ -402,11 +402,12 @@ BookProject reopened = BookProject.LoadProject(await File.ReadAllBytesAsync("boo
 await File.WriteAllBytesAsync("book.epub", reopened.ToBytes());
 ```
 
-The file route allows at most 64 MiB of manuscript input and resolves assets only
-inside the manuscript's physical parent directory. It rejects executable Word
-package parts. `ImportBytesAsync` consumes a host-owned snapshot and does not read
-files implicitly; a host may supply a permission-aware resource resolver and base URI.
-Typed `ImportWordAsync` and `ImportMarkdownAsync` reuse an already loaded source.
+Loading a file allows at most 64 MiB of manuscript input (`EpubManuscriptOptions.MaxInputBytes`
+lowers it) and resolves assets only inside the manuscript's physical parent directory. It rejects
+executable Word package parts. `LoadAsync(stream, sourceName, options)` reads a host-owned stream,
+takes the format from the extension of `sourceName` and does not read files implicitly; a host may
+supply a permission-aware `ResourceResolver` and set the base URI through `EpubManuscriptOptions.HtmlLoad`.
+An already loaded `WordDocument` or `MarkdownDocument` converts with `ToEpubAsync(options)`.
 
 `BookProject` owns validated edits: metadata, chapter insertion/removal/reordering,
 chapter titles and XHTML bodies, resource renaming with reference repair, a project stylesheet, and cover selection.

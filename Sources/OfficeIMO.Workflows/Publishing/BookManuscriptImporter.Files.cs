@@ -12,37 +12,58 @@ public static partial class BookManuscriptImporter {
     public static HtmlRenderResourceResolver CreateLocalResourceResolver(string manuscriptPath, long maxResourceBytes = 10L * 1024 * 1024) =>
         OfficeHtmlResourceResolver.CreateResolver(manuscriptPath, maxResourceBytes);
 
-    /// <summary>Imports a local DOCX, Markdown, HTML, TXT, RTF or ODT file, resolving local assets only within its physical parent directory.</summary>
-    public static async Task<OfficeConversionResult<EpubPublication, EpubManuscriptReport>> ImportFileAsync(string path, EpubManuscriptOptions? options = null,
-        long maxInputBytes = 64L * 1024 * 1024, CancellationToken cancellationToken = default) {
+    /// <summary>
+    /// Loads a local DOCX, Markdown, HTML, TXT, RTF or ODT manuscript as an EPUB publication. Assets resolve only within the
+    /// file's physical parent directory unless <see cref="EpubManuscriptOptions.ResourceResolver"/> is set, and the file name is the
+    /// fallback title.
+    /// </summary>
+    /// <exception cref="OfficeConversionException"><see cref="OfficeOutputOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/> and the report lists lost content.</exception>
+    public static async Task<OfficeConversionResult<EpubPublication, EpubManuscriptReport>> LoadAsync(string path, EpubManuscriptOptions? options = null,
+        CancellationToken cancellationToken = default) {
         if ((path == null || string.IsNullOrWhiteSpace(path))) throw new ArgumentException("A manuscript path is required.", nameof(path));
-        if (maxInputBytes <= 0 || maxInputBytes > 64L * 1024 * 1024) throw new ArgumentOutOfRangeException(nameof(maxInputBytes));
         string fullPath = Path.GetFullPath(path);
-        string extension = Path.GetExtension(fullPath).ToLowerInvariant();
-        if (extension is not ".docx" and not ".md" and not ".markdown" and not ".html" and not ".htm"
-            and not ".txt" and not ".rtf" and not ".odt")
-            throw new NotSupportedException("Manuscript import supports DOCX, Markdown, HTML, TXT, RTF and ODT files.");
+        string extension = RequireExtension(fullPath, nameof(path));
         var operation = (options ?? new EpubManuscriptOptions()).Snapshot();
         operation.ResourceResolver ??= OfficeHtmlResourceResolver.CreateResolver(fullPath, operation.MaxResourceBytes);
-        var htmlOptions = new HtmlLoadOptions {
-            BaseUri = new Uri(fullPath), ResourceUrlPolicy = OfficeHtmlResourceResolver.CreateResourcePolicy()
-        };
-        byte[] bytes = OfficeWorkflowInputReader.ReadAllBytes(fullPath, maxInputBytes, cancellationToken);
-        return (await ImportBytesCoreAsync(bytes, extension, operation, htmlOptions,
-            Path.GetFileNameWithoutExtension(fullPath), cancellationToken).ConfigureAwait(false)).ToConversionResult();
+        HtmlLoadOptions htmlOptions = operation.HtmlLoad ?? new HtmlLoadOptions { ResourceUrlPolicy = OfficeHtmlResourceResolver.CreateResourcePolicy() };
+        htmlOptions.BaseUri ??= new Uri(fullPath);
+        byte[] bytes = OfficeWorkflowInputReader.ReadAllBytes(fullPath, operation.MaxInputBytes, cancellationToken);
+        using var stream = new MemoryStream(bytes, false);
+        return Complete(await ImportStreamAsync(stream, extension, operation, htmlOptions, Path.GetFileNameWithoutExtension(fullPath),
+            forWrite: false, cancellationToken).ConfigureAwait(false), operation);
     }
 
-    /// <summary>Imports an application-owned DOCX, Markdown, HTML, TXT, RTF or ODT snapshot without opening files or resolving assets implicitly.</summary>
-    public static async Task<OfficeConversionResult<EpubPublication, EpubManuscriptReport>> ImportBytesAsync(byte[] bytes, string extension, EpubManuscriptOptions options,
-        HtmlLoadOptions? htmlOptions = null, CancellationToken cancellationToken = default) =>
-        (await ImportBytesCoreAsync(bytes, extension, options, htmlOptions, null, cancellationToken).ConfigureAwait(false)).ToConversionResult();
+    /// <summary>
+    /// Loads a DOCX, Markdown, HTML, TXT, RTF or ODT manuscript from a stream, reading from its current position and leaving it open.
+    /// The extension of <paramref name="sourceName"/> selects the format. No files are opened and no assets resolve unless
+    /// <see cref="EpubManuscriptOptions.ResourceResolver"/> and <see cref="EpubManuscriptOptions.HtmlLoad"/> say how.
+    /// </summary>
+    /// <exception cref="OfficeConversionException"><see cref="OfficeOutputOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/> and the report lists lost content.</exception>
+    public static async Task<OfficeConversionResult<EpubPublication, EpubManuscriptReport>> LoadAsync(Stream stream, string sourceName,
+        EpubManuscriptOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(stream);
+        string extension = RequireExtension(sourceName, nameof(sourceName));
+        var operation = (options ?? new EpubManuscriptOptions()).Snapshot();
+        byte[] bytes = OfficeWorkflowInputReader.ReadAllBytes(stream, Path.GetFileName(sourceName), operation.MaxInputBytes, cancellationToken);
+        using var snapshot = new MemoryStream(bytes, false);
+        return Complete(await ImportStreamAsync(snapshot, extension, operation, operation.HtmlLoad, null, forWrite: false,
+            cancellationToken).ConfigureAwait(false), operation);
+    }
 
-    private static async Task<EpubManuscriptResult> ImportBytesCoreAsync(byte[] bytes, string extension, EpubManuscriptOptions options,
-        HtmlLoadOptions? htmlOptions, string? fallbackTitle, CancellationToken cancellationToken) {
-        ArgumentNullException.ThrowIfNull(bytes);
-        if (bytes.LongLength > MaximumManuscriptBytes) throw new InvalidDataException("The manuscript snapshot exceeds 64 MiB.");
-        using var stream = new MemoryStream(bytes, false);
-        return await ImportStreamAsync(stream, extension, options, htmlOptions, fallbackTitle, forWrite: false, cancellationToken).ConfigureAwait(false);
+    private static string RequireExtension(string? name, string parameterName) {
+        if (name == null || string.IsNullOrWhiteSpace(name)) throw new ArgumentException("A manuscript name with an extension is required.", parameterName);
+        string extension = Path.GetExtension(name).ToLowerInvariant();
+        if (extension is not ".docx" and not ".md" and not ".markdown" and not ".html" and not ".htm"
+            and not ".txt" and not ".rtf" and not ".odt")
+            throw new NotSupportedException("Manuscripts load from DOCX, Markdown, HTML, TXT, RTF and ODT sources.");
+        return extension;
+    }
+
+    internal static OfficeConversionResult<EpubPublication, EpubManuscriptReport> Complete(EpubManuscriptResult result, EpubManuscriptOptions options) {
+        if (options.LossPolicy == OfficeLossPolicy.Fail) {
+            try { result.Report.ThrowIfLoss(); } catch { result.Publication.Dispose(); throw; }
+        }
+        return result.ToConversionResult();
     }
 
     private const long MaximumManuscriptBytes = 64L * 1024 * 1024;

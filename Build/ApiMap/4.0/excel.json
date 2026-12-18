@@ -723,13 +723,7 @@
       "action": "move",
       "old": [
         "LegacySpreadsheetFormat",
-        "LegacySpreadsheetDetection",
         "LegacySpreadsheetImportOptions",
-        "LegacySpreadsheetChartMetadata",
-        "LegacySpreadsheetCellContent",
-        "LegacySpreadsheetNameContent",
-        "LegacySpreadsheetImportResult",
-        "LegacySpreadsheetImporter",
         "LegacyXlsDiagnosticSeverity",
         "LegacyXlsImportDiagnostic",
         "LegacyXlsChartPrintSize",
@@ -756,13 +750,7 @@
       ],
       "new": [
         "SpreadsheetFormat",
-        "SpreadsheetDetection",
         "SpreadsheetImportOptions",
-        "SpreadsheetChartMetadata",
-        "SpreadsheetCellContent",
-        "SpreadsheetNameContent",
-        "SpreadsheetImportResult",
-        "SpreadsheetImporter",
         "XlsDiagnosticSeverity",
         "XlsImportDiagnostic",
         "XlsChartPrintSize",
@@ -787,39 +775,15 @@
         "XlsUnsupportedSheetMetadataRecord",
         "XlsWorkbookMetadataKind"
       ],
-      "replacement": "Add `using OfficeIMO.Excel.Legacy;`. Types for the binary Excel format start with `Xls`; the importer for older spreadsheet programs starts with `Spreadsheet`. Members are unchanged.",
+      "replacement": "Add `using OfficeIMO.Excel.Legacy;`. Types for the binary Excel format start with `Xls`; the format and options for older spreadsheet programs start with `Spreadsheet`. Members are unchanged.",
       "renames": [
         {
           "old": "LegacySpreadsheetFormat",
           "new": "SpreadsheetFormat"
         },
         {
-          "old": "LegacySpreadsheetDetection",
-          "new": "SpreadsheetDetection"
-        },
-        {
           "old": "LegacySpreadsheetImportOptions",
           "new": "SpreadsheetImportOptions"
-        },
-        {
-          "old": "LegacySpreadsheetChartMetadata",
-          "new": "SpreadsheetChartMetadata"
-        },
-        {
-          "old": "LegacySpreadsheetCellContent",
-          "new": "SpreadsheetCellContent"
-        },
-        {
-          "old": "LegacySpreadsheetNameContent",
-          "new": "SpreadsheetNameContent"
-        },
-        {
-          "old": "LegacySpreadsheetImportResult",
-          "new": "SpreadsheetImportResult"
-        },
-        {
-          "old": "LegacySpreadsheetImporter",
-          "new": "SpreadsheetImporter"
         },
         {
           "old": "LegacyXlsDiagnosticSeverity",
@@ -914,6 +878,30 @@
           "new": "XlsWorkbookMetadataKind"
         }
       ]
+    },
+    {
+      "id": "legacy-spreadsheets-open-through-load",
+      "title": "Lotus 1-2-3, Quattro Pro and other spreadsheet files open with `ExcelDocument.Load`",
+      "action": "merge",
+      "old": [
+        "LegacySpreadsheetImporter.Import",
+        "LegacySpreadsheetImporter.Detect",
+        "LegacySpreadsheetImportResult",
+        "LegacySpreadsheetDetection",
+        "LegacySpreadsheetCellContent",
+        "LegacySpreadsheetNameContent",
+        "LegacySpreadsheetChartMetadata"
+      ],
+      "new": [
+        "ExcelDocument.Load",
+        "ExcelLoadOptions.LegacyImport"
+      ],
+      "replacement": "`ExcelDocument.Load` recognizes Lotus 1-2-3, Quattro Pro, Multiplan, Microsoft Works, SYLK and DIF files by their content and opens them as a new workbook. Put the importer settings (`FormatHint`, `RequireStructured`, `Limits`, `MaxInputBytes`, `TextEncoding`) on `ExcelLoadOptions.LegacyImport`. The import quality, detected profile and findings come back in the load report through `OnReport`, and `LossPolicy = OfficeLossPolicy.Fail` refuses a lossy import. The workbook is not associated with the source file, so save it to an `.xlsx` path. Read cells, formulas, comments and defined names from the workbook; the separate source cell, name and chart lists are no longer public.",
+      "example": {
+        "language": "csharp",
+        "before": "using LegacySpreadsheetImportResult imported = LegacySpreadsheetImporter.Import(\"archive.wk1\");\nimported.Value.Save(\"archive.xlsx\");",
+        "after": "using ExcelDocument workbook = ExcelDocument.Load(\"archive.wk1\");\nworkbook.Save(\"archive.xlsx\");"
+      }
     },
     {
       "id": "excel-pivot-info-constructors",

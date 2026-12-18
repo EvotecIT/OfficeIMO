@@ -5,8 +5,9 @@ using OfficeIMO.Legacy;
 
 namespace OfficeIMO.Excel.Legacy;
 
-/// <summary>Reads Lotus 1-2-3, Quattro Pro, Multiplan, Microsoft Works, SYLK and DIF spreadsheets without executing macros or resolving external links. Excel 97-2003 <c>.xls</c> files open through <c>ExcelDocument.Load</c> instead.</summary>
-public static class SpreadsheetImporter {
+// Reads Lotus 1-2-3, Quattro Pro, Multiplan, Microsoft Works, SYLK and DIF spreadsheets without executing macros or
+// resolving external links. ExcelDocument.Load routes these sources here; readers and tests use the richer result.
+internal static class SpreadsheetImporter {
     private static readonly ILegacySpreadsheetAdapter[] Adapters = {
         new SylkAdapter(),
         new DifAdapter(),
@@ -16,21 +17,17 @@ public static class SpreadsheetImporter {
         new Lotus123Adapter()
     };
 
-#pragma warning disable RS0026 // The required path, stream or byte array keeps the overloads unambiguous.
-    /// <summary>Detects a legacy spreadsheet file.</summary>
-    public static SpreadsheetDetection Detect(string path, SpreadsheetImportOptions? options = null, CancellationToken cancellationToken = default) {
+    internal static SpreadsheetDetection Detect(string path, SpreadsheetImportOptions? options = null, CancellationToken cancellationToken = default) {
         SpreadsheetImportOptions effective = Prepare(options, path);
         return Detect(OfficeLegacyImportBuffer.ReadAll(path, effective.Limits, cancellationToken), effective, cancellationToken);
     }
 
-    /// <summary>Detects a legacy spreadsheet stream.</summary>
-    public static SpreadsheetDetection Detect(Stream stream, SpreadsheetImportOptions? options = null, CancellationToken cancellationToken = default) {
+    internal static SpreadsheetDetection Detect(Stream stream, SpreadsheetImportOptions? options = null, CancellationToken cancellationToken = default) {
         SpreadsheetImportOptions effective = Prepare(options, options?.SourceName);
         return Detect(OfficeLegacyImportBuffer.ReadAll(stream, effective.Limits, cancellationToken), effective, cancellationToken);
     }
 
-    /// <summary>Detects legacy spreadsheet bytes.</summary>
-    public static SpreadsheetDetection Detect(byte[] data, SpreadsheetImportOptions? options = null, CancellationToken cancellationToken = default) {
+    internal static SpreadsheetDetection Detect(byte[] data, SpreadsheetImportOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(data);
         SpreadsheetImportOptions effective = Prepare(options, options?.SourceName);
         if (data.Length > effective.Limits.MaxInputBytes) throw new InvalidDataException("Legacy spreadsheet input exceeds the configured byte limit.");
@@ -38,20 +35,17 @@ public static class SpreadsheetImporter {
         return SelectAdapter(data, effective, cancellationToken).Detection;
     }
 
-    /// <summary>Imports a legacy spreadsheet file into a normal editable <see cref="ExcelDocument"/>.</summary>
-    public static SpreadsheetImportResult Import(string path, SpreadsheetImportOptions? options = null, CancellationToken cancellationToken = default) {
+    internal static SpreadsheetImportResult Import(string path, SpreadsheetImportOptions? options = null, CancellationToken cancellationToken = default) {
         SpreadsheetImportOptions effective = Prepare(options, path);
         return Import(OfficeLegacyImportBuffer.ReadAll(path, effective.Limits, cancellationToken), effective, cancellationToken);
     }
 
-    /// <summary>Imports a legacy spreadsheet stream into a normal editable <see cref="ExcelDocument"/>.</summary>
-    public static SpreadsheetImportResult Import(Stream stream, SpreadsheetImportOptions? options = null, CancellationToken cancellationToken = default) {
+    internal static SpreadsheetImportResult Import(Stream stream, SpreadsheetImportOptions? options = null, CancellationToken cancellationToken = default) {
         SpreadsheetImportOptions effective = Prepare(options, options?.SourceName);
         return Import(OfficeLegacyImportBuffer.ReadAll(stream, effective.Limits, cancellationToken), effective, cancellationToken);
     }
 
-    /// <summary>Imports legacy spreadsheet bytes into a normal editable <see cref="ExcelDocument"/>.</summary>
-    public static SpreadsheetImportResult Import(byte[] data, SpreadsheetImportOptions? options = null, CancellationToken cancellationToken = default) {
+    internal static SpreadsheetImportResult Import(byte[] data, SpreadsheetImportOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(data);
         SpreadsheetImportOptions effective = Prepare(options, options?.SourceName);
         if (data.Length > effective.Limits.MaxInputBytes) throw new InvalidDataException("Legacy spreadsheet input exceeds the configured byte limit.");
@@ -76,7 +70,19 @@ public static class SpreadsheetImporter {
             throw;
         }
     }
-#pragma warning restore RS0026
+
+    // ExcelDocument.Load calls this for input that is not an Excel package, workbook or XML spreadsheet. Returns null when
+    // no legacy-spreadsheet profile matches, so the load keeps its own diagnostics for unrecognized input.
+    internal static SpreadsheetImportResult? TryImport(byte[] data, SpreadsheetImportOptions? options, string? sourceName,
+        CancellationToken cancellationToken) {
+        ArgumentNullException.ThrowIfNull(data);
+        SpreadsheetImportOptions effective = Prepare(options, sourceName);
+        if (!effective.FormatHint.HasValue && !Adapters.Any(adapter =>
+                adapter.Probe(data, effective.SourceName, effective, cancellationToken, out _) >= 50)) {
+            return null;
+        }
+        return Import(data, effective, cancellationToken);
+    }
 
     internal static ExcelDocument Project(LegacySpreadsheetModel model, CancellationToken cancellationToken) {
         ExcelDocument document = ExcelDocument.Create();
