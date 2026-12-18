@@ -50,7 +50,7 @@ public sealed class LegacyPublicApiContracts {
                 Assert.Contains(document.Paragraphs, paragraph => paragraph.Text.Contains("Recovered WordPerfect text"));
                 Assert.Null(document.FilePath);
             }
-            OfficeDiagnostic imported = Assert.Single(report!.Diagnostics, diagnostic => diagnostic.Code == "LegacyWordProcessorImported");
+            OfficeDiagnostic imported = Assert.Single(report!.Diagnostics, diagnostic => diagnostic.Code == "legacy-word-processor-imported");
             Assert.Contains("WordPerfect", imported.Message);
             Assert.True(report.HasLoss);
 
@@ -77,7 +77,7 @@ public sealed class LegacyPublicApiContracts {
                 Assert.NotEmpty(workbook.Inspect().Worksheets);
                 Assert.Null(workbook.FilePath);
             }
-            OfficeDiagnostic imported = Assert.Single(report!.Diagnostics, diagnostic => diagnostic.Code == "LegacySpreadsheetImported");
+            OfficeDiagnostic imported = Assert.Single(report!.Diagnostics, diagnostic => diagnostic.Code == "legacy-spreadsheet-imported");
             Assert.Contains("Lotus123", imported.Message);
         } finally {
             File.Delete(path);

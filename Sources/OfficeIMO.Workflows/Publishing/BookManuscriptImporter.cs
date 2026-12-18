@@ -13,8 +13,10 @@ public static class BookManuscriptConverterExtensions {
     /// projection's fidelity findings. <see cref="EpubManuscriptOptions.HtmlLoad"/> controls how that HTML is parsed.
     /// </summary>
     /// <exception cref="OfficeConversionException"><see cref="OfficeOutputOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/> and the report lists lost content.</exception>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public static async Task<OfficeConversionResult<EpubPublication, EpubManuscriptReport>> ToEpubAsync(this WordDocument document,
         EpubManuscriptOptions? options = null, CancellationToken cancellationToken = default) {
+#pragma warning restore RS0026
         EpubManuscriptOptions operation = (options ?? new EpubManuscriptOptions()).Snapshot();
         return BookManuscriptImporter.Complete(await BookManuscriptImporter.ImportWordCoreAsync(document, operation, operation.HtmlLoad,
             fallbackTitle: null, cancellationToken).ConfigureAwait(false), operation);
@@ -25,8 +27,10 @@ public static class BookManuscriptConverterExtensions {
     /// Front matter supplies the title, language and author when the options leave them unset.
     /// </summary>
     /// <exception cref="OfficeConversionException"><see cref="OfficeOutputOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/> and the report lists lost content.</exception>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public static async Task<OfficeConversionResult<EpubPublication, EpubManuscriptReport>> ToEpubAsync(this MarkdownDocument document,
         EpubManuscriptOptions? options = null, CancellationToken cancellationToken = default) {
+#pragma warning restore RS0026
         EpubManuscriptOptions operation = (options ?? new EpubManuscriptOptions()).Snapshot();
         return BookManuscriptImporter.Complete(await BookManuscriptImporter.ImportMarkdownCoreAsync(document, operation, operation.HtmlLoad,
             fallbackTitle: null, cancellationToken).ConfigureAwait(false), operation);

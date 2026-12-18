@@ -18,8 +18,10 @@ public static partial class BookManuscriptImporter {
     /// fallback title.
     /// </summary>
     /// <exception cref="OfficeConversionException"><see cref="OfficeOutputOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/> and the report lists lost content.</exception>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public static async Task<OfficeConversionResult<EpubPublication, EpubManuscriptReport>> LoadAsync(string path, EpubManuscriptOptions? options = null,
         CancellationToken cancellationToken = default) {
+#pragma warning restore RS0026
         if ((path == null || string.IsNullOrWhiteSpace(path))) throw new ArgumentException("A manuscript path is required.", nameof(path));
         string fullPath = Path.GetFullPath(path);
         string extension = RequireExtension(fullPath, nameof(path));
@@ -39,8 +41,10 @@ public static partial class BookManuscriptImporter {
     /// <see cref="EpubManuscriptOptions.ResourceResolver"/> and <see cref="EpubManuscriptOptions.HtmlLoad"/> say how.
     /// </summary>
     /// <exception cref="OfficeConversionException"><see cref="OfficeOutputOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/> and the report lists lost content.</exception>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public static async Task<OfficeConversionResult<EpubPublication, EpubManuscriptReport>> LoadAsync(Stream stream, string sourceName,
         EpubManuscriptOptions? options = null, CancellationToken cancellationToken = default) {
+#pragma warning restore RS0026
         ArgumentNullException.ThrowIfNull(stream);
         string extension = RequireExtension(sourceName, nameof(sourceName));
         var operation = (options ?? new EpubManuscriptOptions()).Snapshot();

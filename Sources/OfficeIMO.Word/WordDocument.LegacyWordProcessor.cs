@@ -32,7 +32,7 @@ public partial class WordDocument {
                 document = LoadProjectedLegacyDocPackage(packageStream.ToArray(), readOnly: true);
             }
             var diagnostics = new List<OfficeDiagnostic> {
-                new("LegacyWordProcessorImported", OfficeDiagnosticSeverity.Information,
+                new("legacy-word-processor-imported", OfficeDiagnosticSeverity.Information,
                     $"Imported a {imported.Detection.Format} document ({imported.Detection.ProfileId}) with {imported.Report.Quality} quality.",
                     imported.Detection.ProfileId, "Word")
             };

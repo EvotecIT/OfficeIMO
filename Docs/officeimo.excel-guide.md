@@ -741,7 +741,7 @@ foreach (var cell in workbook.Inspect().Worksheets[0].Cells) {
 workbook.Save("archive.xlsx");
 ```
 
-The import never saves back to these source formats, executes macros, activates embedded objects, or resolves and refreshes external links. The workbook it returns is not associated with the source file, so saving needs an explicit `.xlsx` destination. The load report starts with a `LegacySpreadsheetImported` diagnostic naming the detected profile and whether recovery was structured or salvage, followed by feature-level findings; `LossPolicy = OfficeLossPolicy.Fail` refuses a lossy import. Existing Excel converter packages can export the workbook to ODS, CSV, HTML, or PDF.
+The import never saves back to these source formats, executes macros, activates embedded objects, or resolves and refreshes external links. The workbook it returns is not associated with the source file, so saving needs an explicit `.xlsx` destination. The load report starts with a `legacy-spreadsheet-imported` diagnostic naming the detected profile and whether recovery was structured or salvage, followed by feature-level findings; `LossPolicy = OfficeLossPolicy.Fail` refuses a lossy import. Existing Excel converter packages can export the workbook to ODS, CSV, HTML, or PDF.
 
 #### Profile coverage
 

@@ -835,3 +835,11 @@ static OfficeIMO.Epub.HtmlEpubConverterExtensions.SaveAsEpubAsync(this OfficeIMO
 static OfficeIMO.Epub.HtmlEpubConverterExtensions.SaveAsEpubAsync(this OfficeIMO.Html.HtmlConversionDocument! manuscript, string! path, OfficeIMO.Epub.EpubManuscriptOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
 static OfficeIMO.Epub.HtmlEpubConverterExtensions.ToEpub(this OfficeIMO.Html.HtmlConversionDocument! manuscript, OfficeIMO.Epub.EpubManuscriptOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Epub.EpubPublication!
 static OfficeIMO.Epub.HtmlEpubConverterExtensions.ToEpubAsync(this OfficeIMO.Html.HtmlConversionDocument! manuscript, OfficeIMO.Epub.EpubManuscriptOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Epub.EpubPublication!, OfficeIMO.Epub.EpubManuscriptReport!>!>!
+OfficeIMO.Epub.EpubManuscriptOptions.HtmlLoad.get -> OfficeIMO.Html.HtmlLoadOptions?
+OfficeIMO.Epub.EpubManuscriptOptions.HtmlLoad.set -> void
+OfficeIMO.Epub.EpubManuscriptOptions.MaxInputBytes.get -> long
+OfficeIMO.Epub.EpubManuscriptOptions.MaxInputBytes.set -> void
+const OfficeIMO.Epub.EpubManuscriptOptions.MaxAllowedInputBytes = 67108864 -> long
+static OfficeIMO.Epub.EpubManuscriptOptionsFluent.HtmlLoad(this OfficeIMO.Epub.EpubManuscriptOptions! epubManuscriptOptions, OfficeIMO.Html.HtmlLoadOptions? value) -> OfficeIMO.Epub.EpubManuscriptOptions!
+static OfficeIMO.Epub.EpubManuscriptOptionsFluent.HtmlLoad(this OfficeIMO.Epub.EpubManuscriptOptions! epubManuscriptOptions, System.Action<OfficeIMO.Html.HtmlLoadOptions!>! configure) -> OfficeIMO.Epub.EpubManuscriptOptions!
+static OfficeIMO.Epub.EpubManuscriptOptionsFluent.MaxInputBytes(this OfficeIMO.Epub.EpubManuscriptOptions! epubManuscriptOptions, long value) -> OfficeIMO.Epub.EpubManuscriptOptions!

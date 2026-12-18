@@ -32,7 +32,7 @@ public partial class ExcelDocument {
     }
 
     private static IEnumerable<OfficeDiagnostic> CreateLegacySpreadsheetDiagnostics(SpreadsheetImportResult imported) {
-        yield return new OfficeDiagnostic("LegacySpreadsheetImported", OfficeDiagnosticSeverity.Information,
+        yield return new OfficeDiagnostic("legacy-spreadsheet-imported", OfficeDiagnosticSeverity.Information,
             $"Imported a {imported.Detection.Format} spreadsheet ({imported.Detection.ProfileId}) with {imported.Report.Quality} quality.",
             imported.Detection.ProfileId, "Excel");
         foreach (OfficeDiagnostic diagnostic in imported.Report.Diagnostics) yield return diagnostic;

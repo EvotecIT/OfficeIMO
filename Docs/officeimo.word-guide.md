@@ -1188,7 +1188,7 @@ foreach (WordParagraph paragraph in document.Paragraphs) Console.WriteLine(parag
 document.Save("archive.docx");
 ```
 
-The import never saves back to these source formats, executes macros or embedded code, activates embedded objects, or resolves external links. The document it returns is not associated with the source file, so saving needs an explicit `.docx` destination. The load report starts with a `LegacyWordProcessorImported` diagnostic naming the detected profile and whether recovery was structured or salvage, followed by feature-level findings; `LossPolicy = OfficeLossPolicy.Fail` refuses a lossy import. `FormatHint` selects the family for a weak or damaged signature, and `RequireStructured` rejects salvage recovery. Existing Word converter packages can export the document to ODT, HTML, Markdown, or PDF.
+The import never saves back to these source formats, executes macros or embedded code, activates embedded objects, or resolves external links. The document it returns is not associated with the source file, so saving needs an explicit `.docx` destination. The load report starts with a `legacy-word-processor-imported` diagnostic naming the detected profile and whether recovery was structured or salvage, followed by feature-level findings; `LossPolicy = OfficeLossPolicy.Fail` refuses a lossy import. `FormatHint` selects the family for a weak or damaged signature, and `RequireStructured` rejects salvage recovery. Existing Word converter packages can export the document to ODT, HTML, Markdown, or PDF.
 
 #### Profile coverage
 
