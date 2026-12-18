@@ -11,23 +11,25 @@ public static partial class ExcelOdsConverterExtensions {
         ExcelDateSystem dateSystem,
         out OdsValidationConditionSyntax? condition) {
         condition = null;
-        string type = validation.Type?.Trim() ?? string.Empty;
-        if (string.Equals(type, "list", StringComparison.OrdinalIgnoreCase)) {
+        ExcelDataValidationType type = validation.Type;
+        if (type == ExcelDataValidationType.List) {
             if (!TryParseExcelValidationList(validation.Formula1, out IReadOnlyList<string>? values)) return false;
             condition = OdsValidationConditionSyntax.CreateList(values!);
             return true;
         }
-        if (string.Equals(type, "custom", StringComparison.OrdinalIgnoreCase)) {
+        if (type == ExcelDataValidationType.Custom) {
             return TryCreateOdsCustomValidationCondition(validation, out condition);
         }
 
         OdsValidationValueKind valueKind;
-        if (string.Equals(type, "whole", StringComparison.OrdinalIgnoreCase)) valueKind = OdsValidationValueKind.WholeNumber;
-        else if (string.Equals(type, "decimal", StringComparison.OrdinalIgnoreCase)) valueKind = OdsValidationValueKind.DecimalNumber;
-        else if (string.Equals(type, "textLength", StringComparison.OrdinalIgnoreCase)) valueKind = OdsValidationValueKind.TextLength;
-        else if (string.Equals(type, "date", StringComparison.OrdinalIgnoreCase)) valueKind = OdsValidationValueKind.Date;
-        else if (string.Equals(type, "time", StringComparison.OrdinalIgnoreCase)) valueKind = OdsValidationValueKind.Time;
-        else return false;
+        switch (type) {
+            case ExcelDataValidationType.Whole: valueKind = OdsValidationValueKind.WholeNumber; break;
+            case ExcelDataValidationType.Decimal: valueKind = OdsValidationValueKind.DecimalNumber; break;
+            case ExcelDataValidationType.TextLength: valueKind = OdsValidationValueKind.TextLength; break;
+            case ExcelDataValidationType.Date: valueKind = OdsValidationValueKind.Date; break;
+            case ExcelDataValidationType.Time: valueKind = OdsValidationValueKind.Time; break;
+            default: return false;
+        }
 
         if (!TryMapValidationOperator(validation.Operator, out OdsValidationComparison comparison)) return false;
         bool requiresSecond = comparison == OdsValidationComparison.Between
@@ -48,27 +50,26 @@ public static partial class ExcelOdsConverterExtensions {
         return true;
     }
 
-    private static bool TryMapValidationOperator(string? value, out OdsValidationComparison comparison) {
-        switch (value?.Trim()) {
+    private static bool TryMapValidationOperator(ExcelDataValidationOperator? value, out OdsValidationComparison comparison) {
+        switch (value) {
             case null:
-            case "":
-            case "between": comparison = OdsValidationComparison.Between; return true;
-            case "notBetween": comparison = OdsValidationComparison.NotBetween; return true;
-            case "equal": comparison = OdsValidationComparison.Equal; return true;
-            case "notEqual": comparison = OdsValidationComparison.NotEqual; return true;
-            case "lessThan": comparison = OdsValidationComparison.LessThan; return true;
-            case "lessThanOrEqual": comparison = OdsValidationComparison.LessThanOrEqual; return true;
-            case "greaterThan": comparison = OdsValidationComparison.GreaterThan; return true;
-            case "greaterThanOrEqual": comparison = OdsValidationComparison.GreaterThanOrEqual; return true;
+            case ExcelDataValidationOperator.Between: comparison = OdsValidationComparison.Between; return true;
+            case ExcelDataValidationOperator.NotBetween: comparison = OdsValidationComparison.NotBetween; return true;
+            case ExcelDataValidationOperator.Equal: comparison = OdsValidationComparison.Equal; return true;
+            case ExcelDataValidationOperator.NotEqual: comparison = OdsValidationComparison.NotEqual; return true;
+            case ExcelDataValidationOperator.LessThan: comparison = OdsValidationComparison.LessThan; return true;
+            case ExcelDataValidationOperator.LessThanOrEqual: comparison = OdsValidationComparison.LessThanOrEqual; return true;
+            case ExcelDataValidationOperator.GreaterThan: comparison = OdsValidationComparison.GreaterThan; return true;
+            case ExcelDataValidationOperator.GreaterThanOrEqual: comparison = OdsValidationComparison.GreaterThanOrEqual; return true;
             default: comparison = default; return false;
         }
     }
 
-    private static OdsValidationMessageType ParseOdsValidationMessageType(string? value) {
-        if (string.Equals(value, "warning", StringComparison.OrdinalIgnoreCase)) return OdsValidationMessageType.Warning;
-        if (string.Equals(value, "information", StringComparison.OrdinalIgnoreCase)) return OdsValidationMessageType.Information;
-        return OdsValidationMessageType.Stop;
-    }
+    private static OdsValidationMessageType ParseOdsValidationMessageType(ExcelDataValidationErrorStyle? value) => value switch {
+        ExcelDataValidationErrorStyle.Warning => OdsValidationMessageType.Warning,
+        ExcelDataValidationErrorStyle.Information => OdsValidationMessageType.Information,
+        _ => OdsValidationMessageType.Stop
+    };
 
     private static bool IsInvariantValidationNumber(string? value, OdsValidationValueKind valueKind) {
         if (string.IsNullOrWhiteSpace(value)) return false;

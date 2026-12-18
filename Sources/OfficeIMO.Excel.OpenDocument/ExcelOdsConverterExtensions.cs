@@ -230,7 +230,7 @@ public static partial class ExcelOdsConverterExtensions {
                 if (assigned) {
                     OdsValidation convertedValidation = target.AddValidation(validationName, condition!, validation.AllowBlank);
                     if (customBaseCellAddress != null) convertedValidation.BaseCellAddress = customBaseCellAddress;
-                    if (string.Equals(validation.Type, "list", StringComparison.OrdinalIgnoreCase)) {
+                    if (validation.Type == ExcelDataValidationType.List) {
                         convertedValidation.DisplayList = validation.SuppressDropDown
                             ? OdsValidationDisplayList.None
                             : OdsValidationDisplayList.Unsorted;

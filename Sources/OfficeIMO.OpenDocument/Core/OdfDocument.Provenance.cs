@@ -39,7 +39,7 @@ public abstract partial class OdfDocument {
         byte[] data;
         using (Stream stream = File.OpenRead(Path.GetFullPath(inputPath))) data = OfficeProvenanceBinary.ReadBounded(stream, options.Limits.MaxAssetBytes, options.Limits.CancellationToken);
         OfficeProvenanceRemovalResult result = RemoveProvenance(data, Path.GetFileName(inputPath), options);
-        OfficeFileCommit.WriteAllBytes(Path.GetFullPath(outputPath), result.ToArray());
+        OfficeFileCommit.WriteAllBytes(Path.GetFullPath(outputPath), result.ToBytes());
         return result;
     }
 

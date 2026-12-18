@@ -199,7 +199,7 @@ public static partial class PdfProvenance {
             foreach (OfficeProvenanceChange change in result.Changes) {
                 changes.Add(new OfficeProvenanceChange(change.Carrier, prefix + change.Location, change.RemovedBytes));
             }
-            byte[] cleaned = result.ToArray();
+            byte[] cleaned = result.ToBytes();
             PdfDictionary dictionary = CreateJpegDictionary(image.Dictionary, objects);
             edits.Add((graph, _) => graph[objectNumber] = new PdfIndirectObject(objectNumber, generation, new PdfStream(dictionary, cleaned)));
         } catch (InvalidDataException exception) when (!OfficeProvenanceLimitException.Is(exception)) {

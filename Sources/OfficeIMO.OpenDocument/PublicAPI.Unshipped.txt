@@ -800,7 +800,6 @@ OfficeIMO.OpenDocument.OdgShape.FontFamily.get -> string?
 OfficeIMO.OpenDocument.OdgShape.FontFamily.set -> void
 OfficeIMO.OpenDocument.OdgShape.FontSize.get -> OfficeIMO.OfficeLength?
 OfficeIMO.OpenDocument.OdgShape.FontSize.set -> void
-OfficeIMO.OpenDocument.OdgShape.GetImageBytes() -> byte[]?
 OfficeIMO.OpenDocument.OdgShape.GluePoints.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OpenDocument.OdgGluePoint!>!
 OfficeIMO.OpenDocument.OdgShape.ImagePath.get -> string?
 OfficeIMO.OpenDocument.OdgShape.InspectHyperlinks() -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDocumentModelLink!>!
@@ -2340,3 +2339,6 @@ virtual OfficeIMO.OpenDocument.OdfShape.Bounds.set -> void
 virtual OfficeIMO.OpenDocument.OdfShape.Remove() -> void
 virtual OfficeIMO.OpenDocument.OdfShape.Transform.get -> OfficeIMO.Drawing.OfficeTransform?
 virtual OfficeIMO.OpenDocument.OdfShape.Transform.set -> void
+OfficeIMO.OpenDocument.OdpImage.Length.get -> long
+OfficeIMO.OpenDocument.OdgShape.ToBytes() -> byte[]?
+OfficeIMO.OpenDocument.OdtImage.Length.get -> long

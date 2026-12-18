@@ -77,11 +77,15 @@ namespace OfficeIMO.Excel.GoogleSheets {
             }
         }
 
+        /// <summary>Native AARRGGBB text for a literal color; null for missing colors and unresolved theme roles.</summary>
+        internal static string? ToLiteralArgb(OfficeColor? value) =>
+            value is OfficeColor color && !color.IsThemeRole ? color.ToArgbHex() : null;
+
         internal static bool TryMapConditionalRule(ExcelConditionalFormat rule, out string conditionType, out IReadOnlyList<string> values) {
             conditionType = string.Empty;
-            values = rule.Formulas ?? Array.Empty<string>();
-            string type = rule.Type ?? string.Empty;
-            string op = rule.Operator ?? string.Empty;
+            values = rule.Formulas;
+            string type = rule.Type?.ToString() ?? string.Empty;
+            string op = rule.Operator?.ToString() ?? string.Empty;
             if (type.Equals("CellIs", StringComparison.OrdinalIgnoreCase)) {
                 conditionType = op.ToUpperInvariant() switch {
                     "BETWEEN" => "NUMBER_BETWEEN",
@@ -175,8 +179,8 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 Italic = rule.DifferentialFontItalic == true,
                 Strikethrough = rule.DifferentialFontStrikethrough == true,
                 StrikethroughSpecified = rule.DifferentialFontStrikethrough.HasValue,
-                FontColorArgb = rule.DifferentialFontColorArgb,
-                FillColorArgb = rule.DifferentialFillColorArgb,
+                FontColorArgb = ToLiteralArgb(rule.DifferentialFontColor),
+                FillColorArgb = ToLiteralArgb(rule.DifferentialFillColor),
             };
         }
 

@@ -51,7 +51,7 @@ internal static class PdfHiddenData {
                 ProvenanceReadOptions(readOptions),
                 alwaysRemoveAttachedManifests: true);
             if (removed.WasReserialized) {
-                current = removed.ToArray();
+                current = removed.ToBytes();
                 currentReadOptions = PdfLoadOptions.WithMinimumInputBytes(readOptions, current.LongLength);
                 // The attached manifests are attachments the caller asked to get back, so they are quarantined like the others.
                 if (options.QuarantineAttachments) {

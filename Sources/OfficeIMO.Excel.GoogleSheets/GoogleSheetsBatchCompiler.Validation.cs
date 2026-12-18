@@ -67,11 +67,11 @@ namespace OfficeIMO.Excel.GoogleSheets {
         }
 
         private static bool IsSupportedDirectCellValidation(ExcelDataValidation validation) {
-            return string.Equals(validation.Type, "list", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(validation.Type, "whole", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(validation.Type, "decimal", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(validation.Type, "date", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(validation.Type, "textlength", StringComparison.OrdinalIgnoreCase);
+            return validation.Type == ExcelDataValidationType.List
+                || validation.Type == ExcelDataValidationType.Whole
+                || validation.Type == ExcelDataValidationType.Decimal
+                || validation.Type == ExcelDataValidationType.Date
+                || validation.Type == ExcelDataValidationType.TextLength;
         }
 
         private static GoogleSheetsDataValidationRule? BuildCellValidationRule(
@@ -111,7 +111,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
             ExcelDataValidation validation,
             int row,
             int column) {
-            if (string.Equals(validation.Type, "list", StringComparison.OrdinalIgnoreCase)) {
+            if (validation.Type == ExcelDataValidationType.List) {
                 if (IsListValidationHandledByNativeTable(worksheet, validation, row, column)) {
                     return null;
                 }
@@ -129,8 +129,8 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 };
             }
 
-            if (string.Equals(validation.Type, "whole", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(validation.Type, "decimal", StringComparison.OrdinalIgnoreCase)) {
+            if (validation.Type == ExcelDataValidationType.Whole
+                || validation.Type == ExcelDataValidationType.Decimal) {
                 if (!TryMapNumericValidationConditionType(validation.Operator, out var numericConditionType, out var numericRequiresSecondValue)) {
                     return null;
                 }
@@ -156,7 +156,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 };
             }
 
-            if (string.Equals(validation.Type, "date", StringComparison.OrdinalIgnoreCase)) {
+            if (validation.Type == ExcelDataValidationType.Date) {
                 if (!TryMapDateValidationConditionType(validation.Operator, out var dateConditionType, out var dateRequiresSecondValue)) {
                     return null;
                 }
@@ -182,7 +182,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 };
             }
 
-            if (string.Equals(validation.Type, "textlength", StringComparison.OrdinalIgnoreCase)) {
+            if (validation.Type == ExcelDataValidationType.TextLength) {
                 if (!TryBuildTextLengthValidationFormula(validation, row, column, out var textLengthFormula)) {
                     return null;
                 }
@@ -257,7 +257,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
             var columnAddress = ExcelA1.ColumnIndexToLetters(absoluteColumn);
             var expectedRange = $"{columnAddress}{firstDataRow.Value}:{columnAddress}{lastDataRow.Value}";
             return worksheet.Validations.FirstOrDefault(validation =>
-                string.Equals(validation.Type, "list", StringComparison.OrdinalIgnoreCase)
+                validation.Type == ExcelDataValidationType.List
                 && validation.Ranges.Count == 1
                 && string.Equals(validation.Ranges[0], expectedRange, StringComparison.OrdinalIgnoreCase));
         }
@@ -300,36 +300,36 @@ namespace OfficeIMO.Excel.GoogleSheets {
         }
 
         private static bool TryMapNumericValidationConditionType(
-            string? validationOperator,
+            ExcelDataValidationOperator? validationOperator,
             out string conditionType,
             out bool requiresSecondValue) {
             requiresSecondValue = false;
 
             switch (validationOperator) {
-                case "between":
+                case ExcelDataValidationOperator.Between:
                     conditionType = "NUMBER_BETWEEN";
                     requiresSecondValue = true;
                     return true;
-                case "notBetween":
+                case ExcelDataValidationOperator.NotBetween:
                     conditionType = "NUMBER_NOT_BETWEEN";
                     requiresSecondValue = true;
                     return true;
-                case "equal":
+                case ExcelDataValidationOperator.Equal:
                     conditionType = "NUMBER_EQ";
                     return true;
-                case "notEqual":
+                case ExcelDataValidationOperator.NotEqual:
                     conditionType = "NUMBER_NOT_EQ";
                     return true;
-                case "greaterThan":
+                case ExcelDataValidationOperator.GreaterThan:
                     conditionType = "NUMBER_GREATER";
                     return true;
-                case "greaterThanOrEqual":
+                case ExcelDataValidationOperator.GreaterThanOrEqual:
                     conditionType = "NUMBER_GREATER_THAN_EQ";
                     return true;
-                case "lessThan":
+                case ExcelDataValidationOperator.LessThan:
                     conditionType = "NUMBER_LESS";
                     return true;
-                case "lessThanOrEqual":
+                case ExcelDataValidationOperator.LessThanOrEqual:
                     conditionType = "NUMBER_LESS_THAN_EQ";
                     return true;
                 default:
@@ -339,33 +339,33 @@ namespace OfficeIMO.Excel.GoogleSheets {
         }
 
         private static bool TryMapDateValidationConditionType(
-            string? validationOperator,
+            ExcelDataValidationOperator? validationOperator,
             out string conditionType,
             out bool requiresSecondValue) {
             requiresSecondValue = false;
 
             switch (validationOperator) {
-                case "between":
+                case ExcelDataValidationOperator.Between:
                     conditionType = "DATE_BETWEEN";
                     requiresSecondValue = true;
                     return true;
-                case "notBetween":
+                case ExcelDataValidationOperator.NotBetween:
                     conditionType = "DATE_NOT_BETWEEN";
                     requiresSecondValue = true;
                     return true;
-                case "equal":
+                case ExcelDataValidationOperator.Equal:
                     conditionType = "DATE_EQ";
                     return true;
-                case "greaterThan":
+                case ExcelDataValidationOperator.GreaterThan:
                     conditionType = "DATE_AFTER";
                     return true;
-                case "greaterThanOrEqual":
+                case ExcelDataValidationOperator.GreaterThanOrEqual:
                     conditionType = "DATE_ON_OR_AFTER";
                     return true;
-                case "lessThan":
+                case ExcelDataValidationOperator.LessThan:
                     conditionType = "DATE_BEFORE";
                     return true;
-                case "lessThanOrEqual":
+                case ExcelDataValidationOperator.LessThanOrEqual:
                     conditionType = "DATE_ON_OR_BEFORE";
                     return true;
                 default:
@@ -429,32 +429,32 @@ namespace OfficeIMO.Excel.GoogleSheets {
             }
 
             switch (validation.Operator) {
-                case "equal":
+                case ExcelDataValidationOperator.Equal:
                     formula = $"={lengthExpression}={firstValue}";
                     return true;
-                case "notEqual":
+                case ExcelDataValidationOperator.NotEqual:
                     formula = $"={lengthExpression}<>{firstValue}";
                     return true;
-                case "greaterThan":
+                case ExcelDataValidationOperator.GreaterThan:
                     formula = $"={lengthExpression}>{firstValue}";
                     return true;
-                case "greaterThanOrEqual":
+                case ExcelDataValidationOperator.GreaterThanOrEqual:
                     formula = $"={lengthExpression}>={firstValue}";
                     return true;
-                case "lessThan":
+                case ExcelDataValidationOperator.LessThan:
                     formula = $"={lengthExpression}<{firstValue}";
                     return true;
-                case "lessThanOrEqual":
+                case ExcelDataValidationOperator.LessThanOrEqual:
                     formula = $"={lengthExpression}<={firstValue}";
                     return true;
-                case "between":
+                case ExcelDataValidationOperator.Between:
                     if (!TryParseValidationNumber(validation.Formula2, out var secondBetweenValue)) {
                         return false;
                     }
 
                     formula = $"=AND({lengthExpression}>={firstValue},{lengthExpression}<={secondBetweenValue})";
                     return true;
-                case "notBetween":
+                case ExcelDataValidationOperator.NotBetween:
                     if (!TryParseValidationNumber(validation.Formula2, out var secondNotBetweenValue)) {
                         return false;
                     }

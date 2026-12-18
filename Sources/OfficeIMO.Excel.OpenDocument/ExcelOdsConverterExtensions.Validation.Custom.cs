@@ -9,7 +9,7 @@ public static partial class ExcelOdsConverterExtensions {
         ExcelDataValidation validation, out OdsValidationConditionSyntax? condition) {
         condition = null;
         if (validation.Ranges.Count != 1 || !string.IsNullOrWhiteSpace(validation.Formula2)
-            || !string.IsNullOrWhiteSpace(validation.Operator)
+            || validation.Operator.HasValue
             || string.IsNullOrWhiteSpace(validation.Formula1)) return false;
 
         string formula = validation.Formula1!.Trim();

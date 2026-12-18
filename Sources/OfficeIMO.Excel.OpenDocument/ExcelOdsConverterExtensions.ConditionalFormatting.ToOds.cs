@@ -44,11 +44,11 @@ public static partial class ExcelOdsConverterExtensions {
             for (int index = 0; index < ordered.Length; index++) {
                 ExcelConditionalFormat rule = ordered[index];
                 if (rule.Source != ExcelConditionalFormattingSource.Standard
-                    || !string.Equals(rule.Type, "CellIs", StringComparison.OrdinalIgnoreCase)
+                    || rule.Type != ExcelConditionalFormatType.CellIs
                     || rule.Priority <= 0 || index > 0 && ordered[index - 1].Priority == rule.Priority
                     || index < ordered.Length - 1 && !rule.StopIfTrue
                     || rule.HasPreservedUnknownMarkup || !rule.IsDirectRgbSolidFillOnlyDifferentialStyle
-                    || !TryParseOpaqueArgb(rule.DifferentialFillColorArgb, out OdfColor fill)
+                    || !TryParseOpaqueColor(rule.DifferentialFillColor, out OdfColor fill)
                     || !TryGetOdfCellCondition(rule, out string? condition)) return 0;
                 plan.Conditions.Add((condition!, fill));
             }
@@ -113,31 +113,30 @@ public static partial class ExcelOdsConverterExtensions {
         return true;
     }
 
-    private static bool TryParseOpaqueArgb(string? argb, out OdfColor color) {
+    private static bool TryParseOpaqueColor(OfficeColor? value, out OdfColor color) {
         color = default;
-        return argb != null && argb.Length == 8 && argb.StartsWith("FF", StringComparison.OrdinalIgnoreCase)
-            && OdfColor.TryParse(argb.Substring(2), out color);
+        return value is OfficeColor literal && !literal.IsThemeRole && literal.A == 255
+            && OdfColor.TryParse(literal.ToRgbHex(), out color);
     }
 
     private static bool TryGetOdfCellCondition(ExcelConditionalFormat rule, out string? condition) {
         condition = null;
-        string? operatorText = rule.Operator;
-        bool range = string.Equals(operatorText, "Between", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(operatorText, "NotBetween", StringComparison.OrdinalIgnoreCase);
+        ExcelConditionalFormattingOperator? comparison = rule.Operator;
+        bool range = comparison is ExcelConditionalFormattingOperator.Between or ExcelConditionalFormattingOperator.NotBetween;
         if (rule.Formulas.Count != (range ? 2 : 1)
             || !TryFormatNumericConditionBound(rule.Formulas[0], out string? first)) return false;
         string? second = null;
         if (range && (!TryFormatNumericConditionBound(rule.Formulas[1], out second)
             || decimal.Parse(first!, CultureInfo.InvariantCulture) > decimal.Parse(second!, CultureInfo.InvariantCulture))) return false;
-        condition = operatorText?.ToLowerInvariant() switch {
-            "greaterthan" => "cell-content()>" + first,
-            "greaterthanorequal" => "cell-content()>=" + first,
-            "lessthan" => "cell-content()<" + first,
-            "lessthanorequal" => "cell-content()<=" + first,
-            "equal" => "cell-content()=" + first,
-            "notequal" => "cell-content()!=" + first,
-            "between" => "cell-content-is-between(" + first + "," + second + ")",
-            "notbetween" => "cell-content-is-not-between(" + first + "," + second + ")",
+        condition = comparison switch {
+            ExcelConditionalFormattingOperator.GreaterThan => "cell-content()>" + first,
+            ExcelConditionalFormattingOperator.GreaterThanOrEqual => "cell-content()>=" + first,
+            ExcelConditionalFormattingOperator.LessThan => "cell-content()<" + first,
+            ExcelConditionalFormattingOperator.LessThanOrEqual => "cell-content()<=" + first,
+            ExcelConditionalFormattingOperator.Equal => "cell-content()=" + first,
+            ExcelConditionalFormattingOperator.NotEqual => "cell-content()!=" + first,
+            ExcelConditionalFormattingOperator.Between => "cell-content-is-between(" + first + "," + second + ")",
+            ExcelConditionalFormattingOperator.NotBetween => "cell-content-is-not-between(" + first + "," + second + ")",
             _ => null
         };
         return condition != null;
