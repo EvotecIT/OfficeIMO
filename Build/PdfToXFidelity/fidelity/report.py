@@ -9,7 +9,8 @@ from collections import defaultdict
 from difflib import SequenceMatcher
 
 GROUPS = [
-    ("Text and reading order", ["char_recall", "char_precision", "word_recall", "word_precision", "reading_order"]),
+    ("Text and reading order", ["char_recall", "char_precision", "word_recall", "word_precision", "reading_order",
+                                "paragraph_recall", "paragraph_precision", "running_text"]),
     ("Headings and lists", ["heading_recall", "heading_precision", "heading_level_acc", "list_recall", "list_precision",
                             "list_level_acc", "list_type_acc"]),
     ("Tables", ["table_recall", "table_precision", "teds", "teds_struct", "teds_all", "table_shape_acc", "merged_cells",

@@ -34,10 +34,10 @@ public static partial class PdfPowerPointConverterExtensions {
             : sourceDocument.Render.Drawing(logical.Pages[0].PageNumber);
         cancellationToken.ThrowIfCancellationRequested();
         if (referenceDrawing != null) {
-            ConfigureEditableSlideSize(presentation, referenceDrawing);
+            ConfigureEditableSlideSize(presentation, referenceDrawing, options.KeepSourcePageSize);
         } else if (logical.Pages.Count > 0) {
             (double width, double height) = logical.Pages[0].GetVisualPageSize();
-            ConfigureEditableSlideSize(presentation, width, height);
+            ConfigureEditableSlideSize(presentation, width, height, options.KeepSourcePageSize);
         }
 
         Dictionary<int, IReadOnlyList<PdfCore.PdfLogicalTableExtraction>> tablesByPage =
@@ -49,6 +49,7 @@ public static partial class PdfPowerPointConverterExtensions {
         var editablePages = new List<PdfPowerPointEditablePageEntry>(logical.Pages.Count);
         var tableEntries = new List<PdfPowerPointTableImportEntry>();
         var warnings = new List<PdfCore.PdfConversionWarning>();
+        var links = new SlideLinks();
 
         for (int pageIndex = 0; pageIndex < logical.Pages.Count; pageIndex++) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -94,6 +95,7 @@ public static partial class PdfPowerPointConverterExtensions {
                 slide,
                 placement,
                 tables,
+                links,
                 remainingObjects,
                 cancellationToken);
             remainingObjects -= textImport.Imported;
@@ -165,7 +167,8 @@ public static partial class PdfPowerPointConverterExtensions {
 
         cancellationToken.ThrowIfCancellationRequested();
         PdfCore.PdfTableExtractionScopeReport scope = PdfCore.PdfLogicalTableAnalysis.AnalyzeExtractionScope(logical);
-        AddEditableDocumentWarnings(warnings, scope);
+        links.ResolvePages(presentation, editablePages);
+        AddEditableDocumentWarnings(warnings, scope, links.CarriedCount);
         return presentationOwner.Release(new PdfPowerPointConversionResult(
             presentation,
             new PdfPowerPointConversionReport(editablePages, tableEntries, scope, warnings)));
@@ -173,16 +176,23 @@ public static partial class PdfPowerPointConverterExtensions {
 
     private static void ConfigureEditableSlideSize(
         PptCore.PowerPointDocument presentation,
-        OfficeDrawing? drawing) {
+        OfficeDrawing? drawing,
+        bool keepSourceSize) {
         if (drawing == null || drawing.Width <= 0D || drawing.Height <= 0D) return;
-        ConfigureEditableSlideSize(presentation, drawing.Width, drawing.Height);
+        ConfigureEditableSlideSize(presentation, drawing.Width, drawing.Height, keepSourceSize);
     }
 
     private static void ConfigureEditableSlideSize(
         PptCore.PowerPointDocument presentation,
         double sourceWidth,
-        double sourceHeight) {
+        double sourceHeight,
+        bool keepSourceSize) {
         if (sourceWidth <= 0D || sourceHeight <= 0D) return;
+        // PowerPoint slides measure 1 to 56 inches on each side.
+        if (keepSourceSize && Math.Min(sourceWidth, sourceHeight) >= 72D && Math.Max(sourceWidth, sourceHeight) <= 4032D) {
+            presentation.SlideSize.Size(OfficeLength.Points(sourceWidth), OfficeLength.Points(sourceHeight));
+            return;
+        }
         const double maximumSlideDimensionPoints = 720D;
         double width = sourceWidth >= sourceHeight
             ? maximumSlideDimensionPoints
@@ -524,11 +534,13 @@ public static partial class PdfPowerPointConverterExtensions {
         PptCore.PowerPointSlide slide,
         EditablePagePlacement placement,
         IReadOnlyList<PdfCore.PdfLogicalTableExtraction> tables,
+        SlideLinks links,
         int limit,
         CancellationToken cancellationToken) {
         int imported = 0;
         int omitted = 0;
         bool limitReached = false;
+        Dictionary<PdfCore.PdfLogicalTextBlock, TextGroup> groups = BuildTextGroups(page, tables, cancellationToken);
         for (int blockIndex = 0; blockIndex < page.TextBlocks.Count; blockIndex++) {
             cancellationToken.ThrowIfCancellationRequested();
             PdfCore.PdfLogicalTextBlock block = page.TextBlocks[blockIndex];
@@ -542,10 +554,17 @@ public static partial class PdfPowerPointConverterExtensions {
                     .ToArray();
                 if (partialRuns.Count == 0) continue;
             }
-            if (IsTextInsideTable(block, tables, cancellationToken)) continue;
+            if (IsTextInsideTable(block, page, tables, cancellationToken)) continue;
+            if (groups.TryGetValue(block, out TextGroup? group) && group.Written) continue;
             if (imported >= limit) {
                 omitted++;
                 limitReached = true;
+                continue;
+            }
+            if (group != null) {
+                WriteTextGroup(slide, page, group, placement, links, cancellationToken);
+                group.Written = true;
+                imported++;
                 continue;
             }
             double fontSize = Math.Max(1D, block.FontSize);
@@ -578,12 +597,12 @@ public static partial class PdfPowerPointConverterExtensions {
             textBox.FillOpacity = 0D;
             textBox.StrokeColor = OfficeColor.White;
             textBox.StrokeOpacity = 0D;
-            ApplyEditableTextRuns(
-                textBox,
-                block,
-                GetEditableTypographyScale(page, placement.Scale),
-                cancellationToken,
-                partialRuns);
+            double typographyScale = GetEditableTypographyScale(page, placement.Scale);
+            if (partialRuns == null && page.Links.Count > 0 &&
+                PdfCore.PdfLogicalInlineText.Segment(new[] { block }, page.Links) is { Count: > 0 } segments &&
+                segments.Any(static segment => segment.Link != null)) {
+                WriteSegments(textBox.Paragraphs[0], segments, block.FontSize, typographyScale, links);
+            } else ApplyEditableTextRuns(textBox, block, typographyScale, cancellationToken, partialRuns);
             if (Math.Abs(visualRotation) > 0.01D) {
                 textBox.Rotation = visualRotation;
             }
@@ -826,6 +845,7 @@ public static partial class PdfPowerPointConverterExtensions {
 
     private static bool IsTextInsideTable(
         PdfCore.PdfLogicalTextBlock block,
+        PdfCore.PdfLogicalPage page,
         IReadOnlyList<PdfCore.PdfLogicalTableExtraction> tables,
         CancellationToken cancellationToken) {
         for (int i = 0; i < tables.Count; i++) {
@@ -833,7 +853,7 @@ public static partial class PdfPowerPointConverterExtensions {
             PdfCore.PdfLogicalTable table = tables[i].Table;
             // Text inside the table area that the table did not recover (a row the detector missed) is still
             // imported as a text box rather than silently dropped.
-            if (!IsTextRepresentedByTable(block, table)) continue;
+            if (!IsTextRepresentedByTable(block, table) && !AreWordsRepresentedByTable(block, page, table)) continue;
             if (block.VisualBounds is PdfCore.PdfLogicalVisualBounds blockBounds &&
                 table.VisualBounds is PdfCore.PdfLogicalVisualBounds tableBounds) {
                 double centerX = (blockBounds.Left + blockBounds.Right) / 2D;
@@ -862,6 +882,27 @@ public static partial class PdfPowerPointConverterExtensions {
             }
         }
         return false;
+    }
+
+    // A printed line that runs across several wrapped cells matches no single cell. Its words count as recovered
+    // only when the table holds every occurrence of them that the page prints inside the table area.
+    private static bool AreWordsRepresentedByTable(
+        PdfCore.PdfLogicalTextBlock block,
+        PdfCore.PdfLogicalPage page,
+        PdfCore.PdfLogicalTable table) {
+        if (!IsTextInsideTableBounds(block, table)) return false;
+        var wanted = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (string word in SplitWords(block.Text)) wanted[word] = 0;
+        if (wanted.Count == 0) return false;
+        foreach (string word in table.Rows.SelectMany(static row => row).SelectMany(SplitWords)) {
+            if (wanted.TryGetValue(word, out int count)) wanted[word] = count + 1;
+        }
+        foreach (string word in page.TextBlocks.Where(line => IsTextInsideTableBounds(line, table)).SelectMany(static line => SplitWords(line.Text))) {
+            if (wanted.TryGetValue(word, out int count)) wanted[word] = count - 1;
+        }
+        return wanted.Values.All(static count => count >= 0);
+
+        static string[] SplitWords(string text) => text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
     }
 
     private static bool ContainsOrdinal(string value, string candidate) {
@@ -1001,7 +1042,8 @@ public static partial class PdfPowerPointConverterExtensions {
 
     private static void AddEditableDocumentWarnings(
         ICollection<PdfCore.PdfConversionWarning> warnings,
-        PdfCore.PdfTableExtractionScopeReport scope) {
+        PdfCore.PdfTableExtractionScopeReport scope,
+        int carriedLinks) {
         warnings.Add(new PdfCore.PdfConversionWarning(
             "OfficeIMO.Pdf.PowerPoint",
             "pdf-editable-content-reconstructed",
@@ -1013,7 +1055,7 @@ public static partial class PdfPowerPointConverterExtensions {
                 ["construct"] = "Editable content",
                 ["Disposition"] = "Reconstructed"
             }));
-        AddEditableDocumentOmission(warnings, "pdf-navigation-not-reconstructed", "Navigation", scope.LinkCount + scope.PageActionCount, "links and page actions");
+        AddEditableDocumentOmission(warnings, "pdf-navigation-not-reconstructed", "Navigation", Math.Max(0, scope.LinkCount - carriedLinks) + scope.PageActionCount, "links and page actions");
         AddEditableDocumentOmission(warnings, "pdf-document-actions-not-reconstructed", "Document actions", scope.DocumentActionCount, "catalog and document-open actions");
         AddEditableDocumentOmission(warnings, "pdf-forms-not-reconstructed", "Forms", scope.FormContentCount, "forms and interactive controls");
         AddEditableDocumentOmission(warnings, "pdf-outlines-not-reconstructed", "Outlines", scope.OutlineCount, "outline navigation entries");
