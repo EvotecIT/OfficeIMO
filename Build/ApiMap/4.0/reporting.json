@@ -115,7 +115,7 @@
       "id": "crystal-load-exceptions",
       "title": "Crystal load uses the shared file exceptions",
       "action": "behavior",
-      "replacement": "When calling `CrystalReport.Load` or `LoadAsync`, catch `OfficeInvalidFileException` for damaged content or another file format, `OfficeLimitExceededException` for a configured limit, and `NotSupportedException` for unsupported report features. `ReportException` still reports encrypted content without a format key and a request for saved rows the report does not have. A limit reached while laying out the report, or inside a report with subreports, does not stop the load. Rendering or saving that report then throws `ReportException` with the code `CRYSTAL_PRINT_LIMIT`. Preview code may have caught `ReportException` for damaged or unsupported inputs."
+      "replacement": "When calling `CrystalReport.Load` or `LoadAsync`, catch `OfficeInvalidFileException` for damaged content or another file format, `OfficeLimitExceededException` for a configured limit, and `NotSupportedException` for unsupported report features. `ReportException` still reports encrypted content without a format key and a request for saved rows the report does not have. Two cases do not stop the load: reaching `MaxTextCharacters` while laying out the report, and reaching any limit while laying out a report with subreports. Rendering or saving that report then throws `ReportException` with the code `CRYSTAL_PRINT_LIMIT`. Preview code may have caught `ReportException` for damaged or unsupported inputs."
     },
     {
       "id": "reporting-workflow-export-route",
