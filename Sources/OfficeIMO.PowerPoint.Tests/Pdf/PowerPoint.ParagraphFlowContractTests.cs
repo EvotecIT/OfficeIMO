@@ -61,8 +61,8 @@ public sealed class PowerPointParagraphFlowContractTests {
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         var page = PdfCore.PdfReadDocument.Open(bytes).Pages[0];
         Assert.All(new[] { "gypsy", "playing", "quickly" }, text => Assert.True(Span(page, text).IsVisible));
-        Assert.InRange(Span(page, "gypsy").Y - Span(page, "playing").Y, 17.9D, 18.1D);
-        Assert.InRange(Span(page, "playing").Y - Span(page, "quickly").Y, 17.9D, 18.1D);
+        Assert.InRange(Span(page, "gypsy").Y - Span(page, "playing").Y, 21.5D, 21.7D);
+        Assert.InRange(Span(page, "playing").Y - Span(page, "quickly").Y, 21.5D, 21.7D);
         Assert.True(page.GetPageSizeInPoints().Height - Span(page, "quickly").Y > 60D);
     }
 
@@ -94,8 +94,8 @@ public sealed class PowerPointParagraphFlowContractTests {
         paragraph.LineSpacing = OfficeLineSpacing.Multiple(0.75D);
         if (rich) paragraph.Runs[0].Bold = true;
         var page = Read(presentation).Pages[0];
-        Assert.InRange(Span(page, "FIRST").Y - Span(page, "SECOND").Y, 8.9D, 9.1D);
-        Assert.InRange(Span(page, "SECOND").Y - Span(page, "THIRD").Y, 8.9D, 9.1D);
+        Assert.InRange(Span(page, "FIRST").Y - Span(page, "SECOND").Y, 10.7D, 10.9D);
+        Assert.InRange(Span(page, "SECOND").Y - Span(page, "THIRD").Y, 10.7D, 10.9D);
         if (trailingParagraph) Assert.True(Span(page, "THIRD").Y > Span(page, "END").Y);
     }
 

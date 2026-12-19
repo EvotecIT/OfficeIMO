@@ -63,11 +63,15 @@ namespace OfficeIMO.PowerPoint {
             textBox.XmlElement.Child(Presentation, "txBody").Child(Drawing, "lstStyle");
 
         internal static OfficeXmlNode TextBoxMasterStyle(PowerPointTextBox textBox) =>
-            MasterTextStyles(TextBoxSlide(textBox)).Child(Presentation, ShapePlaceholder(textBox.XmlElement).Attribute("type") switch {
+            MasterTextStyles(TextBoxSlide(textBox)).Child(Presentation, MasterTextStyleName(ShapePlaceholder(textBox.XmlElement)));
+
+        /// <summary>The master text style a shape follows. A placeholder without a type is a content placeholder.</summary>
+        internal static string MasterTextStyleName(OfficeXmlNode placeholder) => placeholder.IsNone ? "otherStyle"
+            : placeholder.Attribute("type") switch {
                 "title" or "ctrTitle" => "titleStyle",
-                "body" or "obj" or "subTitle" => "bodyStyle",
+                null or "body" or "obj" or "subTitle" => "bodyStyle",
                 _ => "otherStyle"
-            });
+            };
 
         internal static OfficeXmlNode MasterTextStyles(PowerPointPartRef slide) =>
             slide.RelatedPart(PowerPointPartRef.SlideLayoutRelationshipType)

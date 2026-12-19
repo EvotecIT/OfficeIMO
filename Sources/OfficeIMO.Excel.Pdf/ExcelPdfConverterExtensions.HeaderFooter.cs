@@ -104,22 +104,31 @@ namespace OfficeIMO.Excel.Pdf {
                 bool evenHasImage = HasPicturePlaceholder(evenZone);
                 bool hasSpecificPlaceholder = defaultHasImage || firstHasImage || evenHasImage;
                 if (!hasSpecificPlaceholder || defaultHasImage) {
-                    header.Image(CreateInlineHeaderImage(image, align));
+                    header.Image(CreateInlineHeaderImage(image, align, defaultZone));
                 }
 
                 if (firstHasImage) {
-                    header.FirstPageImage(CreateInlineHeaderImage(image, align));
+                    header.FirstPageImage(CreateInlineHeaderImage(image, align, firstZone));
                 }
 
                 if (evenHasImage) {
-                    header.EvenPagesImage(CreateInlineHeaderImage(image, align));
+                    header.EvenPagesImage(CreateInlineHeaderImage(image, align, evenZone));
                 }
             }
         }
 
         // Excel sets a header picture inline with the section's text, standing on its baseline.
-        private static PdfCore.PdfHeaderFooterImage CreateInlineHeaderImage(PreparedHeaderFooterImage image, global::OfficeIMO.OfficeAlignment align) =>
-            new PdfCore.PdfHeaderFooterImage(image.Bytes, OfficeLength.Points(image.WidthPoints), OfficeLength.Points(image.HeightPoints), new PdfCore.PdfImageStyle { Alignment = align }) { RestsOnHeaderBaseline = true };
+        private static PdfCore.PdfHeaderFooterImage CreateInlineHeaderImage(PreparedHeaderFooterImage image, global::OfficeIMO.OfficeAlignment align, string? zone) =>
+            new PdfCore.PdfHeaderFooterImage(image.Bytes, OfficeLength.Points(image.WidthPoints), OfficeLength.Points(image.HeightPoints), new PdfCore.PdfImageStyle { Alignment = align }) {
+                RestsOnHeaderBaseline = true,
+                PrecedesText = PicturePrecedesText(zone)
+            };
+
+        private static PdfCore.PdfHeaderFooterImage CreateFooterImage(PreparedHeaderFooterImage image, global::OfficeIMO.OfficeAlignment align, string? zone) =>
+            new PdfCore.PdfHeaderFooterImage(image.Bytes, OfficeLength.Points(image.WidthPoints), OfficeLength.Points(image.HeightPoints), new PdfCore.PdfImageStyle { Alignment = align }) {
+                PrecedesText = PicturePrecedesText(zone)
+            };
+
 
         private static void AddFooterImage(PdfCore.PdfFooterBuilder footer, PreparedHeaderFooterImage? image, global::OfficeIMO.OfficeAlignment align, string defaultZone, string firstZone, string evenZone) {
             if (image != null) {
@@ -128,18 +137,22 @@ namespace OfficeIMO.Excel.Pdf {
                 bool evenHasImage = HasPicturePlaceholder(evenZone);
                 bool hasSpecificPlaceholder = defaultHasImage || firstHasImage || evenHasImage;
                 if (!hasSpecificPlaceholder || defaultHasImage) {
-                    footer.Image(image.Bytes, global::OfficeIMO.OfficeLength.Points(image.WidthPoints), global::OfficeIMO.OfficeLength.Points(image.HeightPoints), new PdfCore.PdfImageStyle { Alignment = align });
+                    footer.Image(CreateFooterImage(image, align, defaultZone));
                 }
 
                 if (firstHasImage) {
-                    footer.FirstPageImage(image.Bytes, global::OfficeIMO.OfficeLength.Points(image.WidthPoints), global::OfficeIMO.OfficeLength.Points(image.HeightPoints), new PdfCore.PdfImageStyle { Alignment = align });
+                    footer.FirstPageImage(CreateFooterImage(image, align, firstZone));
                 }
 
                 if (evenHasImage) {
-                    footer.EvenPagesImage(image.Bytes, global::OfficeIMO.OfficeLength.Points(image.WidthPoints), global::OfficeIMO.OfficeLength.Points(image.HeightPoints), new PdfCore.PdfImageStyle { Alignment = align });
+                    footer.EvenPagesImage(CreateFooterImage(image, align, evenZone));
                 }
             }
         }
+
+        /// <summary>Whether a section starts with its picture code and goes on with text.</summary>
+        private static bool PicturePrecedesText(string? zone) =>
+            zone != null && zone.StartsWith("&G", StringComparison.Ordinal) && !string.IsNullOrWhiteSpace(zone.Substring(2));
 
         private static bool HasPicturePlaceholder(string? text) =>
             text?.IndexOf("&G", StringComparison.Ordinal) >= 0;

@@ -322,27 +322,26 @@ public sealed partial class PdfDocument {
         for (int elementIndex = 0; elementIndex < drawing.Drawing.Elements.Count; elementIndex++) {
             cancellationToken.ThrowIfCancellationRequested();
             OfficeDrawingElement element = drawing.Drawing.Elements[elementIndex];
-            if (element is not OfficeDrawingText text || string.IsNullOrEmpty(text.Text)) {
-                continue;
-            }
-
-            PdfStandardFont font = defaultFont;
-            if (!string.IsNullOrWhiteSpace(text.Font.FamilyName) &&
-                PdfStandardFontMapper.TryMapFontFamily(text.Font.FamilyName, out PdfStandardFont mappedFont)) {
-                font = PdfStandardFontMapper.GetFontFamily(mappedFont);
-            }
-
-            var runs = new[] {
-                new PdfTextRun(
-                    text.Text,
-                    bold: text.Font.IsBold,
-                    underline: text.Font.IsUnderline,
-                    italic: text.Font.IsItalic,
-                    standardFont: font,
-                    fontFamily: text.Font.FamilyName)
+            PdfTextRun[] runs = element switch {
+                OfficeDrawingText text when !string.IsNullOrEmpty(text.Text) => new[] {
+                    CreateDiagnosticRun(text.Text, text.Font.IsBold, text.Font.IsUnderline, text.Font.IsItalic, text.Font.FamilyName)
+                },
+                OfficeDrawingRichText rich => rich.Runs.Where(run => run.Text.Length > 0)
+                    .Select(run => CreateDiagnosticRun(run.Text, run.Bold, run.Underline, run.Italic, run.FontFamily)).ToArray(),
+                _ => Array.Empty<PdfTextRun>()
             };
-            AddRuns(diagnostics, runs, options, font, "PdfDrawingText", AppendLocation(locationPrefix.ToString(), "PdfDrawingText[" + elementIndex.ToString(CultureInfo.InvariantCulture) + "]"));
+            if (runs.Length == 0) continue;
+
+            AddRuns(diagnostics, runs, options, defaultFont, "PdfDrawingText", AppendLocation(locationPrefix.ToString(), "PdfDrawingText[" + elementIndex.ToString(CultureInfo.InvariantCulture) + "]"));
         }
+
+        PdfTextRun CreateDiagnosticRun(string text, bool bold, bool underline, bool italic, string? fontFamily) =>
+            new PdfTextRun(text, bold: bold, underline: underline, italic: italic,
+                // The same choice painting makes: an unknown family falls back to Helvetica.
+                standardFont: string.IsNullOrWhiteSpace(fontFamily) ? defaultFont
+                    : PdfStandardFontMapper.TryMapFontFamily(fontFamily, out PdfStandardFont mapped) ? PdfStandardFontMapper.GetFontFamily(mapped)
+                    : PdfStandardFont.Helvetica,
+                fontFamily: fontFamily);
     }
 
     private static void AnalyzeCanvasItems(IReadOnlyList<PdfCanvasItem> items, PdfCreateOptions options, PdfStandardFont defaultFont, List<PdfTextEncodingDiagnostic> diagnostics, string locationPrefix, System.Threading.CancellationToken cancellationToken) =>

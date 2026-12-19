@@ -126,12 +126,10 @@ internal static partial class PdfWriter {
                 ? options.GetHeaderShapesForPage(variantPageNumber)
                 : options.GetFooterShapesForPage(variantPageNumber);
             double shapesWidth = MeasureHeaderFooterShapesWidth(shapes, image.Alignment);
-            double groupWidth = CombineHeaderFooterInlineWidths(textWidth, imagesWidth, shapesWidth);
+            double groupWidth = CombineHeaderFooterInlineWidths(CombineHeaderFooterTextAndImages(images, image.Alignment, textWidth, imagesWidth), shapesWidth);
             double groupX = AlignHeaderFooterGroup(options, groupWidth, image.Alignment);
             double consumedWidth = consumedWidths.TryGetValue(image.Alignment, out double value) ? value : 0D;
-            double imageX = groupX +
-                (textWidth > 0D ? textWidth + HeaderFooterInlineGap : 0D) +
-                consumedWidth;
+            double imageX = groupX + GetHeaderFooterImagesOffset(images, image.Alignment, textWidth) + consumedWidth;
 
             AddHeaderFooterImage(page, options, image, imageX, isHeader);
             consumedWidths[image.Alignment] = consumedWidth + image.Width.ToPoints() + HeaderFooterInlineGap;
@@ -173,6 +171,25 @@ internal static partial class PdfWriter {
 
         return width + Math.Max(0, count - 1) * HeaderFooterInlineGap;
     }
+
+    private static bool ImagesPrecedeText(System.Collections.Generic.IReadOnlyList<PdfHeaderFooterImage> images, OfficeAlignment alignment) {
+        foreach (PdfHeaderFooterImage image in images) {
+            if (image.Alignment == alignment && image.PrecedesText) return true;
+        }
+        return false;
+    }
+
+    /// <summary>Where a zone's text starts within its group.</summary>
+    private static double GetHeaderFooterTextOffset(System.Collections.Generic.IReadOnlyList<PdfHeaderFooterImage> images, OfficeAlignment alignment) =>
+        ImagesPrecedeText(images, alignment) ? MeasureHeaderFooterImagesWidth(images, alignment) : 0D;
+
+    /// <summary>Width of a zone's text and images. Text follows a leading image directly; otherwise a gap separates them.</summary>
+    private static double CombineHeaderFooterTextAndImages(System.Collections.Generic.IReadOnlyList<PdfHeaderFooterImage> images, OfficeAlignment alignment, double textWidth, double imagesWidth) =>
+        ImagesPrecedeText(images, alignment) ? textWidth + imagesWidth : CombineHeaderFooterInlineWidths(textWidth, imagesWidth);
+
+    /// <summary>Where a zone's images start within its group.</summary>
+    private static double GetHeaderFooterImagesOffset(System.Collections.Generic.IReadOnlyList<PdfHeaderFooterImage> images, OfficeAlignment alignment, double textWidth) =>
+        textWidth > 0D && !ImagesPrecedeText(images, alignment) ? textWidth + HeaderFooterInlineGap : 0D;
 
     private static double MeasureHeaderFooterShapesWidth(System.Collections.Generic.IReadOnlyList<PdfHeaderFooterShape> shapes, OfficeAlignment alignment) {
         double width = 0D;
@@ -271,12 +288,12 @@ internal static partial class PdfWriter {
                 isHeader);
             double imagesWidth = MeasureHeaderFooterImagesWidth(images, shape.Alignment);
             double shapesWidth = MeasureHeaderFooterShapesWidth(shapes, shape.Alignment);
-            double groupWidth = CombineHeaderFooterInlineWidths(textWidth, imagesWidth, shapesWidth);
+            double leadingWidth = CombineHeaderFooterTextAndImages(images, shape.Alignment, textWidth, imagesWidth);
+            double groupWidth = CombineHeaderFooterInlineWidths(leadingWidth, shapesWidth);
             double groupX = AlignHeaderFooterGroup(options, groupWidth, shape.Alignment);
             double consumedWidth = consumedWidths.TryGetValue(shape.Alignment, out double value) ? value : 0D;
             double shapeX = groupX +
-                (textWidth > 0D ? textWidth + HeaderFooterInlineGap : 0D) +
-                (imagesWidth > 0D ? imagesWidth + HeaderFooterInlineGap : 0D) +
+                (leadingWidth > 0D ? leadingWidth + HeaderFooterInlineGap : 0D) +
                 consumedWidth;
 
             AddHeaderFooterShape(paintCache, sb, page, options, shape, shapeX, isHeader);

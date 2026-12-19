@@ -16,6 +16,10 @@ namespace OfficeIMO.Excel.Pdf {
         private sealed class WorksheetTextMeasurer {
             private readonly Func<string?, double, string?, OfficeFontStyle, double> _measure;
             private readonly string? _defaultFamily;
+            // Columns repeat the same short labels, and planning a sheet measures every one of them.
+            private const int MaxCachedWidths = 16384;
+            private const int MaxCachedTextLength = 64;
+            private readonly Dictionary<(string Text, double Size, string? Family, OfficeFontStyle Style), double> _widths = new();
 
             public WorksheetTextMeasurer(PdfCore.PdfCreateOptions pdfOptions, string? defaultFamily, double defaultFontSize, double defaultRowHeight, double workbookFontSize) {
                 _measure = PdfCore.PdfWriter.CreateDrawingTextMeasure(pdfOptions);
@@ -46,8 +50,12 @@ namespace OfficeIMO.Excel.Pdf {
                 string? family = string.IsNullOrWhiteSpace(style?.FontFamily) ? _defaultFamily : style!.FontFamily;
                 OfficeFontStyle fontStyle = (style?.Bold == true ? OfficeFontStyle.Bold : OfficeFontStyle.Regular)
                     | (style?.Italic == true ? OfficeFontStyle.Italic : OfficeFontStyle.Regular);
+                var key = (text, size, family, fontStyle);
+                if (_widths.TryGetValue(key, out double known)) return known;
                 double width = _measure(text, size, family, fontStyle);
-                return double.IsNaN(width) || double.IsInfinity(width) || width < 0D ? text.Length * size * 0.6D : width;
+                if (double.IsNaN(width) || double.IsInfinity(width) || width < 0D) width = text.Length * size * 0.6D;
+                if (text.Length <= MaxCachedTextLength && _widths.Count < MaxCachedWidths) _widths[key] = width;
+                return width;
             }
 
             /// <summary>Counts the lines Excel's word wrap produces for a width in points.</summary>

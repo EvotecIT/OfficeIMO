@@ -25,18 +25,17 @@ public sealed partial class PdfTableCell {
     internal PdfTableCell(System.Collections.Generic.IEnumerable<PdfTextRun> runs, System.Collections.Generic.IEnumerable<PdfTableCellParagraph>? paragraphs, int columnSpan = 1, string? linkUri = null, string? linkContents = null, int rowSpan = 1, System.Collections.Generic.IEnumerable<PdfTableCellCheckBox>? checkBoxes = null, System.Collections.Generic.IEnumerable<PdfTableCellFormField>? formFields = null, System.Collections.Generic.IEnumerable<PdfTableCellImage>? images = null, string? linkDestinationName = null, string? namedDestinationName = null, bool noWrap = false, PdfTableCellViewport? viewport = null, int textRotation = 0, bool shrinkTextToFit = false, System.Collections.Generic.IEnumerable<IPdfBlock>? blocks = null) {
         Guard.NotNull(runs, nameof(runs));
         Validate(columnSpan, rowSpan, linkUri, linkDestinationName, linkContents, namedDestinationName);
-        var snapshot = new System.Collections.Generic.List<PdfTextRun>();
-        var text = new System.Text.StringBuilder();
+        var snapshot = runs is System.Collections.Generic.IReadOnlyCollection<PdfTextRun> counted
+            ? new System.Collections.Generic.List<PdfTextRun>(counted.Count) : new System.Collections.Generic.List<PdfTextRun>();
         foreach (PdfTextRun run in runs) {
             if (run is null) {
                 throw new System.ArgumentException("Table cell text runs cannot contain null entries.", nameof(runs));
             }
 
             snapshot.Add(run);
-            text.Append(run.Text);
         }
 
-        Text = text.ToString();
+        Text = snapshot.Count == 1 ? snapshot[0].Text ?? string.Empty : string.Concat(snapshot.Select(run => run.Text));
         Runs = snapshot.AsReadOnly();
         ColumnSpan = columnSpan;
         RowSpan = rowSpan;
@@ -49,7 +48,7 @@ public sealed partial class PdfTableCell {
         Images = SnapshotImages(images, nameof(images));
         Paragraphs = SnapshotParagraphs(paragraphs, nameof(paragraphs));
         Blocks = SnapshotBlocks(blocks);
-        BlockDepth = Blocks.OfType<TableBlock>().Select(table => table.CellBlockDepth + 1).DefaultIfEmpty(0).Max();
+        BlockDepth = Blocks.Count == 0 ? 0 : Blocks.OfType<TableBlock>().Select(table => table.CellBlockDepth + 1).DefaultIfEmpty(0).Max();
         if (textRotation != 0 && textRotation != 90 && textRotation != -90)
             throw new ArgumentOutOfRangeException(nameof(textRotation), "Cell text orientation must be horizontal or a quarter turn.");
         TextRotation = textRotation;
@@ -202,14 +201,19 @@ public sealed partial class PdfTableCell {
         }
     }
 
+    // Most cells hold only text, so they share one empty list of each kind.
+    private static class Empty<T> {
+        internal static readonly System.Collections.ObjectModel.ReadOnlyCollection<T> List = System.Array.AsReadOnly(System.Array.Empty<T>());
+    }
+
     private string? ResolveLinkContents(string? linkContents) =>
         linkContents ?? (HasLinkTarget(LinkUri, LinkDestinationName) && !string.IsNullOrWhiteSpace(Text) ? Text : null);
 
     private static bool HasLinkTarget(string? linkUri, string? linkDestinationName) => linkUri != null || linkDestinationName != null;
 
     private static System.Collections.ObjectModel.ReadOnlyCollection<PdfTableCellCheckBox> SnapshotCheckBoxes(System.Collections.Generic.IEnumerable<PdfTableCellCheckBox>? checkBoxes, string paramName) {
-        if (checkBoxes == null) {
-            return System.Array.AsReadOnly(System.Array.Empty<PdfTableCellCheckBox>());
+        if (checkBoxes == null || ReferenceEquals(checkBoxes, Empty<PdfTableCellCheckBox>.List)) {
+            return Empty<PdfTableCellCheckBox>.List;
         }
 
         var snapshot = new System.Collections.Generic.List<PdfTableCellCheckBox>();
@@ -225,8 +229,8 @@ public sealed partial class PdfTableCell {
     }
 
     private static System.Collections.ObjectModel.ReadOnlyCollection<PdfTableCellFormField> SnapshotFormFields(System.Collections.Generic.IEnumerable<PdfTableCellFormField>? formFields, string paramName) {
-        if (formFields == null) {
-            return System.Array.AsReadOnly(System.Array.Empty<PdfTableCellFormField>());
+        if (formFields == null || ReferenceEquals(formFields, Empty<PdfTableCellFormField>.List)) {
+            return Empty<PdfTableCellFormField>.List;
         }
 
         var snapshot = new System.Collections.Generic.List<PdfTableCellFormField>();
@@ -242,8 +246,8 @@ public sealed partial class PdfTableCell {
     }
 
     private static System.Collections.ObjectModel.ReadOnlyCollection<PdfTableCellImage> SnapshotImages(System.Collections.Generic.IEnumerable<PdfTableCellImage>? images, string paramName) {
-        if (images == null) {
-            return System.Array.AsReadOnly(System.Array.Empty<PdfTableCellImage>());
+        if (images == null || ReferenceEquals(images, Empty<PdfTableCellImage>.List)) {
+            return Empty<PdfTableCellImage>.List;
         }
 
         var snapshot = new System.Collections.Generic.List<PdfTableCellImage>();
@@ -259,8 +263,8 @@ public sealed partial class PdfTableCell {
     }
 
     private static System.Collections.ObjectModel.ReadOnlyCollection<PdfTableCellParagraph> SnapshotParagraphs(System.Collections.Generic.IEnumerable<PdfTableCellParagraph>? paragraphs, string paramName) {
-        if (paragraphs == null) {
-            return System.Array.AsReadOnly(System.Array.Empty<PdfTableCellParagraph>());
+        if (paragraphs == null || ReferenceEquals(paragraphs, Empty<PdfTableCellParagraph>.List)) {
+            return Empty<PdfTableCellParagraph>.List;
         }
 
         var snapshot = new System.Collections.Generic.List<PdfTableCellParagraph>();

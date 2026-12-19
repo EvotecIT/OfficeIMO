@@ -41,11 +41,7 @@ namespace OfficeIMO.PowerPoint {
             get {
                 const int presentation = OfficeXmlNamespaces.PresentationML;
                 OfficeXmlNode styles = PowerPointThemeScope.For(SlidePartRef).Master.Root.Child(presentation, "txStyles");
-                return styles.Child(presentation, ShapePlaceholderType switch {
-                    PowerPointPlaceholderType.Title or PowerPointPlaceholderType.CenteredTitle => "titleStyle",
-                    PowerPointPlaceholderType.Body or PowerPointPlaceholderType.Object or PowerPointPlaceholderType.SubTitle => "bodyStyle",
-                    _ => "otherStyle"
-                });
+                return styles.Child(presentation, PowerPointEffectiveRunStyleResolver.MasterTextStyleName(PlaceholderElement));
             }
         }
 

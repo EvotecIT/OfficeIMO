@@ -277,6 +277,12 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 pageTwo.Letters.Where(letter => letter.Value == "W").Max(letter => letter.StartBaseLine.Y) <= 720.5D,
                 "Expected the planning table to start inside the one-inch top margin.");
 
+            // Word widens each percentage column to its longest word before sharing out the table width.
+            using UglyToad.PdfPig.PdfDocument reference = UglyToad.PdfPig.PdfDocument.Open(Path.Combine(referenceDirectory, scenario.ReferencePdfPath));
+            double PurposeLeft(UglyToad.PdfPig.PdfDocument document) => document.GetPage(2).GetWords()
+                .First(word => word.Text == "Purpose").BoundingBox.Left;
+            Assert.InRange(PurposeLeft(pdf), PurposeLeft(reference) - 1D, PurposeLeft(reference) + 1D);
+
             foreach (UglyToad.PdfPig.Content.Page page in pdf.GetPages()) {
                 Assert.All(
                     page.Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)),

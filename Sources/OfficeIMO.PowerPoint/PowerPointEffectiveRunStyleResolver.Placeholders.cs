@@ -59,8 +59,9 @@ namespace OfficeIMO.PowerPoint {
 
         private static string NormalizePlaceholderType(OfficeXmlNode value) => value.Attribute("type") switch {
             "ctrTitle" => "title",
-            { } type => type,
-            _ => "obj"
+            // Content placeholders, typed or not, follow the master's body placeholder.
+            null or "obj" or "subTitle" => "body",
+            { } type => type
         };
     }
 }

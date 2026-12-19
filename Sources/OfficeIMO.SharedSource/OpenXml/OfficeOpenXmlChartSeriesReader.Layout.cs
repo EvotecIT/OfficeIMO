@@ -189,7 +189,7 @@ namespace OfficeIMO.OpenXml.Internal {
         /// Reads chart text formatting. Strict projections reject text the renderer cannot reproduce; best-effort
         /// projections draw that text with the default formatting and report it.
         /// </summary>
-        private static NativeText ReadTextOrApproximate(Func<NativeText> read, string role) {
+        internal static NativeText ReadTextOrApproximate(Func<NativeText> read, string role) {
             int checkpoint = OfficeOpenXmlChartFidelityScope.Checkpoint;
             try {
                 return read();

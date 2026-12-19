@@ -36,7 +36,7 @@ public static partial class PowerPointPdfConverterExtensions {
             }
             PdfCore.PdfLineSpacing lineSpacing = wrapped.ExactLineSpacing?.ToPoints() is double points
                 ? PdfCore.PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(Math.Max(1D, points)))
-                : PdfCore.PdfLineSpacing.Multiple(Math.Max(.01D, wrapped.LineSpacingMultiple ?? fallbackLineHeight));
+                : PdfCore.PdfLineSpacing.Multiple(Math.Max(.01D, wrapped.LineSpacingMultiple * PptCore.PowerPointEffectiveParagraphStyle.SingleLineFactor ?? fallbackLineHeight));
             paragraphs.Add(new PdfCore.PdfTableCellParagraph(runs,
                 spacingBefore: global::OfficeIMO.OfficeLength.Points(Math.Max(0D, wrapped.SpacingBefore?.ToPoints() ?? 0D)),
                 spacingAfter: global::OfficeIMO.OfficeLength.Points(Math.Max(0D, wrapped.SpacingAfter?.ToPoints() ?? 0D)),

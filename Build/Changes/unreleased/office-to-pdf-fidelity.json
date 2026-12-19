@@ -1,0 +1,12 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word.Pdf",
+    "OfficeIMO.Excel.Pdf",
+    "OfficeIMO.PowerPoint.Pdf",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Core"
+  ],
+  "description": "PDFs made from Office files match Word, Excel and PowerPoint more closely: percentage-width Word tables give each column room for its longest word, slides inherit text sizes, spacing, indents and bullets from layouts and masters, percentage line spacing in slide text follows PowerPoint, charts draw the gridline at the axis maximum, and Excel header pictures come before the text they precede. Large worksheets also convert faster with less memory."
+}

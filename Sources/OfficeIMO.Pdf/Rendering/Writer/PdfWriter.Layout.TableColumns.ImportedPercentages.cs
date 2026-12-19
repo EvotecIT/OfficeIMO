@@ -68,7 +68,7 @@ internal static partial class PdfWriter {
         var fractions = style.ImportedColumnWidthFractions;
         if (fractions == null || fractions.Count != widths.Length ||
             fixedColumns.Any(value => value) || maximums.Any(value => value.HasValue)) return false;
-        if (TryCompressImportedColumnMinimums(style, widths, minimums, paddingWidths, available)) return true;
+        if (TryCompressImportedColumnMinimums(style, widths, minimums, maximums, paddingWidths, available)) return true;
         bool hasRemainingColumns = fractions.Any(value => !value.HasValue);
         double fractionTotal = fractions.Sum(value => value ?? 0D);
         if (!hasRemainingColumns && fractionTotal <= 1D) return false;

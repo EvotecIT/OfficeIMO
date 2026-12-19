@@ -109,6 +109,12 @@ public sealed partial class PdfTableStyle {
     internal double ResolvedWidthAdjustment { get; set; }
     /// <summary>Authored automatic-column preferences remain distinct from their measured content minimums.</summary>
     internal System.Collections.Generic.List<double?>? AutoFitColumnPreferredWidthPoints { get; set; }
+
+    /// <summary>
+    /// When true, the column preferences only set proportions within a table width given as a percentage.
+    /// If the longest words do not all fit, columns shrink together from that share or their longest word.
+    /// </summary>
+    internal bool AutoFitPreferencesShareTableWidth { get; set; }
     /// <summary>Source cells whose own absolute preference permits wrapped content instead of an unwrapped span preference.</summary>
     internal System.Collections.Generic.Dictionary<(int Row, int Column), double>? AutoFitCellPreferredWidthPoints { get; set; }
     /// <summary>Original imported percentage preferences; null columns share the remaining width.</summary>
@@ -795,6 +801,7 @@ public sealed partial class PdfTableStyle {
         clone.VerticalAlignments = VerticalAlignments;
         if (ColumnWidths != null) clone.ColumnWidths = new System.Collections.Generic.List<global::OfficeIMO.OfficeLength?>(ColumnWidths);
         if (ColumnMinWidths != null) clone.ColumnMinWidths = new System.Collections.Generic.List<global::OfficeIMO.OfficeLength?>(ColumnMinWidths);
+        clone.AutoFitPreferencesShareTableWidth = AutoFitPreferencesShareTableWidth;
         if (AutoFitColumnPreferredWidthPoints != null) clone.AutoFitColumnPreferredWidthPoints = new System.Collections.Generic.List<double?>(AutoFitColumnPreferredWidthPoints);
         if (ImportedColumnWidthFractions != null) clone.ImportedColumnWidthFractions = new System.Collections.Generic.List<double?>(ImportedColumnWidthFractions);
         if (ColumnMaxWidths != null) clone.ColumnMaxWidths = new System.Collections.Generic.List<global::OfficeIMO.OfficeLength?>(ColumnMaxWidths);

@@ -612,21 +612,30 @@ namespace OfficeIMO.PowerPoint {
                 throw new NotSupportedException("Reversed radar categories cannot be projected.");
             bool categoryAxisIsCategorical = logicalCategoryAxis.Is(CNs, "catAx") || logicalCategoryAxis.Is(CNs, "dateAx");
 
-            bool readBubbleText = !forDataUpdate && kind == PowerPointChartSnapshotKind.Bubble;
+            bool readText = !forDataUpdate;
+            // Bubble charts have always refused text they cannot project; other charts draw it with default formatting.
+            OfficeOpenXmlChartTextReader.NativeText ReadText(Func<OfficeOpenXmlChartTextReader.NativeText> read, string role) {
+                if (!readText) return default;
+                if (kind == PowerPointChartSnapshotKind.Bubble) return read();
+                try {
+                    return OfficeOpenXmlChartSeriesReader.ReadTextOrApproximate(read, role);
+                } catch (NotSupportedException) {
+                    return default;
+                }
+            }
             OfficeXmlNode[] logicalAxes = new[] { logicalCategoryAxis, logicalValueAxis }.Where(axis => axis.Exists).ToArray();
-            var bubbleLegendText = readBubbleText
-                ? OfficeOpenXmlChartTextReader.ReadNativeText(chart, legend, OwnerColorScheme, allowMultiline: true) : default;
-            var bubbleAxisText = readBubbleText
-                ? OfficeOpenXmlChartTextReader.ReadUniformNativeText(chart, logicalAxes, OwnerColorScheme, allowMultiline: true) : default;
-            var bubbleAxisTitleText = readBubbleText
-                ? OfficeOpenXmlChartTextReader.ReadUniformNativeText(chart,
-                    logicalAxes.Select(axis => axis.Child(CNs, "title")).Where(title => title.Exists),
-                    OwnerColorScheme, allowMultiline: true) : default;
+            var legendText = ReadText(() => OfficeOpenXmlChartTextReader.ReadNativeText(
+                chart, legend, OwnerColorScheme, allowMultiline: true), "legend");
+            var axisText = ReadText(() => OfficeOpenXmlChartTextReader.ReadUniformNativeText(
+                chart, logicalAxes, OwnerColorScheme, allowMultiline: true), "axis label");
+            var axisTitleText = ReadText(() => OfficeOpenXmlChartTextReader.ReadUniformNativeText(chart,
+                logicalAxes.Select(axis => axis.Child(CNs, "title")).Where(title => title.Exists),
+                OwnerColorScheme, allowMultiline: true), "axis title");
             return new OfficeChartLayout() {
-                LegendFontSize = OfficeChartValues.Points(bubbleLegendText.Size) ?? OfficeChartLayout.Default.LegendFontSize,
-                LegendFontFamily = bubbleLegendText.Family,
-                AxisLabelFontSize = OfficeChartValues.Points(bubbleAxisText.Size) ?? OfficeChartLayout.Default.AxisLabelFontSize,
-                AxisTextFontFamily = bubbleAxisText.Family,
+                LegendFontSize = OfficeChartValues.Points(legendText.Size) ?? OfficeChartLayout.Default.LegendFontSize,
+                LegendFontFamily = legendText.Family,
+                AxisLabelFontSize = OfficeChartValues.Points(axisText.Size) ?? OfficeChartLayout.Default.AxisLabelFontSize,
+                AxisTextFontFamily = axisText.Family,
                 ShowLegend = legend.Exists,
                 LegendPosition = position,
                 ShowDataLabels = radialLabels?.Visible == true,
@@ -652,12 +661,12 @@ namespace OfficeIMO.PowerPoint {
                 VerticalAxisTickLabelPosition = ReadAxisTickLabelPosition(physicalVerticalAxis),
                 ReverseCategoryAxis = categoryAxisIsCategorical && categoryOrientation == "maxMin",
                 OverlayTitle = overlayTitle,
-                LegendFontStyle = bubbleLegendText.Style,
-                AxisTextFontStyle = bubbleAxisText.Style,
+                LegendFontStyle = legendText.Style,
+                AxisTextFontStyle = axisText.Style,
                 DataLabelFontStyle = radialLabels?.FontStyle,
-                AxisTitleFontSize = OfficeChartValues.Points(bubbleAxisTitleText.Size),
-                AxisTitleFontFamily = bubbleAxisTitleText.Family ?? axisTitleFont,
-                AxisTitleFontStyle = bubbleAxisTitleText.Style,
+                AxisTitleFontSize = OfficeChartValues.Points(axisTitleText.Size),
+                AxisTitleFontFamily = axisTitleText.Family ?? axisTitleFont,
+                AxisTitleFontStyle = axisTitleText.Style,
                 HorizontalAxisMinimum = horizontalScale.Child(CNs, "min").DoubleVal(),
                 HorizontalAxisMaximum = horizontalScale.Child(CNs, "max").DoubleVal(),
                 HorizontalAxisMajorUnit = horizontalScaleAxis.Child(CNs, "majorUnit").DoubleVal(),

@@ -7,7 +7,10 @@ namespace OfficeIMO.Pdf;
 /// Maps common office font family names to dependency-free PDF standard fonts.
 /// </summary>
 internal static class PdfStandardFontMapper {
+    private const int MaxCachedFamilies = 256;
+    private const int MaxCachedFamilyLength = 128;
     private static readonly char[] FamilyTrimChars = { ' ', '\t', '"', '\'' };
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, PdfStandardFont?> MappedFamilies = new(StringComparer.Ordinal);
 
     /// <summary>
     /// Attempts to map an office font family name to the nearest PDF standard font family.
@@ -25,14 +28,23 @@ internal static class PdfStandardFontMapper {
             return false;
         }
 
-        foreach (string candidate in EnumerateNormalizedFamilies(fontFamily!)) {
-            if (TryMapNormalizedFamily(candidate, out PdfStandardFont family)) {
-                font = GetStyledFont(family, bold, italic);
-                return true;
-            }
+        // Every text run asks for its family, and a document names only a few of them.
+        if (!MappedFamilies.TryGetValue(fontFamily!, out PdfStandardFont? family)) {
+            family = MapFontFamily(fontFamily!);
+            if (fontFamily!.Length <= MaxCachedFamilyLength && MappedFamilies.Count < MaxCachedFamilies) MappedFamilies[fontFamily!] = family;
         }
 
-        return false;
+        if (family == null) return false;
+        font = GetStyledFont(family.Value, bold, italic);
+        return true;
+    }
+
+    private static PdfStandardFont? MapFontFamily(string fontFamily) {
+        foreach (string candidate in EnumerateNormalizedFamilies(fontFamily)) {
+            if (TryMapNormalizedFamily(candidate, out PdfStandardFont family)) return family;
+        }
+
+        return null;
     }
 
     /// <summary>

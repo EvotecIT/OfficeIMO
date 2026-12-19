@@ -41,11 +41,7 @@ internal static partial class OfficeDrawingTextLayout {
             for (int i = 0; i < measured.LineCount; i++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 OfficeRichTextLine line = measured.Line(i);
-                double lineHeight = paragraph.LineHeight * scale ??
-                    OfficeTextBlockRenderer.ResolveRichTextRenderLineHeight(line, measured.Layout.LineHeight);
-                if (i == 0 && measured.Label != null && !line.ContentHeight.HasValue && !paragraph.LineHeight.HasValue)
-                    lineHeight = Math.Max(lineHeight, measured.Label.Height);
-                if (paragraph.MinimumLineHeight is double minimumLineHeight) lineHeight = Math.Max(lineHeight, minimumLineHeight * scale);
+                double lineHeight = ResolveLineAdvance(paragraph, measured, line, i, scale);
                 if (lines.Count >= OfficeTextLayoutEngine.MaximumLayoutLines ||
                     usedHeight + (line.ContentHeight ?? lineHeight) > height + .000001D &&
                     !(allowFirstLineOverflow && !hasText && (paragraph.Label == null || measured.Label != null))) {

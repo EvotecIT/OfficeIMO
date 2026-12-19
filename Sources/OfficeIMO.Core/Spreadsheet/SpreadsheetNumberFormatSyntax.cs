@@ -62,6 +62,9 @@ internal sealed class SpreadsheetNumberFormatToken {
 /// from scaling operators and exposes the conservative common subset used by format adapters.
 /// </summary>
 internal sealed class SpreadsheetNumberFormatSyntax {
+    private const int MaxCachedFormats = 256;
+    private const int MaxCachedFormatLength = 256;
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, SpreadsheetNumberFormatSyntax> Parsed = new(StringComparer.Ordinal);
     private static readonly char[] CurrencyCharacters = { '$', '€', '£', '¥', '₹', '₽', '₩', '₺' };
 
     private SpreadsheetNumberFormatSyntax(string text, IReadOnlyList<SpreadsheetNumberFormatToken> tokens, bool isValid) {
@@ -107,6 +110,14 @@ internal sealed class SpreadsheetNumberFormatSyntax {
     /// <summary>Parses a number format while retaining every authored character.</summary>
     public static SpreadsheetNumberFormatSyntax Parse(string format) {
         ArgumentNullException.ThrowIfNull(format);
+        // Displaying a sheet parses the same few formats once per cell, and a parsed format never changes.
+        if (Parsed.TryGetValue(format, out SpreadsheetNumberFormatSyntax? known)) return known;
+        SpreadsheetNumberFormatSyntax syntax = ParseCore(format);
+        if (format.Length <= MaxCachedFormatLength && Parsed.Count < MaxCachedFormats) Parsed[format] = syntax;
+        return syntax;
+    }
+
+    private static SpreadsheetNumberFormatSyntax ParseCore(string format) {
         var tokens = new List<SpreadsheetNumberFormatToken>();
         bool valid = true;
         int index = 0;

@@ -71,6 +71,7 @@ public sealed class PdfHeaderFooterImage {
         Info = source.Info;
         AltText = source.AltText;
         RestsOnHeaderBaseline = source.RestsOnHeaderBaseline;
+        PrecedesText = source.PrecedesText;
     }
 
     /// <summary>
@@ -78,6 +79,12 @@ public sealed class PdfHeaderFooterImage {
     /// spreadsheet header picture does. By default a header image hangs below the baseline.
     /// </summary>
     internal bool RestsOnHeaderBaseline { get; set; }
+
+    /// <summary>
+    /// When true, the image comes directly before the text that shares its zone, as a spreadsheet picture
+    /// code placed ahead of the words does. By default images follow the text after a small gap.
+    /// </summary>
+    internal bool PrecedesText { get; set; }
 
     internal PdfHeaderFooterImage Clone() => new PdfHeaderFooterImage(this);
 

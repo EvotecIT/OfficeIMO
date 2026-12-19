@@ -22,8 +22,8 @@ internal static partial class PdfWriter {
         double textWidth = MeasurePageTextRuns(runs, footerFont, opts.FooterFontSize.ToPoints(), opts);
         double imagesWidth = MeasureHeaderFooterImagesWidth(opts.GetFooterImagesForPage(variantPage), opts.FooterAlign);
         double shapesWidth = MeasureHeaderFooterShapesWidth(opts.GetFooterShapesForPage(variantPage), opts.FooterAlign);
-        double groupWidth = CombineHeaderFooterInlineWidths(textWidth, imagesWidth, shapesWidth);
-        double x = AlignHeaderFooterGroup(opts, groupWidth, opts.FooterAlign);
+        double groupWidth = CombineHeaderFooterInlineWidths(CombineHeaderFooterTextAndImages(opts.GetFooterImagesForPage(variantPage), opts.FooterAlign, textWidth, imagesWidth), shapesWidth);
+        double x = AlignHeaderFooterGroup(opts, groupWidth, opts.FooterAlign) + GetHeaderFooterTextOffset(opts.GetFooterImagesForPage(variantPage), opts.FooterAlign);
         double y = opts.MarginBottom.ToPoints() - opts.FooterOffsetY.ToPoints();
         if (textWidth > 0D && TryGetPageTextVerticalBounds(runs, footerFont, opts.FooterFontSize.ToPoints(), opts, y, out double textBottom, out double textTop)) {
             ReportHeaderFooterBounds(opts, "Footer", "text", x, textBottom, textWidth, textTop - textBottom);
@@ -53,8 +53,8 @@ internal static partial class PdfWriter {
         double textWidth = MeasurePageTextRuns(runs, headerFont, opts.HeaderFontSize.ToPoints(), opts);
         double imagesWidth = MeasureHeaderFooterImagesWidth(opts.GetHeaderImagesForPage(variantPage), opts.HeaderAlign);
         double shapesWidth = MeasureHeaderFooterShapesWidth(opts.GetHeaderShapesForPage(variantPage), opts.HeaderAlign);
-        double groupWidth = CombineHeaderFooterInlineWidths(textWidth, imagesWidth, shapesWidth);
-        double x = AlignHeaderFooterGroup(opts, groupWidth, opts.HeaderAlign);
+        double groupWidth = CombineHeaderFooterInlineWidths(CombineHeaderFooterTextAndImages(opts.GetHeaderImagesForPage(variantPage), opts.HeaderAlign, textWidth, imagesWidth), shapesWidth);
+        double x = AlignHeaderFooterGroup(opts, groupWidth, opts.HeaderAlign) + GetHeaderFooterTextOffset(opts.GetHeaderImagesForPage(variantPage), opts.HeaderAlign);
         double y = opts.PageHeight.ToPoints() - opts.MarginTop.ToPoints() + opts.HeaderOffsetY.ToPoints();
         if (textWidth > 0D && TryGetPageTextVerticalBounds(runs, headerFont, opts.HeaderFontSize.ToPoints(), opts, y, out double textBottom, out double textTop)) {
             ReportHeaderFooterBounds(opts, "Header", "text", x, textBottom, textWidth, textTop - textBottom);
@@ -252,10 +252,11 @@ internal static partial class PdfWriter {
             System.Collections.Generic.IReadOnlyList<PdfTextRun> runs = BuildPageTextRunsFromSegments(segments, page, pages, documentPages, font, fontSize, color, opts, fontFamily);
             double textWidth = MeasurePageTextRuns(runs, font, fontSize, opts);
             GetPageTextVerticalBoundsOrBaseline(runs, font, fontSize, opts, textBaseline, out double textBottom, out double textTop);
-            double occupiedWidth = CombineHeaderFooterInlineWidths(textWidth, MeasureHeaderFooterImagesWidth(images, alignment), MeasureHeaderFooterShapesWidth(shapes, alignment));
+            double occupiedWidth = CombineHeaderFooterInlineWidths(CombineHeaderFooterTextAndImages(images, alignment, textWidth, MeasureHeaderFooterImagesWidth(images, alignment)), MeasureHeaderFooterShapesWidth(shapes, alignment));
             double x = alignment == OfficeAlignment.Center
                 ? contentLeft + ((contentWidth - occupiedWidth) / 2D)
                 : alignment == OfficeAlignment.Right ? contentLeft + contentWidth - occupiedWidth : contentLeft;
+            x += GetHeaderFooterTextOffset(images, alignment);
             layouts.Add(new PageTextRichZoneLayout(runs, x, textWidth, alignment, textBottom, textTop - textBottom));
         }
     }
@@ -298,8 +299,8 @@ internal static partial class PdfWriter {
             GetPageTextVerticalBoundsOrBaseline(runs, font, fontSize, opts, textBaseline, out double textBottom, out double textTop);
             double imagesWidth = MeasureHeaderFooterImagesWidth(images, OfficeAlignment.Left);
             double shapesWidth = MeasureHeaderFooterShapesWidth(shapes, OfficeAlignment.Left);
-            double occupiedWidth = CombineHeaderFooterInlineWidths(textWidth, imagesWidth, shapesWidth);
-            layouts.Add(new PageTextZoneLayout(text, contentLeft, textWidth, OfficeAlignment.Left, textBottom, textTop - textBottom));
+            double occupiedWidth = CombineHeaderFooterInlineWidths(CombineHeaderFooterTextAndImages(images, OfficeAlignment.Left, textWidth, imagesWidth), shapesWidth);
+            layouts.Add(new PageTextZoneLayout(text, contentLeft + GetHeaderFooterTextOffset(images, OfficeAlignment.Left), textWidth, OfficeAlignment.Left, textBottom, textTop - textBottom));
         }
 
         if (!string.IsNullOrEmpty(zones.Center)) {
@@ -309,8 +310,8 @@ internal static partial class PdfWriter {
             GetPageTextVerticalBoundsOrBaseline(runs, font, fontSize, opts, textBaseline, out double textBottom, out double textTop);
             double imagesWidth = MeasureHeaderFooterImagesWidth(images, OfficeAlignment.Center);
             double shapesWidth = MeasureHeaderFooterShapesWidth(shapes, OfficeAlignment.Center);
-            double occupiedWidth = CombineHeaderFooterInlineWidths(textWidth, imagesWidth, shapesWidth);
-            double occupiedX = contentLeft + ((contentWidth - occupiedWidth) / 2);
+            double occupiedWidth = CombineHeaderFooterInlineWidths(CombineHeaderFooterTextAndImages(images, OfficeAlignment.Center, textWidth, imagesWidth), shapesWidth);
+            double occupiedX = contentLeft + ((contentWidth - occupiedWidth) / 2) + GetHeaderFooterTextOffset(images, OfficeAlignment.Center);
             layouts.Add(new PageTextZoneLayout(text, occupiedX, textWidth, OfficeAlignment.Center, textBottom, textTop - textBottom));
         }
 
@@ -321,8 +322,8 @@ internal static partial class PdfWriter {
             GetPageTextVerticalBoundsOrBaseline(runs, font, fontSize, opts, textBaseline, out double textBottom, out double textTop);
             double imagesWidth = MeasureHeaderFooterImagesWidth(images, OfficeAlignment.Right);
             double shapesWidth = MeasureHeaderFooterShapesWidth(shapes, OfficeAlignment.Right);
-            double occupiedWidth = CombineHeaderFooterInlineWidths(textWidth, imagesWidth, shapesWidth);
-            double occupiedX = contentLeft + contentWidth - occupiedWidth;
+            double occupiedWidth = CombineHeaderFooterInlineWidths(CombineHeaderFooterTextAndImages(images, OfficeAlignment.Right, textWidth, imagesWidth), shapesWidth);
+            double occupiedX = contentLeft + contentWidth - occupiedWidth + GetHeaderFooterTextOffset(images, OfficeAlignment.Right);
             layouts.Add(new PageTextZoneLayout(text, occupiedX, textWidth, OfficeAlignment.Right, textBottom, textTop - textBottom));
         }
 
@@ -415,13 +416,15 @@ internal static partial class PdfWriter {
             : options.GetFooterShapesForPage(variantPage);
         double imagesWidth = MeasureHeaderFooterImagesWidth(images, alignment);
         double shapesWidth = MeasureHeaderFooterShapesWidth(shapes, alignment);
-        double groupWidth = CombineHeaderFooterInlineWidths(textWidth, imagesWidth, shapesWidth);
+        double leadingWidth = CombineHeaderFooterTextAndImages(images, alignment, textWidth, imagesWidth);
+        double groupWidth = CombineHeaderFooterInlineWidths(leadingWidth, shapesWidth);
         double groupX = AlignHeaderFooterGroup(options, groupWidth, alignment);
         visibleLeft = double.PositiveInfinity;
         visibleRight = double.NegativeInfinity;
 
         if (textWidth > 0D) {
-            IncludeHorizontalBounds(groupX, groupX + textWidth, ref visibleLeft, ref visibleRight);
+            double textX = groupX + GetHeaderFooterTextOffset(images, alignment);
+            IncludeHorizontalBounds(textX, textX + textWidth, ref visibleLeft, ref visibleRight);
         }
 
         double imageConsumedWidth = 0D;
@@ -430,9 +433,7 @@ internal static partial class PdfWriter {
                 continue;
             }
 
-            double imageX = groupX +
-                (textWidth > 0D ? textWidth + HeaderFooterInlineGap : 0D) +
-                imageConsumedWidth;
+            double imageX = groupX + GetHeaderFooterImagesOffset(images, alignment, textWidth) + imageConsumedWidth;
             double imageBottomY = isHeader
                 ? options.PageHeight.ToPoints() - options.MarginTop.ToPoints() + options.HeaderOffsetY.ToPoints() - image.Height.ToPoints()
                 : options.MarginBottom.ToPoints() - options.FooterOffsetY.ToPoints();
@@ -451,8 +452,7 @@ internal static partial class PdfWriter {
             }
 
             double shapeX = groupX +
-                (textWidth > 0D ? textWidth + HeaderFooterInlineGap : 0D) +
-                (imagesWidth > 0D ? imagesWidth + HeaderFooterInlineGap : 0D) +
+                (leadingWidth > 0D ? leadingWidth + HeaderFooterInlineGap : 0D) +
                 shapeConsumedWidth;
             ShapeBlock shapeBlock = headerFooterShape.ToShapeBlock();
             double shapeBottomY = isHeader

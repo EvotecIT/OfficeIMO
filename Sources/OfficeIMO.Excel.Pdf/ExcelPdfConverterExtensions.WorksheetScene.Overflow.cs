@@ -27,6 +27,8 @@ namespace OfficeIMO.Excel.Pdf {
             public Dictionary<(int Row, int Column), string> TextOverrides { get; } = new();
             public List<WorksheetTextOverflow> Overflows { get; } = new();
             public double OverflowRight { get; set; }
+            /// <summary>Cell texts already formatted while planning, so that the table does not format them again.</summary>
+            public string?[,]? FormattedTexts { get; set; }
         }
 
         /// <summary>
@@ -48,6 +50,8 @@ namespace OfficeIMO.Excel.Pdf {
             object?[,] values = data.Values;
             int rows = values.GetLength(0);
             int columns = Math.Min(values.GetLength(1), columnWidths.Count);
+            var formattedTexts = new string?[rows, values.GetLength(1)];
+            result.FormattedTexts = formattedTexts;
             var columnLeft = new double[columns + 1];
             for (int column = 0; column < columns; column++) columnLeft[column + 1] = columnLeft[column] + columnWidths[column];
             bool shortenedInsetNumber = false;
@@ -67,7 +71,7 @@ namespace OfficeIMO.Excel.Pdf {
                         // Custom insets describe a fixed cell box, so its text does not spill.
                         if (insets.HasValue) continue;
                         if (text.Length == 0 || text.IndexOf('\n') >= 0) continue;
-                        string displayed = FormatCellValue(value, style, options.EmptyCellText, dateSystem);
+                        string displayed = formattedTexts[row, column] = FormatCellValue(value, style, options.EmptyCellText, dateSystem);
                         double textWidth = measurer.Measure(displayed, style) + GetIndentWidth(style, measurer);
                         if (textWidth <= available) continue;
                         TryAddTextOverflow(result, data, row, column, columns, columnLeft, textWidth - available,
@@ -83,7 +87,7 @@ namespace OfficeIMO.Excel.Pdf {
                         ? padding.Left + padding.Right + GetIndentWidth(style, measurer)
                         : 5D * 0.75D);
                     if (insets.HasValue && numberRoom <= 0D) continue;
-                    string formatted = FormatCellValue(value, style, options.EmptyCellText, dateSystem);
+                    string formatted = formattedTexts[row, column] = FormatCellValue(value, style, options.EmptyCellText, dateSystem);
                     if (measurer.Measure(formatted, style) <= numberRoom + 0.01D) continue;
                     string? fitted = FitNumericText(value, style, formatted, numberRoom, measurer, mustFit: insets.HasValue);
                     if (fitted == null) continue;

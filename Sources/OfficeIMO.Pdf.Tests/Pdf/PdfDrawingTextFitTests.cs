@@ -1,5 +1,6 @@
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
+using OfficeIMO.TestAssets;
 using Xunit;
 
 namespace OfficeIMO.Tests.Pdf;
@@ -60,5 +61,20 @@ public sealed class PdfDrawingTextFitTests {
             Assert.InRange(letter.BoundingBox.Bottom, 24.99D, 40.01D);
             Assert.InRange(letter.BoundingBox.Top, 24.99D, 40.01D);
         });
+    }
+
+    [Fact]
+    public void GlyphCheckUsesTheFontThatPaintsAnUnknownFamily() {
+        byte[] font = ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 300, ' ', 'A', 0x03A9);
+        IReadOnlyList<PdfTextEncodingDiagnostic> Check(string family) {
+            var drawing = new OfficeDrawing(100, 50);
+            drawing.AddRichText(new[] { new OfficeRichTextRun("A\u03a9", OfficeLength.Points(10), OfficeColor.Black, fontFamily: family) }, 10, 10, 80, 15);
+            return PdfDocument.Create(new PdfCreateOptions { DefaultFont = PdfStandardFont.Courier }.EmbedStandardFont(PdfStandardFont.Courier, font))
+                .Compose(c => c.Page(p => p.Content(content => content.Drawing(drawing)))).AnalyzeTextEncoding();
+        }
+
+        // The embedded default font has the Greek letter; Helvetica, which paints unknown families, does not.
+        Assert.Empty(Check("Courier"));
+        Assert.Equal("U+03A9", Assert.Single(Check("No Such Family")).CodePoint);
     }
 }

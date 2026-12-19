@@ -36,7 +36,7 @@ namespace OfficeIMO.PowerPoint {
             double maximumSize = MaximumSize(paragraph, size);
             // Binding supplies point leading from the paragraph's largest effective run when no leading is authored.
             double Advance(double points) => Math.Max(points, paragraph.ExactLineSpacing?.ToPoints()
-                ?? (paragraph.LineSpacingMultiple.HasValue ? points * paragraph.LineSpacingMultiple.Value : maximumSize * style.LineHeight));
+                ?? (paragraph.LineSpacingMultiple.HasValue ? points * PowerPointEffectiveParagraphStyle.SingleLineFactor * paragraph.LineSpacingMultiple.Value : maximumSize * style.LineHeight));
             void Line() {
                 height += Advance(lineSize > 0D ? lineSize : size);
                 lineWidth = lineSize = 0D;

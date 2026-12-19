@@ -27,7 +27,8 @@ public sealed class PowerPointTextFittingRegressionTests {
         Assert.Equal(new[] { 12D, 12D, 12D, 8D }, text.Runs.Select(run => run.FontSize.ToPoints()));
         var layout = OfficeDrawingTextLayout.Create(text, text.Width, text.Height,
             (value, size, _, _) => (value?.Length ?? 0) * size / 2D);
-        Assert.All(layout.Lines, line => Assert.Equal(absoluteLeading ? 30D : 12D, line.LineHeight, 6));
+        // 120% less the 20% reduction is single spacing: 1.2 times the largest text on each line.
+        Assert.All(layout.Lines, line => Assert.Equal(absoluteLeading ? 30D : 14.4D, line.LineHeight, 6));
         Assert.Equal("https://officeimo.com/text-fitting", text.Runs[0].LinkUri);
         Assert.True(text.Runs[3].Bold);
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == "powerpoint-text-overflow");
@@ -52,8 +53,8 @@ public sealed class PowerPointTextFittingRegressionTests {
         Assert.Equal(45D, drawing.Height);
         Assert.Equal(3, drawing.Elements.Count);
         Assert.All(drawing.Elements, element => {
-            var text = Assert.IsType<OfficeDrawingText>(element);
-            Assert.InRange(text.Font.Size, 1D, 23.99D);
+            var text = Assert.IsType<OfficeDrawingRichText>(element);
+            Assert.InRange(Assert.Single(text.Runs).FontSize.ToPoints(), 1D, 23.99D);
             Assert.True(text.Y + text.Height <= 45.02D);
         });
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == "powerpoint-text-overflow");
@@ -67,13 +68,13 @@ public sealed class PowerPointTextFittingRegressionTests {
         box.TextAutoFit = PowerPointTextAutoFit.Normal;
         var diagnostics = new List<OfficeDiagnostic>();
         var drawing = Draw(box, 110, 45, diagnostics);
-        Assert.True(Assert.IsType<OfficeDrawingText>(Assert.Single(drawing.Elements)).Font.Size < 24D);
+        Assert.True(Assert.IsType<OfficeDrawingRichText>(Assert.Single(drawing.Elements)).Runs[0].FontSize.ToPoints() < 24D);
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == "powerpoint-text-overflow");
 
         var fits = CreateBox(presentation, "FITS", 220, 80);
         fits.TextAutoFit = PowerPointTextAutoFit.Normal;
         drawing = Draw(fits, 220, 80, new List<OfficeDiagnostic>());
-        Assert.Equal(24D, Assert.IsType<OfficeDrawingText>(Assert.Single(drawing.Elements)).Font.Size);
+        Assert.Equal(24D, Assert.IsType<OfficeDrawingRichText>(Assert.Single(drawing.Elements)).Runs[0].FontSize.ToPoints());
     }
 
     [Theory]
@@ -91,11 +92,11 @@ public sealed class PowerPointTextFittingRegressionTests {
         var diagnostics = new List<OfficeDiagnostic>();
         var drawing = Draw(box, 220, 15, diagnostics);
         Assert.Equal(15D, drawing.Height);
-        Assert.Equal(new[] { "FIRST", "SECOND", "LAST" }, drawing.Elements.Cast<OfficeDrawingText>().Select(text => text.Text));
-        Assert.All(drawing.Elements.Cast<OfficeDrawingText>(), text => Assert.Equal(24D, text.Font.Size));
+        Assert.Equal(new[] { "FIRST", "SECOND", "LAST" }, drawing.Elements.Cast<OfficeDrawingRichText>().Select(text => text.PlainText));
+        Assert.All(drawing.Elements.Cast<OfficeDrawingRichText>(), text => Assert.Equal(24D, text.Runs[0].FontSize.ToPoints()));
         var overflow = Assert.Single(diagnostics, diagnostic => diagnostic.Code == "powerpoint-text-overflow");
         Assert.Equal(OfficeConversionLossKind.None, overflow.LossKind);
-        Assert.True(drawing.Elements.Cast<OfficeDrawingText>().Last().Y > drawing.Height);
+        Assert.True(drawing.Elements.Cast<OfficeDrawingRichText>().Last().Y > drawing.Height);
 
         var options = new PowerPointPdfExportOptions();
         var conversion = presentation.ConvertToPdfWithEvidence(options);
@@ -123,9 +124,9 @@ public sealed class PowerPointTextFittingRegressionTests {
         byte[] source = box.XmlElement.OuterXml();
         var diagnostics = new List<OfficeDiagnostic>();
         var drawing = Draw(box, 220, 15, diagnostics);
-        Assert.True(drawing.Height >= 87D);
+        Assert.InRange(drawing.Height, 86.39D, 86.41D); // Three 24 pt lines at 1.2 times their size.
         Assert.Equal(220D, drawing.Width);
-        Assert.All(drawing.Elements.Cast<OfficeDrawingText>(), text => Assert.Equal(24D, text.Font.Size));
+        Assert.All(drawing.Elements.Cast<OfficeDrawingRichText>(), text => Assert.Equal(24D, text.Runs[0].FontSize.ToPoints()));
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == "powerpoint-text-overflow");
         Assert.Equal(source, box.XmlElement.OuterXml());
 
@@ -157,7 +158,7 @@ public sealed class PowerPointTextFittingRegressionTests {
         var frame = Assert.Single(page.ToDrawing().Shapes,
             shape => shape.Shape.FillColor == OfficeColor.FromRgb(18, 100, 163));
         Assert.InRange(frame.Shape.Width, 219.99D, 220.01D);
-        Assert.InRange(frame.Shape.Height, 86.99D, 87.01D);
+        Assert.InRange(frame.Shape.Height, 86.39D, 86.41D);
         Assert.Equal("FIRSTSECONDLAST", string.Concat(page.GetTextSpans().Select(span => span.Text)));
         Assert.Equal(source, box.XmlElement.OuterXml());
 
