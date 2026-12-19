@@ -6,17 +6,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Resolves bullet paint separately from the body, honoring an explicit return to text color.</summary>
         internal static OfficeColor ResolveBulletColorForExport(PowerPointParagraph paragraph,
             PowerPointTextBox textBox, OfficeColor textColor) {
-            OfficeXmlNode properties = paragraph.Element.Child(Drawing, "pPr");
-            int level = ParagraphLevel(properties);
-            var sources = new List<OfficeXmlNode> { properties };
-            sources.AddRange(FindParagraphProperties(TextBoxListStyle(textBox), level));
-            foreach (OfficeXmlNode shape in EnumerateTextColorShapes(textBox).Skip(1)) {
-                OfficeXmlNode body = shape.Child(Presentation, "txBody");
-                sources.Add(PlaceholderParagraphProperties(body, level));
-                sources.AddRange(FindParagraphProperties(body.Child(Drawing, "lstStyle"), level));
-            }
-            sources.AddRange(FindParagraphProperties(TextBoxMasterStyle(textBox), level));
-            sources.AddRange(FindParagraphProperties(PresentationTextDefaults(TextBoxSlide(textBox)), level));
+            List<OfficeXmlNode> sources = ParagraphPropertySources(paragraph, textBox);
             return ResolveBulletColor(sources, color => ResolveTextColorElementForExport(color, textBox), textColor);
         }
 

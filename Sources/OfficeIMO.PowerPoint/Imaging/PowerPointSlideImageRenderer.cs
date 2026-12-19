@@ -251,13 +251,9 @@ namespace OfficeIMO.PowerPoint {
                 richRuns[0].LinkDestinationName != null || richRuns[0].LinkUri != null ||
                 richRuns[0].BackgroundColor.HasValue || richRuns[0].Baseline != OfficeTextBaseline.Normal));
 
-        private static OfficeTextParagraphIndent CreateParagraphIndent(PowerPointParagraph? paragraph, PowerPointShapeBoundsMapping mapping) {
-            if (paragraph == null) {
-                return OfficeTextParagraphIndent.Empty;
-            }
-
-            double leftMargin = Math.Max(0D, mapping.MapHorizontalLength(paragraph.IndentStart?.ToPoints() ?? 0D));
-            double firstLine = Math.Max(0D, leftMargin + mapping.MapHorizontalLength(paragraph.FirstLineIndent?.ToPoints() ?? 0D));
+        private static OfficeTextParagraphIndent CreateParagraphIndent(PowerPointEffectiveParagraphStyle style, PowerPointShapeBoundsMapping mapping) {
+            double leftMargin = Math.Max(0D, mapping.MapHorizontalLength(style.LeftMarginPoints));
+            double firstLine = Math.Max(0D, leftMargin + mapping.MapHorizontalLength(style.FirstLineIndentPoints));
             return firstLine > 0D || leftMargin > 0D
                 ? new OfficeTextParagraphIndent(firstLine, leftMargin)
                 : OfficeTextParagraphIndent.Empty;

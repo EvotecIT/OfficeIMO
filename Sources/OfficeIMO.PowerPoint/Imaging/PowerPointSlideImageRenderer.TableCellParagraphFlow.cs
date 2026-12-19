@@ -237,7 +237,7 @@ namespace OfficeIMO.PowerPoint {
             }
 
             if (paragraph.LineSpacingMultiple.HasValue) {
-                return Math.Max(1D, fontSize * paragraph.LineSpacingMultiple.Value);
+                return Math.Max(1D, fontSize * PowerPointEffectiveParagraphStyle.SingleLineFactor * paragraph.LineSpacingMultiple.Value);
             }
 
             return Math.Max(1D, fontSize * 1.2D);

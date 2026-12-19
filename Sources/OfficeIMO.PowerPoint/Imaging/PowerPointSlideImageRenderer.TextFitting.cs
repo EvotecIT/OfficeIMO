@@ -6,8 +6,8 @@ namespace OfficeIMO.PowerPoint {
         internal static double? MeasureTextBoxContentHeight(PowerPointTextBox textBox,
             CancellationToken cancellationToken) {
             double width = textBox.Width.ToPoints()
-                - (textBox.TextMarginLeft?.ToPoints() ?? PowerPointTextDefaults.DefaultHorizontalInsetPoints)
-                - (textBox.TextMarginRight?.ToPoints() ?? PowerPointTextDefaults.DefaultHorizontalInsetPoints);
+                - TextInset(textBox, "lIns", PowerPointTextDefaults.DefaultHorizontalInsetPoints)
+                - TextInset(textBox, "rIns", PowerPointTextDefaults.DefaultHorizontalInsetPoints);
             if (width <= 0D) return null;
 
             var metrics = OfficeDrawingTextLayout.CreateMetrics((OfficeFontFaceCollection?)null);
@@ -25,8 +25,8 @@ namespace OfficeIMO.PowerPoint {
             double flowHeight = paragraphs.Sum(paragraph => paragraph.TotalHeight)
                 + Math.Max(0D, naturalLineHeight - last.LineHeight);
             double height = Math.Max(flowHeight, TextBoxPaintedBottom(paragraphs));
-            return (textBox.TextMarginTop?.ToPoints() ?? PowerPointTextDefaults.DefaultVerticalInsetPoints)
-                + height + (textBox.TextMarginBottom?.ToPoints() ?? PowerPointTextDefaults.DefaultVerticalInsetPoints);
+            return TextInset(textBox, "tIns", PowerPointTextDefaults.DefaultVerticalInsetPoints)
+                + height + TextInset(textBox, "bIns", PowerPointTextDefaults.DefaultVerticalInsetPoints);
         }
 
         /// <summary>
@@ -45,10 +45,10 @@ namespace OfficeIMO.PowerPoint {
             AddWavyDoubleUnderlineApproximationDiagnosticIfNeeded(textBox, diagnostics);
             AddBaselineApproximationDiagnosticIfNeeded(textBox, diagnostics);
 
-            double marginLeft = mapping.MapHorizontalLength(textBox.TextMarginLeft?.ToPoints() ?? PowerPointTextDefaults.DefaultHorizontalInsetPoints);
-            double marginRight = mapping.MapHorizontalLength(textBox.TextMarginRight?.ToPoints() ?? PowerPointTextDefaults.DefaultHorizontalInsetPoints);
-            double marginTop = mapping.MapVerticalLength(textBox.TextMarginTop?.ToPoints() ?? PowerPointTextDefaults.DefaultVerticalInsetPoints);
-            double marginBottom = mapping.MapVerticalLength(textBox.TextMarginBottom?.ToPoints() ?? PowerPointTextDefaults.DefaultVerticalInsetPoints);
+            double marginLeft = mapping.MapHorizontalLength(TextInset(textBox, "lIns", PowerPointTextDefaults.DefaultHorizontalInsetPoints));
+            double marginRight = mapping.MapHorizontalLength(TextInset(textBox, "rIns", PowerPointTextDefaults.DefaultHorizontalInsetPoints));
+            double marginTop = mapping.MapVerticalLength(TextInset(textBox, "tIns", PowerPointTextDefaults.DefaultVerticalInsetPoints));
+            double marginBottom = mapping.MapVerticalLength(TextInset(textBox, "bIns", PowerPointTextDefaults.DefaultVerticalInsetPoints));
             if (marginLeft + marginRight >= width || marginTop + marginBottom >= height) {
                 double horizontalScale = Math.Min(1D, width * 0.99D / Math.Max(0.01D, marginLeft + marginRight));
                 double verticalScale = Math.Min(1D, height * 0.99D / Math.Max(0.01D, marginTop + marginBottom));
@@ -60,8 +60,9 @@ namespace OfficeIMO.PowerPoint {
             }
             double textWidth = width - marginLeft - marginRight;
             double textHeight = height - marginTop - marginBottom;
-            bool wrap = textBox.XmlElement.Child(Pml, "txBody").Child(D, "bodyPr").Attribute("wrap") != "none";
+            bool wrap = PowerPointEffectiveRunStyleResolver.ResolveBodyAttribute(textBox, "wrap") != "none";
             List<PowerPointParagraph> paragraphs = textBox.Paragraphs.ToList();
+            PowerPointEffectiveParagraphStyle[] styles = ResolveParagraphStyles(textBox, paragraphs);
             PowerPointTextAutoFitOptions? options = textBox.TextAutoFit == PowerPointTextAutoFit.Normal
                 ? textBox.TextAutoFitOptions : null;
             double fontScale = options?.FontScalePercent / 100D ?? 1D;
@@ -80,7 +81,7 @@ namespace OfficeIMO.PowerPoint {
             }
             List<PowerPointParagraphDrawing> Measure(double scale) => CreateTextBoxParagraphDrawings(textBox, paragraphs,
                 new PowerPointParagraphNumberingState(), textWidth, mapping, colors, MeasureText, defaultFontFamily,
-                scale, reduction, wrap, cancellationToken);
+                scale, reduction, wrap, cancellationToken, styles);
             List<PowerPointParagraphDrawing> measured = Measure(fontScale);
             if (textBox.TextAutoFit == PowerPointTextAutoFit.Normal && options?.FontScalePercent == null) {
                 double maximumFontSize = measured.Max(paragraph => paragraph.RichRuns.Count == 0
@@ -115,7 +116,7 @@ namespace OfficeIMO.PowerPoint {
             }
 
             var drawing = new OfficeDrawing(width, height);
-            double currentY = marginTop + ResolveTextBoxVerticalOffset(textBox.TextVerticalAlignment, textHeight, flowHeight);
+            double currentY = marginTop + ResolveTextBoxVerticalOffset(TextAnchor(textBox), textHeight, flowHeight);
             double centerX = width / 2D, centerY = height / 2D;
             foreach (PowerPointParagraphDrawing paragraph in measured) {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -125,11 +126,11 @@ namespace OfficeIMO.PowerPoint {
                     double renderHeight = Math.Max(paragraph.Height, paragraph.PaintedHeight) + 0.01D;
                     double renderWidth = (wrap ? Math.Max(textWidth, paragraph.MeasuredWidth) : textWidth) + 0.000001D;
                     var content = new OfficeDrawing(renderWidth, renderHeight);
-                    if (!wrap || paragraph.AbsoluteLineHeight) {
+                    if (!wrap || paragraph.AbsoluteLineHeight || paragraph.Label != null) {
                         // Keep fixed point leading exact across every visual line.
                         // Unwrapped text may overhang its authored alignment anchor.
-                        content.AddRichTextParagraphs(new[] { new OfficeRichTextParagraph(paragraph.RichRuns,
-                            paragraph.Alignment, lineSpacing: OfficeLineSpacing.Exact(OfficeLength.Points(paragraph.LineHeight)), indent: paragraph.Indent) },
+                        content.AddRichTextParagraphs(new[] { CreateRenderedParagraph(paragraph.RichRuns, paragraph.Label,
+                            paragraph.Alignment, paragraph.LineHeight, paragraph.Indent) },
                             0D, 0D, renderWidth, renderHeight, wrapText: wrap);
                     } else if (paragraph.RichRuns.Count > 0) {
                         content.AddRichText(paragraph.RichRuns, 0D, 0D, renderWidth, renderHeight, paragraph.Alignment,
@@ -147,6 +148,15 @@ namespace OfficeIMO.PowerPoint {
             }
             return drawing;
         }
+
+        // Body settings the shape leaves out come from its layout or master placeholder.
+        private static double TextInset(PowerPointTextBox textBox, string attribute, double defaultPoints) =>
+            int.TryParse(PowerPointEffectiveRunStyleResolver.ResolveBodyAttribute(textBox, attribute), System.Globalization.NumberStyles.Integer,
+                System.Globalization.CultureInfo.InvariantCulture, out int emus) ? OfficeLength.Emus(emus).ToPoints() : defaultPoints;
+
+        private static OfficeTextVerticalAlignment? TextAnchor(PowerPointTextBox textBox) =>
+            PowerPointEffectiveRunStyleResolver.ResolveBodyAttribute(textBox, "anchor") is { } token
+                && PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out OfficeTextVerticalAlignment anchor) ? anchor : null;
 
         private static bool TextBoxFlowFits(IReadOnlyList<PowerPointParagraphDrawing> paragraphs, double width, double height) =>
             paragraphs.Sum(paragraph => paragraph.TotalHeight) <= height + 0.001D &&
