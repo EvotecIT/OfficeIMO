@@ -294,10 +294,10 @@ namespace OfficeIMO.Pdf.Word {
         }
 
         private static void CopyMetadata(PdfCore.PdfDocumentProperties source, WordDocument target) {
-            target.Properties.Title = source.Title;
-            target.Properties.Author = source.Author;
-            target.Properties.Subject = source.Subject;
-            target.Properties.Keywords = source.Keywords;
+            target.Properties.Title = source.Title == null ? null : ToWordText(source.Title);
+            target.Properties.Author = source.Author == null ? null : ToWordText(source.Author);
+            target.Properties.Subject = source.Subject == null ? null : ToWordText(source.Subject);
+            target.Properties.Keywords = source.Keywords == null ? null : ToWordText(source.Keywords);
         }
 
 

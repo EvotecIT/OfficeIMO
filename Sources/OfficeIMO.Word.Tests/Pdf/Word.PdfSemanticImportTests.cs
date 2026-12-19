@@ -115,8 +115,12 @@ public partial class Word {
             .Elements<Paragraph>()
             .Select(ReadParagraphText));
 
-        Assert.Contains("Import header", importedText, StringComparison.Ordinal);
-        Assert.Contains("Import footer", importedText, StringComparison.Ordinal);
+        Header header = Assert.Single(package.MainDocumentPart!.HeaderParts).Header!;
+        Footer footer = Assert.Single(package.MainDocumentPart!.FooterParts).Footer!;
+        Assert.StartsWith("Import header", header.InnerText, StringComparison.Ordinal);
+        Assert.StartsWith("Import footer", footer.InnerText, StringComparison.Ordinal);
+        Assert.DoesNotContain("Import header", importedText, StringComparison.Ordinal);
+        Assert.DoesNotContain("Import footer", importedText, StringComparison.Ordinal);
         Assert.Contains("Kort beskrivning", importedText, StringComparison.Ordinal);
         Assert.Contains("1 Bottom annotation", importedText, StringComparison.Ordinal);
     }

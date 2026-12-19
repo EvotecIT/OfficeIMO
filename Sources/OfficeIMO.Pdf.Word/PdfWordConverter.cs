@@ -1,3 +1,4 @@
+using System.Text;
 using System.Globalization;
 using PdfCore = OfficeIMO.Pdf;
 
@@ -624,7 +625,7 @@ namespace OfficeIMO.Pdf.Word {
                 double fontSize = run != null && run.FontSize > 0D ? run.FontSize : fallbackFontSize;
                 if (segment.Link == null || !TryResolveWordLinkTarget(segment.Link, options, navigation, out WordLinkTarget target)) {
                     if (run == null) {
-                        paragraph.AddText(segment.Text);
+                        paragraph.AddText(ToWordText(segment.Text));
                     } else {
                         AppendStyledRuns(paragraph, new[] { new PdfCore.PdfLogicalTextRun(segment.Text, run.SourceSpan) }, segment.Text, fallbackFontSize, typographyScale);
                     }
@@ -634,8 +635,8 @@ namespace OfficeIMO.Pdf.Word {
                 PdfCore.PdfLogicalLinkAnnotation link = segment.Link;
                 string page = link.PageNumber.ToString(CultureInfo.InvariantCulture);
                 WordParagraph hyperlink = target.IsUri
-                    ? paragraph.AddHyperlink(segment.Text, target.Uri!, new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Imported PDF link from page " + page }).Paragraph
-                    : paragraph.AddBookmarkLink(segment.Text, target.Anchor!, new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Imported PDF internal link from page " + page }).Paragraph;
+                    ? paragraph.AddHyperlink(ToWordText(segment.Text), target.Uri!, new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Imported PDF link from page " + page }).Paragraph
+                    : paragraph.AddBookmarkLink(ToWordText(segment.Text), target.Anchor!, new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Imported PDF internal link from page " + page }).Paragraph;
                 if (fontSize > 0D) hyperlink.FontSize = global::OfficeIMO.OfficeLength.Points(ScaleEditableFontSize(fontSize, typographyScale));
                 if (segment.IsBold) hyperlink.Bold();
                 if (segment.IsItalic) hyperlink.Italic();
@@ -685,9 +686,9 @@ namespace OfficeIMO.Pdf.Word {
             paragraph.AddTabStop(OfficeLength.Points(Math.Min(int.MaxValue, textWidth) / 20D), WordTabAlignment.Right, WordTabLeader.Dot);
             double fontSize = lines[0].FontSize;
             PdfCore.PdfLogicalTextRun? firstRun = lines[0].Runs.Count > 0 ? lines[0].Runs[0] : null;
-            WordParagraph label = paragraph.AddText(match.Groups["label"].Value);
+            WordParagraph label = paragraph.AddText(ToWordText(match.Groups["label"].Value));
             paragraph.AddTab();
-            WordParagraph value = paragraph.AddText(match.Groups["value"].Value);
+            WordParagraph value = paragraph.AddText(ToWordText(match.Groups["value"].Value));
             foreach (WordParagraph run in new[] { label, value }) {
                 if (fontSize > 0D) run.FontSize = OfficeLength.Points(ScaleEditableFontSize(fontSize, typographyScale));
                 if (firstRun?.Bold == true) run.Bold();
@@ -719,13 +720,33 @@ namespace OfficeIMO.Pdf.Word {
             return paragraph;
         }
 
+        // Some fonts map tabs and leaders to control characters, which a Word file cannot hold.
+        private static string ToWordText(string? text) {
+            if (string.IsNullOrEmpty(text)) return string.Empty;
+            StringBuilder? cleaned = null;
+            for (int index = 0; index < text!.Length; index++) {
+                char value = text[index];
+                bool pair = char.IsHighSurrogate(value) && index + 1 < text.Length && char.IsLowSurrogate(text[index + 1]);
+                if (pair || value is '\t' or '\n' or '\r' || value >= ' ' && value < '\uFFFE' && !char.IsSurrogate(value)) {
+                    cleaned?.Append(value);
+                    if (!pair) continue;
+                    index++;
+                    cleaned?.Append(text[index]);
+                } else {
+                    cleaned ??= new StringBuilder(text, 0, index, text.Length);
+                    if (value < ' ') cleaned.Append(' ');
+                }
+            }
+            return cleaned?.ToString() ?? text;
+        }
+
         private static WordParagraph AppendStyledRun(
             WordParagraph paragraph,
             string text,
             PdfCore.PdfLogicalTextRun source,
             double fallbackFontSize,
             double typographyScale) {
-            WordParagraph run = paragraph.AddText(text);
+            WordParagraph run = paragraph.AddText(ToWordText(text));
             if (source.Bold) run.Bold();
             if (source.Italic) run.Italic();
             double fontSize = source.FontSize > 0D ? source.FontSize : fallbackFontSize;
@@ -751,7 +772,7 @@ namespace OfficeIMO.Pdf.Word {
             double fallbackFontSize,
             double typographyScale) {
             if (runs.Count == 0) {
-                WordParagraph fallbackRun = paragraph.AddText(fallbackText);
+                WordParagraph fallbackRun = paragraph.AddText(ToWordText(fallbackText));
                 if (fallbackFontSize > 0D) {
                     fallbackRun.FontSize = global::OfficeIMO.OfficeLength.Points(ScaleEditableFontSize(fallbackFontSize, typographyScale));
                 }
@@ -780,7 +801,7 @@ namespace OfficeIMO.Pdf.Word {
             ImportNavigationMap navigation,
             double? fontSizePoints = null) {
             if (!TryResolveWordLinkTarget(link, options, navigation, out WordLinkTarget target)) {
-                WordParagraph fallback = document.AddParagraph(text);
+                WordParagraph fallback = document.AddParagraph(ToWordText(text));
                 ApplySourceParagraphSpacing(fallback, options);
                 return fallback;
             }
@@ -789,9 +810,9 @@ namespace OfficeIMO.Pdf.Word {
             ApplySourceParagraphSpacing(paragraph, options);
             WordParagraph hyperlink;
             if (target.IsUri) {
-                hyperlink = paragraph.AddHyperlink(text, target.Uri!, new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Imported PDF link from page " + link.PageNumber.ToString(CultureInfo.InvariantCulture) }).Paragraph;
+                hyperlink = paragraph.AddHyperlink(ToWordText(text), target.Uri!, new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Imported PDF link from page " + link.PageNumber.ToString(CultureInfo.InvariantCulture) }).Paragraph;
             } else {
-                hyperlink = paragraph.AddBookmarkLink(text, target.Anchor!, new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Imported PDF internal link from page " + link.PageNumber.ToString(CultureInfo.InvariantCulture) }).Paragraph;
+                hyperlink = paragraph.AddBookmarkLink(ToWordText(text), target.Anchor!, new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Imported PDF internal link from page " + link.PageNumber.ToString(CultureInfo.InvariantCulture) }).Paragraph;
             }
             if (fontSizePoints > 0D) hyperlink.FontSize = global::OfficeIMO.OfficeLength.Points(BoundEditableFontSize(fontSizePoints.Value));
             ReportReconstructedLink(link, target, text, options);
@@ -884,7 +905,7 @@ namespace OfficeIMO.Pdf.Word {
             double typographyScale) {
             WordParagraph paragraph = lists.AddItem(item);
             AppendStyledRuns(paragraph, item.Runs, item.Text, item.Line.FontSize, typographyScale);
-            if (item.IsContentsEntry && !string.IsNullOrEmpty(item.TargetPageLabel)) paragraph.AddText(" \u2014 " + item.TargetPageLabel);
+            if (item.IsContentsEntry && !string.IsNullOrEmpty(item.TargetPageLabel)) paragraph.AddText(" \u2014 " + ToWordText(item.TargetPageLabel));
             ApplyCompactSpacing(paragraph);
             return paragraph;
         }
@@ -1102,7 +1123,7 @@ namespace OfficeIMO.Pdf.Word {
             IReadOnlyList<WordTableCell> cells = row.Cells;
             for (int columnIndex = 0; columnIndex < cells.Count; columnIndex++) {
                 string value = columnIndex < values.Count ? values[columnIndex] : string.Empty;
-                WordParagraph paragraph = cells[columnIndex].AddParagraph(value ?? string.Empty, removeExistingParagraphs: true);
+                WordParagraph paragraph = cells[columnIndex].AddParagraph(ToWordText(value), removeExistingParagraphs: true);
                 ApplyCompactSpacing(paragraph);
                 PdfCore.PdfLogicalTableCellStyle? style = styles != null && columnIndex < styles.Count ? styles[columnIndex] : null;
                 if (style?.FontSize is double sourceFontSize && sourceFontSize > 0D) {
@@ -1168,10 +1189,10 @@ namespace OfficeIMO.Pdf.Word {
                 if (items.Length > 0) {
                     paragraph.AddDropDownList(items, alias, field.Name);
                 } else {
-                    paragraph.AddStructuredDocumentTag(GetFormFieldText(field), alias, field.Name);
+                    paragraph.AddStructuredDocumentTag(ToWordText(GetFormFieldText(field)), ToWordText(alias), ToWordText(field.Name));
                 }
             } else {
-                paragraph.AddStructuredDocumentTag(GetFormFieldText(field), alias, field.Name);
+                paragraph.AddStructuredDocumentTag(ToWordText(GetFormFieldText(field)), ToWordText(alias), ToWordText(field.Name));
             }
             return paragraph;
         }

@@ -64,10 +64,12 @@ namespace OfficeIMO.Pdf.Word {
             private readonly List<List<PdfCore.PdfLogicalTextBlock>> _footer;
             private readonly Dictionary<PdfCore.PdfLogicalTextBlock, List<PageNumberText>> _candidates = new();
             private readonly Dictionary<PdfCore.PdfLogicalTextBlock, PageNumberText> _pageNumbers = new();
+            private readonly int _ordinal;
             private readonly int _pageCount;
 
             internal RunningStory(PdfCore.PdfLogicalPage page, PdfCore.PdfLogicalRunningText text, int ordinal, int pageCount) {
                 _page = page;
+                _ordinal = ordinal;
                 _pageCount = pageCount;
                 _header = GroupRows(text.Header);
                 _footer = GroupRows(text.Footer);
@@ -115,6 +117,11 @@ namespace OfficeIMO.Pdf.Word {
                 double right = section.PageSetup.Margins.Right?.ToPoints() ?? 72D;
                 foreach (List<PdfCore.PdfLogicalTextBlock> row in _header) WriteRow(header.AddParagraph(), row);
                 foreach (List<PdfCore.PdfLogicalTextBlock> row in _footer) WriteRow(footer.AddParagraph(), row);
+                // Readers that do not lay out pages show the stored field result.
+                foreach (WordField field in header.Fields.Concat(footer.Fields)) {
+                    if (field.FieldType == WordFieldType.Page) field.Text = _ordinal.ToString(CultureInfo.InvariantCulture);
+                    else if (field.FieldType == WordFieldType.NumPages) field.Text = _pageCount.ToString(CultureInfo.InvariantCulture);
+                }
 
                 void WriteRow(WordParagraph paragraph, List<PdfCore.PdfLogicalTextBlock> row) {
                     ApplyCompactSpacing(paragraph);
