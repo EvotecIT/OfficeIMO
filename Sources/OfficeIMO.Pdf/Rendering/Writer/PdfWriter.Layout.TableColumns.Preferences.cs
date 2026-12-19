@@ -56,6 +56,13 @@ internal static partial class PdfWriter {
     /// <summary>Reserves cell padding while compressing text that cannot fit its unbreakable minimum.</summary>
     private static bool TryCompressImportedColumnMinimums(PdfTableStyle style, double[] widths,
         double?[] minimums, double[]? paddingWidths, double availableWidth, bool[]? included = null) {
+        bool sharesTableWidth = style.AutoFitPreferencesShareTableWidth && included?.All(value => value) != false;
+        if (sharesTableWidth) {
+            // Every column starts from its share of the table or its longest word, whichever is wider.
+            double preferredTotal = style.AutoFitColumnPreferredWidthPoints!.Sum(width => width ?? 0D);
+            minimums = minimums.Select((minimum, column) => (double?)Math.Max(minimum ?? 0D,
+                availableWidth * (style.AutoFitColumnPreferredWidthPoints![column] ?? 0D) / preferredTotal)).ToArray();
+        }
         double minimumTotal = minimums.Where((_, column) => included == null || included[column]).Sum(value => value ?? 0D);
         if (minimumTotal <= availableWidth + .001D || !style.AutoFitWidthUsesContentMinimum || paddingWidths == null)
             return false;
@@ -70,7 +77,7 @@ internal static partial class PdfWriter {
             if (included != null && !included[column]) continue;
             double minimum = minimums[column] ?? 0D;
             double padding = Math.Min(minimum, paddingWidths[column]);
-            double? preference = GetOptionalColumnWidth(style.AutoFitColumnPreferredWidthPoints, column,
+            double? preference = sharesTableWidth ? null : GetOptionalColumnWidth(style.AutoFitColumnPreferredWidthPoints, column,
                 "Table preferred column widths must be positive finite values.");
             completeAuthoredBudget &= preference is double authored &&
                 (minimum <= padding + .001D || authored > padding + .001D);

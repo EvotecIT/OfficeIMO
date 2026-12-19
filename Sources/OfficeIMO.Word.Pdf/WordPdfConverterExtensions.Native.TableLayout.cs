@@ -270,12 +270,15 @@ namespace OfficeIMO.Word.Pdf {
                     if (style.AutoFitColumns && widthType == "dxa") {
                         style.AllowWidthBeyondFrame = true;
                         style.AutoFitColumnPreferredWidthPoints = CreateNativeAutoFitColumnPreferences(layout);
-                    } else if (style.AutoFitColumns && widthType == "pct" && style.ImportedColumnWidthFractions == null) {
+                    } else if (style.AutoFitColumns && widthType == "pct" && style.ImportedColumnWidthFractions == null &&
+                        style.ColumnMinWidths?.Any(width => width.HasValue) != true) {
                         // Word widens each absolute preference to its longest word,
                         // then scales the columns together to the percentage width.
                         List<double?> preferences = CreateNativeAutoFitColumnPreferences(layout);
-                        if (preferences.Count > 0 && preferences.All(width => width.HasValue))
+                        if (preferences.Count > 0 && preferences.All(width => width.HasValue)) {
                             style.AutoFitColumnPreferredWidthPoints = preferences;
+                            style.AutoFitPreferencesShareTableWidth = true;
+                        }
                     }
                     // Positive spacing receives its independent perimeter and
                     // final cell-grid minimums after cell formatting is applied.
