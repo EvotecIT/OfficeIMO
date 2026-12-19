@@ -345,24 +345,32 @@ public sealed partial class PdfReadPage {
     }
 
     /// <summary>
-    /// Counts visible text spans that this read leaves out because they are marked as artifacts (running headers,
-    /// footers and page numbers in tagged PDFs). Returns zero without reparsing when the content has no artifacts.
+    /// Returns visible text spans that this read leaves out because they are marked as artifacts (running headers,
+    /// footers and page numbers in tagged PDFs). Returns none without reparsing when the content has no artifacts.
     /// </summary>
-    internal int CountOmittedArtifactTextSpans(System.Threading.CancellationToken cancellationToken,
+    internal IReadOnlyList<PdfTextSpan> GetOmittedArtifactTextSpans(System.Threading.CancellationToken cancellationToken,
         bool recoverDecodableText = false) {
-        if (_includeArtifactText) return 0;
+        if (_includeArtifactText) return Array.Empty<PdfTextSpan>();
         var pageContentBudget = new PageContentBudget(this, cancellationToken);
         PdfContentSource content = GetContentStreamSequence(pageContentBudget).Source;
-        if (content.IndexOf("/Artifact") < 0) return 0;
-        // These passes count spans only. Inspection already recorded failures on its logical pass.
+        if (content.IndexOf("/Artifact") < 0) return Array.Empty<PdfTextSpan>();
+        // These passes compare spans only. Inspection already recorded failures on its logical pass.
         Action<PdfUnsupportedTextMappingException, int?>? ignoreUnmappableText = recoverDecodableText ? static (_, _) => { } : null;
-        int withArtifacts = GetTextSpans(includeArtifactText: true, cancellationToken,
-            onUnmappableText: ignoreUnmappableText, retainEditingEvidence: false)
-            .Count(static span => span.IsVisible && !string.IsNullOrWhiteSpace(span.Text));
-        int withoutArtifacts = GetTextSpans(includeArtifactText: false, cancellationToken,
-            onUnmappableText: ignoreUnmappableText, retainEditingEvidence: false)
-            .Count(static span => span.IsVisible && !string.IsNullOrWhiteSpace(span.Text));
-        return Math.Max(0, withArtifacts - withoutArtifacts);
+        var retained = new Dictionary<(double X, double Y, double Size, string Text), int>();
+        foreach (PdfTextSpan span in GetTextSpans(includeArtifactText: false, cancellationToken,
+            onUnmappableText: ignoreUnmappableText, retainEditingEvidence: false)) {
+            var key = (span.X, span.Y, span.FontSize, span.Text);
+            retained[key] = retained.TryGetValue(key, out int count) ? count + 1 : 1;
+        }
+        var omitted = new List<PdfTextSpan>();
+        foreach (PdfTextSpan span in GetTextSpans(includeArtifactText: true, cancellationToken,
+            onUnmappableText: ignoreUnmappableText, retainEditingEvidence: false)) {
+            if (!span.IsVisible || string.IsNullOrWhiteSpace(span.Text)) continue;
+            var key = (span.X, span.Y, span.FontSize, span.Text);
+            if (retained.TryGetValue(key, out int count) && count > 0) retained[key] = count - 1;
+            else omitted.Add(span);
+        }
+        return omitted;
     }
 
     internal IReadOnlyList<PdfTextSpan> GetTextSpans(

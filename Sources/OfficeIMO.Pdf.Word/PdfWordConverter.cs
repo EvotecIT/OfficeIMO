@@ -40,15 +40,17 @@ namespace OfficeIMO.Pdf.Word {
             var sourceLists = new SourceListNumbering(target);
             ImportNavigationMap navigation = BuildNavigationMap(source, options);
             var imageOverlapBudget = new ImageOverlapBudget(options);
+            var runningStories = new RunningStories(source, options);
             var pageItems = new List<ImportItem>[source.Pages.Count];
             for (int pageIndex = 0; pageIndex < source.Pages.Count; pageIndex++) {
                 options.CancellationToken.ThrowIfCancellationRequested();
                 PdfCore.PdfLogicalPage page = source.Pages[pageIndex];
-                ReportPageReconstructionBoundaries(page, options);
-                List<ImportItem> pageImportItems = BuildImportItems(page, options, navigation);
+                ReportPageReconstructionBoundaries(page, options, runningStories[pageIndex]?.ArtifactSpanCount ?? 0);
+                List<ImportItem> pageImportItems = BuildImportItems(page, options, navigation, runningStories[pageIndex] != null);
                 pageImportItems.Sort(CompareImportItems);
                 pageItems[pageIndex] = pageImportItems;
             }
+            if (options.ImportParagraphs) PlaceFootnotes(source, pageItems, options);
             navigation = PlaceNavigationAnchors(source, pageItems, navigation);
 
             for (int pageIndex = 0; pageIndex < source.Pages.Count; pageIndex++) {
@@ -57,7 +59,9 @@ namespace OfficeIMO.Pdf.Word {
                 List<ImportItem> items = pageItems[pageIndex];
                 var imageContext = new ImageImportContext(page, imageOverlapBudget);
                 bool hasNavigationAnchor = navigation.HasAnchorsForPage(page.PageNumber);
-                bool hasPageOutputCandidate = items.Count > 0 || options.IncludeEmptyPages || hasNavigationAnchor;
+                // A page that prints only a header or footer keeps its place, so the page numbers stay right.
+                bool keepEmptyPage = options.IncludeEmptyPages || runningStories[pageIndex] != null;
+                bool hasPageOutputCandidate = items.Count > 0 || keepEmptyPage || hasNavigationAnchor;
                 WordParagraph? provisionalPageBreak = null;
                 WordSection? provisionalSection = null;
                 bool sourcePageSizeApplied = false;
@@ -76,7 +80,7 @@ namespace OfficeIMO.Pdf.Word {
                 bool pageEmitted = AddNavigationBookmarks(target, page, navigation);
 
                 if (items.Count == 0) {
-                    if (options.IncludeEmptyPages) {
+                    if (keepEmptyPage) {
                         target.AddParagraph();
                         pageEmitted = true;
                     }
@@ -84,6 +88,8 @@ namespace OfficeIMO.Pdf.Word {
                     if (!pageEmitted) {
                         provisionalPageBreak?.Remove();
                         provisionalSection?.Remove();
+                    } else {
+                        runningStories.Write(provisionalSection ?? target.Sections[0], pageIndex, sourcePageSizeApplied, typographyScale);
                     }
                     emittedContent |= pageEmitted;
                     continue;
@@ -99,13 +105,13 @@ namespace OfficeIMO.Pdf.Word {
                     WordParagraph? emittedParagraph = null;
                     switch (item.Kind) {
                         case ImportItemKind.Heading:
-                            emittedParagraph = AddHeading(target, item.Heading!, item.LinkedText, options, navigation, typographyScale);
+                            emittedParagraph = AddHeading(target, item, options, navigation, typographyScale);
                             break;
                         case ImportItemKind.Paragraph:
-                            emittedParagraph = AddParagraph(target, item.Paragraph!, item.LinkedText, options, navigation, typographyScale);
+                            emittedParagraph = AddParagraph(target, item, options, navigation, typographyScale);
                             break;
                         case ImportItemKind.TextBlock:
-                            emittedParagraph = AddTextBlock(target, item.TextBlock!, item.LinkedText, options, navigation, typographyScale);
+                            emittedParagraph = AddTextBlock(target, item, options, navigation, typographyScale);
                             break;
                         case ImportItemKind.ListItem:
                             emittedParagraph = AddListItem(item.ListItem!, sourceLists, typographyScale);
@@ -148,6 +154,8 @@ namespace OfficeIMO.Pdf.Word {
                 if (!pageEmitted) {
                     provisionalPageBreak?.Remove();
                     provisionalSection?.Remove();
+                } else {
+                    runningStories.Write(provisionalSection ?? target.Sections[0], pageIndex, sourcePageSizeApplied, typographyScale);
                 }
                 emittedContent |= pageEmitted;
             }
@@ -161,7 +169,7 @@ namespace OfficeIMO.Pdf.Word {
             }
         }
 
-        private static List<ImportItem> BuildImportItems(PdfCore.PdfLogicalPage page, PdfWordExportOptions options, ImportNavigationMap navigation) {
+        private static List<ImportItem> BuildImportItems(PdfCore.PdfLogicalPage page, PdfWordExportOptions options, ImportNavigationMap navigation, bool hasRunningStory) {
             var items = new List<ImportItem>();
             var consumedLinks = new HashSet<PdfCore.PdfLogicalLinkAnnotation>();
             IReadOnlyList<PdfCore.PdfLogicalReadingOrderItem> projection = PdfCore.PdfLogicalReadingOrderAnalysis.Analyze(
@@ -219,6 +227,7 @@ namespace OfficeIMO.Pdf.Word {
 
                 for (int i = 0; i < page.TextBlocks.Count; i++) {
                     PdfCore.PdfLogicalTextBlock block = page.TextBlocks[i];
+                    if (hasRunningStory && block.Kind is (PdfCore.PdfLogicalElementKind.Header or PdfCore.PdfLogicalElementKind.Footer)) continue;
                     if (figureLabels.Contains(block)) {
                         NoteFigureLabel(block, GetReadingOrder(readingOrder, PdfCore.PdfLogicalReadingOrderKind.TextBlock, i));
                         continue;
@@ -541,14 +550,12 @@ namespace OfficeIMO.Pdf.Word {
 
         private static WordParagraph AddHeading(
             WordDocument document,
-            PdfCore.PdfLogicalHeading heading,
-            IReadOnlyList<PdfCore.PdfLogicalInlineSegment>? linkedText,
+            ImportItem item,
             PdfWordExportOptions options,
             ImportNavigationMap navigation,
             double typographyScale) {
-            WordParagraph paragraph = linkedText == null
-                ? AddStyledParagraph(document, heading.Lines, options, typographyScale)
-                : AddLinkedParagraph(document, linkedText, heading.FontSize, options, navigation, typographyScale);
+            PdfCore.PdfLogicalHeading heading = item.Heading!;
+            WordParagraph paragraph = AddItemText(document, item, heading.FontSize, options, navigation, typographyScale);
             paragraph.Style(MapHeadingStyle(heading.Level));
             paragraph.KeepWithNext = true;
             if (heading.FontSize > 0) {
@@ -559,26 +566,34 @@ namespace OfficeIMO.Pdf.Word {
 
         private static WordParagraph AddParagraph(
             WordDocument document,
-            PdfCore.PdfLogicalParagraph paragraph,
-            IReadOnlyList<PdfCore.PdfLogicalInlineSegment>? linkedText,
+            ImportItem item,
             PdfWordExportOptions options,
             ImportNavigationMap navigation,
-            double typographyScale) {
-            return linkedText == null
-                ? AddStyledParagraph(document, paragraph.Lines, options, typographyScale)
-                : AddLinkedParagraph(document, linkedText, GetFirstPositiveFontSize(paragraph.Lines) ?? 0D, options, navigation, typographyScale);
-        }
+            double typographyScale) =>
+            AddItemText(document, item, GetFirstPositiveFontSize(item.Lines) ?? 0D, options, navigation, typographyScale);
 
         private static WordParagraph AddTextBlock(
             WordDocument document,
-            PdfCore.PdfLogicalTextBlock block,
-            IReadOnlyList<PdfCore.PdfLogicalInlineSegment>? linkedText,
+            ImportItem item,
+            PdfWordExportOptions options,
+            ImportNavigationMap navigation,
+            double typographyScale) =>
+            AddItemText(document, item, item.TextBlock!.FontSize, options, navigation, typographyScale);
+
+        private static WordParagraph AddItemText(
+            WordDocument document,
+            ImportItem item,
+            double fallbackFontSize,
             PdfWordExportOptions options,
             ImportNavigationMap navigation,
             double typographyScale) {
-            return linkedText == null
-                ? AddStyledParagraph(document, new[] { block }, options, typographyScale)
-                : AddLinkedParagraph(document, linkedText, block.FontSize, options, navigation, typographyScale);
+            if (item.Footnotes.Count > 0) {
+                IReadOnlyList<PdfCore.PdfLogicalInlineSegment> segments = SplitAtFootnotes(item, out Dictionary<int, List<SourceFootnote>> notes);
+                return AddLinkedParagraph(document, segments, fallbackFontSize, options, navigation, typographyScale, notes);
+            }
+            return item.LinkedText == null
+                ? AddStyledParagraph(document, item.Lines, options, typographyScale)
+                : AddLinkedParagraph(document, item.LinkedText, fallbackFontSize, options, navigation, typographyScale);
         }
 
         /// <summary>Writes styled text in which each link annotation becomes a hyperlink over only the words it covers.</summary>
@@ -588,11 +603,23 @@ namespace OfficeIMO.Pdf.Word {
             double fallbackFontSize,
             PdfWordExportOptions options,
             ImportNavigationMap navigation,
-            double typographyScale) {
+            double typographyScale,
+            Dictionary<int, List<SourceFootnote>>? footnotes = null) {
             WordParagraph paragraph = document.AddParagraph();
             ApplySourceParagraphSpacing(paragraph, options);
             HashSet<PdfCore.PdfLogicalLinkAnnotation>? reported = null;
-            foreach (PdfCore.PdfLogicalInlineSegment segment in segments) {
+            WriteFootnotes(-1);
+            for (int index = 0; index < segments.Count; index++) {
+                WriteSegment(segments[index]);
+                WriteFootnotes(index);
+            }
+            return paragraph;
+
+            void WriteFootnotes(int segmentIndex) {
+                if (footnotes != null && footnotes.TryGetValue(segmentIndex, out List<SourceFootnote>? notes)) AddFootnotes(paragraph, notes, typographyScale);
+            }
+
+            void WriteSegment(PdfCore.PdfLogicalInlineSegment segment) {
                 PdfCore.PdfLogicalTextRun? run = segment.Run;
                 double fontSize = run != null && run.FontSize > 0D ? run.FontSize : fallbackFontSize;
                 if (segment.Link == null || !TryResolveWordLinkTarget(segment.Link, options, navigation, out WordLinkTarget target)) {
@@ -601,7 +628,7 @@ namespace OfficeIMO.Pdf.Word {
                     } else {
                         AppendStyledRuns(paragraph, new[] { new PdfCore.PdfLogicalTextRun(segment.Text, run.SourceSpan) }, segment.Text, fallbackFontSize, typographyScale);
                     }
-                    continue;
+                    return;
                 }
 
                 PdfCore.PdfLogicalLinkAnnotation link = segment.Link;
@@ -616,8 +643,6 @@ namespace OfficeIMO.Pdf.Word {
                     ReportReconstructedLink(link, target, segment.Text, options);
                 }
             }
-
-            return paragraph;
         }
 
         private static readonly System.Text.RegularExpressions.Regex LeaderLinePattern = new System.Text.RegularExpressions.Regex(
@@ -694,6 +719,31 @@ namespace OfficeIMO.Pdf.Word {
             return paragraph;
         }
 
+        private static WordParagraph AppendStyledRun(
+            WordParagraph paragraph,
+            string text,
+            PdfCore.PdfLogicalTextRun source,
+            double fallbackFontSize,
+            double typographyScale) {
+            WordParagraph run = paragraph.AddText(text);
+            if (source.Bold) run.Bold();
+            if (source.Italic) run.Italic();
+            double fontSize = source.FontSize > 0D ? source.FontSize : fallbackFontSize;
+            if (fontSize > 0D) {
+                run.FontSize = global::OfficeIMO.OfficeLength.Points(ScaleEditableFontSize(fontSize, typographyScale));
+            }
+            // Light text was drawn on a coloured panel that a reflowed paragraph does not keep; on the white
+            // page it would be invisible, so it keeps the document text colour.
+            if (source.Color.HasValue && source.Color.Value.A > 0 && !IsNearWhite(source.Color.Value)) {
+                run.Color(source.Color.Value);
+            }
+            string? fontFamily = PdfCore.PdfFontFamilyNames.ToFamilyName(source.BaseFont);
+            if (!string.IsNullOrWhiteSpace(fontFamily)) {
+                run.FontFamily(fontFamily!);
+            }
+            return run;
+        }
+
         private static void AppendStyledRuns(
             WordParagraph paragraph,
             IReadOnlyList<PdfCore.PdfLogicalTextRun> runs,
@@ -709,23 +759,7 @@ namespace OfficeIMO.Pdf.Word {
             }
 
             for (int runIndex = 0; runIndex < runs.Count; runIndex++) {
-                PdfCore.PdfLogicalTextRun source = runs[runIndex];
-                WordParagraph run = paragraph.AddText(source.Text);
-                if (source.Bold) run.Bold();
-                if (source.Italic) run.Italic();
-                double fontSize = source.FontSize > 0D ? source.FontSize : fallbackFontSize;
-                if (fontSize > 0D) {
-                    run.FontSize = global::OfficeIMO.OfficeLength.Points(ScaleEditableFontSize(fontSize, typographyScale));
-                }
-                // Light text was drawn on a coloured panel that a reflowed paragraph does not keep; on the white
-                // page it would be invisible, so it keeps the document text colour.
-                if (source.Color.HasValue && source.Color.Value.A > 0 && !IsNearWhite(source.Color.Value)) {
-                    run.Color(source.Color.Value);
-                }
-                string? fontFamily = PdfCore.PdfFontFamilyNames.ToFamilyName(source.BaseFont);
-                if (!string.IsNullOrWhiteSpace(fontFamily)) {
-                    run.FontFamily(fontFamily!);
-                }
+                AppendStyledRun(paragraph, runs[runIndex].Text, runs[runIndex], fallbackFontSize, typographyScale);
             }
         }
 

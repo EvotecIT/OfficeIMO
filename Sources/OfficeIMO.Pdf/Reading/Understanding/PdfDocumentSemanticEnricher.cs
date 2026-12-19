@@ -57,7 +57,8 @@ internal static partial class PdfDocumentSemanticEnricher {
             taggedTableDiagnostics,
             workBudget,
             taggedTableReads);
-        ApplyTaggedStructureEvidence(document, pageNumbers, pages, elements, taggedRoles, workBudget);
+        TaggedNoteIndex? taggedNotes = BuildTaggedNoteIndex(document, taggedGraph, workBudget);
+        ApplyTaggedStructureEvidence(document, pageNumbers, pages, elements, taggedRoles, taggedNotes, workBudget);
         ApplyTaggedTableHeaderEvidence(document, pageNumbers, tableCandidates, taggedRoles, workBudget);
         ApplyTaggedImageEvidence(document, pageNumbers, imageRegions, taggedRoles, workBudget);
         ApplyTaggedFigureCaptionEvidence(document, pageNumbers, imageRegions, elements, taggedFigureCaptions, workBudget);
@@ -127,7 +128,8 @@ internal static partial class PdfDocumentSemanticEnricher {
                 contentsEntries[pageIndex]) {
                 TaggedTableDiagnostics = taggedTableDiagnostics[pageIndex] is { } pageDiagnostics
                     ? pageDiagnostics.AsReadOnly()
-                    : page.TaggedTableDiagnostics
+                    : page.TaggedTableDiagnostics,
+                TaggedNotes = BuildTaggedNoteSources(document.Pages[pageNumbers[pageIndex] - 1], page, taggedNotes, workBudget)
             };
         }
         return Array.AsReadOnly(result);
@@ -591,6 +593,7 @@ internal static partial class PdfDocumentSemanticEnricher {
         IReadOnlyList<PdfUnderstandingPageResult> pages,
         List<PdfUnderstandingSemanticElement>[] elements,
         TaggedContentRoleIndex? taggedRoles,
+        TaggedNoteIndex? taggedNotes,
         PdfUnderstandingWorkBudget workBudget) {
         if (taggedRoles is null) return;
         var markedContentKeys = new List<MarkedContentKey>();
@@ -600,9 +603,10 @@ internal static partial class PdfDocumentSemanticEnricher {
             PdfReadPage readPage = document.Pages[pageNumber - 1];
             if (!taggedRoles.HasPage(pageNumber)) continue;
             var enriched = new List<PdfUnderstandingSemanticElement>(elements[pageIndex].Count);
+            double? bodyFontSize = BodyFontSizeBesideNotes(pages[pageIndex], readPage, taggedNotes, workBudget);
             for (int elementIndex = 0; elementIndex < elements[pageIndex].Count; elementIndex++) {
                 workBudget.Consume();
-                PdfUnderstandingSemanticElement current = elements[pageIndex][elementIndex];
+                PdfUnderstandingSemanticElement current = WithoutNoteSizedHeading(elements[pageIndex][elementIndex], bodyFontSize);
                 var matches = new List<TaggedLineMatch>();
                 for (int lineIndex = 0; lineIndex < current.Region.Lines.Count; lineIndex++) {
                     PdfUnderstandingLine line = current.Region.Lines[lineIndex];

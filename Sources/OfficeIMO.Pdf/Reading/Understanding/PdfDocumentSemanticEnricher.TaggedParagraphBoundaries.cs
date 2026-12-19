@@ -44,14 +44,17 @@ internal static partial class PdfDocumentSemanticEnricher {
         List<TaggedLineMatch> matches,
         List<PdfUnderstandingSemanticElement> target,
         PdfUnderstandingWorkBudget budget) {
-        if (matches.Count < 2 || current.Kind == PdfUnderstandingSemanticKind.Heading ||
-            matches[0].Role.Kind != PdfUnderstandingSemanticKind.Paragraph) return false;
+        if (matches.Count < 2 || matches[0].Role.Kind != PdfUnderstandingSemanticKind.Paragraph) return false;
         budget.Consume(matches.Count);
         var starts = new List<int> { 0 };
         for (int index = 1; index < matches.Count; index++) {
             if (StartsTaggedParagraph(current.Region, matches[index - 1], matches[index])) starts.Add(index);
         }
         if (starts.Count == 1) return false;
+        // Several short paragraphs that share a size are text, however large; only a line or two can be a title.
+        if (current.Kind == PdfUnderstandingSemanticKind.Heading && matches.Count > 2) {
+            current = new PdfUnderstandingSemanticElement(current.Region, PdfUnderstandingSemanticKind.Paragraph, current.Confidence, current.Evidence);
+        }
         for (int index = 0; index < starts.Count; index++) {
             int last = index + 1 < starts.Count ? starts[index + 1] - 1 : matches.Count - 1;
             target.Add(WithTaggedEvidence(CreateTaggedParagraph(current, starts[index], last), matches[starts[index]]));
@@ -71,6 +74,33 @@ internal static partial class PdfDocumentSemanticEnricher {
             previous.Line.XEnd - region.XStart >= (region.XEnd - region.XStart) * 0.85D;
         return !runsOn;
     }
+
+    // Footnotes are set smaller than the text above them. On a page they mostly fill, ordinary body lines look large
+    // beside the page median, so their size is compared with the rest of the body instead.
+    private static double? BodyFontSizeBesideNotes(
+        PdfUnderstandingPageResult page,
+        PdfReadPage readPage,
+        TaggedNoteIndex? notes,
+        PdfUnderstandingWorkBudget budget) {
+        if (notes is null || !notes.HasPage(page.PageNumber)) return null;
+        var charactersBySize = new Dictionary<double, int>();
+        foreach (PdfTextSpan run in page.DecodedRuns) {
+            budget.Consume();
+            if (!run.MarkedContentId.HasValue || string.IsNullOrWhiteSpace(run.Text) ||
+                notes.Find(page.PageNumber, readPage, new MarkedContentKey(run.ContentStreamObjectNumber, run.MarkedContentId.Value)).HasValue) continue;
+            double size = Math.Round(run.FontSize, 1);
+            charactersBySize[size] = (charactersBySize.TryGetValue(size, out int count) ? count : 0) + run.Text.Length;
+        }
+        return charactersBySize.Count == 0 ? null : charactersBySize.OrderByDescending(static pair => pair.Value).First().Key;
+    }
+
+    private static PdfUnderstandingSemanticElement WithoutNoteSizedHeading(PdfUnderstandingSemanticElement element, double? bodyFontSize) =>
+        bodyFontSize.HasValue && element.Kind == PdfUnderstandingSemanticKind.Heading &&
+        element.Evidence.Any(static evidence => evidence.Code is "semantic.large-font" or "semantic.local-font-transition") &&
+        element.Region.Lines.Max(static line => line.FontSize) < bodyFontSize.Value * 1.15D
+            ? new PdfUnderstandingSemanticElement(element.Region, PdfUnderstandingSemanticKind.Paragraph, element.Confidence,
+                element.Evidence.Where(static evidence => evidence.Code is not ("semantic.large-font" or "semantic.local-font-transition")))
+            : element;
 
     private static int LastLineOfTaggedParagraph(
         IReadOnlyList<PdfUnderstandingLine> lines,

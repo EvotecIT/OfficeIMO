@@ -33,6 +33,13 @@ namespace OfficeIMO.Pdf.Word {
             public PdfCore.PdfLogicalLinkAnnotation? Link { get; private set; }
             public string? LinkText { get; private set; }
 
+            /// <summary>Source lines of a heading, paragraph or text block; none for other content.</summary>
+            public IReadOnlyList<PdfCore.PdfLogicalTextBlock> Lines => Heading?.Lines ?? Paragraph?.Lines ??
+                (TextBlock == null ? Array.Empty<PdfCore.PdfLogicalTextBlock>() : new[] { TextBlock });
+
+            /// <summary>Footnotes whose marks stand in this text.</summary>
+            public List<SourceFootnote> Footnotes { get; } = new List<SourceFootnote>();
+
             /// <summary>Text split where link annotations begin and end; null when no link is drawn over the text.</summary>
             public IReadOnlyList<PdfCore.PdfLogicalInlineSegment>? LinkedText { get; private set; }
 
