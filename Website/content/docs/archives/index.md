@@ -191,9 +191,9 @@ foreach (ReaderChunk chunk in reader.Enumerate("exports.zip"))
 
 ```powershell
 $limits = [OfficeIMO.Archives.ArchiveOperationLimits]@{ MaxInputBytes = 2GB; MaxSelectedBytes = 4GB; MaxExpandedBytes = 4GB; MaxDecompressionWorkBytes = 12GB }
-$archive = [OfficeIMO.Reader.Archives.ReaderArchiveOptions]@{ MaxInputBytes = 2GB; OperationBudget = [OfficeIMO.Archives.ArchiveOperationBudget]::new($limits) }
 $traversal = [OfficeIMO.Archives.ArchiveTraversalOptions]@{ MaxEntryBytes = 512MB; MaxExpandedBytes = 4GB }
-Read-OfficeDocument ./exports.zip -Options $archive, $traversal -As Text
+$archive = [OfficeIMO.Reader.Archives.ReaderArchiveOptions]@{ MaxInputBytes = 2GB; OperationBudget = [OfficeIMO.Archives.ArchiveOperationBudget]::new($limits); Traversal = $traversal }
+Read-OfficeDocument ./exports.zip -Options $archive -As Text
 ```
 
 A budget you pass keeps counting across every read that uses it, so create a new one for each large read. The [archive handler guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reader.Archives/README.md#large-archives) lists every limit and its default.
