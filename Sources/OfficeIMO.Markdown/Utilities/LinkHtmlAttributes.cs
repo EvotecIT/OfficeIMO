@@ -32,7 +32,10 @@ internal static class LinkHtmlAttributes {
             u.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
             u.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
             u.StartsWith("//", StringComparison.OrdinalIgnoreCase);
-        if (!externalHttp) return string.Empty;
+        if (!externalHttp
+            || (!o.ExternalLinksTargetBlank
+                && string.IsNullOrWhiteSpace(o.ExternalLinksRel)
+                && string.IsNullOrWhiteSpace(o.ExternalLinksReferrerPolicy))) return string.Empty;
 
         var sb = new System.Text.StringBuilder();
 

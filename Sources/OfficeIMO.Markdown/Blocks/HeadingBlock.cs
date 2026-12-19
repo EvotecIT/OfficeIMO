@@ -99,7 +99,7 @@ public sealed class HeadingBlock : MarkdownBlock, IMarkdownBlock, ISyntaxMarkdow
         if (level < 1) level = 1; else if (level > 6) level = 6;
         Level = level;
         Inlines = inlines ?? new InlineSequence();
-        Text = Inlines.Nodes.Count == 1 && Inlines.Nodes[0] is MarkdownTextRun textRun
+        Text = Inlines.NodeCount == 1 && Inlines.NodeAt(0) is MarkdownTextRun textRun
             ? textRun.Text
             : InlinePlainText.Extract(Inlines);
         TextSourceSpan = Inlines.SourceSpan;

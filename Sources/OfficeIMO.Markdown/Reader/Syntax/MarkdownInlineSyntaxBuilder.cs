@@ -5,14 +5,14 @@ internal static class MarkdownInlineSyntaxBuilder {
 
     internal static IReadOnlyList<MarkdownSyntaxNode> BuildChildren(InlineSequence? sequence) {
         sequence?.EnsureSourceInformation();
-        if (sequence == null || sequence.Nodes.Count == 0) {
+        if (sequence == null || sequence.NodeCount == 0) {
             return Array.Empty<MarkdownSyntaxNode>();
         }
 
-        var nodes = new MarkdownSyntaxNode[sequence.Nodes.Count];
+        var nodes = new MarkdownSyntaxNode[sequence.NodeCount];
         int nodeCount = 0;
-        for (int i = 0; i < sequence.Nodes.Count; i++) {
-            var node = BuildNode(sequence.Nodes[i]);
+        for (int i = 0; i < sequence.NodeCount; i++) {
+            var node = BuildNode(sequence.NodeAt(i));
             if (node != null) {
                 nodes[nodeCount++] = node;
             }
@@ -351,7 +351,7 @@ internal static class MarkdownInlineSyntaxBuilder {
         new MarkdownSyntaxNode(kind, span, literal: marker ?? string.Empty);
 
     private static IReadOnlyList<MarkdownSyntaxNode> BuildInlineLabelChildren(InlineSequence? labelInlines, string fallbackText) {
-        if (labelInlines != null && labelInlines.Nodes.Count > 0) {
+        if (labelInlines != null && labelInlines.NodeCount > 0) {
             return BuildChildren(labelInlines);
         }
 

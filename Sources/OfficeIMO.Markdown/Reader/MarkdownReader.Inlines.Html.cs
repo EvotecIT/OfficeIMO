@@ -168,15 +168,15 @@ internal static partial class MarkdownReader {
     }
 
     private static bool DecodeHtmlEntitiesInTextRuns(InlineSequence sequence) {
-        if (sequence == null || sequence.Nodes.Count == 0) {
+        if (sequence == null || sequence.NodeCount == 0) {
             return false;
         }
 
-        var rewritten = new List<IMarkdownInline>(sequence.Nodes.Count);
+        var rewritten = new List<IMarkdownInline>(sequence.NodeCount);
         bool changed = false;
 
-        for (int i = 0; i < sequence.Nodes.Count; i++) {
-            var node = sequence.Nodes[i];
+        for (int i = 0; i < sequence.NodeCount; i++) {
+            var node = sequence.NodeAt(i);
             if (node == null) {
                 continue;
             }

@@ -192,7 +192,7 @@ internal static partial class MarkdownReader {
     }
 
     private static bool IsStructurallyBlankListItem(ListItem item) {
-        return item.Content.Nodes.Count == 0
+        return item.Content.NodeCount == 0
                && !item.HasAdditionalParagraphs
                && item.NestedBlockCount == 0;
     }

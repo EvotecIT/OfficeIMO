@@ -10,6 +10,9 @@ namespace OfficeIMO.Markdown;
 /// <c>math</c> semantic kind.
 /// </remarks>
 public sealed class MathBlock : MarkdownBlock, IMarkdownBlock, ISyntaxMarkdownBlock {
+    // Source spans of this object, set only by a parse that captures source information.
+    private MarkdownSourceSpan?[]? _sourceSpanSlots;
+
     /// <summary>Creates a display math block.</summary>
     /// <param name="content">TeX source without the <c>$$</c> delimiters.</param>
     public MathBlock(string content) {
@@ -20,13 +23,13 @@ public sealed class MathBlock : MarkdownBlock, IMarkdownBlock, ISyntaxMarkdownBl
     public string Content { get; }
 
     /// <summary>Source span for the TeX source when parsed from Markdown.</summary>
-    public MarkdownSourceSpan? ContentSourceSpan { get => ReadSourceInformation(ref field); private set => WriteSourceInformation(ref field, value); }
+    public MarkdownSourceSpan? ContentSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 0); private set => WriteSourceSpanSlot(ref _sourceSpanSlots, 0, 3, value); }
 
     /// <summary>Source span for the opening <c>$$</c> delimiter when parsed from Markdown.</summary>
-    public MarkdownSourceSpan? OpeningDelimiterSourceSpan { get => ReadSourceInformation(ref field); private set => WriteSourceInformation(ref field, value); }
+    public MarkdownSourceSpan? OpeningDelimiterSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 1); private set => WriteSourceSpanSlot(ref _sourceSpanSlots, 1, 3, value); }
 
     /// <summary>Source span for the closing <c>$$</c> delimiter when parsed from Markdown.</summary>
-    public MarkdownSourceSpan? ClosingDelimiterSourceSpan { get => ReadSourceInformation(ref field); private set => WriteSourceInformation(ref field, value); }
+    public MarkdownSourceSpan? ClosingDelimiterSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 2); private set => WriteSourceSpanSlot(ref _sourceSpanSlots, 2, 3, value); }
 
     /// <summary>Whether both delimiters and the source share one line (<c>$$x$$</c>).</summary>
     internal bool IsSingleLine { get; set; }

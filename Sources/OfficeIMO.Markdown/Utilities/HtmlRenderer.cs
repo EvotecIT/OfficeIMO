@@ -39,6 +39,15 @@ internal static class HtmlRenderer {
         return RenderBodyContent(doc, options, headings);
     }
 
+    // Most fragments carry no head links, scripts or styles, so their builders are created on first use.
+    private struct LazyStringBuilder {
+        private StringBuilder? _builder;
+
+        internal StringBuilder Builder => _builder ??= new StringBuilder();
+
+        public override string ToString() => _builder?.ToString() ?? string.Empty;
+    }
+
     private static string ApplyNewLine(string html, string newLine) =>
         newLine == "\n" ? html : html.Replace("\r\n", "\n").Replace('\r', '\n').Replace("\n", newLine);
 
@@ -52,29 +61,29 @@ internal static class HtmlRenderer {
 
         string bodyContent = RenderBodyContent(doc, options, headingCatalog);
 
-        StringBuilder head = new StringBuilder();
-        if (!string.IsNullOrEmpty(cssLinkTag)) head.Append(cssLinkTag);
-        if (!string.IsNullOrEmpty(extraHeadLinks)) head.Append(extraHeadLinks);
+        var head = new LazyStringBuilder();
+        if (!string.IsNullOrEmpty(cssLinkTag)) head.Builder.Append(cssLinkTag);
+        if (!string.IsNullOrEmpty(extraHeadLinks)) head.Builder.Append(extraHeadLinks);
 
-        StringBuilder scripts = new StringBuilder();
-        if (options.ThemeToggle) scripts.Append(HtmlResources.ThemeToggleScript);
-        if (options.CopyHeadingLinkOnClick) scripts.Append(HtmlResources.AnchorCopyScript);
+        var scripts = new LazyStringBuilder();
+        if (options.ThemeToggle) scripts.Builder.Append(HtmlResources.ThemeToggleScript);
+        if (options.CopyHeadingLinkOnClick) scripts.Builder.Append(HtmlResources.AnchorCopyScript);
         // ScrollSpy: include only if any TOC requests it
         try {
             if (doc.Blocks != null && RequiresScrollSpy(doc.Blocks)) {
-                scripts.Append(HtmlResources.ScrollSpyScript);
+                scripts.Builder.Append(HtmlResources.ScrollSpyScript);
             }
         } catch { /* best-effort */ }
 
         // Additional JS: link in head when Online; download+inline into scripts when Offline
         if (options.AssetMode == MarkdownAssetMode.Online) {
             foreach (var js in (options.AdditionalJsHrefsIfAny ?? Enumerable.Empty<string>()).Where(u => !string.IsNullOrWhiteSpace(u))) {
-                head.Append($"<script src=\"{HtmlAttributeUrlEncoder.Encode(js, options)}\"></script>\n");
+                head.Builder.Append($"<script src=\"{HtmlAttributeUrlEncoder.Encode(js, options)}\"></script>\n");
             }
         } else {
             foreach (var js in (options.AdditionalJsHrefsIfAny ?? Enumerable.Empty<string>()).Where(u => !string.IsNullOrWhiteSpace(u))) {
                 var code = ResolveExternalText(js, options.ExternalTextResolver);
-                if (!string.IsNullOrEmpty(code)) scripts.Append(code).Append('\n');
+                if (!string.IsNullOrEmpty(code)) scripts.Builder.Append(code).Append('\n');
             }
         }
 
@@ -93,7 +102,7 @@ internal static class HtmlRenderer {
                     if (a.Kind == MarkdownHtmlAssetKind.Css) {
                         if (!string.IsNullOrEmpty(a.Href)) {
                             var media = string.IsNullOrEmpty(a.Media) ? string.Empty : $" media=\"{HtmlTextEncoder.Encode(a.Media, options)}\"";
-                            head.Append($"<link rel=\"stylesheet\" data-asset-id=\"{HtmlTextEncoder.Encode(a.Id, options)}\" href=\"{HtmlAttributeUrlEncoder.Encode(a.Href, options)}\"{media}>\n");
+                            head.Builder.Append($"<link rel=\"stylesheet\" data-asset-id=\"{HtmlTextEncoder.Encode(a.Id, options)}\" href=\"{HtmlAttributeUrlEncoder.Encode(a.Href, options)}\"{media}>\n");
                         } else if (!string.IsNullOrEmpty(a.Inline)) {
                             if (cssToWrite != null) {
                                 // When writing CSS to a file, ensure Prism inline CSS is included there too.
@@ -103,8 +112,8 @@ internal static class HtmlRenderer {
                             }
                         }
                     } else {
-                        if (!string.IsNullOrEmpty(a.Href)) head.Append($"<script data-asset-id=\"{HtmlTextEncoder.Encode(a.Id, options)}\" src=\"{HtmlAttributeUrlEncoder.Encode(a.Href, options)}\"></script>\n");
-                        else if (!string.IsNullOrEmpty(a.Inline)) scripts.Append(a.Inline).Append('\n');
+                        if (!string.IsNullOrEmpty(a.Href)) head.Builder.Append($"<script data-asset-id=\"{HtmlTextEncoder.Encode(a.Id, options)}\" src=\"{HtmlAttributeUrlEncoder.Encode(a.Href, options)}\"></script>\n");
+                        else if (!string.IsNullOrEmpty(a.Inline)) scripts.Builder.Append(a.Inline).Append('\n');
                     }
                 }
             }
@@ -400,35 +409,35 @@ internal static class HtmlRenderer {
             : GetScopedBaseCss(effectiveStyle, options.CssScopeSelector);
 
         // Additional CSS/JS URLs may be included in head as link/script or inlined depending on AssetMode
-        StringBuilder headLinks = new StringBuilder();
+        var headLinks = new LazyStringBuilder();
 
         OfficeHtmlStyleDelivery delivery = options.DocumentOutput.DefaultStyles;
         string? stylesheetHref = options.DocumentOutput.StylesheetHref;
         bool online = options.AssetMode == MarkdownAssetMode.Online;
         bool builtInStyles = delivery is OfficeHtmlStyleDelivery.Inline or OfficeHtmlStyleDelivery.ExternalFile;
-        var cssBuilder = new StringBuilder();
+        var cssBuilder = new LazyStringBuilder();
 
         // The built-in stylesheet, or the caller's own in its place: linked online, inlined offline.
         if (builtInStyles) {
-            if (!string.IsNullOrEmpty(baseCss)) cssBuilder.Append(baseCss).Append('\n');
+            if (!string.IsNullOrEmpty(baseCss)) cssBuilder.Builder.Append(baseCss).Append('\n');
         } else if (delivery == OfficeHtmlStyleDelivery.Link) {
             if (online) cssLinkTag = $"<link rel=\"stylesheet\" href=\"{HtmlAttributeUrlEncoder.Encode(stylesheetHref, options)}\">\n";
         }
         if (nativeThemeDefaults && delivery != OfficeHtmlStyleDelivery.None) {
-            cssBuilder.Append(BuildNativeThemeDefaults(options, effectiveVisualTheme!));
+            cssBuilder.Builder.Append(BuildNativeThemeDefaults(options, effectiveVisualTheme!));
         }
         if (delivery == OfficeHtmlStyleDelivery.Link && !online) {
             var resolved = ResolveExternalText(stylesheetHref!, options.ExternalTextResolver);
-            if (!string.IsNullOrEmpty(resolved)) cssBuilder.Append(resolved).Append('\n');
+            if (!string.IsNullOrEmpty(resolved)) cssBuilder.Builder.Append(resolved).Append('\n');
         }
 
         // Additional stylesheets the caller asked for, whatever happens to the built-in one.
         foreach (var href in (options.AdditionalCssHrefsIfAny ?? Enumerable.Empty<string>()).Where(u => !string.IsNullOrWhiteSpace(u))) {
             if (online) {
-                headLinks.Append($"<link rel=\"stylesheet\" href=\"{HtmlAttributeUrlEncoder.Encode(href, options)}\">\n");
+                headLinks.Builder.Append($"<link rel=\"stylesheet\" href=\"{HtmlAttributeUrlEncoder.Encode(href, options)}\">\n");
             } else {
                 var resolved = ResolveExternalText(href, options.ExternalTextResolver);
-                if (!string.IsNullOrEmpty(resolved)) cssBuilder.Append(resolved).Append('\n');
+                if (!string.IsNullOrEmpty(resolved)) cssBuilder.Builder.Append(resolved).Append('\n');
             }
         }
         extraHeadLinks = headLinks.ToString();
@@ -436,7 +445,7 @@ internal static class HtmlRenderer {
 
         // Explicit Markdown color overrides retain priority over the common native-theme fallback.
         var overrides = BuildThemeOverrides(options, nativeThemeDefaults ? null : effectiveVisualTheme);
-        if (!string.IsNullOrEmpty(overrides)) cssBuilder.Append(overrides);
+        if (!string.IsNullOrEmpty(overrides)) cssBuilder.Builder.Append(overrides);
         var aggregatedCss = cssBuilder.ToString();
         if (options.DocumentOutput.StylesheetFile is { } stylesheet) {
             // The path save writes this CSS beside the page.
@@ -576,7 +585,7 @@ internal static class HtmlRenderer {
             colors.ActiveLinkDark = palette.Accent.ToCssColor();
         }
 
-        ApplyColorOverrides(colors, options.ColorOverrides);
+        ApplyColorOverrides(colors, options.AssignedColorOverrides);
         return colors;
     }
 

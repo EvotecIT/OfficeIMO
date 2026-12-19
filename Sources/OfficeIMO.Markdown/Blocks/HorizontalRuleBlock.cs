@@ -4,8 +4,11 @@ namespace OfficeIMO.Markdown;
 /// Horizontal rule (thematic break). Rendered as --- in Markdown and <hr /> in HTML.
 /// </summary>
 public sealed class HorizontalRuleBlock : MarkdownBlock, IMarkdownBlock, ISyntaxMarkdownBlock {
+    // Source spans of this object, set only by a parse that captures source information.
+    private MarkdownSourceSpan?[]? _sourceSpanSlots;
+
     /// <summary>Source span of the thematic-break marker token when parsed from markdown.</summary>
-    public MarkdownSourceSpan? MarkerSourceSpan { get => ReadSourceInformation(ref field); internal set => WriteSourceInformation(ref field, value); }
+    public MarkdownSourceSpan? MarkerSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 0); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 0, 1, value); }
     /// <summary>Exact thematic-break marker text when parsed from markdown.</summary>
     public string? MarkerText { get; internal set; }
 

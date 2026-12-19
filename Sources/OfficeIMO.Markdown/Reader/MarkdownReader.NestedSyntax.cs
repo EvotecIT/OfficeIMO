@@ -156,11 +156,10 @@ internal static partial class MarkdownReader {
         int depth = 0;
         int largestPendingCount = 0;
         while (true) {
-            var nodes = current.Nodes;
-            for (int i = 0; i < nodes.Count; i++) {
-                if (nodes[i] is not IInlineContainerMarkdownInline container
+            for (int i = 0; i < current.NodeCount; i++) {
+                if (current.NodeAt(i) is not IInlineContainerMarkdownInline container
                     || container.NestedInlines is not InlineSequence nested
-                    || nested.Nodes.Count == 0) {
+                    || nested.NodeCount == 0) {
                     continue;
                 }
 

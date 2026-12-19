@@ -4,6 +4,9 @@ namespace OfficeIMO.Markdown;
 /// Markdig-style colon-fenced custom container block rendered as an HTML <c>div</c>.
 /// </summary>
 public sealed class CustomContainerBlock : MarkdownBlock, IMarkdownBlock, IChildMarkdownBlockContainer, ISyntaxChildrenMarkdownBlock, IOwnedSyntaxChildrenMarkdownBlock, ISyntaxMarkdownBlock, ITightListItemHtmlMarkdownBlock {
+    // Source spans of this object, set only by a parse that captures source information.
+    private MarkdownSourceSpan?[]? _sourceSpanSlots;
+
     private readonly IReadOnlyList<IMarkdownBlock> _childBlocks;
     private MarkdownSourceSpan? _infoSourceSpan;
 
@@ -26,7 +29,7 @@ public sealed class CustomContainerBlock : MarkdownBlock, IMarkdownBlock, IChild
     internal IReadOnlyList<MarkdownSyntaxNode>? SyntaxChildren { get => ReadSourceInformation(ref field); set => WriteSourceInformation(ref field, value); }
 
     /// <summary>Source span for the opening colon fence marker.</summary>
-    public MarkdownSourceSpan? OpeningFenceSourceSpan { get => ReadSourceInformation(ref field); internal set => WriteSourceInformation(ref field, value); }
+    public MarkdownSourceSpan? OpeningFenceSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 0); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 0, 3, value); }
 
     /// <summary>Source span for the container info string.</summary>
     public MarkdownSourceSpan? InfoSourceSpan {
@@ -38,10 +41,10 @@ public sealed class CustomContainerBlock : MarkdownBlock, IMarkdownBlock, IChild
     }
 
     /// <summary>Source span for the first info token used as the rendered CSS class.</summary>
-    public MarkdownSourceSpan? NameSourceSpan { get => ReadSourceInformation(ref field); internal set => WriteSourceInformation(ref field, value); }
+    public MarkdownSourceSpan? NameSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 1); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 1, 3, value); }
 
     /// <summary>Source span for the closing colon fence marker, when present.</summary>
-    public MarkdownSourceSpan? ClosingFenceSourceSpan { get => ReadSourceInformation(ref field); internal set => WriteSourceInformation(ref field, value); }
+    public MarkdownSourceSpan? ClosingFenceSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 2); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 2, 3, value); }
 
     /// <summary>Creates a custom container block.</summary>
     public CustomContainerBlock(string? info, IEnumerable<IMarkdownBlock>? children = null, int openingFenceLength = 3) {

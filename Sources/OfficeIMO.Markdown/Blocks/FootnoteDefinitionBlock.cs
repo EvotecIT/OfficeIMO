@@ -4,14 +4,17 @@ namespace OfficeIMO.Markdown;
 /// Footnote definition block, e.g., [^id]: content.
 /// </summary>
 public sealed class FootnoteDefinitionBlock : MarkdownBlock, IMarkdownBlock, IChildMarkdownBlockContainer, ISyntaxChildrenMarkdownBlock, IOwnedSyntaxChildrenMarkdownBlock, ISyntaxMarkdownBlock, IFootnoteSectionMarkdownBlock {
+    // Source spans of this object, set only by a parse that captures source information.
+    private MarkdownSourceSpan?[]? _sourceSpanSlots;
+
     /// <summary>Footnote label (identifier without the leading ^).</summary>
     public string Label { get; }
     /// <summary>Source span for the opening <c>[^</c> marker when parsed from markdown.</summary>
-    public MarkdownSourceSpan? OpeningMarkerSourceSpan { get => ReadSourceInformation(ref field); internal set => WriteSourceInformation(ref field, value); }
+    public MarkdownSourceSpan? OpeningMarkerSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 0); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 0, 3, value); }
     /// <summary>Source span for the footnote label token when parsed from markdown.</summary>
-    public MarkdownSourceSpan? LabelSourceSpan { get => ReadSourceInformation(ref field); internal set => WriteSourceInformation(ref field, value); }
+    public MarkdownSourceSpan? LabelSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 1); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 1, 3, value); }
     /// <summary>Source span for the <c>]:</c> separator marker when parsed from markdown.</summary>
-    public MarkdownSourceSpan? SeparatorMarkerSourceSpan { get => ReadSourceInformation(ref field); internal set => WriteSourceInformation(ref field, value); }
+    public MarkdownSourceSpan? SeparatorMarkerSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 2); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 2, 3, value); }
     private readonly string _fallbackText;
     private readonly string? _fallbackTextProjection;
     private readonly IReadOnlyList<IMarkdownBlock> _blocks;

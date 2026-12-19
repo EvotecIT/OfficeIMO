@@ -59,8 +59,6 @@ internal static class HtmlAttributeUrlEncoder {
             return false;
         }
 
-        var scheme = isProtocolRelative ? string.Empty : value.Substring(0, schemeSeparator);
-        var builder = new System.Text.StringBuilder(value.Length);
         var authorityStart = isProtocolRelative ? 2 : schemeSeparator + 3;
         var authorityEnd = value.Length;
         for (var i = authorityStart; i < value.Length; i++) {
@@ -71,20 +69,24 @@ internal static class HtmlAttributeUrlEncoder {
             }
         }
 
-        var authority = value.Substring(authorityStart, authorityEnd - authorityStart);
-        if (authority.Length == 0) {
+        // Only a bracketed host or a host to convert to its ASCII form is rewritten.
+        if (authorityEnd == authorityStart
+            || (value.IndexOf('[', authorityStart, authorityEnd - authorityStart) < 0
+                && (!normalizeHostsToIdn || !ContainsNonAscii(value, authorityStart, authorityEnd)))) {
             return false;
         }
 
+        var authority = value.Substring(authorityStart, authorityEnd - authorityStart);
         bool hasBracketedHost = HasBracketedAuthorityHost(authority);
         if (!hasBracketedHost && (!normalizeHostsToIdn || !ContainsNonAscii(authority))) {
             return false;
         }
 
+        var builder = new System.Text.StringBuilder(value.Length);
         if (isProtocolRelative) {
             builder.Append("//");
         } else {
-            builder.Append(scheme).Append("://");
+            builder.Append(value, 0, schemeSeparator).Append("://");
         }
 
         builder.Append(normalizeHostsToIdn ? NormalizeAuthorityHost(authority) : authority);
@@ -141,8 +143,10 @@ internal static class HtmlAttributeUrlEncoder {
         return prefix + string.Join(".", labels) + suffix;
     }
 
-    private static bool ContainsNonAscii(string value) {
-        for (var i = 0; i < value.Length; i++) {
+    private static bool ContainsNonAscii(string value) => ContainsNonAscii(value, 0, value.Length);
+
+    private static bool ContainsNonAscii(string value, int start, int end) {
+        for (var i = start; i < end; i++) {
             if (value[i] > 0x7F) {
                 return true;
             }

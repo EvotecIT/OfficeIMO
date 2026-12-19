@@ -202,7 +202,7 @@ internal static partial class MarkdownReader {
 
         if (lines.Count == 1 &&
             sourceLines?.Count == 1 &&
-            item.Content.Nodes.Count > 0 &&
+            item.Content.NodeCount > 0 &&
             !StartsListItemLeadWithStandaloneBlock(lines, options)) {
             var sourceLine = sourceLines[0];
             item.SyntaxChildren.Add(BuildSyntaxNode(item.LeadParagraphBlock, CreateSpan(

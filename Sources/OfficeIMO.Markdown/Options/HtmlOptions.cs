@@ -33,15 +33,15 @@ public delegate string? MarkdownExternalTextResolver(Uri uri);
 [PowerForge.Fluent.Fluent]
 public sealed class MarkdownHtmlExportOptions : OfficeOutputOptions {
     private OfficeHtmlDocumentOptions _documentOutput;
-    private MarkdownHtmlColorOverrides _colorOverrides;
+    private MarkdownHtmlColorOverrides? _colorOverrides;
     private MarkdownPrismOptions? _prism;
     private MarkdownLoadOptions? _readerOptions;
 
     /// <summary>Creates options that render a fragment.</summary>
-    public MarkdownHtmlExportOptions() : this(new OfficeHtmlDocumentOptions { Shell = OfficeHtmlShell.Fragment }, new MarkdownHtmlColorOverrides()) {
+    public MarkdownHtmlExportOptions() : this(new OfficeHtmlDocumentOptions { Shell = OfficeHtmlShell.Fragment }, colorOverrides: null) {
     }
 
-    private MarkdownHtmlExportOptions(OfficeHtmlDocumentOptions documentOutput, MarkdownHtmlColorOverrides colorOverrides) {
+    private MarkdownHtmlExportOptions(OfficeHtmlDocumentOptions documentOutput, MarkdownHtmlColorOverrides? colorOverrides) {
         _documentOutput = documentOutput;
         _colorOverrides = colorOverrides;
     }
@@ -385,12 +385,15 @@ public sealed class MarkdownHtmlExportOptions : OfficeOutputOptions {
     /// <summary>The parser settings the caller assigned or read, or null when these options never had any.</summary>
     internal MarkdownLoadOptions? AssignedReaderOptions => _readerOptions;
 
+    /// <summary>The color overrides the caller assigned or read, or null when these options never had any.</summary>
+    internal MarkdownHtmlColorOverrides? AssignedColorOverrides => _colorOverrides;
+
     /// <summary>
     /// Optional additional color overrides for links, headings, and TOC.
     /// Values set here override colors derived from <see cref="Theme"/>.
     /// </summary>
     public MarkdownHtmlColorOverrides ColorOverrides {
-        get => _colorOverrides;
+        get => _colorOverrides ??= new MarkdownHtmlColorOverrides();
         set => _colorOverrides = value ?? throw new ArgumentNullException(nameof(value));
     }
 
@@ -399,7 +402,7 @@ public sealed class MarkdownHtmlExportOptions : OfficeOutputOptions {
 
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
-        var clone = new MarkdownHtmlExportOptions(_documentOutput.Clone(), _colorOverrides.Clone()) {
+        var clone = new MarkdownHtmlExportOptions(_documentOutput.Clone(), _colorOverrides?.Clone()) {
             DiagnosticSink = DiagnosticSink,
             Style = Style,
             AssetMode = AssetMode,

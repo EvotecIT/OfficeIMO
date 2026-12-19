@@ -4,21 +4,24 @@ namespace OfficeIMO.Markdown;
 /// Raw HTML block passthrough.
 /// </summary>
 public sealed class HtmlRawBlock : MarkdownBlock, IMarkdownBlock, ISyntaxMarkdownBlock {
+    // Source spans of this object, set only by a parse that captures source information.
+    private MarkdownSourceSpan?[]? _sourceSpanSlots;
+
     /// <summary>Raw HTML content to emit.</summary>
     public string Html { get; }
     internal bool IsParsedBlock { get; set; }
     // Set when the block was read under a profile that applies the GitHub tag filter.
     internal bool AppliesGitHubHtmlTagFilter { get; set; }
     /// <summary>Source span for a recognized opening raw HTML tag when available.</summary>
-    public MarkdownSourceSpan? OpeningTagSourceSpan { get => ReadSourceInformation(ref field); internal set => WriteSourceInformation(ref field, value); }
+    public MarkdownSourceSpan? OpeningTagSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 0); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 0, 5, value); }
     /// <summary>Source span for the raw HTML body between recognized matching tags when available.</summary>
-    public MarkdownSourceSpan? BodySourceSpan { get => ReadSourceInformation(ref field); internal set => WriteSourceInformation(ref field, value); }
+    public MarkdownSourceSpan? BodySourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 1); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 1, 5, value); }
     /// <summary>Source span for a recognized matching closing raw HTML tag when available.</summary>
-    public MarkdownSourceSpan? ClosingTagSourceSpan { get => ReadSourceInformation(ref field); internal set => WriteSourceInformation(ref field, value); }
+    public MarkdownSourceSpan? ClosingTagSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 2); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 2, 5, value); }
     /// <summary>Source span for a recognized raw HTML opening marker when available.</summary>
-    public MarkdownSourceSpan? OpeningMarkerSourceSpan { get => ReadSourceInformation(ref field); internal set => WriteSourceInformation(ref field, value); }
+    public MarkdownSourceSpan? OpeningMarkerSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 3); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 3, 5, value); }
     /// <summary>Source span for a recognized raw HTML closing marker when available.</summary>
-    public MarkdownSourceSpan? ClosingMarkerSourceSpan { get => ReadSourceInformation(ref field); internal set => WriteSourceInformation(ref field, value); }
+    public MarkdownSourceSpan? ClosingMarkerSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 4); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 4, 5, value); }
 
     /// <summary>Create a new raw HTML block.</summary>
     /// <param name="html">HTML fragment.</param>

@@ -29,14 +29,14 @@ internal static partial class MarkdownReader {
         attributeSourceText = string.Empty;
         attributeSpan = null;
 
-        if (sequence == null || sequence.Nodes.Count == 0) {
+        if (sequence == null || sequence.NodeCount == 0) {
             return false;
         }
 
-        var rewritten = new List<IMarkdownInline>(sequence.Nodes.Count);
+        var rewritten = new List<IMarkdownInline>(sequence.NodeCount);
         var consumed = false;
-        for (var i = 0; i < sequence.Nodes.Count; i++) {
-            var node = sequence.Nodes[i];
+        for (var i = 0; i < sequence.NodeCount; i++) {
+            var node = sequence.NodeAt(i);
 
             if (!consumed &&
                 TryConsumeNestedInlineGenericAttributes(node, out var replacement, out attributes, out attributeSourceText, out attributeSpan)) {
@@ -139,12 +139,12 @@ internal static partial class MarkdownReader {
         attributeSourceText = string.Empty;
         attributeSpan = null;
 
-        if (sequence == null || sequence.Nodes.Count == 0) {
+        if (sequence == null || sequence.NodeCount == 0) {
             return false;
         }
 
-        var lastIndex = sequence.Nodes.Count - 1;
-        if (sequence.Nodes[lastIndex] is IInlineContainerMarkdownInline container &&
+        var lastIndex = sequence.NodeCount - 1;
+        if (sequence.NodeAt(lastIndex) is IInlineContainerMarkdownInline container &&
             container.NestedInlines != null) {
             if (TryConsumeContainerGenericAttributes(
                 container,
@@ -163,7 +163,7 @@ internal static partial class MarkdownReader {
             }
         }
 
-        if (sequence.Nodes[lastIndex] is not MarkdownTextRun textRun) {
+        if (sequence.NodeAt(lastIndex) is not MarkdownTextRun textRun) {
             return false;
         }
 
@@ -180,9 +180,9 @@ internal static partial class MarkdownReader {
             return false;
         }
 
-        var replacement = new List<IMarkdownInline>(sequence.Nodes.Count);
+        var replacement = new List<IMarkdownInline>(sequence.NodeCount);
         for (var i = 0; i < lastIndex; i++) {
-            replacement.Add(sequence.Nodes[i]);
+            replacement.Add(sequence.NodeAt(i));
         }
 
         if (!string.IsNullOrEmpty(textWithoutAttributeBlock)) {

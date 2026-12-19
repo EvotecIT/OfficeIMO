@@ -20,14 +20,13 @@ internal static partial class MarkdownReader {
             && !normalizeTightParentheticalSpacing
             && !normalizeLooseStrongDelimiters) return false;
 
-        var items = sequence.Nodes;
-        if (items == null || items.Count == 0) return false;
+        if (sequence.NodeCount == 0) return false;
 
-        var working = new List<IMarkdownInline>(items.Count);
+        var working = new List<IMarkdownInline>(sequence.NodeCount);
         bool changed = false;
 
-        for (int i = 0; i < items.Count; i++) {
-            var node = items[i];
+        for (int i = 0; i < sequence.NodeCount; i++) {
+            var node = sequence.NodeAt(i);
             if (node == null) continue;
             if (NormalizeNestedInlineNode(node, options)) changed = true;
             working.Add(node);
@@ -230,7 +229,7 @@ internal static partial class MarkdownReader {
     }
 
     private static bool TryTrimBoundaryWhitespace(InlineSequence? sequence) {
-        if (sequence == null || sequence.Nodes.Count == 0) {
+        if (sequence == null || sequence.NodeCount == 0) {
             return false;
         }
 

@@ -19,6 +19,12 @@ internal static partial class MarkdownReader {
 
     private static string RepeatCharacter(char value, int count) => count == 1 ? CharacterString(value) : new string(value, count);
 
+    private static void AddNodes(InlineSequence target, InlineSequence source) {
+        for (int i = 0; i < source.NodeCount; i++) {
+            target.AddRaw(source.NodeAt(i));
+        }
+    }
+
     private static InlineSequence ParseInlines(string text, MarkdownLoadOptions options, MarkdownReaderState? state = null, MarkdownInlineSourceMap? sourceMap = null, TableCellHtmlMode tableCellHtmlMode = TableCellHtmlMode.Unrestricted) {
         InlineSequence sequence;
         bool hasRegisteredAbbreviations = options.Abbreviations && state?.Abbreviations.Count > 0;
@@ -721,7 +727,7 @@ internal static partial class MarkdownReader {
                             var hrefResolved = ResolveUrl(href3, options);
                             if (hrefResolved is null) {
                                 // Unsafe URLs: keep the label as plain inline content instead of producing an <a href="...">.
-                                foreach (var n in labelSeq.Nodes) Current().AddRaw(n);
+                                AddNodes(Current(), labelSeq);
                             } else {
                                 AddInlineLinkNode(labelSeq, hrefResolved!, title2, pos, consumed2, label2.Length, hrefStart2, hrefLength2, titleStart2, titleLength2);
                             }
@@ -741,7 +747,7 @@ internal static partial class MarkdownReader {
                         if (state.LinkRefs.TryGetValue(key, out var def2)) {
                             var resolved = ResolveUrl(def2.Url, options);
                             if (resolved is null) {
-                                foreach (var n in labelSeq.Nodes) Current().AddRaw(n);
+                                AddNodes(Current(), labelSeq);
                             } else {
                                 AddReferenceLinkNode(labelSeq, resolved!, def2.Title, pos, consumedC, lbl2.Length, def2.UrlSourceSpan, def2.TitleSourceSpan);
                             }
@@ -765,7 +771,7 @@ internal static partial class MarkdownReader {
                         if (state.LinkRefs.TryGetValue(key, out var def)) {
                             var resolved = ResolveUrl(def.Url, options);
                             if (resolved is null) {
-                                foreach (var n in labelSeq.Nodes) Current().AddRaw(n);
+                                AddNodes(Current(), labelSeq);
                             } else {
                                 AddReferenceLinkNode(labelSeq, resolved!, def.Title, pos, consumedR, lbl.Length, def.UrlSourceSpan, def.TitleSourceSpan);
                             }
@@ -784,7 +790,7 @@ internal static partial class MarkdownReader {
                         if (state.LinkRefs.TryGetValue(key, out var def3)) {
                             var resolved = ResolveUrl(def3.Url, options);
                             if (resolved is null) {
-                                foreach (var n in labelSeq.Nodes) Current().AddRaw(n);
+                                AddNodes(Current(), labelSeq);
                             } else {
                                 AddReferenceLinkNode(labelSeq, resolved!, def3.Title, pos, consumedS, lbl3.Length, def3.UrlSourceSpan, def3.TitleSourceSpan);
                             }
@@ -1062,7 +1068,7 @@ internal static partial class MarkdownReader {
             var markerNode = new MarkdownTextRun(RepeatCharacter(f.Marker, f.OpenLen));
             MarkdownInlineSourceSpans.Set(markerNode, sourceMap?.GetSpan(f.OpenIndex, f.OpenLen));
             parent.AddRaw(markerNode);
-            foreach (var node in f.Seq.Nodes) parent.AddRaw(node);
+            AddNodes(parent, f.Seq);
         }
 
         // Link labels and inline HTML wrappers are parsed here too, so their depth is checked
@@ -1149,13 +1155,13 @@ internal static partial class MarkdownReader {
     }
 
     private static void ApplyGenericAttributesToInlineElements(InlineSequence? sequence, MarkdownLoadOptions options) {
-        if (sequence == null || options?.GenericAttributes != true || sequence.Nodes.Count == 0) {
+        if (sequence == null || options?.GenericAttributes != true || sequence.NodeCount == 0) {
             return;
         }
 
-        var rewritten = new List<IMarkdownInline>(sequence.Nodes.Count);
-        for (int i = 0; i < sequence.Nodes.Count; i++) {
-            var current = sequence.Nodes[i];
+        var rewritten = new List<IMarkdownInline>(sequence.NodeCount);
+        for (int i = 0; i < sequence.NodeCount; i++) {
+            var current = sequence.NodeAt(i);
             ApplyGenericAttributesToNestedInlines(current, options);
 
             if (IsGenericAttributeInlineTarget(current)

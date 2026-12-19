@@ -4,14 +4,17 @@ namespace OfficeIMO.Markdown;
 /// Represents an HTML comment preserved as a top-level Markdown block.
 /// </summary>
 public sealed class HtmlCommentBlock : MarkdownBlock, IMarkdownBlock, ISyntaxMarkdownBlock {
+    // Source spans of this object, set only by a parse that captures source information.
+    private MarkdownSourceSpan?[]? _sourceSpanSlots;
+
     /// <summary>Gets the raw HTML comment text, including the comment delimiters.</summary>
     public string Comment { get; }
     /// <summary>Source span for the opening <c>&lt;!--</c> marker when available.</summary>
-    public MarkdownSourceSpan? OpeningMarkerSourceSpan { get => ReadSourceInformation(ref field); internal set => WriteSourceInformation(ref field, value); }
+    public MarkdownSourceSpan? OpeningMarkerSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 0); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 0, 3, value); }
     /// <summary>Source span for the comment body when available.</summary>
-    public MarkdownSourceSpan? BodySourceSpan { get => ReadSourceInformation(ref field); internal set => WriteSourceInformation(ref field, value); }
+    public MarkdownSourceSpan? BodySourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 1); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 1, 3, value); }
     /// <summary>Source span for the closing <c>--&gt;</c> marker when available.</summary>
-    public MarkdownSourceSpan? ClosingMarkerSourceSpan { get => ReadSourceInformation(ref field); internal set => WriteSourceInformation(ref field, value); }
+    public MarkdownSourceSpan? ClosingMarkerSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 2); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 2, 3, value); }
 
     /// <summary>Initializes a new instance of the <see cref="HtmlCommentBlock"/> class.</summary>
     /// <param name="comment">HTML comment content to preserve verbatim.</param>

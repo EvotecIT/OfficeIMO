@@ -34,18 +34,7 @@ internal static class HtmlTextEncoder {
             return;
         }
 
-        if (options?.EscapeNonAsciiText == false) {
-            int first = text!.IndexOfAny(AsciiSpecialCharacters);
-            if (first < 0) {
-                builder.Append(text);
-            } else {
-                AppendEscaped(builder, text, first);
-            }
-
-            return;
-        }
-
-        builder.Append(System.Net.WebUtility.HtmlEncode(text));
+        Append(builder, text!, 0, text!.Length, options);
     }
 
 #if NET8_0_OR_GREATER
@@ -72,11 +61,6 @@ internal static class HtmlTextEncoder {
     /// </summary>
     internal static void Append(StringBuilder builder, string text, int start, int length, MarkdownHtmlExportOptions? options) {
         if (length <= 0) {
-            return;
-        }
-
-        if (start == 0 && length == text.Length) {
-            Append(builder, text, options);
             return;
         }
 
@@ -110,7 +94,7 @@ internal static class HtmlTextEncoder {
         if (escapeNonAscii) {
             for (int i = first; i < end; i++) {
                 if (text[i] >= 128) {
-                    builder.Append(System.Net.WebUtility.HtmlEncode(text.Substring(start, length)));
+                    builder.Append(System.Net.WebUtility.HtmlEncode(length == text.Length ? text : text.Substring(start, length)));
                     return;
                 }
             }
