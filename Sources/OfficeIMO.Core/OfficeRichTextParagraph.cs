@@ -8,6 +8,8 @@ public sealed class OfficeRichTextParagraph {
     internal bool ContinuesInNextRegion { get; set; }
     // Native Publisher PDF reference metrics are opt-in; ordinary drawing keeps its defaults.
     internal bool UsesPublisherFontMetrics { get; set; }
+    // Slide text advances by exact fractions of a point; ordinary drawing rounds relative advances up to whole points.
+    internal bool KeepsFractionalAdvances { get; set; }
     // Native source layout uses the first setting in each qualified font/line context.
     internal bool UsesPublisherKerningContext { get; set; }
     // A native region has already selected these exclusive source endpoints.
@@ -114,6 +116,7 @@ public sealed class OfficeRichTextParagraph {
         copy.Hyphenation = Hyphenation;
         copy.ContinuesInNextRegion = ContinuesInNextRegion;
         copy.UsesPublisherFontMetrics = UsesPublisherFontMetrics;
+        copy.KeepsFractionalAdvances = KeepsFractionalAdvances;
         copy.UsesPublisherKerningContext = UsesPublisherKerningContext;
         copy.NativeFlowPlan = ReferenceEquals(tabStops, TabStops) ? NativeFlowPlan : null;
         return copy;

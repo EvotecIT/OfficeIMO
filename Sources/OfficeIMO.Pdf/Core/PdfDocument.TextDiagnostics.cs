@@ -337,8 +337,10 @@ public sealed partial class PdfDocument {
 
         PdfTextRun CreateDiagnosticRun(string text, bool bold, bool underline, bool italic, string? fontFamily) =>
             new PdfTextRun(text, bold: bold, underline: underline, italic: italic,
-                standardFont: !string.IsNullOrWhiteSpace(fontFamily) && PdfStandardFontMapper.TryMapFontFamily(fontFamily, out PdfStandardFont mapped)
-                    ? PdfStandardFontMapper.GetFontFamily(mapped) : defaultFont,
+                // The same choice painting makes: an unknown family falls back to Helvetica.
+                standardFont: string.IsNullOrWhiteSpace(fontFamily) ? defaultFont
+                    : PdfStandardFontMapper.TryMapFontFamily(fontFamily, out PdfStandardFont mapped) ? PdfStandardFontMapper.GetFontFamily(mapped)
+                    : PdfStandardFont.Helvetica,
                 fontFamily: fontFamily);
     }
 

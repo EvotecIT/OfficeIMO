@@ -131,9 +131,7 @@ internal static partial class OfficeDrawingTextLayout {
             for (int i = 0; i < lineCount; i++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 OfficeRichTextLine line = measured.Line(i);
-                double lineHeight = paragraph.LineHeight * scale ?? OfficeTextBlockRenderer.ResolveRichTextRenderLineHeight(line, paragraphLayout.LineHeight);
-                if (i == 0 && label != null && !line.ContentHeight.HasValue && !paragraph.LineHeight.HasValue) lineHeight = Math.Max(lineHeight, label.Height);
-                if (paragraph.MinimumLineHeight is double minimumLineHeight) lineHeight = Math.Max(lineHeight, minimumLineHeight * scale);
+                double lineHeight = ResolveLineAdvance(paragraph, measured, line, i, scale);
                 if (lines.Count >= OfficeTextLayoutEngine.MaximumLayoutLines ||
                     usedHeight + (line.ContentHeight ?? lineHeight) > height + .000001D &&
                     !(allowFirstLineOverflow && !hasText && (paragraph.Label == null || label != null))) {
@@ -159,13 +157,14 @@ internal static partial class OfficeDrawingTextLayout {
 
     private sealed class MeasuredParagraph {
         internal MeasuredParagraph(OfficeRichTextBlockLayout layout, OfficeTextPadding margins,
-            OfficeTextParagraphIndent indent, ParagraphLabelLayout? label) {
-            Layout = layout; Margins = margins; Indent = indent; Label = label;
+            OfficeTextParagraphIndent indent, ParagraphLabelLayout? label, double maximumFontSize) {
+            Layout = layout; Margins = margins; Indent = indent; Label = label; MaximumFontSize = maximumFontSize;
         }
         internal OfficeRichTextBlockLayout Layout { get; }
         internal OfficeTextPadding Margins { get; }
         internal OfficeTextParagraphIndent Indent { get; }
         internal ParagraphLabelLayout? Label { get; }
+        internal double MaximumFontSize { get; }
         internal int LineCount => Math.Max(Layout.Lines.Count, Label == null ? 0 : 1);
         internal OfficeRichTextLine Line(int index) => Layout.Lines.Count == 0
             ? new OfficeRichTextLine(Array.Empty<OfficeRichTextSegment>(), offsetX: Indent.FirstLineOffset) : Layout.Lines[index];
@@ -210,7 +209,25 @@ internal static partial class OfficeDrawingTextLayout {
         if (paragraph.UsesPublisherFontMetrics && measurePublisherFont != null)
             layout = ApplyPublisherLineGeometry(layout, runs, paragraph, measurePublisherFont, scale, label);
         clipped |= layout.Clipped && (reportUnwrappedWidthOverflow && !replayFlow || !layout.OnlyUnwrappedWidthOverflow);
-        return new MeasuredParagraph(layout, margin, indent, label);
+        double maximumFontSize = 1D;
+        foreach (OfficeRichTextRun run in runs) maximumFontSize = Math.Max(maximumFontSize, run.FontSizePoints);
+        return new MeasuredParagraph(layout, margin, indent, label, maximumFontSize);
+    }
+
+    /// <summary>The distance from one line of a paragraph to the next.</summary>
+    private static double ResolveLineAdvance(OfficeRichTextParagraph paragraph, MeasuredParagraph measured,
+        OfficeRichTextLine line, int index, double scale) {
+        ParagraphLabelLayout? label = measured.Label;
+        double advance = paragraph.LineHeight * scale ?? (paragraph.KeepsFractionalAdvances ? Fractional(line)
+            : OfficeTextBlockRenderer.ResolveRichTextRenderLineHeight(line, measured.Layout.LineHeight));
+        if (index == 0 && label != null && !line.ContentHeight.HasValue && !paragraph.LineHeight.HasValue)
+            advance = Math.Max(advance, paragraph.KeepsFractionalAdvances ? Fractional(label.Line) : label.Height);
+        return paragraph.MinimumLineHeight is double minimum ? Math.Max(advance, minimum * scale) : advance;
+
+        double Fractional(OfficeRichTextLine source) {
+            OfficeTextLayoutEngine.ResolveRichTextVerticalExtents(source.Segments, out double top, out double bottom);
+            return Math.Max(1D, (bottom > top ? bottom - top : measured.MaximumFontSize) * (paragraph.LineHeightFactor ?? 1.2D));
+        }
     }
 
     private static OfficeRichTextLine PlaceParagraphLine(OfficeRichTextParagraph paragraph, MeasuredParagraph measured,

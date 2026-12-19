@@ -99,6 +99,7 @@ internal sealed partial class OfficeRichTextFlow {
                 : new OfficeRichTextParagraph(last.Runs, last.Label, last.Alignment, last.LineSpacing, margins, last.Indent);
             trimmed.ContinuesInNextRegion = last.ContinuesInNextRegion;
             trimmed.UsesPublisherFontMetrics = last.UsesPublisherFontMetrics;
+            trimmed.KeepsFractionalAdvances = last.KeepsFractionalAdvances;
             trimmed.UsesPublisherKerningContext = last.UsesPublisherKerningContext;
             trimmed = trimmed.WithTabStops(last.TabStops);
             trimmed.SuppressAutomaticHyphenation = last.SuppressAutomaticHyphenation;
@@ -151,6 +152,7 @@ internal sealed partial class OfficeRichTextFlow {
             : new OfficeRichTextParagraph(runs, source.Alignment, source.LineSpacing, margins, paragraphIndent);
         result.ContinuesInNextRegion = !complete || source.ContinuesInNextRegion;
         result.UsesPublisherFontMetrics = source.UsesPublisherFontMetrics;
+        result.KeepsFractionalAdvances = source.KeepsFractionalAdvances;
         result.UsesPublisherKerningContext = source.UsesPublisherKerningContext;
         result.SuppressAutomaticHyphenation = source.SuppressAutomaticHyphenation;
         result.Hyphenation = source.Hyphenation?.Slice(start, length);

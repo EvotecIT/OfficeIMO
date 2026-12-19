@@ -126,11 +126,11 @@ namespace OfficeIMO.PowerPoint {
                     double renderHeight = Math.Max(paragraph.Height, paragraph.PaintedHeight) + 0.01D;
                     double renderWidth = (wrap ? Math.Max(textWidth, paragraph.MeasuredWidth) : textWidth) + 0.000001D;
                     var content = new OfficeDrawing(renderWidth, renderHeight);
-                    if (!wrap || paragraph.AbsoluteLineHeight || paragraph.Label != null) {
-                        // Keep fixed point leading exact across every visual line.
+                    if (paragraph.LineSpacing is OfficeLineSpacing lineSpacing) {
+                        // Keep the measured leading across every visual line.
                         // Unwrapped text may overhang its authored alignment anchor.
                         content.AddRichTextParagraphs(new[] { CreateRenderedParagraph(paragraph.RichRuns, paragraph.Label,
-                            paragraph.Alignment, paragraph.LineHeight, paragraph.Indent) },
+                            paragraph.Alignment, lineSpacing, paragraph.Indent) },
                             0D, 0D, renderWidth, renderHeight, wrapText: wrap);
                     } else if (paragraph.RichRuns.Count > 0) {
                         content.AddRichText(paragraph.RichRuns, 0D, 0D, renderWidth, renderHeight, paragraph.Alignment,

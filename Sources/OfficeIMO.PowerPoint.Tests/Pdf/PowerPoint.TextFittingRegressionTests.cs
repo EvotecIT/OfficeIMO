@@ -27,8 +27,8 @@ public sealed class PowerPointTextFittingRegressionTests {
         Assert.Equal(new[] { 12D, 12D, 12D, 8D }, text.Runs.Select(run => run.FontSize.ToPoints()));
         var layout = OfficeDrawingTextLayout.Create(text, text.Width, text.Height,
             (value, size, _, _) => (value?.Length ?? 0) * size / 2D);
-        // 120% less the 20% reduction is single spacing: 1.2 times the 12 pt text, as a whole point for mixed sizes.
-        Assert.All(layout.Lines, line => Assert.Equal(absoluteLeading ? 30D : 15D, line.LineHeight, 6));
+        // 120% less the 20% reduction is single spacing: 1.2 times the largest text on each line.
+        Assert.All(layout.Lines, line => Assert.Equal(absoluteLeading ? 30D : 14.4D, line.LineHeight, 6));
         Assert.Equal("https://officeimo.com/text-fitting", text.Runs[0].LinkUri);
         Assert.True(text.Runs[3].Bold);
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == "powerpoint-text-overflow");

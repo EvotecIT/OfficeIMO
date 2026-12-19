@@ -112,4 +112,18 @@ public class PdfImportedMixedPercentageTests {
         double third = Assert.Single(letters, letter => letter.Value == "C").StartBaseLine.X;
         return (second - first, third - second);
     }
+
+    [Fact]
+    public void ColumnsSharingTheTableWidthStayWithinTheirMaximum() {
+        var style = MixedStyle(150D);
+        style.ColumnMinWidths = new List<OfficeLength?> { OfficeLength.Points(150D), OfficeLength.Points(10D), OfficeLength.Points(150D) };
+        style.ColumnMaxWidths = new List<OfficeLength?> { null, OfficeLength.Points(40D), null };
+        style.AutoFitColumns = true;
+        style.AutoFitWidthUsesContentMinimum = true;
+        style.AutoFitPreferencesShareTableWidth = true;
+        style.AutoFitColumnPreferredWidthPoints = new List<double?> { 100D, 100D, 100D };
+        var (first, second) = RenderWidths(style);
+        Assert.InRange(second, 10D, 40.01D);
+        Assert.InRange(first, 125D, 145D);
+    }
 }

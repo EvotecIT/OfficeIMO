@@ -508,4 +508,27 @@ public class DrawingChartAxisLayoutTests {
         Assert.True(verticalSpan > 40D,
             "Secondary scatter values should use their own 0-1 range instead of the primary 0-100 range.");
     }
+
+    [Theory]
+    [InlineData(OfficeChartType.ColumnClustered)]
+    [InlineData(OfficeChartType.BarClustered)]
+    public void AxisCrossingAtTheMaximumIsDrawnOverTheGridlineThere(OfficeChartType kind) {
+        OfficeColor axis = OfficeColor.FromRgb(200, 20, 20), gridline = OfficeColor.FromRgb(20, 20, 200);
+        bool bars = kind == OfficeChartType.BarClustered;
+        var drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind, new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("First", new[] { 5d, 10d }) })) {
+            Width = OfficeLength.Points(480),
+            Height = OfficeLength.Points(260),
+            Style = new OfficeChartStyle { CategoryAxisColor = axis, ValueGridlineColor = gridline },
+            Layout = new OfficeChartLayout {
+                HorizontalAxisCrossingPosition = bars ? OfficeChartAxisCrossingPosition.AutoZero : OfficeChartAxisCrossingPosition.Maximum,
+                VerticalAxisCrossingPosition = bars ? OfficeChartAxisCrossingPosition.Maximum : OfficeChartAxisCrossingPosition.AutoZero
+            }
+        });
+        var lines = drawing.Shapes.Where(shape => shape.Shape.Kind == OfficeShapeKind.Line).ToList();
+        int axisIndex = lines.FindIndex(shape => shape.Shape.StrokeColor == axis);
+        int gridlineIndex = lines.FindIndex(shape => shape.Shape.StrokeColor == gridline
+            && (bars ? Math.Abs(shape.X - lines[axisIndex].X) : Math.Abs(shape.Y - lines[axisIndex].Y)) < 0.01D);
+
+        Assert.InRange(gridlineIndex, 0, axisIndex - 1);
+    }
 }

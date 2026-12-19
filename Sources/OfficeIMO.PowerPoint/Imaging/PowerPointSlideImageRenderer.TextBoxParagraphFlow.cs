@@ -30,24 +30,27 @@ namespace OfficeIMO.PowerPoint {
                     richRuns = ScaleTextBoxRuns(richRuns, fontScale, cancellationToken);
                     if (markerRun != null) markerRun = ScaleTextBoxRuns(new[] { markerRun }, fontScale, cancellationToken)[0];
                 }
-                OfficeTextParagraphLabel? label = CreateHangingLabel(markerRun, indent, alignment);
+                // A paragraph past the shared layout limits cannot be built as one; the general layout clips and reports it.
+                bool withinLimits = richRuns.Count < OfficeTextLayoutEngine.MaximumLayoutTextRuns &&
+                    richRuns.Sum(run => (long)run.Text.Length) + (markerRun?.Text.Length ?? 0) <= OfficeTextLayoutEngine.MaximumLayoutTextCharacters;
+                OfficeTextParagraphLabel? label = withinLimits ? CreateHangingLabel(markerRun, indent, alignment) : null;
                 if (markerRun != null && label == null) richRuns.Insert(0, markerRun);
                 double maxFontSize = richRuns.Count == 0
                     ? ResolveParagraphFont(textBox, paragraph, mapping, defaultFontFamily).Size * fontScale
                     : richRuns.Max(run => run.FontSize.ToPoints());
                 // Spacing around the first and last paragraph is dropped unless the text body asks to keep it.
-                double spaceBefore = i == 0 && !keepOuterSpacing ? 0D : mapping.MapVerticalLength(style.SpacingBeforePoints(maxFontSize));
-                double spaceAfter = i == paragraphs.Count - 1 && !keepOuterSpacing ? 0D : mapping.MapVerticalLength(style.SpacingAfterPoints(maxFontSize));
+                double spaceBefore = i == 0 && !keepOuterSpacing ? 0D : style.SpacingBeforePoints(maxFontSize, mapping.MapVerticalLength);
+                double spaceAfter = i == paragraphs.Count - 1 && !keepOuterSpacing ? 0D : style.SpacingAfterPoints(maxFontSize, mapping.MapVerticalLength);
                 double lineHeight = style.ExactLineSpacingPoints is double exactPoints
                     ? Math.Max(1D, mapping.MapVerticalLength(exactPoints))
                     : Math.Max(1D, maxFontSize * Math.Max(0.01D, style.LineHeightFactor
                         - lineSpaceReduction * PowerPointEffectiveParagraphStyle.SingleLineFactor));
                 double height, paintedHeight, measuredWidth;
                 bool clipped;
-                // Lines of one size share one exact advance. The general layout rounds each line up to a whole point,
-                // which pushes every following line of a slide down.
-                bool exactLeading = style.ExactLineSpacingPoints.HasValue || richRuns.All(run => run.FontSize.ToPoints() == maxFontSize);
-                if (!wrap || label != null || exactLeading) {
+                if (withinLimits) {
+                    // Absolute leading and lines of one size share one exact advance; other lines follow their largest text.
+                    OfficeLineSpacing lineSpacing = style.ExactLineSpacingPoints.HasValue || richRuns.All(run => run.FontSize.ToPoints() == maxFontSize)
+                        ? OfficeLineSpacing.Exact(OfficeLength.Points(lineHeight)) : OfficeLineSpacing.Multiple(lineHeight / maxFontSize);
                     if (richRuns.Count == 0) {
                         OfficeFontInfo font = ResolveParagraphFont(textBox, paragraph, mapping, defaultFontFamily);
                         richRuns.Add(new OfficeRichTextRun(string.Empty, OfficeLength.Points(font.Size * fontScale),
@@ -57,11 +60,11 @@ namespace OfficeIMO.PowerPoint {
                     // the inherited style of explicit breaks. The paragraph owner also
                     // preserves continuation indentation on hard breaks.
                     var natural = OfficeDrawingTextLayout.CreateParagraphs(
-                        new[] { CreateRenderedParagraph(richRuns, label, OfficeAlignment.Left, lineHeight, indent) },
+                        new[] { CreateRenderedParagraph(richRuns, label, OfficeAlignment.Left, lineSpacing, indent) },
                         wrap ? textWidth : double.MaxValue, double.MaxValue, measure, wrap: wrap, cancellationToken: cancellationToken);
                     results.Add(PowerPointParagraphDrawing.FromRichText(richRuns, alignment, indent,
                         lineHeight, Math.Max(lineHeight, natural.Height), OfficeDrawingTextLayout.PaintedHeight(natural),
-                        spaceBefore, spaceAfter, natural.Width, natural.Clipped, exactLeading, label));
+                        spaceBefore, spaceAfter, natural.Width, natural.Clipped, lineSpacing, label));
                     continue;
                 }
                 if (ShouldRenderParagraphRichText(richRuns, marker)) {
@@ -109,10 +112,12 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static OfficeRichTextParagraph CreateRenderedParagraph(IReadOnlyList<OfficeRichTextRun> runs, OfficeTextParagraphLabel? label,
-            OfficeAlignment alignment, double lineHeight, OfficeTextParagraphIndent indent) {
-            OfficeLineSpacing spacing = OfficeLineSpacing.Exact(OfficeLength.Points(lineHeight));
-            return label == null ? new OfficeRichTextParagraph(runs, alignment, spacing, indent: indent)
+            OfficeAlignment alignment, OfficeLineSpacing spacing, OfficeTextParagraphIndent indent) {
+            OfficeRichTextParagraph paragraph = label == null ? new OfficeRichTextParagraph(runs, alignment, spacing, indent: indent)
                 : new OfficeRichTextParagraph(runs, label, alignment, spacing, indent: indent);
+            // Rounding each line up to a whole point would push every following line of a slide down.
+            paragraph.KeepsFractionalAdvances = true;
+            return paragraph;
         }
 
         private static bool ShouldRenderParagraphRichText(IReadOnlyList<OfficeRichTextRun> runs, string? marker) =>
@@ -241,6 +246,7 @@ namespace OfficeIMO.PowerPoint {
                 double measuredWidth = 0D,
                 bool clipped = false,
                 bool absoluteLineHeight = false,
+                OfficeLineSpacing? lineSpacing = null,
                 OfficeTextParagraphLabel? label = null) {
                 Text = text;
                 RichRuns = richRuns;
@@ -256,6 +262,7 @@ namespace OfficeIMO.PowerPoint {
                 MeasuredWidth = measuredWidth;
                 Clipped = clipped;
                 AbsoluteLineHeight = absoluteLineHeight;
+                LineSpacing = lineSpacing;
                 Label = label;
             }
 
@@ -279,6 +286,9 @@ namespace OfficeIMO.PowerPoint {
             internal double LineHeight { get; }
 
             internal bool AbsoluteLineHeight { get; }
+
+            /// <summary>Spacing of text laid out as one paragraph; null for text past the shared layout limits.</summary>
+            internal OfficeLineSpacing? LineSpacing { get; }
 
             internal double Height { get; }
 
@@ -327,7 +337,7 @@ namespace OfficeIMO.PowerPoint {
                 double height,
                 double paintedHeight,
                 double spaceBefore, double spaceAfter, double measuredWidth, bool clipped,
-                bool absoluteLineHeight = false, OfficeTextParagraphLabel? label = null) =>
+                OfficeLineSpacing? lineSpacing = null, OfficeTextParagraphLabel? label = null) =>
                 new PowerPointParagraphDrawing(
                     string.Empty,
                     richRuns,
@@ -342,8 +352,8 @@ namespace OfficeIMO.PowerPoint {
                     spaceAfter,
                     measuredWidth,
                     clipped,
-                    absoluteLineHeight,
-                    label);
+                    lineSpacing: lineSpacing,
+                    label: label);
         }
     }
 }

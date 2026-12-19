@@ -296,6 +296,109 @@ public static partial class OfficeChartDrawingRenderer {
         double verticalAxisLineWidth = barChart ? GetCategoryAxisLineWidth(style) : GetValueAxisLineWidth(style);
         OfficeStrokeDashStyle horizontalAxisLineDashStyle = barChart ? GetValueAxisLineDashStyle(style) : GetCategoryAxisLineDashStyle(style);
         OfficeStrokeDashStyle verticalAxisLineDashStyle = barChart ? GetCategoryAxisLineDashStyle(style) : GetValueAxisLineDashStyle(style);
+        // Gridlines go under the axes, which may cross anywhere on the plot.
+        if (GetShowCategoryMinorGridLines(style)) {
+            AddCategoryGridLines(drawing, snapshot, layout, barChart,
+                barChart ? plotLeft : numericPlotLeft, plotTop,
+                barChart ? plotWidth : numericPlotWidth, plotHeight, minor: true,
+                GetCategoryMinorGridLineColor(style), GetCategoryMinorGridLineWidth(style),
+                GetCategoryMinorGridLineDashStyle(style));
+        }
+
+        if (GetShowValueMinorGridLines(style)) {
+            if (barChart) {
+                if (valueAxisMinorTicks.Count > 0) {
+                    AddVerticalValueGridLines(
+                        drawing,
+                        plotLeft,
+                        plotTop,
+                        plotWidth,
+                        plotHeight,
+                        axisRange,
+                        valueAxisMinorTicks,
+                        GetValueMinorGridLineColor(style),
+                        GetValueMinorGridLineWidth(style),
+                        GetValueMinorGridLineDashStyle(style));
+                } else {
+                    AddVerticalGridLines(
+                        drawing,
+                        plotLeft,
+                        plotTop,
+                        plotWidth,
+                        plotHeight,
+                        divisions: 8,
+                        startIndex: 1,
+                        step: 2,
+                        GetValueMinorGridLineColor(style),
+                        GetValueMinorGridLineWidth(style),
+                        GetValueMinorGridLineDashStyle(style));
+                }
+            } else {
+                if (valueAxisMinorTicks.Count > 0) {
+                    AddHorizontalValueGridLines(
+                        drawing,
+                        plotLeft,
+                        numericPlotTop,
+                        plotWidth,
+                        numericPlotHeight,
+                        axisRange,
+                        valueAxisMinorTicks,
+                        GetValueMinorGridLineColor(style),
+                        GetValueMinorGridLineWidth(style),
+                        GetValueMinorGridLineDashStyle(style));
+                } else {
+                    AddHorizontalGridLines(
+                        drawing,
+                        plotLeft,
+                        numericPlotTop,
+                        plotWidth,
+                        numericPlotHeight,
+                        divisions: 8,
+                        startIndex: 1,
+                        step: 2,
+                        GetValueMinorGridLineColor(style),
+                        GetValueMinorGridLineWidth(style),
+                        GetValueMinorGridLineDashStyle(style));
+                }
+            }
+        }
+
+        if (GetShowCategoryGridLines(style)) {
+            AddCategoryGridLines(drawing, snapshot, layout, barChart,
+                barChart ? plotLeft : numericPlotLeft, plotTop,
+                barChart ? plotWidth : numericPlotWidth, plotHeight, minor: false,
+                GetCategoryGridLineColor(style), GetCategoryGridLineWidth(style),
+                GetCategoryGridLineDashStyle(style));
+        }
+
+        if (GetShowValueGridLines(style)) {
+            if (barChart) {
+                AddVerticalValueGridLines(
+                    drawing,
+                    plotLeft,
+                    plotTop,
+                    plotWidth,
+                    plotHeight,
+                    axisRange,
+                    valueAxisMajorTicks,
+                    GetValueGridLineColor(style),
+                    GetValueGridLineWidth(style),
+                    GetValueGridLineDashStyle(style));
+            } else {
+                AddHorizontalValueGridLines(
+                    drawing,
+                    plotLeft,
+                    numericPlotTop,
+                    plotWidth,
+                    numericPlotHeight,
+                    axisRange,
+                    valueAxisMajorTicks,
+                    GetValueGridLineColor(style),
+                    GetValueGridLineWidth(style),
+                    GetValueGridLineDashStyle(style));
+            }
+        }
+
         if (showHorizontalAxis) {
             AddShape(drawing, OfficeShape.Line(0D, 0D, plotWidth, 0D), plotLeft, horizontalAxisY, null, horizontalAxisColor, horizontalAxisLineWidth, horizontalAxisLineDashStyle);
             if (barChart) {
@@ -433,108 +536,6 @@ public static partial class OfficeChartDrawingRenderer {
             } else {
                 AddSecondaryValueAxis(drawing, secondaryAxis, plotLeft + plotWidth, plotTop, plotHeight,
                     style, layout);
-            }
-        }
-
-        if (GetShowCategoryMinorGridLines(style)) {
-            AddCategoryGridLines(drawing, snapshot, layout, barChart,
-                barChart ? plotLeft : numericPlotLeft, plotTop,
-                barChart ? plotWidth : numericPlotWidth, plotHeight, minor: true,
-                GetCategoryMinorGridLineColor(style), GetCategoryMinorGridLineWidth(style),
-                GetCategoryMinorGridLineDashStyle(style));
-        }
-
-        if (GetShowValueMinorGridLines(style)) {
-            if (barChart) {
-                if (valueAxisMinorTicks.Count > 0) {
-                    AddVerticalValueGridLines(
-                        drawing,
-                        plotLeft,
-                        plotTop,
-                        plotWidth,
-                        plotHeight,
-                        axisRange,
-                        valueAxisMinorTicks,
-                        GetValueMinorGridLineColor(style),
-                        GetValueMinorGridLineWidth(style),
-                        GetValueMinorGridLineDashStyle(style));
-                } else {
-                    AddVerticalGridLines(
-                        drawing,
-                        plotLeft,
-                        plotTop,
-                        plotWidth,
-                        plotHeight,
-                        divisions: 8,
-                        startIndex: 1,
-                        step: 2,
-                        GetValueMinorGridLineColor(style),
-                        GetValueMinorGridLineWidth(style),
-                        GetValueMinorGridLineDashStyle(style));
-                }
-            } else {
-                if (valueAxisMinorTicks.Count > 0) {
-                    AddHorizontalValueGridLines(
-                        drawing,
-                        plotLeft,
-                        numericPlotTop,
-                        plotWidth,
-                        numericPlotHeight,
-                        axisRange,
-                        valueAxisMinorTicks,
-                        GetValueMinorGridLineColor(style),
-                        GetValueMinorGridLineWidth(style),
-                        GetValueMinorGridLineDashStyle(style));
-                } else {
-                    AddHorizontalGridLines(
-                        drawing,
-                        plotLeft,
-                        numericPlotTop,
-                        plotWidth,
-                        numericPlotHeight,
-                        divisions: 8,
-                        startIndex: 1,
-                        step: 2,
-                        GetValueMinorGridLineColor(style),
-                        GetValueMinorGridLineWidth(style),
-                        GetValueMinorGridLineDashStyle(style));
-                }
-            }
-        }
-
-        if (GetShowCategoryGridLines(style)) {
-            AddCategoryGridLines(drawing, snapshot, layout, barChart,
-                barChart ? plotLeft : numericPlotLeft, plotTop,
-                barChart ? plotWidth : numericPlotWidth, plotHeight, minor: false,
-                GetCategoryGridLineColor(style), GetCategoryGridLineWidth(style),
-                GetCategoryGridLineDashStyle(style));
-        }
-
-        if (GetShowValueGridLines(style)) {
-            if (barChart) {
-                AddVerticalValueGridLines(
-                    drawing,
-                    plotLeft,
-                    plotTop,
-                    plotWidth,
-                    plotHeight,
-                    axisRange,
-                    valueAxisMajorTicks,
-                    GetValueGridLineColor(style),
-                    GetValueGridLineWidth(style),
-                    GetValueGridLineDashStyle(style));
-            } else {
-                AddHorizontalValueGridLines(
-                    drawing,
-                    plotLeft,
-                    numericPlotTop,
-                    plotWidth,
-                    numericPlotHeight,
-                    axisRange,
-                    valueAxisMajorTicks,
-                    GetValueGridLineColor(style),
-                    GetValueGridLineWidth(style),
-                    GetValueGridLineDashStyle(style));
             }
         }
 

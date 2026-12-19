@@ -42,8 +42,10 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Line height as a multiple of the font size.</summary>
         internal double LineHeightFactor => SingleLineFactor * (Percent(_lineSpacing.Child(Ns.DrawingML, "spcPct")) ?? 1D);
 
-        internal double SpacingBeforePoints(double fontSize) => SpacingPoints(_spacingBefore, fontSize);
-        internal double SpacingAfterPoints(double fontSize) => SpacingPoints(_spacingAfter, fontSize);
+        /// <summary>Space above, for a font size that is already scaled; <paramref name="mapLength"/> scales a spacing given in points.</summary>
+        internal double SpacingBeforePoints(double fontSize, Func<double, double> mapLength) => SpacingPoints(_spacingBefore, fontSize, mapLength);
+        /// <summary>Space below, for a font size that is already scaled; <paramref name="mapLength"/> scales a spacing given in points.</summary>
+        internal double SpacingAfterPoints(double fontSize, Func<double, double> mapLength) => SpacingPoints(_spacingAfter, fontSize, mapLength);
 
         internal string? BulletCharacter => _bullet.Is(Ns.DrawingML, "buChar") ? _bullet.Attribute("char") : null;
         internal bool IsNumbered => _bullet.Is(Ns.DrawingML, "buAutoNum");
@@ -77,9 +79,9 @@ namespace OfficeIMO.PowerPoint {
             return 0D;
         }
 
-        private static double SpacingPoints(OfficeXmlNode spacing, double fontSize) => Math.Max(0D,
-            spacing.Child(Ns.DrawingML, "spcPts").Int32Attribute("val") / 100D
-            ?? Percent(spacing.Child(Ns.DrawingML, "spcPct")) * SingleLineFactor * fontSize ?? 0D);
+        private static double SpacingPoints(OfficeXmlNode spacing, double fontSize, Func<double, double> mapLength) => Math.Max(0D,
+            spacing.Child(Ns.DrawingML, "spcPts").Int32Attribute("val") is int points ? mapLength(points / 100D)
+            : Percent(spacing.Child(Ns.DrawingML, "spcPct")) * SingleLineFactor * fontSize ?? 0D);
 
         // Percentages are thousandths of a percent, or a literal such as 90% in strict files.
         private static double? Percent(OfficeXmlNode node) {

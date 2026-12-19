@@ -47,6 +47,7 @@ public sealed partial class OfficeDrawing {
                     tinted.Hyphenation = paragraph.Hyphenation;
                     tinted.ContinuesInNextRegion = paragraph.ContinuesInNextRegion;
                     tinted.UsesPublisherFontMetrics = paragraph.UsesPublisherFontMetrics;
+                    tinted.KeepsFractionalAdvances = paragraph.KeepsFractionalAdvances;
                     tinted.UsesPublisherKerningContext = paragraph.UsesPublisherKerningContext;
                     tinted.NativeFlowPlan = paragraph.NativeFlowPlan;
                     paragraphs.Add(tinted);
