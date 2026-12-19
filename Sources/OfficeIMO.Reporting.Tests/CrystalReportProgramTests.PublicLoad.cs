@@ -23,6 +23,15 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
+    public void PublicLoadReportsAMissingSubreportAsADamagedFile() {
+        using var source = CreateLinkedParentReport("LanguageCode", includeChildDefinition: false).Report;
+
+        var failure = Assert.Throws<OfficeInvalidFileException>(() => CrystalReport.Load(source));
+        Assert.Equal("CRYSTAL_SUBREPORT_MISSING", failure.Code);
+        Assert.Equal("Subdocument 1/Contents", failure.Item);
+    }
+
+    [Fact]
     public async Task PublicLoadReportsAStreamThatCannotBeDecoded() {
         static Stream Damaged() => new System.IO.Compression.GZipStream(new MemoryStream([1, 2, 3, 4]), System.IO.Compression.CompressionMode.Decompress);
 

@@ -35,6 +35,9 @@ public static partial class CrystalReport {
             var (definition, rows) = LoadReport(stream, options.FormatKey, options.UseSavedData, options.MarginTwips,
                 options.EffectiveLimits(), cancellationToken, options.SubstitutePrinterFonts, options.PaperTwips);
             return rows is null ? definition : definition.WithSavedRows(rows);
+        } catch (ReportException error) when (error.GetBaseException() is ReportException { Code: "CRYSTAL_SUBREPORT_MISSING" } missing) {
+            // A report that refers to a subreport the file does not contain is damaged, not unsupported.
+            throw new OfficeInvalidFileException(Owner, "Invalid Crystal report content.", error, missing.Code, item: missing.Location);
         } catch (ReportException error) when (error.GetBaseException() is InvalidDataException or EndOfStreamException or DecoderFallbackException or System.Xml.XmlException) {
             throw new OfficeInvalidFileException(Owner, "Invalid Crystal report content.", error, error.Code, item: error.Location);
         } catch (ReportException error) when (error.Code is "CRYSTAL_DATA_UNSUPPORTED" or "CRYSTAL_SUBREPORT_UNSUPPORTED"
