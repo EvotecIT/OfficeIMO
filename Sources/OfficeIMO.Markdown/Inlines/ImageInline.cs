@@ -3,7 +3,7 @@ namespace OfficeIMO.Markdown;
 /// <summary>
 /// Standalone inline image: ![alt](src "title").
 /// </summary>
-public sealed class ImageInline : MarkdownInline, IRenderableMarkdownInline, IPlainTextMarkdownInline, IMarkdownInlineAuxiliarySyntaxMetadataOwner {
+public sealed class ImageInline : MarkdownInline, IRenderableMarkdownInline, IPlainTextMarkdownInline, IMarkdownInlineAuxiliarySyntaxMetadataOwner, IHtmlAppendableMarkdownInline {
     MarkdownInlineAuxiliarySyntaxMetadata? IMarkdownInlineAuxiliarySyntaxMetadataOwner.AuxiliarySyntaxMetadata { get; set; }
     /// <summary>Alternate text for the image.</summary>
     public string AltText { get; }
@@ -48,16 +48,31 @@ public sealed class ImageInline : MarkdownInline, IRenderableMarkdownInline, IPl
         return $"![{MarkdownEscaper.EscapeImageAlt(AltText)}]({MarkdownEscaper.EscapeImageSrc(Src)}{title})";
     }
     internal string RenderHtml() {
+        var sb = new StringBuilder();
+        AppendHtml(sb);
+        return sb.ToString();
+    }
+    internal void AppendHtml(StringBuilder sb) {
         var o = HtmlRenderContext.Options;
-        var titleAttr = string.IsNullOrEmpty(Title) ? string.Empty : $" title=\"{HtmlTextEncoder.Encode(Title, o)}\"";
         if (!UrlOriginPolicy.IsAllowedHttpImage(o, Src)) {
-            return ImageHtmlAttributes.BuildBlockedPlaceholder(PlainAltText, o);
+            sb.Append(ImageHtmlAttributes.BuildBlockedPlaceholder(PlainAltText, o));
+            return;
         }
-        var extra = ImageHtmlAttributes.BuildImageAttributes(o, Src);
-        return $"<img src=\"{HtmlAttributeUrlEncoder.Encode(Src, o)}\" alt=\"{HtmlTextEncoder.Encode(PlainAltText, o)}\"{titleAttr}{extra} />";
+
+        sb.Append("<img src=\"").Append(HtmlAttributeUrlEncoder.Encode(Src, o)).Append("\" alt=\"");
+        HtmlTextEncoder.Append(sb, PlainAltText, o);
+        sb.Append('"');
+        if (!string.IsNullOrEmpty(Title)) {
+            sb.Append(" title=\"");
+            HtmlTextEncoder.Append(sb, Title, o);
+            sb.Append('"');
+        }
+
+        sb.Append(ImageHtmlAttributes.BuildImageAttributes(o, Src)).Append(" />");
     }
     string IRenderableMarkdownInline.RenderMarkdown() => RenderMarkdown();
     string IRenderableMarkdownInline.RenderHtml() => RenderHtml();
+    void IHtmlAppendableMarkdownInline.AppendHtml(StringBuilder builder) => AppendHtml(builder);
     void IPlainTextMarkdownInline.AppendPlainText(System.Text.StringBuilder sb) => sb.Append(PlainAltText);
 
     internal override void AdoptCapturedSourceInformation(MarkdownObject captured, MarkdownCapturedObjectMap map) {

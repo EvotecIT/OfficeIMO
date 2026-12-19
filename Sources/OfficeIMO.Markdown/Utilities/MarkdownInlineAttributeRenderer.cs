@@ -48,16 +48,16 @@ internal static class MarkdownInlineAttributeRenderer {
         rendered = html;
 
         if (inline is ItalicSequenceInline italic &&
-            italic.Inlines.Nodes.Count == 1 &&
-            italic.Inlines.Nodes[0] is BoldSequenceInline bold &&
+            italic.Inlines.NodeCount == 1 &&
+            italic.Inlines.NodeAt(0) is BoldSequenceInline bold &&
             bold.Attributes.IsEmpty) {
             rendered = InsertAttributesIntoFirstTag(html, "<strong", attributes, options);
             return !string.Equals(rendered, html, StringComparison.Ordinal);
         }
 
         if (inline is BoldSequenceInline strong &&
-            strong.Inlines.Nodes.Count == 1 &&
-            strong.Inlines.Nodes[0] is ItalicSequenceInline emphasis &&
+            strong.Inlines.NodeCount == 1 &&
+            strong.Inlines.NodeAt(0) is ItalicSequenceInline emphasis &&
             emphasis.Attributes.IsEmpty) {
             rendered = InsertAttributesIntoFirstTag(html, "<em", attributes, options);
             return !string.Equals(rendered, html, StringComparison.Ordinal);

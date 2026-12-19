@@ -95,6 +95,10 @@ public sealed class OrderedListBlock : MarkdownBlock, IMarkdownListBlock, ISynta
         MarkdownListSyntax.BuildListBlockNode(this, span);
 
     private string RenderOrderedListAttributes() {
+        if (Start == 1 && !Reversed && MarkerStyle == MarkdownOrderedListMarkerStyle.Decimal) {
+            return string.Empty;
+        }
+
         var attributes = new System.Text.StringBuilder();
         var type = MarkerStyle switch {
             MarkdownOrderedListMarkerStyle.LowerAlpha => "a",

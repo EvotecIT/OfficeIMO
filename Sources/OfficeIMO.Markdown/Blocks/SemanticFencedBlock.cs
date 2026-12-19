@@ -6,6 +6,9 @@ namespace OfficeIMO.Markdown;
 /// </summary>
 [PowerForge.Fluent.Fluent]
 public sealed class SemanticFencedBlock : MarkdownBlock, IMarkdownBlock, ICaptionable, ISyntaxMarkdownBlock {
+    // Source spans of this object, set only by a parse that captures source information.
+    private MarkdownSourceSpan?[]? _sourceSpanSlots;
+
     /// <summary>Create a semantic fenced block.</summary>
     public SemanticFencedBlock(string semanticKind, string language, string content, string? caption = null)
         : this(semanticKind, language, content, caption, isFenced: true) {
@@ -51,13 +54,13 @@ public sealed class SemanticFencedBlock : MarkdownBlock, IMarkdownBlock, ICaptio
     internal int ClosingFenceLength { get; private set; } = 3;
     internal int? FencedContentLineCount { get; private set; }
     /// <summary>Source span for the opening fence token when parsed from a fenced source block.</summary>
-    public MarkdownSourceSpan? OpeningFenceSourceSpan { get => ReadSourceInformation(ref field); internal set => WriteSourceInformation(ref field, value); }
+    public MarkdownSourceSpan? OpeningFenceSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 0); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 0, 4, value); }
     /// <summary>Source span for the fenced-block info string when parsed from a fenced source block.</summary>
-    public MarkdownSourceSpan? InfoStringSourceSpan { get => ReadSourceInformation(ref field); internal set => WriteSourceInformation(ref field, value); }
+    public MarkdownSourceSpan? InfoStringSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 1); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 1, 4, value); }
     /// <summary>Source span for the fenced payload when source-backed.</summary>
-    public MarkdownSourceSpan? ContentSourceSpan { get => ReadSourceInformation(ref field); internal set => WriteSourceInformation(ref field, value); }
+    public MarkdownSourceSpan? ContentSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 2); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 2, 4, value); }
     /// <summary>Source span for the closing fence token when parsed from a closed fenced source block.</summary>
-    public MarkdownSourceSpan? ClosingFenceSourceSpan { get => ReadSourceInformation(ref field); internal set => WriteSourceInformation(ref field, value); }
+    public MarkdownSourceSpan? ClosingFenceSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 3); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 3, 4, value); }
 
     internal void SetFenceSourceInfo(
         int fenceIndentColumns,

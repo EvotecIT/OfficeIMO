@@ -345,4 +345,174 @@ public sealed class Markdown_Reader_Semantic_Parse_Tests {
         void IPlainTextMarkdownInline.AppendPlainText(StringBuilder builder) =>
             InlinePlainText.AppendPlainText(builder, NestedInlines);
     }
+
+    [Fact]
+    public void Siblings_Follow_Blocks_Inserted_And_Removed_After_Parsing() {
+        var quote = Assert.IsType<QuoteBlock>(Assert.Single(MarkdownDocument.Parse("> A\n>\n> B\n>\n> C\n").Blocks));
+        var first = (MarkdownObject)quote.ChildBlocks[0];
+        var second = (MarkdownObject)quote.ChildBlocks[1];
+        var third = (MarkdownObject)quote.ChildBlocks[2];
+        Assert.Null(first.PreviousSibling);
+
+        IMarkdownBlock inserted = quote.AddChildBlock(new ParagraphBlock(new InlineSequence().Text("X")), 0);
+
+        Assert.Same(inserted, first.PreviousSibling);
+        Assert.Same(first, ((MarkdownObject)inserted).NextSibling);
+        Assert.Equal(new int?[] { 1, 2, 3 }, new[] { first.IndexInParent, second.IndexInParent, third.IndexInParent });
+        Assert.Same(second, first.NextSibling);
+
+        quote.RemoveChildBlock(inserted);
+        Assert.Null(((MarkdownObject)inserted).Parent);
+        quote.RemoveChildBlock(quote.ChildBlocks[0]);
+
+        Assert.Null(second.PreviousSibling);
+        Assert.Same(third, second.NextSibling);
+        Assert.Null(third.NextSibling);
+
+        IMarkdownBlock appended = quote.AddChildBlock(new ParagraphBlock(new InlineSequence().Text("Y")));
+        Assert.Same(appended, third.NextSibling);
+    }
+
+    [Fact]
+    public void Blocks_Added_Inside_Themselves_Do_Not_Change_Their_Place() {
+        var outer = new QuoteBlock();
+        var document = MarkdownDocument.Create();
+        document.Add(outer);
+        var inner = new QuoteBlock();
+        outer.AddChildBlock(inner);
+
+        inner.AddChildBlock(outer);
+        inner.AddChildBlock(new ParagraphBlock(new InlineSequence().Text("text")), 0);
+        outer.AddChildBlock(outer);
+
+        Assert.Same(document, outer.Parent);
+        Assert.Same(outer, inner.Parent);
+        Assert.Same(document, inner.Document);
+    }
+
+    [Fact]
+    public void Equal_Blocks_In_An_Added_Container_Are_Each_Placed() {
+        var document = MarkdownDocument.Create();
+        var outer = new QuoteBlock();
+        document.Add(outer);
+        var first = new EqualBlock();
+        var second = new EqualBlock();
+        var added = new QuoteBlock();
+        added.AddChildBlock(first);
+        added.AddChildBlock(second);
+        var holder = new DetailsBlock(null, new IMarkdownBlock[] { new EqualBlock(), new EqualBlock() });
+        added.AddChildBlock(holder);
+
+        outer.AddChildBlock(added);
+
+        Assert.All(added.ChildObjects.Concat(holder.ChildObjects), child => Assert.Same(document, child.Document));
+        Assert.Equal(new int?[] { 0, 1 }, holder.ChildObjects.Select(static child => child.IndexInParent));
+    }
+
+    [Fact]
+    public void Removing_A_Block_Takes_Out_That_Block_And_Not_An_Equal_One() {
+        var quote = new QuoteBlock();
+        MarkdownDocument.Create().Add(quote);
+        var first = new EqualBlock();
+        var second = new EqualBlock();
+        quote.AddChildBlock(first);
+        quote.AddChildBlock(second);
+
+        Assert.True(quote.RemoveChildBlock(second));
+        Assert.False(quote.RemoveChildBlock(new EqualBlock()));
+
+        Assert.Same(first, Assert.Single(quote.ChildBlocks));
+        Assert.Same(quote, first.Parent);
+        Assert.Null(second.Parent);
+
+        var item = new ListItem(new InlineSequence().Text("item"));
+        item.AddNestedBlock(first);
+        item.AddNestedBlock(second);
+        Assert.True(item.RemoveNestedBlock(second));
+        Assert.Same(first, Assert.Single(item.NestedBlocks));
+    }
+
+    [Fact]
+    public void Changing_The_Summary_Moves_The_Blocks_After_It() {
+        var details = new DetailsBlock();
+        var document = MarkdownDocument.Create();
+        document.Add(details);
+        var first = new ParagraphBlock(new InlineSequence().Text("A"));
+        details.AddChildBlock(first);
+        var summary = new SummaryBlock("Title");
+
+        details.Summary = summary;
+        var second = new ParagraphBlock(new InlineSequence().Text("B"));
+        details.AddChildBlock(second);
+
+        Assert.Equal(new int?[] { 0, 1, 2 }, details.ChildObjects.Select(static child => child.IndexInParent));
+        Assert.Same(document, summary.Inlines.Document);
+        Assert.Same(summary, first.PreviousSibling);
+
+        details.Summary = null;
+
+        Assert.Null(summary.Parent);
+        Assert.Equal(new int?[] { 0, 1 }, details.ChildObjects.Select(static child => child.IndexInParent));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Siblings_Skip_Blocks_Outside_The_Object_Tree(bool summary) {
+        var details = new DetailsBlock(summary ? new SummaryBlock("Title") : null);
+        MarkdownDocument.Create().Add(details);
+        details.AddChildBlock(new MarkdownParagraph("outside"));
+        for (int i = 0; i < 3; i++) {
+            details.AddChildBlock(new ParagraphBlock(new InlineSequence().Text("text")));
+            details.AddChildBlock(new MarkdownParagraph("outside"));
+        }
+        AssertSiblings();
+
+        details.RemoveChildBlock(details.ChildBlocks[0]);
+        AssertSiblings();
+
+        details.AddChildBlock(new MarkdownParagraph("outside"), 2);
+        details.AddChildBlock(new ParagraphBlock(new InlineSequence().Text("inserted")), 3);
+        AssertSiblings();
+
+        void AssertSiblings() {
+            IReadOnlyList<MarkdownObject> children = details.ChildObjects;
+            for (int i = 0; i < children.Count; i++) {
+                Assert.Same(i == 0 ? null : children[i - 1], children[i].PreviousSibling);
+                Assert.Same(i == children.Count - 1 ? null : children[i + 1], children[i].NextSibling);
+            }
+        }
+    }
+
+    private sealed class EqualBlock : MarkdownBlock, IMarkdownBlock {
+        public override bool Equals(object? obj) => obj is EqualBlock;
+        public override int GetHashCode() => 1;
+        string IMarkdownBlock.RenderMarkdown() => "x";
+        string IMarkdownBlock.RenderHtml() => "x";
+    }
+
+    [Fact]
+    public void Siblings_In_A_Definition_List_Follow_Its_Terms_And_Definitions() {
+        var options = new MarkdownLoadOptions { DefinitionLists = true };
+        var list = Assert.Single(MarkdownDocument.Parse("Term\n:   First\n:   Second\n", options).Blocks.OfType<DefinitionListBlock>());
+        IReadOnlyList<MarkdownObject> children = list.Groups[0].ChildObjects;
+        Assert.Equal(3, children.Count);
+
+        for (int i = 0; i < children.Count; i++) {
+            Assert.Same(i == 0 ? null : children[i - 1], children[i].PreviousSibling);
+            Assert.Same(i == children.Count - 1 ? null : children[i + 1], children[i].NextSibling);
+        }
+    }
+
+    [Fact]
+    public void Siblings_In_A_List_Item_Follow_Its_Paragraphs_And_Nested_Blocks() {
+        var list = Assert.IsType<UnorderedListBlock>(Assert.Single(MarkdownDocument.Parse("- A\n\n  B\n\n  C\n\n  - D\n").Blocks));
+        IReadOnlyList<MarkdownObject> children = list.Items[0].ChildObjects;
+        Assert.Equal(4, children.Count);
+
+        for (int i = 0; i < children.Count; i++) {
+            Assert.Same(i == 0 ? null : children[i - 1], children[i].PreviousSibling);
+            Assert.Same(i == children.Count - 1 ? null : children[i + 1], children[i].NextSibling);
+        }
+    }
 }

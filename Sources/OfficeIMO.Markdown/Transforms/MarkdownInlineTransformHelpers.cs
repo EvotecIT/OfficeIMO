@@ -22,7 +22,7 @@ internal static class MarkdownInlineTransformHelpers {
     }
 
     internal static InlineSequence TrimWhitespace(InlineSequence source, bool trimStart, bool trimEnd) {
-        if (source == null || source.Nodes.Count == 0 || (!trimStart && !trimEnd)) {
+        if (source == null || source.NodeCount == 0 || (!trimStart && !trimEnd)) {
             return source ?? CreateSequence(Array.Empty<IMarkdownInline>());
         }
 

@@ -16,17 +16,16 @@ public sealed class LinkInline : MarkdownInline, IRenderableMarkdownInline, IPla
     /// <summary>Optional HTML rel attribute preserved from richer sources.</summary>
     public string? LinkRel { get; }
     /// <summary>Source span for the link URL token when parsed from markdown.</summary>
-    public MarkdownSourceSpan? UrlSourceSpan { get => ReadSourceInformation(ref _urlSourceSpan); internal set => WriteSourceInformation(ref _urlSourceSpan, value); }
-    private MarkdownSourceSpan? _urlSourceSpan;
+    public MarkdownSourceSpan? UrlSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 3); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 3, 4, value); }
     // Source spans of this object, set only by a parse that captures source information.
     private MarkdownSourceSpan?[]? _sourceSpanSlots;
 
     /// <summary>Source span for the optional link title token when parsed from markdown.</summary>
-    public MarkdownSourceSpan? TitleSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 0); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 0, 3, value); }
+    public MarkdownSourceSpan? TitleSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 0); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 0, 4, value); }
     /// <summary>Source span for the optional HTML target attribute when imported from richer sources.</summary>
-    public MarkdownSourceSpan? HtmlTargetSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 1); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 1, 3, value); }
+    public MarkdownSourceSpan? HtmlTargetSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 1); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 1, 4, value); }
     /// <summary>Source span for the optional HTML rel attribute when imported from richer sources.</summary>
-    public MarkdownSourceSpan? HtmlRelSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 2); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 2, 3, value); }
+    public MarkdownSourceSpan? HtmlRelSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 2); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 2, 4, value); }
 
     // Optional richer label representation (produced by the reader). When present, RenderHtml/RenderMarkdown
     // uses it instead of the plain Text property.
@@ -103,7 +102,7 @@ public sealed class LinkInline : MarkdownInline, IRenderableMarkdownInline, IPla
 
         // Before source capture this reads the semantic parse, which marks autolinks and keeps their
         // markers itself; either way the link writes the same Markdown.
-        if (!_urlSourceSpan.HasValue && !_parsedAsAutolinkWithoutSyntaxTree) {
+        if (_sourceSpanSlots?[3] == null && !_parsedAsAutolinkWithoutSyntaxTree) {
             return null;
         }
 

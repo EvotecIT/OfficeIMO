@@ -11,7 +11,7 @@ internal static class MarkdownObjectTreeBinder {
     internal static void BindDocument(MarkdownDocument document, MarkdownSyntaxNode? syntaxTree, MarkdownObjectSequence? visited) {
         ArgumentNullException.ThrowIfNull(document);
 
-        BindObject(document, parent: null, indexInParent: null, previousSibling: null, nextSibling: null, visited);
+        BindObject(document, parent: null, indexInParent: null, visited);
 
         if (syntaxTree != null) {
             MapSourceSpans(syntaxTree);
@@ -39,6 +39,181 @@ internal static class MarkdownObjectTreeBinder {
         }
 
         return children;
+    }
+
+    /// <summary>
+    /// The object before (<paramref name="offset"/> -1) or after (1) <paramref name="node"/> in its parent,
+    /// or null when there is none.
+    /// </summary>
+    internal static MarkdownObject? GetSibling(MarkdownObject node, int offset) {
+        if (node.Parent is not { } parent || node.IndexInParent is not int index) {
+            return null;
+        }
+
+        // The usual containers answer by index while the node is still where it was bound, and containers
+        // that also hold items outside the object tree by the item positions found earlier. Otherwise (a
+        // container changed since it was bound) the parent's current children are searched instead.
+        int siblingIndex = index + offset;
+        if (TryGetIndexedChild(parent, index, out MarkdownObject? current) && ReferenceEquals(current, node)) {
+            if (siblingIndex < 0) return null;
+            if (TryGetIndexedChild(parent, siblingIndex, out MarkdownObject? sibling)) return sibling;
+        }
+
+        if (TryGetSiblingAmongItems(parent, node, index, offset, out MarkdownObject? neighbour)) return neighbour;
+
+        IReadOnlyList<MarkdownObject> children = GetChildObjects(parent);
+        for (int i = 0; i < children.Count; i++) {
+            if (ReferenceEquals(children[i], node)) {
+                siblingIndex = i + offset;
+                return siblingIndex >= 0 && siblingIndex < children.Count ? children[siblingIndex] : null;
+            }
+        }
+
+        return null;
+    }
+
+    // Where the objects of a container sit among its items, kept only for containers that mix objects with
+    // custom blocks or inlines outside the object tree. Every use is checked against the current items.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<MarkdownObject, ItemPositions> s_itemPositions = new();
+
+    private sealed class ItemPositions {
+        internal int[] Values = Array.Empty<int>();
+    }
+
+    private static bool TryGetSiblingAmongItems(MarkdownObject parent, MarkdownObject node, int index, int offset, out MarkdownObject? sibling) {
+        sibling = null;
+        MarkdownObject? leading = parent switch {
+            MarkdownDocument document => document.DocumentHeader,
+            CalloutBlock callout => callout.TitleInlines,
+            DetailsBlock details => details.Summary,
+            _ => null
+        };
+
+        int position = -1;
+        if (!ReferenceEquals(node, leading)) {
+            int objectIndex = leading == null ? index : index - 1;
+            if (objectIndex < 0) return false;
+            position = objectIndex;
+            if (!IsItemAt(parent, position, node)) {
+                ItemPositions known = s_itemPositions.GetValue(parent, static _ => new ItemPositions());
+                int[] positions = known.Values;
+                if (objectIndex >= positions.Length || !IsItemAt(parent, positions[objectIndex], node)) {
+                    known.Values = positions = FindObjectPositions(parent);
+                    if (objectIndex >= positions.Length || !IsItemAt(parent, positions[objectIndex], node)) return false;
+                }
+
+                position = positions[objectIndex];
+            }
+        } else if (offset < 0) {
+            return true;
+        }
+
+        for (int i = position + offset; i >= 0; i += offset) {
+            if (!TryGetItem(parent, i, out object? item)) return false;
+            if (item == null) return true;
+            sibling = item as MarkdownObject;
+            if (sibling != null) return true;
+        }
+
+        sibling = leading;
+        return true;
+    }
+
+    private static int[] FindObjectPositions(MarkdownObject parent) {
+        var positions = new List<int>();
+        for (int i = 0; TryGetItem(parent, i, out object? item) && item != null; i++) {
+            if (item is MarkdownObject) positions.Add(i);
+        }
+
+        return positions.ToArray();
+    }
+
+    private static bool IsItemAt(MarkdownObject parent, int position, MarkdownObject node) =>
+        TryGetItem(parent, position, out object? item) && ReferenceEquals(item, node);
+
+    /// <summary>Reads a container's block or inline, null past the end. False when the container has no such list.</summary>
+    private static bool TryGetItem(MarkdownObject parent, int position, out object? item) {
+        item = null;
+        switch (parent) {
+            case InlineSequence sequence:
+                if (position < sequence.NodeCount) item = sequence.NodeAt(position);
+                return true;
+            case ListItem listItem:
+                bool read = listItem.TryGetChildBlock(position, out IMarkdownBlock? itemBlock);
+                item = itemBlock;
+                return read;
+            case MarkdownDocument document:
+                if (position < document.Blocks.Count) item = document.Blocks[position];
+                return true;
+            // These place other children before or instead of their blocks.
+            case IMarkdownListBlock or TableBlock or TableRow or DefinitionListBlock or DefinitionListGroup or DefinitionListEntry or
+                IInlineSyntaxMarkdownBlock or IInlineContainerMarkdownInline:
+                return false;
+            case IChildMarkdownBlockContainer container:
+                IReadOnlyList<IMarkdownBlock> blocks = container.ChildBlocks;
+                if (position < blocks.Count) item = blocks[position];
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private static bool TryGetIndexedChild(MarkdownObject parent, int index, out MarkdownObject? child) {
+        child = null;
+        object? item;
+        switch (parent) {
+            case InlineSequence sequence:
+                if (index >= sequence.NodeCount) return true;
+                item = sequence.NodeAt(index);
+                break;
+            case MarkdownDocument document when document.DocumentHeader == null:
+                if (index >= document.Blocks.Count) return true;
+                item = document.Blocks[index];
+                break;
+            case IMarkdownListBlock list:
+                if (index >= list.ListItems.Count) return true;
+                item = list.ListItems[index];
+                break;
+            // ChildBlocks builds its list on every read.
+            case ListItem listItem:
+                if (!listItem.TryGetChildBlock(index, out IMarkdownBlock? itemBlock)) return false;
+                if (itemBlock == null) return true;
+                item = itemBlock;
+                break;
+            case TableBlock table:
+                var header = table.HeaderRow;
+                int rowIndex = header == null ? index : index - 1;
+                if (rowIndex >= table.BodyRows.Count) return true;
+                item = rowIndex < 0 ? header : table.BodyRows[rowIndex];
+                break;
+            case TableRow row:
+                if (index >= row.Cells.Count) return true;
+                item = row.Cells[index];
+                break;
+            case DefinitionListBlock definitionList:
+                if (index >= definitionList.Groups.Count) return true;
+                item = definitionList.Groups[index];
+                break;
+            case DefinitionListGroup group:
+                int definitionIndex = index - group.TermItems.Count;
+                if (definitionIndex >= group.Definitions.Count) return true;
+                item = definitionIndex < 0 ? group.TermItems[index] : group.Definitions[definitionIndex];
+                break;
+            case DefinitionListDefinition definition:
+                if (index >= definition.ChildBlocks.Count) return true;
+                item = definition.ChildBlocks[index];
+                break;
+            default:
+                // Containers of blocks, some of them after a title, summary or front matter.
+                int blockIndex = index - (parent is CalloutBlock or MarkdownDocument or DetailsBlock { Summary: not null } ? 1 : 0);
+                var blocks = parent is MarkdownDocument headed ? headed.Blocks : (parent as IChildMarkdownBlockContainer)?.ChildBlocks;
+                if (blocks == null || blockIndex < 0 || blockIndex >= blocks.Count) return false;
+                item = blocks[blockIndex];
+                break;
+        }
+
+        child = item as MarkdownObject;
+        return child != null && child.IsPlacedAt(parent, index);
     }
 
     private static bool CanContainChildObjects(MarkdownObject parent) =>
@@ -175,8 +350,8 @@ internal static class MarkdownObjectTreeBinder {
                 yield break;
 
             case InlineSequence inlineSequence:
-                for (int i = 0; i < inlineSequence.Nodes.Count; i++) {
-                    if (inlineSequence.Nodes[i] is MarkdownObject inlineNode) {
+                for (int i = 0; i < inlineSequence.NodeCount; i++) {
+                    if (inlineSequence.NodeAt(i) is MarkdownObject inlineNode) {
                         yield return inlineNode;
                     }
                 }
@@ -208,10 +383,8 @@ internal static class MarkdownObjectTreeBinder {
         MarkdownObject node,
         MarkdownObject? parent,
         int? indexInParent,
-        MarkdownObject? previousSibling,
-        MarkdownObject? nextSibling,
         MarkdownObjectSequence? visited) {
-        node.SetTreePosition(parent, indexInParent, previousSibling, nextSibling);
+        node.SetTreePosition(parent, indexInParent);
         visited?.Add(node);
         // The walk's scratch collections are kept for the next binding on this thread; a binding
         // that starts while one is running takes its own.
@@ -255,18 +428,93 @@ internal static class MarkdownObjectTreeBinder {
         previous ??= document.DocumentHeader;
         int index = 0;
         if (previous != null) {
-            if (!ReferenceEquals(previous.Parent, document) || previous.NextSibling != null || previous.IndexInParent is not int previousIndex) {
+            if (!ReferenceEquals(previous.Parent, document) || previous.IndexInParent is not int previousIndex) {
                 return false;
             }
 
             index = previousIndex + 1;
             // Builders often edit the block they just added (p.Inlines.Bold(...)) before adding the next
             // one, so the previous block's subtree is bound again rather than only relinked.
-            BindObject(previous, document, previousIndex, previous.PreviousSibling, block, visited: null);
+            BindObject(previous, document, previousIndex, visited: null);
         }
 
-        BindObject(block, document, index, previous, nextSibling: null, visited: null);
+        BindObject(block, document, index, visited: null);
         return true;
+    }
+
+    /// <summary>Adds a block to a container's list and places it and the blocks after it in the object tree.</summary>
+    internal static IMarkdownBlock AddChildBlock(MarkdownObject parent, List<IMarkdownBlock> blocks, IMarkdownBlock block, int? index) {
+        blocks.AddChild(block, index, nameof(block));
+        // A container added to itself keeps its place in the tree; conversions report the cycle.
+        if (block is not MarkdownObject node || IsSelfOrAncestor(node, parent)) return block;
+
+        // Appending leaves every earlier position as it was.
+        if (blocks.Count > 1 && ReferenceEquals(blocks[blocks.Count - 1], block) &&
+            blocks[blocks.Count - 2] is MarkdownObject previous && ReferenceEquals(previous.Parent, parent) &&
+            previous.IndexInParent is int previousIndex) {
+            node.SetTreePosition(parent, previousIndex + 1);
+        } else {
+            PlaceChildren(parent);
+        }
+
+        BindAddedSubtree(node, parent);
+        return block;
+    }
+
+    // A container outside a document is bound when it joins one. The added blocks can hold each other in a
+    // cycle, so every object is placed once.
+    private static void BindAddedSubtree(MarkdownObject node, MarkdownObject parent) {
+        if (IsLeafObject(node)) return;
+        MarkdownObject root = parent;
+        while (root.Parent is { } next) root = next;
+        if (root is not MarkdownDocument) return;
+
+        var placed = new HashSet<MarkdownObject>(node.AncestorsAndSelf(), OfficeIMO.Internal.OfficeReferenceEqualityComparer<MarkdownObject>.Instance);
+        var pending = new Stack<MarkdownObject>();
+        pending.Push(node);
+        while (pending.Count > 0) {
+            MarkdownObject current = pending.Pop();
+            IReadOnlyList<MarkdownObject> children = GetChildObjects(current);
+            for (int i = 0; i < children.Count; i++) {
+                if (!placed.Add(children[i])) continue;
+                children[i].SetTreePosition(current, i);
+                pending.Push(children[i]);
+            }
+        }
+    }
+
+    private static bool IsSelfOrAncestor(MarkdownObject node, MarkdownObject of) {
+        for (MarkdownObject? current = of; current != null; current = current.Parent) {
+            if (ReferenceEquals(current, node)) return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Removes a block from a container's list and places the blocks after it again.</summary>
+    internal static bool RemoveChildBlock(MarkdownObject parent, List<IMarkdownBlock> blocks, IMarkdownBlock block) {
+        int position = blocks.FindIndex(candidate => ReferenceEquals(candidate, block));
+        if (position < 0) return false;
+        blocks.RemoveAt(position);
+        if (block is MarkdownObject node && ReferenceEquals(node.Parent, parent)) node.SetTreePosition(null, null);
+        PlaceChildren(parent);
+        return true;
+    }
+
+    /// <summary>Places a details block's new summary and the blocks after it.</summary>
+    internal static void ReplaceSummary(DetailsBlock details, SummaryBlock? previous) {
+        if (previous != null && ReferenceEquals(previous.Parent, details)) previous.SetTreePosition(null, null);
+        // A block still being built is placed when it gets children or joins a document.
+        if (details.Parent == null && details.ChildBlocks.Count == 0) return;
+        PlaceChildren(details);
+        if (details.Summary is { } summary) BindAddedSubtree(summary, details);
+    }
+
+    private static void PlaceChildren(MarkdownObject parent) {
+        IReadOnlyList<MarkdownObject> children = GetChildObjects(parent);
+        for (int i = 0; i < children.Count; i++) {
+            if (ReferenceEquals(children[i].Parent, parent) || !IsSelfOrAncestor(children[i], parent)) children[i].SetTreePosition(parent, i);
+        }
     }
 
     /// <summary>Places an inline just added to a sequence that is already part of a bound tree.</summary>
@@ -275,10 +523,9 @@ internal static class MarkdownObjectTreeBinder {
             return;
         }
 
-        IReadOnlyList<IMarkdownInline> nodes = sequence.Nodes;
         MarkdownObject? previous = null;
-        for (int i = nodes.Count - 2; i >= 0 && previous == null; i--) {
-            previous = nodes[i] as MarkdownObject;
+        for (int i = sequence.NodeCount - 2; i >= 0 && previous == null; i--) {
+            previous = sequence.NodeAt(i) as MarkdownObject;
         }
 
         int index = 0;
@@ -289,15 +536,14 @@ internal static class MarkdownObjectTreeBinder {
             }
 
             index = previousIndex + 1;
-            previous.SetTreePosition(sequence, previousIndex, previous.PreviousSibling, node);
         }
 
-        BindObject(node, sequence, index, previous, nextSibling: null, visited: null);
+        BindObject(node, sequence, index, visited: null);
     }
 
     /// <summary>Binds a node's subtree again in place, keeping the node's own position.</summary>
     internal static void RebindSubtree(MarkdownObject node) =>
-        BindObject(node, node.Parent, node.IndexInParent, node.PreviousSibling, node.NextSibling, visited: null);
+        BindObject(node, node.Parent, node.IndexInParent, visited: null);
 
     private const int MaxRetainedScratchCapacity = 4096;
     [ThreadStatic] private static ObjectBuffer? t_pending;
@@ -351,11 +597,7 @@ internal static class MarkdownObjectTreeBinder {
             if (!TryCollectKnownChildren(current, children)) {
                 var childObjects = GetChildObjects(current);
                 for (int i = 0; i < childObjects.Count; i++) {
-                    childObjects[i].SetTreePosition(
-                        current,
-                        i,
-                        i > 0 ? childObjects[i - 1] : null,
-                        i + 1 < childObjects.Count ? childObjects[i + 1] : null);
+                    childObjects[i].SetTreePosition(current, i);
                     children.Add(childObjects[i]);
                 }
             }
@@ -389,7 +631,7 @@ internal static class MarkdownObjectTreeBinder {
         switch (parent) {
             // The two most common containers come first; neither matches an earlier case below.
             case InlineSequence inlineSequence:
-                CollectChildren(parent, leadingChild: null, inlineSequence.Nodes, output);
+                CollectChildren(inlineSequence, output);
                 return true;
 
             case ParagraphBlock paragraph:
@@ -416,7 +658,7 @@ internal static class MarkdownObjectTreeBinder {
             case ListItem listItem when !listItem.HasAdditionalParagraphs:
                 CollectChildren(
                     parent,
-                    listItem.Content.Nodes.Count > 0 || listItem.NestedBlockCount == 0
+                    listItem.Content.NodeCount > 0 || listItem.NestedBlockCount == 0
                         ? listItem.LeadParagraphBlock
                         : null,
                     listItem.NestedBlocksOrEmpty,
@@ -466,44 +708,30 @@ internal static class MarkdownObjectTreeBinder {
     }
 
     private static void CollectOnlyChild(MarkdownObject parent, MarkdownObject child, ObjectBuffer output) {
-        child.SetTreePosition(parent, indexInParent: 0, previousSibling: null, nextSibling: null);
+        child.SetTreePosition(parent, 0);
         output.Add(child);
     }
 
-    private static void CollectChildren(MarkdownObject parent, MarkdownObject? leadingChild, IReadOnlyList<IMarkdownInline> children, ObjectBuffer output) {
-        // A non-generic copy per element type: shared generic code over reference types looks up
-        // its type arguments at run time, which made this the binder's hottest path.
-        MarkdownObject? previousSibling = null;
-        MarkdownObject? pendingChild = leadingChild;
-        int childIndex = leadingChild == null ? 0 : 1;
-        int count = children.Count;
-        // Inline sequences store their nodes in InlineNodeList; reading it directly avoids interface calls.
-        var nodes = children as InlineNodeList;
-
+    private static void CollectChildren(InlineSequence parent, ObjectBuffer output) {
+        int childIndex = 0;
+        int count = parent.NodeCount;
         for (int i = 0; i < count; i++) {
-            if ((nodes != null ? nodes[i] : children[i]) is not MarkdownObject child) {
-                continue;
+            if (parent.NodeAt(i) is MarkdownObject child) {
+                child.SetTreePosition(parent, childIndex++);
+                output.Add(child);
             }
-
-            if (pendingChild != null) {
-                pendingChild.SetTreePosition(parent, childIndex - 1, previousSibling, child);
-                output.Add(pendingChild);
-                previousSibling = pendingChild;
-            }
-
-            pendingChild = child;
-            childIndex++;
-        }
-
-        if (pendingChild != null) {
-            pendingChild.SetTreePosition(parent, childIndex - 1, previousSibling, nextSibling: null);
-            output.Add(pendingChild);
         }
     }
+
+    // A non-generic copy per element type: shared generic code over reference types looks up its
+    // type arguments at run time, which made this the binder's hottest path.
     private static void CollectChildren(MarkdownObject parent, MarkdownObject? leadingChild, IReadOnlyList<IMarkdownBlock> children, ObjectBuffer output) {
-        MarkdownObject? previousSibling = null;
-        MarkdownObject? pendingChild = leadingChild;
-        int childIndex = leadingChild == null ? 0 : 1;
+        int childIndex = 0;
+        if (leadingChild != null) {
+            leadingChild.SetTreePosition(parent, childIndex++);
+            output.Add(leadingChild);
+        }
+
         int count = children.Count;
         var list = children as List<IMarkdownBlock>;
 
@@ -512,25 +740,18 @@ internal static class MarkdownObjectTreeBinder {
                 continue;
             }
 
-            if (pendingChild != null) {
-                pendingChild.SetTreePosition(parent, childIndex - 1, previousSibling, child);
-                output.Add(pendingChild);
-                previousSibling = pendingChild;
-            }
-
-            pendingChild = child;
-            childIndex++;
-        }
-
-        if (pendingChild != null) {
-            pendingChild.SetTreePosition(parent, childIndex - 1, previousSibling, nextSibling: null);
-            output.Add(pendingChild);
+            child.SetTreePosition(parent, childIndex++);
+            output.Add(child);
         }
     }
+
     private static void CollectChildren(MarkdownObject parent, MarkdownObject? leadingChild, IReadOnlyList<ListItem> children, ObjectBuffer output) {
-        MarkdownObject? previousSibling = null;
-        MarkdownObject? pendingChild = leadingChild;
-        int childIndex = leadingChild == null ? 0 : 1;
+        int childIndex = 0;
+        if (leadingChild != null) {
+            leadingChild.SetTreePosition(parent, childIndex++);
+            output.Add(leadingChild);
+        }
+
         int count = children.Count;
         var list = children as List<ListItem>;
 
@@ -539,44 +760,25 @@ internal static class MarkdownObjectTreeBinder {
                 continue;
             }
 
-            if (pendingChild != null) {
-                pendingChild.SetTreePosition(parent, childIndex - 1, previousSibling, child);
-                output.Add(pendingChild);
-                previousSibling = pendingChild;
-            }
-
-            pendingChild = child;
-            childIndex++;
-        }
-
-        if (pendingChild != null) {
-            pendingChild.SetTreePosition(parent, childIndex - 1, previousSibling, nextSibling: null);
-            output.Add(pendingChild);
+            child.SetTreePosition(parent, childIndex++);
+            output.Add(child);
         }
     }
     private static void CollectChildren<T>(MarkdownObject parent, MarkdownObject? leadingChild, IReadOnlyList<T> children, ObjectBuffer output) {
-        MarkdownObject? previousSibling = null;
-        MarkdownObject? pendingChild = leadingChild;
-        int childIndex = leadingChild == null ? 0 : 1;
+        int childIndex = 0;
+        if (leadingChild != null) {
+            leadingChild.SetTreePosition(parent, childIndex++);
+            output.Add(leadingChild);
+        }
+
 
         for (int i = 0; i < children.Count; i++) {
             if (children[i] is not MarkdownObject child) {
                 continue;
             }
 
-            if (pendingChild != null) {
-                pendingChild.SetTreePosition(parent, childIndex - 1, previousSibling, child);
-                output.Add(pendingChild);
-                previousSibling = pendingChild;
-            }
-
-            pendingChild = child;
-            childIndex++;
-        }
-
-        if (pendingChild != null) {
-            pendingChild.SetTreePosition(parent, childIndex - 1, previousSibling, nextSibling: null);
-            output.Add(pendingChild);
+            child.SetTreePosition(parent, childIndex++);
+            output.Add(child);
         }
     }
 

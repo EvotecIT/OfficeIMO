@@ -2,13 +2,13 @@ namespace OfficeIMO.Markdown;
 
 internal static class InlinePlainText {
     public static string Extract(InlineSequence? sequence) {
-        if (sequence == null || sequence.Nodes.Count == 0) {
+        if (sequence == null || sequence.NodeCount == 0) {
             return string.Empty;
         }
 
         System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
-        if (sequence.Nodes.Count == 1) {
-            IMarkdownInline node = sequence.Nodes[0];
+        if (sequence.NodeCount == 1) {
+            IMarkdownInline node = sequence.NodeAt(0);
             if (node is MarkdownTextRun textRun) {
                 return textRun.Text;
             }
@@ -27,8 +27,8 @@ internal static class InlinePlainText {
 
     internal static void AppendPlainText(System.Text.StringBuilder sb, InlineSequence sequence) {
         System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
-        foreach (var node in sequence.Nodes) {
-            GetPlainTextNode(node).AppendPlainText(sb);
+        for (int i = 0; i < sequence.NodeCount; i++) {
+            GetPlainTextNode(sequence.NodeAt(i)).AppendPlainText(sb);
         }
     }
 

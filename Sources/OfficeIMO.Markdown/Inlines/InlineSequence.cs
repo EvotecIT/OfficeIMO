@@ -4,22 +4,94 @@ namespace OfficeIMO.Markdown;
 /// Sequence of inline nodes used in paragraphs and list items.
 /// </summary>
 public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, IPlainTextMarkdownInline, IHtmlAppendableMarkdownInline, IMarkdownAppendableMarkdownInline {
-    private readonly InlineNodeList _inlines;
+    // Most sequences hold a single text run, so the first node is kept in a field. Later nodes go to
+    // _rest: an array of them, or the list Nodes handed out, which then carries that array. Parsed
+    // documents create that list only for sequences whose Nodes are read.
+    private IMarkdownInline? _first;
+    private object? _rest;
+    // Node count in the low bits, then the expected number of later nodes, then the spacing flag.
+    private uint _state;
+    private const uint CountMask = 0x0FFFFFFF;
+    private const int RestHintShift = 28;
+    private const uint NoAutoSpacing = 0x80000000;
 
     /// <summary>Creates an empty inline sequence.</summary>
     public InlineSequence() {
-        _inlines = new InlineNodeList();
     }
 
     internal InlineSequence(int capacity) {
-        _inlines = new InlineNodeList(Math.Max(0, capacity));
+        _state = (uint)Math.Min(Math.Max(capacity - 1, 0), 7) << RestHintShift;
     }
 
     // When composing via the fluent/builder APIs, auto-spacing between adjacent inline nodes is convenient.
     // When parsing Markdown source, spacing is already present in MarkdownTextRun nodes, so auto-spacing would double spaces.
-    internal bool AutoSpacing { get; set; } = true;
+    internal bool AutoSpacing {
+        get => (_state & NoAutoSpacing) == 0;
+        set => _state = value ? _state & ~NoAutoSpacing : _state | NoAutoSpacing;
+    }
+
+    internal int NodeCount => (int)(_state & CountMask);
+
+    internal IMarkdownInline NodeAt(int index) {
+        if ((uint)index >= (_state & CountMask)) {
+            throw new ArgumentOutOfRangeException(nameof(index));
+        }
+
+        return index == 0 ? _first! : RestNodes![index - 1];
+    }
+
+    private IMarkdownInline[]? RestNodes {
+        get {
+            object? rest = _rest;
+            return rest is InlineNodeList list ? list.Rest : (IMarkdownInline[]?)rest;
+        }
+        set {
+            if (_rest is InlineNodeList list) {
+                list.Rest = value;
+            } else {
+                _rest = value;
+            }
+        }
+    }
+
+    private InlineNodeList CreateNodeList() {
+        var list = new InlineNodeList(this) { Rest = RestNodes };
+        _rest = list;
+        return list;
+    }
+
+    private void StoreNode(IMarkdownInline node) {
+        int count = NodeCount;
+        if (count == 0) {
+            _first = node;
+        } else {
+            IMarkdownInline[]? rest = RestNodes;
+            if (rest == null) {
+                RestNodes = rest = new IMarkdownInline[Math.Max((int)((_state & ~NoAutoSpacing) >> RestHintShift), 2)];
+            } else if (count - 1 == rest.Length) {
+                Array.Resize(ref rest, rest.Length * 2);
+                RestNodes = rest;
+            }
+
+            rest[count - 1] = node;
+        }
+
+        _state++;
+    }
+
+    private void ClearNodes() {
+        int count = NodeCount;
+        _first = null;
+        if (count > 1) {
+            Array.Clear(RestNodes!, 0, count - 1);
+        }
+
+        _state &= ~CountMask;
+    }
+
+
     /// <summary>Exposes the inline nodes for safe iteration.</summary>
-    public IReadOnlyList<IMarkdownInline> Nodes => _inlines;
+    public IReadOnlyList<IMarkdownInline> Nodes => _rest as InlineNodeList ?? CreateNodeList();
     /// <summary>Adds plain text.</summary>
     public InlineSequence Text(string text) { AppendNode(new MarkdownTextRun(text)); return this; }
     /// <summary>Adds a hyperlink.</summary>
@@ -67,14 +139,14 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
     /// </summary>
     public void ReplaceItems(IEnumerable<IMarkdownInline> nodes) {
         if (nodes == null) {
-            _inlines.Reset();
+            ClearNodes();
             return;
         }
 
         var replacement = nodes.Where(node => node != null).ToArray();
-        _inlines.Reset();
+        ClearNodes();
         for (int i = 0; i < replacement.Length; i++) {
-            _inlines.Append(replacement[i]);
+            StoreNode(replacement[i]);
         }
 
         if (Parent != null) {
@@ -85,7 +157,7 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
     // A sequence that is already part of a bound tree places each new node as it is added, so editing a
     // block after it was added to a document does not depend on a later full re-bind.
     private void AppendNode(IMarkdownInline node) {
-        _inlines.Append(node);
+        StoreNode(node);
         if (Parent != null) {
             MarkdownObjectTreeBinder.BindAppendedInline(this, node);
         }
@@ -103,17 +175,17 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
         // fails with a catchable exception instead of ending the process.
         System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
         MarkdownInlineMarkdownRenderContext? context = CreateMarkdownRenderContext();
-        for (int i = 0; i < _inlines.Count; i++) {
+        for (int i = 0; i < NodeCount; i++) {
             MarkdownRenderContext.ThrowIfCancellationRequested();
             if (AutoSpacing && i > 0) {
-                var prev = _inlines[i - 1];
-                var cur = _inlines[i];
+                var prev = NodeAt(i - 1);
+                var cur = NodeAt(i);
                 if (prev is not HardBreakInline && cur is not HardBreakInline &&
                     prev is not SoftBreakInline && cur is not SoftBreakInline) sb.Append(' ');
             }
             int start = sb.Length;
-            bool overridden = AppendMarkdown(sb, _inlines[i], context);
-            if (!overridden && _inlines[i] is MarkdownTextRun or LineStartEscapedTextRun) DropUnneededLeadingParenthesisEscape(sb, start);
+            bool overridden = AppendMarkdown(sb, NodeAt(i), context);
+            if (!overridden && NodeAt(i) is MarkdownTextRun or LineStartEscapedTextRun) DropUnneededLeadingParenthesisEscape(sb, start);
             MarkdownRenderContext.ThrowIfCancellationRequested();
         }
     }
@@ -168,16 +240,16 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
         System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
         StringBuilder sb = new StringBuilder();
         MarkdownInlineMarkdownRenderContext? context = CreateMarkdownRenderContext();
-        for (int i = 0; i < _inlines.Count; i++) {
+        for (int i = 0; i < NodeCount; i++) {
             MarkdownRenderContext.ThrowIfCancellationRequested();
             if (AutoSpacing && i > 0) {
-                var prev = _inlines[i - 1];
-                var cur = _inlines[i];
+                var prev = NodeAt(i - 1);
+                var cur = NodeAt(i);
                 if (prev is not HardBreakInline && cur is not HardBreakInline &&
                     prev is not SoftBreakInline && cur is not SoftBreakInline) sb.Append(' ');
             }
 
-            sb.Append(RenderMarkdown(_inlines[i], context, textEscaper));
+            sb.Append(RenderMarkdown(NodeAt(i), context, textEscaper));
             MarkdownRenderContext.ThrowIfCancellationRequested();
         }
 
@@ -185,7 +257,7 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
     }
 
     internal string RenderHtml() {
-        if (_inlines.Count == 0) {
+        if (NodeCount == 0) {
             return string.Empty;
         }
 
@@ -202,14 +274,14 @@ public sealed class InlineSequence : MarkdownInline, IRenderableMarkdownInline, 
             || (options.InlineRenderExtensionsIfAny == null && options.SyntaxInlineRenderExtensionsIfAny == null)
             ? null
             : new MarkdownInlineHtmlRenderContext(options, HtmlRenderContext.BodyContext);
-        for (int i = 0; i < _inlines.Count; i++) {
+        for (int i = 0; i < NodeCount; i++) {
             if (AutoSpacing && i > 0) {
-                var prev = _inlines[i - 1];
-                var cur = _inlines[i];
+                var prev = NodeAt(i - 1);
+                var cur = NodeAt(i);
                 if (prev is not HardBreakInline && cur is not HardBreakInline &&
                     prev is not SoftBreakInline && cur is not SoftBreakInline) sb.Append(' ');
             }
-            AppendHtml(sb, _inlines[i], options, context);
+            AppendHtml(sb, NodeAt(i), options, context);
         }
     }
 

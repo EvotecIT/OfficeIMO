@@ -41,18 +41,23 @@ public sealed class YamlMapping : YamlNode, IReadOnlyList<YamlMappingEntry> {
 
     /// <summary>
     /// An indexed prefix of the entries, null until first access. While <see cref="_slots"/> is set, an entry
-    /// whose objects were not created yet is empty and its key record is in the slot of the same position.
+    /// whose objects were not created yet is empty and its key record is the one <see cref="YamlNodeTable.KeyRecord"/> gives.
     /// </summary>
     internal YamlMappingEntry[]? _entries = Array.Empty<YamlMappingEntry>();
-    /// <summary>The key record of each entry while some entries have no objects yet; null once all have.</summary>
+    /// <summary>
+    /// The key record of each entry while some entries have no objects yet, or <see cref="YamlNodeTable.Unindexed"/> for a
+    /// small mapping, whose records are found by walking them; null once all entries have objects.
+    /// </summary>
     internal int[]? _slots;
     internal int _count;
     internal int _contentStart;
-    /// <summary>The loaded entries as (start, end) source pairs, kept from the first insertion or removal so saving can find their source text.</summary>
-    internal int[]? _original;
     private YamlKeyIndex? _keyIndex;
 
-    internal YamlMapping(YamlDocumentPart part, YamlStyle style, int start, int end, int contentStart, int count) : base(part, style, start, end) {
+    internal override YamlDocumentPart? _part { get; set; }
+    internal override YamlNodeProperties? _properties { get; set; }
+
+    internal YamlMapping(YamlDocumentPart part, YamlNode? parent, YamlStyle style, int start, int end, int contentStart, int count) : base(part, parent, style, start, end) {
+        _part = part;
         _contentStart = contentStart;
         _count = count;
         _entries = count == 0 ? Array.Empty<YamlMappingEntry>() : null;
@@ -100,7 +105,7 @@ public sealed class YamlMapping : YamlNode, IReadOnlyList<YamlMappingEntry> {
     // Keep the observed array alive or use the now materialized entry.
     private bool TryGetKeyRecord(int index, out int record) {
         if (!IsLoaded(index) && Volatile.Read(ref _slots) is { } slots) {
-            record = slots[index];
+            record = Table.KeyRecord(this, slots, index);
             return true;
         }
         record = -1;

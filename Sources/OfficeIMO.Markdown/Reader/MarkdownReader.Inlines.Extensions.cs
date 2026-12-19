@@ -78,8 +78,8 @@ internal static partial class MarkdownReader {
         MarkdownReaderState? state,
         IReadOnlyList<MarkdownInlineTransformExtension> inlineTransformExtensions,
         bool isNestedSequence) {
-        for (var i = 0; i < sequence.Nodes.Count; i++) {
-            if (sequence.Nodes[i] is IInlineContainerMarkdownInline container && container.NestedInlines != null) {
+        for (var i = 0; i < sequence.NodeCount; i++) {
+            if (sequence.NodeAt(i) is IInlineContainerMarkdownInline container && container.NestedInlines != null) {
                 ApplyInlineTransformExtensions(
                     container.NestedInlines,
                     sourceText,

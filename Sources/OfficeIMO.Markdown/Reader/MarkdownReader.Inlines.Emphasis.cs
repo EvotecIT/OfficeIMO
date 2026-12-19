@@ -163,9 +163,9 @@ internal static partial class MarkdownReader {
         if (stack.Count >= 2) {
             var parent = PeekSecondFrame(stack);
             // Keep the leading triple-delimiter path available for rebalancing into <em><strong>... later.
-            if (parent.Kind == FrameKind.Bold && parent.Marker == marker && parent.OpenLen == 2 && parent.Seq.Nodes.Count == 0) return false;
+            if (parent.Kind == FrameKind.Bold && parent.Marker == marker && parent.OpenLen == 2 && parent.Seq.NodeCount == 0) return false;
 
-            if (parent.Kind == FrameKind.Bold && parent.Marker == marker && parent.OpenLen == 2 && parent.Seq.Nodes.Count > 0) {
+            if (parent.Kind == FrameKind.Bold && parent.Marker == marker && parent.OpenLen == 2 && parent.Seq.NodeCount > 0) {
                 int trailingSingleClose = FindNextClosingDelimiterRunIndex(text, start + 2, marker, requiredRunLength: 1, cjkFriendlyEmphasis, closingRuns);
                 if (trailingSingleClose >= 0) return false;
             }
@@ -212,7 +212,7 @@ internal static partial class MarkdownReader {
         var parent = PeekSecondFrame(stack);
         if (top.Kind != FrameKind.Italic || top.Marker != marker || top.OpenLen != 1) return false;
         if (parent.Kind != FrameKind.Bold || parent.Marker != marker || parent.OpenLen != 2) return false;
-        if (parent.Seq.Nodes.Count != 0) return false;
+        if (parent.Seq.NodeCount != 0) return false;
 
         stack.Pop();
         stack.Pop();
@@ -235,7 +235,7 @@ internal static partial class MarkdownReader {
         var parent = PeekSecondFrame(stack);
         if (top.Kind != FrameKind.Italic || top.Marker != marker || top.OpenLen != 1) return false;
         if (parent.Kind != FrameKind.Bold || parent.Marker != marker || parent.OpenLen != 2) return false;
-        if (parent.Seq.Nodes.Count == 0) return false;
+        if (parent.Seq.NodeCount == 0) return false;
 
         int trailingSingleClose = FindNextClosingDelimiterRunIndex(text, start + 2, marker, requiredRunLength: 1, cjkFriendlyEmphasis, closingRuns);
         if (trailingSingleClose < 0) return false;
@@ -244,8 +244,8 @@ internal static partial class MarkdownReader {
         stack.Pop();
 
         var middle = new InlineSequence(4) { AutoSpacing = false };
-        foreach (var node in parent.Seq.Nodes) {
-            middle.AddRaw(node);
+        for (int i = 0; i < parent.Seq.NodeCount; i++) {
+            middle.AddRaw(parent.Seq.NodeAt(i));
         }
 
         middle.AddRaw(new ItalicSequenceInline(top.Seq));

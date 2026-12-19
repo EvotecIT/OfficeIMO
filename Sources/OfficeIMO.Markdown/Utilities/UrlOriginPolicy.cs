@@ -96,9 +96,12 @@ internal static class UrlOriginPolicy {
             return true;
         }
 
-        return options?.AdditionalAllowedLinkSchemesIfAny?.Any(candidate =>
-            string.Equals(candidate?.Trim(), scheme, StringComparison.OrdinalIgnoreCase)) == true;
+        return IsAdditionalAllowedScheme(options?.AdditionalAllowedLinkSchemesIfAny, scheme!);
     }
+
+    // Kept apart from IsSafeLinkUrl, where the captured scheme would cost every link an allocation.
+    private static bool IsAdditionalAllowedScheme(IEnumerable<string>? allowed, string scheme) =>
+        allowed?.Any(candidate => string.Equals(candidate?.Trim(), scheme, StringComparison.OrdinalIgnoreCase)) == true;
 
     private static bool IsSafeImageUrl(MarkdownHtmlExportOptions? options, string? url) {
         string value = (url ?? string.Empty).Trim();
@@ -114,10 +117,55 @@ internal static class UrlOriginPolicy {
     }
 
     private static bool IsWellFormedAbsoluteHttpUrl(string value, string expectedScheme) {
+        if (IsPlainHttpUrl(value, expectedScheme)) {
+            return true;
+        }
+
         return Uri.TryCreate(value, UriKind.Absolute, out Uri? uri)
             && uri != null
             && string.Equals(uri.Scheme, expectedScheme, StringComparison.OrdinalIgnoreCase)
             && !string.IsNullOrWhiteSpace(uri.Host);
+    }
+
+    // A scheme, a host of dot-separated ASCII labels that each start with a letter, and a path of
+    // unreserved characters is always a valid URL, so the usual image address needs no Uri.
+    private static bool IsPlainHttpUrl(string value, string scheme) {
+        const int MaxPlainLength = 250;
+        int hostStart = scheme.Length + 3;
+        if (value.Length <= hostStart
+            || value.Length > MaxPlainLength
+            || string.CompareOrdinal(value, 0, scheme, 0, scheme.Length) != 0
+            || string.CompareOrdinal(value, scheme.Length, "://", 0, 3) != 0) {
+            return false;
+        }
+
+        int index = hostStart;
+        int labelStart = hostStart;
+        for (; index < value.Length && value[index] != '/'; index++) {
+            char current = value[index];
+            bool letter = current is (>= 'a' and <= 'z') or (>= 'A' and <= 'Z');
+            if (index == labelStart ? !letter : !letter && current is not ((>= '0' and <= '9') or '.')) {
+                return false;
+            }
+
+            if (current == '.') {
+                labelStart = index + 1;
+            } else if (index - labelStart >= 60) {
+                return false;
+            }
+        }
+
+        if (labelStart == index) {
+            return false;
+        }
+
+        for (; index < value.Length; index++) {
+            if (value[index] is not ((>= 'a' and <= 'z') or (>= 'A' and <= 'Z') or (>= '0' and <= '9') or '/' or '-' or '_' or '.')) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static bool TryGetScheme(string value, out string? scheme) {

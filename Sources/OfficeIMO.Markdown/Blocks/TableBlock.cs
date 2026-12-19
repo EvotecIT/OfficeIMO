@@ -7,6 +7,9 @@ namespace OfficeIMO.Markdown;
 /// Pipe table with optional header row.
 /// </summary>
 public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxMarkdownBlock, IChildMarkdownBlockContainer, ISyntaxChildrenMarkdownBlock, IOwnedSyntaxChildrenMarkdownBlock, IHtmlAppendableMarkdownBlock {
+    // Source spans of this object, set only by a parse that captures source information.
+    private MarkdownSourceSpan?[]? _sourceSpanSlots;
+
     internal const int MaxEffectiveColumnCount = 4096;
     internal const string HeaderlessSingleRowTableMarker = "<!-- OfficeIMO:RTF:HeaderlessSingleRowTable -->";
 
@@ -157,7 +160,7 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
     internal List<TableCell>? StructuredHeaders { get; private set; }
     internal List<IReadOnlyList<TableCell>>? StructuredRows { get; private set; }
     internal int? StructuredContentSignature { get; private set; }
-    internal MarkdownSourceSpan? AlignmentRowSourceSpan { get => ReadSourceInformation(ref field); private set => WriteSourceInformation(ref field, value); }
+    internal MarkdownSourceSpan? AlignmentRowSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 0); private set => WriteSourceSpanSlot(ref _sourceSpanSlots, 0, 1, value); }
     internal IReadOnlyList<TableAlignmentCellSource> AlignmentCellSources { get => ReadSourceInformation(ref field); private set => WriteSourceInformation(ref field, value); } = Array.Empty<TableAlignmentCellSource>();
     internal IReadOnlyList<TablePipeSource> PipeSources { get => ReadSourceInformation(ref field); private set => WriteSourceInformation(ref field, value); } = Array.Empty<TablePipeSource>();
     internal bool PreserveHeaderlessSingleRowTable { get; set; }

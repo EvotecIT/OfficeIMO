@@ -186,7 +186,7 @@ internal static class MarkdownNativeInlineProjection {
     }
 
     internal static IReadOnlyList<MarkdownNativeInline> FromListItemLeadContent(MarkdownSyntaxNode? node, ListItem? item) {
-        if (node == null || item == null || item.Content.Nodes.Count == 0) {
+        if (node == null || item == null || item.Content.NodeCount == 0) {
             return Array.Empty<MarkdownNativeInline>();
         }
 

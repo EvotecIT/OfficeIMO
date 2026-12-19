@@ -227,7 +227,7 @@ internal static class MarkdownListRendering {
 
     private static string EscapeItemLineStarts(ListItem item) {
         string markdown = item.RenderMarkdown();
-        if (item.Content.Nodes.Count == 0 || item.Content.Nodes[0] is not HtmlRawInline anchor ||
+        if (item.Content.NodeCount == 0 || item.Content.NodeAt(0) is not HtmlRawInline anchor ||
             !anchor.Html.StartsWith("<a ", StringComparison.OrdinalIgnoreCase) ||
             !anchor.Html.EndsWith("</a>", StringComparison.OrdinalIgnoreCase) ||
             anchor.Html.IndexOf('\r') >= 0 || anchor.Html.IndexOf('\n') >= 0 ||
@@ -271,5 +271,5 @@ internal static class MarkdownListRendering {
         item != null &&
         !item.RequiresLooseListRendering() &&
         !item.HasAdditionalParagraphs &&
-        item.Content.Nodes.Count > 0;
+        item.Content.NodeCount > 0;
 }

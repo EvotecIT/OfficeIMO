@@ -10,7 +10,8 @@ public sealed class ListItem : MarkdownObject, IChildMarkdownBlockContainer, ISy
     // attribute whitespace are rare, so they share one object created on first use.
     private ListItemRareState? _rare;
     private List<IMarkdownBlock>? _nestedBlocks;
-    private List<MarkdownSyntaxNode>? _syntaxChildren;
+    // Source spans and syntax children, set only by a parse that captures source information.
+    private ListItemSourceState? _source;
 
     /// <summary>Inlines representing item content.</summary>
     public InlineSequence Content => _leadParagraphBlock.Inlines;
@@ -48,8 +49,13 @@ public sealed class ListItem : MarkdownObject, IChildMarkdownBlockContainer, ISy
 
     /// <summary>Removes a nested block.</summary>
     /// <returns><c>true</c> when the block was part of the item.</returns>
-    public bool RemoveNestedBlock(IMarkdownBlock block) =>
-        _nestedBlocks?.Remove(block) == true;
+    public bool RemoveNestedBlock(IMarkdownBlock block) {
+        int position = _nestedBlocks?.FindIndex(candidate => ReferenceEquals(candidate, block)) ?? -1;
+        if (position < 0) return false;
+        _nestedBlocks!.RemoveAt(position);
+        return true;
+    }
+
     /// <summary>Ordered AST-style view of all list-item child blocks, including lead paragraphs.</summary>
     public IReadOnlyList<IMarkdownBlock> ChildBlocks {
         get {
@@ -62,15 +68,12 @@ public sealed class ListItem : MarkdownObject, IChildMarkdownBlockContainer, ISy
     public bool IsTask { get; }
     /// <summary>Whether the task is checked.</summary>
     public bool Checked { get; }
-    // Source spans of this object, set only by a parse that captures source information.
-    private MarkdownSourceSpan?[]? _sourceSpanSlots;
-
     /// <summary>Source span of the list marker token (<c>-</c>, <c>*</c>, <c>+</c>, <c>1.</c>, or <c>1)</c>) when parsed from markdown.</summary>
-    public MarkdownSourceSpan? MarkerSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 0); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 0, 2, value); }
+    public MarkdownSourceSpan? MarkerSourceSpan { get => ReadSourceInformation(ref _source)?.MarkerSourceSpan; internal set { if (value.HasValue || ReadSourceInformation(ref _source) != null) Source.MarkerSourceSpan = value; } }
     /// <summary>Exact list marker token (<c>-</c>, <c>*</c>, <c>+</c>, <c>1.</c>, or <c>1)</c>) when parsed from markdown.</summary>
     public string? MarkerText { get; internal set; }
     /// <summary>Source span of the task marker token (<c>[ ]</c>, <c>[x]</c>, or <c>[X]</c>) when parsed from markdown.</summary>
-    public MarkdownSourceSpan? TaskMarkerSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 1); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 1, 2, value); }
+    public MarkdownSourceSpan? TaskMarkerSourceSpan { get => ReadSourceInformation(ref _source)?.TaskMarkerSourceSpan; internal set { if (value.HasValue || ReadSourceInformation(ref _source) != null) Source.TaskMarkerSourceSpan = value; } }
     /// <summary>Exact task marker token (<c>[ ]</c>, <c>[x]</c>, or <c>[X]</c>) when parsed from markdown.</summary>
     public string? TaskMarkerText {
         get => _rare?.TaskMarkerText;
@@ -93,12 +96,13 @@ public sealed class ListItem : MarkdownObject, IChildMarkdownBlockContainer, ISy
     public int Level { get; set; }
     /// <summary>Forces paragraph-wrapped loose rendering even when only the first paragraph and child blocks exist.</summary>
     public bool ForceLoose { get; set; }
-    internal List<MarkdownSyntaxNode> SyntaxChildren => ReadSourceInformation(ref _syntaxChildren) ?? (_syntaxChildren = new List<MarkdownSyntaxNode>(4));
-    IReadOnlyList<MarkdownSyntaxNode>? ISyntaxChildrenMarkdownBlock.ProvidedSyntaxChildren => ReadSourceInformation(ref _syntaxChildren);
+    internal List<MarkdownSyntaxNode> SyntaxChildren => Source.SyntaxChildren ??= new List<MarkdownSyntaxNode>(4);
+    private ListItemSourceState Source => ReadSourceInformation(ref _source) ?? (_source = new ListItemSourceState());
+    IReadOnlyList<MarkdownSyntaxNode>? ISyntaxChildrenMarkdownBlock.ProvidedSyntaxChildren => ReadSourceInformation(ref _source)?.SyntaxChildren;
     // Markdown writing keeps abbreviation definitions found in the item's syntax children. A document
     // with abbreviation definitions captures source information while parsing, so an item whose
     // capture is deferred has none, and writing does not capture it.
-    internal IReadOnlyList<MarkdownSyntaxNode>? SyntaxChildrenForWriting => _syntaxChildren;
+    internal IReadOnlyList<MarkdownSyntaxNode>? SyntaxChildrenForWriting => _source?.SyntaxChildren;
 
     /// <summary>Creates a plain list item.</summary>
     public ListItem(InlineSequence content) {
@@ -136,8 +140,31 @@ public sealed class ListItem : MarkdownObject, IChildMarkdownBlockContainer, ISy
         return _nestedBlocks![index - additionalParagraphCount];
     }
 
+    /// <summary>
+    /// Reads one of <see cref="ChildBlocks"/> without building the list; <paramref name="block"/> is null past the end.
+    /// Returns false when the paragraphs changed since their blocks were made.
+    /// </summary>
+    internal bool TryGetChildBlock(int index, out IMarkdownBlock? block) {
+        block = null;
+        if (IncludesLeadParagraphBlock && index-- == 0) {
+            block = _leadParagraphBlock;
+            return true;
+        }
+
+        int additional = AdditionalParagraphCount;
+        if (index < additional) {
+            List<ParagraphBlock>? made = _rare!.AdditionalParagraphBlocks;
+            if (made == null || made.Count != additional || !ReferenceEquals(made[index].Inlines, _rare.AdditionalParagraphs![index])) return false;
+            block = made[index];
+            return true;
+        }
+
+        if (index - additional < NestedBlockCount) block = _nestedBlocks![index - additional];
+        return true;
+    }
+
     private bool IncludesLeadParagraphBlock =>
-        Content.Nodes.Count > 0 || (!HasAdditionalParagraphs && NestedBlockCount == 0);
+        Content.NodeCount > 0 || (!HasAdditionalParagraphs && NestedBlockCount == 0);
 
     private ListItem(InlineSequence content, bool isTask, bool isChecked) {
         _leadParagraphBlock = new ParagraphBlock(content ?? new InlineSequence());
@@ -159,7 +186,7 @@ public sealed class ListItem : MarkdownObject, IChildMarkdownBlockContainer, ISy
     public static ListItem TaskInlines(InlineSequence content, bool done = false) => new ListItem(content ?? new InlineSequence(), true, done);
 
     internal IEnumerable<InlineSequence> Paragraphs() {
-        if (Content.Nodes.Count > 0 || (AdditionalParagraphCount == 0 && NestedBlockCount == 0)) {
+        if (Content.NodeCount > 0 || (AdditionalParagraphCount == 0 && NestedBlockCount == 0)) {
             yield return Content;
         }
         for (int i = 0; i < AdditionalParagraphCount; i++) yield return AdditionalParagraphs[i];
@@ -199,7 +226,7 @@ public sealed class ListItem : MarkdownObject, IChildMarkdownBlockContainer, ISy
         }
 
         if (renderLoose
-            && Content.Nodes.Count == 0
+            && Content.NodeCount == 0
             && AdditionalParagraphCount == 0
             && NestedBlockCount == 0) {
             sb.Append(checkbox);
@@ -420,7 +447,7 @@ public sealed class ListItem : MarkdownObject, IChildMarkdownBlockContainer, ISy
     IReadOnlyList<MarkdownSyntaxNode> IOwnedSyntaxChildrenMarkdownBlock.BuildOwnedSyntaxChildren() => BuildOwnedSyntaxChildren();
 
     private IReadOnlyList<MarkdownSyntaxNode> BuildOwnedSyntaxChildren() {
-        if (_syntaxChildren?.Count > 0) {
+        if (_source?.SyntaxChildren?.Count > 0) {
             return BuildCanonicalSyntaxChildrenPreservingSyntaxOnlyNodes();
         }
 
@@ -428,7 +455,7 @@ public sealed class ListItem : MarkdownObject, IChildMarkdownBlockContainer, ISy
     }
 
     private IReadOnlyList<MarkdownSyntaxNode> BuildCanonicalSyntaxChildrenPreservingSyntaxOnlyNodes() {
-        var canonical = MarkdownBlockSyntaxBuilder.BuildCanonicalChildSyntaxNodes(_syntaxChildren, this);
+        var canonical = MarkdownBlockSyntaxBuilder.BuildCanonicalChildSyntaxNodes(_source?.SyntaxChildren, this);
         if (!HasSyntaxOnlyDefinitionChildren()) {
             return canonical;
         }
@@ -549,11 +576,15 @@ public sealed class ListItem : MarkdownObject, IChildMarkdownBlockContainer, ISy
 
     internal override void AdoptCapturedSourceInformation(MarkdownObject captured, MarkdownCapturedObjectMap map) {
         var source = (ListItem)captured;
-        MarkerSourceSpan = source.MarkerSourceSpan;
-        TaskMarkerSourceSpan = source.TaskMarkerSourceSpan;
-        _syntaxChildren = source._syntaxChildren;
-        map.Retarget(_syntaxChildren);
+        _source = source._source;
+        map.Retarget(_source?.SyntaxChildren);
     }
+}
+
+internal sealed class ListItemSourceState {
+    internal List<MarkdownSyntaxNode>? SyntaxChildren;
+    internal MarkdownSourceSpan? MarkerSourceSpan;
+    internal MarkdownSourceSpan? TaskMarkerSourceSpan;
 }
 
 internal sealed class ListItemRareState {

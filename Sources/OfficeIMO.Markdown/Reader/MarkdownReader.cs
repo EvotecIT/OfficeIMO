@@ -43,8 +43,11 @@ internal static partial class MarkdownReader {
                         markdown,
                         options == null ? null : effectiveOptions.Clone(),
                         objects)) {
+                    objects.Complete();
                     return document;
                 }
+
+                objects.Complete();
             }
 
             return ParseSourceBacked(markdown, effectiveOptions).Document;
@@ -280,10 +283,10 @@ internal static partial class MarkdownReader {
         var previousSourceTextMap = state.SourceTextMap;
         var previousSyntheticTerminalLine = state.HasSyntheticTerminalLine;
         state.SourceLineOffset = lineOffset;
+        MarkdownSourceLines? lines = null;
 
         try {
             bool captureSourceSpans = state.CaptureSyntaxTree || state.CaptureBlockSourceSpans;
-            MarkdownSourceLines lines;
             if (preparedLines != null) {
                 // TryGetPreparedNestedLines checked that preparing and splitting the joined lines
                 // would return them unchanged, and that the last line is content.
@@ -382,6 +385,7 @@ internal static partial class MarkdownReader {
                 skipAbsentRegisteredFenceTransform: !state.BuildTableCellModels);
             return transformed;
         } finally {
+            lines?.Release();
             state.SourceLineOffset = previousLineOffset;
             state.SourceTextMap = previousSourceTextMap;
             state.HasSyntheticTerminalLine = previousSyntheticTerminalLine;

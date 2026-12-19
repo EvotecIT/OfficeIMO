@@ -4,6 +4,9 @@ namespace OfficeIMO.Markdown;
 /// Abbreviation inline rendered as an HTML <c>&lt;abbr&gt;</c> element.
 /// </summary>
 public sealed class AbbreviationInline : MarkdownInline, IRenderableMarkdownInline, IPlainTextMarkdownInline {
+    // Source spans of this object, set only by a parse that captures source information.
+    private MarkdownSourceSpan?[]? _sourceSpanSlots;
+
     /// <summary>Visible abbreviation text.</summary>
     public string Text { get; }
 
@@ -11,10 +14,10 @@ public sealed class AbbreviationInline : MarkdownInline, IRenderableMarkdownInli
     public string Title { get; }
 
     /// <summary>Source span for the visible abbreviation text when parsed from markdown.</summary>
-    public MarkdownSourceSpan? TextSourceSpan { get => ReadSourceInformation(ref field); internal set => WriteSourceInformation(ref field, value); }
+    public MarkdownSourceSpan? TextSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 0); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 0, 2, value); }
 
     /// <summary>Source span for the abbreviation definition title used by this inline.</summary>
-    public MarkdownSourceSpan? TitleSourceSpan { get => ReadSourceInformation(ref field); internal set => WriteSourceInformation(ref field, value); }
+    public MarkdownSourceSpan? TitleSourceSpan { get => ReadSourceSpanSlot(ref _sourceSpanSlots, 1); internal set => WriteSourceSpanSlot(ref _sourceSpanSlots, 1, 2, value); }
 
     /// <summary>Creates an abbreviation inline.</summary>
     public AbbreviationInline(string text, string title) {
